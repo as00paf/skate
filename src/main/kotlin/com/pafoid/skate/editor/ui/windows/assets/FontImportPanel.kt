@@ -30,10 +30,6 @@ import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
 import com.pafoid.skate.engine.ui.isFontFile
 import com.pafoid.skate.engine.ui.readFontImportSettings
 
-/**
- * Edits of one font's import settings until Apply or Revert (GUI-22). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class FontSettingsDraft {
     var file: File? = null
         private set
@@ -60,7 +56,6 @@ class FontSettingsDraft {
     }
 }
 
-/** Size of a font's SDF atlas under some settings, for the panel's read-out. */
 data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
     /** One byte per texel of the distance field (the GPU copy is RGBA, four times this). */
     val kilobytes: Int get() = (width.toLong() * height / 1024).toInt()
@@ -74,10 +69,8 @@ data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
 }
 
 /**
- * The Properties window section for a selected font file (GUI-22, from the EDT-106 audit): a sample of the text in the
- * font, and its size, distance-field spread, atlas width and charset. Apply runs the undoable command [newCommand]
- * makes (a [SaveFontImportSettingsCommand]) through [execute], which writes the sidecar; the settings apply the next
- * time the font's atlas is generated.
+ * The Properties window section for a selected font file: a sample of the text in the font, and its size,
+ * distance-field spread, atlas width and charset.
  */
 class FontImportPanel(
     private val strings: StringManager,
@@ -136,7 +129,6 @@ class FontImportPanel(
         ImGui.endDisabled()
     }
 
-    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
     fun apply(file: File): Boolean {
         val value = draft.value.sanitized()
         val command = newCommand(file, value)
@@ -148,10 +140,8 @@ class FontImportPanel(
         return true
     }
 
-    /** The draft being edited, for tests. */
     internal val editing: FontSettingsDraft get() = draft
 
-    /** The atlas size [settings] give [file], worked out again only when they change. */
     internal fun atlasInfo(file: File, settings: FontImportSettings): FontAtlasInfo? {
         val key = file to settings.sanitized()
         if (key != infoFor) {
@@ -180,7 +170,6 @@ class FontImportPanel(
         return preview
     }
 
-    /** An integer field in [range]; returns the changed settings, or null when untouched. */
     private fun intRow(key: String, value: Int, range: IntRange, change: (Int) -> FontImportSettings): FontImportSettings? {
         var result: FontImportSettings? = null
         MImGui.propertyRow(s(key), s("$key.desc")) {
@@ -197,7 +186,6 @@ private const val SAMPLE_PX = 28f
 private const val WIDTH = 360
 private const val HEIGHT = 96
 
-/** [sample] drawn in [file] over two lines, as RGBA pixels (white text, transparent background); null when the font cannot be read. */
 private fun renderSample(file: File, sample: String): ThumbnailPixels? = runCatching {
     System.setProperty("java.awt.headless", "true")
     val font = Font.createFont(Font.TRUETYPE_FONT, file).deriveFont(SAMPLE_PX)

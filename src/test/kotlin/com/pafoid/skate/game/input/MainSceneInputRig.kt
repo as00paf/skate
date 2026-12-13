@@ -53,14 +53,10 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 import java.io.File
 
-/**
- * GPL-47: a new project's MainScene, decoded from disk and played on real Bullet physics, driven through the engine's
- * real input path (action map with the character, interaction, UI and skate presets, INP-20 scheme tracker, reader,
- * context stack, `InputSampleSystem`, the skate and character systems) by a scripted keyboard or gamepad.
- */
+/** A new project's MainScene on real Bullet physics, driven through the engine's real input path. */
 class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCloseable {
 
-    /** The physical controls this frame. Sticks are logical (+y = up); triggers 0..1. */
+    /** Sticks are logical (+y = up); triggers 0..1. */
     class Controls {
         val keys = mutableSetOf<Int>()
         val buttons = mutableSetOf<Int>()
@@ -156,7 +152,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
     }
 
-    /** Runs [n] frames, setting the controls with [set] before each one (cleared first). */
+    /** The controls are cleared before each frame. */
     fun frames(n: Int, set: Controls.() -> Unit = {}) = repeat(n) {
         controls.clear()
         controls.set()
@@ -167,7 +163,6 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         chain.update(dt)
     }
 
-    /** Clears the controls for [n] frames (sticks back to the centre, everything released). */
     fun idle(n: Int = 1) = frames(n)
 
     val body: RigidBody3D get() = go.getComponent<RigidBody3D>()!!
@@ -175,7 +170,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
     val speed: Float get() = body.linearVelocity.let { Vector2f(it.x, it.z).length() }
     val yaw: Float get() = MotionMath.yawOfRotation(body.getRotation())
 
-    /** Moves the skater (and its board when riding) to open floor at [x], [z], facing +Z, at rest. */
+    /** Facing +Z, at rest; the board follows when riding. */
     fun placeAt(x: Float, z: Float) {
         body.rawBody?.setLocation(Vector3f(x, 0.1f, z))
         body.setRotation(Quaternionf())

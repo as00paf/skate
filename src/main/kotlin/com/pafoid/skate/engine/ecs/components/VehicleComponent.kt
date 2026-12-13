@@ -5,15 +5,13 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
-/** Smallest and largest wheel radius the inspector allows, in metres (PHY-39). */
+/** Smallest and largest wheel radius the inspector allows, in metres. */
 const val WHEEL_RADIUS_MIN = 0.05
 const val WHEEL_RADIUS_MAX = 3.0
 
 /**
- * One wheel of a [VehicleComponent]: [offset] is the suspension mount in chassis space (+Y up, +Z forward; +X is the
- * chassis's left side, as in a right-handed frame), unscaled by the Transform. The suspension runs straight down from
- * the mount, between [suspensionMinLength] and [suspensionMaxLength]; the wheel touches the ground [radius] below its
- * end. Fields follow Jolt's `WheelSettingsWV` (PHY-19c).
+ * [offset] is the suspension mount in chassis space (+Y up, +Z forward, +X the chassis's left), unscaled by the
+ * Transform. Fields follow Jolt's `WheelSettingsWV`.
  */
 @Serializable
 data class WheelConfig(
@@ -22,10 +20,7 @@ data class WheelConfig(
     var radius: Float = 0.35f,
     /** Turns with the steering input, up to `VehicleComponent.maxSteerAngle`. */
     var steerable: Boolean = false,
-    /**
-     * Driven by the engine. Used only when `VehicleComponent.differentials` is empty: driven wheels are then paired
-     * into differentials by their order (see `VehicleComponent.effectiveDifferentials`).
-     */
+    /** Used only when `VehicleComponent.differentials` is empty: driven wheels are then paired by their order. */
     var driven: Boolean = false,
     /** Width in metres (visuals and debug drawing). */
     @field:Range(min = 0.01, max = 3.0, step = 0.01)
@@ -59,7 +54,6 @@ data class WheelConfig(
     /** Grip coefficient against slip angle, in degrees. */
     val lateralFriction: MutableList<CurvePoint> = defaultLateralFriction(),
 ) {
-    /** A copy sharing no mutable state with this wheel. */
     fun deepCopy() = copy(
         offset = Vector3f(offset),
         longitudinalFriction = LinearCurves.copyOf(longitudinalFriction),
@@ -94,11 +88,8 @@ class WheelState {
 }
 
 /**
- * Wheeled vehicle with a full drivetrain (PHY-19c): engine with a torque curve, gearbox and clutch, differentials,
- * anti-roll bars, and wheels with suspension springs, brakes and tyre friction curves. The model is Jolt's
- * wheeled-vehicle model: Jolt simulates it natively (`VehicleConstraint`); Bullet and Simple run the same model in
- * the engine's `RaycastVehicleSolver`. Game code sets [throttle], [steering], [brake] and [handBrake] every frame;
- * `PhysicsSystem` steps the vehicle each fixed step and fills [wheelStates], [engineRpm] and [currentGear].
+ * Jolt's wheeled-vehicle model: Jolt simulates it natively, Bullet and Simple through `RaycastVehicleSolver`. Game code
+ * sets [throttle], [steering], [brake] and [handBrake] every frame.
  */
 @Serializable
 data class VehicleComponent(
@@ -162,15 +153,13 @@ data class VehicleComponent(
     var currentGear = 0
         internal set
 
-    /** Sizes [wheelStates] to the wheels. */
     internal fun ensureWheelStates(): List<WheelState> {
         if (wheelStates.size != wheels.size) wheelStates = wheels.map { WheelState() }
         return wheelStates
     }
 
     /**
-     * The differentials the drivetrain uses: [differentials] when set, else one per pair of driven wheels in wheel
-     * order (a lone driven wheel gets its own), with the engine torque shared evenly.
+     * [differentials] when set, else one per pair of driven wheels in wheel order, sharing the engine torque evenly.
      */
     fun effectiveDifferentials(): List<VehicleDifferential> {
         if (differentials.isNotEmpty()) return differentials

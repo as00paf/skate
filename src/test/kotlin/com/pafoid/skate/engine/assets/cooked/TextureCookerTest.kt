@@ -37,6 +37,55 @@ class TextureCookerTest {
     }
 
     @Test
+    fun CookAll_WritesAstcAndEtc2WithTheSameMipChain() {
+        val cooked = TextureCooker.cookAll(png("f.png"), TextureImportSettings(srgb = true))!!
+        assertEquals(setOf(TextureCooker.Format.ASTC, TextureCooker.Format.ETC2), cooked.keys)
+        val astc = Ktx2.decode(cooked.getValue(TextureCooker.Format.ASTC))
+        val etc2 = Ktx2.decode(cooked.getValue(TextureCooker.Format.ETC2))
+        assertEquals(Ktx2.ASTC_4x4_SRGB, astc.vkFormat)
+        assertEquals(Ktx2.ETC2_RGB8_SRGB, etc2.vkFormat, "an opaque image is ETC2 RGB8")
+        assertEquals(astc.levels.size, etc2.levels.size)
+        assertEquals(6, etc2.levels.size)
+    }
+
+    @Test
+    fun CookAll_UsesEtc2Rgba8_ForTranslucentImages() {
+        val rgba = ByteArray(8 * 8 * 4) { if (it % 4 == 3) 128.toByte() else 50 }
+        val etc2 = Ktx2.decode(TextureCooker.cook(rgba, 8, 8, TextureImportSettings(), TextureCooker.Format.ETC2))
+        assertEquals(Ktx2.ETC2_RGBA8_UNORM, etc2.vkFormat)
+        val decoded = TextureCooker.decode(TextureCooker.cook(rgba, 8, 8, TextureImportSettings(), TextureCooker.Format.ETC2))
+        assertEquals(128, decoded.rgba[3].toInt() and 0xFF, "constant alpha is exact")
+    }
+
+    @Test
+    fun Paths_AndThePick() {
+        assertEquals("a/b.png.ktx2", TextureCooker.cookedPath("a/b.png"))
+        assertEquals("a/b.png.etc2.ktx2", TextureCooker.cookedPath("a/b.png", TextureCooker.Format.ETC2))
+        assertEquals(listOf("b.png.ktx2", "b.png.etc2.ktx2"), TextureCooker.cookedPaths("b.png"))
+        assertEquals(TextureCooker.Format.ASTC, TextureCooker.pick(supportsAstc = true))
+        assertEquals(TextureCooker.Format.ETC2, TextureCooker.pick(supportsAstc = false))
+        assertEquals("b.png.etc2.ktx2", TextureCooker.cookedPathFor("b.png", supportsAstc = false))
+    }
+
+    @Test
+    fun Loader_FallsBackToTheEtc2Companion_WhenImageAndAstcAreMissing() {
+        val file = png("g.png")
+        val etc2 = TextureCooker.cookAll(file, TextureImportSettings())!!.getValue(TextureCooker.Format.ETC2)
+        File(TextureCooker.cookedPath(file.path, TextureCooker.Format.ETC2)).writeBytes(etc2)
+        val loader = TextureLoader()
+        val source = loader.decodeFromFile(file.path)
+        file.delete()
+
+        val fallback = loader.decodeFromFile(file.path)
+        assertEquals(32 to 16, fallback.width to fallback.height)
+        var error = 0
+        for (i in 0 until 32 * 16 * 4) error += abs((source.pixels.get(i).toInt() and 0xFF) - (fallback.pixels.get(i).toInt() and 0xFF))
+        assertTrue(error / (32 * 16 * 4.0) < 4.0, "mean error ${error / (32 * 16 * 4.0)}")
+        loader.discard(source)
+        loader.discard(fallback)
+    }
+
+    @Test
     fun Cook_IsNullForAFileThatIsNoImage() {
         assertEquals(null, TextureCooker.cook(File(dir, "b.png").apply { writeText("nope") }))
     }

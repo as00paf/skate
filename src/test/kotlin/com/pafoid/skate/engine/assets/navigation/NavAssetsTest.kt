@@ -31,7 +31,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-74: `.nav` and `.aiprofile` assets load by GUID in the editor and from a pack, and hot reload. */
 class NavAssetsTest {
     @TempDir
     lateinit var dir: File

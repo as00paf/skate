@@ -31,10 +31,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-32: riding into a pool (a [WaterComponent] volume) publishes PHY-16's `WaterEntered` through the real
- * [BuoyancySystem]; a player with [WaterResponse.BAIL] bails, then respawns standing still (`RespawnSystem`, GPL-40d).
- */
+/** Riding into a pool through the real [BuoyancySystem]: a player with [WaterResponse.BAIL] bails, then respawns. */
 class SkateWaterBailTest {
     private val dt = 1f / 60f
     private val poolCenter = Vector3f(20f, 0f, 0f)
@@ -106,16 +103,15 @@ class SkateWaterBailTest {
             behavior.mounted = true
         }
 
-        /** One frame: the physics step (water events), then the player systems. */
         fun frame() {
             buoyancy.step(listOf(skater), waters, 0f, dt, Vector3f(0f, -9.81f, 0f))
-            // Respawn, then the skater's systems; the body is not moved by velocity here (no physics step).
+            // No physics step: the body is not moved by velocity here.
             system.respawns.update(dt)
             system.intents.update(dt)
             system.skates.update(dt)
         }
 
-        /** Rides at 6 m/s along +X until the body is chest-deep in the pool. */
+        /** At 6 m/s along +X until the body is chest-deep. */
         fun rideIntoPool() {
             frame() // records the Play-start pose on dry land
             handle.linearVelocity = Vector3f(6f, 0f, 0f)
@@ -182,7 +178,7 @@ class SkateWaterBailTest {
                 com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
             ),
         )
-        // GPL-72 (GPL-29 Q4): the skater swims by default; Bail stays a choice (the tests above set it).
+        // The skater swims by default; Bail stays a choice (the tests above set it).
         assertEquals(WaterResponse.SWIM, Skater("Skater", model).getComponent<PlayerController>()!!.waterResponse)
     }
 }

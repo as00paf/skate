@@ -27,8 +27,8 @@ import org.joml.Vector3f
 import java.io.File
 
 /**
- * Terrain editing (EDT-92): turns inspector and context-menu requests into undoable commands, owns the
- * [TerrainEditing] service the brush tool uses, and saves terrain assets when their scene is saved.
+ * Terrain editing: turns inspector and context-menu requests into undoable commands, owns the [TerrainEditing] service
+ * the brush tool uses, and saves terrain assets when their scene is saved.
  */
 class TerrainActionHandler(
     eventSystem: EventSystem,
@@ -84,7 +84,6 @@ class TerrainActionHandler(
     }
 
     companion object {
-        /** The terrain whose square contains [world] (XZ), else the first one. */
         fun terrainUnder(terrains: List<TerrainComponent>, world: Vector3f): TerrainComponent? = terrains.firstOrNull { t ->
             val origin = t.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
             val half = (t.runtime.layout?.size ?: t.effectiveSize()) * 0.5f

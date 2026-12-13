@@ -33,7 +33,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-52 / AST-45: an exported game keeps each sound's and texture's import settings through a packed `.meta` sidecar. */
 class PackedImportSettingsTest {
     @TempDir
     lateinit var dir: File

@@ -1,13 +1,11 @@
 package com.pafoid.skate.architecture
 
 /**
- * A Kotlin source split into what the compiler reads as code and what it reads as comments (QA-26). Both strings keep
- * the source's length and line breaks: everything that is not of their kind is blanked, so a match keeps its line.
- * String and char literals are in neither, except the code inside a `${...}` template, which is code.
+ * A Kotlin source split into code and comments. Both keep the source's length and line breaks (everything else is
+ * blanked), so a match keeps its line. String literals are in neither, except the code inside a `${...}` template.
  */
 class KotlinSourceScan(val code: String, val comments: String)
 
-/** Splits [text] into a [KotlinSourceScan]. */
 fun scanKotlinSource(text: String): KotlinSourceScan {
     val code = StringBuilder(text.length)
     val comments = StringBuilder(text.length)

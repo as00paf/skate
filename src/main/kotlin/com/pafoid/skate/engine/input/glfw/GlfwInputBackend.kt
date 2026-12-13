@@ -30,7 +30,7 @@ import org.lwjgl.glfw.GLFW.glfwSetScrollCallback
 import org.lwjgl.glfw.GLFWGamepadState
 
 /**
- * The desktop [InputBackend] (INP-24): GLFW callbacks on [window] for keys, text and the mouse, GLFW joysticks with
+ * The desktop [InputBackend]: GLFW callbacks on [window] for keys, text and the mouse, GLFW joysticks with
  * the SDL gamepad mappings, and the cursor mode of [window]. The only input file that imports GLFW
  * (`InputBackendIsolationGuardTest`).
  */
@@ -98,12 +98,11 @@ class GlfwInputBackend : InputBackend {
 
 private const val GLFW_GAMEPAD_AXES = 6
 
-/** GLFW's `GLFW_CURSOR` value for [mode]. */
 internal fun glfwCursorValue(mode: CursorMode): Int = when (mode) {
     CursorMode.NORMAL -> GLFW_CURSOR_NORMAL
     CursorMode.HIDDEN -> GLFW_CURSOR_HIDDEN
     CursorMode.CAPTURED -> GLFW_CURSOR_DISABLED
 }
 
-/** The [CursorMode] of a GLFW `GLFW_CURSOR` value; unknown values read as [CursorMode.NORMAL]. */
+/** Unknown values read as [CursorMode.NORMAL]. */
 internal fun cursorModeOf(value: Int): CursorMode = CursorMode.entries.firstOrNull { glfwCursorValue(it) == value } ?: CursorMode.NORMAL

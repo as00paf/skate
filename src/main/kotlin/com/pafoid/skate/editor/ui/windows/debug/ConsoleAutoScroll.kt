@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.debug
 
 /**
- * Auto-scroll state of the console log list (EDT-47), kept free of ImGui so it can be unit-tested.
+ * Auto-scroll state of the console log list, kept free of ImGui so it can be unit-tested.
  *
  * Call [update] once per frame per scroll region, inside the child window, with the region's current
  * scroll offset and maximum. Rules:
@@ -18,15 +18,13 @@ class ConsoleAutoScroll(enabled: Boolean = true) {
 
     private val lastScrollY = HashMap<String, Float>()
 
-    /** Explicit toggle from the checkbox. */
     fun setEnabled(value: Boolean) {
         enabled = value
     }
 
     /**
-     * Updates the state from this frame's scroll position and returns `true` when the caller should
-     * pin the view to the bottom this frame. [hold] suppresses pinning (e.g. while lines are selected)
-     * without changing the state.
+     * Updates the state from this frame's scroll position and returns `true` when the caller should pin the view to the
+     * bottom this frame.
      */
     fun update(region: String, scrollY: Float, scrollMaxY: Float, hold: Boolean = false): Boolean {
         val atBottom = scrollY >= scrollMaxY - BOTTOM_TOLERANCE

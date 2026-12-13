@@ -5,25 +5,18 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 
 /**
- * Groups a Transform inspector edit (a drag, typed value or reset button, possibly over many frames) into one
- * undo entry. Before drawing, the inspector calls [beforeDraw]. After drawing, it calls [afterDraw] with whether
- * the user is still interacting (a widget active or the mouse held). The tracker keeps the state from the first
- * changed frame and returns the finished edit once the interaction ends.
+ * Groups a Transform inspector edit (a drag, typed value or reset button, possibly over many frames) into one undo
+ * entry.
  */
 class TransformEditTracker {
     private var target: GameObject? = null
     private var start: Transform? = null
     private val frameStart = Transform()
 
-    /** Remembers [transform] as it is before this frame's widgets run. */
     fun beforeDraw(transform: Transform) {
         frameStart.copyFrom(transform)
     }
 
-    /**
-     * Returns the finished edits to record (usually none or one). An edit still pending on another object
-     * (selection changed mid-edit) is finished first.
-     */
     fun afterDraw(gameObject: GameObject, transform: Transform, interacting: Boolean): List<TransformCommand.Entry> {
         val finished = mutableListOf<TransformCommand.Entry>()
         val pendingTarget = target

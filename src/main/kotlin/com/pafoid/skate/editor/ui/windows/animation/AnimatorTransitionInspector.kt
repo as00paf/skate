@@ -17,14 +17,12 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 
-/** The transition inspector of the Animator window, and the outgoing-transitions list of the state inspectors. */
 class AnimatorTransitionInspector(
     private val controller: AnimatorWindowController,
     private val strings: StringManager,
     private val ui: AnimatorUi,
 ) {
 
-    /** Transitions leaving [node] in the order they are checked, with priority arrows. */
     fun outgoing(node: String) {
         val asset = controller.asset ?: return
         ui.section(strings.getString("lbl.animator_window.transitions_out"))
@@ -93,7 +91,6 @@ class AnimatorTransitionInspector(
         ImGui.popID()
     }
 
-    /** One condition: the parameter and Remove on the first line, then the test and the value (ANI-25: they wrap). */
     private fun conditionRow(index: Int, ci: Int, c: TransitionCondition, params: List<ParameterDef>) {
         ImGui.pushID("cond:$ci")
         if (ci > 0) ImGui.separator()

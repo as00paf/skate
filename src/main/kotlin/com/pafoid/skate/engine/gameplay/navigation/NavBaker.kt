@@ -12,32 +12,24 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/** What a bake covers and the agent it is for; the box [min]..[max] is in world space. */
+/** [min]..[max] in world space. */
 data class NavBakeSettings(
     val min: Vector3f,
     val max: Vector3f,
     val cellSize: Float = 0.25f,
     val agentRadius: Float = 0.35f,
     val agentHeight: Float = 1.8f,
-    /** Steepest walkable floor (degrees). */
+    /** Degrees. */
     val maxSlope: Float = 45f,
-    /** Highest step between neighbouring cells an agent walks up or down (m). */
+    /** Metres between neighbouring cells. */
     val stepHeight: Float = 0.4f,
-    /** Layers whose static colliders are floors and obstacles. */
     val layerMask: Int = ALL_LAYERS,
 )
 
 /**
- * Bakes a [NavGrid] from the world as [ScenePhysicsQueries] see it, so every physics backend bakes the
- * same. Only colliders [isStatic] accepts count; dynamic bodies and characters are skipped.
- *
- * - **Floors:** one ray down through each column (`raycastAll`); every static hit whose surface is no steeper than
- *   `maxSlope` is a floor candidate.
- * - **Headroom:** no other static surface in the column within `agentHeight` above the floor (a ray down meets the
- *   floor under a low box too), and a thin capsule from a step above the floor up to `agentHeight` touches no static
- *   collider (overhangs beside the column).
- * - **Erosion:** a span closer than `agentRadius` to the edge of the walkable floor (a wall, a drop, the bake's
- *   bounds) is not walkable, so an agent's centre on a walkable span keeps its body off the walls.
+ * Bakes through [ScenePhysicsQueries], so every physics backend bakes the same. Only colliders [isStatic] accepts count.
+ * A column needs `agentHeight` of headroom (a ray down meets the floor under a low box too, and a thin capsule catches
+ * overhangs beside it); spans within `agentRadius` of the floor's edge are eroded, so an agent keeps off the walls.
  */
 object NavBaker {
 
@@ -69,7 +61,6 @@ object NavBaker {
             for (y in floors) {
                 if (y - last < MERGE_DISTANCE) continue
                 last = y
-                // A surface above within the agent's height is a solid over (or around) this floor: no room.
                 if (surfaces.any { it > y + MERGE_DISTANCE && it < y + agentHeight }) continue
                 if (headroom(queries, isStatic, settings, cx, y, cz)) heights += y
             }
@@ -98,11 +89,7 @@ object NavBaker {
             .none(isStatic)
     }
 
-    /**
-     * Walkable flags of [grid]'s spans after erosion: the distance (in cells, 8-connected, diagonals sqrt 2) from each
-     * span to the nearest border span, a span missing one of its four cardinal neighbours; a span stays walkable when
-     * its centre is at least [radius] from the floor's edge (half a cell beyond the border span's centre).
-     */
+    /** 8-connected distance in cells to the nearest border span; walkable when its centre is [radius] from the floor's edge. */
     internal fun erode(grid: NavGrid, radius: Float): BooleanArray {
         val n = grid.spanCount
         val distance = FloatArray(n) { Float.POSITIVE_INFINITY }
@@ -136,16 +123,15 @@ object NavBaker {
 private val CARDINALS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 private val DIAGONAL_CELLS = sqrt(2f)
 
-/** Rays start and end this far outside the bake's box (m). */
+/** Metres outside the bake's box. */
 private const val RAY_MARGIN = 0.05f
 
-/** Floor hits closer than this in one column are one floor (two faces meeting at a seam) (m). */
+/** Two faces meeting at a seam (m). */
 private const val MERGE_DISTANCE = 0.05f
 
-/** The headroom capsule starts this far above a step's height (m). */
+/** Metres above a step's height. */
 private const val HEADROOM_GAP = 0.05f
 
-/** Share of a cell the headroom capsule's radius covers. */
 private const val HEADROOM_RADIUS_SHARE = 0.25f
 
 private const val MIN_RADIUS = 0.01f

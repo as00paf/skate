@@ -21,7 +21,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** One mesh of a reduced model; [skipped] says why a mesh was kept as it is (null when it was reduced). */
+/** [skipped] says why a mesh was kept as is; null when reduced. */
 data class MeshReduction(val name: String, val originalTriangles: Int, val reducedTriangles: Int, val skipped: String? = null)
 
 data class ModelReduction(val meshes: List<MeshReduction>, val relativeError: Float) {
@@ -30,20 +30,18 @@ data class ModelReduction(val meshes: List<MeshReduction>, val relativeError: Fl
 }
 
 /**
- * The mesh downscaling tool (AST-44): reduces every triangle mesh of a model file to a ratio of its triangles with
- * [MeshSimplifier] and writes the result as `.glb` beside the source. Works on the imported Assimp scene, so
- * materials, texture references, the node hierarchy and skin weights are kept. Meshes with blend shapes are copied
- * unchanged. CPU only and slow on big models: call it off the UI thread.
+ * Works on the imported Assimp scene, so materials, texture references, the hierarchy and skin weights are kept.
+ * Meshes with blend shapes are copied unchanged. CPU only and slow on big models: call it off the UI thread.
  */
 object ModelReducer {
     const val IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_SortByPType
     val DEFAULT_LOD_RATIOS = listOf(0.5f, 0.25f, 0.125f)
 
-    /** What [reduce] would do, without writing anything (the editor's preview numbers). */
+    /** Writes nothing: the editor's preview numbers. */
     fun preview(source: File, ratio: Float, maxRelativeError: Float = Float.MAX_VALUE): ModelReduction =
         withScene(source) { scene -> process(scene, ratio, maxRelativeError, write = false) }
 
-    /** Writes the reduced copy of [source] to [target] (`.glb`, same folder) with the source's import settings. */
+    /** Keeps the source's import settings. */
     fun reduce(source: File, target: File, ratio: Float, maxRelativeError: Float = Float.MAX_VALUE): ModelReduction {
         require(target.extension.equals("glb", ignoreCase = true)) { "The reduced model is written as .glb: $target" }
         require(target.absoluteFile.parentFile == source.absoluteFile.parentFile) {
@@ -58,13 +56,12 @@ object ModelReducer {
         }
     }
 
-    /** Writes `<name>_lod1.glb`, `_lod2`, ... beside [source], one per ratio of [ratios]. */
     fun generateLods(source: File, ratios: List<Float> = DEFAULT_LOD_RATIOS): List<Pair<File, ModelReduction>> =
         ratios.mapIndexed { i, ratio -> lodFile(source, i + 1).let { it to reduce(source, it, ratio) } }
 
     fun lodFile(source: File, level: Int): File = File(source.absoluteFile.parentFile, "${source.nameWithoutExtension}_lod$level.glb")
 
-    /** `<name>_<percent>pct.glb` beside [source], for example `bowl_50pct.glb`. */
+    /** For example `bowl_50pct.glb`. */
     fun reducedFile(source: File, ratio: Float): File =
         File(source.absoluteFile.parentFile, "${source.nameWithoutExtension}_${Math.round(ratio * 100)}pct.glb")
 
@@ -119,7 +116,7 @@ object ModelReducer {
         return out.toIntArray()
     }
 
-    /** Shrinks [mesh] in place to [indices]: only counts go down, so Assimp still frees the same allocations. */
+    /** Only counts go down, so Assimp still frees the same allocations. */
     private fun rewrite(mesh: AIMesh, indices: IntArray) {
         val vertexCount = mesh.mNumVertices()
         val newIndex = IntArray(vertexCount) { -1 }

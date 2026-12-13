@@ -32,14 +32,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * EDT-50: every string key the editor references exists in the editor tables (`src/main/resources/editor/strings`), so no
- * `!!key!!` placeholder reaches the screen. French parity is enforced by `StringTablesTest`, so checking the English
- * tables covers every locale.
- *
- * The scan resolves keys from literals in: StringManager calls (`getString`, `label`, `tipped`, ...), file-local
- * helpers that prefix their `key` argument (`fun s(key: String) = strings.getString("component.X.$key")`, resolved
- * transitively), `*Key = "..."` assignments, key-typed constructors (`EditorWindow`, `EditorError`, ...) and enums
- * whose first parameter is a `*Key`. Keys built at runtime are checked from the code that builds them below.
+ * Every string key the editor references exists in the English editor tables, so no `!!key!!` placeholder reaches the
+ * screen; `StringTablesTest` enforces French parity.
  */
 class EditorStringKeysTest {
 
@@ -145,7 +139,6 @@ class EditorStringKeysTest {
         private const val KEY = """"([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+)""""
         private const val PLURAL = "#plural"
 
-        /** StringManager calls (and key-typed constructors) whose first literal argument, or the literal after it, is a key. */
         private val DIRECT = Regex(
             """(?<![\w])(getString|label|tipped|tippedWith|getQuantityString|tr|EditorWindow|EditorError|ShellPreset|Action)\(\s*(?:[^()"]*?,\s*)?(?:\w+\s*=\s*)?$KEY""",
         )
@@ -157,7 +150,6 @@ class EditorStringKeysTest {
         fun exists(key: String, keys: Set<String>): Boolean =
             if (key.endsWith(PLURAL)) "${key.removeSuffix(PLURAL)}.other" in keys else key in keys
 
-        /** (line, key) for every key [source] references; quantity keys end with `#plural` (they need `.other`). */
         fun referencedKeys(source: String): List<Pair<Int, String>> {
             val out = ArrayList<Pair<Int, String>>()
             fun add(at: Int, key: String) { out += (source.substring(0, at).count { it == '\n' } + 1) to key }
@@ -180,10 +172,7 @@ class EditorStringKeysTest {
             return out.distinct()
         }
 
-        /**
-         * Prefixes each file-local `fun name(key: String, ...)` puts in front of `key` before looking it up. A helper
-         * that hands `key` to another helper inherits that helper's prefixes; one that does not look it up is skipped.
-         */
+        // A helper that hands `key` to another helper inherits that helper's prefixes.
         private fun helperPrefixes(source: String): Map<String, Set<String>> {
             val bodies = HELPER.findAll(source).associate { m ->
                 val next = HELPER.find(source, m.range.last)?.range?.first ?: source.length

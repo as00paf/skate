@@ -8,11 +8,10 @@ import com.pafoid.skate.engine.assets.loaders.TextureData
 import java.nio.ByteBuffer
 import java.util.Collections
 
-/** Test codec (AST-47): records which thread made each call; paths ending in one of [fail] throw on decode. */
+/** Records which thread made each call; paths ending in one of [fail] throw on decode. */
 class FakeAssetCodec(private val fail: Set<String> = emptySet()) : AssetCodec {
     private class FakeModel(override val path: String) : DecodedModel
 
-    /** (operation + path, thread name), in call order. */
     val calls: MutableList<Pair<String, String>> = Collections.synchronizedList(mutableListOf())
 
     private fun record(op: String, path: String) { calls += "$op $path" to Thread.currentThread().name }

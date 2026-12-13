@@ -57,11 +57,7 @@ import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/**
- * Drives one physics world for the loaded scene. Without an injected world, the world comes from [Physics3DFactory]
- * and follows the project's settings: it is rebuilt on [Physics3DFactory.defaultBackend] when that changes
- * (at the next scene load or edit-mode frame, never mid-play) and takes [Physics3DFactory.solverIterations] at once.
- */
+/** The world follows the project's backend (rebuilt at the next scene load or edit-mode frame, never mid-play). */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer,
     private val eventSystem: EventSystem? = null,
@@ -73,10 +69,8 @@ class PhysicsSystem(
 
     private var world: IPhysics3D = physics3d ?: createWorld(Physics3DFactory.defaultBackend)
 
-    /** The backend requested for the current world, or null when the world was injected. */
     val backend: PhysicsBackend? get() = worldBackend
 
-    /** Solver iterations the current world runs with (0 when its backend has no iterative solver). */
     val solverIterations: Int get() = world.solverIterations
 
     private fun createWorld(backend: PhysicsBackend): IPhysics3D =
@@ -86,12 +80,7 @@ class PhysicsSystem(
 
     override val phase = SystemPhase.FIXED_UPDATE
 
-    /**
-     * Every RigidBody3D, child objects included (PHY-49). Each is its own body, placed from its world pose (its
-     * Transform composed with its parents', [WorldPose]). Static and kinematic children follow their parents' edits;
-     * a dynamic child is simulated in world space, does not follow its parent while simulated, and gets its Transform
-     * written back relative to the parent. Ragdolls and vehicles stay top-level only.
-     */
+    /** Child bodies start at their world pose; a simulated dynamic child writes its Transform back parent-relative. */
     private val bodies = query(RigidBody3D::class, topLevelOnly = false, includeDisabled = true)
     // Identity-keyed: joint/ragdoll components are data classes, so a reloaded scene's copy would equal the old one
     private val activeJoints = IdentityHashMap<JointComponent, IPhysicsConstraint>()
@@ -99,12 +88,10 @@ class PhysicsSystem(
     private val jointAnchors = IdentityHashMap<JointComponent, IRigidBodyHandle>()
     private val ragdolls = query(RagdollComponent::class, topLevelOnly = true, includeDisabled = true)
 
-    /** Walking characters (PHY-19e), kept in line with their backend characters by [characterSync]. */
     private val characters = query(CharacterBody3D::class, topLevelOnly = false, includeDisabled = true)
     private val characterSync = CharacterSync { world }
     private val characterList = ArrayList<GameObject>()
 
-    /** The scene's character objects, gathered into a reused list (called every fixed step). */
     private fun characterObjects(): List<GameObject> {
         characterList.clear()
         characters.forEach { characterList += it }
@@ -113,17 +100,15 @@ class PhysicsSystem(
     private val vehicles = query(VehicleComponent::class, RigidBody3D::class, topLevelOnly = true)
     private var vehicleSolver = RaycastVehicleSolver(world)
 
-    /** Chassis objects whose vehicle the backend simulates natively (PHY-19c), for read-back and removal. */
+    /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
     private val nativeVehicles = LinkedHashSet<GameObject>()
     private val activeRagdolls: MutableSet<RagdollComponent> = Collections.newSetFromMap(IdentityHashMap())
     private val waters = query(WaterComponent::class, Transform::class)
     private val buoyancy = BuoyancySystem(eventSystem)
     private val terrains = query(TerrainComponent::class, Transform::class)
-    /** Ground and scatter colliders of one terrain. */
     private inner class TerrainColliders(val terrain: TerrainComponent) {
         val ground = HeightfieldCollider3D(world)
         val scatter = ScatterCollider3D(world)
-        /** World position the colliders were last synced at. */
         val position = Vector3f()
         /** Chunk indices with bodies frozen over them: their colliders are added first. */
         val urgent = HashSet<Int>()
@@ -135,39 +120,24 @@ class PhysicsSystem(
         }
     }
 
-    /** Bodies frozen over streamed terrain chunks whose collider is not in the world yet. */
     private val freezer = BodyFreezer()
     private val freezeSeen: MutableSet<IRigidBodyHandle> = Collections.newSetFromMap(IdentityHashMap())
 
-    /** Colliders per terrain; identity-keyed like the joints. */
     private val terrainColliders = IdentityHashMap<TerrainComponent, TerrainColliders>()
     private val terrainPosition = Vector3f()
 
-    /**
-     * Rays, shape sweeps and overlaps against this scene's physics world, for gameplay systems such as
-     * `CombatSystem`; they take [ScenePhysicsQueries] so tests can pass a fake.
-     */
+    /** Scene queries for gameplay; systems take [ScenePhysicsQueries] so tests can pass a fake. */
     val queries: ScenePhysicsQueries = ScenePhysicsQueries.of { world }
 
-    /**
-     * Water lookups (surface, flow, depth, capsule submersion) for gameplay and audio, refreshed every fixed step
-     * while running.
-     */
     val waterQueries = WaterQueries()
 
     /** False until the first running step has waited for the ocean's sea mask; reset when the scene stops. */
     private var oceanMaskAwaited = false
 
-    /**
-     * Which surface (sand, rock, ice, water, ...) is where, for gameplay, audio and particles (PHY-47): refreshed every
-     * fixed step while running, after [waterQueries], from this scene's terrains.
-     */
+    /** Refreshed every fixed step while running, after [waterQueries]. */
     val surfaceQueries = SurfaceQueries()
 
-    /**
-     * Terrain contacts take friction and rolling resistance from the surface under them (PHY-46). Jolt calls this on
-     * its worker threads, so lookups are serialised; [surfaceQueries] is refreshed before each step, never during one.
-     */
+    /** Jolt calls this on worker threads, so lookups are serialised; [surfaceQueries] never changes during a step. */
     private val contactSurfaces = ContactSurfaces { x, _, z, out ->
         synchronized(surfaceQueries) {
             if (surfaceQueries.terrainCount == 0) return@ContactSurfaces false
@@ -245,7 +215,6 @@ class PhysicsSystem(
         var stamp = 0L
         private var initialized = false
 
-        /** The world pose the body was last synced to (or that the simulation last wrote), see [WorldPose]. */
         private val synced = WorldPose()
         private val current = WorldPose()
 
@@ -284,10 +253,6 @@ class PhysicsSystem(
     private fun trackedState(go: GameObject): BodyState =
         states.getOrPut(go) { BodyState(go).also { stateList.add(it) } }
 
-    /**
-     * Per-frame work. In edit mode, bodies follow Transform edits (see [syncEditedTransforms]); while running,
-     * interpolated poses are written into transforms. Then debug shapes are drawn.
-     */
     fun onFrame(dt: Float, alpha: Float) {
         applySolverIterations()
         applyCollisionLayers()
@@ -310,7 +275,7 @@ class PhysicsSystem(
             state.prevRot.nlerp(state.currRot, alpha, blendedRot)
 
             if (WorldPose.isChild(state.go)) {
-                // A child's Transform is relative to its parents (PHY-49)
+                // A child's Transform is relative to its parents
                 WorldPose.writeLocal(transform, WorldPose.parentOf(state.go, parentPose), tempPos, blendedRot)
             } else {
                 transform.translation.set(tempPos)
@@ -320,14 +285,10 @@ class PhysicsSystem(
             state.markSynced()
         }
         characterSync.writeTransforms(alpha)
-        // Wheel visuals follow the last step's wheel states, under the chassis's interpolated pose (PHY-61)
+        // Wheel visuals follow the last step's wheel states, under the chassis's interpolated pose
         vehicles.forEach { go -> go.getComponent<VehicleComponent>()?.let { VehicleWheelVisuals.place(go, it) } }
     }
 
-    /**
-     * Vehicles (PHY-19c): a backend with native vehicles (Jolt) gets each vehicle's inputs before the step; on the
-     * others [RaycastVehicleSolver] runs the same model and applies its impulses before the step.
-     */
     private fun stepVehicles(fixedDt: Float) {
         val native = world.supportsNativeVehicles
         val driven = HashSet<GameObject>()
@@ -353,15 +314,12 @@ class PhysicsSystem(
         for (go in nativeVehicles) go.getComponent<VehicleComponent>()?.let { world.readVehicle(go, it) }
     }
 
-    /** False until the first fixed step after the scene starts running. */
     private var simulating = false
 
     private fun worldOutdated(): Boolean = worldBackend.let { it != null && it != Physics3DFactory.defaultBackend }
 
-    /** The layer table the bodies' masks were last computed from (PHY-30). */
     private var appliedLayers: CollisionLayerTable? = null
 
-    /** Re-applies every body's effective mask when Project Settings replaced the collision layer table (PHY-30). */
     private fun applyCollisionLayers() {
         val table = Physics3DFactory.collisionLayers
         if (table === appliedLayers) return
@@ -376,12 +334,7 @@ class PhysicsSystem(
         if (current != 0 && current != wanted) world.solverIterations = wanted
     }
 
-    /**
-     * Replaces the world with one on the project's backend. Everything made in the old world is released:
-     * body handles, joint constraints and anchors, ragdoll bones (rebuilt from the skeleton), terrain colliders and
-     * frozen bodies. The caller re-adds the scene's bodies ([init] or [syncEditedTransforms]); joints, ragdolls and
-     * terrain colliders follow on their usual sync.
-     */
+    /** Everything made in the old world is released; the caller re-adds bodies, the rest follow on their usual sync. */
     private fun rebuildWorld() {
         val backend = Physics3DFactory.defaultBackend
         val old = world
@@ -421,10 +374,7 @@ class PhysicsSystem(
     }
 
     /**
-     * Brings the world in line with Transforms changed outside the simulation (inspector, gizmos, undo/redo, scripts
-     * in edit mode). Bodies whose pose changed are teleported with velocities cleared, bodies whose scale changed are
-     * rebuilt, and new or removed objects gain or lose their body. Only runs while the scene is not simulating:
-     * during play other systems (e.g. [MountFollowSystem]) write transforms on purpose; use [teleport] there.
+     * Edit mode only: in play, systems such as [MountFollowSystem] move transforms on purpose; use [teleport] there.
      */
     fun syncEditedTransforms() {
         val stamp = ++stepStamp
@@ -453,11 +403,7 @@ class PhysicsSystem(
         publishCollisionMeshFailures()
     }
 
-    /**
-     * Keeps each terrain's ground ([HeightfieldCollider3D]) and scatter ([ScatterCollider3D]) colliders in line with its
-     * chunks and position. In edit mode a sculpt stroke's ground colliders are rebuilt once the stroke stops changing
-     * the terrain.
-     */
+    /** In edit mode a sculpt stroke's ground colliders are rebuilt once the stroke stops changing the terrain. */
     private fun syncTerrainColliders(waitForStableEdits: Boolean) {
         var live = 0
         terrains.forEach { go ->
@@ -479,11 +425,7 @@ class PhysicsSystem(
         }
     }
 
-    /**
-     * Freezes dynamic bodies over a streamed terrain chunk whose collider is not in the world
-     * (`TerrainRuntime.colliderPresent`) and resumes them, with their velocity, once it is. Bodies outside every
-     * streamed terrain's bounds never freeze. Then holds the frozen ones in place for this step.
-     */
+    /** Bodies over a streamed chunk without a collider freeze, and resume with their velocity once it arrives. */
     private fun updateFreezes() {
         terrainColliders.values.forEach { it.urgent.clear() }
         if (freezer.size == 0 && terrainColliders.keys.none { it.runtime.streamed }) return
@@ -522,24 +464,17 @@ class PhysicsSystem(
         return if (index < present.size && present[index]) -1 else index
     }
 
-    /** Bodies currently frozen over missing terrain chunks (tests, stats). */
     val frozenBodyCount: Int get() = freezer.size
 
-    /** Heightfield bodies currently in the world for all terrains (tests, stats). */
     val terrainColliderBodyCount: Int get() = terrainColliders.values.sumOf { it.ground.bodyCount }
 
-    /** Scatter item bodies currently in the world for all terrains (tests, stats). */
     val scatterColliderBodyCount: Int get() = terrainColliders.values.sumOf { it.scatter.bodyCount }
 
-    /** Reports `meshRef` models that could not be loaded (each once; see [CollisionMeshes]). */
     private fun publishCollisionMeshFailures() {
         CollisionMeshes.drainFailures().forEach { eventSystem?.publish(CollisionMeshUnavailable(it.reference, it.reason)) }
     }
 
-    /**
-     * Moves [go]'s body to its current Transform (rebuilding it if the scale changed) and clears its velocities.
-     * For poses set on purpose at runtime (respawn, editor edits during play).
-     */
+    /** For poses set on purpose at runtime (respawn, editor edits in play); rebuilds the body if the scale changed. */
     fun teleport(go: GameObject) {
         if (go.getComponent<CharacterBody3D>() != null) characterSync.teleport(go)
         val transform = go.getComponent<Transform>() ?: return world.add(go)
@@ -609,7 +544,7 @@ class PhysicsSystem(
     private fun stepWater(fixedDt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val waterEntities = waters.entities
-        // The ocean (PHY-58): the first step of a run waits for its sea mask, so nothing floats on land meanwhile
+        // The ocean: the first step of a run waits for its sea mask, so nothing floats on land meanwhile
         waterQueries.refresh(waterEntities, environment, scene, awaitMask = !oceanMaskAwaited)
         oceanMaskAwaited = true
         val time = environment?.runtime?.animationTime ?: 0f
@@ -619,11 +554,7 @@ class PhysicsSystem(
         buoyancy.step(bodies.entities, waterQueries, time, fixedDt, appliedGravity)
     }
 
-    /**
-     * Ragdoll bones come from code ([RagdollBuilder]) or, for an empty component (placed in a scene or loaded from a
-     * saved one), are built here once the object's skeleton exists.
-     * Joints join the world with the bones, bones follow the ragdoll state, and everything leaves with the component.
-     */
+    /** An empty component (placed in or loaded from a scene) gets its bones built here once the skeleton exists. */
     private fun syncRagdolls(fixedDt: Float) {
         var live = 0
         ragdolls.forEach { go ->
@@ -647,10 +578,7 @@ class PhysicsSystem(
         if (live != activeRagdolls.size) removeStaleRagdolls()
     }
 
-    /**
-     * POWERED (PHY-19b): each joint's motor goes to the target the ragdoll system computed from the animation pose.
-     * Any other state releases motors still driving. A backend without joint motors stays limp, with one warning.
-     */
+    /** A backend without joint motors leaves POWERED ragdolls limp, with one warning. */
     private fun driveRagdollMotors(ragdoll: RagdollComponent) {
         if (ragdoll.state != RagdollState.POWERED) {
             if (ragdoll.motorsActive) {
@@ -705,11 +633,7 @@ class PhysicsSystem(
     /** Number of rigid bodies in the physics world; each scene body must be registered exactly once. */
     val worldBodyCount: Int get() = world.rigidBodyCount
 
-    /**
-     * On (re)load, removes every body, joint and ragdoll registered for objects that are not in the newly loaded scene.
-     * Without this, opening another scene instance (new project, scene switch, play snapshot restore) left the old
-     * instance's bodies in the world, overlapping the new ones.
-     */
+    /** Without this, a newly loaded scene instance overlapped the old instance's bodies still in the world. */
     private fun releaseObjectsOutsideScene() {
         val live: MutableSet<GameObject> = Collections.newSetFromMap(IdentityHashMap())
         live.addAll(bodies.entities)
@@ -734,7 +658,6 @@ class PhysicsSystem(
         stateList.removeAll(stale.toSet())
     }
 
-    /** Creates joints whose bodies are ready and removes joints whose component or object is gone. */
     private fun syncJoints() {
         var liveActive = 0
         bodies.forEach { go ->
@@ -761,7 +684,6 @@ class PhysicsSystem(
     private fun createJoint(go: GameObject, joint: JointComponent) {
         val bodyA = go.getComponent<RigidBody3D>()?.rawBody ?: return
         val bodyB = if (joint.connectedBodyGuid.isEmpty()) {
-            // Static world anchor placed at this body's anchor point
             val worldAnchor = Vector3f(joint.anchor).add(bodyA.getLocation(Vector3f()))
             joint.connectedAnchor.set(0f, 0f, 0f)
             world.createStaticAnchor(worldAnchor).also { jointAnchors[joint] = it }
@@ -774,10 +696,7 @@ class PhysicsSystem(
         activeJoints[joint] = constraint
     }
 
-    /**
-     * Flips the collider debug view. The scene's [ScenePhysicsComponent] is the source of truth when present,
-     * so the toolbar state, scene saves and a re-[init] (play / snapshot restore) all agree with what is drawn.
-     */
+    /** The scene's [ScenePhysicsComponent] is the source of truth, so toolbar, saves and a re-[init] agree. */
     fun toggleDebug() {
         val enabled = !isDebugEnabled()
         world.debugEnabled = enabled
@@ -786,10 +705,7 @@ class PhysicsSystem(
 
     fun isDebugEnabled(): Boolean = scene.getComponent<ScenePhysicsComponent>()?.debugEnabled ?: world.debugEnabled
 
-    /**
-     * Sweeps a sphere of [radius] from [from] to [to] against solid bodies (triggers ignored), skipping [exclude];
-     * returns the hit fraction (0..1) or null when clear. Used by camera spring arms.
-     */
+    /** Hit fraction (0..1) of a sphere sweep against solid bodies, or null when clear; used by camera spring arms. */
     fun sphereCast(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D? = null): Float? =
         world.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, ALL_LAYERS, exclude)?.fraction
 

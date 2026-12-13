@@ -25,7 +25,7 @@ import org.joml.Vector4f
 private const val MAX_VERTICES = 50000
 private const val VERTEX_SIZE = 4 // x, y, z, id
 
-/** World-space position plus the entity id at `aEntityId` (location 9) of the 3D picking shader. */
+/** The entity id is at `aEntityId` (location 9) of the 3D picking shader. */
 private val LAYOUT = VertexLayoutDesc(listOf(
     VertexBinding(VERTEX_SIZE * Float.SIZE_BYTES, listOf(
         VertexAttribute(0, AttributeType.VEC3, 0),
@@ -52,7 +52,7 @@ class PickingRenderer(
     private val tempVec = Vector4f()
     private val identityMatrix = Matrix4f()
 
-    /** Frees the GPU objects; [start] may be called again afterwards. */
+    /** [start] may be called again afterwards. */
     fun destroy() {
         input?.close(); vbo?.close()
         input = null; vbo = null
@@ -84,7 +84,7 @@ class PickingRenderer(
         shader.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
         shader.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
         
-        // Transformation is handled on CPU for batching
+        // Transformed on the CPU for batching
         shader.uploadMat4f(Uniforms.TRANSFORMATION_MATRIX, identityMatrix)
         shader.uploadInt(Uniforms.HAS_SKIN, 0) // Disable skinning for these CPU-transformed meshes
         shader.uploadBoolean(Uniforms.USE_BATCH, true)
@@ -92,7 +92,6 @@ class PickingRenderer(
         var index = 0
         for (mesh in meshes) {
             for (vertex in mesh.vertices) {
-                // Transform to world space on CPU
                 tempVec.set(vertex.x, vertex.y, vertex.z, 1.0f)
                 tempVec.mul(mesh.transform)
                 

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-35: scene files keep the skeleton's definition and authored settings, never the animated runtime state. */
+/** Scene files keep the skeleton's definition and authored settings, never the animated runtime state. */
 class AnimationRuntimeStateSerializationTest {
 
     private val json = Serializer().json
@@ -29,7 +29,6 @@ class AnimationRuntimeStateSerializationTest {
     fun SkeletonSave_DropsAnimatedPoseAndKeepsBindPose() {
         val component = SkeletonComponent(SkeletonPose(skeleton()))
         val hips = component.pose.skeleton.bones[0]!!
-        // Animate: the bone's local transform and the pose arrays move away from the bind pose.
         hips.localTransform.translation(7f, 0f, 0f)
         hips.worldTransform.translation(7f, 0f, 0f)
         component.pose.localTransforms[0].translation(5f, 0f, 0f)

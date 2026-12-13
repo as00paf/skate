@@ -2,20 +2,30 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.InputSource
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.ActionEvent
 import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.events.GamepadDisconnected
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.CursorCapture
+import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputHistory
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.profile
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.ProviderRawInput
@@ -23,21 +33,20 @@ import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.UiNavigationActions
 
 /**
- * Device and action plumbing (INP-10): refreshes gamepads (hot-plug events), advances action edges, samples the
+ * Device and action plumbing: refreshes gamepads (hot-plug events), advances action edges, samples the
  * [history], publishes opt-in [ActionEvent]s and ticks rumble. It knows no game actions; gameplay code reads
  * [reader] (e.g. `InputSampleSystem`, the writer of `InputStateComponent`).
  */
 class InputSystem(
     val inputProvider: InputProvider,
     private val eventSystem: EventSystem,
-    /** Reads a project asset (`AssetsManager.readText`); used to load the project's own actions (INP-11). */
     readText: (String) -> String? = { null },
     warn: (String) -> Unit = {},
-    /** Which device family drives the actions (INP-20): the last used one, or the one a setting pins. */
     val schemes: InputSchemeTracker = InputSchemeTracker(),
+    private val activeCamera: () -> CameraComponent? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
 
-    /** Keeps reading actions while paused so the pause menu can be driven. */
+    /** So the pause menu can be driven. */
     override val runsWhilePaused get() = true
 
     /**
@@ -49,22 +58,23 @@ class InputSystem(
     private val actionReader =
         ActionInputReader(ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes)
 
-    /** Editor-independent key/action read API for scripts and runtime code. */
     val reader: InputReader get() = actionReader
 
-    /** Prioritized input contexts; the base stack is `gameplay` with `ui` above it. Push/pop to change. */
+    /** The base stack is `gameplay` with `ui` above it. */
     val contexts: InputContextStack get() = actionReader.contexts
 
-    /** Time history of tracked 2D sources (gestures); sampled once per update, nothing tracked by default. */
     val history = InputHistory()
     private var time = 0f
 
-    /** Controller rumble. Unsupported (no-op) until a backend is assigned: GLFW has no haptics API. */
+    /** A no-op until a backend is assigned: GLFW has no haptics API. */
     val rumble = RumbleManager()
 
+    /** Mouse look without a held button in player scenes; a game that manages the cursor itself turns it off. */
+    val cursorCapture = CursorCapture()
+
     /**
-     * Plays the project's rumble profile [id] (INP-17, [InputMappings.rumbleProfiles]) on [pad]. False when no
-     * profile has that id; nothing plays then.
+     * Plays the project's rumble profile [id] ([InputMappings.rumbleProfiles]) on [pad]. False when no profile has
+     * that id; nothing plays then.
      */
     fun playRumble(pad: Int, id: String): Boolean {
         val profile = mappings.rumbleProfiles.profile(id) ?: return false
@@ -72,7 +82,6 @@ class InputSystem(
         return true
     }
 
-    /** The project's own actions and contexts (INP-11), loaded from [InputMappings.actionsPath]. */
     val projectActions = ProjectActions(actionMap, readText, warn)
 
     var mappings: InputMappings = InputMappings()
@@ -82,7 +91,6 @@ class InputSystem(
             projectActions.load(value.actionsPath)
         }
 
-    /** Reads the project actions again from [InputMappings.actionsPath] (e.g. after the project's files changed). */
     fun reloadProjectActions() = projectActions.load(mappings.actionsPath)
 
     private var wasPlaying = false
@@ -95,7 +103,7 @@ class InputSystem(
     private var gamepadsInitialized = false
 
     init {
-        // INP-19: once per engine, not per scene load, so it also applies before the first scene is loaded.
+        // Once per engine, not per scene load, so it also applies before the first scene is loaded.
         eventSystem.subscribe<EngineAction.ApplyMappings> { event -> mappings = event.mappings }
     }
 
@@ -124,12 +132,33 @@ class InputSystem(
         history.sample(time)
         rumble.update(dt)
         publishActionEvents()
+        syncCursorCapture()
+    }
+
+    private fun syncCursorCapture() {
+        val mode = cursorCapture.update(
+            wanted = playerLooking(),
+            escapePressed = actionReader.wasKeyPressed(Keys.ESCAPE),
+            clickedInView = actionReader.wasMouseButtonPressed(MouseButtons.LEFT),
+        ) ?: return
+        inputProvider.setCursorMode(mode)
+    }
+
+    /** The scene plays and the active camera follows (or is the eyes of) an enabled, locally driven character. */
+    private fun playerLooking(): Boolean {
+        if (!scene.isRunning || scene.isPaused || !actionReader.isContextActive(InputContext.GAMEPLAY)) return false
+        val camera = activeCamera()?.gameObject ?: return false
+        val target = camera.getComponent<FollowCameraComponent>()?.takeIf { it.enabled }?.targetName
+            ?: camera.getComponent<FirstPersonCameraComponent>()?.takeIf { it.enabled && it.look }?.targetName
+            ?: return false
+        val state = scene.findFirstByName(target, exclude = camera)?.getComponent<InputStateComponent>() ?: return false
+        return state.enabled && state.source == InputSource.LOCAL
     }
 
     /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
     private fun syncStartContexts() {
         val playing = scene.isRunning
-        // ECS-26: the mappings can arrive before the project folder or the exported pack can be read (the exported
+        // The mappings can arrive before the project folder or the exported pack can be read (the exported
         // game opens the pack after applying them). Retry once per Play start while the last load found no file.
         if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
         wasPlaying = playing

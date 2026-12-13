@@ -10,33 +10,26 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
-/** Produces a pose for a normalized time in [0,1]. Implementations must not touch GL. */
+/** Implementations must not touch GL. */
 interface Motion {
-    /** Duration in seconds at speed 1 (blend trees blend their children's durations). */
+    /** Seconds at speed 1. */
     fun duration(params: AnimParameters): Float
     fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose)
 
-    /**
-     * The clip's IK weight curve for [chain] at [normalizedTime] (ANI-32), in [0, 1]; null when this motion has no
-     * curve for it (the chain's weight is then unchanged).
-     */
+    /** Null when this motion has no curve for [chain]: its weight is then unchanged. */
     fun ikWeight(chain: String, params: AnimParameters, normalizedTime: Float): Float? = null
 
-    /** Chains this motion has IK weight curves for. */
     val ikCurveChains: Set<String> get() = emptySet()
 
-    /**
-     * The [root]'s movement from [from] to [to] (normalized times, unrolled when [loop]: 1.5 is half way through the
-     * second cycle) into [out] (ANI-45). Zero for motions without clips.
-     */
+    /** Normalized times, unrolled when [loop]: 1.5 is half way through the second cycle. */
     fun rootMotion(params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings, out: RootDelta): RootDelta =
         out.clear()
 
-    /** The clip's warp windows (ANI-47), in clip seconds; blend trees have none. */
+    /** Clip seconds; blend trees have none. */
     val warpWindows: List<WarpWindow> get() = emptyList()
 }
 
-/** Blends children's root movement over the same span by [weights] (normalized by their sum). */
+/** [weights] are normalized by their sum. */
 internal fun blendRootMotion(
     params: AnimParameters, from: Float, to: Float, loop: Boolean, root: RootBone, settings: RootMotionSettings,
     children: List<Motion>, weights: FloatArray, out: RootDelta,
@@ -52,7 +45,7 @@ internal fun blendRootMotion(
     return out
 }
 
-/** Blends children's IK curve weights by [weights]; a child without a curve counts as 1. Null when no child has one. */
+/** A child without a curve counts as 1. Null when no child has one. */
 internal fun blendIkWeights(chain: String, params: AnimParameters, normalizedTime: Float, children: List<Motion>, weights: FloatArray): Float? {
     var any = false
     var sum = 0f
@@ -68,7 +61,6 @@ internal fun blendIkWeights(chain: String, params: AnimParameters, normalizedTim
     return if (any && total > 0f) sum / total else null
 }
 
-/** Source of raw clip samples at an absolute time in seconds. */
 fun interface ClipSource {
     fun sample(time: Float, out: Pose)
 }
@@ -76,11 +68,9 @@ fun interface ClipSource {
 class ClipMotion(
     val name: String,
     private val clipDuration: Float,
-    /** IK weight curves by chain name, sampled at clip time in seconds (one value per key). */
+    /** Sampled at clip time in seconds. */
     private val ikWeights: Map<String, AnimationSampler> = emptyMap(),
-    /** The clip's channels for a root bone by name, for root motion; null when the clip has none. */
     private val rootTracks: ((String) -> RootTrack?)? = null,
-    /** Warp windows in clip seconds (ANI-47). */
     override val warpWindows: List<WarpWindow> = emptyList(),
     private val source: ClipSource,
 ) : Motion {
@@ -106,7 +96,6 @@ class ClipMotion(
     }
 
     companion object {
-        /** Adapts an [Animation] by evaluating it on [skeleton] and snapshotting the local transforms. */
         fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }, animation.warpWindows) { time, out ->
             animation.update(time, skeleton)
             for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
@@ -114,7 +103,7 @@ class ClipMotion(
     }
 }
 
-/** 1D blend tree: children sorted by threshold, the adjacent pair around [parameter] is blended. */
+/** The adjacent pair of children around [parameter] is blended. */
 class BlendTree1D(
     val parameter: String,
     children: List<Pair<Float, Motion>>,
@@ -123,7 +112,7 @@ class BlendTree1D(
 
     init { require(children.isNotEmpty()) { "BlendTree1D needs at least one child" } }
 
-    /** Returns (lowerIndex, upperIndex, weightOfUpper). */
+    /** (lowerIndex, upperIndex, weightOfUpper). */
     internal fun select(value: Float): Triple<Int, Int, Float> = BlendWeights.select1D(thresholds, value)
 
     private val thresholds = this.children.map { it.first }
@@ -158,7 +147,7 @@ class BlendTree1D(
     }
 }
 
-/** 2D blend tree using normalized inverse-distance weights over children positioned in (x, y) parameter space. */
+/** Normalized inverse-distance weights. */
 class BlendTree2D(
     val parameterX: String,
     val parameterY: String,
@@ -206,10 +195,7 @@ class BlendTree2D(
         blendRootMotion(params, from, to, loop, root, settings, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)), out)
 }
 
-/**
- * What a state without a clip plays: the [rest] pose (the skeleton's bind pose), or the identity pose
- * without one, for [DURATION] seconds. A new state therefore runs before it has a clip.
- */
+/** A state without a clip plays the bind pose, so a new state runs before it has a clip. */
 class RestMotion(private val rest: Pose? = null) : Motion {
     override fun duration(params: AnimParameters) = DURATION
     override fun evaluate(params: AnimParameters, normalizedTime: Float, out: Pose) {
@@ -222,7 +208,6 @@ class RestMotion(private val rest: Pose? = null) : Motion {
     companion object {
         const val DURATION = 1f
 
-        /** The bind pose of [skeleton]. */
         fun of(skeleton: Skeleton): RestMotion {
             val pose = Pose(skeleton.boneCount)
             for (bone in skeleton.getAllBones()) if (bone.index < pose.boneCount) pose.setBone(bone.index, bone.bindLocalTransform)

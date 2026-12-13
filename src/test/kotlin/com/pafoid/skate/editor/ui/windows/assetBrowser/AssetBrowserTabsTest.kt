@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** EDT-69: every type folder has a tab, with its label in English and French. */
 class AssetBrowserTabsTest {
     private fun strings(name: String) = Properties().apply {
         File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use { load(it) }

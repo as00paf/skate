@@ -10,13 +10,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 
-/** What a navigation bake reads from a scene: its static colliders, and a hash of them for staleness. */
 object NavSources {
 
-    /**
-     * True when [go] is part of the static level: a collider whose body (its own or the nearest ancestor's) is static,
-     * or a collider with no body at all. Dynamic and kinematic bodies and characters are not.
-     */
+    /** A collider whose body (own or nearest ancestor's) is static, or a collider with no body at all. */
     fun isStatic(go: GameObject?): Boolean {
         var node = go ?: return false
         while (true) {
@@ -26,7 +22,7 @@ object NavSources {
         }
     }
 
-    /** Hash of [settings] and every static collider under [root] (its kind, settings and world transform). */
+    /** Collider kind, settings and world transform. */
     fun hash(root: GameObject, settings: NavBakeSettings): Long {
         var h = settings.hashCode().toLong()
         fun walk(go: GameObject) {

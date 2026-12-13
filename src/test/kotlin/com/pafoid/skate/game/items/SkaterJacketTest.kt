@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-28 acceptance (GPL-24f): the bundled skinned jacket loads and is worn on the James skater, skinned by its skeleton. */
 class SkaterJacketTest {
     // The real load path minus the GL upload: the VAO loader hands back the arrays it was given.
     private val vao = mockk<VAOLoader> {

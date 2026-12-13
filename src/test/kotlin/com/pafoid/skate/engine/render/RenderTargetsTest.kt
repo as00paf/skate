@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The render-target wrappers over the RHI (REN-12 step 4), on a GL-free device. */
 class RenderTargetsTest {
     private val device = FakeRhiDevice()
 

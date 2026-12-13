@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 
-/** Maximum error allowed when removing keys. */
 data class ReductionTolerance(
     val translationMetres: Float = 0.001f,
     val rotationDeg: Float = 0.25f,
@@ -16,9 +15,8 @@ data class ReductionTolerance(
 }
 
 /**
- * Keyframe reduction for dense clips (mocap, baked curves). Greedy refinement: start from the end keys and add back
- * the worst-fitting original key until every original key is reproduced within the tolerance. The fit is checked with
- * the real runtime sampler, so it holds for STEP, LINEAR and CUBIC_SPLINE tracks.
+ * Greedy: start from the end keys and add back the worst-fitting original key until every key is reproduced within
+ * the tolerance. Checked with the runtime sampler, so it holds for every interpolation.
  */
 object Reduction {
     fun reduce(clip: SkClip, tolerance: ReductionTolerance = ReductionTolerance()): SkClip =

@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** PHY-33: "Generate from mesh" on the hull and mesh colliders, each one undoable edit. */
 class ColliderGenerateFromMeshTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
@@ -36,21 +35,17 @@ class ColliderGenerateFromMeshTest {
         indices = indices.toIntArray(),
     )
 
-    /** A 2 m cube at x = 5 (its eight corners, its centre, and two triangles of its bottom face). */
     private val cube = part(
         listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z -> Vector3f(5f + x, y, z) } } } + Vector3f(5f, 0f, 0f),
         listOf(0, 2, 6, 0, 6, 4),
     )
 
-    /** A ring of 6 points around y = 3 plus a point above: a second part. */
     private val cone = part(List(6) { i -> Vector3f(cos(i.toFloat()), 3f, sin(i.toFloat())) } + Vector3f(0f, 4f, 0f), listOf(0, 1, 6))
 
-    /** A part too small for a hull. */
     private val sliver = part(listOf(Vector3f(), Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f)))
 
     private fun model(vararg parts: MeshPart) = `3dModel`(mesh = parts.toList())
 
-    /** [collider] on an object drawing [model]. */
     private inline fun <reified C : Component> on(model: `3dModel`?, collider: C): C {
         GameObject("Obstacle").apply {
             addComponent(RenderComponent().also { it.model = model })
@@ -123,7 +118,6 @@ class ColliderGenerateFromMeshTest {
 
     @Test
     fun aDenseModel_IsReducedToItsMostExtremePoints() {
-        // 40 x 40 points on a sphere of radius 2: 1600 points, far over the limit
         val sphere = List(40 * 40) { i ->
             val t = Math.PI * ((i / 40) + 0.5) / 40
             val p = 2 * Math.PI * (i % 40) / 40
@@ -155,7 +149,6 @@ class ColliderGenerateFromMeshTest {
         assertEquals("Générer depuis le maillage", fr.getString("component.CustomCollider3D.generate"))
     }
 
-    /** The model `docs/testing/PHY-33.md` uses: the engine sphere on `[Physics] Ball` (382 vertices, radius 0.7). */
     @Test
     fun theShowcaseBallsSphere_GivesAHullOfAtMost128PointsOnItsSurface() {
         val vertices = java.io.File("assets/Models/sphere.obj").readLines().filter { it.startsWith("v ") }

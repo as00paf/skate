@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-60: the surface debug view tints meshes by their material's surface and costs nothing while off. */
 class SurfaceTintUploadsTest {
     private var on = false
     private val uploads = SurfaceTintUploads { on }

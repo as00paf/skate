@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** REN-28 tasks 23, 25 and 27: remembered scatter state, its save section, and the stateful props loop (no GL). */
 class ScatterStateTest {
     private val k = ScatterItemKey("crates", 2, 3, 17)
     private val t = floatArrayOf(1f, 2f, 3f, 0f, 0f, 0f, 1f, 1f, 1f, 1f)
@@ -128,8 +127,6 @@ class ScatterStateTest {
         assertEquals(0, b.chunkCount)
     }
 
-    // --- runtime integration ---
-
     private val crates = Biome(layerRules = listOf(LayerRule(0)), scatter = listOf(
         ScatterRule(id = "crates", model = "crate.obj", densityPer100m2 = 3f, minSpacing = 4f, maxSlope = 90f),
     ))
@@ -154,7 +151,7 @@ class ScatterStateTest {
         assertEquals(0, rt.scatterState.chunkCount)
     }
 
-    /** Task 27 (REN part): break a crate, fly away until its chunk unloads, come back, save, load: still gone. */
+    /** Break a crate, fly away until its chunk unloads, come back, save, load: still gone. */
     @Test
     fun StatefulProps_DestroyedStaysDestroyed_AcrossUnloadSaveAndLoad() {
         val exec = java.util.concurrent.Executor { it.run() }

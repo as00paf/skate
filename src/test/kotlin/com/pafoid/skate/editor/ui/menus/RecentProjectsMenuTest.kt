@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-132: the project name's recent-projects menu, which replaced the Switch Project window. */
 class RecentProjectsMenuTest {
     @TempDir
     lateinit var dir: File
@@ -28,7 +27,6 @@ class RecentProjectsMenuTest {
     private val serializer = Serializer()
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
 
-    /** A real `.skateproject` file named [name], opened [lastOpened]. */
     private fun project(name: String, lastOpened: Long = 1_000L): File {
         val folder = File(dir, name).apply { mkdirs() }
         val file = File(folder, "$name.skateproject")

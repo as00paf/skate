@@ -9,10 +9,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** PHY-42: Jolt's process-wide initialisation is idempotent, resumes after a failure, and is safe from many threads. */
 class JoltBootstrapTest {
 
-    /** Counts each native step; [newFactory] behaves like Jolt's (false while a factory exists). */
     private class FakeSteps(var failTypesOnce: Boolean = false) : JoltBootstrap.Steps {
         val calls = mutableMapOf<String, Int>()
         private var factory = false
@@ -66,8 +64,8 @@ class JoltBootstrapTest {
 
     @Test
     fun JoltBootstrap_FailureAfterTheFactory_RetryDoesNotCreateASecondFactory() {
-        // Before PHY-42 a retry called newFactory() again, which returns false while the first factory exists:
-        // one early failure made Jolt unavailable for the rest of the JVM
+        // A retry used to call newFactory again, which returns false while the first factory exists: one early failure
+        // made Jolt unavailable for the rest of the JVM
         val steps = FakeSteps(failTypesOnce = true)
         val bootstrap = JoltBootstrap(steps)
 

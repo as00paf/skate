@@ -41,11 +41,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The human's path for the showcase legend (TLG-09): default scenes generated and saved, the showcase decoded from
- * disk like ProjectManager.loadDefaultScenes, opened through SceneManager with the Play-time systems, then a real
- * pointer press/release over a legend button through the UI input pipeline.
- */
+/** A real pointer press/release over a legend button goes through the UI input pipeline. */
 class FeatureShowcasePlayTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-play").toFile()
@@ -89,7 +85,7 @@ class FeatureShowcasePlayTest {
         return scene
     }
 
-    /** One editor frame while playing (Engine.updateRunningState). */
+    /** As Engine.updateRunningState. */
     private fun frame(scene: Scene, input: UiInputFrame = UiInputFrame(pointer.pointerX, pointer.pointerY)) {
         pointer = input
         systems.update(1f / 60f)

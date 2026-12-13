@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-28 tasks 14 and 15 (render side, fake device): budgeted chunk uploads and the far field. */
 class TerrainStreamingRenderTest {
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }
@@ -68,7 +67,7 @@ class TerrainStreamingRenderTest {
         renderer.sync(d)
         renderer.setFrustum(Matrix4f().ortho(-1000f, 1000f, -1000f, 1000f, -5000f, 5000f).lookAt(0f, 100f, 0f, 0f, 0f, 0f, 0f, 0f, -1f))
         assertNotNull(t.runtime.overview, "the overview is built before drawing")
-        // Count draws on this test's own device: EngineStats is a JVM-wide static other tests also write (REN-49)
+        // Count draws on this test's own device: EngineStats is a JVM-wide static other tests also write
         device.events.clear()
         renderer.drawFarField(mockk<Shader>(relaxed = true), d, Vector3f(), 4000f, colour = true)
         val withoutDetail = device.events.count { it.startsWith("drawIndexed") }

@@ -2,11 +2,9 @@ package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.engine.ecs.GameObject
 
-/** Keyboard navigation of the Scene hierarchy tree (EDT-127), kept apart from ImGui so it can be tested. */
 object HierarchyKeyNavigation {
     enum class Key { UP, DOWN, PAGE_UP, PAGE_DOWN, HOME, END, LEFT, RIGHT }
 
-    /** What a key does: select [select], and/or open ([open] true) or close ([open] false) [toggle]. */
     data class Step(val select: GameObject? = null, val toggle: GameObject? = null, val open: Boolean = false)
 
     /**

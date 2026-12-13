@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-25: deleting an imported store asset keeps the attribution ledger (and so the export credits) correct. */
 class DeleteFileCommandLedgerTest {
     @TempDir
     lateinit var project: File

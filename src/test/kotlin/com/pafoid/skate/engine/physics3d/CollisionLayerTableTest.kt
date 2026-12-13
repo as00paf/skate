@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-30: collision layer names and the layer-vs-layer matrix. */
 class CollisionLayerTableTest {
 
     @Test

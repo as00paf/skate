@@ -11,10 +11,6 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/**
- * REN-21: the runtime UI is drawn by its own pass at the very end of the frame, into the presented target, so
- * post effects (bloom, FXAA) and debug lines (grid, gizmos) never affect it.
- */
 class UiPassTest {
 
     private val events = mutableListOf<String>()

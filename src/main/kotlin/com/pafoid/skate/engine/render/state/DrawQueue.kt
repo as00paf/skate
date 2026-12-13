@@ -1,8 +1,7 @@
 package com.pafoid.skate.engine.render.state
 
 /**
- * Reusable list of draw items ordered by [SortKey]. [sort] is stable, so equal keys keep submission
- * order (e.g. transparent items stay in scene order). Entries are pooled to avoid per-frame allocation.
+ * [sort] is stable, so equal keys keep submission order (transparent items stay in scene order). Entries are pooled.
  */
 class DrawQueue<T : Any> {
     private class Entry<T> {

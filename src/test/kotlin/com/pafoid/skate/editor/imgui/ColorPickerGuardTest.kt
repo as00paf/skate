@@ -17,10 +17,6 @@ import java.io.File
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
-/**
- * EDT-102: every color property of a registered component is edited with a color picker, never as raw numbers.
- * A color is a Vector3f / Vector4f saved field named `*color` or `*tint`.
- */
 class ColorPickerGuardTest {
 
     @OptIn(ExperimentalSerializationApi::class) // SerializersModule.dumpTo is the only way to list the registered components
@@ -40,7 +36,6 @@ class ColorPickerGuardTest {
 
     private fun isVector(f: Field) = f.type == Vector3f::class.java || f.type == Vector4f::class.java
 
-    /** Every saved color-named vector field of [type] and of the objects nested in it, as `Owner.field` to the field. */
     private fun colorFields(type: Class<*>, seen: MutableSet<Class<*>>, out: MutableMap<String, Field>) {
         if (!seen.add(type)) return
         for (f in FieldKind.nestedFields(type)) {

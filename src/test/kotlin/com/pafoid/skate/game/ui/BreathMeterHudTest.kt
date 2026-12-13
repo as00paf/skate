@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GPL-68 (GPL-29 §6A): the HUD breath meter shows, warns and hides for the controlled character only. */
 class BreathMeterHudTest {
     private val dt = 1f / 60f
     private val events = EventSystem()

@@ -17,11 +17,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/**
- * GPL-25: the control scheme saved in `game.settings.json` is the one that runs from the first frame, in both hosts,
- * not only the one the pause menu shows. Wired as `Engine.uiSystems` does: the pause menu reads the game locale's store
- * and is told when it changes.
- */
+/** The scheme saved in `game.settings.json` runs from the first frame in both hosts, not only in the pause menu. */
 class SavedControlSchemeStartupTest {
 
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -49,31 +45,31 @@ class SavedControlSchemeStartupTest {
 
     @Test
     fun exportedGame_SceneLoadsBeforeTheSettingsAttach_SavedSchemeRunsBeforeTheFirstFrame() {
-        val store = savedStore(ControlSchemes.THPS)
+        val store = savedStore(ControlSchemes.BUTTONS)
         pauseMenu.init(Scene("MainScene")) // ProjectManager.openProject: no store yet
         assertEquals(ControlSchemes.DEFAULT, SkateControls.scheme)
         val presets = ActionPresets.revision
 
         locale.attach(store) // installGameUi, still before window.show's first engine.update
 
-        assertEquals(ControlSchemes.THPS, SkateControls.scheme)
+        assertEquals(ControlSchemes.BUTTONS, SkateControls.scheme)
         assertNotEquals(presets, ActionPresets.revision, "the skate bindings are redefined on the first frame")
-        assertEquals(ControlSchemes.THPS.id, pauseMenu.valueOf(options.all.single()))
+        assertEquals(ControlSchemes.BUTTONS.id, pauseMenu.valueOf(options.all.single()))
     }
 
     @Test
     fun editor_ProjectOpensBeforePlay_SavedSchemeRunsAtOnceAndOnPlay() {
-        locale.attach(savedStore(ControlSchemes.SESSION)) // project opened
-        assertEquals(ControlSchemes.SESSION, SkateControls.scheme)
+        locale.attach(savedStore(ControlSchemes.FEET)) // project opened
+        assertEquals(ControlSchemes.FEET, SkateControls.scheme)
 
         SkateControls.select(ControlSchemes.DEFAULT.id)
         pauseMenu.init(Scene("MainScene")) // Play
-        assertEquals(ControlSchemes.SESSION, SkateControls.scheme)
+        assertEquals(ControlSchemes.FEET, SkateControls.scheme)
     }
 
     @Test
     fun closingTheProject_GoesBackToTheDefaultScheme() {
-        locale.attach(savedStore(ControlSchemes.SKATER_XL))
+        locale.attach(savedStore(ControlSchemes.BUTTONS))
         locale.detach()
         assertEquals(ControlSchemes.DEFAULT, SkateControls.scheme)
     }

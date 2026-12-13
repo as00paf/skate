@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** The Mixamo ragdoll builds and simulates on every backend with joints. */
 class RagdollBuilderTest {
     private lateinit var physics: IPhysics3D
 

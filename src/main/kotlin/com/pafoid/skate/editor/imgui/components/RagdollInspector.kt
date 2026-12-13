@@ -23,8 +23,8 @@ import java.io.File
 import java.lang.reflect.Field
 
 /**
- * The edits behind the RagdollComponent inspector (PHY-34), each one undoable field change: load a `*.ragdoll.json`
- * profile asset, start from the automatic layout of the object's skeleton, go back to automatic, and save.
+ * The edits behind the RagdollComponent inspector, each one undoable field change: load a `*.ragdoll.json` profile
+ * asset, start from the automatic layout of the object's skeleton, go back to automatic, and save.
  */
 object RagdollProfileEdits {
     private const val KEY = "component.RagdollComponent"
@@ -34,34 +34,28 @@ object RagdollProfileEdits {
 
     private val json by lazy { Serializer().json }
 
-    /** [profile] as [ComponentValues.capture] keeps the profile field, so before and after compare. */
     private fun structure(profile: RagdollProfile) = ComponentValues.Structure(json.encodeToString(RagdollProfile.serializer(), profile))
 
     private fun profileChange(c: RagdollComponent, to: RagdollProfile) = profileField to Change(ComponentValues.capture(c, profileField), structure(to))
 
-    /** Copies [profile], read from the asset at [path], into [c] and remembers [path]. */
     fun load(c: RagdollComponent, profile: RagdollProfile, path: String): Map<Field, Change> = linkedMapOf(
         profileChange(c, profile),
         profileRefField to Change(c.profileRef, path),
     )
 
-    /** The automatic layout of the object's skeleton, as an editable profile; null without a skeleton. */
     fun fromSkeleton(c: RagdollComponent): Map<Field, Change>? {
         val skeleton = c.gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return null
         val profile = RagdollBuilder.autoProfile(skeleton).takeUnless { it.isEmpty } ?: return null
         return mapOf(profileChange(c, profile))
     }
 
-    /** Back to the automatic layout: an empty profile, no asset. */
     fun automatic(c: RagdollComponent): Map<Field, Change> = linkedMapOf(
         profileChange(c, RagdollProfile()),
         profileRefField to Change(c.profileRef, ""),
     )
 
-    /** Whether [path] can be saved over: a project file, not an engine default. */
     fun savable(path: String): Boolean = path.isNotBlank() && !EngineDefaults.isReference(path)
 
-    /** A free `<name>.ragdoll.json` in [dataDir] for an object called [name]. */
     fun newAssetFile(dataDir: File, name: String): File {
         val base = name.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').ifEmpty { "Ragdoll" }
         return generateSequence(0) { it + 1 }
@@ -69,7 +63,6 @@ object RagdollProfileEdits {
             .first { !it.exists() }
     }
 
-    /** Writes [c]'s profile to [file]; returns the change that records [path] as its asset, or none when unchanged. */
     fun save(c: RagdollComponent, file: File, path: String): Map<Field, Change> {
         file.parentFile?.mkdirs()
         file.writeText(RagdollProfiles.write(c.profile))
@@ -80,8 +73,8 @@ object RagdollProfileEdits {
 }
 
 /**
- * RagdollComponent inspector (PHY-34): mass and timing rows, then the profile: the asset it comes from, its body and
- * joint counts (or "automatic"), "From skeleton", "Automatic" and "Save", and the bodies and joints themselves, edited
+ * RagdollComponent inspector: mass and timing rows, then the profile: the asset it comes from, its body and joint
+ * counts (or "automatic"), "From skeleton", "Automatic" and "Save", and the bodies and joints themselves, edited
  * through the generic list widgets.
  */
 fun RagdollComponent.imgui(engine: Engine) {
@@ -138,7 +131,6 @@ private fun RagdollComponent.loadProfile(engine: Engine, path: String) {
     engine.eventSystem.publish(ComponentFieldAction.Edited(this, RagdollProfileEdits.load(this, profile, stored)))
 }
 
-/** Saves over the profile's asset, or into a new `Data/<object>.ragdoll.json` when it has none (or an engine one). */
 private fun RagdollComponent.saveProfile(engine: Engine, projectRoot: File) {
     val paths = engine.assetsManager.paths
     val file = profileRef.takeIf(RagdollProfileEdits::savable)?.let { File(paths.absolute(it)) }

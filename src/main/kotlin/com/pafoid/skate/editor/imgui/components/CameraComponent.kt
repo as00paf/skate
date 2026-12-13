@@ -7,7 +7,7 @@ import imgui.ImGui
 
 
 fun CameraComponent.imgui(engine: Engine) {
-    // Position and rotation are edited in the Transform inspector, which records them for undo (EDT-10).
+    // Position and rotation are edited in the Transform inspector, which records them for undo.
     fov = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.fov"), fov)
     nearPlane = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.nearPlane"), nearPlane)
     farPlane = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.farPlane"), farPlane)

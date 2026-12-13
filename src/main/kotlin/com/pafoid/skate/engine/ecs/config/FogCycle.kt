@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.ecs.config
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 
 /**
- * Fog demo steps for a "cycle fog" button (REN-09, FeatureShowcase): off → linear → exp → exp² → exp² with height fog
- * → off. Tuned for a scene a few tens of metres deep; only the fog curve fields change, the colour is kept.
+ * Off → linear → exp → exp² → exp² with height fog → off, tuned for a scene a few tens of metres deep. Only the fog
+ * curve changes; the colour is kept.
  */
 object FogCycle {
     enum class Step { OFF, LINEAR, EXP, EXP2, HEIGHT }
@@ -28,7 +28,6 @@ object FogCycle {
         }
     }
 
-    /** Advances [env] to the next step and returns it. */
     fun next(env: EnvironmentComponent): Step {
         val all = Step.entries
         val next = all[(stepOf(env).ordinal + 1) % all.size]

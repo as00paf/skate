@@ -58,7 +58,6 @@ class AssetRefsTest {
         assertEquals(listOf("Assets/Models/Rock.glb"), AssetRefs.filter(all, "rock"))
     }
 
-    /** Fields as a component declares them: a character config, and any data file. */
     @Suppress("unused")
     private class Configs {
         @AssetRef(AssetFolder.DATA, endsWith = ".character.json") var controlsPath: String = ""

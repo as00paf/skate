@@ -17,7 +17,6 @@ import kotlin.math.sign
 class EditorCamera(
     private val engine: Engine,
     private val editorState: EditorInputState,
-    /** Move speed and look sensitivity from the editor settings (EDT-57). */
     private val settings: () -> EditorCameraSettings = { EditorCameraSettings() },
 ) {
     var camera = CameraComponent().also { it.name = "EditorCamera" }
@@ -42,8 +41,8 @@ class EditorCamera(
         handleRotation()
         handleZoom()
         handleReset(dt)
-        // After moving (EDT-44): CameraManager builds the next view from worldMatrix, so it must hold this frame's
-        // position, or the view trails the camera by a frame while the editor visuals use the current one.
+        // After moving: CameraManager builds the next view from worldMatrix, so it must hold this frame's position, or
+        // the view trails the camera by a frame while the editor visuals use the current one.
         engine.systemManager.getSystem<TransformSystem>()?.updateTransform(transform)
     }
 

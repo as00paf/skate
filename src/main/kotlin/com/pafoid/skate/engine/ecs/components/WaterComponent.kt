@@ -6,53 +6,50 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 
 /**
- * A bounded body of water (REN-29 §3.4): a [sizeX] × [sizeZ] m surface centred on the Transform (only its position
- * and yaw are used), [depth] m deep. The water pass draws it; `BuoyancySystem` (PHY-16) floats bodies in it with the
- * same waves and clock (`EnvironmentComponent.runtime`).
+ * [sizeX] × [sizeZ] m centred on the Transform (only position and yaw are used). `BuoyancySystem` floats bodies in it
+ * with the same waves and clock.
  */
 @Serializable
 data class WaterComponent(
     var sizeX: Float = 20f,
     var sizeZ: Float = 20f,
-    /** The volume runs from the surface down by this much: buoyancy bounds and the absorption fallback. */
+    /** Buoyancy bounds and the absorption fallback. */
     var depth: Float = 2f,
-    /** Up to 4 Gerstner waves; extra entries are ignored. */
+    /** Extra entries are ignored. */
     val waves: MutableList<GerstnerWave> = WaterPreset.LAKE.waves(),
-    /** Scales wave amplitudes with the wind speed and turns wave 0 into the wind. */
+    /** Also turns wave 0 into the wind. */
     var windDrivenWaves: Boolean = false,
-    /** River flow (m/s on the water's XZ): scrolls detail normals and foam, and drags floating bodies. */
+    /** m/s on XZ: scrolls detail normals and foam, and drags floating bodies. */
     @Contextual
     val flowVelocity: Vector2f = Vector2f(),
-    /** `.skmat` with schema `"water"`, or a bundled preset ([WaterMaterials]). */
+    /** Or a bundled preset ([WaterMaterials]). */
     var material: String = WaterMaterials.DEFAULT,
-    /** Surface grid resolution near the camera, in metres. */
+    /** Metres, near the camera. */
     var quadSize: Float = 0.5f,
-    /** Fluid density in kg/m³ (buoyancy). */
+    /** kg/m³. */
     var density: Float = 1000f,
-    /** Linear drag per second, scaled by the submerged fraction. */
+    /** Per second, scaled by the submerged fraction. */
     var linearDrag: Float = 1f,
-    /** Angular drag per second, scaled by the submerged fraction. */
+    /** Per second, scaled by the submerged fraction. */
     var angularDrag: Float = 0.5f,
-    /** Sun shadows on the surface; water never casts. */
+    /** Water never casts. */
     var receiveShadows: Boolean = true,
-    /** Over an ocean, the ocean is neither drawn nor queried inside this rectangle (REN-29 §6.7). */
+    /** Over an ocean, the ocean is neither drawn nor queried inside this rectangle. */
     var cutsOcean: Boolean = true,
-    // Water sounds (AUD-15): null uses the engine default (`AudioSystem.waterAudio`).
-    /** Looping ambience heard near this water. */
+    // Null fields use the engine default (`AudioSystem.waterAudio`).
     var ambienceClip: String? = null,
     var ambienceVolume: Float? = null,
-    /** Full ambience volume within this distance of the edge, in metres. */
+    /** Metres from the edge. */
     var ambienceMinDistance: Float? = null,
-    /** Silent beyond this distance of the edge, in metres. */
+    /** Metres from the edge. */
     var ambienceMaxDistance: Float? = null,
-    /** One is picked at random per splash when a body enters this water. */
+    /** Picked at random per splash. */
     var splashClips: List<String>? = null,
     var splashVolume: Float? = null,
     var splashMinDistance: Float? = null,
     var splashMaxDistance: Float? = null,
 ) : Component() {
 
-    /** Applies an inspector preset: waves, flow and material. */
     fun applyPreset(preset: WaterPreset) {
         waves.clear()
         waves.addAll(preset.waves())
@@ -72,7 +69,7 @@ data class WaterComponent(
     }
 }
 
-/** Bundled water materials (schema `"water"`, REN-29 §6.5); the renderer knows them without a file. */
+/** The renderer knows them without a file. */
 object WaterMaterials {
     const val DEFAULT = "engine:Materials/water_default.skmat"
     const val POOL = "engine:Materials/water_pool.skmat"
@@ -81,7 +78,6 @@ object WaterMaterials {
     val ALL = listOf(DEFAULT, POOL, OCEAN)
 }
 
-/** Inspector presets (REN-29 §3.4). */
 enum class WaterPreset(val flow: Float, val material: String) {
     CALM_POOL(0f, WaterMaterials.POOL),
     LAKE(0f, WaterMaterials.DEFAULT),

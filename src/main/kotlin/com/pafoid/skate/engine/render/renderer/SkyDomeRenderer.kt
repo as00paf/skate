@@ -28,7 +28,6 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
     private val sphere: MeshPart
     private val modelMatrix = Matrix4f()
 
-    /** At the far plane after the scene, no depth writes, both faces ([PipelineStates.SKY]). */
     private val pipelines = PipelineCache(PipelineStates.SKY)
 
     init {
@@ -83,12 +82,10 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
     }
 
     fun render(camera: CameraComponent, cameraPosition: Vector3f, scene: Scene) {
-        // Get environment component for sky/fog settings
         val environmentComponent = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
         val renderSky = environmentComponent?.renderSky == true
         val hdriTexture = environmentComponent?.skyTexture
 
-        // Skip sky rendering if renderSky is false
         if (!renderSky) {
             return
         }
@@ -98,7 +95,7 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
         val dayNightComponent = scene.getComponent<DayNightCycleComponent>()
         val sun = SceneSun.of(scene)
 
-        // Centred on the camera, turned with the time of day plus the manual offset (the IBL probe uses the same angle)
+        // The IBL probe uses the same angle
         modelMatrix.identity().translation(cameraPosition)
         modelMatrix.rotateY(EnvironmentProbe.skyRotation(environmentComponent, dayNightComponent))
 
@@ -107,16 +104,15 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
         shader.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
         sun?.color?.let { shader.uploadVec3f(Uniforms.SUN_COLOR, it) }
 
-        // Upload sky settings from EnvironmentComponent
         shader.uploadVec3f(Uniforms.SKY_TINT, environmentComponent.skyTint)
         shader.uploadFloat(Uniforms.SKY_EXPOSURE, environmentComponent.skyExposure)
 
-        // Same fog as the models (fog.glsl), evaluated at the far plane along each view ray
+        // Evaluated at the far plane along each view ray
         FogUniforms.upload(shader, environmentComponent)
         shader.uploadFloat(Uniforms.FOG_SKY_DISTANCE, camera.farPlane)
         shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
 
-        // Draw sky texture: wraps around horizontally, clamps at the poles
+        // Wraps around horizontally, clamps at the poles
         val sky = hdriTexture?.rhi
         val input = sphere.input
         if (sky != null && input != null) {

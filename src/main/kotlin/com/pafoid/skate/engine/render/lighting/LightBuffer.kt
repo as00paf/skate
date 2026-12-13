@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.lwjgl.BufferUtils
 
-/** Uniform buffer with up to [LightPacking.MAX_LIGHTS] lights (`LightBlock`), plus the per-object index list. GL thread only. */
+/** GL thread only. */
 class LightBuffer {
     private var buffer: RhiBuffer? = null
     private val staging = BufferUtils.createFloatBuffer(LightPacking.MAX_LIGHTS * LightPacking.FLOATS_PER_LIGHT)
@@ -34,7 +34,7 @@ class LightBuffer {
         shader.uploadInt(Uniforms.LIGHT_COUNT, lightCount)
     }
 
-    /** Selects which lights shade the next draw; [indices] holds [count] entries into the uploaded list. */
+    /** [indices] holds [count] entries into the uploaded list. */
     fun setObjectLights(shader: Shader, indices: IntArray, count: Int) {
         shader.uploadInt(Uniforms.OBJECT_LIGHT_COUNT, count)
         shader.uploadIntArray(Uniforms.OBJECT_LIGHTS, indices)

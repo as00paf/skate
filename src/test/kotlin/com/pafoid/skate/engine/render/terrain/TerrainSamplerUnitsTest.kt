@@ -23,9 +23,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * REN-55: the terrain colour program's samplers never share a texture unit with a sampler of another type. uMacro
- * (sampler2D) sat on unit 0 with uSplat0 (sampler2DArray): the program failed validation and strict drivers dropped
- * every chunk draw, so the showcase mound cast a shadow (sampler-free variant) but was invisible.
+ * The terrain program's samplers never share a unit with a sampler of another type: the program then fails validation
+ * and strict drivers drop every chunk draw.
  */
 class TerrainSamplerUnitsTest {
     private val device = FakeRhiDevice()

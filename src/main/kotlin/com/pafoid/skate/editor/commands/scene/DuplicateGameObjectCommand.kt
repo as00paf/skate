@@ -26,7 +26,7 @@ class DuplicateGameObjectCommand(
 
         val originalRender = gameObject.getComponent<RenderComponent>()
         if (originalRender != null) {
-            // A fresh id for the copy; the original keeps its own (EDT-10: it used to be the one renumbered).
+            // A fresh id for the copy; the original keeps its own (it used to be the one renumbered).
             val newRender = originalRender.copy().also { it.uId = -1 }
             duplicated.addComponent(newRender)
         }
@@ -34,7 +34,6 @@ class DuplicateGameObjectCommand(
         return duplicated
     }
 
-    /** A sibling of the original: top-level stays top-level, a child stays under the same parent. */
     override fun parent(): GameObject = original.parent ?: scene
 
     override fun getDisplayName(): String = "Duplicate ${original.name}"

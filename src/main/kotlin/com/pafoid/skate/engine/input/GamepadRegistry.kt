@@ -29,6 +29,5 @@ class GamepadRegistry(val maxPads: Int = 16) {
 
     fun connected(): List<Int> = present.indices.filter { present[it] }
 
-    /** Joystick id for logical pad [pad], or -1 if there is no such pad. */
     fun joystickForPad(pad: Int): Int = connected().getOrNull(pad) ?: -1
 }

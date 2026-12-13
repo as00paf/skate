@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ANI-23 acceptance: a blend tree is created and edited from the Animator window and saved in the controller file. */
 class AnimatorBlendTreeTest {
     @TempDir lateinit var project: File
 
@@ -82,7 +81,6 @@ class AnimatorBlendTreeTest {
         assertEquals(listOf(0f to "walk", 3f to "run"), edited.children.map { it.threshold to (it.motion as ClipRef).clip })
         assertTrue(w.save())
 
-        // Saved in the file, and a character plays it.
         val reloaded = animationControllerFromJson(file.readText())
         assertEquals(edited, reloaded.motions["locomotion"])
         val character = Animator(animations = mutableListOf(clip("walk")))
@@ -141,9 +139,7 @@ class AnimatorBlendTreeTest {
     @Test
     fun Create_NeedsAClip() {
         val (w, _) = opened(asset.copy(states = listOf(StateDef("move", ""), StateDef("idle", ""))), preview = null)
-        // The project still offers run.skanim, so a tree can start from it.
         assertEquals("move Blend", w.blendTrees.create("move", BlendKind.ONE_D))
-        // No character and no project clips: nothing to blend.
         val bare = AnimatorWindowController(
             execute = { undo.executeCommand(it) },
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
@@ -168,7 +164,6 @@ class AnimatorBlendTreeTest {
         assertEquals(3f to 0f, w.blendTrees.previewPoint("loco"), "the marker follows a rename")
         assertTrue(w.save())
 
-        // Play mode: the preview character runs this controller; the marker reads and writes its parameters.
         val character = w.preview!!
         character.controllerPath = w.document!!.file!!.absolutePath
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1), loadClip = { clip("run") }))

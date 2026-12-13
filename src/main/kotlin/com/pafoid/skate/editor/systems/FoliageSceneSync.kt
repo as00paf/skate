@@ -5,20 +5,14 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 
 /**
- * EDT-160 (REN-38, AST-65): tells [FoliageSystem] which scene file is open, so it finds the scene's foliage sidecars
- * (`<scene>.foliage/<entity guid>/<layer>.png` density masks and placement caches).
- *
- * The editor saves a scene to `Scenes/<name>.scene` in the project, so the path follows the
- * current scene: opening one, switching tabs, renaming, Save As and closing all change it. [sync] runs every editor
- * frame and only writes the system when the path changed (which drops its cached masks). A prefab stage has no
- * foliage sidecars (null).
+ * Tells [FoliageSystem] which scene file is open, so it finds the scene's foliage sidecars (`<scene>.foliage/<entity
+ * guid>/<layer>.png` density masks and placement caches).
  */
 class FoliageSceneSync(
     private val foliage: () -> FoliageSystem?,
     private val currentScene: () -> Scene?,
     private val hasProject: () -> Boolean,
 ) {
-    /** The scene path last given to the system. */
     var scenePath: String? = null
         private set
 
@@ -38,7 +32,6 @@ class FoliageSceneSync(
     }
 
     companion object {
-        /** The project-relative file [scene] is saved to, or null for a prefab stage. */
         fun scenePathOf(scene: Scene): String? =
             if (scene.prefabSource != null) null else "${ProjectLayout.SCENES_DIR}/${scene.name}.scene"
     }

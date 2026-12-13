@@ -20,7 +20,6 @@ interface PredictionModel {
     fun demoInput(view: GameObject, tick: Int): ByteArray
 }
 
-/** Registry of [PredictionModel]s by id (game code registers, engine components look up). */
 object PredictionModels {
     private val models = ConcurrentHashMap<String, PredictionModel>()
 

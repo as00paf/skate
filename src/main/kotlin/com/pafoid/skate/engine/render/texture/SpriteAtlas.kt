@@ -4,13 +4,10 @@ import com.pafoid.skate.engine.assets.data.Sprite
 import com.pafoid.skate.engine.assets.data.Texture
 import org.joml.Vector2f
 
-/** Pixel rectangle inside an atlas texture; origin top-left, y down. */
+/** Origin top-left, y down. */
 data class AtlasRegion(val x: Int, val y: Int, val w: Int, val h: Int)
 
-/**
- * Named regions of one texture. Sprites share the atlas texture so they batch together.
- * UVs are inset by [halfTexelInset] texels to avoid bleeding from neighbours when filtering.
- */
+/** UVs are inset by [halfTexelInset] texels so filtering does not bleed from neighbours. */
 class SpriteAtlas(val texture: Texture, private val halfTexelInset: Float = 0.5f) {
     private val regions = LinkedHashMap<String, AtlasRegion>()
 
@@ -27,7 +24,7 @@ class SpriteAtlas(val texture: Texture, private val halfTexelInset: Float = 0.5f
 
     fun region(name: String): AtlasRegion? = regions[name]
 
-    /** UV rect (u0, v0, u1, v1) in texture space with v measured from the top. */
+    /** v measured from the top. */
     fun uv(name: String): FloatArray {
         val r = regions[name] ?: throw NoSuchElementException("Unknown atlas region '$name'")
         val tw = texture.width.toFloat()
@@ -36,7 +33,7 @@ class SpriteAtlas(val texture: Texture, private val halfTexelInset: Float = 0.5f
         return floatArrayOf((r.x + inset) / tw, (r.y + inset) / th, (r.x + r.w - inset) / tw, (r.y + r.h - inset) / th)
     }
 
-    /** Sprite with corner order matching [Sprite]/RenderBatch2D (image is stored bottom-up, so v is flipped). */
+    /** Corner order matching RenderBatch2D (the image is stored bottom-up, so v is flipped). */
     fun sprite(name: String): Sprite {
         val (u0, v0, u1, v1) = uv(name).let { listOf(it[0], it[1], it[2], it[3]) }
         val r = regions.getValue(name)

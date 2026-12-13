@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** GUI-20: the exported game starts in the editor's game language and keeps the player's own choice. */
+/** The exported game starts in the editor's game language and keeps the player's own choice. */
 class GameStartLocaleTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("startlocale").toFile()

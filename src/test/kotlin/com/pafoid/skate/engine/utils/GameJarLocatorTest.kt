@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-11: the export's game jar comes from the editor's own location or a configured path, never the working directory. */
 class GameJarLocatorTest {
     @TempDir
     lateinit var dir: File

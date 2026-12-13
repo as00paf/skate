@@ -4,14 +4,9 @@ import com.pafoid.skate.engine.net.NetConfig
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-145: the Network settings sliders keep their own value while one is dragged. The panel shared one buffer, so
- * the rows drawn after the dragged one overwrote it and the release published another row's value.
- */
 class NetSliderDraftsTest {
     private val config = NetConfig()
 
-    /** One frame of the panel: every row in drawing order, [dragged] active and moved to [dragTo]. */
     private fun NetSliderDrafts.frame(dragged: NetSettingRow?, dragTo: Int? = null): Map<NetSettingRow, Int> =
         NetSettingRow.entries.associateWith { row ->
             val buffer = buffer(row, config)
@@ -40,7 +35,6 @@ class NetSliderDraftsTest {
         NetSettingRow.entries.filter { it != NetSettingRow.MAX_PLAYERS }.forEach { assertEquals(it.get(config), shown[it], it.name) }
         assertEquals(3, shown[NetSettingRow.MAX_PLAYERS])
 
-        // Released (deactivated): the next frame shows the config again (the published edit, once applied).
         drafts.track(NetSettingRow.MAX_PLAYERS, active = false)
         assertEquals(config.maxPlayers, drafts.buffer(NetSettingRow.MAX_PLAYERS, config)[0])
     }

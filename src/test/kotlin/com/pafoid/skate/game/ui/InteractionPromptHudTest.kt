@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 
-/** GPL-24d: the skate HUD shows the interaction prompt, and the game registers the `interact` action. */
 class InteractionPromptHudTest {
 
     @Test

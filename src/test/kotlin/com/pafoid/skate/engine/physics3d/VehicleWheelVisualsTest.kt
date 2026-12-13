@@ -25,14 +25,11 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import kotlin.math.PI
 
-/** PHY-61: wheel child objects follow their vehicle's wheel states, on every backend. */
 class VehicleWheelVisualsTest {
     private val worlds = ArrayList<IPhysics3D>()
 
     @AfterEach
     fun tearDown() = worlds.forEach { it.destroy() }
-
-    // --- the pose, from a wheel's config and state ---
 
     private val config = WheelConfig(Vector3f(-0.8f, -0.3f, 1.2f), suspensionMinLength = 0.3f, suspensionMaxLength = 0.5f)
 
@@ -86,8 +83,6 @@ class VehicleWheelVisualsTest {
         val spun = Vector3f(0f, 1f, 0f).rotate(pose(WheelState().apply { rotationAngle = 1.3f }, visual).quaternion())
         assertDirection(Vector3f(-1f, 0f, 0f), spun)
     }
-
-    // --- the simulation, on every backend ---
 
     private inner class Rig(backend: PhysicsBackend) {
         val vehicle = VehicleComponent()

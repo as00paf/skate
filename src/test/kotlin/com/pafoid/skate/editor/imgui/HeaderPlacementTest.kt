@@ -16,11 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-101 (option B) with real docked windows: a docked window without tools gets Maximize and `?` over the top-right
- * of its content (no row of their own: its first line starts on the buttons' row), the buttons keep their clicks even
- * over a full-width item, and a docked window with tools keeps them on the tools row.
- */
 class HeaderPlacementTest {
 
     private val strings: StringManager = mockk(relaxed = true)
@@ -41,8 +36,6 @@ class HeaderPlacementTest {
                 headerTop = ImGui.getCursorScreenPosY()
                 header(strings, tools)
                 firstLineTop = ImGui.getCursorScreenPosY()
-                // A full-width item under the corner: it must not take the buttons' clicks. With [bodyInChild], it sits
-                // in a child window filling the content (Video to Animation's scrolling body).
                 if (bodyInChild) {
                     if (ImGui.beginChild("##probe_body", 0f, 0f, false)) {
                         sectionOpen = ImGui.collapsingHeader("Section##probe", ImGuiTreeNodeFlags.None)
@@ -114,7 +107,6 @@ class HeaderPlacementTest {
     @Test
     fun DockedWithoutTools_TheCornerButtonsKeepTheirClicks() {
         repeat(3) { frame() }
-        // The `?` of the bare window: drawn first, so the collapsing header under it must not react.
         withTools.isOpen.set(false)
         repeat(2) { frame() }
         val (help, _) = WindowHeader.lastDrawn!!
@@ -134,7 +126,6 @@ class HeaderPlacementTest {
     fun DockedWithTools_ButtonsStayOnTheToolsRow() {
         repeat(3) { frame() }
         assertTrue(withTools.firstLineTop > withTools.headerTop, "the tools row is a row")
-        // The tools window drew last: its `?` sits on the tools row (the row's top), never alone below it.
         val (help, _) = WindowHeader.lastDrawn!!
         assertTrue(help.minY < withTools.firstLineTop, "the ? is on the tools row")
         assertTrue(help.minY >= withTools.headerTop - 0.5f)
@@ -142,8 +133,6 @@ class HeaderPlacementTest {
 
     @Test
     fun NoWindowDrawsItsToolbarOnARowUnderTheHeader() {
-        // A toolbar drawn right after a tool-less header would sit under the corner buttons (or, floating, leave the
-        // header buttons on a row of their own in older layouts): it must be the header's tools (EDT-101 step 3).
         val pattern = Regex("""header\((strings|stringManager)\)\s*\n\s*(\w*[tT]oolbar|renderToolbar)\(""")
         val offenders = java.io.File("src/main/kotlin/com/pafoid/skate/editor").walkTopDown()
             .filter { it.isFile && it.extension == "kt" && pattern.containsMatchIn(it.readText()) }

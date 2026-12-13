@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** ANI-53 (GPL-29): [BoneTilts] turns a bone and its subtree by a parameter, about the bone, in model space. */
 class BoneTiltTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
     private val tilt = BoneTiltDef("Hips", "swimPitch")

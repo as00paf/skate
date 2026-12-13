@@ -45,7 +45,6 @@ class GizmoSystem(
     var uiGizmo: UiRectGizmo? = null
 
     var localSpace = false
-    /** The toolbar's Snap toggle; the steps come from Editor Settings › Scene view (EDT-57), read live. */
     var snapEnabled = false
         private set
 
@@ -53,7 +52,7 @@ class GizmoSystem(
     val translateSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.translate else 0f
     val rotateSnapDegrees: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.rotateDegrees else 0f
     val scaleSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.scale else 0f
-    /** UI rect gizmo snap step in canvas units; 0 while snapping is off (EDT-75). */
+    /** UI rect gizmo snap step in canvas units; 0 while snapping is off. */
     val uiSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.ui else 0f
 
     fun toggleSnap() {
@@ -65,8 +64,8 @@ class GizmoSystem(
     }
 
     /**
-     * Objects the gizmos act on: the whole selection (EDT-74), without objects whose ancestor is also selected, which
-     * already move with it. The gizmo sits at their centre.
+     * Objects the gizmos act on: the whole selection, without objects whose ancestor is also selected, which already
+     * move with it.
      */
     private fun selection(scene: Scene) = SelectionLogic.roots(scene.selectedGameObjects)
 
@@ -78,19 +77,16 @@ class GizmoSystem(
     private val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
     val sceneVisuals by lazy { SceneVisualsGizmo(debugRenderer) }
 
-    /** IK target spheres and tripods, pickable; a selected target highlights the chains it drives (ANI-31). */
     val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }
 
-    /** Wireframes and size/offset handles of the selection's colliders (PHY-31); a handle drag wins over the tools. */
     val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
 
-    /** Wheels of the selected vehicle with a handle per mount offset (PHY-32); a handle drag wins over the tools. */
     val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, undoRedoManager, debugRenderer) }
 
-    /** Editor camera axes for this frame, taken from its transform (EDT-44: `camera.view` is one frame behind). */
+    /** Editor camera axes for this frame, taken from its transform (`camera.view` is one frame behind). */
     private var viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
 
-    /** Icon size for a constant screen size: perspective scales with view depth, not straight-line distance (EDT-44). */
+    /** Icon size for a constant screen size: perspective scales with view depth, not straight-line distance. */
     private fun iconSizeAt(position: org.joml.Vector3f): Float {
         val cam = editorCamera.camera
         val depth = EditorVisuals.viewDepth(editorCamera.transform.translation, viewBasis.forward, position, cam.nearPlane)
@@ -99,7 +95,6 @@ class GizmoSystem(
 
     val measureGizmo by lazy { MeasureTool(engine, undoRedoManager, debugRenderer, settingsManager) }
 
-    /** Terrain sculpt, paint and stamp tools (EDT-92), chosen in the terrain inspector. */
     val terrainTool by lazy { TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
 
     fun update(dt: Float) {
@@ -140,7 +135,7 @@ class GizmoSystem(
 
         val toolKey = inputState.toolKey
         if (toolKey != NONE) usingGizmo = toolKey
-        // A gizmo key hands the viewport back from the terrain tools (EDT-92)
+        // A gizmo key hands the viewport back from the terrain tools
         if (toolKey != NONE) TerrainToolState.shared.tool = TerrainTool.NONE
         val terrain = terrainTool.claims(scene.selectedGameObjects)
         if (terrain != null) {
@@ -187,8 +182,8 @@ class GizmoSystem(
     }
 
     /**
-     * The overlays drawn in edit mode and in Play, every frame (EDT-167): the deformation overlay, and the navigation
-     * overlay with the selected objects' bake box and AI senses ([NavigationOverlay]).
+     * The overlays drawn in edit mode and in Play, every frame: the deformation overlay, and the navigation overlay
+     * with the selected objects' bake box and AI senses ([NavigationOverlay]).
      */
     fun drawOverlays() {
         val scene = engine.sceneManager.currentScene ?: return
@@ -196,15 +191,14 @@ class GizmoSystem(
         NavigationOverlay.draw(scene, eye(scene), scene.selectedGameObjects, engine.assetsManager.paths) { a, b, c -> debugRenderer.addLine3D(a, b, c) }
     }
 
-    /** Where the overlays are drawn round: the editor camera, or the game's camera while the scene runs. */
     private fun eye(scene: Scene): Vector3f = if (scene.isRunning) {
         engine.cameraManager.camera.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
             ?: editorCamera.transform.translation
     } else editorCamera.transform.translation
 
     /**
-     * The deformation overlay (EDT-150), in edit mode and Play: around the editor camera, or the game's camera while
-     * the scene runs.
+     * The deformation overlay, in edit mode and Play: around the editor camera, or the game's camera while the scene
+     * runs.
      */
     private fun drawTrails(scene: Scene) {
         if (!TrailOverlay.enabled) return

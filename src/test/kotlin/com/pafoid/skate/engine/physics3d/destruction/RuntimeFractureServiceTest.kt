@@ -11,9 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.Executor
 
-/** PHY-29o §6.4.3: at most two fracture jobs at once, first breaks first, results cached by key. */
 class RuntimeFractureServiceTest {
-    /** Runs jobs only when the test says so. */
     private class Manual : Executor {
         val jobs = ArrayList<Runnable>()
         override fun execute(command: Runnable) { jobs += command }

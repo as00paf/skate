@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.ComponentSettings
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -15,6 +14,7 @@ import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
@@ -91,11 +91,11 @@ private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
 
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
-    val body = target.getComponent<RigidBody3D>()?.takeIf { it.rawBody != null }
+    val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
     val rotation = body?.getRotation() ?: transform?.rotation?.let { r ->
         Quaternionf().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())
     } ?: Quaternionf()
-    val velocity = body?.linearVelocity ?: Vector3f()
+    val velocity = body?.let(CharacterBodies::velocity) ?: Vector3f()
     val swim = target.getComponent<SwimComponent>()?.takeIf { it.enabled && it.active }
     return FollowTarget(
         position = Vector3f(transform?.translation ?: Vector3f()),

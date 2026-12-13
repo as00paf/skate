@@ -18,7 +18,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.math.abs
 
-/** ANI-13 acceptance: the real riding clip, saved as `.skanim` and loaded back, plays the same on the skater rig. */
+/** The real riding clip, saved as `.skanim` and loaded back, plays the same on the skater rig. */
 class SkAnimSkaterTest {
     private fun skeleton() = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
 

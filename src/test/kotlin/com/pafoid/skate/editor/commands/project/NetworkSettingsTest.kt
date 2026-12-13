@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** NET-08: Project Settings > Network. */
 class NetworkSettingsTest {
     @TempDir
     lateinit var dir: File

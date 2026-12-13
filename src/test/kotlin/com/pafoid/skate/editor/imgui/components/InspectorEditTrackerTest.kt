@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** EDT-10: direct inspector writes become one undoable edit per gesture. */
 class InspectorEditTrackerTest {
     private var clock = 0L
     private val tracker = InspectorEditTracker { clock }
@@ -88,7 +87,7 @@ class InspectorEditTrackerTest {
 
     @Test
     fun DragFromNull_UndoRestoresNull() {
-        // EDT-122: REN-52's nullable water audio fields; a two-frame gesture must keep the recorded null.
+        // The nullable water audio fields; a two-frame gesture must keep the recorded null.
         val water = WaterComponent()
         assertEquals(null, water.ambienceVolume)
         tracker.track(water) { water.ambienceVolume = 0.5f }

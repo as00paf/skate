@@ -14,17 +14,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * The underwater view (REN-29 §6.6, task 12; REN-39): finds the water the camera is in, if any, and turns its material
- * into the frame's [FogUniforms.UnderwaterFog]. It works for bounded water and the ocean, and for any camera.
- *
- * - **Detection:** bounded waters first (the same rectangle and waves as `WaterQueries`): the camera is under one when
- *   it is inside its rectangle, below the moving surface and above its floor. A bounded water that cuts the ocean hides
- *   the ocean there. Then the ocean: below its moving surface where the [com.pafoid.skate.engine.environment.OceanMask]
- *   says sea. Physics sees no faded waves either, so what you see from below is what floats.
- * - **Fog:** the material's `deepColor` lit like the water body in `water.glsl` (ambient plus sun), mapped to display
- *   space like the shaders' output, with density 1 / `absorptionDistance`: Beer–Lambert, as seen from above.
- *
- * No caustics, god rays or particles; underwater audio is an AUD follow-up.
+ * Bounded waters first (one that cuts the ocean hides it), then the ocean's mask. Physics sees no faded waves either,
+ * so what you see from below is what floats.
  */
 class UnderwaterView(private val renderer: WaterRenderer) {
     private val draws = ArrayList<WaterRenderer.Draw>()
@@ -33,18 +24,15 @@ class UnderwaterView(private val renderer: WaterRenderer) {
     private val light = Vector3f()
     private val params = java.util.IdentityHashMap<WaterMaterial, FloatArray>()
 
-    /** The water the camera was in at the last [update] (its game object), or null. */
+    /** Its game object, or null. */
     var source: GameObject? = null
         private set
 
-    /**
-     * The fog for a camera at ([x], [y], [z]) at time [t] in the scene under [root], or null above water. The returned
-     * object is reused by the next call.
-     */
+    /** Null above water. The returned object is reused by the next call. */
     fun update(root: GameObject, x: Float, y: Float, z: Float, t: Float, env: EnvironmentComponent?, sun: DirectionalLightComponent?): FogUniforms.UnderwaterFog? {
         source = null
         val material = materialAt(root, x, y, z, t, env) ?: return null
-        // deep colour rgb and absorption distance, read once per material (param() copies); reloads make new materials
+        // Read once per material (param() copies); reloads make new materials
         if (params.size > MAX_CACHED) params.clear()
         val p = params.getOrPut(renderer.material(material)) {
             val m = renderer.material(material)
@@ -56,7 +44,7 @@ class UnderwaterView(private val renderer: WaterRenderer) {
         return fog
     }
 
-    /** The material of the water the camera is in, or null; sets [source] and [FogUniforms.UnderwaterFog.surfaceY]. */
+    /** Sets [source] and [FogUniforms.UnderwaterFog.surfaceY]. */
     private fun materialAt(root: GameObject, x: Float, y: Float, z: Float, t: Float, env: EnvironmentComponent?): String? {
         renderer.collect(root, draws)
         var oceanCut = false
@@ -91,11 +79,11 @@ class UnderwaterView(private val renderer: WaterRenderer) {
     }
 
     companion object {
-        /** Absorption distances under this (m) are clamped: fog that thick hides everything a metre away anyway. */
+        /** Fog that thick hides everything a metre away anyway. */
         const val MIN_ABSORPTION = 0.1f
         private const val MAX_CACHED = 32
 
-        /** Light reaching the water body, as `water.glsl`'s `bodyLight` without the sky term: ambient plus sun. */
+        /** As `water.glsl`'s `bodyLight` without the sky term. */
         fun bodyLight(env: EnvironmentComponent?, sun: DirectionalLightComponent?, out: Vector3f): Vector3f {
             if (env?.enabled == true) env.ambient(out) else out.zero()
             if (sun != null) {
@@ -105,7 +93,7 @@ class UnderwaterView(private val renderer: WaterRenderer) {
             return out
         }
 
-        /** Linear radiance to the shaders' display output: Reinhard, then gamma 2.2 (fog mixes in display space). */
+        /** Reinhard, then gamma 2.2: fog mixes in display space. */
         fun display(v: Float): Float = (v / (v + 1f)).pow(1f / 2.2f)
     }
 }

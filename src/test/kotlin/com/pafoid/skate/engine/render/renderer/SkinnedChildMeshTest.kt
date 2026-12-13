@@ -39,8 +39,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * REN-32 (GPL-24 §6.3–6.4): a skinned child mesh (a jacket) uses its nearest ancestor's skeleton and world matrix;
- * named parts can be hidden and named materials overridden, in the colour, picking and shadow paths alike.
+ * A skinned child mesh uses its nearest ancestor's skeleton and world matrix; named parts can be hidden and named
+ * materials overridden, in the colour, picking and shadow paths alike.
  */
 class SkinnedChildMeshTest {
     private val device = FakeRhiDevice()

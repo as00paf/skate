@@ -17,7 +17,6 @@ class SkinningPerformanceTest {
     private fun component(boneCount: Int = 2): SkeletonComponent {
         val bones = (0 until boneCount).map { i ->
             Bone(i, "b$i", Matrix4f().translation(0f, 1f, 0f)).also {
-                // Bind-space position of bone i is (0, i, 0)
                 it.inverseBindMatrix.translation(0f, -i.toFloat(), 0f)
             }
         }
@@ -34,7 +33,6 @@ class SkinningPerformanceTest {
         assertTrue(vis.isVisible(Vector3f(0f, 0f, -10f), 1f))
         assertFalse(vis.isVisible(Vector3f(0f, 0f, 10f), 1f))
         assertFalse(vis.isVisible(Vector3f(100f, 0f, -10f), 1f))
-        // A large radius reaches back into view
         assertTrue(vis.isVisible(Vector3f(30f, 0f, -10f), 40f))
     }
 
@@ -49,7 +47,7 @@ class SkinningPerformanceTest {
 
         val buf = c.packedPalette()
         assertEquals(32, buf.limit())
-        // column-major translation lives at floats 12..14 of the second matrix
+        // Column-major translation lives at floats 12..14 of the second matrix.
         assertEquals(1f, buf.get(16 + 12))
         assertEquals(2f, buf.get(16 + 13))
         assertEquals(3f, buf.get(16 + 14))

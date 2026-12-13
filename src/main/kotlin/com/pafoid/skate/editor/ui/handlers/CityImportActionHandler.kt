@@ -15,13 +15,8 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 
 /**
- * City from OpenStreetMap (EDT-71): registers a generated city's files with the project's asset registry and adds an
- * instance of its prefab to the open scene as one undoable [AddCityCommand]. Main thread (the instance's models load
- * through [resolve]).
- *
- * Also the Asset Browser's Regenerate City (EDT-153): rebuilds a city from its saved snapshot for the project's physics
- * [backend] on a worker ([io]), registers its files and reports through [report] on the main thread ([main]). The scene's
- * instances follow the rebuilt prefab; nothing is added to the scene.
+ * City from OpenStreetMap: registers a generated city's files with the project's asset registry and adds an instance of
+ * its prefab to the open scene as one undoable [AddCityCommand].
  */
 class CityImportActionHandler(
     eventSystem: EventSystem,
@@ -43,7 +38,6 @@ class CityImportActionHandler(
         eventSystem.subscribe<CityImportAction.Regenerate> { e -> regenerate(e.snapshot) }
     }
 
-    /** Rebuilds [snapshot]'s city with its last options; false when there is no project to write into. */
     fun regenerate(snapshot: File): Boolean {
         val gen = generator() ?: return false.also { report("city.msg.no_project", emptyList(), true) }
         val physics = backend()

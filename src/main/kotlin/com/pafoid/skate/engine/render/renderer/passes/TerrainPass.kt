@@ -22,9 +22,8 @@ import org.joml.Vector3f
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 
 /**
- * Draws terrain chunks (REN-28 §4) into the scene colour and depth after the geometry pass, lit by the frame's
- * [SceneFrame] (sun, lights, shadows, IBL). Also feeds the picking pass ([drawPicking], LOD 2) and the shadow pass
- * ([shadowCaster], one LOD coarser). No terrain: nothing happens.
+ * After the geometry pass, lit by the frame's [SceneFrame]. Also feeds picking ([drawPicking], LOD 2) and shadows
+ * ([shadowCaster]).
  */
 class TerrainPass(
     private val shader: () -> Shader?,
@@ -36,9 +35,8 @@ class TerrainPass(
     private val cameraManager: CameraManager,
     private val useFbo: Boolean = true,
     private val device: () -> RhiDevice = RhiContext::require,
-    /** Instanced scatter (REN-28 §7); null draws no scatter. */
+    /** Null draws no scatter. */
     private val scatter: TerrainScatterRenderer? = null,
-    /** INSTANCED variants of the mesh, picking and shadow shaders for scatter items. */
     private val scatterShader: () -> Shader? = { null },
     private val scatterPickingShader: () -> Shader? = { null },
     private val scatterShadowShader: () -> Shader? = { null },
@@ -54,11 +52,11 @@ class TerrainPass(
     private val center = Vector3f()
     private val presentedViewport = PresentedViewport()
 
-    /** Far-field draw distance (REN-28 §15.1: 4 km, capped by the camera's far plane). */
+    /** Capped by the camera's far plane. */
     var farDistance: Float = 4000f
 
     override fun prepare() {
-        // Budgeted uploads of streamed chunks, before anything draws this frame (REN-28 §15.5)
+        // Budgeted uploads of streamed chunks, before anything draws this frame
         renderer.drainUploads()
     }
 
@@ -69,7 +67,7 @@ class TerrainPass(
         val program = shader() ?: return
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
-        // Trail uploads (REN-61) happen outside the render pass
+        // Trail uploads happen outside the render pass
         renderer.updateTrails(draws, cameraPosition)
         val cmd = device().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
@@ -96,7 +94,6 @@ class TerrainPass(
 
     private val resident = ArrayList<TerrainChunkData>()
 
-    /** Scatter items of every terrain, lit like meshes (INSTANCED mesh shader). */
     private fun drawScatter(scene: Scene) {
         val s = scatter ?: return
         resident.clear()
@@ -118,7 +115,6 @@ class TerrainPass(
         program.stop()
     }
 
-    /** Terrain ids into the bound picking target, at LOD 2. */
     fun drawPicking(scene: Scene) {
         val program = pickingShader() ?: return
         // Same targets as mesh picking: rendered, unlocked, not NonPickable
@@ -140,7 +136,6 @@ class TerrainPass(
             renderer.drawFarField(program, draw, cameraPosition, minOf(farDistance, camera.farPlane), colour = false)
         }
         program.stop()
-        // Clicking a scatter item selects its terrain
         val s = scatter
         val itemProgram = scatterPickingShader()
         if (s != null && itemProgram != null) {
@@ -161,7 +156,10 @@ class TerrainPass(
 
     private val pickable = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameObject, Boolean>())
 
-    /** Terrain as a shadow caster: chunks overlapping the light's frustum, one LOD coarser, depth only. */
+    /**
+     * At the LOD the camera draws: a coarser caster stands above the drawn surface wherever it is concave, and the
+     * terrain shadows itself in blotches along its slopes.
+     */
     val shadowCaster = object : ShadowCasterSource {
         private val casters = ArrayList<TerrainRenderer.Draw>()
         private val camera = Vector3f()
@@ -190,7 +188,7 @@ class TerrainPass(
             program.start()
             program.uploadMat4f(Uniforms.LIGHT_SPACE_MATRIX, lightMatrix)
             renderer.setFrustum(lightMatrix)
-            for (d in casters) renderer.drawChunks(program, d, renderer.sync(d), camera, scale, lodBias = 1, shadow = true)
+            for (d in casters) renderer.drawChunks(program, d, renderer.sync(d), camera, scale, shadow = true)
             val s = scatter ?: return
             val itemProgram = scatterShadowShader() ?: return
             itemProgram.start()

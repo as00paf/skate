@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** The GL-free shader asset (REN-12 step 5) on a recording device. */
 class ShaderAssetTest {
     private val device = FakeRhiDevice()
 

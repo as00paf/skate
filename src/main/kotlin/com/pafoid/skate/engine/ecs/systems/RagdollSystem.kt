@@ -18,11 +18,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Couples a skinned character's pose with its ragdoll bodies. Animated: bodies follow their bones (kinematic).
- * Ragdolled: bones with a body follow it (through [RagdollComponent.bodyOffsets], keeping the bone's scale), and every
- * other bone (hands, fingers, toes, end bones) rides along with its parent, so the skin never stretches between a
- * simulated limb and where the animation would have put its children. Powered (PHY-19b): posed as ragdolled, and each
- * joint's motor target is computed from the animation pose for the physics system to apply.
+ * Animated: bodies follow bones. Ragdolled: bones follow bodies, and bones without one ride with their parent, so the
+ * skin never stretches. Powered: as ragdolled, plus motor targets from the animation pose.
  */
 class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     override val runsAfter = listOf(AnimationSystem::class)
@@ -104,7 +101,6 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                         body.setLocation(tempMat.getTranslation(tempVec))
                         body.setRotation(tempMat.getUnnormalizedRotation(tempQuat).normalize())
 
-                        // Ensure body is kinematic while animated
                         if (!body.isKinematic) {
                             body.isKinematic = true
                         }
@@ -112,8 +108,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
                 }
 
                 RagdollState.BLENDING -> {
-                    // Interpolate from physics to animation or vice-versa
-                    // Simplified: just fall back to ANIMATED for now.
+                    // Blending between physics and animation is not implemented: fall back to ANIMATED.
                     ragdoll.state = RagdollState.ANIMATED
                 }
             }
@@ -125,10 +120,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     private val boneA = Quaternionf()
     private val boneB = Quaternionf()
 
-    /**
-     * Fills [RagdollComponent.motorTargets] (PHY-19b): per cone-twist joint, its child frame relative to its parent
-     * frame with both bones in the animation pose ([RagdollMotorTargets]).
-     */
+    /** Per cone-twist joint, child frame relative to parent with both bones in the animation pose. */
     internal fun updateMotorTargets(ragdoll: RagdollComponent, pose: SkeletonPose) {
         val skeleton = pose.skeleton
         val bindings = jointBindingsFor(ragdoll, skeleton)
@@ -163,10 +155,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
         return ragdoll.jointBindings
     }
 
-    /**
-     * Sets [bone]'s GameObject-space global: from its body when it has one, else [parent] times its animated local;
-     * then recurses. [parent] null means the skeleton root (identity parent).
-     */
+    /** [parent] null means the skeleton root (identity parent). */
     private fun poseFromBodies(ragdoll: RagdollComponent, pose: SkeletonPose, bone: Bone, parent: Matrix4f?, goWorld: Matrix4f, depth: Int) {
         val index = bone.index
         val valid = index in pose.globalTransforms.indices

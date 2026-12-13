@@ -22,17 +22,12 @@ import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
 /**
- * Undo for every inspector (EDT-10), free of ImGui so it can be tested.
+ * Undo for every inspector, free of ImGui so it can be tested.
  *
  * Many inspectors write widget values straight into the component so the viewport updates while a slider moves.
  * [track] snapshots the component's saved value fields around its inspector call and remembers, per field, the
  * value from before the gesture. [settle] turns each finished gesture (no widget active any more) into one edit,
  * which is published and run as an undoable command.
- *
- * - A command run during the call (string fields, drafts, materials, controllers) is already undoable. The call's
- *   changes are then taken as the new baseline, so nothing is recorded twice.
- * - [Transform] has its own gesture tracker (TransformEditTracker). Animator playback (time, play state) is preview
- *   state. Neither is tracked.
  */
 class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value }) {
 
@@ -60,7 +55,6 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
         return result
     }
 
-    /** Ends the gestures once no widget is active; returns the edits that still change something. */
     fun settle(anyItemActive: Boolean): List<Edit> {
         if (anyItemActive || pending.isEmpty()) return emptyList()
         val edits = pending.mapNotNull { (component, changes) ->
@@ -79,10 +73,10 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
 
         /**
          * Components with a dedicated inspector that writes lists or nested objects straight into the component, so
-         * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe,
-         * layers, biomes and climate (REN-51); locomotion's animations map and preset loads (EDT-121); the vehicle's
-         * wheel list (PHY-39), which viewport wheel handles write while dragged (its inspector's own edits are
-         * commands, so they are not recorded twice); an IkSetup's chains (add, remove, reorder, presets; ANI-31); a camera focus's viewpoints (GPL-33).
+         * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe, layers,
+         * biomes and climate; locomotion's animations map and preset loads; the vehicle's wheel list, which viewport
+         * wheel handles write while dragged (its inspector's own edits are commands, so they are not recorded twice);
+         * an IkSetup's chains (add, remove, reorder, presets); a camera focus's viewpoints.
          */
         val STRUCTURED: Set<Class<*>> = setOf(
             TerrainComponent::class.java,
@@ -90,22 +84,21 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             VehicleComponent::class.java,
             IkSetup::class.java,
             CameraFocusComponent::class.java,
-            // EDT-149: its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows,
-            // which write nested objects in place
+            // Its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows, which write
+            // nested objects in place
             SkateStateComponent::class.java,
-            // EDT-158: the Foliage inspector adds, removes, moves and edits layers in place
+            // The Foliage inspector adds, removes, moves and edits layers in place
             FoliageComponent::class.java,
-            // EDT-163: the Ocean inspector adds, removes and drags waves and picks the material in place
+            // The Ocean inspector adds, removes and drags waves and picks the material in place
             OceanComponent::class.java,
-            // GPL-42: resistances, inventory slots and worn items are edited in place by their pickers
+            // Resistances, inventory slots and worn items are edited in place by their pickers
             HealthComponent::class.java,
             InventoryComponent::class.java,
             EquipmentComponent::class.java,
-            // EDT-167: the Enemy AI inspector replaces its nested tuning (a profile) in place
+            // The Enemy AI inspector replaces its nested tuning (a profile) in place
             AiComponent::class.java,
         )
 
-        /** The tracker the editor's inspectors use; settled by [InspectorDrafts.endFrame]. */
         val shared = InspectorEditTracker()
     }
 }

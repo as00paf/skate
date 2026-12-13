@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.CompletableFuture
 
-/** GUI-19: the first simulated frame waits for the spawn area behind the loading screen. */
+/** The first simulated frame waits for the spawn area behind the loading screen. */
 class SpawnLoadingSystemTest {
 
     /** Stands for physics and gameplay: does not run while paused. */

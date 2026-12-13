@@ -13,7 +13,6 @@ data class ScriptDiagnostic(val line: Int?, val column: Int?, val message: Strin
     }
 }
 
-/** UI-free model of one open script: text, dirty state and diagnostics. */
 class ScriptDocument(val file: File, text: String) {
     var text: String = text
         private set
@@ -50,7 +49,6 @@ class ScriptDocument(val file: File, text: String) {
 
     val lineCount: Int get() = text.count { it == '\n' } + 1
 
-    /** Diagnostics for [line] (1-based), for inline display. */
     fun diagnosticsAt(line: Int): List<ScriptDiagnostic> = diagnostics.filter { it.line == line }
 
     /** 0-based character offset of the start of [line] (1-based), clamped to the text. */
@@ -70,7 +68,6 @@ class ScriptDocument(val file: File, text: String) {
     fun lineOfOffset(offset: Int): Int =
         text.substring(0, offset.coerceIn(0, text.length)).count { it == '\n' } + 1
 
-    /** True when an error reported for [errorPath] (absolute or project-relative) concerns this file. */
     fun matchesPath(errorPath: String): Boolean {
         val a = file.path.replace('\\', '/')
         val b = errorPath.replace('\\', '/')

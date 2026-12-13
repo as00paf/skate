@@ -23,14 +23,12 @@ import com.pafoid.skate.engine.animation.WarpPoint
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The Animation editor's pose preview: the skinned character with its skeleton, orbit and zoom, click a joint to select. */
 class AnimationPosePreview(
     private val engine: Engine,
     private val controller: AnimationEditorController,
     private val strings: StringManager,
 ) {
     private val preview = SkeletonPreview()
-    /** The pose on the character's skinned mesh, rendered offscreen under the bone overlay (REN-33). */
     private val skinned = SkinnedPosePreview(
         renderer = { runCatching { engine.renderer.renderResources.renderers.skinnedPreview }.getOrNull() },
         modelFor = ::previewModel,
@@ -60,7 +58,7 @@ class AnimationPosePreview(
 
         val draw = ImGui.getWindowDrawList()
         draw.addRectFilled(ox, oy, ox + w, oy + h, ImGui.getColorU32(0.1f, 0.1f, 0.12f, 1f))
-        // The character in the pose (REN-33); the grid and joints are drawn on top of it
+        // The character in the pose; the grid and joints are drawn on top of it
         val character = skinned.draw(rig, locals, preview, w.toInt(), h.toInt())
         if (character != 0) draw.addImage(character.toLong(), ox, oy, ox + w, oy + h, 0f, 1f, 1f, 0f)
         // Ground grid (1 m cells around the origin).
@@ -106,8 +104,8 @@ class AnimationPosePreview(
     }
 
     /**
-     * The selected warp window's root path (ANI-47): the authored path in grey, the path warped to the preview target
-     * in blue (thicker inside the window), and the target as a ghost ring with its facing.
+     * The selected warp window's root path: the authored path in grey, the path warped to the preview target in blue
+     * (thicker inside the window), and the target as a ghost ring with its facing.
      */
     private fun drawWarpPath(path: RootPathPreview, ox: Float, oy: Float, w: Float, h: Float) {
         val draw = ImGui.getWindowDrawList()
@@ -134,7 +132,6 @@ class AnimationPosePreview(
         if (near && window != null) Tooltips.always(strings.getString("lbl.animation_editor.warp.ghost", window.name))
     }
 
-    /** The skinned mesh of the preview rig: the skater's model, or the selected object's (REN-33). */
     private fun previewModel(): `3dModel`? = when (controller.rig) {
         TargetRig.SKATER -> engine.assetsManager.getModel(Assets.Models.JAMES)
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<RenderComponent>()?.model

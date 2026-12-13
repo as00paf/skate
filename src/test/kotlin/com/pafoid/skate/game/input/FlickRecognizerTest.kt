@@ -14,10 +14,9 @@ class FlickRecognizerTest {
     private val recognizer = FlickRecognizer()
     private val dt = 1f / 60f
 
-    /** [n] samples from [from] to [to], one per frame. */
     private fun line(from: Vector2f, to: Vector2f, n: Int) = List(n) { i -> Vector2f(from).lerp(to, i / (n - 1f)) }
 
-    /** [n] samples on the rim from [fromDeg] to [toDeg] (math angles: 0 = right, 90 = up). */
+    /** Math angles: 0 = right, 90 = up. */
     private fun arc(fromDeg: Float, toDeg: Float, n: Int) = List(n) { i ->
         val a = Math.toRadians((fromDeg + (toDeg - fromDeg) * i / (n - 1f)).toDouble())
         Vector2f(cos(a).toFloat(), sin(a).toFloat())

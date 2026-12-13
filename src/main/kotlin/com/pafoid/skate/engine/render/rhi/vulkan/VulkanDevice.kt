@@ -32,20 +32,13 @@ import org.lwjgl.vulkan.VkImageMemoryBarrier
 import java.nio.ByteBuffer
 
 /**
- * Vulkan backend of the RHI (docs/design/REN-13.md). Opt-in only ([RhiBackend]): the editor
- * always uses OpenGL. Implements buffers, textures with mips, render targets, the engine's shaders rewritten for
- * Vulkan ([GlslToVulkan]), pipelines, draws, blits and readback.
- *
- * With a window (a GLFW window created with `GLFW_CLIENT_API = GLFW_NO_API`) it presents: the back buffer is the
- * RHI default target (`beginPass(null)`, `blit(src, null)`), recreated on resize, skipped while minimized. Frames
- * are recorded into one command buffer per frame in flight ([VkFrameLoop]); [endFrame] submits and presents, and
- * [beginFrame] ends a frame left open. Without a window it renders offscreen only. No GPU timers or ImGui yet.
+ * Opt-in only ([RhiBackend]): the editor always uses OpenGL. A window must be created with
+ * `GLFW_CLIENT_API = GLFW_NO_API`; without one the device renders offscreen only.
  */
 class VulkanDevice private constructor(
     private val core: VkCore,
     window: Long,
     vsync: Boolean,
-    /** Frames the CPU may record ahead of the GPU. */
     val framesInFlight: Int,
 ) : RhiDevice {
 
@@ -60,7 +53,6 @@ class VulkanDevice private constructor(
         blockCompression = core.textureCompressionBC,
     )
 
-    /** Memory, uploads, samplers, descriptor layouts and per-frame transient resources. */
     internal val resources = VkResourceFactory(core, framesInFlight)
 
     private val commands = VkCommandList(core, this, framesInFlight)
@@ -71,38 +63,30 @@ class VulkanDevice private constructor(
         ::onFrameSlotReady,
     ).also { commands.attach(it) }
 
-    /** Whether frames wait for the display's vertical blank (FIFO) or not (MAILBOX, else IMMEDIATE). */
     var vsync: Boolean
         get() = frames.swapchain?.vsync ?: false
         set(value) { frames.swapchain?.vsync = value }
 
-    /** True when this device presents to a window. */
     val presents: Boolean get() = frames.swapchain != null
 
-    /** Back buffer size (0x0 before the first frame, offscreen, or while minimized). */
+    /** 0x0 before the first frame, offscreen, or while minimized. */
     val backbufferWidth: Int get() = frames.swapchain?.width ?: 0
     val backbufferHeight: Int get() = frames.swapchain?.height ?: 0
 
-    /** Times the swapchain was (re)built; grows on resize and after a minimize. */
     val swapchainGeneration: Int get() = frames.swapchain?.generation ?: 0
 
-    /** Frames submitted so far. */
     val frameCount: Long get() = frames.ring.frameCount
 
-    /** Whether the Khronos validation layer is active on this device. */
     val validation: Boolean get() = core.validation
 
-    /** The GPU is done with frame slot [slot]: its uniform/vertex rings and descriptor pools are reused. */
     private fun onFrameSlotReady(slot: Int) {
         resources.frames.beginFrame(slot)
     }
     private val renderPasses = HashMap<List<Any>, Long>()
     private val pipelines = ArrayList<VkRhiPipeline>()
 
-    /** Starts a frame, ending (submitting and presenting) one still open; waits when [framesInFlight] are queued. */
     override fun beginFrame() = frames.beginFrame()
 
-    /** Submits the frame and presents its back buffer, if it drew to one. */
     override fun endFrame() = frames.endFrame()
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = resources.createBuffer(desc)
@@ -125,7 +109,7 @@ class VulkanDevice private constructor(
     override fun createTimer(): RhiTimer = NoVkTimer
 
     override fun createPipeline(desc: PipelineDesc): RhiPipeline = VkRhiPipeline(desc).also { p ->
-        // Once the GPU is done with it (VK-07, VUID-vkDestroyPipeline-pipeline-00765)
+        // Once the GPU is done with it (VUID-vkDestroyPipeline-pipeline-00765)
         p.destroy = { b -> core.destroyLater { vkDestroyPipeline(core.device, b.handle, null) } }
         pipelines += p
     }
@@ -148,12 +132,7 @@ class VulkanDevice private constructor(
     internal fun buildPipeline(p: VkRhiPipeline, compiled: VkRhiShader.Compiled, input: VkRhiVertexInput, renderPass: Long, colors: Int, topFirst: Boolean) =
         VkPipelineBuilder.build(core, p, compiled, input, renderPass, colors, topFirst)
 
-    /**
-     * Copies [rect] of colour attachment [attachment] (or of this frame's back buffer when [target] is null) in GL
-     * order (bottom row first): targets are already stored that way, the back buffer's rows are reversed
-     * ([VkOrientation]), so readback matches the OpenGL backend byte for byte.
-     * Commands recorded so far in the frame are submitted and waited for first.
-     */
+    /** Bottom row first like GL, so readback matches the OpenGL backend byte for byte. */
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
         frames.flushAndWait()
         val t = target as VkRhiRenderTarget?
@@ -163,7 +142,7 @@ class VulkanDevice private constructor(
         val height: Int
         val restLayout: Int
         var swapRedBlue = false
-        val topFirst = t == null // targets are stored in GL row order, the back buffer top row first ([VkOrientation])
+        val topFirst = t == null
         if (t != null) {
             val tex = t.colors[attachment]
             image = tex.image
@@ -225,8 +204,8 @@ class VulkanDevice private constructor(
     override fun commandList(): RhiCommandList = commands
 
     override fun close() {
-        frames.close() // ends an open frame and waits until the GPU is idle
-        // What the engine left open is the device's to free (VK-07, VUID-vkDestroyDevice-device-05137)
+        frames.close()
+        // What the engine left open is the device's to free (VUID-vkDestroyDevice-device-05137)
         core.closeLive()
         pipelines.forEach { it.close() }
         renderPasses.values.forEach { vkDestroyRenderPass(core.device, it, null) }
@@ -244,11 +223,7 @@ class VulkanDevice private constructor(
     companion object {
         const val BACKEND = "Vulkan 1.1"
 
-        /**
-         * A device on the first Vulkan GPU; it becomes [RhiContext.device]. Throws when Vulkan is unavailable.
-         * [window] (a GLFW no-API window, or 0 for offscreen) gets a surface and swapchain; [validation] enables the
-         * Khronos layer when installed (default: [VkCore.validationRequested]).
-         */
+        /** [window]: a GLFW no-API window, or 0 for offscreen. Throws when Vulkan is unavailable. */
         fun create(
             window: Long = NULL,
             vsync: Boolean = true,
@@ -264,18 +239,13 @@ class VulkanDevice private constructor(
             }
         }
 
-        /** Validation errors reported so far in this JVM ([VkCore.validationErrors]); tests check it does not grow. */
         val validationErrors: Int get() = VkCore.validationErrors.get()
 
-        /** Whether the Khronos validation layer can be enabled. */
         fun validationLayerInstalled(): Boolean = VkCore.validationLayerInstalled()
     }
 }
 
-/**
- * Which RHI backend a run asked for: `-Dskate.rhi=vulkan` or `SKATE_RHI=vulkan` selects Vulkan, anything else (the
- * default) OpenGL. Only the Vulkan tests honour it so far; the editor and game windows use OpenGL.
- */
+/** Only the Vulkan tests honour it so far; the editor and game windows use OpenGL. */
 object RhiBackend {
     const val OPENGL = "opengl"
     const val VULKAN = "vulkan"

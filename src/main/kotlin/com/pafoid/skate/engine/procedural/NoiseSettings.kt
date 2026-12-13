@@ -2,26 +2,23 @@ package com.pafoid.skate.engine.procedural
 
 import kotlinx.serialization.Serializable
 
-/** Base noise function (FastNoiseLite's `NoiseType`), kept separate so saved settings don't depend on the library's enum. */
+/** Kept separate from FastNoiseLite's `NoiseType` so saved settings don't depend on the library's enum. */
 enum class NoiseKind { OPEN_SIMPLEX2, OPEN_SIMPLEX2S, CELLULAR, PERLIN, VALUE_CUBIC, VALUE }
 
-/** How octaves are combined (FastNoiseLite's `FractalType`, 2D/3D noise only; the warp has its own). */
+/** 2D/3D noise only; the warp has its own. */
 enum class FractalKind { NONE, FBM, RIDGED, PING_PONG }
 
 enum class CellularDistance { EUCLIDEAN, EUCLIDEAN_SQ, MANHATTAN, HYBRID }
 
 enum class CellularReturn { CELL_VALUE, DISTANCE, DISTANCE2, DISTANCE2_ADD, DISTANCE2_SUB, DISTANCE2_MUL, DISTANCE2_DIV }
 
-/** Domain warp: offsets the sample position by another noise before sampling, for twisty, less grid-like shapes. */
+/** Offsets the sample position by another noise, for twisty, less grid-like shapes. */
 enum class WarpKind { NONE, OPEN_SIMPLEX2, OPEN_SIMPLEX2_REDUCED, BASIC_GRID }
 
 /**
- * Serializable description of one noise layer (REN-28 §5.2). [NoiseField] turns it into samples. Frequencies are per
- * world unit (metre): 0.01 gives features about 100 m across. The output is FastNoiseLite's [-1, 1] range times
- * [amplitude], plus [bias].
- *
- * The seed is not stored here: it comes from the project seed and a stream name ([ProceduralSeeds]), so the same
- * settings give a different, reproducible result per terrain or per layer.
+ * Frequencies are per metre: 0.01 gives features about 100 m across. Output is [-1, 1] times [amplitude], plus [bias].
+ * The seed comes from [ProceduralSeeds], so the same settings give a different, reproducible result per terrain or
+ * layer.
  */
 @Serializable
 data class NoiseSettings(
@@ -42,7 +39,7 @@ data class NoiseSettings(
     val amplitude: Float = 1f,
     val bias: Float = 0f,
 ) {
-    /** Problems that would make sampling meaningless; empty when the settings are usable. */
+    /** Empty when the settings are usable. */
     fun problems(): List<String> = buildList {
         if (!(frequency > 0f) || !frequency.isFinite()) add("frequency must be > 0 (was $frequency)")
         if (octaves !in 1..MAX_OCTAVES) add("octaves must be in 1..$MAX_OCTAVES (was $octaves)")

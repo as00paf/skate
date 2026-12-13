@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** REN-29 task 8: SSR steps follow the quality preset; the shader falls back to IBL. Task 7: the depth blit mask. */
 class WaterSsrQualityTest {
     @Test
     fun Ssr_StepsFollowTheQualityPreset() {

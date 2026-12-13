@@ -20,12 +20,8 @@ import java.net.URI
 import com.pafoid.skate.editor.help.HelpRouter
 
 /**
- * The Help window (EDT-68, docs/design/EDT-68.md): a dockable window with the topic list on the left and the
- * selected Markdown article on the right, with back/forward history. Every window's `?`, its tab menu's Help and the
- * Help menu open it through [HelpRouter].
- *
- * [windowFor] finds the editor window of a topic (`console` -> the Console), for fallback titles and the
- * "related windows" buttons; [openWindow] shows a window by name; [openUrl] opens a web link.
+ * The Help window: a dockable window with the topic list on the left and the selected Markdown article on the right,
+ * with back/forward history.
  */
 class HelpWindow(
     private val strings: StringManager,
@@ -45,14 +41,12 @@ class HelpWindow(
 
     private val renderer = HelpMarkdownRenderer(onLink = ::follow, linkTooltip = ::tooltipOf)
 
-    /** Opens the window on [topic], or on the topic list alone when null, and brings it to the front. */
     fun openTopic(topic: String?) {
         navigation.open(topic)
         isOpen.set(true)
         focusRequested = true
     }
 
-    /** The topic list in the current language (cached; rebuilt after a language change). */
     fun topics(): List<HelpTopic> {
         val locale = strings.locale
         if (locale != topicsLocale) {
@@ -63,10 +57,9 @@ class HelpWindow(
         return topicCache
     }
 
-    /** The current topic's article in the current language (English fallback), or null. */
     fun article(): HelpArticle? = navigation.current?.let { topics(); loader.load(it, strings.locale) }
 
-    /** Draws [topic]'s article in the current ImGui window, for modals, which hide this window (EDT-67/68). */
+    /** Draws [topic]'s article in the current ImGui window, for modals, which hide this window. */
     fun renderInline(topic: String) {
         topics()
         val article = loader.load(topic, strings.locale)
@@ -135,7 +128,6 @@ class HelpWindow(
         windowButtons(current)
     }
 
-    /** "Open <window>" for the topic's own window and the windows it names as related. */
     private fun windowButtons(topic: String) {
         val own = windowFor(topic)?.takeIf { it.name != NAME } ?: return
         val names = listOf(own.name) + own.relatedWindows

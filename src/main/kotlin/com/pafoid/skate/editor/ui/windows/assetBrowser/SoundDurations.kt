@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.audio.PcmStreamDecoder
 import java.io.File
 import javax.sound.sampled.AudioSystem
 
-/** Sound lengths for the Sounds tab, computed on an IO worker without creating OpenAL buffers (AST-23). */
+/** Sound lengths for the Sounds tab, computed on an IO worker without creating OpenAL buffers. */
 object SoundDurations {
 
     /** Seconds of audio in [file]: WAV from its header, OGG/MP3 by streaming through the decoder (no full PCM copy). */
@@ -14,7 +14,6 @@ object SoundDurations {
         else -> PcmDecoders.open(file.absolutePath).use(::count)
     }
 
-    /** Streams [decoder] to its end and returns its length in seconds. */
     fun count(decoder: PcmStreamDecoder): Float {
         val chunk = ShortArray(16_384)
         var samples = 0L

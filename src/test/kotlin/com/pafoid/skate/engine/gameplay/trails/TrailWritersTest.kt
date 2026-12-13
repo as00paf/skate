@@ -14,11 +14,10 @@ import java.io.File
 import java.util.Properties
 import kotlin.math.abs
 
-/** GPL-50 (REN-44 §11 task 6): the trail stamp writers, pure. */
 class TrailWritersTest {
 
     private val dt = 1f / 60f
-    /** Flat ground at y = 0 everywhere x < [edge] (a terrain), nothing beyond. */
+    /** Flat terrain at y = 0 where x < [edge], nothing beyond. */
     private var edge = Float.MAX_VALUE
     private val ground = TrailGround { x, y, _, reach -> x < edge && y >= 0f && y - reach <= 0f }
     private val stamps = ArrayList<TrailStampRequest>()
@@ -26,10 +25,8 @@ class TrailWritersTest {
 
     private fun board() = TrailWriterComponent(wheels = true, wheelHalfTrack = 0.08f, wheelHalfBase = 0.23f, wheelHeight = -0.05f)
 
-    /** A board 5 cm above the ground (its wheels touching), at [z] along +Z. */
+    /** 5 cm up: its wheels touch the ground. */
     private fun boardAt(z: Float, y: Float = 0.05f) = Matrix4f().translation(0f, y, z)
-
-    // --- Wheels ---------------------------------------------------------------------------------------------------------
 
     @Test
     fun `a rolling board queues one continuous line per wheel, each fixed step`() {
@@ -79,9 +76,6 @@ class TrailWritersTest {
         assertEquals(2, TrailWriterComponent(wheelHalfTrack = 0.5f, wheelHalfBase = 0f).wheelPoints().size)
     }
 
-    // --- Feet -----------------------------------------------------------------------------------------------------------
-
-    /** Walks along +Z at [speed] for [seconds] from z = 0, grounded per [grounded]. */
     private fun walk(c: TrailWriterComponent, speed: Float, seconds: Float, start: Float = 0f, grounded: (Float) -> Boolean = { true }): Float {
         var t = start
         val feet = Vector3f()
@@ -135,8 +129,6 @@ class TrailWritersTest {
         assertNull(TrailWriters.sideOf("footstep"))
     }
 
-    // --- Bodies ---------------------------------------------------------------------------------------------------------
-
     @Test
     fun `a bail queues a body crater along the fall, deeper when faster`() {
         val c = TrailWriterComponent()
@@ -152,8 +144,6 @@ class TrailWritersTest {
         TrailWriters.crater(c, Vector3f(), Vector3f(0f, 0f, 1f), speed = 0f)
         assertEquals(c.bodyStrength * TrailWriters.MIN_CRATER_SHARE, c.pending[2].strength, 1e-5f, "still a dent standing still")
     }
-
-    // --- Flush ----------------------------------------------------------------------------------------------------------
 
     @Test
     fun `stamps land only where the ground is under them`() {

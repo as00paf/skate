@@ -18,30 +18,26 @@ import java.io.File
 import org.lwjgl.BufferUtils
 
 /**
- * One glyph of an SDF atlas. [x],[y],[w],[h] is the atlas cell in texels (including the distance-field spread);
- * [advance] is the pen advance in base pixels; the cell's top-left sits at the pen position minus the spread.
+ * [x],[y],[w],[h] is the atlas cell in texels, including the distance-field spread; [advance] is in base pixels; the
+ * cell's top-left sits at the pen position minus the spread.
  */
 class SdfGlyph(val x: Int, val y: Int, val w: Int, val h: Int, val advance: Float)
 
-/** CPU-side result of SDF font generation: an 8-bit distance atlas (128 = outline) and glyph metrics. */
+/** An 8-bit distance atlas (128 = outline) and glyph metrics. */
 class SdfFontData(
     val width: Int,
     val height: Int,
-    /** One byte per texel: distance mapped so 0.5 is the glyph edge. */
     val distances: ByteArray,
     val glyphs: Map<Int, SdfGlyph>,
-    /** Font ascent + descent in base pixels (the unscaled line height). */
+    /** Ascent + descent in base pixels. */
     val lineHeight: Float,
     val ascent: Float,
     val spread: Int,
 )
 
-/** Signed-distance-field generation; pure, no GL. Glyphs come from a platform [FontFace] (`PlatformDecoders.fonts`). */
+/** Pure, no GL. Glyphs come from a platform [FontFace] (`PlatformDecoders.fonts`). */
 object SdfGenerator {
-    /**
-     * Converts an 8-bit coverage image to a distance field. Output 128 lies on the outline, 255 is [spread] texels
-     * or more inside, 0 is [spread] texels or more outside.
-     */
+    /** 128 lies on the outline, 255 is [spread] texels or more inside, 0 is [spread] texels or more outside. */
     fun distanceField(coverage: ByteArray, w: Int, h: Int, spread: Int): ByteArray {
         val out = ByteArray(w * h)
         val maxSq = (spread * spread).toFloat()
@@ -66,10 +62,10 @@ object SdfGenerator {
         return out
     }
 
-    /** Where each glyph sits in the atlas, and the atlas size: the cheap half of [generate] (no rasterizing), for estimates. */
+    /** The cheap half of [generate] (no rasterizing), for estimates. */
     class Layout(val glyphs: Map<Int, SdfGlyph>, val atlasWidth: Int, val atlasHeight: Int, val lineHeight: Int, val ascent: Int)
 
-    /** Lays out [chars] of [face] (already at its base pixel size); characters it cannot draw are left out. */
+    /** [face] is already at its base pixel size; characters it cannot draw are left out. */
     fun layout(face: FontFace, chars: IntArray, spread: Int = 8, atlasWidth: Int = 1024): Layout {
         val ascent = face.ascent
         val lineHeight = ascent + face.descent
@@ -88,7 +84,6 @@ object SdfGenerator {
         return Layout(glyphs, atlasWidth, penY + cellH, lineHeight, ascent)
     }
 
-    /** Rasterizes [chars] with [face] and packs their distance fields into one atlas. */
     fun generate(face: FontFace, chars: IntArray, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
         val layout = layout(face, chars, spread, atlasWidth)
         val glyphs = layout.glyphs
@@ -111,11 +106,11 @@ object SdfGenerator {
         return SdfFontData(atlasWidth, atlasHeight, distances, glyphs, lineHeight.toFloat(), ascent.toFloat(), spread)
     }
 
-    /** Printable Latin ranges (ASCII, Latin-1, Latin Extended-A) plus common punctuation. */
+    /** Plus common punctuation. */
     val LATIN: IntArray = (32..126).toList().plus(160..255).plus(256..383).plus(listOf(0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x20AC)).toIntArray()
 }
 
-/** Proportional font rendered from a signed-distance atlas: text stays crisp at any size (see the batch shader). */
+/** Stays crisp at any size. */
 class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
     private val fallback = data.glyphs['?'.code]
 
@@ -126,19 +121,15 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
     }
 
     companion object {
-        /**
-         * Default UI font: proportional SDF atlas (Latin, Latin-1, Latin Extended-A); pass a TTF/OTF [file] for a custom
-         * typeface. The atlas is the one baked at export when there is one ([load]). Must run on the GL thread.
-         */
+        /** The atlas baked at export when there is one ([load]). GL thread only. */
         fun create(file: File? = null, settings: FontImportSettings = FontImportSettings(), paths: AssetPaths? = null): SdfFont {
             val data = load(file, settings, paths)
             return SdfFont(upload(data), data)
         }
 
         /**
-         * GUI-31: the atlas baked at export (AST-73) when there is one, so an exported game needs no font rasterizer:
-         * `<file>.sdffont` beside [file], or the pack's baked default font behind [paths] when [file] is null.
-         * Otherwise (the editor, or a missing or unreadable baked file) it is [generate]d.
+         * The atlas baked at export when there is one, so an exported game needs no font rasterizer; otherwise (the
+         * editor, or a missing or unreadable baked file) it is [generate]d.
          */
         fun load(file: File?, settings: FontImportSettings = FontImportSettings(), paths: AssetPaths? = null): SdfFontData {
             val baked = runCatching {
@@ -147,13 +138,13 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
             return baked ?: generate(file, settings)
         }
 
-        /** The atlas size and glyph count [file] would get under [settings], without rasterizing it (GUI-22). */
+        /** Without rasterizing. */
         fun estimate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfGenerator.Layout {
             val s = settings.sanitized()
             return SdfGenerator.layout(PlatformDecoders.fonts.open(file, s.basePx), s.charset.chars, s.spread, s.atlasWidth)
         }
 
-        /** The CPU-side atlas for [file] (the default font when null) under [settings] (GUI-22); no GL. */
+        /** No GL; the default font when [file] is null. */
         fun generate(file: File?, settings: FontImportSettings = FontImportSettings()): SdfFontData {
             val s = settings.sanitized()
             return SdfGenerator.generate(PlatformDecoders.fonts.open(file, s.basePx), s.charset.chars, s.spread, s.atlasWidth)
@@ -164,7 +155,7 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
             for (d in data.distances) buffer.put(-1).put(-1).put(-1).put(d)
             buffer.flip()
             val texture = Texture(data.width, data.height, 1, 4, false, null)
-            // Clamped so glyphs on the atlas border never sample the opposite side (was legacy GL_CLAMP)
+            // Clamped so glyphs on the atlas border never sample the opposite side
             val rhi = RhiContext.require().createTexture(TextureDesc(
                 TextureType.TEXTURE_2D, PixelFormat.RGBA8, data.width, data.height,
                 sampler = SamplerDesc(minFilter = Filter.LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.CLAMP_TO_EDGE),

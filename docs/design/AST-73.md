@@ -19,6 +19,9 @@
 - A present image always wins, so desktop games keep full quality. The desktop pack therefore carries both copies.
   AND-6 (the Android target) can drop the sources. A desktop export could pass `cookTextures = false`, but nothing
   does yet.
+- AST-76 adds `<image>.etc2.ktx2` (ETC2 RGB8, or RGBA8 with EAC alpha, from the same mip chain) for GL ES 3.0 GPUs
+  without ASTC. `TextureCooker.pick(supportsAstc)` chooses the file and `Ktx2.glInternalFormat` the upload enum. The
+  desktop fallback reads ASTC first, then ETC2. See `docs/testing/AST-76.md`.
 - To check on a real ASTC decoder (AND): the GL ES backend uploads the `.ktx2` levels as
   `GL_COMPRESSED_RGBA_ASTC_4x4` or `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4`. An emulator test comparing that against
   `Astc.decode` would confirm the bit layout on a hardware decoder. The unit tests pin the layout against the spec by

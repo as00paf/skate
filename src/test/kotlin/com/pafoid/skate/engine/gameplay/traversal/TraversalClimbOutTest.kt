@@ -8,14 +8,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-69 (GPL-29 g3): a swimmer's jump at a pool edge climbs out through traversal's mantle, or does nothing. */
 class TraversalClimbOutTest {
 
     private val dt = 1f / 60f
     private val swim = SwimComponent()
     private val north = Vector3f(0f, 0f, 1f)
 
-    /** A pool with its surface at y = 0: a bottom 3 m down, and a deck from z = 3 on whose top is [deckTop]. */
+    /** Surface at y = 0, a bottom 3 m down, and a deck from z = 3 on whose top is [deckTop]. */
     private fun pool(deckTop: Float): Pair<BoxWorld, Any> {
         val world = BoxWorld()
         world.box("Bottom", Vector3f(-10f, -4f, -10f), Vector3f(10f, -3f, 3f))
@@ -23,7 +22,7 @@ class TraversalClimbOutTest {
         return world to deck
     }
 
-    /** Treading 0.4 m from the deck: the head [SwimComponent.surfaceHeadHeight] out of the water. */
+    /** 0.4 m from the deck, the head [SwimComponent.surfaceHeadHeight] out of the water. */
     private fun treader() = SlidingBody(Vector3f(0f, swim.surfaceHeadHeight - swim.bodyHeight, 2.6f), Vector3f())
 
     private fun input() = TraversalInput(north, 0f, grounded = false, jumpPressed = true)

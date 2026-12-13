@@ -6,11 +6,6 @@ import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder.Snapshot
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
-/**
- * One sculpt or paint stroke (EDT-92 §3): the touched chunks' heights and painted biome ids before and after. The
- * stroke is applied live while the mouse drags, so the command is pushed already done ([execute] is redo). Undo and
- * redo write the chunks back, recompute splat/biomes/scatter and save the terrain asset ([save]).
- */
 class TerrainStrokeCommand(
     private val terrain: TerrainComponent,
     private val before: Map<Pair<Int, Int>, Snapshot>,

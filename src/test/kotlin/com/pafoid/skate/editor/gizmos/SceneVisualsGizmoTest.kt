@@ -103,7 +103,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
 
-        // Default cameras always show their frustum.
         verify(exactly = 19) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -119,7 +118,6 @@ class SceneVisualsGizmoTest {
         scene.selectedGameObject = lightGo
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
         // Selected point light adds a selection ring (24) and its attenuation range sphere: 3 circles x 32 = 96.
-        // Cumulative: 24 + 144.
         verify(exactly = 168) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -134,13 +132,12 @@ class SceneVisualsGizmoTest {
 
         scene.selectedGameObject = lightGo
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
-        // Selected spot light adds a selection ring (24) and the cone: circle (24) + rim (4) = 28. Cumulative: 29 + 81.
+        // Selected spot light adds a selection ring (24) and the cone: circle (24) + rim (4) = 28.
         verify(exactly = 110) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
     @Test
     fun SceneVisuals_DrawsTheSunArrowAtTheSunEntity_NotAtTheOrigin() {
-        // REN-26: the sun is an entity; its icon and arrow are drawn where it stands
         val scene = Scene("MainScene")
         scene.addChild(SceneSun.create().placed())
         val starts = mutableListOf<Vector3f>()
@@ -153,7 +150,6 @@ class SceneVisualsGizmoTest {
         assertTrue(starts.all { it.distance(SceneSun.DEFAULT_POSITION) < 6f }, "drawn at the sun, not at 0,0,0")
     }
 
-    /** World matrix from the local translation (the transform system does this in the editor). */
     private fun GameObject.placed(): GameObject = apply {
         getComponent<Transform>()?.let { it.worldMatrix.translation(it.translation) }
     }
@@ -222,7 +218,6 @@ class SceneVisualsGizmoTest {
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), Vector3f(0.2f, 0.4f, 1f)) }
 
-        // Editing the color shows on the next frame, no cache.
         light.color.set(1f, 0f, 0f)
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), Vector3f(1f, 0f, 0f)) }
@@ -237,7 +232,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
 
-        // Bulb (24) + arrow (5) in the light color even while selected; the selection shows as an extra ring.
         verify(exactly = 29) { debugRenderer.addLine3D(any(), any(), Vector3f(0f, 1f, 0f)) }
     }
 
@@ -262,7 +256,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, Vector3f(), { _ -> 1f }, basis)
 
-        // Every icon vertex is in the plane through the light facing the camera (no depth offset along forward).
         (starts + ends).forEach { p ->
             assertEquals(0f, Vector3f(p).sub(0f, 5f, 0f).dot(basis.forward), 1e-5f)
         }

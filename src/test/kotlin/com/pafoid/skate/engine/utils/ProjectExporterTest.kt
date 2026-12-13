@@ -134,8 +134,8 @@ class ProjectExporterTest {
         Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText()).entries.map { it.path }
 
     /**
-     * QA-15: CI runners' temp folder is an 8.3 short path (`C:\Users\RUNNER~1\...`), so the project path the editor
-     * passes is not canonical while the packed files are. A `..` segment gives the same mismatch on any machine.
+     * CI runners' temp folder is an 8.3 short path (`C:\Users\RUNNER~1\...`), so the project path the editor passes is
+     * not canonical while the packed files are. A `..` segment gives the same mismatch on any machine.
      */
     @Test
     fun Export_NonCanonicalProjectPath_PacksProjectRelativePaths() {

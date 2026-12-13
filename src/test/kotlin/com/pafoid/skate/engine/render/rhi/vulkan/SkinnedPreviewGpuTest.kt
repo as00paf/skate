@@ -21,10 +21,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * REN-33 on a real GPU: the offscreen preview draws the skater's skinned mesh, and a scrubbed pose (an arm raised)
- * changes it. Writes `build/ren33/{bind,posed}.png` for a visual check. GPU-only.
- */
 class SkinnedPreviewGpuTest {
     private val w = 480
     private val h = 480

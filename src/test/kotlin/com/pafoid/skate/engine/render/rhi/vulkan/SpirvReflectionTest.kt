@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Reflection of a hand-assembled module: a Params block, a sampler array, a shadow sampler and a vertex input. */
 class SpirvReflectionTest {
     private val words = ArrayList<Int>()
 

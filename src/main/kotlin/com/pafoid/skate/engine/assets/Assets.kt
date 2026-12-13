@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
 object Assets {
-    /** Engine shader references (AST-26 §5): aliases of [EngineDefaults.Shaders], kept for existing callers. */
+    /** Aliases of [EngineDefaults.Shaders], kept for existing callers. */
     object Shaders {
         const val SPLASH = EngineDefaults.Shaders.SPLASH
         const val SHADER_3D_DEFAULT = EngineDefaults.Shaders.DEFAULT_3D
@@ -61,7 +61,6 @@ object Assets {
         const val JAMES = "assets/Models/james.glb"
     }
     object Sounds {
-        /** Background music for the default MainScene (by the project author), copied into new projects. */
         const val MUSIC = "assets/Sounds/Music/aquarela do brasil.mp3"
     }
     object Items {
@@ -105,31 +104,22 @@ object Assets {
         const val SKATE_RIDING = "assets/Animations/skate riding.fbx"
     }
     object Themes {
-        /**
-         * Editor themes (EDT-07): one `<id>.theme.json` per theme. In the jar under `/editor/themes` (AST-26 NQ1); the
-         * editor reads them through `EditorResources`. This is the source folder (dev runs, tests).
-         */
+        /** Source folder for dev runs and tests; the jar has them under `/editor/themes`, read through `EditorResources`. */
         const val DIR = "src/main/resources/editor/themes"
     }
 
     object Strings {
-        /**
-         * Editor string tables, one file per area (`<area>.properties` + `<area>_fr.properties`). In the jar under
-         * `/editor/strings` (AST-26 NQ1); the editor reads them through `EditorResources`. This is the source folder.
-         */
+        /** Source folder; the jar has them under `/editor/strings`, read through `EditorResources`. */
         const val EDITOR_STRINGS = "src/main/resources/editor/strings"
-        /** Runtime/game string tables (HUD, showcase); the editor merges them too so the viewport shows game UI text. */
         const val GAME_STRINGS = "assets/Data/strings/game"
     }
 
-    /** Bundled config resources (classpath `configs/`); a file at the same path under the working directory overrides them. */
-    /** Engine-default configs (GPL-26): a project copy in `Assets/Data` or `Assets/Animations` overrides them. */
+    /** A project copy in `Assets/Data` or `Assets/Animations` overrides them. */
     object Configs {
         const val SKATER_CHARACTER = EngineDefaults.Data.SKATER_CHARACTER
         const val SKATER_CONTROLLER = EngineDefaults.Animations.SKATER_CONTROLLER
     }
 
-    /** Jar resources the editor and the game use directly (the app icon also exists as [EngineDefaults.Textures.APP_ICON]). */
     object Classpath {
         const val APP_ICON = "/app_icon.png"
         const val DEFAULT_TEXTURE = "/textures/default.png"

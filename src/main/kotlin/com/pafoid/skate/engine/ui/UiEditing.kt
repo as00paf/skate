@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.getComponent
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Which part of an element rect a viewport drag grabs. */
 enum class UiHandle(val west: Boolean = false, val east: Boolean = false, val north: Boolean = false, val south: Boolean = false) {
     MOVE,
     /** The pivot marker: moves the pivot inside the rect, the rect stays put. */
@@ -17,10 +16,7 @@ enum class UiHandle(val west: Boolean = false, val east: Boolean = false, val no
     NW(west = true, north = true), NE(east = true, north = true), SW(west = true, south = true), SE(east = true, south = true),
 }
 
-/**
- * State captured when a viewport drag starts: the element's rect and size, the parent rect its anchors refer to,
- * and the pointer position, all in canvas units. Layout-managed elements only change size.
- */
+/** All in canvas units. Layout-managed elements only change size. */
 data class UiDragStart(
     val rect: UiRectF,
     val parent: UiRectF,
@@ -41,9 +37,8 @@ object UiEditing {
     }
 
     /**
-     * Drags [handle] by ([dx], [dy]) keeping the opposite edges fixed. Works for point and stretched anchors:
-     * the rect is `anchorRect + x - pivot * size`, so moving one edge by d shifts x by d * (1 - pivot) (west/north)
-     * or d * pivot (east/south).
+     * Works for point and stretched anchors: the rect is `anchorRect + x - pivot * size`, so moving one edge by d
+     * shifts x by d * (1 - pivot) (west/north) or d * pivot (east/south).
      */
     fun resize(e: UIElementComponent, handle: UiHandle, dx: Float, dy: Float) {
         if (handle == UiHandle.MOVE) return move(e, dx, dy)
@@ -65,11 +60,7 @@ object UiEditing {
         }
     }
 
-    /**
-     * Rect of [start] after dragging [handle] by the total ([dx], [dy]) since the drag began. Moved edges snap to
-     * multiples of [snap] canvas units (0 = off); a resize never goes below the minimum size. Pure: the element is
-     * untouched, apply the result with [setRect].
-     */
+    /** [dx], [dy] are the totals since the drag began; [snap] is in canvas units (0 = off). Apply with [setRect]. */
     fun dragRect(start: UiRectF, handle: UiHandle, dx: Float, dy: Float, snap: Float = 0f): UiRectF {
         if (handle == UiHandle.MOVE) {
             return UiRectF(snapped(start.x + dx, snap), snapped(start.y + dy, snap), start.w, start.h)
@@ -88,17 +79,12 @@ object UiEditing {
     /** Snap step for pivot and anchor fractions while snapping is on. */
     const val FRACTION_SNAP = 0.05f
 
-    /** Captures [go]'s drag start; null outside a canvas. */
     fun beginDrag(go: GameObject, e: UIElementComponent, pointerX: Float, pointerY: Float): UiDragStart? {
         val parent = parentRect(go) ?: return null
         return UiDragStart(e.rect, parent, e.width, e.height, pointerX, pointerY, isLayoutManaged(go))
     }
 
-    /**
-     * Applies a drag of [handle] with the pointer now at ([pointerX], [pointerY]); always computed from [start], so
-     * snapping never loses small motions. [snap] is the rect grid step in canvas units (0 = off); pivot and anchors
-     * then snap to [FRACTION_SNAP].
-     */
+    /** Always computed from [start], so snapping never loses small motions; pivot and anchors snap to [FRACTION_SNAP]. */
     fun drag(e: UIElementComponent, start: UiDragStart, handle: UiHandle, pointerX: Float, pointerY: Float, snap: Float = 0f) {
         val fractionSnap = if (snap > 0f) FRACTION_SNAP else 0f
         val p = start.parent
@@ -142,13 +128,9 @@ object UiEditing {
         return rectHit
     }
 
-    /** [value] rounded to the nearest multiple of [step]; unchanged when [step] is 0 or less. */
     fun snapped(value: Float, step: Float): Float = if (step > 0f) (value / step).roundToInt() * step else value
 
-    /**
-     * Writes x/y/width/height so the element resolves to [target] inside [parent] with its current anchors and
-     * pivot: the inverse of [UiLayout.anchored].
-     */
+    /** The inverse of [UiLayout.anchored]: writes x/y/width/height so the element resolves to [target]. */
     fun setRect(e: UIElementComponent, parent: UiRectF, target: UiRectF) {
         val ax0 = parent.x + e.anchorMinX * parent.w
         val aw = (e.anchorMaxX - e.anchorMinX) * parent.w
@@ -167,10 +149,7 @@ object UiEditing {
         setRect(e, parent, rect)
     }
 
-    /**
-     * Moves one anchor corner to ([ax], [ay]) (0..1 of the parent, clamped) keeping the element where it is on
-     * screen. A point anchor (min == max) moves as one. The other corner is pushed along so min never passes max.
-     */
+    /** A point anchor (min == max) moves as one; otherwise the other corner is pushed along so min never passes max. */
     fun setAnchorKeepingRect(e: UIElementComponent, parent: UiRectF, rect: UiRectF, handle: UiHandle, ax: Float, ay: Float) {
         val x = ax.coerceIn(0f, 1f)
         val y = ay.coerceIn(0f, 1f)
@@ -193,10 +172,7 @@ object UiEditing {
     fun pivotPoint(e: UIElementComponent, rect: UiRectF): Pair<Float, Float> =
         rect.x + e.pivotX * rect.w to rect.y + e.pivotY * rect.h
 
-    /**
-     * Rect the element's anchors refer to: its parent element's rect, or the whole canvas for a direct child of a
-     * canvas without its own rect (and for the canvas object itself). Null outside a canvas.
-     */
+    /** The whole canvas for a direct child of a canvas without its own rect, and for the canvas object itself. */
     fun parentRect(go: GameObject): UiRectF? {
         val canvasGo = canvasOf(go) ?: return null
         val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return null
@@ -232,7 +208,6 @@ object UiEditing {
         }
     }
 
-    /** Canvas ancestor of [go] (or [go] itself), if any. */
     fun canvasOf(go: GameObject): GameObject? {
         var cur: GameObject? = go
         while (cur != null) {
@@ -269,7 +244,7 @@ object UiFactory {
         UiKind.LIST -> element("List", 400f, 240f).apply {
             addComponent(UIListComponent(items = listOf(UiListItem(DEFAULT_TEXT_KEY), UiListItem(DEFAULT_TEXT_KEY))))
         }
-        // GUI-21: a minimap that works at once: it follows the player and shows them with a "You" marker.
+        // A minimap that works at once: it follows the player and shows them with a "You" marker.
         UiKind.MAP -> element("Map", 300f, 300f).apply {
             addComponent(UIImageComponent(tint = org.joml.Vector4f(0.05f, 0.07f, 0.1f, 0.85f)))
             addComponent(UIMapComponent(follow = true))
@@ -284,13 +259,10 @@ object UiFactory {
         }
     }
 
-    /** Name of the marker a new map shows the player with. */
     const val YOU_MARKER = "You"
 
-    /** Whether [go] is a map a marker can go under. */
     fun isMap(go: GameObject) = go.getComponent<UIMapComponent>() != null
 
-    /** Whether [go] is a canvas or an element a UI tree can contain. */
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null
 
     private fun element(name: String, w: Float, h: Float) = GameObject(name).apply {

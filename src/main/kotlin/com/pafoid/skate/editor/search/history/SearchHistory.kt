@@ -9,7 +9,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 
-/** Recent Search Everywhere queries, kept in the user-data folder ([EditorPaths]). */
 class SearchHistory(
     private val serializer: Serializer,
     private val logger: LoggerService,

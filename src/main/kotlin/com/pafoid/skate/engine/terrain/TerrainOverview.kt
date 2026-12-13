@@ -5,9 +5,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * The whole terrain at a coarse spacing (REN-28 §3.2, §15.4): always resident, it feeds the far field and gameplay
- * height queries away from the loaded chunks. 8 m spacing gives 2049² samples for 16 km. Heights in metres,
- * terrain-local, row-major by Z from the terrain's (-half, -half) corner.
+ * Always resident: feeds the far field and height queries away from the loaded chunks. 8 m spacing gives 2049² samples
+ * for 16 km. Terrain-local metres, row-major by Z from the (-half, -half) corner.
  */
 class TerrainOverview(val layout: TerrainLayout, val spacing: Float, val heights: FloatArray) {
     val samplesPerSide: Int = ceil(layout.size / spacing).toInt() + 1
@@ -19,7 +18,7 @@ class TerrainOverview(val layout: TerrainLayout, val spacing: Float, val heights
     fun sample(i: Int, j: Int): Float =
         heights[j.coerceIn(0, samplesPerSide - 1) * samplesPerSide + i.coerceIn(0, samplesPerSide - 1)]
 
-    /** Bilinear height at local ([x], [z]), clamped to the terrain. */
+    /** Clamped to the terrain. */
     fun heightAt(x: Float, z: Float): Float {
         val fx = ((x + layout.half) / spacing).coerceIn(0f, (samplesPerSide - 1).toFloat())
         val fz = ((z + layout.half) / spacing).coerceIn(0f, (samplesPerSide - 1).toFloat())
@@ -31,7 +30,7 @@ class TerrainOverview(val layout: TerrainLayout, val spacing: Float, val heights
         return a + (b - a) * v
     }
 
-    /** Re-samples the overview over [chunk]'s area from its heights (an edited chunk; REN-28 §15.7 incremental refresh). */
+    /** Incremental refresh after an edit. */
     fun refresh(chunk: TerrainChunkData) {
         val size = chunk.chunkQuads * chunk.spacing
         val i0 = ceil((chunk.cornerX + layout.half) / spacing).toInt(); val i1 = floor((chunk.cornerX + size + layout.half) / spacing).toInt()
@@ -46,7 +45,7 @@ class TerrainOverview(val layout: TerrainLayout, val spacing: Float, val heights
     companion object {
         const val DEFAULT_SPACING = 8f
 
-        /** Generates the overview from [generator] (recipe and stamps), rows in parallel when [parallel]. */
+        /** Rows in parallel when [parallel]. */
         fun build(generator: TerrainGenerator, spacing: Float = maxOf(DEFAULT_SPACING, generator.layout.spacing), parallel: Boolean = true): TerrainOverview {
             val layout = generator.layout
             val n = ceil(layout.size / spacing).toInt() + 1

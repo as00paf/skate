@@ -11,20 +11,17 @@ internal const val NAME_W = 180f
 internal const val RULER_H = 20f
 internal val PATH_LETTER = mapOf(AnimationPath.TRANSLATION to "T", AnimationPath.ROTATION to "R", AnimationPath.SCALE to "S")
 
-/** The Animation editor's time axis, shared by the dope sheet and the curve editor: zoom, scroll, fit and the ruler. */
 class ClipTimeline(private val controller: AnimationEditorController) {
     val timeline = TimelineView()
     private var fitFor: Any? = null
     private var scrubbing = false
 
-    /** Fits the whole clip in [keysW] pixels once per opened document, or again after [refit]. */
     fun fitOnce(duration: Float, keysW: Float) {
         if (fitFor !== controller.document) { timeline.fit(duration, keysW); fitFor = controller.document }
     }
 
     fun refit() { fitFor = null }
 
-    /** Frame ruler with the cleanup tools' range; click or drag to scrub. */
     fun ruler(clip: SkClip, keysX: Float, y0: Float, keysW: Float) {
         val draw = ImGui.getWindowDrawList()
         draw.addRectFilled(keysX, y0, keysX + keysW, y0 + RULER_H, ImGui.getColorU32(0.16f, 0.16f, 0.18f, 1f))

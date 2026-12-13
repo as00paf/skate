@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import java.io.File
 
-/** The asset references a scene loads when it opens, as written in the scene (unresolved). */
+/** As written in the scene (unresolved). */
 data class SceneAssetRefs(
     val textures: Set<String> = emptySet(),
     val models: Set<String> = emptySet(),
@@ -25,11 +25,7 @@ data class SceneAssetRefs(
         SceneAssetRefs(textures + other.textures, models + other.models, animations + other.animations)
 }
 
-/**
- * Lists what `SceneManager.resolveSceneReferences` will load for decoded scenes (AST-47): the sky, models and their
- * material textures (inline or from the `.skmat`), sprites and animation clips. Reads no GPU state, so it runs on a
- * worker; feed the result to [AssetsManager.prefetch].
- */
+/** Reads no GPU state, so it runs on a worker; feed the result to [AssetsManager.prefetch]. */
 object SceneAssetCollector {
 
     fun collect(

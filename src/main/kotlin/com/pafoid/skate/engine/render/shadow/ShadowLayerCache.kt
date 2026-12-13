@@ -3,19 +3,16 @@ package com.pafoid.skate.engine.render.shadow
 import org.joml.Matrix4f
 
 /**
- * Remembers what each shadow-map layer last contained so unchanged layers are not re-rendered (REN-22).
- *
- * A layer's signature hashes its light matrix and every caster drawn into it (identity, world matrix, skin pose
- * version, alpha-test inputs). With a still camera and static casters, as in an idle editor viewport, every layer
- * keeps its signature and the shadow pass draws nothing.
+ * A layer's signature hashes its light matrix and every caster drawn into it, so with a still camera and static casters
+ * (an idle editor viewport) the shadow pass draws nothing.
  */
 class ShadowLayerCache(capacity: Int) {
     private val signatures = LongArray(capacity) { NONE }
 
-    /** Forget every layer, e.g. after the shadow map storage was reallocated. */
+    /** E.g. after the shadow map storage was reallocated. */
     fun invalidateAll() = signatures.fill(NONE)
 
-    /** True when [layer] must be rendered for [signature]; records the signature as the layer's content. */
+    /** Records the signature as the layer's content. */
     fun needsRender(layer: Int, signature: Long): Boolean {
         if (layer !in signatures.indices) return true
         if (signatures[layer] == signature) return false
@@ -24,7 +21,7 @@ class ShadowLayerCache(capacity: Int) {
     }
 }
 
-/** 64-bit FNV-1a style mixing for shadow layer signatures; allocation-free. */
+/** 64-bit FNV-1a style mixing; allocation-free. */
 object ShadowSignature {
     const val SEED = -0x340d631b7bdddcdbL // FNV-1a 64-bit offset basis
     private const val PRIME = 0x100000001b3L

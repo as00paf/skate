@@ -18,7 +18,7 @@ class PostProcessSettingsTest {
         assertEquals(0.05f, settings.bloomIntensity)
         assertEquals(1.0f, settings.bloomThreshold)
 
-        // REN-18: the scene shader already tonemaps and gamma-corrects, so these are off by default.
+        // The scene shader already tonemaps and gamma-corrects, so these are off by default.
         assertFalse(settings.tonemappingEnabled)
         assertEquals(1.0f, settings.acesExposure)
 

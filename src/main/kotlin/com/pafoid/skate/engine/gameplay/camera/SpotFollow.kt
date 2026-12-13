@@ -3,12 +3,9 @@ package com.pafoid.skate.engine.gameplay.camera
 import org.joml.Vector3f
 import kotlin.math.exp
 
-/**
- * A filmer's camera (GPL-23 §7): it stands at the spot nearest the target, then follows the target from that side,
- * staying between a minimum and a maximum horizontal distance at the spot's height, and always aims at it. Pure math.
- */
+/** Stands at the spot nearest the target, then follows it from that side within a distance range, at the spot's height. */
 object SpotFollow {
-    /** Index of the spot horizontally nearest [target], or -1 when there is none. */
+    /** -1 when there is none. */
     fun nearest(spots: List<Vector3f>, target: Vector3f): Int {
         var best = -1
         var bestDistance = Float.MAX_VALUE
@@ -24,10 +21,7 @@ object SpotFollow {
         return best
     }
 
-    /**
-     * Where the camera wants to be: on the horizontal line from [target] toward [spot], at a distance clamped to
-     * [minDistance]..[maxDistance], at the spot's height. A target right on the spot keeps the camera on the spot.
-     */
+    /** A target right on the spot keeps the camera on the spot. */
     fun desired(spot: Vector3f, target: Vector3f, minDistance: Float, maxDistance: Float, out: Vector3f = Vector3f()): Vector3f {
         val dx = spot.x - target.x
         val dz = spot.z - target.z
@@ -38,7 +32,7 @@ object SpotFollow {
         return out.set(target.x + dx * k, spot.y, target.z + dz * k)
     }
 
-    /** Frame-rate independent ease of [current] toward [goal]; [sharpness] in 1/s (0: no movement). */
+    /** [sharpness] in 1/s (0: no movement). */
     fun ease(current: Vector3f, goal: Vector3f, sharpness: Float, dt: Float): Vector3f =
         current.lerp(goal, 1f - exp(-sharpness * dt))
 }

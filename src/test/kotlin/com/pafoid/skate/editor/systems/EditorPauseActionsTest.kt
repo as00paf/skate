@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ui.PauseMenuActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GUI-09: in editor Play the pause menu's Restart restarts Play and Quit stops it, like the viewport toolbar. */
 class EditorPauseActionsTest {
     private val events = EventSystem()
     private val published = mutableListOf<Event>()

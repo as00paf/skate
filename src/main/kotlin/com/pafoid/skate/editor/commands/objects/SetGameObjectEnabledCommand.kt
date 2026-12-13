@@ -9,7 +9,7 @@ class SetGameObjectEnabledCommand(
     private val enabled: Boolean,
 ) : Command {
     private val gameObjectRef = GameObjectRef(gameObject)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val gameObject: GameObject get() = gameObjectRef.get()
     private val previousValue = gameObject.isEnabled
 

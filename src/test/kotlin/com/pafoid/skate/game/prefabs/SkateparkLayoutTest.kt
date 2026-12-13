@@ -17,15 +17,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** GPL-23: the MainScene skatepark fits its floor, obstacles do not intersect, and the street line connects. */
 class SkateparkLayoutTest {
 
     private val engine = mockk<Engine>(relaxed = true).also { every { it.logger } returns LoggerService() }
     private val park = PrefabsGenerator(engine, loadAssets = false).spawnSkatepark()
-    /** The repo file of an `engine:` model reference. */
     private fun engineFile(reference: String) = File("assets/" + EngineDefaults.logicalPath(reference)!!)
 
-    /** World XZ footprint and top height of an obstacle, from its committed model and its transform (yaw 0 or 180). */
+    /** From its committed model and its transform (yaw 0 or 180). */
     private data class Footprint(val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val top: Float) {
         fun overlap(o: Footprint): Float =
             maxOf(0f, minOf(maxX, o.maxX) - maxOf(minX, o.minX)) * maxOf(0f, minOf(maxZ, o.maxZ) - maxOf(minZ, o.minZ))

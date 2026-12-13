@@ -16,7 +16,6 @@ import org.lwjgl.vulkan.VK10.VK_FORMAT_R16G16B16A16_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_FORMAT_UNDEFINED
 
-/** VK-01 swapchain choices, without a device. */
 class SwapchainPolicyTest {
     private val all = intArrayOf(VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_KHR)
 

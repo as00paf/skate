@@ -4,8 +4,8 @@ import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import kotlinx.serialization.Serializable
 
 /**
- * Snap steps used while the toolbar's Snap toggle is on (EDT-57); each in the editor's world units, except [ui]
- * which is in canvas units for the UI rect gizmo (EDT-75).
+ * Snap steps used while the toolbar's Snap toggle is on; each in the editor's world units, except [ui] which is in
+ * canvas units for the UI rect gizmo.
  */
 @Serializable
 data class GizmoSnapSettings(
@@ -14,7 +14,6 @@ data class GizmoSnapSettings(
     val scale: Float = DEFAULT_SCALE,
     val ui: Float = DEFAULT_UI,
 ) {
-    /** Steps clamped to their editable ranges (a hand-edited config can hold anything). */
     fun sanitized() = GizmoSnapSettings(
         translate.coerceIn(MIN_STEP, MAX_TRANSLATE),
         rotateDegrees.coerceIn(MIN_STEP, MAX_ROTATE_DEGREES),
@@ -36,7 +35,6 @@ data class GizmoSnapSettings(
     }
 }
 
-/** The editor camera's feel (EDT-57): fly speed in world units per second and a mouse-look multiplier. */
 @Serializable
 data class EditorCameraSettings(
     val moveSpeed: Float = DEFAULT_MOVE_SPEED,
@@ -58,8 +56,8 @@ data class EditorCameraSettings(
 }
 
 /**
- * Selection outline (REN-58): [widthPx] of the selected outline and [hoverWidthPx] of the hover outline in screen
- * pixels (0 draws none), [color] as RGB in 0..1 for both, [hoverOpacity] of the hover outline in 0..1.
+ * Selection outline: [widthPx] of the selected outline and [hoverWidthPx] of the hover outline in screen pixels (0
+ * draws none), [color] as RGB in 0..1 for both, [hoverOpacity] of the hover outline in 0..1.
  */
 @Serializable
 data class SelectionOutlineSettings(

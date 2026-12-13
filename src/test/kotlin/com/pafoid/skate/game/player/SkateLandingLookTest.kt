@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-39 (ANI-28 slice f): the skater's look reaches its landing point while airborne. */
 class SkateLandingLookTest {
 
     private val gravity = Vector3f(0f, -10f, 0f)
@@ -58,14 +57,14 @@ class SkateLandingLookTest {
         assertNull(setup.goals[LANDING_GOAL])
         assertEquals(0.5f, look.takeOffHeight)
 
-        // Popped: vy 5 from 0.5 m, 4 m/s forward -> 1 s of air, lands 4 m ahead at 0.5 m.
+        // vy 5 from 0.5 m, 4 m/s forward: 1 s of air, lands 4 m ahead at 0.5 m.
         velocity.y = 5f
         look.update(setup, airborne = true, position, velocity, gravity)
         val goal = setup.goals.getValue(LANDING_GOAL)
         assertEquals(4f, goal.position.z, 1e-4f)
         assertEquals(0.5f, goal.position.y, 1e-4f)
 
-        // Half a second later at the apex, 2 m on: still lands at z 4, the goal moved with the new prediction.
+        // At the apex 2 m on: still lands at z 4, the goal moved with the new prediction.
         position.set(0f, 1.75f, 2f)
         velocity.set(1f, 0f, 4f)
         look.update(setup, airborne = true, position, velocity, gravity)
@@ -73,7 +72,6 @@ class SkateLandingLookTest {
         assertEquals(0.5f, setup.goals.getValue(LANDING_GOAL).position.x, 1e-4f)
         assertEquals(0.5f, look.takeOffHeight, "the take-off height holds in the air")
 
-        // Landed.
         position.set(0.5f, 0.5f, 4f)
         look.update(setup, airborne = false, position, velocity, gravity)
         assertNull(setup.goals[LANDING_GOAL])
@@ -108,7 +106,6 @@ class SkateLandingLookTest {
         val lookChain = setup.chains.single { it.kind == IkChainKind.LOOK }
         assertTrue(lookChain.enabled)
         assertEquals(LANDING_GOAL, lookChain.goal)
-        // Everything but the feet is the preset as shipped.
         assertEquals(expected.filterNot { it in feet.map { f -> f.copy(enabled = true) } }, setup.chains.filter { it.enabled })
     }
 }

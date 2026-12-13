@@ -34,9 +34,9 @@ import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
 
 /**
- * Key Bindings › Test (EDT-51 §3.1, moved from the Input Testing window): what the editor receives right now (keys,
- * mouse, gamepads), the input context stack, and the event log whose Action column shows the bound actions each
- * press fired, and a rumble tester (INP-13) that saves named rumble profiles with the project (INP-17). Polls only while drawn.
+ * Key Bindings › Test (moved from the Input Testing window): what the editor receives right now (keys, mouse,
+ * gamepads), the input context stack, and the event log whose Action column shows the bound actions each press fired,
+ * and a rumble tester that saves named rumble profiles with the project.
  */
 class InputTestPanel(
     private val strings: StringManager,
@@ -45,7 +45,6 @@ class InputTestPanel(
     private val actionMap: () -> ActionMap?,
     private val contexts: () -> InputContextStack?,
     private val rumble: () -> RumbleManager? = { null },
-    /** The open project's rumble profiles (INP-17), or null without a project. */
     private val rumbleProfiles: () -> List<RumbleProfile>? = { null },
 ) {
     private val rumbleSettings = RumbleTestSettings()
@@ -66,19 +65,17 @@ class InputTestPanel(
     }
 
     /**
-     * EDT-123: a rumble control as an inspector row, label on the left or above at narrow docks ([MImGui.row]), instead
-     * of ImGui's label on the right, which is cut off when the dock is narrow.
+     * A rumble control as an inspector row, label on the left or above at narrow docks ([MImGui.row]), instead of
+     * ImGui's label on the right, which is cut off when the dock is narrow.
      */
     private fun labeled(key: String, control: () -> Boolean): Boolean = MImGui.field(s(key), key, control)
 
-    /** EDT-123: long messages wrap at the dock's edge instead of running past it. */
     private fun wrapped(text: () -> Unit) {
         ImGui.pushTextWrapPos(0f)
         text()
         ImGui.popTextWrapPos()
     }
 
-    /** The next button on the same line when it fits, else below it (EDT-100). */
     private fun sameLineIfFits(key: String) {
         MImGui.sameLineIfFits(ImGui.calcTextSize(s(key)).x + ImGui.getStyle().framePaddingX * 2)
     }
@@ -160,7 +157,6 @@ class InputTestPanel(
         ImGui.unindent()
     }
 
-    /** INP-10: the live input context stack, top first; entries under a modal (blocking "all") one are greyed out. */
     private fun renderContexts() {
         val stack = contexts()
         if (stack == null) {
@@ -176,7 +172,6 @@ class InputTestPanel(
         }
     }
 
-    /** INP-13: plays a timed effect on one pad through [InputSystem.rumble]; shows the motor levels it sends. */
     internal fun renderRumble(pads: List<Int>) {
         val manager = rumble()
         if (manager == null) {
@@ -219,7 +214,7 @@ class InputTestPanel(
 
         if (rumblePad >= 0) {
             val (strong, weak) = manager.output(rumblePad)
-            // EDT-123: as wide as the dock (at most 200 px), never wider
+            // As wide as the dock (at most 200 px), never wider
             val barWidth = minOf(200f, ImGui.getContentRegionAvailX())
             ImGui.progressBar(manager.progress(rumblePad), barWidth, 14f, s("lbl.input_testing.rumble.progress"))
             ImGui.progressBar(strong, barWidth, 14f, s("lbl.input_testing.rumble.strong_out").format(strong))
@@ -228,7 +223,6 @@ class InputTestPanel(
         ImGui.unindent()
     }
 
-    /** INP-17: loads a saved profile into the tester, or keeps unsaved test values. */
     private fun renderProfilePicker(profiles: List<RumbleProfile>) {
         profileEditor.sync(profiles)
         val items = (listOf(s("lbl.input_testing.rumble.profile.unsaved")) + profiles.map { it.id }).toTypedArray()
@@ -240,7 +234,6 @@ class InputTestPanel(
         if (profileName.get() != profileEditor.name) profileName.set(profileEditor.name)
     }
 
-    /** INP-17: the profile id, Save (one undoable change, the project is saved) and Delete. */
     private fun renderProfileSave(profiles: List<RumbleProfile>) {
         ImGui.separator()
         if (labeled("lbl.input_testing.rumble.profile.id") { ImGui.inputText("##value", profileName) }) {

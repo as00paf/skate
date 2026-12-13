@@ -8,16 +8,14 @@ import org.joml.Vector3f
 @Serializable
 enum class BillboardMode { NONE, SPHERICAL, CYLINDRICAL }
 
-/** Camera-facing quad math (GL-free). */
 object Billboard {
     private val right = Vector3f()
     private val up = Vector3f()
     private val forward = Vector3f()
 
     /**
-     * Writes a model matrix for the unit sprite quad used by the 3D batch (corners at x,y in 0..1, z = 1) so it
-     * is centered on [position], sized [width] x [height] and faces [cameraPosition].
-     * SPHERICAL faces the camera fully; CYLINDRICAL only rotates around world Y. NONE leaves translation+scale.
+     * For the 3D batch's unit quad (corners at x,y in 0..1, z = 1). CYLINDRICAL only rotates around world Y; NONE
+     * leaves translation and scale.
      */
     fun matrix(
         mode: BillboardMode, position: Vector3f, width: Float, height: Float,

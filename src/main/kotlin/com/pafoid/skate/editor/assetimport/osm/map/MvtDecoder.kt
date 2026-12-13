@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.assetimport.osm.map
 import java.io.ByteArrayInputStream
 import java.util.zip.GZIPInputStream
 
-/** Geometry type of a vector tile feature. */
 enum class MvtType { UNKNOWN, POINT, LINESTRING, POLYGON }
 
 /**
@@ -15,9 +14,8 @@ class MvtFeature(val id: Long, val type: MvtType, val tags: Map<String, Any>, va
 class MvtLayer(val name: String, val extent: Int, val features: List<MvtFeature>)
 
 /**
- * Minimal Mapbox Vector Tile 2.x decoder (AST-17 §3.1): protobuf varints, length-delimited fields, zig-zag deltas and
- * the MoveTo/LineTo/ClosePath geometry commands. No protobuf dependency: it reads one fixed message type. Gzipped
- * tiles are inflated first.
+ * Minimal Mapbox Vector Tile 2.x decoder: protobuf varints, length-delimited fields, zig-zag deltas and the
+ * MoveTo/LineTo/ClosePath geometry commands.
  */
 object MvtDecoder {
     fun decode(data: ByteArray): List<MvtLayer> {

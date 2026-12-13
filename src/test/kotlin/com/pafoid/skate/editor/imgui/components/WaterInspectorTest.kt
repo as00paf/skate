@@ -30,10 +30,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-90: water inspector and Environment wind section. */
 class WaterInspectorTest {
 
-    // --- gestures, presets, pickers ---
 
     @Test
     fun waveGesture_KeepsTheStateFromBeforeItsFirstChange() {
@@ -78,7 +76,6 @@ class WaterInspectorTest {
         assertEquals(listOf(0.5f, 3f, 8f, 16f), WindPreset.entries.map { it.speed })
     }
 
-    // --- undo ---
 
     @Test
     fun presetFromTheInspector_IsOneUndoStep_NotRecordedTwiceByTheEditTracker() {
@@ -111,7 +108,6 @@ class WaterInspectorTest {
         assertEquals(0, undo.getUndoCount())
     }
 
-    // --- headless render ---
 
     private val asked = mutableListOf<String>()
     private val asserts = mutableListOf<String>()

@@ -23,11 +23,8 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.Type
 
 /**
- * The generic inspector's widgets for saved fields that are not plain values (EDT-107): lists (add, remove, reorder),
- * `String`-keyed maps and nested `@Serializable` objects, drawn recursively. Values are edited in place; the inspector
- * edit tracker ([InspectorEditTracker]) turns each finished gesture into one undoable command, because
- * `ComponentValues` snapshots these fields as JSON. What [FieldKind] cannot draw shows a "not editable" note instead of
- * disappearing.
+ * The generic inspector's widgets for saved fields that are not plain values: lists (add, remove, reorder),
+ * `String`-keyed maps and nested `@Serializable` objects, drawn recursively.
  */
 object StructuredFields {
     /** A long list shows its first rows only (mesh colliders hold thousands of vertices). */
@@ -35,7 +32,6 @@ object StructuredFields {
 
     private val keyDrafts = HashMap<String, ImString>()
 
-    /** Draws [field] of [owner] under [label]; [tooltipKey] is shown on the header. */
     fun field(engine: Engine, owner: Component, field: Field, label: String, tooltipKey: String) {
         field.isAccessible = true
         ImGui.pushID(field.name)
@@ -43,10 +39,8 @@ object StructuredFields {
         ImGui.popID()
     }
 
-    /** Label key of [field] in [typeName]: `component.<Type>.<field>`, with a `.tooltip` sibling (EDT-05). */
     fun labelKey(typeName: String, field: String) = "component.$typeName.$field"
 
-    /** What a new list item or map entry of [type] starts as, or null when the editor cannot construct one. */
     fun newValue(type: Type): Any? = when (val kind = FieldKind.of(type)) {
         FieldKind.IntField -> 0
         FieldKind.LongField -> 0L
@@ -124,7 +118,7 @@ object StructuredFields {
             is FieldKind.ArrayOf -> row {
                 ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else java.lang.reflect.Array.getLength(value)))
             }
-            // EDT-116: string lists get the shared List<String> editor, which also edits read-only (`emptyList()`) lists.
+            // String lists get the shared List<String> editor, which also edits read-only (`emptyList`) lists.
             is FieldKind.ListOf -> if (kind.element == String::class.java) {
                 val current = (value as? List<*>)?.map { it?.toString().orEmpty() }.orEmpty()
                 StringListEditor.draw(engine, id, label, tooltipKey, current)?.let { StringListEdit.apply(value, it) { l -> set(l) } }
@@ -224,11 +218,6 @@ object StructuredFields {
         ImGui.treePop()
     }
 
-    /**
-     * EDT-149: a nested `@GameObjectRef` String (e.g. `SkateStateComponent.spotCamera.cameraName`): its text field,
-     * the hierarchy drop and the object dropdown, like a component's own reference field (StringFields). Written in
-     * place, so the inspector edit tracker makes each pick or drop one undoable edit.
-     */
     private fun objectRef(engine: Engine, id: String, label: String, tooltipKey: String?, value: String?, set: (String?) -> Unit) {
         // The field's tooltip on its label: the text field's own tooltip says it takes hierarchy drops.
         MImGui.row(label, id, labelExtra = { tooltipKey?.let { Tooltips.showIfPresent(engine.stringManager, it) } }) {

@@ -21,12 +21,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-08 (REN-29 task 14a): world phase B on Vulkan matches OpenGL. The water pass copies the scene colour and depth
- * (the Vulkan depth copy), then refracts, absorbs and reflects (SSR off, Medium and High); wind drives the waves and
- * the detail normals; blended meshes in the transparent pass draw over the water surface, which writes depth. Opt-in
- * (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes `build/vk08/<view>-{gl,vulkan,diff}.png` and `build/vk08/report.txt`.
- */
 @GpuTest
 class VulkanWorldPhaseBParityGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "WaterPass" || pass == "TransparentPass" }
@@ -83,9 +77,8 @@ class VulkanWorldPhaseBParityGpuTest {
 
     companion object {
         /**
-         * Water views: mean channel difference at most 0.5/255 and 99.5% of pixels within 3/255. The SSR ray march and
-         * the refraction re-sample the scene copy at offsets that depend on interpolated normals, so a 1-ulp difference
-         * can move a sample by a texel along silhouettes; a wrong depth copy or Y convention breaks the whole surface.
+         * The SSR ray march and the refraction re-sample the scene copy at offsets that depend on interpolated normals,
+         * so a 1-ulp difference can move a sample by a texel along silhouettes.
          */
         val WATER_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.5, channel = 3, minShareWithin = 0.995)
     }

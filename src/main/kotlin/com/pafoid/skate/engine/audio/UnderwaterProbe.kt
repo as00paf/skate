@@ -7,16 +7,14 @@ import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.getComponent
 
 /**
- * Whether the listener is under water (AUD-22, GPL-29 §7.1), by the underwater view's test (`UnderwaterView`), over
- * [WaterQueries]' volumes: a bounded water when inside its rectangle, below its moving surface and above its floor;
- * the ocean when below its moving surface where it is sea (not land, not under a bounded water that cuts it), at any
- * depth.
+ * Uses the underwater view's test (`UnderwaterView`) over [WaterQueries]' volumes: a bounded water when inside its
+ * rectangle, below its moving surface and above its floor; the ocean when below its moving surface where it is sea (not
+ * land, not under a bounded water that cuts it), at any depth.
  */
 class UnderwaterProbe {
     private val waters = WaterQueries()
     private val found = ArrayList<GameObject>()
 
-    /** True when ([x], [y], [z]) is under a water surface of the scene under [root] at time [t]. */
     fun isUnderwater(root: GameObject, x: Float, y: Float, z: Float, t: Float, environment: EnvironmentComponent?): Boolean {
         found.clear()
         collect(root)

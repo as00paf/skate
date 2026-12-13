@@ -55,8 +55,7 @@ class AnimationSamplerTest {
 
     @Test
     fun `test cubic spline vector3f interpolation`() {
-        // For CUBICSPLINE, glTF stores: in-tangent, value, out-tangent per keyframe
-        // stride = 3 * componentsPerValue = 9 for Vector3f
+        // glTF CUBICSPLINE stores in-tangent, value, out-tangent per keyframe.
         val times = floatArrayOf(0f, 1f)
         val values = floatArrayOf(
             0f, 0f, 0f,  // in-tangent (not used for first keyframe)
@@ -70,10 +69,7 @@ class AnimationSamplerTest {
         val sampler = AnimationSampler(times, values, InterpolationType.CUBIC_SPLINE, 3)
         val result = Vector3f()
 
-        // At t=0.5, h00=0.5, h10=0.125, h01=0.5, h11=-0.125
-        // dt = 1
-        // x = 0.5*0 + 0.125*1*10 + 0.5*10 + (-0.125)*1*(-10)
-        // x = 0 + 1.25 + 5 + 1.25 = 7.5
+        // At t=0.5: 0.125*10 + 0.5*10 + 0.125*10 = 7.5
         sampler.sampleVector3f(0.5f, result)
         assertEquals(7.5f, result.x, 1e-5f)
     }
@@ -111,7 +107,6 @@ class AnimationSamplerTest {
         sampler.sampleQuaternionf(0.5f, result)
         val expected = Quaternionf().rotateX(Math.toRadians(45.0).toFloat())
         
-        // Check if dot product is close to 1 (same orientation)
         assertEquals(1.0f, abs(result.dot(expected)), 1e-5f)
     }
 }

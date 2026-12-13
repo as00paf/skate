@@ -61,10 +61,8 @@ class WindowRegistry(
     editor: Editor,
     projectManager: ProjectManager,
 ) {
-    /** The map back end of City from OpenStreetMap (EDT-71), shared with Editor Settings' Clear map cache. */
     private val osmMap = OsmMapServices({ editor.settingsManager.editorSettings })
 
-    /** The Git confirmations (EDT-79), shared by the branch button, the Commit dialog and the Git log. */
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
     val windows: List<EditorWindow> = listOf(
@@ -105,11 +103,10 @@ class WindowRegistry(
 
     val helpWindow: HelpWindow get() = windows.filterIsInstance<HelpWindow>().first()
 
-    /** Windows listed in View > Windows and stored in the layout; dialogs are excluded. */
     val dockableWindows: List<EditorWindow> get() = dockable(windows)
 
     init {
-        // Every `?`, tab-menu Help and Help menu item opens the one Help window (EDT-68).
+        // Every `?`, tab-menu Help and Help menu item opens the one Help window.
         HelpRouter.open = { topic -> helpWindow.openTopic(topic) }
         HelpRouter.renderInline = { topic -> helpWindow.renderInline(topic) }
     }

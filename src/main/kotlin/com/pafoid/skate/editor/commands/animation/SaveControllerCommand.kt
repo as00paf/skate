@@ -7,11 +7,6 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/**
- * Writes the edited controller back to its `.controller.json` (ANI-21 §5.1). Execute-only: undo never rewrites
- * files; the edits stay undoable. Writes next to the file and then replaces it, so a failed write never leaves half
- * a controller.
- */
 class SaveControllerCommand(private val document: ControllerDocument) : ExecuteOnlyCommand, ReportsFailure {
     private var failure: String? = null
 

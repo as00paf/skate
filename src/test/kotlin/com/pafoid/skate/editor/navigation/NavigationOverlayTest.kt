@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** EDT-167: the viewport's Navigation overlay and the selected objects' navigation and AI gizmos. */
 class NavigationOverlayTest {
     private val scene = Scene("Arena")
     private val world = FakeNavWorld().apply { floor(3f) }

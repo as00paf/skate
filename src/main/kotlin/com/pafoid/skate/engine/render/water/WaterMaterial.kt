@@ -12,8 +12,8 @@ import com.pafoid.skate.engine.render.material.UniformSink
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 
 /**
- * The `"water"` material schema (REN-29 §6.5) and its runtime form. A water `.skmat` stores only what differs from the
- * defaults below; textures are optional (without them `water.glsl` uses procedural detail normals and foam).
+ * A water `.skmat` stores only what differs from the defaults below; without textures `water.glsl` uses procedural
+ * detail normals and foam.
  */
 object WaterSchema {
     const val ID = "water"
@@ -59,10 +59,10 @@ object WaterSchema {
         ),
     )
 
-    /** Registers the schema so `.skmat` files with `"schema": "water"` resolve (idempotent). */
+    /** Idempotent. */
     fun register() = MaterialSchemas.register(SCHEMA)
 
-    /** The bundled presets as material assets; a project `.skmat` at the same path replaces one. */
+    /** A project `.skmat` at the same path replaces one. */
     val BUILT_IN: Map<String, MaterialAsset> = mapOf(
         WaterMaterials.DEFAULT to MaterialAsset(name = "Water (lake)", schema = ID),
         WaterMaterials.POOL to MaterialAsset(
@@ -90,10 +90,10 @@ object WaterSchema {
     )
 }
 
-/** A resolved water material: every schema parameter (asset values over defaults) and its optional textures. */
+/** Asset values over defaults. */
 class WaterMaterial(val name: String, val values: FloatArray, val textures: Map<String, Texture>) {
 
-    /** Value(s) of [param], read from [values] in schema order. */
+    /** In schema order. */
     fun param(param: String): FloatArray {
         var offset = 0
         for (p in WaterSchema.SCHEMA.params) {
@@ -103,7 +103,7 @@ class WaterMaterial(val name: String, val values: FloatArray, val textures: Map<
         throw IllegalArgumentException("Unknown water param '$param'")
     }
 
-    /** Uploads the parameters and sampler units; the caller binds [textures] to their slots. */
+    /** The caller binds [textures] to their slots. */
     fun upload(sink: UniformSink) {
         var o = 0
         for (p in WaterSchema.SCHEMA.params) {
@@ -124,7 +124,7 @@ class WaterMaterial(val name: String, val values: FloatArray, val textures: Map<
     }
 
     companion object {
-        /** Builds the runtime material; rejects other schemas and unknown or mis-sized params. */
+        /** Rejects other schemas and unknown or mis-sized params. */
         fun from(asset: MaterialAsset, resolveTexture: (String) -> Texture?): WaterMaterial {
             require(asset.schema == WaterSchema.ID) { "Material '${asset.name}' has schema '${asset.schema}', not '${WaterSchema.ID}'" }
             val schema = WaterSchema.SCHEMA
@@ -144,7 +144,7 @@ class WaterMaterial(val name: String, val values: FloatArray, val textures: Map<
             return WaterMaterial(asset.name, values, textures)
         }
 
-        /** Loads [reference]: a project `.skmat` read through [readText], else a bundled preset, else the default. */
+        /** A project `.skmat`, else a bundled preset, else the default. */
         fun resolve(reference: String, readText: (String) -> String?, resolveTexture: (String) -> Texture?): WaterMaterial {
             val asset = runCatching { readText(reference)?.takeIf { it.isNotBlank() }?.let(MaterialAsset::fromJson) }.getOrNull()
                 ?.takeIf { it.schema == WaterSchema.ID }

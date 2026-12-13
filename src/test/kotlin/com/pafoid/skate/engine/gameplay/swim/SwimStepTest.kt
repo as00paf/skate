@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-67 (GPL-29 g1): the swim rules, without ECS or GL. */
 class SwimStepTest {
     private val dt = 1f / 60f
     private val c = SwimComponent()

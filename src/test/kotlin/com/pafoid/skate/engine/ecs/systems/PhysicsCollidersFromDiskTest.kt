@@ -42,10 +42,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * PHY-13 on the human's path: scenes generated and saved like a new project, decoded from disk, opened through
- * SceneManager with the physics system, then played.
- */
+/** Generated and saved like a new project, decoded from disk, opened through SceneManager, then played. */
 class PhysicsCollidersFromDiskTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("phy13").toFile()

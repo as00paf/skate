@@ -11,10 +11,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-61: the step-up, the wall run, climbing walls and ladders, over a fake world of boxes. Without a clip source the
- * moves follow the built-in paths ([MoveClips]); with one, the clip's own.
- */
+/** Without a clip source the moves follow the built-in paths ([MoveClips]); with one, the clip's own. */
 class TraversalClimbTest {
 
     private val dt = 1f / 60f
@@ -26,7 +23,6 @@ class TraversalClimbTest {
     private fun input(b: SlidingBody, speed: Float = b.speed, jump: Boolean = false, move: Vector3f = Vector3f(), drop: Boolean = false) =
         TraversalInput(north, speed, grounded = !b.kinematic && b.position.y < 0.01f, jumpPressed = jump, move = move, dropPressed = drop)
 
-    /** Runs frames until the move ends or [frames] pass; returns the events. */
     private fun play(c: TraversalComponent, b: SlidingBody, frames: Int, move: Vector3f = Vector3f(), drop: Boolean = false, speed: Float = 0f): List<TraversalEvent> {
         val events = ArrayList<TraversalEvent>()
         repeat(frames) {
@@ -38,9 +34,7 @@ class TraversalClimbTest {
         return events
     }
 
-    // --- Step-up --------------------------------------------------------------------------------------------------------
-
-    /** A 0.35 m step, 2 m wide and 1 m deep, its face at z = 1. */
+    /** 2 m wide, 1 m deep, its face at z = 1. */
     private fun stepBox(height: Float = 0.35f) = world.box("Step", Vector3f(-1f, 0f, 1f), Vector3f(1f, height, 2f))
 
     @Test
@@ -116,9 +110,7 @@ class TraversalClimbTest {
         assertEquals(0.35f, b.position.y, 1e-4f, "its missing top window comes from the built-in one: still onto the tread")
     }
 
-    // --- Wall run -------------------------------------------------------------------------------------------------------
-
-    /** A wall 2 m high, its face at z = 3, its top 1 m deep. */
+    /** Its face at z = 3, its top 1 m deep. */
     private fun ledgeWall() = world.box("Wall", Vector3f(-1.5f, 0f, 3f), Vector3f(1.5f, 2f, 4f))
 
     @Test
@@ -168,9 +160,7 @@ class TraversalClimbTest {
         assertEquals(ClimbRefusal.NO_ROOM, plan.refusal)
     }
 
-    // --- Climbing walls -------------------------------------------------------------------------------------------------
-
-    /** A climbable wall 4 m high, its face at z = 1, its top 1 m deep. */
+    /** Its face at z = 1, its top 1 m deep. */
     private fun climbWall(kind: ClimbKind? = ClimbKind.WALL) = world.box("Climbing wall", Vector3f(-1.5f, 0f, 1f), Vector3f(1.5f, 4f, 2f))
         .also { go -> kind?.let { go.addComponent(ClimbableComponent(it)) } }
 
@@ -277,9 +267,7 @@ class TraversalClimbTest {
         assertTrue(goals.getValue(TraversalGoals.LEFT_HAND).position.x > goals.getValue(TraversalGoals.RIGHT_HAND).position.x)
     }
 
-    // --- Ladders --------------------------------------------------------------------------------------------------------
-
-    /** A ladder (0.6 m wide, 2.5 m high) up the front of a platform whose face is at z = 1.1. */
+    /** 0.6 m wide, 2.5 m high, up a platform whose face is at z = 1.1. */
     private fun ladder() {
         world.box("Platform", Vector3f(-1f, 0f, 1.1f), Vector3f(1f, 2.5f, 2.1f))
         world.box("Ladder", Vector3f(-0.3f, 0f, 1f), Vector3f(0.3f, 2.5f, 1.1f)).addComponent(ClimbableComponent(ClimbKind.LADDER))
@@ -314,14 +302,12 @@ class TraversalClimbTest {
         assertTrue(b.position.z > 1.1f, "on the platform: ${b.position}")
     }
 
-    // --- States and clips -----------------------------------------------------------------------------------------------
-
     @Test
     fun `every move state and variant asks for a clip`() {
         val c = TraversalComponent()
         TraversalState.entries.filter { it != TraversalState.NONE }.forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
         listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }
-        // A scene saved before GPL-61 holds only the first five: the new moves still find their clips.
+        // An older scene holds only the first five clips: the newer moves still find theirs.
         val old = TraversalComponent(animations = mapOf("VAULT" to "my_vault"))
         assertEquals("my_vault", old.animationOf("VAULT"))
         assertEquals("ladder", old.animationOf("LADDER"))

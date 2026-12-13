@@ -15,12 +15,8 @@ import kotlinx.serialization.Serializable
 import com.pafoid.skate.engine.assets.serialization.engineJson
 
 /**
- * `terrain.json` of a `.skterrain` asset (REN-28 §10): everything a terrain's heights and look depend on, i.e. the
- * recipe, stamps, layers, biomes (with their scatter rules), climate and biome source, plus the grid settings
- * (AST-36, AST-38). Painted biome ids are chunk data, in the region files. Chunk heights live in the region files ([TerrainRegionFile]).
- * Versioned by [schema]; no migrations while the engine is a work in progress (rule 8): a newer or older schema is
- * refused with a clear message. Fields added later with defaults (AST-38: biomes, climate, biome source) keep the
- * layout, so a schema 1 file without them still opens (with the defaults).
+ * Everything a terrain's heights and look depend on except chunk data, which lives in the region files. No migrations
+ * (rule 8): another schema is refused; fields added later with defaults keep the layout, so older files still open.
  */
 @Serializable
 data class TerrainDocument(
@@ -40,7 +36,7 @@ data class TerrainDocument(
     val seedName: String = "",
     val seedOffset: Int = 0,
 ) {
-    /** Copies the document into [terrain] (hot reload, scene load). Runtime-only flags (shadows, collider) stay. */
+    /** Runtime-only flags (shadows, collider) stay. */
     fun applyTo(terrain: TerrainComponent) {
         terrain.sizeMetres = sizeMetres
         terrain.sampleSpacing = sampleSpacing

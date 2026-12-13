@@ -17,7 +17,6 @@ import java.io.File
 import com.pafoid.skate.engine.ui.DEFAULT_GAME_LOCALE
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** EDT-39: the game locale follows the current project's game.settings.json, including newly created projects. */
 class GameSettingsBindingTest {
 
     @TempDir

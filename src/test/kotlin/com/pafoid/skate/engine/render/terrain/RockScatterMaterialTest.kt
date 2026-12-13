@@ -41,7 +41,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** REN-43: the default terrain scatter rules render grey rocks (engine default `.skmat`), in the editor and exports. */
+/** The default scatter rules render grey rocks (engine default `.skmat`), in the editor and exports. */
 class RockScatterMaterialTest {
     @TempDir
     lateinit var dir: File

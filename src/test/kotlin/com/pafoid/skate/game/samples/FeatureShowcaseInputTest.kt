@@ -29,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** TLG-21: the showcase demos project input actions (INP-11) and ships them as a project asset (AST-48). */
 class FeatureShowcaseInputTest {
 
     @Test
@@ -59,7 +58,7 @@ class FeatureShowcaseInputTest {
         assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath)
     }
 
-    /** Runs the shipped input script with [properties]; [press] says, per frame, whether the ping action was pressed. */
+    /** [press] says, per frame, whether the ping action was pressed. */
     private fun runInputScript(properties: Map<String, String>, press: List<Boolean>): Pair<List<String>, List<ScriptError>> {
         val text = FeatureShowcase::class.java.getResourceAsStream("/samples/showcase/${FeatureShowcase.INPUT_SCRIPT}")!!
             .bufferedReader().use { it.readText() }

@@ -65,7 +65,6 @@ class SceneHierarchyWindow(
     private val eventSystem = engine.eventSystem
     private val stringManager = engine.stringManager
 
-    /** The search box text (internal for tests). */
     internal val searchQuery = ImString(256)
     private var isLinked = false
 
@@ -73,22 +72,20 @@ class SceneHierarchyWindow(
     private val editNameStr = ImString(128)
     private var focusEditInput = false
 
-    /** Open or close requests from Left/Right, applied to the node on its next draw (EDT-127). */
+    /** Open or close requests from Left/Right, applied to the node on its next draw. */
     private val forcedOpen = mutableMapOf<Int, Boolean>()
 
-    /** The row to scroll into view when it is next drawn (EDT-127). */
     private var scrollToUid: Int? = null
     private val expandedNodes = mutableSetOf<Int>()
     private var flatObjectList: List<GameObject> = emptyList()
 
-    /** Rows in the order they were drawn (open nodes only); last frame's order is the Shift-click range (EDT-74). */
+    /** Rows in the order they were drawn (open nodes only); last frame's order is the Shift-click range. */
     private var drawnRows = mutableListOf<GameObject>()
     private var lastDrawnRows: List<GameObject> = emptyList()
 
-    /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter, ECS-19) are never rows (EDT-94). */
+    /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter) are never rows. */
     internal val drawnRowsLastFrame: List<GameObject> get() = lastDrawnRows
 
-    /** The rows table's scroll offset and maximum after the last frame, for tests. */
     internal var tableScrollLastFrame = 0f to 0f
         private set
 
@@ -101,14 +98,13 @@ class SceneHierarchyWindow(
      */
     private var pendingSingleClick: GameObject? = null
 
-    /** The viewport's create items, reused by the empty-space menu (EDT-52B). */
     private val createMenu = ViewportContextMenu(stringManager, eventSystem)
 
     override val icon: String = Icons.SITEMAP
     override val relatedWindows = listOf("window.properties", "window.game_viewport")
 
     init {
-        // F2 (EDT-10): rename the selected object inline, wherever the shortcut was pressed.
+        // F2: rename the selected object inline, wherever the shortcut was pressed.
         eventSystem.subscribe<ViewportAction.StartRename> { event ->
             isOpen.set(true)
             startRename(event.gameObject)
@@ -126,7 +122,6 @@ class SceneHierarchyWindow(
             return
         }
 
-        // Scene name header with rename button
         val sceneName = scene.name
         val headerLabel = "${Icons.FOLDER_OPEN} ${stringManager.getString("lbl.hierarchy.scene")}: $sceneName"
         ImGui.text(headerLabel)
@@ -137,7 +132,7 @@ class SceneHierarchyWindow(
             }
             ImGui.endDragDropTarget()
         }
-        // A prefab stage (ECS-23) saves to its .prefab: no scene rename, and a line saying what Save does.
+        // A prefab stage saves to its.prefab: no scene rename, and a line saying what Save does.
         val prefab = scene.prefabSource
         if (prefab == null) {
             ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
@@ -149,7 +144,6 @@ class SceneHierarchyWindow(
             ImGui.textWrapped(stringManager.getString("inspector.prefab.stage", prefab.file.name))
         }
 
-        // Inline scene rename input
         if (editingObjUid == SPECIAL_UID_SCENE_RENAME) {
             ImGui.setKeyboardFocusHere()
             ImGui.inputText("##RenameSceneInput", editNameStr, ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll)
@@ -168,7 +162,6 @@ class SceneHierarchyWindow(
         ImGui.separator()
 
 
-        // Navigation-only shortcuts (window-focused)
         handleWindowNavigation()
 
         val filter = searchQuery.get()
@@ -202,7 +195,6 @@ class SceneHierarchyWindow(
         ImGui.end()
     }
 
-    /** Search, add, show-selected and link-selection: the header strip's tools (EDT-51 §2.2, EDT-128). */
     private fun toolbar(scene: Scene) {
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
@@ -214,7 +206,6 @@ class SceneHierarchyWindow(
         }
         Tooltips.text(stringManager.getString("tooltip.hierarchy.add_gameobject"))
 
-        // EDT-128: scroll to the selected object's row, opening its parents
         ImGui.sameLine()
         val canReveal = HierarchyReveal.ancestorsToOpen(scene, scene.selectedGameObject) != null
         if (!canReveal) ImGui.beginDisabled()
@@ -238,10 +229,6 @@ class SceneHierarchyWindow(
         Tooltips.text(stringManager.getString("tooltip.hierarchy.link_selection"))
     }
 
-    /**
-     * Right-click on empty space (EDT-51 §2.3): create at the top level, paste, expand/collapse, rename the scene.
-     * Objects have their own menu, so this one does not open over them.
-     */
     private fun emptySpaceMenu(scene: Scene) {
         if (!ImGui.beginPopupContextWindow("##hierarchy_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
         if (ImGui.beginMenu(stringManager.label("context.hierarchy.create", "${Icons.PLUS} "))) {
@@ -259,7 +246,7 @@ class SceneHierarchyWindow(
             collapseAll(scene)
         }
         ImGui.separator()
-        // A prefab stage cannot be renamed (EDT-140): the item stays, greyed, so the menu does not jump.
+        // A prefab stage cannot be renamed: the item stays, greyed, so the menu does not jump.
         val renamable = scene.prefabSource == null
         if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}", null, false, renamable), "context.hierarchy.rename_scene")) {
             startSceneRename(scene)
@@ -268,15 +255,15 @@ class SceneHierarchyWindow(
     }
 
     /**
-     * Navigation-only keyboard shortcuts (EDT-127), live only while the hierarchy is focused and no text field is
-     * being edited: the selection follows Up/Down/PageUp/PageDown/Home/End over the visible rows, Left/Right
-     * collapse and expand (or step to the parent / first child). The selected row is scrolled into view.
+     * Navigation-only keyboard shortcuts, live only while the hierarchy is focused and no text field is being edited:
+     * the selection follows Up/Down/PageUp/PageDown/Home/End over the visible rows, Left/Right collapse and expand (or
+     * step to the parent / first child).
      */
     private fun handleWindowNavigation() {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return
 
         // Up, Down, Home and End come from the Key Bindings window; while focused, the hierarchy owns them (Home does
-        // not also reset the camera, EDT-10).
+        // not also reset the camera).
         val keys = linkedMapOf(
             EditorShortcuts.NAVIGATE_UP.combo() to HierarchyKeyNavigation.Key.UP,
             EditorShortcuts.NAVIGATE_DOWN.combo() to HierarchyKeyNavigation.Key.DOWN,
@@ -329,7 +316,6 @@ class SceneHierarchyWindow(
         }
     }
 
-    /** Ctrl toggles, Shift selects the range from the anchor, a plain click selects only [obj] (EDT-74). */
     private fun onRowClicked(obj: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val io = ImGui.getIO()
@@ -450,7 +436,6 @@ class SceneHierarchyWindow(
             }
 
             if (ImGui.beginDragDropTarget()) {
-                // Visual feedback: colored separator indicates the valid drop zone
                 ImGui.pushStyleColor(ImGuiCol.Separator, ImGui.getColorU32(ImGuiCol.DragDropTarget))
                 ImGui.separator()
                 ImGui.popStyleColor()
@@ -466,7 +451,7 @@ class SceneHierarchyWindow(
             }
         }
 
-        // Item menu (EDT-51 §2.3): create, main actions, clipboard, tree, then the destructive Delete last.
+        // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
                 if (stringManager.tipped(ImGui.menuItem(stringManager.getString("lbl.gameobject.empty")), "lbl.gameobject.empty")) {
@@ -484,7 +469,7 @@ class SceneHierarchyWindow(
             if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.hierarchy.duplicate")}", EditorShortcuts.DUPLICATE.display()), "context.hierarchy.duplicate", EditorShortcuts.DUPLICATE)) {
                 eventSystem.publish(Duplicate(obj))
             }
-            // EDT-92: a FLATTEN stamp under the object, on the terrain beneath it
+            // A FLATTEN stamp under the object, on the terrain beneath it
             val scene = sceneManager.currentScene
             if (scene != null && obj.components.none { it is TerrainComponent } &&
                 TerrainEditing.terrainsIn(scene).isNotEmpty() &&
@@ -599,10 +584,6 @@ class SceneHierarchyWindow(
         return false
     }
 
-    /**
-     * EDT-128: opens every parent of the scene's selected object and scrolls its row into view on the next frame. A
-     * search that hides the row is cleared. False (nothing changes) when there is no row to show.
-     */
     internal fun revealSelected(scene: Scene): Boolean {
         val target = scene.selectedGameObject
         val ancestors = HierarchyReveal.ancestorsToOpen(scene, target) ?: return false
@@ -632,7 +613,6 @@ class SceneHierarchyWindow(
         rebuildFlatList(scene)
     }
 
-    // Scene rename helpers
     private fun startSceneRename(scene: Scene) {
         editingObjUid = SPECIAL_UID_SCENE_RENAME
         editNameStr.set(scene.name)

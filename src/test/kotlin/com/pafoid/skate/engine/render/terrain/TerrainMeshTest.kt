@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-28 task 4: chunk geometry, LOD errors and selection, skirts, pooled streams and the terrain pass. */
 class TerrainMeshTest {
     private val q = 8
     private val mesh = TerrainMeshBuilder(q)
@@ -102,8 +101,6 @@ class TerrainMeshTest {
         assertEquals(1f, TerrainLod.skirtDrop(errors, 1))
         assertEquals(2.4f, TerrainLod.skirtDrop(errors, 3), 1e-6f)
     }
-
-    // --- GPU side, on the fake device ---
 
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }

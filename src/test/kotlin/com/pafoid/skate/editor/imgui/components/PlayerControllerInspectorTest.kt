@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GPL-34: the PlayerController's water section (translated response values, delay only with a bail). */
 class PlayerControllerInspectorTest {
 
     private fun strings(file: String) = Properties().apply {

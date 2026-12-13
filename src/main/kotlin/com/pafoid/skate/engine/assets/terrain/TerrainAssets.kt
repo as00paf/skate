@@ -11,20 +11,12 @@ import java.io.File
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Where `.skterrain` assets are read from: a reference (the asset GUID in `TerrainComponent.asset`) and a path inside
- * the asset folder (`terrain.json`, `regions/…`). [folder] is the writable folder in the editor (watched for hot
- * reload); null in an exported game, which reads from the pack.
- */
+/** [folder] is the writable folder in the editor (watched for hot reload); null in an exported game, which reads the pack. */
 interface TerrainAssetSource {
     fun read(reference: String, relativePath: String): ByteArray?
     fun folder(reference: String): File? = null
 
-    /**
-     * [length] bytes at [offset] of the file, without reading the rest of it (an exported game reads a chunk's record
-     * from the pack this way, AST-40). Null when the source cannot (the default), the file is absent, or the range is
-     * outside it; the caller then falls back to [read].
-     */
+    /** Reads without the rest of the file. Null when the source cannot (the default) or the range is outside it: fall back to [read]. */
     fun readRange(reference: String, relativePath: String, offset: Int, length: Int): ByteArray? = null
 
     companion object {
@@ -32,13 +24,12 @@ interface TerrainAssetSource {
             override fun read(reference: String, relativePath: String): ByteArray? = null
         }
 
-        /** The editor: GUIDs resolve through the project's [registry] to folders under its root. */
         fun forRegistry(registry: AssetRegistry): TerrainAssetSource = object : TerrainAssetSource {
             @Volatile private var scanned = false
 
             override fun folder(reference: String): File? {
                 val path = registry.resolve(reference) ?: if (!scanned) {
-                    scanned = true // scanned once on the first unknown GUID (a new terrain registers itself on create)
+                    scanned = true // once, on the first unknown GUID: a new terrain registers itself on create
                     registry.scan()
                     registry.resolve(reference)
                 } else null
@@ -49,7 +40,6 @@ interface TerrainAssetSource {
                 folder(reference)?.let { File(it, relativePath) }?.takeIf { it.isFile }?.readBytes()
         }
 
-        /** An exported game: GUIDs resolve through the pack's GUID table; files are pack entries under the folder path. */
         fun forPack(paths: AssetPaths): TerrainAssetSource = object : TerrainAssetSource {
             private val table by lazy { PackedGuids.read(paths) }
             override fun read(reference: String, relativePath: String): ByteArray? {
@@ -66,13 +56,8 @@ interface TerrainAssetSource {
 }
 
 /**
- * Process-wide `.skterrain` access (AST-36, REN-28 §10), like `CollisionMeshes`: the host sets [source] (the editor
- * from the open project's registry, an exported game from its pack). Documents and region files are cached until
- * [invalidate]; [version] of an asset grows on every change so terrains reapply it.
- *
- * Hot reload: [poll] (called by `TerrainSystem` every frame, throttled) watches each used asset's folder in the
- * editor: a changed `terrain.json` reapplies the document (rebuilding the chunks), a changed, new or deleted region
- * file reloads the resident chunks. A change counts once it is stable for two polls, so half-written files are skipped.
+ * Process-wide `.skterrain` access, cached until [invalidate]; an asset's [version] grows on every change so terrains
+ * reapply it. Hot reload waits until a change is stable for two polls, so half-written files are skipped.
  */
 object TerrainAssets {
     @Volatile
@@ -82,7 +67,6 @@ object TerrainAssets {
             clear()
         }
 
-    /** Milliseconds between hot-reload checks. */
     var pollIntervalMs: Long = 500
     var clock: () -> Long = System::currentTimeMillis
 
@@ -98,7 +82,7 @@ object TerrainAssets {
 
     fun version(reference: String): Long = versions[reference] ?: 0L
 
-    /** The asset's document, or null (unknown GUID, missing or unreadable `terrain.json`). */
+    /** Null for an unknown GUID or a missing or unreadable `terrain.json`. */
     fun document(reference: String): TerrainDocument? {
         watch(reference)
         return documents.getOrPut(reference) {
@@ -109,11 +93,7 @@ object TerrainAssets {
         }.getOrNull()
     }
 
-    /**
-     * Chunk ([cx], [cz]) from the asset's region files (heights, painted biomes), or null when it has none. Safe from
-     * worker threads (streamed chunks): the caches are concurrent and a source reads without shared state. Where the
-     * source supports ranged reads (the pack) only the region header and that chunk's record are read.
-     */
+    /** Safe from worker threads. With ranged reads (the pack) only the region header and the chunk's record are read. */
     fun chunk(reference: String, cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
         val path = TerrainAssetStore.regionPath(cx, cz)
         val key = "$reference|$path"
@@ -133,11 +113,10 @@ object TerrainAssets {
         return runCatching { TerrainAssetStore.chunkFrom(bytes, cx, cz, chunkQuads, sampleSpacing) }.getOrNull()
     }
 
-    /** The region file's header by a ranged read, or null when the source has no ranged reads (whole-file fallback). */
     private fun readHeader(reference: String, path: String): TerrainRegionFile.Header? =
         source.readRange(reference, path, 0, TerrainRegionFile.HEADER_BYTES)?.let(TerrainRegionFile::readHeader)
 
-    /** Forgets cached data of [reference] and bumps its version (hot reload, after a save elsewhere). */
+    /** Bumps its version. */
     fun invalidate(reference: String) {
         documents.remove(reference)
         regions.keys.removeIf { it.startsWith("$reference|") }
@@ -151,10 +130,7 @@ object TerrainAssets {
         versions.replaceAll { _, v -> v + 1 }
     }
 
-    /**
-     * Saves [terrain] into its asset folder (editor; scene save and sculpt tools call this) and refreshes the cache
-     * so the saved state is not reloaded over it. Null when the asset has no writable folder.
-     */
+    /** Refreshes the cache so the saved state is not reloaded over it. Null when the asset has no writable folder. */
     fun save(terrain: TerrainComponent): TerrainSaveResult? {
         val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return null
         val folder = source.folder(ref) ?: return null
@@ -168,10 +144,7 @@ object TerrainAssets {
         return result
     }
 
-    /**
-     * Brings [terrain] in line with its asset (called by `TerrainSystem` before and after building): [beforeBuild]
-     * copies a new document version into the component so its key reflects it.
-     */
+    /** Copies a new document version into the component so its key reflects it. */
     fun beforeBuild(terrain: TerrainComponent) {
         val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return
         val v = version(ref)
@@ -180,11 +153,7 @@ object TerrainAssets {
         document(ref)?.applyTo(terrain)
     }
 
-    /**
-     * After the runtime is built: loads region chunks when the runtime was [rebuilt] or the asset changed. Chunks
-     * without a record keep the generated heights (procedural) or stay flat (`DATA` without data yet). Returns the
-     * number of chunks loaded.
-     */
+    /** Chunks without a record keep the generated heights, or stay flat for `DATA` without data. Returns the chunks loaded. */
     fun afterBuild(terrain: TerrainComponent, rebuilt: Boolean): Int {
         val ref = terrain.asset.takeIf { it.isNotBlank() } ?: return 0
         val runtime = terrain.runtime
@@ -203,7 +172,7 @@ object TerrainAssets {
                     loaded++
                     true
                 }
-                // A record removed since the last load (hot reload): back to the generated heights, nothing painted.
+                // A record removed since the last load: back to the generated heights, nothing painted.
                 !rebuilt && last != null && generator != null -> {
                     TerrainChunkBuilder.build(generator, chunk.cx, chunk.cz).heights.copyInto(chunk.heights)
                     chunk.paintedBiomeIds = null
@@ -212,7 +181,6 @@ object TerrainAssets {
                 else -> false
             }
             if (changed) {
-                // Splat, biome ids and scatter follow the loaded heights and painted biomes (AST-38).
                 generator?.let { TerrainChunkBuilder.refreshDerived(it, chunk) }
                 chunk.dirty = true
             }
@@ -222,7 +190,6 @@ object TerrainAssets {
         return loaded
     }
 
-    /** Checks watched asset folders for changes (editor hot reload); returns the references invalidated. */
     fun poll(): List<String> {
         val now = clock()
         if (!AssetReloader.isPollDue(lastPoll, now, pollIntervalMs)) return emptyList()
@@ -240,7 +207,7 @@ object TerrainAssets {
         return changed
     }
 
-    /** Forces the next [poll] to check now (tests, editor focus regained). */
+    /** For tests and the editor regaining focus. */
     fun pollNow(): List<String> {
         lastPoll = Long.MIN_VALUE
         return poll()

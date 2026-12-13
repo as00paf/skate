@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
-/** The type folders under a project's `Assets/` (AST-26 §2, GPL-24 `Items`): where new files of each type land. */
 enum class AssetFolder(val dirName: String) {
     MODELS("Models"),
     ANIMATIONS("Animations"),
@@ -20,10 +19,6 @@ enum class AssetFolder(val dirName: String) {
 }
 
 /**
- * Folder layout of a project (AST-14, typed folders AST-26). Everything the game loads lives under the single
- * [ASSETS_DIR], in one folder per type ([AssetFolder]); copied engine defaults go straight into those folders (there
- * is no `EngineDefaults` folder).
- *
  * ```
  * <project>/
  *   <name>.skateproject
@@ -40,7 +35,7 @@ object ProjectLayout {
     const val BUILDS_DIR = "Builds"
     const val STRINGS_FILE = "strings.properties"
 
-    /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports: the attribution ledger, store caches. */
+    /** A dot folder, so hidden from `AssetRegistry.scan` and from exports. */
     const val HIDDEN_DIR = ".skate"
 
     fun assetsDir(projectDir: File): File = File(projectDir, ASSETS_DIR)
@@ -51,10 +46,7 @@ object ProjectLayout {
 
     fun buildsDir(projectDir: File): File = File(projectDir, BUILDS_DIR)
 
-    /**
-     * `<project>/.skate/`, created with a `.gitignore` holding `cache/` on first use: the ledger next to it is
-     * committed, staging and backups are not.
-     */
+    /** Its `.gitignore` holds `cache/`: the ledger is committed, staging and backups are not. */
     fun ensureHiddenDir(projectDir: File): File {
         val dir = File(projectDir, HIDDEN_DIR)
         dir.mkdirs()
@@ -63,20 +55,15 @@ object ProjectLayout {
         return dir
     }
 
-    /** `Assets/<relative>` as a project-relative reference with `/` separators. */
     fun assetPath(relative: String): String = "$ASSETS_DIR/" + relative.replace('\\', '/').trimStart('/')
 
-    /** Creates the project's top-level folders and every type folder, even empty ones; returns the assets folder. */
     fun create(projectDir: File): File {
         listOf(assetsDir(projectDir), scenesDir(projectDir), buildsDir(projectDir)).forEach { it.mkdirs() }
         AssetFolder.entries.forEach { typeDir(projectDir, it).mkdirs() }
         return assetsDir(projectDir)
     }
 
-    /**
-     * Folders under [projectDir] that look like a second assets root: any folder named `assets` (any case) other
-     * than [ASSETS_DIR] itself, and any folder whose name repeats a sibling's in another case (`Shaders`/`shaders`).
-     */
+    /** Any `assets` folder other than [ASSETS_DIR], and any folder repeating a sibling's name in another case. */
     fun duplicateAssetFolders(projectDir: File): List<File> {
         val root = assetsDir(projectDir).absoluteFile
         val dirs = projectDir.walkTopDown().onEnter { it == projectDir || !it.name.startsWith(".") }

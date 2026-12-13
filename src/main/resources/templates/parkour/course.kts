@@ -1,4 +1,4 @@
-// Parkour course timer (TLG-41) as a Skate Kotlin script. Attach to one entity of the Parkour scene.
+// Parkour course timer as a Skate Kotlin script. Attach to one entity of the Parkour scene.
 // The runner moves with the engine's own components (PlayerController, Locomotion, Traversal); this script only:
 //   - starts the clock when "Runner" leaves the start, stops it on the "Goal" pad and keeps the best time;
 //   - shows a hint for the obstacle ahead ("HintText") and the time ("TimeText", "BestText");
@@ -14,11 +14,17 @@ val GOAL_HALF = 1.5f
 val FALL_HEIGHT = -5f
 /** Hint keys by the Z the runner has passed (the course's stations, from the start). */
 val HINTS = listOf(
-    -2f to "parkour.hint.vault",
-    -19f to "parkour.hint.stairs",
-    -29f to "parkour.hint.climb",
-    -39f to "parkour.hint.shimmy",
-    -47f to "parkour.hint.goal",
+    -3f to "parkour.hint.vault",
+    -15f to "parkour.hint.stairs",
+    -27f to "parkour.hint.step",
+    -39f to "parkour.hint.wallrun",
+    -51f to "parkour.hint.ledge",
+    -63f to "parkour.hint.drop",
+    -75f to "parkour.hint.shimmy",
+    -87f to "parkour.hint.climb",
+    -99f to "parkour.hint.ladder",
+    -111f to "parkour.hint.pool",
+    -133f to "parkour.hint.goal",
 )
 
 var start = Vector3f()

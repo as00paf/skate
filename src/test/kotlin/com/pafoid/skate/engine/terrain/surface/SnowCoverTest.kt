@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.cos
 
-/** REN-65 (REN-44 §7, Q3): global snow cover: the weight, the surface queries, and the fresh-snowfall trail reset. */
 class SnowCoverTest {
     private fun ny(degrees: Double) = cos(Math.toRadians(degrees)).toFloat()
 
@@ -161,7 +160,7 @@ class SnowCoverTest {
 
     @Test
     fun terrainSystem_FreshSnowfall_OnlyInPlay_AndStartingPlayIsNoSnowfall() {
-        // ECS-46 review: the reset is documented for Play; editing the slider in the editor keeps the trails.
+        // The reset applies in Play; editing the slider in the editor keeps the trails.
         val (env, t, system) = snowed(0.2f, running = false)
         env.snowCover = 0.6f
         system.update(0.1f)
@@ -174,7 +173,7 @@ class SnowCoverTest {
 
     @Test
     fun terrainSystem_ANewSceneStartsANewSnowHistory() {
-        // ECS-46 review: the last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
+        // The last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
         val (_, _, system) = snowed(0.1f, running = true)
         val (_, next, _) = snowed(0.8f, running = true)
         val nextScene = generateSequence(next.gameObject) { it.parent }.filterIsInstance<Scene>().first()
@@ -195,7 +194,7 @@ class SnowCoverTest {
     fun terrainSystem_ARampOverManyFrames_ClearsABoundedNumberOfTimes_AndOnceMoreAfterIt() {
         val env = EnvironmentComponent(snowCover = 0f, freshSnowResetsTrails = true)
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        scene.isRunning = true // Fresh snowfall clears only in Play
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
@@ -224,7 +223,7 @@ class SnowCoverTest {
     fun terrainSystem_EnablingASnowyEnvironment_CountsAsASnowfall() {
         val env = EnvironmentComponent(snowCover = 0.5f, freshSnowResetsTrails = true).apply { enabled = false }
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Play (ECS-46: fresh snowfall clears only in Play)
+        scene.isRunning = true // Fresh snowfall clears only in Play
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)
