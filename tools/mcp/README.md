@@ -11,16 +11,37 @@ Client config example:
 { "mcpServers": { "skate": { "command": "C:/path/to/tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat" } } }
 ```
 
+One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo
+history, assets kept as path references). Edits stay in memory until `save`, as in the editor.
+
+The operation tools are generated from the editor's operation registry (`EditorOperations.all`): one tool per
+operation, named after its id with `.` as `_` (`scene.entities` → `scene_entities`), with a JSON schema built from
+its parameters. Each also takes an optional `project` (a `.skateproject` file or its folder), opened first when it is
+not the open project. `tools/list` shows the current set; today they are the reads:
+
 | Tool | Purpose |
 |------|---------|
-| `create_project`, `create_sample` | Create a project / a sample (`name`: feature-showcase, marble-run, tetris, big-island, parkour) |
-| `validate_project` | Validate project file and scenes |
+| `project_info` | Name, file, scenes and missing asset references |
+| `project_validate` | Validate the project file, its scenes and assets folders |
+| `project_pack` | Pack assets into `Builds/game.bin` (`stats`: index size and decode time) |
+| `scene_list` | Scenes of the project |
+| `scene_entities` | Scene tree with component types (entity `path` = names joined by `/`) |
+| `entity_get` | Full serialized components of an entity |
+| `logs_list` | Engine log entries from the session |
+
+Session tools:
+
+| Tool | Purpose |
+|------|---------|
+| `project_open` | Open a project for the operation tools |
+| `project_close` | Close it; unsaved edits are refused unless `discard` is true |
+| `undo`, `redo` | Undo or redo the last edit |
+| `save` | Write the open project's scenes and project file |
+
+Kept until their operations exist:
+
+| Tool | Purpose |
+|------|---------|
+| `create_project`, `create_sample` | Create a project / a sample (`name`: feature-showcase, marble-run, tetris, big-island, parkour, racing) |
 | `export_project` | Validate, pack and export `game.bin` |
 | `run_scene` | Run a scene headless, return engine stats |
-| `list_scenes` | Scenes of a project |
-| `list_entities` | Scene tree with component types (entity `path` = names joined by `/`) |
-| `get_entity` | Full serialized components of an entity |
-| `get_logs` | Engine log entries from the server session |
-
-Scope note: introspection reads project files on disk (no live editor connection yet); live editor
-state would need an editor-side bridge.
