@@ -66,10 +66,11 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
     private val canvases = query(UICanvasComponent::class)
 
     /**
-     * Called when cancel (Esc / gamepad B) fires and no active canvas handles it: the pause menu opens this way, so
-     * a game's own dialogs (canvases with `onCancel`) close first.
+     * Called when pause (Esc / gamepad Start) fires and no active canvas handles cancel: the pause menu opens this
+     * way. With a dialog open (a canvas with `onCancel`, the pause menu included) pause backs out of it instead, so
+     * Start and Esc also close the pause menu. Cancel alone (gamepad B) never pauses.
      */
-    var onUnhandledCancel: (() -> Unit)? = null
+    var onPause: (() -> Unit)? = null
 
     /** True while UI is being authored (editor, not playing): modal canvases must not trap input then. */
     var authoring: () -> Boolean = { false }
@@ -147,9 +148,10 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         handlePointer(hit, byId, f)
         handleNavigation(widgets, byId, f)
 
-        if (f.cancel) {
-            val handler = active.lastOrNull { it.getComponent<UICanvasComponent>()?.onCancel != null }
-            handler?.getComponent<UICanvasComponent>()?.onCancel?.invoke() ?: onUnhandledCancel?.invoke()
+        if (f.pause || f.cancel) {
+            val onCancel = active.lastOrNull { it.getComponent<UICanvasComponent>()?.onCancel != null }
+                ?.getComponent<UICanvasComponent>()?.onCancel
+            if (onCancel != null) onCancel() else if (f.pause) onPause?.invoke()
         }
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }

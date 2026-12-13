@@ -27,7 +27,7 @@ class JarAppenderTest {
             mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
             mainAttributes[Attributes.Name.MAIN_CLASS] = "com.example.Main"
         }
-        JarOutputStream(file.outputStream(), manifest).use { jar ->
+        JarOutputStream(file.outputStream().buffered(), manifest).use { jar ->
             jar.putNextEntry(ZipEntry("com/example/Main.class")); jar.write(ByteArray(300) { it.toByte() }); jar.closeEntry()
             repeat(extraEntries) { i -> jar.putNextEntry(ZipEntry("e/$i")); jar.closeEntry() }
         }
@@ -94,7 +94,7 @@ class JarAppenderTest {
     @Test
     fun JarAppender_ReadsASourceThatIsAlreadyZip64() {
         val source = File(dir, "big.zip")
-        ZipOutputStream(source.outputStream()).use { zip -> repeat(70_000) { i -> zip.putNextEntry(ZipEntry("e/$i")); zip.closeEntry() } }
+        ZipOutputStream(source.outputStream().buffered()).use { zip -> repeat(70_000) { i -> zip.putNextEntry(ZipEntry("e/$i")); zip.closeEntry() } }
         val out = File(dir, "out.jar")
         JarAppender.append(source, out, listOf(JarAddition.deflated("added.txt", "x".toByteArray())))
         ZipFile(out).use { zip ->
