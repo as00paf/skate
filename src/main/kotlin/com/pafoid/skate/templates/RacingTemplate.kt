@@ -169,6 +169,7 @@ object RacingTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CLOCK
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.ARCADE
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
     /** The racing project's input actions: drive and steer axes (keys, arrows, triggers, left stick) and reset. */

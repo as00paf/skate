@@ -62,6 +62,8 @@ object TetrisTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CUBE
     override val sceneNames = listOf(SCENE_NAME, GAME_OVER_SCENE)
+    // Fixed-step block game: a frame-rate cap changes nothing a player would notice.
+    override val pauseMenu = TemplatePauseMenu(TemplatePauseMenu.ARCADE.entries, emptySet())
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE") +
         SFX.keys.map { "Assets/Sounds/$it.wav" }
 

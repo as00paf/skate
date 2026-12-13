@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GUI-09: the shared pause menu, run as Engine wires it (cancel fallback, freeze through SystemManager.paused). */
+/** The shared pause menu, run as Engine wires it (cancel fallback, freeze through SystemManager.paused). */
 class PauseMenuSystemTest {
 
     private class Simulation : System() {
@@ -180,7 +180,7 @@ class PauseMenuSystemTest {
         assertFalse(scene.children.contains(pause.menu))
     }
 
-    /** INP-10: while open the menu holds `ui` above everything, so gameplay (and scripts, characters) read nothing. */
+    /** While open the menu holds `ui` above everything, so gameplay (and scripts, characters) read nothing. */
     @Test
     fun PauseMenu_HoldsBlockingUiContextWhileOpen() {
         play()
