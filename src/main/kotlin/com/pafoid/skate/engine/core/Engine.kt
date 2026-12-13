@@ -327,6 +327,7 @@ class Engine {
                 PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                     logger.logError("Scatter prefab '$ref' could not be loaded", e)
                 },
+                cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
             ),
             physicsSystem,
             // Right after the physics step: impacts and explosions damage and break destructible props.
