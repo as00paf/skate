@@ -64,7 +64,7 @@ class ProjectSettingsWindow(
 
     private val collisionLayersPanel = CollisionLayersPanel(stringManager, eventSystem) { projectManager.currentProject?.collisionLayers }
 
-    private val pauseMenuOptionsPanel = PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions) { gameLocale.store }
+    private val pauseMenuOptionsPanel = PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions, eventSystem) { gameLocale.store }
 
     private val networkPanel = NetworkSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.network }
 

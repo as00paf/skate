@@ -2,7 +2,7 @@
 """skate-builder (TLG-33): the herd's build queue.
 
 Every herd agent builds through `tools/herdr/build.sh <verb>` instead of running Gradle itself. Requests are JSON
-files in a spool directory; one `builder.sh serve` process (the skate-builder terminal) runs them under a concurrency cap, retries
+files in a spool directory; one `builder.sh serve` process (a herdr pane) runs them under a concurrency cap, retries
 failures caused by the shared build host, and writes a result file the client prints. Design: docs/design/TLG-33.md.
 
 Stdlib only. Environment:

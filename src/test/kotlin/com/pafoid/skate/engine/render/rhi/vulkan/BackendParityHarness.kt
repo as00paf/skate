@@ -38,7 +38,7 @@ import java.nio.ByteBuffer
 class ParityView(val name: String, val scene: String, val passes: (String) -> Boolean, val setup: (Engine) -> Unit)
 
 /**
- * Renders [ParityView]s with two backends in one JVM and compares them (VK-03, VK-05): each view's frame is read back
+ * Renders [ParityView]s with two backends in one JVM and compares them: each view's frame is read back
  * from the scene target in GL row order. Writes `<out>/<view>-{gl,vulkan,diff}.png` and `<out>/report.txt`; [reference]
  * and [candidate] name the two sides in the report and the image names.
  */

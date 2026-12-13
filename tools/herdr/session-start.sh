@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Claude Code SessionStart hook for herd agent sessions (TLG-22, registered in .claude/settings.json).
+# Claude Code SessionStart hook for herdr agent sessions (TLG-22, registered in .claude/settings.json).
 #
-# Inside a herd terminal (HERDR_ENV=1, set by herd.sh) it injects the task-observer activation as additionalContext, with the shared
+# Inside a herdr pane (HERDR_ENV=1) it injects the task-observer activation as additionalContext, with the shared
 # workspace and the log's review state, so every herd session loads task-observer before its first tool call.
 # Outside herdr (the human's own sessions) it prints nothing.
 #
