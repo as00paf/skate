@@ -5,11 +5,11 @@ import kotlin.math.acos
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Small quaternion helpers on `[x, y, z, w]` float rows. */
+/** On `[x, y, z, w]` float rows. */
 internal object QuatMath {
     fun dot(a: FloatArray, b: FloatArray) = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
 
-    /** Negates rows in place so each is in the same hemisphere as the previous one (q and -q are the same rotation). */
+    /** In place; q and -q are the same rotation. */
     fun makeContinuous(rows: Array<FloatArray>) {
         for (i in 1 until rows.size) if (dot(rows[i - 1], rows[i]) < 0f) for (k in 0 until 4) rows[i][k] = -rows[i][k]
     }
@@ -20,7 +20,7 @@ internal object QuatMath {
         return q
     }
 
-    /** Angle between two rotations in degrees. */
+    /** Degrees. */
     fun angleDeg(a: FloatArray, b: FloatArray): Float {
         val la = sqrt(dot(a, a)); val lb = sqrt(dot(b, b))
         if (la < 1e-8f || lb < 1e-8f) return 0f

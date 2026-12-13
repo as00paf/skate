@@ -48,9 +48,6 @@ import org.lwjgl.vulkan.VK10.VK_SAMPLER_ADDRESS_MODE_REPEAT
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_LINEAR
 import org.lwjgl.vulkan.VK10.VK_SAMPLER_MIPMAP_MODE_NEAREST
 
-/**
- * RHI value types -> Vulkan enums. Pure lookups on compile-time constants: unit tests need no Vulkan.
- */
 object VkTranslate {
     fun compareOp(func: CompareFunc): Int = when (func) {
         CompareFunc.NEVER -> VK_COMPARE_OP_NEVER
@@ -93,11 +90,7 @@ object VkTranslate {
         AttributeType.IVEC4 -> VK_FORMAT_R32G32B32A32_SINT
     }
 
-    /**
-     * Image format of a [PixelFormat]. Three-channel formats are widened to four (optimal-tiling RGB8 and RGB32F are
-     * rarely sampleable or renderable); [widenedFrom] says how to expand uploads. COMPRESSED formats are BC3 with
-     * [blockCompression] (the device's textureCompressionBC feature), else plain RGBA8.
-     */
+    /** Three-channel formats are widened to four: optimal-tiling RGB8 and RGB32F are rarely sampleable or renderable. */
     fun imageFormat(format: PixelFormat, blockCompression: Boolean = false): Int = when {
         blockCompression && format == PixelFormat.COMPRESSED_RGBA -> VK_FORMAT_BC3_UNORM_BLOCK
         blockCompression && format == PixelFormat.COMPRESSED_SRGBA -> VK_FORMAT_BC3_SRGB_BLOCK
@@ -113,17 +106,12 @@ object VkTranslate {
         PixelFormat.DEPTH32F -> VK_FORMAT_D32_SFLOAT
     }
 
-    /** Bytes per texel of the Vulkan image holding [format] (after widening). */
     fun imageTexelSize(format: PixelFormat): Int = when (format) {
         PixelFormat.RGB8 -> 4
         PixelFormat.RGB32F -> 16
         else -> format.bytesPerPixel
     }
 
-    /**
-     * Widens tightly packed 3-channel texels ([channelBytes] each) to 4 channels, filling alpha with [alpha]
-     * (opaque: 0xFF for bytes, the bits of 1.0f for floats).
-     */
     fun widenToFour(src: ByteArray, channelBytes: Int, alpha: ByteArray): ByteArray {
         val texels = src.size / (3 * channelBytes)
         val dst = ByteArray(texels * 4 * channelBytes)
@@ -139,7 +127,7 @@ object VkTranslate {
         Filter.LINEAR, Filter.LINEAR_MIPMAP_LINEAR -> VK_FILTER_LINEAR
     }
 
-    /** Mip mode of a minification filter; non-mipmapped filters clamp to level 0 through the sampler's max LOD. */
+    /** Non-mipmapped filters clamp to level 0 through the sampler's max LOD. */
     fun mipmapMode(filter: Filter): Int = when (filter) {
         Filter.NEAREST_MIPMAP_LINEAR, Filter.LINEAR_MIPMAP_LINEAR -> VK_SAMPLER_MIPMAP_MODE_LINEAR
         else -> VK_SAMPLER_MIPMAP_MODE_NEAREST

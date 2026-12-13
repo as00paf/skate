@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-71 (AST-17 §3.1): the tile usage policy in code, with no sockets: in view only, 4 at a time, cancel, LRU, retry. */
 class MapTileTexturesTest {
     private val ioQueue = ArrayList<() -> Unit>()
     private val loaded = ArrayList<TileKey>()
@@ -28,7 +27,6 @@ class MapTileTexturesTest {
         clock = { now },
     )
 
-    /** Runs the queued worker jobs (each finishes on "main" right away). */
     private fun runIo() { val jobs = ArrayList(ioQueue); ioQueue.clear(); jobs.forEach { it() } }
 
     private fun row(n: Int, z: Int = 5) = (0 until n).map { TileKey(z, it, 3) }
@@ -46,7 +44,6 @@ class MapTileTexturesTest {
         runIo(); t.frame(wanted); runIo()
         assertEquals(10, t.frame(wanted).size)
         assertEquals(wanted, loaded, "each tile requested once, nearest first")
-        // Nothing outside the view was ever requested
         assertTrue(loaded.all { it in wanted })
     }
 

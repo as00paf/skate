@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.exp
 
-/** REN-09: the fog math shared by models, sky and particles (`shaders/fog.glsl` mirrors [FogMath]). */
 class FogMathTest {
     private val eps = 1e-4f
 
@@ -33,7 +32,6 @@ class FogMathTest {
     fun FogMath_HeightFogIsUniformWithoutFalloffAndThinsAbove() {
         val cam = Vector3f(0f, 2f, 0f)
         assertEquals(1f, FogMath.heightWeight(cam, Vector3f(0f, 50f, -100f), 0f, 0f), eps)
-        // Level ray: weight is the density at the camera height
         assertEquals(exp(-0.2f * 2f), FogMath.heightWeight(cam, Vector3f(0f, 2f, -50f), 0f, 0.2f), eps)
         val up = FogMath.heightWeight(cam, Vector3f(0f, 40f, -50f), 0f, 0.2f)
         val down = FogMath.heightWeight(cam, Vector3f(0f, 0f, -50f), 0f, 0.2f)

@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.assetimport.osm.map
 
 import java.io.ByteArrayOutputStream
 
-/** Hand-built Mapbox Vector Tile bytes for tests (protobuf encoding), so no `.pbf` download is needed. */
 object MvtFixtures {
     class Pb {
         val out = ByteArrayOutputStream()
@@ -19,7 +18,6 @@ object MvtFixtures {
     fun zz(n: Int) = (n shl 1) xor (n shr 31)
     fun cmd(id: Int, count: Int) = (count shl 3) or (id and 7)
 
-    /** Command stream for rings/lines given absolute points per part. */
     fun geometry(parts: List<List<Pair<Int, Int>>>, closed: Boolean): IntArray {
         val out = ArrayList<Int>()
         var cx = 0; var cy = 0
@@ -35,7 +33,6 @@ object MvtFixtures {
 
     class F(val type: Int, val geometry: IntArray, val tags: IntArray = IntArray(0), val id: Long = 0)
 
-    /** values: strings, Long (uint), Double, Boolean. */
     fun layer(name: String, features: List<F>, keys: List<String> = emptyList(), values: List<Any> = emptyList(), extent: Int = 4096): ByteArray {
         val l = Pb().uint(15, 2).string(1, name)
         features.forEach { f ->
@@ -61,7 +58,6 @@ object MvtFixtures {
 
     fun rect(x0: Int, y0: Int, x1: Int, y1: Int) = listOf(x0 to y0, x1 to y0, x1 to y1, x0 to y1)
 
-    /** Water on the left half, a park square bottom-right, a building top-right, a primary road across the middle. */
     fun city(): ByteArray = tile(
         layer("water", listOf(F(3, geometry(listOf(rect(0, 0, 2048, 4096)), closed = true)))),
         layer("park", listOf(F(3, geometry(listOf(rect(2600, 2600, 3900, 3900)), closed = true)))),

@@ -10,7 +10,6 @@ import imgui.flag.ImGuiHoveredFlags
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
 
-/** A button of the standard footer (EDT-51 §2.6). [closes] = the dialog or modal closes after [onClick]. */
 class FooterButton(
     val labelKey: String,
     val role: Role,
@@ -19,13 +18,11 @@ class FooterButton(
     val onClick: () -> Unit = {},
 ) {
     enum class Role {
-        /** Extra actions (Copy…), leftmost. */
         SECONDARY,
         CANCEL,
         APPLY,
         /** The main action, highlighted, rightmost; Enter runs it. */
         PRIMARY,
-        /** A destructive main action ("Delete"): like PRIMARY, in the danger colour. */
         DANGER,
     }
 
@@ -33,8 +30,8 @@ class FooterButton(
 }
 
 /**
- * The standard footer of dialogs and modals (EDT-51 §2.6): a separator, then right-aligned buttons in the order
- * [Secondary…] [Cancel] [Apply] [Main]. Esc runs Cancel and Enter runs the main action (unless a field is being edited).
+ * The standard footer of dialogs and modals: a separator, then right-aligned buttons in the order [Secondary…] [Cancel]
+ * [Apply] [Main].
  */
 object DialogFooter {
     private const val MIN_BUTTON_WIDTH = 96f
@@ -43,21 +40,17 @@ object DialogFooter {
 
     /**
      * The height [render] takes below the content: spacing, separator, spacing and one row of buttons, plus one item
-     * spacing of slack so content sized to end above it never scrolls. Two-pane dialogs size their panes with it.
+     * spacing of slack so content sized to end above it never scrolls.
      */
     fun height(frameHeightWithSpacing: Float, itemSpacingY: Float): Float = frameHeightWithSpacing + itemSpacingY * 4f + 1f
 
-    /** [height] with the current ImGui style. */
     fun height(): Float = height(ImGui.getFrameHeightWithSpacing(), ImGui.getStyle().itemSpacingY)
 
-    /** The button Esc runs: Cancel, or else the only button that closes (a lone Close / OK). */
     fun escapeTarget(buttons: List<FooterButton>): FooterButton? =
         buttons.firstOrNull { it.role == FooterButton.Role.CANCEL } ?: buttons.singleOrNull { it.closes }
 
-    /** The button Enter runs: the main action, when enabled. */
     fun enterTarget(buttons: List<FooterButton>): FooterButton? = buttons.lastOrNull { it.isMain && it.enabled }
 
-    /** Draws the footer and returns the button clicked (or chosen by key) this frame, after running its action. */
     fun render(strings: StringManager, buttons: List<FooterButton>): FooterButton? {
         ImGui.spacing()
         ImGui.separator()
@@ -105,11 +98,6 @@ object DialogFooter {
     private val DANGER = imgui.ImVec4(0.70f, 0.16f, 0.18f, 1f)
 }
 
-/**
- * A real modal (EDT-51 §2.1): dims and blocks the editor, centred, with the standard footer. Subclasses give the
- * [content] and the footer [buttons]. Open it with [open], or keep [wantsOpen] true while it must show
- * (a queue of errors). Call [render] every frame, after the windows.
- */
 abstract class EditorModal(
     protected val strings: StringManager,
     private val icon: String? = null,
@@ -126,8 +114,7 @@ abstract class EditorModal(
 
     /**
      * The registered window this modal stands for (a modal host such as New Project), whose article the modal's `?`
-     * shows (EDT-67). Null for plain confirmations and errors, which have no help. A modal hides every other window,
-     * the Help window included, so the article shows inside the modal, below its `?` (EDT-68).
+     * shows.
      */
     protected open val helpWindow: EditorWindow? = null
 
@@ -141,6 +128,9 @@ abstract class EditorModal(
     }
 
     fun render() {
+        // ImGui keeps one modal per level, so a second root modal opened each frame would close this one.
+        val over = ModalPriority.holder
+        if (over != null && over !== this) return
         val key = titleKey
         val title = ImGuiIds.stable((icon?.let { "$it " } ?: "") + strings.getString(key), key)
         if ((requested || wantsOpen) && !ImGui.isPopupOpen(title)) ImGui.openPopup(title)
@@ -153,7 +143,7 @@ abstract class EditorModal(
         ImGui.setNextWindowSizeConstraints(minWidth, 0f, 720f, 600f)
         if (!ImGui.beginPopupModal(title, null, ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoSavedSettings)) return
         helpWindow?.let {
-            // EDT-101: the `?` sits in the modal's title bar (a modal has no close button).
+            // The `?` sits in the modal's title bar (a modal has no close button).
             if (WindowHeader.titleBar(strings, null, closeButton = false, onHelp = {})) showHelp = !showHelp
             if (showHelp) {
                 ImGui.beginChild("##modal_help", 0f, INLINE_HELP_HEIGHT, true)
@@ -168,7 +158,11 @@ abstract class EditorModal(
     }
 
     private companion object {
-        /** Height of the article pane a modal's `?` opens; it scrolls. */
         const val INLINE_HELP_HEIGHT = 260f
     }
+}
+
+/** The modal that stands over every other while it shows: the loading screen. */
+object ModalPriority {
+    var holder: EditorModal? = null
 }

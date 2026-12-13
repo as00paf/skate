@@ -21,12 +21,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-139: the inspector locks the sun's colour, intensity and direction while the Day/Night cycle drives them. */
 class SunCycleLockTest {
     @TempDir
     lateinit var dir: File
 
-    /** The skate game's MainScene, as a new project gets it: Day/Night cycle on, a "Sun" entity. */
     private fun mainScene(): Scene = SkateGameTemplate.buildScenes(
         TemplateContext(dir, "G", NewProjectSettings(SkateGameTemplate.ID)),
         mockk<PrefabsGenerator>(relaxed = true),

@@ -8,7 +8,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 
-/** Persists [PrefabAsset] templates as versioned `.prefab` files (`{ "schema", "id", "template" }`). */
 class PrefabStore(private val serializer: Serializer) {
 
     fun save(asset: PrefabAsset, file: File) {
@@ -22,10 +21,7 @@ class PrefabStore(private val serializer: Serializer) {
         file.writeText(serializer.encodeFile(FileKind.PREFAB, root))
     }
 
-    /**
-     * Reads [file]. A prefab with Git conflict markers is refused with a clear error instead of a JSON parse error
-     * (EDT-60 §7.2, same rule and message as the editor's scene loaders; engine-side, so no editor dependency).
-     */
+    /** Refuses a file with Git conflict markers with a clear error instead of a JSON parse error. */
     fun load(file: File): PrefabAsset {
         val text = file.readText()
         if (hasConflictMarkers(text)) throw PrefabConflictException(file.name)
@@ -35,7 +31,6 @@ class PrefabStore(private val serializer: Serializer) {
         return PrefabAsset(id, template)
     }
 
-    /** Loads every `.prefab` under [root], keyed by prefab id; unreadable files are reported through [onError]. */
     fun loadAll(root: File, onError: (File, Throwable) -> Unit = { _, _ -> }): Map<String, PrefabAsset> {
         val result = LinkedHashMap<String, PrefabAsset>()
         root.walkTopDown().filter { it.isFile && it.extension == EXTENSION }.sortedBy { it.path }.forEach { file ->
@@ -52,13 +47,12 @@ class PrefabStore(private val serializer: Serializer) {
     companion object {
         const val EXTENSION = "prefab"
 
-        /** A line starting with `<<<<<<< ` or `>>>>>>> ` (or the bare marker). */
+        /** `<<<<<<< ` or `>>>>>>> ` at a line start, or the bare marker. */
         private val CONFLICT_MARKER = Regex("""^(<{7}|>{7})( |$)""", RegexOption.MULTILINE)
 
         fun hasConflictMarkers(text: String): Boolean = CONFLICT_MARKER.containsMatchIn(text)
     }
 }
 
-/** A `.prefab` file left with unresolved Git conflict markers. */
 class PrefabConflictException(val fileName: String) :
     IllegalStateException("$fileName has unresolved Git conflict markers; resolve it in Version Control (Keep mine or Take theirs) first")

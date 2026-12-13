@@ -24,9 +24,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-29 tasks 3, 7 and 8 on OpenGL: the water shader (and its PICKING variant) and the WIND variants of the mesh,
- * shadow and picking shaders compile; a pool on MainScene changes the image where it lies and nowhere far from it.
- * Writes `build/ren35/pool-{gl,vulkan,diff}.png` ("gl" without water, "vulkan" with it).
+ * The water shader and the WIND and INSTANCED permutations compile; a pool on MainScene changes the image where it lies
+ * and nowhere far from it. Writes `build/ren35/pool-{gl,vulkan,diff}.png` ("gl" without water, "vulkan" with it).
  */
 @GpuTest
 class WaterGpuTest {
@@ -46,7 +45,6 @@ class WaterGpuTest {
             EngineDefaults.Shaders.SHADOW to ShaderFeature.WIND,
             EngineDefaults.Shaders.PICKING_3D to ShaderFeature.WIND,
             EngineDefaults.Shaders.WATER to ShaderFeature.PICKING,
-            // REN-29 task 2: the instanced mesh, shadow and picking shaders
             EngineDefaults.Shaders.DEFAULT_3D to ShaderFeature.INSTANCED,
             EngineDefaults.Shaders.SHADOW to ShaderFeature.INSTANCED,
             EngineDefaults.Shaders.PICKING_3D to ShaderFeature.INSTANCED,

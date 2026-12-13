@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
-/** The INP-09 pointer contract as seen through [RawInput] (what scripts, actions and runtime UI read). */
+/** The pointer contract as seen through [RawInput] (what scripts, actions and runtime UI read). */
 class PointerContractTest {
 
     private val provider = InputProvider(mockk<LoggerService>(relaxed = true))

@@ -43,11 +43,50 @@ class Ktx2Test {
     }
 
     @Test
+    fun Etc2_RoundTripsWithItsBlockSizeAndDescriptor() {
+        fun etc2(format: Int, w: Int, h: Int, count: Int) = List(count) { l ->
+            ByteArray(Etc2.blocks(maxOf(1, w shr l), maxOf(1, h shr l)) * Ktx2.blockBytes(format)) { (it * 3 + l).toByte() }
+        }
+        for (format in listOf(Ktx2.ETC2_RGB8_UNORM, Ktx2.ETC2_RGB8_SRGB, Ktx2.ETC2_RGBA8_UNORM, Ktx2.ETC2_RGBA8_SRGB)) {
+            val image = Ktx2.Image(format, 12, 20, etc2(format, 12, 20, 5))
+            val bytes = Ktx2.encode(image)
+            val back = Ktx2.decode(bytes)
+            assertEquals(format, back.vkFormat)
+            assertEquals(format == Ktx2.ETC2_RGB8_SRGB || format == Ktx2.ETC2_RGBA8_SRGB, back.srgb)
+            image.levels.zip(back.levels).forEach { (a, b) -> assertArrayEquals(a, b) }
+
+            val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            val dfd = b.getInt(48)
+            val samples = if (Ktx2.hasEtc2Alpha(format)) 2 else 1
+            assertEquals(4 + 24 + 16 * samples, b.getInt(52), "descriptor size")
+            assertEquals(161, bytes[dfd + 12].toInt() and 0xFF, "KHR_DF_MODEL_ETC2")
+            assertEquals(Ktx2.blockBytes(format), bytes[dfd + 20].toInt() and 0xFF, "bytesPlane0")
+            // The last sample is the colour block (channel 2), after the alpha block (channel 15) for RGBA8.
+            assertEquals(2, bytes[dfd + 28 + 16 * (samples - 1) + 3].toInt() and 0x0F)
+            if (samples == 2) assertEquals(15, bytes[dfd + 28 + 3].toInt() and 0x0F)
+        }
+        assertEquals(8, Ktx2.blockBytes(Ktx2.ETC2_RGB8_UNORM))
+        assertEquals(16, Ktx2.blockBytes(Ktx2.ETC2_RGBA8_SRGB))
+    }
+
+    @Test
+    fun GlInternalFormats_AreTheGlesCompressedEnums() {
+        assertEquals(0x9274, Ktx2.glInternalFormat(Ktx2.ETC2_RGB8_UNORM))
+        assertEquals(0x9279, Ktx2.glInternalFormat(Ktx2.ETC2_RGBA8_SRGB))
+        assertEquals(0x93B0, Ktx2.glInternalFormat(Ktx2.ASTC_4x4_UNORM))
+        assertEquals(0x93D0, Ktx2.glInternalFormat(Ktx2.ASTC_4x4_SRGB))
+    }
+
+    @Test
     fun Decode_RefusesOtherFiles() {
         assertThrows<IOException> { Ktx2.decode("PNG....".toByteArray()) }
         val bytes = Ktx2.encode(Ktx2.Image(Ktx2.ASTC_4x4_UNORM, 8, 8, levels(8, 8, 1)))
         assertThrows<IOException> { Ktx2.decode(bytes.copyOf(bytes.size - 4)) }
         ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).putInt(12, 37)
         assertThrows<IOException> { Ktx2.decode(bytes) }
+        // An ETC2 RGB8 level size read as RGBA8 is out of bounds.
+        val rgb = Ktx2.encode(Ktx2.Image(Ktx2.ETC2_RGB8_UNORM, 8, 8, listOf(ByteArray(4 * Etc2.RGB_BLOCK_BYTES))))
+        ByteBuffer.wrap(rgb).order(ByteOrder.LITTLE_ENDIAN).putInt(12, Ktx2.ETC2_RGBA8_UNORM)
+        assertThrows<IOException> { Ktx2.decode(rgb) }
     }
 }

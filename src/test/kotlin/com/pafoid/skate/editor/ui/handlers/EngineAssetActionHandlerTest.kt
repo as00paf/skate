@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-93 (AST-26 §4.5, §8): Copy into Project and Replace with Engine Version as undoable commands on a real project
- * and the engine's real defaults, the "newer versions" check on project open, and the Asset Browser's menu and banner
- * rules on the real listing.
- */
 class EngineAssetActionHandlerTest {
     @TempDir
     lateinit var dir: File
@@ -122,7 +117,6 @@ class EngineAssetActionHandlerTest {
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
     }
 
-    /** The copy as if made from an older engine file: unchanged since, and the engine's file is now different. */
     private fun outdatedCopy(handler: EngineAssetActionHandler): File {
         val copy = handler.copyIntoProject(reference)!!
         copy.writeText("{ \"older\": \"engine version\" }")
@@ -139,7 +133,6 @@ class EngineAssetActionHandlerTest {
         handler.checkUpdates()
         assertEquals("1 engine default(s) have newer versions: Update them from the Asset Browser.", printed.last().first)
 
-        // The real listing badges it, and the banner offers it
         val entries = AssetBrowserListing().build(project).values.flatten()
         val entry = entries.single { it.file.canonicalFile == copy.canonicalFile }
         assertEquals(listOf(EngineBadge.ENGINE_COPY, EngineBadge.UPDATE_AVAILABLE), entry.badges)

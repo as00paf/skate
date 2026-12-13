@@ -29,7 +29,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** GUI-31: the game's fonts load from the atlases baked at export, without a font rasterizer. */
 class SdfFontCookedTest {
     @TempDir
     lateinit var dir: File
@@ -61,7 +60,7 @@ class SdfFontCookedTest {
         }
     }
 
-    /** Exports the project with one font; returns the pack's asset paths, the project folder deleted. */
+    /** Returns the pack's asset paths, the project folder deleted. */
     private fun exportAndDeleteProject(): AssetPaths {
         File("assets/Fonts/VictorMono-Regular.ttf").copyTo(File(project, font).also { it.parentFile.mkdirs() })
         val file = File(project, "Game.skateproject").also { it.writeText("{}") }

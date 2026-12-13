@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** AST-71: the decoder seams find the desktop implementations as services, and tests can swap them. */
 class PlatformDecodersTest {
     @AfterEach
     fun tearDown() = PlatformDecoders.reset()
@@ -38,5 +37,4 @@ class PlatformDecodersTest {
     }
 }
 
-/** A service nobody registers. */
 interface UnregisteredDecoder

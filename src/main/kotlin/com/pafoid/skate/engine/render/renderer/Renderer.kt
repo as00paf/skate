@@ -27,17 +27,15 @@ class Renderer(
 
     fun render(scene: Scene) {
         lastScene = scene
-        // Reset per-frame draw call counter
         EngineStats.resetDrawCalls()
         EngineStats.resetStateChanges()
-        // ImGui changes GL state between frames: the device forgets its cached state, bindings and program.
+        // ImGui changes GL state between frames.
         device().beginFrame()
 
-        // Execute the render graph - this handles all preparation, execution, and cleanup of passes
         try {
             renderResources.renderGraph.execute(scene)
         } finally {
-            // The underwater fog is per frame (SceneFrame.begin): previews and thumbnails drawn later never inherit it
+            // The underwater fog is per frame: previews and thumbnails drawn later never inherit it
             FogUniforms.underwater = null
         }
     }
@@ -49,11 +47,10 @@ class Renderer(
         val x = (nx * w).toInt()
         val y = (ny * h).toInt()
 
-        // Clamp coordinates
         val safeX = x.coerceIn(0, w - 1)
         val safeY = y.coerceIn(0, h - 1)
 
-        // The picking pass renders on demand: draw it now if it was not rendered last frame, and keep it fresh
+        // The picking pass renders on demand: draw it now if it was not rendered last frame
         val picking = renderResources.renderPasses.picking
         if (!picking.isFresh) lastScene?.let { scene ->
             // Called from editor input, possibly after ImGui drew: start from a clean slate like a frame does
@@ -62,14 +59,12 @@ class Renderer(
         }
         picking.requestPick()
 
-        // Invert Y coordinate (screen space to texture space)
         return renderResources.pickingTexture.readPixel(safeX, h - 1 - safeY)
     }
 
     fun destroy() {
         gpuResources.disposeAll()
 
-        // Destroy shaders
         renderResources.shaders.default.destroy()
         renderResources.shaders.batch.destroy()
         renderResources.shaders.skybox.destroy()
@@ -79,7 +74,6 @@ class Renderer(
         renderResources.shaders.skyDome.destroy()
         renderResources.shaders.shadow.destroy()
 
-        // Destroy renderers
         renderResources.renderers.skybox.destroy()
         renderResources.renderers.skyDome.destroy()
         renderResources.renderers.shadow.destroy()
@@ -94,17 +88,13 @@ class Renderer(
         renderResources.renderPasses.debug.destroy()
         renderResources.renderPasses.selectionOutline.destroy()
 
-        // Destroy framebuffer (includes texture and depth buffer)
         renderResources.frameBuffer.destroy()
 
-        // Destroy picking texture
         renderResources.pickingTexture.destroy()
 
-        // Destroy shadow map
         renderResources.shadowMap?.destroy()
         renderResources.localShadowMap?.destroy()
 
-        // Destroy post processing pass and its shaders
         renderResources.renderPasses.postProcess.destroy()
     }
 
@@ -116,10 +106,7 @@ class Renderer(
         cameraManager.camera.viewportHeight = renderResources.frameBuffer.height
     }
 
-    /**
-     * Recreates the scene frame buffer with a new MSAA sample count.
-     * Returns true when the sample count actually changed (and the target was recreated).
-     */
+    /** True when the sample count actually changed and the target was recreated. */
     fun resizeFrameBufferWithMsaa(width: Int, height: Int, msaaSamples: Int): Boolean {
         val changed = renderResources.frameBuffer.setMsaaSamples(msaaSamples)
         if (changed) renderResources.frameBuffer.initialize()

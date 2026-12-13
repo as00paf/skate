@@ -9,7 +9,6 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
 
-/** Desktop [FontSource]: Java2D, headless, anti-aliased with fractional metrics. */
 class AwtFontSource : FontSource {
     override fun open(file: File?, px: Int): FontFace {
         System.setProperty("java.awt.headless", "true")

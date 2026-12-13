@@ -4,52 +4,33 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
-/** Where a shader source was read from. */
 enum class ShaderOrigin {
     /** A modified project copy of a basic engine shader (`engine.source` in its `.meta`). */
     PROJECT_OVERRIDE,
-    /** The engine repo's `assets/Shaders` (dev runs). */
+    /** Dev runs. */
     ENGINE_FILE,
-    /** The jar's `/shaders/` copy. */
     CLASSPATH,
-    /** An entry of the exported game's pack. */
     PACK,
-    /** A project shader that is not an engine default (`Assets/Shaders/my_water.glsl`). */
+    /** E.g. `Assets/Shaders/my_water.glsl`. */
     PROJECT,
 }
 
-/** One resolved shader file: its canonical [id], [text], [origin] and [location] (a file path, or `pack:`/`classpath:`). */
+/** [location] is a file path, or `pack:`/`classpath:`. */
 class ShaderSource(val id: String, val text: String, val origin: ShaderOrigin, val location: String) {
     val isEngine: Boolean get() = origin == ShaderOrigin.ENGINE_FILE || origin == ShaderOrigin.CLASSPATH
-    /** What to show in messages: the file for project shaders and overrides, the reference otherwise. */
     val displayName: String get() = if (origin == ShaderOrigin.PROJECT || origin == ShaderOrigin.PROJECT_OVERRIDE) location else id
     fun asResolved() = ResolvedSource(id, text)
 }
 
 /**
- * Finds shader sources (AST-26 §5.3). Engine shaders are `engine:Shaders/<name>`; the legacy classpath form
- * `/shaders/<name>` means the same ([canonical]). For an engine shader, in order:
- *
- * 1. the exported game's pack entry, or a **modified** project override of a basic shader (unchanged copies follow the
- *    engine: [EngineDefaultResolver.override]), if its `@skate-contract` is current ([ShaderContract]); an override
- *    written for an older contract logs one error and is skipped;
- * 2. the engine's file: the repo's `assets/Shaders` (dev runs), else the jar's `/shaders/`.
- *
- * A project shader (`Assets/Shaders/my_water.glsl`) is its pack entry or its file. Internal engine shaders (picking,
- * splash, ...) are never overridden.
- *
- * Includes ([resolveInclude]) resolve relative to their includer: a name inside an engine shader is a sibling engine
- * shader (override-aware, so overriding `fog.glsl` changes every includer); inside a project shader it is a sibling
- * project file, else the engine shader of that name. An explicit `#include "engine:Shaders/fog.glsl"` always means the
- * engine's own file, so an override can wrap the original.
- *
- * With [engineOnly], overrides and pack entries are ignored: the fallback when an override fails to compile.
+ * An engine shader resolves to the pack entry, else a modified project override whose `@skate-contract` is current,
+ * else the engine's file; internal shaders are never overridden. Includes resolve relative to their includer, so
+ * overriding `fog.glsl` changes every includer; `engine:Shaders/x` always means the engine's own file, so an override
+ * can wrap it.
  */
 class ShaderSourceResolver(
     private val engineDefaults: () -> EngineDefaultResolver? = { null },
-    /** Bytes of a pack entry (exported game), or null when there is no pack or no such entry. */
     private val readPacked: (String) -> ByteArray? = { null },
-    /** The file of a project-relative shader path, or null. */
     private val projectFile: (String) -> File? = { path -> File(path).takeIf { it.isAbsolute } },
     private val readClasspath: (String) -> String? = { resource ->
         ShaderSourceResolver::class.java.getResourceAsStream(resource)?.use { it.readBytes().toString(Charsets.UTF_8) }
@@ -60,11 +41,10 @@ class ShaderSourceResolver(
 ) {
     private val reported = HashSet<String>()
 
-    /** The same resolver, ignoring overrides and pack entries. */
     fun engineOnly(): ShaderSourceResolver =
         if (engineOnly) this else ShaderSourceResolver(engineDefaults, readPacked, projectFile, readClasspath, onError, engineOnly = true)
 
-    /** The source [reference] stands for now, or null when nothing provides it. */
+    /** Null when nothing provides it. */
     fun resolve(reference: String): ShaderSource? {
         val id = canonical(reference)
         val logical = engineLogical(id) ?: return if (engineOnly) null else project(id)
@@ -79,15 +59,14 @@ class ShaderSourceResolver(
         return candidate
     }
 
-    /** The engine's own source of [reference] (no override, no pack), or null for a project shader or a missing one. */
+    /** Null for a project shader or a missing one. */
     fun engineSource(reference: String): ShaderSource? {
         val id = canonical(reference)
         return engine(id, engineLogical(id) ?: return null)
     }
 
     /**
-     * Resolves `#include "<name>"` found in the file [includerId]. Sibling project files that were looked for and not
-     * found are added to [misses], so a watcher can notice when one appears.
+     * Sibling project files looked for and not found are added to [misses], so a watcher can notice when one appears.
      */
     fun resolveInclude(name: String, includerId: String, misses: MutableSet<String>? = null): ShaderSource? {
         if (EngineDefaults.isReference(name)) return engineSource(name)
@@ -106,8 +85,8 @@ class ShaderSourceResolver(
     }
 
     /**
-     * A fingerprint of every file that could provide [id] (pack entry, override, engine file, project file), so a
-     * watcher sees edits, an override appearing or disappearing, and a contract fix. Cheap: no hashing.
+     * Covers every file that could provide [id] (pack entry, override, engine file, project file), so a watcher sees
+     * edits, an override appearing or disappearing, and a contract fix. No hashing.
      */
     fun fingerprint(id: String): String {
         val canonicalId = canonical(id)
@@ -165,7 +144,7 @@ class ShaderSourceResolver(
         const val SHADERS_DIR = "Shaders"
         private const val CLASSPATH_PREFIX = "/shaders/"
 
-        /** `engine:Shaders/x.glsl` for an engine shader in any accepted form (`/shaders/x.glsl`, `shaders/x.glsl`). */
+        /** Accepts `/shaders/x.glsl` and `shaders/x.glsl`. */
         fun canonical(path: String): String {
             if (EngineDefaults.isReference(path)) return path
             val p = path.replace('\\', '/')

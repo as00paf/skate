@@ -5,10 +5,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
-/** Name-based humanoid retargeting: rewrites channel targets so a clip authored on one rig drives another. */
+/** Name-based: rewrites channel targets so a clip authored on one rig drives another. */
 object Retargeter {
 
-    /** Maps source bone name -> target bone name; humanoid slots first, exact-name match as fallback. */
+    /** Humanoid slots first, exact name as fallback. */
     fun buildMap(sourceBoneNames: Collection<String>, target: Skeleton): Map<String, String> {
         val targetNames = target.getAllBones().map { it.name }
         val bySlot = HashMap<HumanoidBone, String>()
@@ -23,10 +23,7 @@ object Retargeter {
         return result
     }
 
-    /**
-     * Returns a copy of [animation] targeting [target]'s bone names. Channels with no counterpart are dropped.
-     * [translationScale] rescales translation tracks for rigs of different proportions.
-     */
+    /** Channels with no counterpart are dropped. [translationScale] is for rigs of different proportions. */
     fun retarget(animation: Animation, target: Skeleton, translationScale: Float = 1f): Animation {
         val map = buildMap(animation.channels.map { it.targetNodeName }.toSet(), target)
         val channels = animation.channels.mapNotNull { ch ->
@@ -39,14 +36,11 @@ object Retargeter {
         return Animation(animation.name, channels, animation.duration, animation.path, animation.ikWeights, warpWindows = animation.warpWindows)
     }
 
-    /**
-     * Retargets with rest-pose compensation: bones keep the source's world directions even when the rigs' rest poses
-     * (T-pose vs A-pose) or bone axes differ. Needs the [source] skeleton. See [RestPoseRetargeter].
-     */
+    /** Rest-pose compensated: bones keep the source's world directions even when rest poses or bone axes differ. */
     fun retarget(animation: Animation, source: Skeleton, target: Skeleton, translationScale: Float? = null): Animation =
         RestPoseRetargeter.retarget(animation, source, target, translationScale)
 
-    /** Fraction of the clip's channels that found a target bone; useful to reject bad rig pairs. */
+    /** Useful to reject bad rig pairs. */
     fun coverage(animation: Animation, target: Skeleton): Float {
         if (animation.channels.isEmpty()) return 0f
         val map = buildMap(animation.channels.map { it.targetNodeName }.toSet(), target)

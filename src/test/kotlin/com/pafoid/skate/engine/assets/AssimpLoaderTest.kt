@@ -26,8 +26,6 @@ class AssimpLoaderTest {
 
         val part = model.mesh[0]
         
-        // Verify we have weights
-        // weights array size is numVertices * 4
         assertTrue(part.weights.size > 0, "Weights array should not be empty")
         
         var hasWeights = false
@@ -39,7 +37,6 @@ class AssimpLoaderTest {
         }
         assertTrue(hasWeights, "Mesh should have at least some non-zero weights")
         
-        // Verify skeleton has bones
         assertTrue(model.skeleton!!.boneCount > 0, "Skeleton should have bones")
     }
 }

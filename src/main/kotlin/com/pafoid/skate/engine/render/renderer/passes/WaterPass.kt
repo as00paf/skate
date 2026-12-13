@@ -32,20 +32,9 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 
 /**
- * Draws [com.pafoid.skate.engine.ecs.components.WaterComponent] surfaces after opaque geometry and before transparent
- * meshes (REN-29 §6.2). It copies the scene colour and depth first ([sceneCopy]), so the water can refract, absorb and
- * reflect (SSR, task 8) what is behind and around it without sampling the target it draws into. Depth is written, so
- * transparent meshes and particles test against the surface. No water: nothing happens, nothing is allocated.
- *
- * Without [useFbo] the scene is drawn straight into the window's back buffer (REN-41), and so is the water. The RHI
- * cannot copy the back buffer (blits read render targets, and the window's depth format is not ours), so the water
- * then samples a 1 × 1 copy cleared to "nothing behind" ([fallbackCopy]): no refraction or screen-space reflections,
- * the body is the absorption colour over the water's own depth, with IBL reflections, waves and lighting as usual.
- *
- * The infinite ocean (REN-29 §6.7, REN-39) draws last, with the OCEAN variant ([oceanShader]) and the same scene copy,
- * cut out inside bounded waters that set `cutsOcean`. An ocean alone is enough for the pass to run.
- *
- * @param ssrSteps screen-space reflection steps from the quality preset (0: IBL reflections only)
+ * Copies the scene colour and depth first, so water can refract and reflect without sampling its own target. Without
+ * [useFbo] the back buffer cannot be copied, so water samples a 1 × 1 "nothing behind" copy: no refraction or SSR.
+ * @param ssrSteps 0: IBL reflections only.
  */
 class WaterPass(
     private val shader: () -> Shader?,
@@ -57,7 +46,7 @@ class WaterPass(
     private val ssrSteps: () -> Int = { 0 },
     private val debugRenderer: DebugRenderer? = null,
     private val device: () -> RhiDevice = RhiContext::require,
-    /** False: the scene is drawn into the back buffer, not [frameBuffer] (see the class comment). */
+    /** False: the scene is drawn into the back buffer, not [frameBuffer]. */
     private val useFbo: Boolean = true,
     /** `water.glsl` with OCEAN, and with OCEAN + PICKING; null: the ocean is not drawn. */
     private val oceanShader: () -> Shader? = { null },
@@ -79,11 +68,11 @@ class WaterPass(
     private val boxHalf = Vector3f()
     private val boxRotation = Quaternionf()
 
-    /** Copy of the scene colour and depth, created on the first frame with water. */
+    /** Created on the first frame with water. */
     var sceneCopy: RhiRenderTarget? = null
         private set
 
-    /** Without [useFbo]: a 1 × 1 copy cleared once to black colour and far depth, created on the first frame with water. */
+    /** Without [useFbo]: cleared once to black colour and far depth. */
     var fallbackCopy: RhiRenderTarget? = null
         private set
 
@@ -101,14 +90,14 @@ class WaterPass(
         val height: Int
         val copy: RhiRenderTarget
         if (useFbo) {
-            // Scene copy: the water samples it instead of the attachments it draws into
+            // The water samples the copy instead of the attachments it draws into
             val target = frameBuffer.target
             width = target.width; height = target.height
             copy = ensureCopy(width, height)
             cmd.blit(target, copy, filter = Filter.NEAREST, mask = BlitMask.COLOR_DEPTH)
             cmd.beginPass(target)
         } else {
-            // The back buffer, like the other scene passes; nothing to copy from it (class comment)
+            // The back buffer: nothing to copy from it
             width = frameBuffer.width; height = frameBuffer.height
             copy = ensureFallback()
             cmd.beginPass(null, viewport = presentedViewport.of(width, height))
@@ -123,7 +112,6 @@ class WaterPass(
         draws.clear()
     }
 
-    /** The bounded waters, in scene order (REN-29 §6.2). */
     private fun drawBounded(program: Shader, scene: Scene, width: Int, height: Int, env: EnvironmentComponent?, time: Float) {
         val camera = cameraManager.camera
         program.start()
@@ -145,7 +133,7 @@ class WaterPass(
         program.stop()
     }
 
-    /** The pass uniforms every water program needs: frame lighting, screen, scene copy units, SSR steps, wind. */
+    /** Frame lighting, screen, scene copy units, SSR steps, wind. */
     private fun uploadPass(program: Shader, width: Int, height: Int, env: EnvironmentComponent?) {
         val camera = cameraManager.camera
         sceneFrame.prepare(program)
@@ -157,7 +145,6 @@ class WaterPass(
         WindUniforms.upload(program, env)
     }
 
-    /** The ocean, after the bounded waters, cut out inside those with `cutsOcean` (REN-29 §6.7). */
     private fun drawOcean(oceanComponent: OceanComponent, scene: Scene, width: Int, height: Int, env: EnvironmentComponent?, time: Float) {
         val program = oceanShader() ?: return
         oceanComponent.runtime.refresh(oceanComponent, OceanRuntime.findTerrain(scene), env)
@@ -170,7 +157,7 @@ class WaterPass(
         program.stop()
     }
 
-    /** The volume box (surface down to `depth`, plus the wave crest) of a selected water, through the debug pass. */
+    /** Surface down to `depth`, plus the wave crest, through the debug pass. */
     private fun drawVolume(draw: WaterRenderer.Draw) {
         val water = draw.water
         val m = draw.transform.worldMatrix
@@ -181,7 +168,7 @@ class WaterPass(
         debugRenderer?.addBox3D(boxCenter, boxRotation, boxHalf, VOLUME_COLOR)
     }
 
-    /** Draws the water surfaces' entity ids into the bound picking target (LOD 2, same waves as the colour pass). */
+    /** LOD 2, same waves as the colour pass. */
     fun drawPicking(scene: Scene) {
         val program = pickingShader() ?: return
         // Same targets as the mesh picking: rendered, unlocked, not NonPickable
@@ -214,7 +201,7 @@ class WaterPass(
         draws.clear()
     }
 
-    /** The ocean's entity id where it is visible (the same mask and cut-outs as the colour pass). */
+    /** The same mask and cut-outs as the colour pass. */
     private fun drawOceanPicking(oceanComponent: OceanComponent, scene: Scene) {
         val program = oceanPickingShader() ?: return
         val id = oceanComponent.gameObject?.uId ?: return
@@ -263,10 +250,12 @@ class WaterPass(
         const val OCEAN_LIGHT_RADIUS = 200f
         private val VOLUME_COLOR = Vector3f(0.2f, 0.6f, 1f)
 
-        /** Black colour and far depth: the shader then sees open water of the surface's own depth everywhere. */
+        /** The shader then sees open water of the surface's own depth everywhere. */
         private val NOTHING_BEHIND = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
 
-        /** Same formats as the scene target, so the colour and depth blit is a straight copy; clamped, unfiltered depth. */
+        /**
+         * Same formats as the scene target, so the colour and depth blit is a straight copy; clamped, unfiltered depth.
+         */
         fun copyDesc(width: Int, height: Int) = RenderTargetDesc(
             width, height,
             colors = listOf(PixelFormat.RGBA8),

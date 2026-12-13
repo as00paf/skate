@@ -22,11 +22,6 @@ import imgui.ImGui
 import imgui.type.ImString
 import java.io.File
 
-/**
- * Edits of one `.skmat` file until Apply or Revert. The values are a [MaterialState], the same model the
- * object inspector edits, so both show the same widgets. Reloads when another file is shown, or when the file changes
- * on disk while nothing is being edited. Pure.
- */
 class MaterialFileDraft {
     var file: File? = null
         private set
@@ -38,7 +33,6 @@ class MaterialFileDraft {
     var state = MaterialState()
         private set
 
-    /** The file is not a readable material: nothing to edit. */
     var error: String? = null
         private set
 
@@ -64,7 +58,6 @@ class MaterialFileDraft {
         state = savedState
     }
 
-    /** The edited material as the file's text; texture paths go through [relativize] (project-relative, `engine:`). */
     fun text(relativize: (String) -> String): String {
         val base = asset ?: MaterialAsset()
         val values = MaterialAsset.from(state.validated().toMaterial(), name)
@@ -88,13 +81,11 @@ class MaterialFileDraft {
 }
 
 /**
- * The Properties window section for a `.skmat` selected in the Project window: the material's name, values
- * and textures with the object inspector's widgets, then Revert and Apply. Apply is a [SaveMaterialFileCommand]:
- * undoable, it saves the file and reloads every object linked to it; a failed write keeps the edits in the draft.
+ * The Properties window section for a `.skmat` selected in the Project window: the material's name, values and textures
+ * with the object inspector's widgets, then Revert and Apply.
  */
 class MaterialFileInspector(
     private val engine: Engine,
-    /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
 ) : FileInspector {
     internal val draft = MaterialFileDraft()
@@ -103,7 +94,6 @@ class MaterialFileInspector(
 
     override fun handles(file: File): Boolean = isMaterialFile(file)
 
-    /** Loads [file] into the draft when it is new or changed on disk. */
     internal fun refresh(file: File) {
         val key = file to file.lastModified()
         if (key == loadedFor && file == draft.file) return
@@ -111,7 +101,6 @@ class MaterialFileInspector(
         runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it, engine.assetsManager::getTexture) }
     }
 
-    /** Saves the draft to [file] and reloads the linked objects; false when the write failed. */
     internal fun apply(file: File): Boolean {
         val paths = engine.assetsManager.paths
         val command = SaveMaterialFileCommand(file, draft.text(paths::relativize)) { reloadLinked(file) }

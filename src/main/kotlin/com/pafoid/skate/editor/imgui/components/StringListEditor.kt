@@ -9,18 +9,12 @@ import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImString
 
-/**
- * Edits of a `List<String>` field (EDT-116), free of ImGui so they can be tested. Every edit returns a new list, so
- * a read-only list (a Kotlin `emptyList()` default, a `listOf` from code) is edited the same way as a mutable one.
- * An index out of range leaves the list as it was.
- */
 object StringListEdit {
     fun add(list: List<String>, value: String = ""): List<String> = list + value
 
     fun remove(list: List<String>, index: Int): List<String> =
         if (index !in list.indices) list else list.filterIndexed { i, _ -> i != index }
 
-    /** Moves the item at [from] to [to] (both indices in the current list). */
     fun move(list: List<String>, from: Int, to: Int): List<String> {
         if (from !in list.indices || to !in list.indices || from == to) return list
         return list.toMutableList().apply { add(to, removeAt(from)) }
@@ -41,15 +35,10 @@ object StringListEdit {
 }
 
 /**
- * The inspector widget for a `List<String>` field (EDT-116): a collapsible header with the count, then one row per
- * item with move up, move down, remove and a text box, and an add button. Optional [picker] draws extra controls after
- * an item's text box (an action picker, an "unknown id" flag) and reports a replacement value.
- *
- * Returns the edited list, or null when nothing changed this frame. The caller writes it into the component; the
- * inspector edit tracker ([InspectorEditTracker]) turns the finished gesture into one undoable command.
+ * The inspector widget for a `List<String>` field: a collapsible header with the count, then one row per item with move
+ * up, move down, remove and a text box, and an add button.
  */
 object StringListEditor {
-    /** Rects (min x, min y, max x, max y) drawn last, keyed `<id>.header`, `<id>.add`, `<id>.<i>.up|down|remove|value`, for tests. */
     internal val lastRects = LinkedHashMap<String, FloatArray>()
 
     private fun record(key: String) {
@@ -57,7 +46,6 @@ object StringListEditor {
     }
 
     fun interface ItemPicker {
-        /** Draws extra controls for item [index] holding [value]; calls [onPick] with the new value when one is chosen. */
         fun draw(id: String, index: Int, value: String, onPick: (String) -> Unit)
     }
 

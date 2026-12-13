@@ -3,23 +3,19 @@ package com.pafoid.skate.engine.terrain
 import org.joml.Vector3f
 import kotlin.math.floor
 
-/**
- * The single terrain height sampler (REN-28 §3.2), shared by rendering, scatter, gameplay queries and the collider.
- * Coordinates are terrain-local metres (relative to the terrain's position); heights too.
- */
+/** Shared by rendering, scatter, gameplay queries and the collider. Terrain-local metres. */
 interface HeightField {
     fun heightAt(x: Float, z: Float): Float
     fun normalAt(x: Float, z: Float, out: Vector3f): Vector3f
 
-    /** True when full-resolution data is loaded at ([x], [z]); false on the fallback (or outside the terrain). */
+    /** False on the fallback or outside the terrain. */
     fun isDetailed(x: Float, z: Float): Boolean
 }
 
 /**
- * [HeightField] over the resident chunks, falling back to [fallback] where a chunk is missing (the generator for
- * procedural terrains now; the always-resident overview with streaming, REN-28 §15). Inside a quad it interpolates on
- * the two triangles split along the (x, z)–(x+1, z+1) diagonal, the split the mesh and `ColliderShape.Heightfield`
- * use, so queries match what is drawn and collided with exactly at LOD 0.
+ * Falls back to [fallback] where a chunk is missing. Interpolates on the two triangles split along the (x, z)–(x+1,
+ * z+1) diagonal, like the mesh and `ColliderShape.Heightfield`, so queries match what is drawn and collided with at LOD
+ * 0.
  */
 class ChunkedHeightField(
     val layout: TerrainLayout,

@@ -1,10 +1,6 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-/**
- * Engine-side post-processing quality tier (separate from the editor's [GraphicsQuality] to avoid engine→editor dependency).
- *
- * Caps the post-processing stack via [com.pafoid.skate.engine.render.post.PostProcessQualityCap].
- */
+/** Separate from the editor's [GraphicsQuality] so the engine does not depend on the editor. */
 enum class PostProcessQuality {
     LOW,
     MEDIUM,
@@ -14,7 +10,7 @@ enum class PostProcessQuality {
     companion object {
         val DEFAULT = MEDIUM
 
-        /** Maps an editor [GraphicsQuality] name to this tier; unknown names give [DEFAULT]. */
+        /** Unknown names give [DEFAULT]. */
         fun fromGraphicsQuality(name: String): PostProcessQuality = entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: DEFAULT
     }
 }

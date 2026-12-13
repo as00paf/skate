@@ -1,22 +1,17 @@
 package com.pafoid.skate.engine.assets.cpumesh
 
 /**
- * A model's render mesh on the CPU (PHY-29 §6.4.1, AST-63): every part merged into one indexed triangle list in the
- * model's frame, as drawn (import scale and up axis applied). Vertices are welded where all their attributes match,
- * so a UV seam keeps two vertices at one position.
+ * A model's render mesh on the CPU, merged into one indexed triangle list as drawn (import scale and up axis applied).
+ * Vertices are welded where all attributes match, so a UV seam keeps two vertices at one position.
  */
 class CpuMesh(
-    /** x, y, z per vertex. */
     val positions: FloatArray,
-    /** Unit normal per vertex (x, y, z). */
     val normals: FloatArray,
-    /** u, v per vertex (first UV channel, flipped like the render path); zeros when the model has none. */
+    /** First UV channel, flipped like the render path; zeros when the model has none. */
     val uvs: FloatArray,
-    /** Three vertex indices per triangle. */
     val indices: IntArray,
-    /** Material slot of each triangle: an index into [materials]. */
+    /** An index into [materials] per triangle. */
     val triangleMaterials: IntArray,
-    /** Material names by slot, as in the model file. */
     val materials: List<String>,
 ) {
     init {
@@ -27,17 +22,13 @@ class CpuMesh(
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = indices.size / 3
 
-    /**
-     * Closed surface: every edge, with vertices welded by position, is shared by exactly two triangles. Only such a
-     * mesh has an inside, so only it can be cut and capped at runtime (§6.4.1). Computed once.
-     */
+    /** Every edge, with vertices welded by position, is shared by exactly two triangles: only then can it be cut and capped. */
     val watertight: Boolean by lazy { isWatertight(positions, indices) }
 
-    /** Approximate memory held, for the cache budget. */
     val sizeBytes: Long get() = (positions.size + normals.size + uvs.size + indices.size + triangleMaterials.size) * 4L
 
     companion object {
-        /** Positions closer than this (metres) count as one vertex for [watertight]. */
+        /** Metres. */
         const val WELD_EPSILON = 1e-5f
 
         fun isWatertight(positions: FloatArray, indices: IntArray): Boolean {

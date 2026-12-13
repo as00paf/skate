@@ -18,7 +18,6 @@ import java.io.File
 import java.time.Duration
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 
-/** AST-16e: USD → glTF through headless Blender, with a fake process runner standing in for Blender. */
 class UsdConverterTest {
     @TempDir
     lateinit var tmp: File
@@ -34,7 +33,6 @@ class UsdConverterTest {
          "missingImages":["Textures/t_missing.png"],"outputs":["soap.gltf"],"extra":"ignored"}
     """.trimIndent()
 
-    /** Plays Blender: reads the arguments file and writes [files] into its `out_dir`, then exits with [result]. */
     private inner class FakeBlender(
         private val files: Map<String, String> = mapOf("report.json" to report, "soap.gltf" to "{}", "soap.bin" to "b", "textures/t_alb.png" to "p"),
         private val result: ProcessResult = ProcessResult(0, listOf("Blender 4.2.3", "done")),

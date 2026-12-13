@@ -34,15 +34,11 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-40g (ANI-34) outcome: through the systems the game runs (foot IK after the animation, the solve in the next
- * animation update), the feet stay on uneven ground, the pose is untouched on flat ground, IK can be turned off and
- * retuned live, and while the character moves fast the targets hold still and IK fades out.
- */
+/** Through the systems in game order: foot IK after the animation, the solve in the next animation update. */
 class FootIkSystemTest {
     private val dt = 1f / 60f
 
-    /** Ground height by side: x > 0 is under the left foot of the test humanoid. */
+    /** x > 0 is under the left foot of the test humanoid. */
     private var leftGround = 0f
     private var rightGround = 0f
     private var groundNormal = Vector3f(0f, 1f, 0f)
@@ -65,10 +61,9 @@ class FootIkSystemTest {
     private val ikSystem = FootIkSystem(queries).also { it.init(scene) }
     private val animation = AnimationSystem().also { it.init(scene) }
 
-    /** The animated pose (no IK) the clip would show, for comparison. */
     private val animated: Map<String, Vector3f> = positions()
 
-    /** One game frame in the engine's order: the animation solves with last frame's targets, then foot IK probes. */
+    /** Engine order: the animation solves with last frame's targets, then foot IK probes. */
     private fun frames(n: Int = 3) = repeat(n) { animation.update(dt); ikSystem.update(dt) }
 
     private fun positions(): Map<String, Vector3f> {
@@ -83,7 +78,7 @@ class FootIkSystemTest {
     private fun assertNear(expected: Vector3f, actual: Vector3f, tolerance: Float, what: String) =
         assertTrue(expected.distance(actual) <= tolerance, "$what: expected $expected, was $actual")
 
-    /** A body moving at a fixed velocity (mockk cannot stub this interface's Vector3f property). */
+    /** mockk cannot stub this interface's Vector3f property. */
     private class MovingHandle(speed: Float) : IRigidBodyHandle {
         override val mass = 80f
         override val linearDamping = 0f
@@ -159,7 +154,7 @@ class FootIkSystemTest {
         assertEquals(0f, footUp("LeftFoot").angle(flat), 0.02f, "no roll leaves the foot as animated")
     }
 
-    /** GPL-29 (ANI-53): while swimming gameplay suspends foot IK: the feet do not plant on the floor under the water. */
+    /** While swimming the feet do not plant on the floor under the water. */
     @Test
     fun Suspended_Swimming_FeetFollowTheClip() {
         leftGround = 0.1f
@@ -198,7 +193,7 @@ class FootIkSystemTest {
         assertEquals(1, footIk.legStates.size)
     }
 
-    /** ANI-50: foot IK stays on while walking (stairs need it), holds its targets while fading, and is off when running. */
+    /** Foot IK stays on while walking (stairs need it), holds its targets while fading, and is off when running. */
     @Test
     fun Walking_KeepsFootIk_RunningFadesItOut_TargetsHoldStillWhileFading() {
         moving(2.5f) // the skater's walk speed
@@ -228,7 +223,7 @@ class FootIkSystemTest {
         assertEquals(0.3f, footIk.legStates[0].offset, 1e-5f, "standing again: the targets follow the ground")
     }
 
-    /** ANI-50: on soft ground (the game sets the sink depth) the feet and the pelvis go down together; mounted, they do not. */
+    /** The game sets the sink depth; mounted, the feet do not sink. */
     @Test
     fun SoftGround_FeetAndPelvisSinkTogether_NotWhileMounted() {
         footIk.sinkDepth = 0.12f // snow
@@ -291,7 +286,6 @@ class FootIkSystemTest {
         assertTrue(footIk.legStates.all { it.deckWeight == 1f })
     }
 
-    /** ANI-44: a board socket ([DeckFeet.FRONT_FOOT_SOCKET] ...) as a child of the board, placed at [world]. */
     private fun socket(board: Transform, name: String, world: Vector3f): Transform =
         GameObject(name).addComponent(Transform()).also { board.gameObject!!.addChild(it) }.getComponent<Transform>()!!
             .also { it.worldMatrix.translation(world) }
@@ -374,7 +368,7 @@ class FootIkSystemTest {
         assertTrue(footIk.legStates.all { it.deckWeight == 0f })
     }
 
-    /** ANI-42 setup: the board rides 0.15 m up on ground 0.1 m high; returns the board and the deck/ground goals. */
+    /** The board rides 0.15 m up on ground 0.1 m high. */
     private fun pushingOnABoard(): Transform {
         leftGround = 0.1f
         rightGround = 0.1f
@@ -384,7 +378,7 @@ class FootIkSystemTest {
     private val ankle get() = footIk.legStates.first().ankleHeight
     private fun deckSpot(boardZ: Float, along: Float) = Vector3f(0f, 0.15f + footIk.deckHeight + ankle, boardZ + along)
 
-    /** Right (push) foot planted beside the board: the right of a rider facing along +Z, at ground height. */
+    /** The right of a rider facing along +Z, at ground height. */
     private fun groundSpot(z: Float) = Vector3f(-footIk.pushPlantSide, 0.1f + ankle, z)
 
     @Test

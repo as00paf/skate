@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-28 tasks 5 and 7 (GPU side, fake device): layer images and arrays, splat atlas, scatter batches. */
 class TerrainMaterialTest {
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }

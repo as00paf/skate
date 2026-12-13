@@ -9,9 +9,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /**
- * REN-12 step 2 (supersedes BatchShaderLayoutTest): every vertex layout matches the `layout(location = N) in` inputs
- * of the shaders it feeds, location and type, without a GL context. A mismatch reads garbage or the attribute default
- * (GUI-07: UI colours, REN-21: 2D picking ids).
+ * A layout that does not match the shader's `layout(location = N) in` inputs reads garbage or the attribute default.
  */
 class VertexLayoutShaderTest {
 
@@ -20,7 +18,6 @@ class VertexLayoutShaderTest {
         "vec4" to AttributeType.VEC4, "int" to AttributeType.INT, "ivec4" to AttributeType.IVEC4,
     )
 
-    /** location -> type of the shader's vertex inputs. */
     private fun inputsOf(file: String): Map<Int, AttributeType> {
         val src = javaClass.getResourceAsStream("/shaders/$file")!!.readBytes().toString(Charsets.UTF_8)
         val vertex = src.substringAfter("#type vertex").substringBefore("#type fragment")
@@ -31,7 +28,6 @@ class VertexLayoutShaderTest {
     private fun attributesOf(layout: VertexLayoutDesc): Map<Int, AttributeType> =
         layout.bindings.flatMap { it.attributes }.associate { it.location to it.type }
 
-    /** The layout feeds exactly the shader's inputs. */
     private fun exact(layout: VertexLayoutDesc, vararg files: String) = files.map { file ->
         DynamicTest.dynamicTest(file) { assertEquals(inputsOf(file), attributesOf(layout)) }
     }
@@ -51,7 +47,7 @@ class VertexLayoutShaderTest {
     @TestFactory
     fun particles_FeedTheParticleShader() = exact(VertexLayouts.PARTICLES, "particles.glsl")
 
-    /** Mesh shaders read a subset of the VAOLoader attributes (location 9 of picking is a per-draw constant). */
+    /** Location 9 of picking is a per-draw constant. */
     @TestFactory
     fun meshAttributes_CoverEveryMeshShaderInput() = listOf(
         "shader_3d_default.glsl", "shadow.glsl", "shader_3d_picking.glsl", "skydome.glsl", "skybox.glsl", "splash.glsl",
@@ -95,7 +91,6 @@ class VertexLayoutShaderTest {
             assertTrue(binding.perInstance)
             assertEquals(VertexLayouts.INSTANCE_FLOATS * Float.SIZE_BYTES, binding.stride)
             assertEquals(VertexLayouts.INSTANCE_FLOATS, binding.attributes.sumOf { it.type.components })
-            // Never collides with a mesh attribute or the picking batch id
             val mesh = VertexLayouts.MeshAttribute.entries.map { it.location }.toSet() + PICKING_ENTITY_ID
             assertTrue(instanceLocations.none { it in mesh })
         }

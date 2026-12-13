@@ -79,19 +79,15 @@ class ProjectActionHandler(
     private val settingsManager: EditorSettingsManager,
     private val undoRedoManager: UndoRedoManager,
     private val stringManager: StringManager,
-    /** Runs project create / open with the loading screen (EDT-56); shared with the scene handler. */
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
-    /** Asks before closing (or switching away from) a project with unsaved assets (EDT-82); null closes at once. */
     private val closeGuard: CloseGuard? = null,
 ) {
     private val jobSystem = engine.jobSystem
     private val eventSystem = engine.eventSystem
     private val random by lazy { engine.random }
     private val logger = engine.logger
-    /** Decodes the opening project's scene assets off the main thread (EDT-117). */
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
-    /** Runs [close] now, or once the unsaved-assets prompt allows it (EDT-82). */
     private fun guarded(close: () -> Unit) {
         val guard = closeGuard
         if (guard == null) close() else guard.request(CloseTarget.PROJECT, close)
@@ -115,7 +111,7 @@ class ProjectActionHandler(
 
     init {
         eventSystem.subscribe<OpenProjectRequested> { event ->
-            // Opening another project closes this one: unsaved assets are asked about first (EDT-82).
+            // Opening another project closes this one: unsaved assets are asked about first.
             executeOnMainThread { if (projectManager.hasProject()) guarded { openProject(event) } else openProject(event) }
         }
         eventSystem.subscribe<CreateProjectRequested> { event ->
@@ -126,7 +122,7 @@ class ProjectActionHandler(
             val command = SetGraphicsBackendCommand(project, event.backend)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
-        // Export dialog, Game section (EDT-91, AST-29).
+        // Export dialog, Game section.
         eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             // An image picked outside the project is copied into Assets/Textures, so the project stays portable.
@@ -182,7 +178,7 @@ class ProjectActionHandler(
             val command = SetGameLanguageCommand(project.name, engine.gameLocale.strings.locale, event.locale, engine.gameLocale::set)
             if (!command.isNoOp) undoRedoManager.executeCommand(command)
         }
-        // The project's physics rate drives the engine's fixed step while it is open (EDT-57).
+        // The project's physics rate drives the engine's fixed step while it is open.
         eventSystem.subscribe<ProjectEvent.Opened> { applyPhysicsRate(it.project.physicsFPS) }
         eventSystem.subscribe<ProjectEvent.Created> { applyPhysicsRate(it.project.physicsFPS) }
         eventSystem.subscribe<ProjectEvent.SetGraphicsQualityRequested> { event ->
@@ -240,7 +236,7 @@ class ProjectActionHandler(
         eventSystem.subscribe<CloseProjectRequested> {
             executeOnMainThread {
                 if (projectManager.hasProject()) {
-                    // EDT-82: unsaved scenes, clips and controllers are asked about first.
+                    // Unsaved scenes, clips and controllers are asked about first.
                     guarded { if (projectManager.hasProject()) undoRedoManager.executeCommand(CloseProjectCommand(projectManager)) }
                 }
             }
@@ -260,8 +256,11 @@ class ProjectActionHandler(
                 val file = settingsManager.lastProjectFile()
                 if (file == null) {
                     undoRedoManager.executeCommand(LoadLastProjectCommand(projectManager, settingsManager))
+                    eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
                 } else {
-                    openWithLoading(file, { LoadLastProjectCommand(projectManager, settingsManager, it) }) {}
+                    openWithLoading(file, { LoadLastProjectCommand(projectManager, settingsManager, it) }) { opened ->
+                        eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened))
+                    }
                 }
             }
         }
@@ -334,8 +333,8 @@ class ProjectActionHandler(
     }
 
     /**
-     * Opens [file] behind the loading screen (EDT-56): the project file and its scenes are read in the background,
-     * then [command] opens them on the main thread. [onResult] gets whether the project opened.
+     * Opens [file] behind the loading screen: the project file and its scenes are read in the background, then
+     * [command] opens them on the main thread.
      */
     private fun openWithLoading(
         file: File,
@@ -344,16 +343,21 @@ class ProjectActionHandler(
     ) {
         var prepared: PreparedProject? = null
         var opened = false
-        val operation = LoadingOperation.Builder("loading.open_project.title", file.nameWithoutExtension)
+        // Shown at once; the scenes open in one main-thread step, which a small project reached within the delay.
+        val operation = LoadingOperation.Builder("loading.open_project.title", file.nameWithoutExtension, showAtOnce = true)
             .background("loading.step.read_project", weight = 2f) { prepared = projectManager.prepareProject(file) }
             .background("loading.step.decode_assets", weight = 2f) {
-                // EDT-117: textures and models decode here, so opening the scenes below only finds them uploaded.
+                // Textures and models decode here, so opening the scenes below only finds them uploaded.
                 prepared?.let { ready ->
                     runCatching { prefetch.decode(ready.scenes.scenes, ready.paths) }
                         .onFailure { logger.logEditor("Could not prefetch the scene assets: ${it.message}", LogLevel.WARN) }
                 }
             }
             .uploadPrefetched(prefetch)
+            .main("loading.step.close_project") {
+                // A frame of its own: the open project's dirty scenes are saved here. A failed read keeps it open.
+                if (prepared != null && projectManager.hasProject()) projectManager.closeProject()
+            }
             .main("loading.step.open_scenes") {
                 // Without a prepared project the command reads the file again and reports why it failed.
                 val open = command(prepared)
@@ -372,17 +376,11 @@ class ProjectActionHandler(
         if (!started) logger.logEditor("Busy loading; ignored opening ${file.path}", LogLevel.WARN)
     }
 
-    /**
-     * Creates a project behind the loading screen (EDT-56, EDT-111). In the background: folders, engine defaults and
-     * the template's files, then the template's scenes and the project file, decoded back, then their textures and
-     * models (EDT-117). On the main thread: uploads, closing the open project (its unsaved scenes are saved there, in
-     * a step of their own), then opening the new one, which only hands over what the background made.
-     */
     private fun createWithLoading(event: CreateProjectRequested) {
         var preparedDir: Result<File>? = null
         var prepared: PreparedProject? = null
         var command: CreateProjectCommand? = null
-        val operation = LoadingOperation.Builder("loading.create_project.title", event.name)
+        val operation = LoadingOperation.Builder("loading.create_project.title", event.name, showAtOnce = true)
             .background("loading.step.copy_assets", weight = 3f) {
                 preparedDir = projectManager.prepareProjectFolder(event.name, File(event.folderPath), event.settings)
             }
@@ -441,7 +439,6 @@ class ProjectActionHandler(
     }
 
     companion object {
-        /** The loading screen's label of an export step. */
         fun exportStepKey(step: ExportStep): String = "loading.export.step.${step.name.lowercase()}"
     }
 

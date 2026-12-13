@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** ANI-45 with the bundled James model and walk clip (the showcase's root motion characters). */
 class RootMotionRealAssetsTest {
     private val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
     private val walk = AnimationLoader().loadAnimations(WALKING)[0]
@@ -70,7 +69,7 @@ class RootMotionRealAssetsTest {
         assertTrue(abs(transform.translation.z) in 0.5f..3f, "one second of walking moves the object a walking distance: ${transform.translation}")
     }
 
-    /** ANI-47: the showcase's warp clip, a `.skanim` copy of the walk with its root movement baked back into the hips. */
+    /** A `.skanim` copy of the walk with its root movement baked back into the hips. */
     @Test
     fun BakedSkanimCopy_MovesItsHipsLikeTheWalk_AndWarpsOntoATarget() {
         val clip = com.pafoid.skate.game.samples.FeatureShowcase.warpClip(walk, skeleton)

@@ -5,14 +5,9 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 
-/** GPU handle of an uploaded mesh part: its vertex input and the buffers it owns. */
 class GpuMesh(val input: RhiVertexInput, val buffers: List<RhiBuffer>)
 
-/**
- * Owns one [GpuResourceCache] per GPU resource kind. Key by a stable asset identity
- * (e.g. absolute path or asset GUID), so loading the same asset twice yields one GPU resource.
- * [disposeAll] frees everything and is called when the renderer/scene is torn down.
- */
+/** Key by a stable asset identity (path or GUID), so loading the same asset twice yields one GPU resource. */
 class GpuResources(
     destroyShader: (Shader) -> Unit = { it.destroy() },
     destroyTexture: (Texture) -> Unit = { it.rhi?.close() },

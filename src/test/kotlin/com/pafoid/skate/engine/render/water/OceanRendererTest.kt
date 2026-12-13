@@ -23,7 +23,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** REN-39 (REN-29 §6.7): the ocean's draws, culling, mask texture and cut-outs, without GL. */
 class OceanRendererTest {
     private val device = FakeRhiDevice()
     private val shader = mockk<Shader>(relaxed = true)
@@ -99,6 +98,17 @@ class OceanRendererTest {
         renderer.draw(shader, OceanComponent(), camera, position, 0f, cuts)
         verify { shader.uploadInt(Uniforms.OCEAN_CUT_COUNT, 8) }
         uploaded(Uniforms.OCEAN_CUT_A[0], Vector4f(5f, 3f, 5f, 2f))
+    }
+
+    @Test
+    fun surf_StartsAt1_28TimesTheWaveHeight_AndACalmSeaHasNone() {
+        assertEquals(1.28f * 2f * 0.99f, OceanRenderer.breakingDepth(0.99f), 1e-5f)
+        assertEquals(0f, OceanRenderer.breakingDepth(0f))
+        assertEquals(0f, OceanRenderer.breakingDepth(-1f))
+        val ocean = OceanComponent().apply { shoalingDepth = 6f }
+        renderer.draw(shader, ocean, camera, position, 0f, emptyList())
+        verify { shader.uploadFloat(Uniforms.OCEAN_SHOALING, 6f) }
+        verify { shader.uploadFloat(Uniforms.OCEAN_BREAK_DEPTH, OceanRenderer.breakingDepth(ocean.runtime.waves.totalAmplitude)) }
     }
 
     @Test

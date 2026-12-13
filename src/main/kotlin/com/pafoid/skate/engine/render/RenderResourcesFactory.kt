@@ -113,7 +113,7 @@ class RenderResourcesFactory(
 
     private val imageDecoder = TextureLoader()
 
-    /** Decodes a terrain layer texture to RGBA8 on the CPU (null when it can't be read). */
+    /** Null when it can't be read. */
     private fun terrainImage(path: String): RgbaImage? = runCatching {
         val data = imageDecoder.decodeFromFile(assetsManager.paths.localPath(path))
         try {
@@ -167,7 +167,8 @@ class RenderResourcesFactory(
             splash = splashRenderer,
             debug = debugRenderer,
             thumbnail = thumbnailRenderer,
-            // Its own variant of the mesh shader, so the preview's camera and studio light never reach the scene's program
+            // Its own variant of the mesh shader, so the preview's camera and studio light never reach the scene's
+            // program
             skinnedPreview = SkinnedPreviewViewport(
                 shader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, setOf(ShaderFeature.SKINNED)) },
                 modelRenderer = modelRenderer,
@@ -196,13 +197,13 @@ class RenderResourcesFactory(
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
             textureCompositor = TextureCompositor({ assetsManager.getShader(EngineDefaults.Shaders.TEXTURE_COMPOSITE) }),
         )
-        // Water (REN-29 §6): shaders resolved on use, so project overrides and hot reloads apply
+        // Shaders resolved on use, so project overrides and hot reloads apply
         val postProcessConfig = PostProcessConfig.shared
         val waterRenderer = WaterRenderer(
             readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
             resolveTexture = assetsManager::getTexture,
         )
-        // REN-39: the camera under bounded water or the ocean fogs the whole frame with the water's colour
+        // Under bounded water or the ocean the whole frame fogs with the water's colour
         sceneFrame.underwaterView = UnderwaterView(waterRenderer)
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
@@ -214,12 +215,10 @@ class RenderResourcesFactory(
             ssrSteps = { postProcessConfig.ssrSteps },
             debugRenderer = renderers.debug,
             useFbo = useFbo,
-            // The infinite ocean (REN-29 §6.7)
             oceanShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN)) },
             oceanPickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING)) },
         )
 
-        // Terrain (REN-28 §4): colour after geometry, ids in the picking pass, a caster in the shadow pass
         val terrainPass = TerrainPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.TERRAIN) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.TERRAIN, setOf(ShaderFeature.PICKING)) },
@@ -245,7 +244,6 @@ class RenderResourcesFactory(
         )
         renderers.shadow.sources += terrainPass.shadowCaster
 
-        // Vegetation (REN-29 §4.2): foliage patches after terrain; ids in the picking pass, meshes in the shadow pass
         val vegetationPass = VegetationPass(
             shader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, setOf(ShaderFeature.INSTANCED, ShaderFeature.WIND)) },
             pickingShader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.PICKING_3D, setOf(ShaderFeature.INSTANCED, ShaderFeature.WIND)) },
@@ -255,7 +253,7 @@ class RenderResourcesFactory(
             renderer = VegetationRenderer(
                 modelRenderer = renderers.model,
                 vaoLoader = { assetsManager.vaoLoader },
-                // GUID or path, resolved and hot-reloaded by AST-65 (it also bakes impostors on first use in the editor)
+                // GUID or path; FoliageAssets also bakes impostors on first use in the editor
                 loadType = { reference -> FoliageAssets.get(reference, assetsManager.paths) },
                 typeVersion = { reference -> FoliageAssets.version(reference) },
                 loadModel = { path -> assetsManager.loadModel(path) },
@@ -272,7 +270,7 @@ class RenderResourcesFactory(
             grassDistance = { VegetationPass.grassDistance(postProcessConfig.quality) },
         )
         renderers.shadow.sources += vegetationPass.shadowCaster
-        // AST-65 calls it when a .skfoliage is first used in the editor or changes (REN-29 §4.3)
+        // Called when a .skfoliage is first used in the editor or changes
         FoliageImpostors.baker = ImpostorBaker(
             modelRenderer = renderers.model,
             shader = { assetsManager.getShader(EngineDefaults.Shaders.IMPOSTOR_BAKE) },
@@ -300,7 +298,7 @@ class RenderResourcesFactory(
             sceneFrame = sceneFrame,
             useFbo = useFbo,
             cameraManager = cameraManager,
-            // Custom material shaders (AST-26 §5.6): colour pass only; null falls back to the schema shader
+            // Colour pass only; null falls back to the schema shader
             materialShader = { reference -> assetsManager.materialShader(reference) },
         )
         // Debug visuals and the runtime UI draw into the presented target after post-processing

@@ -39,10 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * SCR-19 (TLG-12 §6 slice 9): an exported Feature Showcase runs its Kotlin scripts from the classes the export
- * compiled, with no compiler, and its Lua script from the pack. The project folder is deleted before the game starts.
- */
+/** The project folder is deleted before the game starts. */
 class FeatureShowcaseExportedScriptsTest {
 
     private val prefabs = run {
@@ -83,7 +80,7 @@ class FeatureShowcaseExportedScriptsTest {
                 components.map { File(it.path).name }.toSet(),
             )
 
-            // The exported game's script hosts with no compiler behind the Kotlin one.
+            // No compiler behind the Kotlin host, as in an exported game.
             val kotlin = PrecompiledKotlinScriptHost(paths::readBytes)
             val errors = mutableListOf<ScriptError>()
             val runtime = ScriptRuntime(
@@ -102,7 +99,6 @@ class FeatureShowcaseExportedScriptsTest {
         }
     }
 
-    /** The scene's script components, bound to their entities as when the game starts the scene. */
     private fun scripted(root: GameObject): List<ScriptComponent> =
         listOfNotNull(root.getComponent<ScriptComponent>()?.also { it.init(root) }) + root.children.flatMap(::scripted)
 

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** PHY-29f: the `.skfracture` file inspector edits anchored and persistent flags and saves undoably. */
 class FractureFileInspectorTest {
     @TempDir
     lateinit var dir: File
@@ -92,7 +91,6 @@ class FractureFileInspectorTest {
         inspector.refresh(file)
         inspector.draft.setPersistent(1, true)
 
-        // A re-bake rewrites the file while the plank is ticked: the edit stays, and the inspector says so.
         val rebaked = data.copy(pieces = data.pieces + FracturePiece("rail", 2, hull, Vector3f(), 1f))
         file.writeText(FractureFormat.encode(rebaked))
         file.setLastModified(file.lastModified() + 5_000)
@@ -100,7 +98,6 @@ class FractureFileInspectorTest {
         assertTrue(inspector.draft.data.pieces[1].persistent)
         assertTrue(inspector.changedOnDisk(file))
 
-        // Revert shows the file as it is now, not the copy read before the re-bake.
         inspector.draft.revert()
         inspector.refresh(file)
         assertEquals(rebaked, inspector.draft.data)

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
-/** INP-24: the desktop backend's translations match GLFW, so desktop input is unchanged. */
 class GlfwInputBackendTest {
 
     @Test

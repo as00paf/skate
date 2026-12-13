@@ -18,7 +18,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import org.joml.Vector2f
 import org.joml.Vector3f
 
-/** Builds the per-frame [CharacterInput] of a character from its components (shared by the motion systems, GPL-40c). */
+/** Shared by the motion systems. */
 internal object CharacterInputs {
 
     private const val MIN_HEADING_SPEED = 0.5f
@@ -53,7 +53,7 @@ internal object CharacterInputs {
             groundTag = ground.groundTag,
             velocityYaw = if (speed > MIN_HEADING_SPEED) kotlin.math.atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),
-            // An AI's move is in world axes (INP-25): x along +X, y along +Z, whatever the camera.
+            // An AI's move is in world axes: x along +X, y along +Z, whatever the camera.
             cameraForward = if (input.worldMove) Vector3f(0f, 0f, 1f) else Vector3f(camera.camForward),
             cameraRight = if (input.worldMove) Vector3f(1f, 0f, 0f) else Vector3f(camera.camRight),
             faceYaw = faceYaw,
@@ -61,6 +61,6 @@ internal object CharacterInputs {
         )
     }
 
-    /** [go]'s [MotionIntent], added when missing (it is runtime-only data). */
+    /** Added when missing: it is runtime-only data. */
     fun intentOf(go: GameObject): MotionIntent = go.getComponent<MotionIntent>() ?: MotionIntent().also { go.addComponent(it) }
 }

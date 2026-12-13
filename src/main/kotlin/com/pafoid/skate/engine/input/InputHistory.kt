@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.input
 import org.joml.Vector2f
 
 /**
- * Time history of named 2D input sources (INP-10). Games [track] what they need (an action pair, a raw stick, the
+ * Time history of named 2D input sources. Games [track] what they need (an action pair, a raw stick, the
  * pointer) and query motion over a time window, e.g. to recognize gestures. Nothing is tracked by default.
  * Each track is a preallocated ring buffer; queries do not allocate. Pure and not thread safe.
  */
@@ -65,7 +65,6 @@ class InputHistory(private val capacity: Int = 60) {
         return out.set((tr.xs[last] - tr.xs[first]) / dt, (tr.ys[last] - tr.ys[first]) / dt)
     }
 
-    /** Visits the samples within [window] seconds of the newest one, oldest first. */
     fun forEachSample(name: String, window: Float, fn: (t: Float, x: Float, y: Float) -> Unit) {
         val tr = tracks[name] ?: return
         if (tr.size == 0) return

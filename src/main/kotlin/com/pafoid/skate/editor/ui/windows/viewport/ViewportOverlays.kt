@@ -16,10 +16,7 @@ class ViewportOverlays(
         renderFpsOverlay(imageRect[0], imageRect[1], imageRect[2], imageRect[3])
     }
 
-    /**
-     * The counter sits in the top-left corner of the game image itself (EDT-103), so it follows every dock layout.
-     * Standard stats-overlay style (EDT-133): a dark translucent rounded panel with white text at the UI font size.
-     */
+    /** The counter sits in the top-left corner of the game image itself, so it follows every dock layout. */
     private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
         if (imageW <= 0f || imageH <= 0f) return
         val settings = settingsManager.editorSettings

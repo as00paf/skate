@@ -9,13 +9,8 @@ import kotlin.math.ln
 import kotlin.math.min
 import kotlin.math.pow
 
-/** A tile to draw: its address and where it goes in the view (pixels from the view's top-left, [size] square). */
 data class VisibleTile(val key: TileKey, val left: Double, val top: Double, val size: Double)
 
-/**
- * The map's camera (AST-17 §3.1, EDT-71): the geographic point at the view's centre and a fractional zoom. Screen
- * positions are pixels from the view's top-left for a view of `width × height`. Pure state: the widget draws it.
- */
 class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0) {
     var center: GeoPoint = center
         private set
@@ -30,15 +25,12 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
     private fun cx() = WebMercator.x(center.lon, zoom)
     private fun cy() = WebMercator.y(center.lat, zoom)
 
-    /** Where [point] is drawn in a [width] × [height] view. */
     fun screenOf(point: GeoPoint, width: Double, height: Double): Pair<Double, Double> =
         (WebMercator.x(point.lon, zoom) - cx() + width / 2) to (WebMercator.y(point.lat, zoom) - cy() + height / 2)
 
-    /** The geographic point under pixel ([sx], [sy]). */
     fun geoAt(sx: Double, sy: Double, width: Double, height: Double): GeoPoint =
         WebMercator.toGeo(cx() + sx - width / 2, cy() + sy - height / 2, zoom)
 
-    /** Moves the map with the mouse: what was under the cursor follows it by ([dx], [dy]) pixels. */
     fun pan(dx: Double, dy: Double) {
         val world = WebMercator.worldSize(zoom)
         val x = (cx() - dx).let { ((it % world) + world) % world }
@@ -46,7 +38,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
         center = WebMercator.toGeo(x, y, zoom)
     }
 
-    /** Zooms by [steps] (wheel notches × [WHEEL_STEP], or 1 for a double-click) keeping the point under the cursor fixed. */
     fun zoomAt(sx: Double, sy: Double, width: Double, height: Double, steps: Double) {
         val anchor = geoAt(sx, sy, width, height)
         val next = (zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)
@@ -58,7 +49,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
         center = WebMercator.toGeo(ax - (sx - width / 2), ay - (sy - height / 2), zoom)
     }
 
-    /** Centres [box] and zooms so it fills the view, [padding] pixels from each edge. */
     fun fitBounds(box: GeoBox, width: Double, height: Double, padding: Double = 24.0) {
         val dx = WebMercator.x(box.east, 0.0) - WebMercator.x(box.west, 0.0)
         val dy = WebMercator.y(box.south, 0.0) - WebMercator.y(box.north, 0.0)
@@ -72,7 +62,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
         center = WebMercator.toGeo(mx, my, zoom)
     }
 
-    /** Integer zoom of the tiles drawn: the fractional zoom rounded down. */
     val tileZoom: Int get() = floor(zoom).toInt().coerceIn(0, MAX_ZOOM.toInt())
 
     /** The tiles covering a [width] × [height] view, nearest the centre first (they load first). */
@@ -99,7 +88,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
         const val MIN_ZOOM = 2.0
         const val MAX_ZOOM = 19.0
 
-        /** Zoom change per mouse-wheel notch. */
         const val WHEEL_STEP = 0.5
     }
 }

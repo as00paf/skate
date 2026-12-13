@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.input
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
 
-/** An [InputBackend] driven by the test (INP-24): pads, a cursor, and events pushed into the attached listeners. */
 class FakeInputBackend(override val joystickSlots: Int = 4) : InputBackend {
 
     class Pad(var name: String = "Pad", var mapped: Boolean = true) {

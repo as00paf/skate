@@ -4,9 +4,8 @@ import com.pafoid.skate.engine.input.InputBinding
 import org.lwjgl.glfw.GLFW
 
 /**
- * EDT-84: the tool windows that have a side-bar button and a shortcut (every window of View > Windows except the Game
- * Viewport, design Q1), and their default keys, pressed with Alt as in IntelliJ (Alt+1 Project … Alt+9 Git,
- * Alt+F12 Terminal). Windows without a default are unbound until the user picks a key in Key Bindings.
+ * The tool windows that have a side-bar button and a shortcut, and their default keys, pressed with Alt as in IntelliJ
+ * (Alt+1 Project … Alt+9 Git, Alt+F12 Terminal).
  */
 object ToolWindowShortcuts {
     val WINDOWS: List<String> = listOf(
@@ -30,7 +29,6 @@ object ToolWindowShortcuts {
         "window.shell" to GLFW.GLFW_KEY_F12,
     )
 
-    /** The default key of [window] (with Alt), or -1 (unbound). */
     fun defaultKey(window: String): Int = DEFAULT_KEYS[window] ?: -1
 
     fun defaults(): Map<String, InputBinding> = WINDOWS.associateWith { InputBinding(keyboardKey = defaultKey(it)) }

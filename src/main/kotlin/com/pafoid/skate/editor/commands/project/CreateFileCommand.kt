@@ -8,7 +8,6 @@ class CreateFileCommand(
     private val filePath: String,
     private val isDirectory: Boolean,
     private val logger: LoggerService,
-    /** Initial text of a new file (e.g. a shader template, EDT-80); null leaves it empty. Ignored for folders. */
     private val content: String? = null,
     /** Writes [content]; replaceable so tests can make the write fail. */
     private val write: (File, String) -> Unit = { f, text -> f.writeText(text) },

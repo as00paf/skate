@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
 import com.pafoid.skate.editor.commands.CommandNames
 
-/** Deep copy of dead zone settings, used as before/after snapshots. */
 fun DeadZoneSettings.snapshot(): DeadZoneSettings = DeadZoneSettings(
     leftStick.copy(), rightStick.copy(), leftTrigger.copy(), rightTrigger.copy(),
 )
@@ -22,15 +21,10 @@ fun DeadZoneSettings.copyFrom(from: DeadZoneSettings) {
     rightTrigger.set(from.rightTrigger)
 }
 
-/**
- * Replaces the live [target] dead zones with [after] (validated); undo restores [before].
- * Persistence is handled by the caller (the project is saved after execution).
- */
 class SetDeadZonesCommand(
     private val target: DeadZoneSettings,
     before: DeadZoneSettings,
     after: DeadZoneSettings,
-    /** Translated name of the edited zone (stick or trigger), or null for the whole dead-zone set. */
     private val label: String? = null,
 ) : Command, KeyedCommand {
     private val before = before.snapshot()
@@ -45,9 +39,7 @@ class SetDeadZonesCommand(
 
     override fun getDisplayName(): String = displayNameKey
 
-    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "command.target.input_settings"
 
-    /** True when the edit changes nothing, so callers can skip pushing it. */
     fun isNoOp(): Boolean = before == after
 }

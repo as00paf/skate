@@ -12,12 +12,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Pure geometry of the collider gizmo (PHY-31), in the collider's object space (offset included, before the object's
- * world matrix): wireframe segments, handle positions, and what dragging a handle does to the collider.
- */
 object ColliderGizmoShapes {
-    /** Segments per full circle of round shapes. */
     private const val CIRCLE_SEGMENTS = 24
 
     /** Smallest box half extent, radius or cylinder height a handle drag can reach. */
@@ -27,16 +22,12 @@ object ColliderGizmoShapes {
     data class Handle(val kind: Kind, val position: Vector3f, val direction: Vector3f)
 
     enum class Kind {
-        /** Moves the whole collider (its offset), in the view plane. */
         OFFSET,
 
-        /** A box face: resizes that side, the opposite face stays put. */
         FACE,
 
-        /** A capsule or cylinder side: changes the radius (symmetric). */
         RADIUS,
 
-        /** A capsule or cylinder end: changes the height, the other end stays put. */
         END,
     }
 
@@ -46,14 +37,12 @@ object ColliderGizmoShapes {
         else -> Vector3f(0f, length, 0f)
     }
 
-    /** The two axes perpendicular to [axis]. */
     private fun sideAxes(axis: Int): Pair<Int, Int> = when (axis) {
         0 -> 1 to 2
         2 -> 0 to 1
         else -> 0 to 2
     }
 
-    /** Wireframe of [collider] as segment end points (pairs: a0, b0, a1, b1, ...). */
     fun segments(collider: Collider3D): List<Vector3f> {
         val o = collider.offset
         val out = ArrayList<Vector3f>()
@@ -78,7 +67,6 @@ object ColliderGizmoShapes {
         return out
     }
 
-    /** Rings at both ends of a round shape, four side lines, and for a capsule the arcs of its end caps. */
     private fun round(radius: Float, half: Float, axis: Int, capped: Boolean, seg: (Vector3f, Vector3f) -> Unit) {
         val (u, v) = sideAxes(axis)
         val along = axisVector(axis)
@@ -104,7 +92,6 @@ object ColliderGizmoShapes {
         for (p in points) for (axis in 0..2) seg(Vector3f(p).sub(axisVector(axis, size)), Vector3f(p).add(axisVector(axis, size)))
     }
 
-    /** Handles of [collider]: always the offset handle at its centre, then size handles for primitive shapes. */
     fun handles(collider: Collider3D): List<Handle> {
         val o = collider.offset
         val out = arrayListOf(Handle(Kind.OFFSET, Vector3f(o), Vector3f()))
@@ -140,7 +127,7 @@ object ColliderGizmoShapes {
 
     /**
      * Applies a size drag of [handle] by [distance] object-space units along its direction (outward = positive) to
-     * [collider], from [start]. Faces and ends keep the opposite side in place, so they also move the offset.
+     * [collider], from [start].
      */
     fun resize(collider: Collider3D, handle: Handle, start: Start, distance: Float) {
         val dir = handle.direction

@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** EDT-63: a scene change the user makes during Play stops Play (restoring every scene) first; script switches keep playing. */
 class SceneSwitchDuringPlayTest {
     private val events = EventSystem()
     private val serializer = Serializer()
@@ -50,14 +49,12 @@ class SceneSwitchDuringPlayTest {
     private val playMode = PlayModeHandler(engine, undo).also { it.init() }
 
     init {
-        // What Engine does with the event.
         events.subscribe<EngineAction.SetRuntimePlaying> { playing = it.playing }
-        // Real camera objects: the handler remembers the editor camera per scene (EDT-58)
         val editorCamera = mockk<EditorCamera>(relaxed = true).also {
             every { it.camera } returns CameraComponent()
             every { it.transform } returns Transform()
         }
-        // Loading steps run inline (EDT-56)
+        // Loading steps run inline
         val inline = object : StepExecutor {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
@@ -71,7 +68,6 @@ class SceneSwitchDuringPlayTest {
 
     private fun Scene.boxY() = children.single { it.name == "Box" }.getComponent<Transform>()!!.translation.y
 
-    /** Opens Main and Showcase, plays on Main and moves Main's box. */
     private fun playOnMain(): Pair<Scene, Scene> {
         val main = scene("Main", 1f)
         val showcase = scene("Showcase", 2f)

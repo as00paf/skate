@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** REN-63 (REN-44 §4.3, Q5): the 0.25 m trail patch mesh, split along chunk borders, lies exactly on the terrain. */
 class TrailPatchMeshTest {
     private val terrain = TerrainComponent(sizeMetres = 128f, sampleSpacing = 1f, chunkQuads = 16, recipe = TerrainPreset.ROLLING_HILLS.recipe()).apply {
         runtime.ensureBuilt(key(9L), parallel = false)
@@ -38,7 +37,7 @@ class TrailPatchMeshTest {
         assertEquals(9, m.pieces.size)
         val quads = m.pieces.sumOf { it.indexCount } / 6
         assertEquals(TrailPatchMesh.QUADS * TrailPatchMesh.QUADS, quads, "every 25 cm quad of the square, once")
-        // Within the §9 budget: 129² vertices plus the rows shared along the two chunk borders on each axis
+        // 129² vertices plus the rows shared along the two chunk borders on each axis
         assertTrue(m.vertexCount <= (TrailPatchMesh.QUADS + 3) * (TrailPatchMesh.QUADS + 3), "${m.vertexCount} vertices")
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         for (p in m.pieces) for (i in p.firstIndex until p.firstIndex + p.indexCount) {

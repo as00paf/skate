@@ -19,21 +19,15 @@ import java.io.IOException
 
 class ShaderCompileException(message: String) : RuntimeException(message)
 
-/** A compiled shader and the ids of every file it was built from (the main file, includes, include misses). */
+/** [dependencies] are the main file, its includes and its include misses. */
 class LoadedShader(val shader: Shader, val id: String, val dependencies: Set<String>, val origins: Set<ShaderOrigin>)
 
-/**
- * Loads `#type vertex` / `#type fragment` shader files through a [ShaderSourceResolver] (AST-26 §5.3): engine shaders
- * as `engine:Shaders/<name>` (or the legacy `/shaders/<name>`), with project overrides, includes resolved against
- * their includer, compile errors mapped back to the original file and line, and user shaders checked against the
- * GLSL subset the Vulkan backend accepts (AST-26 §5.4).
- */
+/** Compile errors map back to the original file and line; user shaders are checked against the GLSL subset Vulkan accepts. */
 class ShaderLoader(
     private var verbose: Boolean = false,
     private val logger: LoggerService? = null,
-    /** Where sources come from; the default reads the jar's `/shaders/` only. */
     private val sources: ShaderSourceResolver = ShaderSourceResolver(),
-    /** Device that compiles the programs; resolved at load time, so the loader can be built before the window. */
+    /** Resolved at load time, so the loader can be built before the window. */
     private val device: () -> RhiDevice = RhiContext::require,
 ) {
 
@@ -41,7 +35,6 @@ class ShaderLoader(
         logger?.log(message, level)
     }
 
-    /** Loads the shader file at the absolute [filePath] (no resolution). */
     fun loadCustomShader(filePath: String): Shader {
         val file = java.io.File(filePath)
         return compileSource(ShaderSource(filePath, file.readText(), ShaderOrigin.PROJECT, file.path), emptySet(), sources).shader
@@ -49,13 +42,12 @@ class ShaderLoader(
 
     fun loadShader(filePath: String, defines: Set<String> = emptySet()): Shader = load(filePath, defines).shader
 
-    /** Resolves and compiles [reference] with [defines]; throws [ShaderLoadException] with the files it read. */
+    /** Throws [ShaderLoadException] with the files it read. */
     fun load(reference: String, defines: Set<String> = emptySet()): LoadedShader = load(reference, defines, sources)
 
-    /** Like [load], but from the engine's own files only: the fallback when an override or its includes fail. */
+    /** The fallback when an override or its includes fail. */
     fun loadEngine(reference: String, defines: Set<String> = emptySet()): LoadedShader = load(reference, defines, sources.engineOnly())
 
-    /** The text of shader [reference] as it resolves now, or null. */
     fun readSource(reference: String): String? = sources.resolve(reference)?.text
 
     private fun load(reference: String, defines: Set<String>, resolver: ShaderSourceResolver): LoadedShader {
@@ -94,7 +86,7 @@ class ShaderLoader(
         }
     }
 
-    /** User shaders must stay inside the GLSL subset `GlslToVulkan` handles, or they would break only in Vulkan exports. */
+    /** Outside the subset `GlslToVulkan` handles they would break only in Vulkan exports. */
     private fun checkVulkanSubset(source: ShaderSource, vertex: String, fragment: String) {
         try {
             GlslToVulkan.convert(vertex, fragment)
@@ -109,7 +101,6 @@ class ShaderLoader(
 
     private class Stage(val text: String, val firstLine: Int)
 
-    /** Splits a `#type vertex` / `#type fragment` file into its two stages, keeping each one's line offset. */
     private fun splitStages(src: String, id: String): Map<String, Stage> {
         val markers = TYPE_MARKER.findAll(src).toList()
         val stages = HashMap<String, Stage>()
@@ -142,10 +133,8 @@ class ShaderLoader(
     }
 
     companion object {
-        /** Classpath folder of the engine shaders (filled from the repo's `assets/Shaders` by `processResources`). */
         const val CLASSPATH_DIR = "shaders/"
 
-        /** The repo's engine shader folder (AST-26 §4.1), read live in dev runs. */
         const val REPO_DIR = "assets/Shaders"
 
         private const val VERTEX = "vertex"

@@ -10,7 +10,7 @@ class RenameComponentCommand(
     private val oldName: String
 ) : Command {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     override fun execute() {
         component.name = newName

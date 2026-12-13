@@ -3,14 +3,12 @@ package com.pafoid.skate.editor.input
 import com.pafoid.skate.engine.input.BindingProfile
 import java.io.File
 
-/** Named binding profiles stored as `<name>.json` files in [dir]; copy a file in or out to share a profile. */
 class BindingProfileStore(private val dir: File) {
 
     fun names(): List<String> =
         dir.listFiles { f -> f.isFile && f.extension.equals(EXTENSION, ignoreCase = true) }
             ?.map { it.nameWithoutExtension }?.sortedBy { it.lowercase() } ?: emptyList()
 
-    /** Writes [profile] under its (sanitized) name, overwriting an existing profile of that name. */
     fun save(profile: BindingProfile): File {
         val name = sanitize(profile.name)
         dir.mkdirs()
@@ -31,7 +29,6 @@ class BindingProfileStore(private val dir: File) {
         const val EXTENSION = "json"
         const val DIRECTORY = "InputProfiles"
 
-        /** Keeps profile names safe as file names. */
         fun sanitize(name: String): String =
             name.trim().replace(Regex("[^A-Za-z0-9 _.-]"), "_").trim('.', ' ').ifEmpty { "Profile" }
     }

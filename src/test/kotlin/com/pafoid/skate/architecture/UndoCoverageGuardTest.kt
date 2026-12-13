@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * EDT-10: every scene or project mutation from the UI goes through an undoable command, or is listed here with the
- * reason it cannot be undone. The audit lists live in this file, so a new exception is a reviewed change.
+ * Every scene or project mutation from the UI goes through an undoable command, or is listed here with the reason it
+ * cannot be undone, so a new exception is a reviewed change.
  */
 class UndoCoverageGuardTest {
     private val editor = File("src/main/kotlin/com/pafoid/skate/editor")
@@ -20,9 +20,6 @@ class UndoCoverageGuardTest {
     private fun codeLines(file: File) = file.readLines().withIndex()
         .filter { (_, l) -> l.trimStart().let { !it.startsWith("//") && !it.startsWith("*") } }
 
-    /**
-     * Execute-only commands (never in the undo history), each with its reason. Any other command must be undoable.
-     */
     private val executeOnlyAllowed = mapOf(
         "animation/CreateAnimationClipCommand.kt" to "writes a new .skanim clip file (ANI-17); undo never deletes files",
         "animation/SaveAnimationClipCommand.kt" to "writes the edited .skanim file (ANI-14); undo never rewrites files, the edits stay undoable",
@@ -68,11 +65,7 @@ class UndoCoverageGuardTest {
         assertTrue(violations.isEmpty(), "Publish an event handled by a command instead:\n" + violations.joinToString("\n"))
     }
 
-    /**
-     * Component inspectors run through `Component.imgui` (imgui/components/Component.kt), which wraps them in
-     * InspectorEditTracker. A call on a concrete component type would bind to that type's inspector and skip the
-     * tracker, so every call outside the dispatcher is listed with its receiver.
-     */
+    // `Component.imgui` wraps inspectors in InspectorEditTracker; a call on a concrete type would skip the tracker.
     private val inspectorCallsAllowed = mapOf(
         "imgui/components/GameObject.kt" to "receiver is a Component",
         "ui/windows/scene/PropertiesWindow.kt" to "receiver is a Component",

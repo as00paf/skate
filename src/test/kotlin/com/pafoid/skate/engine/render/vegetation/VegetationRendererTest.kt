@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-38 (REN-29 §4.2): grass cells and tree LOD buckets drawn instanced, with cross-fades, shadows and picking. */
 class VegetationRendererTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }
@@ -36,7 +35,7 @@ class VegetationRendererTest {
     private val shader = mockk<Shader>(relaxed = true)
     private val fov = Math.toRadians(60.0).toFloat()
 
-    /** A 2 × 4 × 2 m box standing on y = 0, with [indices] indices (so each LOD is recognisable in the draw events). */
+    /** [indices] makes each LOD recognisable in the draw events. */
     private fun box(indices: Int): `3dModel` {
         val p = floatArrayOf(-1f, 0f, -1f, 1f, 0f, -1f, 1f, 0f, 1f, -1f, 0f, 1f, -1f, 4f, -1f, 1f, 4f, -1f, 1f, 4f, 1f, -1f, 4f, 1f)
         val part = loader.loadToVAO(p, FloatArray(16), FloatArray(24), IntArray(indices) { it % 8 }, rawVertices = p)

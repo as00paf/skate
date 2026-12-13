@@ -7,7 +7,7 @@ import java.nio.file.Paths
 import kotlin.io.path.readText
 
 /**
- * ECS-18: Engine (which needs a GL context, so is not built in unit tests) wires the frame-rate row and water events
+ * Engine (which needs a GL context, so is not built in unit tests) wires the frame-rate row and water events
  * for every game; games must not add their own water wiring.
  */
 class EngineWaterWiringGuardTest {

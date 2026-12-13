@@ -11,7 +11,7 @@ class EditorEventHandler(
     private val fullScreen: ViewportFullScreen,
 ) {
     fun init() {
-        // EDT-89: F12 full screen is view state; toggling it adds no Undo entry.
+        // F12 full screen is view state; toggling it adds no Undo entry.
         eventSystem.subscribe<ViewportAction.ToggleFullScreen> { fullScreen.toggle() }
 
         eventSystem.subscribe<EditorEvent.OpenSearch> {

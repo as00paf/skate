@@ -1,21 +1,16 @@
 package com.pafoid.skate.engine.terrain.scatter
 
 /**
- * Identity of one scatter item (REN-28 §15.10.1): the rule's stable id, its chunk and its ordinal there. The ordinal
- * is the item's cell in the rule's jittered placement grid (`ScatterInstance.key`): placement is a pure function of
- * the seed stream, the rule and the chunk, so the same item gets the same key on every load, on every machine, and
- * removing one item never shifts another's.
+ * The ordinal is the item's cell in the rule's jittered grid, a pure function of seed, rule and chunk: the same item
+ * gets the same key on every load, and removing one never shifts another.
  */
 data class ScatterItemKey(val ruleId: String, val cx: Int, val cz: Int, val ordinal: Int)
 
-/** What happened to an item (REN-28 §15.10.2). */
 enum class ScatterRecordKind { DESTROYED, TAKEN, MOVED_OUT, CHANGED }
 
 /**
- * A recorded change of a placed item. [originX], [originZ] are where placement put it (terrain-local), to match the
- * record again after a patch (§15.10.4). [transform] is 10 floats (position xyz, rotation quaternion xyzw, scale xyz)
- * when it moved; [overrides] the prefab overrides (`nodePath|component|property` → JSON text). [time] is the game time
- * of the capture, for `respawnAfterSeconds`.
+ * [originX], [originZ] match the record again after a patch. [transform] is 10 floats when it moved; [overrides] maps
+ * `nodePath|component|property` to JSON.
  */
 data class ScatterRecord(
     val kind: ScatterRecordKind,
@@ -31,11 +26,11 @@ data class ScatterRecord(
 
     override fun hashCode(): Int = (kind.hashCode() * 31 + originX.hashCode()) * 31 + (transform?.contentHashCode() ?: 0)
 
-    /** Approximate stored size (REN-28 §15.10.4). */
+    /** Approximate. */
     fun bytes(): Long = 2L + (if (transform != null) 40 else 0) + overrides.entries.sumOf { (k, v) -> (k.length + v.length).toLong() }
 }
 
-/** An item that came from another chunk and now rests in this one (§15.10.2): it carries everything to respawn it. */
+/** Came from another chunk and rests in this one; carries everything to respawn it. */
 data class ForeignItem(
     val key: ScatterItemKey,
     val prefab: String,
@@ -54,10 +49,7 @@ data class ForeignItem(
     fun bytes(): Long = 48L + prefab.length + key.ruleId.length + overrides.entries.sumOf { (k, v) -> (k.length + v.length).toLong() }
 }
 
-/**
- * The changes of one chunk (REN-28 §15.10.2): per rule id its records by ordinal and its placement [fingerprints]
- * (a hash of what placement depended on), plus the foreign items resting here.
- */
+/** Per rule id: records by ordinal and the placement [fingerprints]; plus the foreign items resting here. */
 class ChunkStateDelta {
     val records: MutableMap<String, MutableMap<Int, ScatterRecord>> = LinkedHashMap()
     val fingerprints: MutableMap<String, Long> = LinkedHashMap()

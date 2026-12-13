@@ -8,10 +8,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
-/**
- * What `PrefabsGenerator.createDefaultScenes` used to give a new project (EDT-114): the Skate Game `MainScene` and the
- * `FeatureShowcase`, built by their templates and saved into [scenesDir] (a project's `Scenes/` folder).
- */
+/** What `PrefabsGenerator.createDefaultScenes` used to give a new project. */
 fun PrefabsGenerator.createDefaultScenes(serializer: Serializer, scenesDir: File): List<Scene> {
     val projectDir = scenesDir.absoluteFile.parentFile
     val ctx = TemplateContext(projectDir, projectDir.name, NewProjectSettings())
@@ -22,7 +19,6 @@ fun PrefabsGenerator.createDefaultScenes(serializer: Serializer, scenesDir: File
     }.onEach { files.writeScene(scenesDir, it.name, it) }
 }
 
-/** A new Skate Game project plus the Feature Showcase scene (its own template since EDT-59), reopened. */
 fun ProjectManager.createWithShowcase(
     engine: Engine, serializer: Serializer, name: String, parent: File, settings: NewProjectSettings = NewProjectSettings(),
 ): Result<Project> {

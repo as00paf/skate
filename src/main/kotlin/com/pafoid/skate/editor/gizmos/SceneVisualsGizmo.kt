@@ -15,7 +15,7 @@ import org.joml.Vector3f
 
 /**
  * Draws icons and wire shapes (camera frustum, light range/cone, direction arrows) for every camera and light in the
- * scene and lets the scene view pick them by clicking their icon. Shapes of selected objects are highlighted.
+ * scene and lets the scene view pick them by clicking their icon.
  */
 class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
     var visible = true
@@ -40,14 +40,8 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
     private fun position(go: GameObject): Vector3f =
         go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
 
-    /** Icon radius that stays the same on screen: a fraction of the gizmo size for the current camera distance. */
     fun pickRadius(iconSize: Float) = iconSize * 0.9f
 
-    /**
-     * Draws all camera/light visuals. Icons lie in the plane of [basis] (the camera axes of the view they will be
-     * rendered with) and are [iconSizeAt] world units big, so they keep their shape and screen size under any camera
-     * motion. Light icons and direction arrows take the light's color; selection adds a ring around the icon.
-     */
     fun draw(
         scene: Scene,
         camera: CameraComponent,
@@ -100,7 +94,6 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
         }
     }
 
-    /** The camera/light object whose icon is under [ray], or null. */
     fun pick(scene: Scene, ray: Ray, iconSizeAt: (Vector3f) -> Float): GameObject? {
         if (!visible) return null
         val targets = visuals(scene).mapNotNull { go -> EditorVisuals.Target(go, position(go)) }

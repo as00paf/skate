@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** INP-11: the pure parts of the Key Bindings project action UI. */
 class ProjectActionsModelTest {
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
     private val set = ProjectActionSet(

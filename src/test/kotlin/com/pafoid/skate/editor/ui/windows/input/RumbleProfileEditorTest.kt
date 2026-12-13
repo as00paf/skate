@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-17: Key Bindings › Test › Rumble edits named profiles and saves them with the project. */
 class RumbleProfileEditorTest {
     private val published = mutableListOf<InputSettingsAction.SetRumbleProfiles>()
     private val settings = RumbleTestSettings()

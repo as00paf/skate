@@ -7,17 +7,15 @@ import com.pafoid.skate.engine.assets.pack.PackedGuids
 import java.io.File
 
 /**
- * Turns asset references into paths [AssetPaths] can read (AST-65): a GUID through the pack's GUID table (exported
- * game), the project's `.meta` sidecars (editor) or an engine default's derived GUID; anything else (a path, an
- * `engine:` reference) stays as it is. Read-only: unlike `AssetRegistry.scan`, it never writes a sidecar. The editor
- * index is built on the first GUID and rebuilt once per unknown GUID, so a file created since is found.
+ * Read-only: unlike `AssetRegistry.scan`, never writes a sidecar. The editor index is rebuilt once per unknown GUID, so
+ * a file created since is found.
  */
 class ReferenceResolver(private val paths: AssetPaths) {
     private val table by lazy { PackedGuids.read(paths) }
     private var index: Map<String, String>? = null
     private val misses = HashSet<String>()
 
-    /** The path of [reference], or null for a GUID nothing knows. */
+    /** Null for a GUID nothing knows. */
     @Synchronized
     fun resolve(reference: String): String? {
         val id = AssetId.parseOrNull(reference) ?: return reference

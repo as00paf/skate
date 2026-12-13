@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-31: on the bundled character the Feature Showcase uses, every preset chain resolves and gets a target placement. */
+/** On the Feature Showcase's character every preset chain resolves and gets a target placement. */
 class IkPresetsOnDefaultCharacterTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb")
 

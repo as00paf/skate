@@ -22,13 +22,12 @@ data class AudioSettings(
     val sfxReverbSend: Float = 1f,
     val uiReverbSend: Float = 0f,
     val outputDevice: String = "",
-    /** Muffle every bus but UI while the listener is under water (EDT-164, AUD-22). */
+    /** Muffle every bus but UI while the listener is under water. */
     val underwaterEnabled: Boolean = true,
-    /** Low-pass every bus but UI reaches under water: 1 = off, lower = duller. */
+    /** 1 = off, lower = duller. */
     val underwaterLowPass: Float = UnderwaterFilter.DEFAULT_LOW_PASS,
-    /** Seconds the filter takes to fade in on diving and out on surfacing. */
+    /** Seconds to fade in on diving and out on surfacing. */
     val underwaterFade: Float = UnderwaterFilter.DEFAULT_FADE,
-    /** Extra reverb send of every bus but UI under water. */
     val underwaterReverbSend: Float = UnderwaterFilter.DEFAULT_REVERB_SEND,
 ) {
     fun validate(): AudioSettings {
@@ -75,7 +74,6 @@ data class AudioSettings(
     }
 
     companion object {
-        /** Longest underwater fade the mixer panel offers, in seconds. */
         const val MAX_UNDERWATER_FADE = 5f
     }
 }

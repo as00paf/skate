@@ -4,13 +4,7 @@ import com.pafoid.skate.engine.render.rhi.ShaderParams
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * CPU copy of a shader's std140 `Params` block: named [ShaderParams] writes
- * land at the offsets [SpirvReflection] found, converted to the member's scalar type, and each draw copies the block
- * into the frame's uniform ring. Unknown names are ignored, like a GL uniform at location -1.
- *
- * Names follow GL: `uName`, or `uName[i]` for element i of an array member. Pure Kotlin, unit-tested.
- */
+/** Unknown names are ignored, like a GL uniform at location -1. */
 class ParamsBlock(size: Int, members: List<SpirvReflection.Member>) {
     val data: ByteBuffer = ByteBuffer.allocate(maxOf(size, 16)).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -46,7 +40,6 @@ class ParamsBlock(size: Int, members: List<SpirvReflection.Member>) {
         put(s.offset, s.member.scalar, value)
     }
 
-    /** First [count] components of a vector. */
     fun set(name: String, count: Int, x: Float, y: Float, z: Float, w: Float) {
         val s = slot(name) ?: return
         val n = minOf(count, s.member.components)
@@ -57,7 +50,6 @@ class ParamsBlock(size: Int, members: List<SpirvReflection.Member>) {
         if (n > 3) put(s.offset + 12, scalar, w)
     }
 
-    /** Consecutive elements of an int (or bool) array starting at [name]'s element. */
     fun set(name: String, values: IntArray) {
         val s = slot(name) ?: return
         val stride = if (s.member.arrayStride > 0) s.member.arrayStride else 4
@@ -65,7 +57,6 @@ class ParamsBlock(size: Int, members: List<SpirvReflection.Member>) {
         for (i in 0 until minOf(values.size, room)) put(s.offset + i * stride, s.member.scalar, values[i])
     }
 
-    /** Column-major 4x4 matrices: one, or consecutive array elements starting at [name]'s element. */
     fun setMatrix4(name: String, values: FloatArray) {
         val s = slot(name) ?: return
         val m = s.member

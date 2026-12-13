@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-45: texture import settings in the `.meta` sidecar and what the loader makes of them. */
 class TextureImportSettingsTest {
     @TempDir
     lateinit var dir: File

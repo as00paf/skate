@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-104: the Export button of the top bar, left of Settings, opens the export wizard (EDT-91) with a project open. */
 class WindowControlsModelTest {
     @Test
     fun export_SitsLeftOfSettings_AtTheStartOfTheButtons() {

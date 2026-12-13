@@ -16,7 +16,6 @@ import org.lwjgl.assimp.Assimp.aiImportFile
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 import java.io.File
 
-/** AST-65: the bundled CC0 trees and bush import with the TREE wind convention in their vertex colours. */
 class FoliageModelsTest {
     private class Imported(val triangles: Int, val materials: List<String>, val colored: Boolean, val trunkStill: Boolean, val leavesFlutter: Boolean)
 

@@ -7,9 +7,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** ANI-47: the pure motion warp solver. */
 class MotionWarpTest {
-    /** 1 s straight walk along +Z, 2 m, sampled every 0.05 s. */
+    /** 1 s, 2 m along +Z, sampled every 0.05 s. */
     private val path = (0..20).map { i -> WarpPoint(i * 0.05f, Vector3f(0f, 0f, i * 0.1f)) }
     private val land = WarpWindow("land", 0.2f, 0.8f)
 
@@ -53,7 +52,6 @@ class MotionWarpTest {
         val turn = (PI / 6).toFloat()
         val warped = MotionWarp.solve(path, listOf(land), mapOf("land" to WarpPoint(0f, Vector3f(0f, 0f, 1.6f), turn)))
         assertEquals(turn, MotionWarp.sample(warped, 0.8f).yaw, 1e-4f)
-        // The 0.4 m after the window go 30 degrees to the side.
         val end = MotionWarp.sample(warped, 1f).position
         assertEquals(0.4f * kotlin.math.sin(turn), end.x, 1e-4f)
         assertEquals(1.6f + 0.4f * kotlin.math.cos(turn), end.z, 1e-4f)
@@ -68,7 +66,6 @@ class MotionWarpTest {
         assertEquals(Math.toRadians(45.0).toFloat(), far.yaw, 1e-4f)
         val near = MotionWarp.error(land, WarpPoint(0.2f, Vector3f(0f, 0f, 0.4f)), WarpPoint(0.8f, Vector3f(0f, 0f, 1.6f)), WarpPoint(0f, Vector3f(0.1f, 0f, 1.7f)))
         assertFalse(near.clamped)
-        // A window that may not bend up ignores the height of its target.
         assertEquals(0f, MotionWarp.error(land, WarpPoint(0f, Vector3f()), WarpPoint(0f, Vector3f(0f, 0f, 1f)), WarpPoint(0f, Vector3f(0f, 0.3f, 1f))).translation.y)
     }
 

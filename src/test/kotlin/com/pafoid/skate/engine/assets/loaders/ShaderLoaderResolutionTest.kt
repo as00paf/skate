@@ -23,7 +23,6 @@ import org.junit.jupiter.api.assertThrows
 import java.io.File
 import java.nio.file.Files
 
-/** REN-31: ShaderLoader end to end over the resolver (overrides, includes, dependencies, line map, Vulkan subset). */
 class ShaderLoaderResolutionTest {
     private val engineRoot = Files.createTempDirectory("engine").toFile()
     private val project = Files.createTempDirectory("project").toFile()

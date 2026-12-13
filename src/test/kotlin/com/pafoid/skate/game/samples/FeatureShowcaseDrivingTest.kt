@@ -61,10 +61,8 @@ private const val COMPILE_TIMEOUT_NS = 180_000_000_000L
 private const val MAX_TOY_SPEED = 4.5f
 
 /**
- * The Feature Showcase car is driven the way the human drives it. A new project is
- * created, the showcase is loaded from disk and played with real Bullet physics and the real [ScriptingSystem], which
- * compiles `ShowcaseVehicle.kts` on a background thread as in the editor. Keys are held through the project's own
- * input actions file, so a wrong default binding fails here too.
+ * The script compiles on a background thread as in the editor. Keys are held through the project's own input actions
+ * file, so a wrong default binding fails here too.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseDrivingTest {
@@ -87,7 +85,7 @@ class FeatureShowcaseDrivingTest {
     private val world: BulletPhysics3D
     private val errors = mutableListOf<ScriptError>()
 
-    /** Keys the "player" holds, mapped through the project's actions file like the real input reader. */
+    /** Mapped through the project's actions file like the real input reader. */
     private val held = mutableSetOf<Int>()
     private lateinit var actions: ProjectActionSet
     private val input = object : ScriptInput {
@@ -192,7 +190,7 @@ class FeatureShowcaseDrivingTest {
         val vehicle = car.getComponent<VehicleComponent>()!!
         assertTrue(vehicle.wheelStates.all { it.grounded }, "car is not resting on its four wheels")
 
-        // Throttle: I for 1 s gets the car to a few metres per second (the front barrier is 5 m away).
+        // The front barrier is 5 m away.
         val start = position
         hold(GLFW_KEY_I, s = 1f)
         val driven = position.distance(start)
@@ -201,12 +199,10 @@ class FeatureShowcaseDrivingTest {
         assertTrue(driven > 1.5f, "I for 1 s moved the car only $driven m")
         assertTrue(topSpeed in 2f..MAX_TOY_SPEED, "speed after 1 s of I: $topSpeed m/s")
 
-        // Brake: B stops it within a second.
         hold(GLFW_KEY_N, s = 1f)
         println("SCR-12 brake: ${"%.2f".format(speed)} m/s after 1 s of B")
         assertTrue(speed < 0.3f, "B for 1 s left the car at $speed m/s")
 
-        // Assist: I held straight at the front barrier stops short of it and turns the barrier red.
         val barrier = scene.children.single { it.name == FeatureShowcase.VEHICLE_BARRIER_FRONT }
         val face = barrier.getComponent<Transform>()!!.translation.z - FeatureShowcase.VEHICLE_BARRIER_HALF_DEPTH
         hold(GLFW_KEY_I, s = 5f)
@@ -217,13 +213,12 @@ class FeatureShowcaseDrivingTest {
         val colour = barrier.getComponent<RenderComponent>()!!.material!!.baseColor
         assertTrue(colour.y < 0.5f, "the barrier ahead did not turn red: $colour")
 
-        // Steering: back off with K, then I + L for 2 s turns it visibly.
         hold(GLFW_KEY_K, s = 1.5f)
         val yaw = yawDegrees
         hold(GLFW_KEY_I, GLFW_KEY_L, s = 2f)
         val turn = wrap(yawDegrees - yaw)
         println("SCR-12 steer: turned ${"%.0f".format(turn)} degrees in 2 s")
-        // L steers right: facing +Z, the driver's right is -X, so the heading swings towards -X (yaw decreases).
+        // Facing +Z, the driver's right is -X, so the heading swings towards -X (yaw decreases).
         assertTrue(turn < -45f, "I + L for 2 s should turn the car right by over 45 degrees, turned $turn")
         assertEquals(emptyList<ScriptError>(), errors)
     }

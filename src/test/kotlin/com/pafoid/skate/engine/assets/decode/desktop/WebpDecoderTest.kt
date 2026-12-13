@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.stb.STBImage.stbi_image_free
 import java.io.File
 
-/** AST-54: WebP textures and store thumbnails decode through the ImageIO fallback. */
 class WebpDecoderTest {
     private fun fixture(name: String) = File(javaClass.getResource("/webp/$name")!!.toURI())
 

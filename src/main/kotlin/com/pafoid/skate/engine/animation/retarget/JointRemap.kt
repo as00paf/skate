@@ -6,17 +6,12 @@ import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
-/** Outcome of remapping a skinned mesh's joints onto another skeleton ([JointRemap]). */
 sealed interface JointRemapResult {
-    /** The joints rewritten to target bone indices, one array per mesh part (same order as the input). */
+    /** One array per mesh part, in input order. */
     data class Remapped(val joints: List<IntArray>) : JointRemapResult
 
-    /**
-     * The mesh cannot be worn on the target skeleton. [missingBones] are weighted source bones with no bone of the
-     * same name in the target; [problems] are malformed data (joint index out of range, array sizes). Both sorted.
-     */
+    /** [missingBones] are weighted source bones with no same-named target bone; [problems] are malformed data. Both sorted. */
     data class Refused(val missingBones: List<String>, val problems: List<String> = emptyList()) : JointRemapResult {
-        /** One line for the log ("Cannot wear …: missing bones …"). */
         val reason: String
             get() = buildList {
                 if (missingBones.isNotEmpty()) add("bones not in the target skeleton: ${missingBones.joinToString()}")
@@ -26,23 +21,16 @@ sealed interface JointRemapResult {
 }
 
 /**
- * Joint remap of skinned clothing by bone name (ANI-19, `docs/design/GPL-24.md` §6.3). A shirt exported on the same
- * rig as the body can list its bones in another order, so its `MeshPart.joints` (indices into the clothing file's own
- * skeleton) are rewritten to the body skeleton's indices. The clothing then skins with the body's palette.
- *
- * Bones are matched by name: exactly first, else by the [BoneNameMapper] form ignoring case (`mixamorig:Hips` and
- * `Hips`) when that match is unique. Only joint slots that carry weight count: an unweighted slot (index 0 by
- * default) is left as it is. Any weighted bone missing from the target refuses the whole item; this handles
- * reordering only, not a different rig (retargeting skin weights is out of scope). Pure: inputs are never modified.
+ * Clothing exported on the body's rig can list its bones in another order, so its joints are rewritten to the body
+ * skeleton's indices and it skins with the body's palette. Bones match by exact name, else by the [BoneNameMapper]
+ * form ignoring case when that match is unique. Unweighted slots are left as they are. Any weighted bone missing
+ * from the target refuses the whole item: this handles reordering only, not a different rig.
  */
 object JointRemap {
-    /** Joint and weight slots per vertex (as `AssimpLoader` writes them). */
+    /** As `AssimpLoader` writes them. */
     const val SLOTS = 4
 
-    /**
-     * For each source bone index, the target bone index with the same name, or -1 when there is none.
-     * [sourceNames] and [targetNames] are bone names by index (null for an empty index).
-     */
+    /** -1 when the target has no bone of that name. Names are by index (null for an empty index). */
     fun table(sourceNames: List<String?>, targetNames: List<String?>): IntArray {
         val exact = HashMap<String, Int>()
         val loose = HashMap<String, MutableList<Int>>()
@@ -57,22 +45,18 @@ object JointRemap {
         }
     }
 
-    /** Remaps one joint array ([SLOTS] per vertex) with its matching [weights]. */
     fun remap(joints: IntArray, weights: FloatArray, sourceNames: List<String?>, targetNames: List<String?>): JointRemapResult =
         remapParts(listOf(joints to weights), sourceNames, targetNames)
 
-    /** Remaps every part of a clothing model from the [source] skeleton (its own file's) onto the [target] (the body). */
+    /** [source] is the clothing file's own skeleton, [target] the body's. */
     fun remap(parts: List<MeshPart>, source: Skeleton, target: Skeleton): JointRemapResult =
         remapParts(parts.map { it.joints to it.weights }, names(source), names(target))
 
-    /**
-     * Remaps every part of a clothing model read without the GPU (ANI-58): a cooked `.skmodel`'s model in an exported
-     * game (`CookedModels.model`), or the importer's [ModelData] in the editor, onto the [target] skeleton.
-     */
+    /** Without the GPU: a cooked `.skmodel` in an exported game, or the importer's [ModelData] in the editor. */
     fun remap(data: ModelData, target: Skeleton): JointRemapResult =
         remapParts(data.parts.map { it.joints to it.weights }, names(data), names(target))
 
-    /** Bone names of [data]'s skeleton by bone index (empty when it has none). */
+    /** Empty when it has no skeleton. */
     fun names(data: ModelData): List<String?> {
         val out = arrayOfNulls<String>(data.boneCount)
         fun walk(b: BoneData) { if (b.index in out.indices) out[b.index] = b.name; b.children.forEach(::walk) }
@@ -80,10 +64,9 @@ object JointRemap {
         return out.toList()
     }
 
-    /** [part] with its joints replaced by the remapped ones (the caller re-uploads the vertex buffer). */
+    /** The caller re-uploads the vertex buffer. */
     fun apply(part: MeshPart, joints: IntArray): MeshPart = part.copy(joints = joints)
 
-    /** Bone names of [skeleton] by bone index. */
     fun names(skeleton: Skeleton): List<String?> = List(skeleton.boneCount) { skeleton.bones[it]?.name }
 
     private fun remapParts(parts: List<Pair<IntArray, FloatArray>>, sourceNames: List<String?>, targetNames: List<String?>): JointRemapResult {

@@ -7,26 +7,22 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** A state's normalized span over one update: [from] to [to], unrolled when [loop]. */
+/** Unrolled when [loop]. */
 data class LeadSpan(val state: String, val motion: Motion, val from: Float, val to: Float, val loop: Boolean)
 
-/** An [AnimEventDef] that was crossed; [state] is the state that owns it. */
 data class FiredEvent(val state: String, val name: String)
 
-/**
- * Runtime instance of an [AnimationControllerAsset]. Pure: advance with [update], read [pose].
- * Crossfades are weight based; interrupting a fade freezes the currently blended pose as the new fade source.
- */
+/** Pure. Interrupting a fade freezes the currently blended pose as the new fade source. */
 class AnimationStateMachine(
     private val asset: AnimationControllerAsset,
     motions: Map<String, Motion>,
     boneCount: Int,
     val parameters: AnimParameters = AnimParameters(),
-    /** Each [AnimationControllerAsset.layers] entry's bone mask, by index; null or missing: the layer's whole body. */
+    /** Null or missing: the layer's whole body. */
     layerMasks: List<BoneMask?> = emptyList(),
-    // A layer's machine of an ADDITIVE layer: its states give their movement from their clip's first frame.
+    // ADDITIVE layer: its states give their movement from their clip's first frame.
     private val additive: Boolean = false,
-    // A layer's "off" states: the layer weight fades it, so a fade to or from one shows the other side only.
+    // The layer weight fades its "off" states, so a fade to or from one shows the other side only.
     private val offStates: Set<String> = emptySet(),
 ) {
     // States without a clip play the rest pose unless the caller supplied one for "".
@@ -41,14 +37,12 @@ class AnimationStateMachine(
     // The pose before the layers, the source of an interrupted fade.
     private val basePose = Pose(boneCount)
 
-    /** The machines of the asset's layers (ANI-57), in order; they share [parameters]. */
     val layers: List<AnimationStateMachine> = asset.layers.map {
         AnimationStateMachine(it.asController(), motions, boneCount, parameters, additive = it.blend == LayerBlend.ADDITIVE, offStates = it.offStates)
     }
     private val layerMasks: List<BoneMask?> = asset.layers.indices.map { layerMasks.getOrNull(it) }
     private val layerOff: List<Set<String>> = asset.layers.map { it.offStates }
 
-    /** The weight [layer] (index into [layers]) is applied with now: its weight, faded with its "off" states. */
     fun layerWeight(layer: Int): Float =
         asset.layers[layer].weight.coerceIn(0f, 1f) * (1f - layers[layer].stateWeight(layerOff[layer]))
 
@@ -62,7 +56,6 @@ class AnimationStateMachine(
     private var fadeElapsed = 0f
     private var fadeDuration = 0f
     private var fadeFromFrozen = false
-    // IK weights on screen when a fade was interrupted, by chain; null when the fade starts from a state.
     private var frozenIk: Map<String, Float>? = null
     private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys } +
         asset.states.flatMap { this.motions[it.motion]?.ikCurveChains.orEmpty() }
@@ -75,13 +68,11 @@ class AnimationStateMachine(
     /** Progress of the running crossfade, 0..1 (0 when none). Read by the Animator window in play mode. */
     val fadeProgress: Float get() = if (nextState == null || fadeDuration <= 0f) 0f else (fadeElapsed / fadeDuration).coerceIn(0f, 1f)
 
-    /** The asset this machine runs. */
     val controller: AnimationControllerAsset get() = asset
 
     /**
-     * IK weight of [chain] now: the current state's ([StateDef.ikWeight]) times its clip's IK weight curve at the
-     * state's time (ANI-32), crossfaded linearly toward the next state's over the transition, so it ramps over the
-     * transition's duration like the pose. An interrupted fade starts from the weight that was on screen.
+     * Crossfaded linearly toward the next state's over the transition, like the pose. An interrupted fade starts from the
+     * weight that was on screen.
      */
     fun ikWeight(chain: String): Float {
         val ns = nextState ?: return weightIn(currentState, chain, normalizedTime)
@@ -96,10 +87,7 @@ class AnimationStateMachine(
         return def.ikWeight(chain) * curve
     }
 
-    /**
-     * The share of [names] in the pose now: 1 while one of them plays, 0 while none does, and ramping linearly over a
-     * crossfade between one of them and another state. Empty [names]: 1 (every state).
-     */
+    /** Ramps linearly over a crossfade between one of [names] and another state. Empty [names]: 1. */
     fun stateWeight(names: Collection<String>): Float {
         if (names.isEmpty()) return 1f
         val from = if (currentState in names) 1f else 0f
@@ -108,40 +96,27 @@ class AnimationStateMachine(
         return from + ((if (ns in names) 1f else 0f) - from) * t
     }
 
-    /** The motion [state] plays (for tools and tests). */
     fun motionOf(state: String): Motion = motions.getValue(states.getValue(state).motion)
 
-    /**
-     * Fade time in seconds into a state, by target state name, replacing the asset's transition durations. Gameplay
-     * fills it from its character config so blend times are tuned there; states not listed keep the asset's.
-     */
+    /** Seconds by target state name, replacing the asset's transition durations; gameplay tunes blend times there. */
     val blendOverrides: MutableMap<String, Float> = HashMap()
 
-    /**
-     * Root motion (ANI-45): when set, every [update] puts the root's movement over that update in [rootDelta] (the
-     * playing state's, crossfaded with the next state's by the fade weight). Null (the default) leaves it at zero.
-     */
+    /** Null (the default) leaves [rootDelta] at zero. */
     var rootMotion: Pair<RootBone, RootMotionSettings>? = null
 
-    /** The root bone [StateDef.pinRoot] states hold in place (set by the animation system); null: they are not pinned. */
+    /** Null: they are not pinned. */
     var pinRoot: RootBone? = null
 
-    /** The root's movement during the last [update]; zero without [rootMotion]. */
     val rootDelta = RootDelta()
 
-    /**
-     * The state that leads the last [update] (the next state during a fade, else the current one) and the normalized
-     * span it played, unrolled when it loops (ANI-47: its clip's warp windows bend the root motion). Null before any
-     * update or without [rootMotion].
-     */
+    /** The next state during a fade, else the current one; its span is unrolled when it loops. */
     var leadSpan: LeadSpan? = null
         private set
     private val rootPart = RootDelta()
 
-    // Unrolled time the last advance() reached (loops not wrapped, one-shots clamped).
+    // Unrolled: loops not wrapped, one-shots clamped.
     private var advancedTo = 0f
 
-    /** Events fired during the last [update], in firing order. */
     val firedEvents = mutableListOf<FiredEvent>()
 
     init {
@@ -150,7 +125,7 @@ class AnimationStateMachine(
         evaluate()
     }
 
-    /** Back to the default state at its start, without a crossfade (inspector Reset). Parameters are kept. */
+    /** Without a crossfade; parameters are kept. */
     fun reset() {
         currentState = asset.defaultState
         normalizedTime = 0f
@@ -218,7 +193,7 @@ class AnimationStateMachine(
         return motions.getValue(def.motion).rootMotion(parameters, from, to, def.loop, root.first, root.second, rootPart)
     }
 
-    // Events repeat every cycle when looping; the unrolled range [from, to) may span several cycles.
+    // The unrolled range [from, to) may span several cycles.
     private fun fire(state: StateDef, from: Float, to: Float) {
         for (e in state.events) {
             var k = ceil(from - e.time).toInt()
@@ -316,7 +291,6 @@ class AnimationStateMachine(
     }
 
     private companion object {
-        /** A [StateDef.pinRoot] state: the hips held on every axis but the heading. */
         val PINNED = RootMotionSettings(enabled = true, vertical = true, yaw = false)
     }
 }

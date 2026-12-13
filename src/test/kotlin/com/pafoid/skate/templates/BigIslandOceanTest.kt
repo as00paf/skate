@@ -27,10 +27,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * TLG-52 (REN-39): the *Big Island* sample has a sea at level 0 whose Auto shore mask follows the island: the open sea
- * around it, a shoreline on every side, and dry ground inland, from the same mask the renderer and physics use.
- */
 class BigIslandOceanTest {
 
     private val scene: Scene by lazy {
@@ -45,7 +41,6 @@ class BigIslandOceanTest {
     private val terrain get() = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
     private val ocean get() = scene.children.single { it.name == BigIslandTemplate.OCEAN }.getComponent<OceanComponent>()!!
 
-    /** The island built (its overview), placed, and the sea's mask built from it as in Play. */
     private val mask: OceanMask by lazy {
         terrain.runtime.ensureBuilt(terrain.key(1L), parallel = true)
         assertNotNull(terrain.runtime.awaitOverview())
@@ -95,8 +90,8 @@ class BigIslandOceanTest {
             d += 3 * step
             assertTrue(mask.isSea(x(), z()), "further out from $coast is sea too")
             d -= 4 * step + 5 * step
-            // Dry even where the ground dips below sea level behind the beach (west of the plateau, -3.5 m): the Auto
-            // mask floods only low ground connected to the open sea.
+            // Dry even where the ground dips below sea level behind the beach: the Auto mask floods only low ground
+            // connected to the open sea.
             assertFalse(mask.isSea(x(), z()), "inland of $coast is dry (ground ${height(x(), z())})")
         }
         assertTrue(height(BigIslandTemplate.PLATEAU_X, BigIslandTemplate.PLATEAU_Z) > ocean.seaLevel, "the plateau is above the sea")

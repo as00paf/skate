@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.joml.Vector3f
 
-/** Tangent choices of the curve editor. [STEP] is per track: the runtime sampler interpolates per track. */
+/** [STEP] is per track: the runtime sampler interpolates per track. */
 enum class CurveTangent(val mode: TangentMode?) {
     AUTO(TangentMode.AUTO),
     LINEAR(TangentMode.LINEAR),
@@ -14,12 +14,10 @@ enum class CurveTangent(val mode: TangentMode?) {
     STEP(null),
 }
 
-/** Which handle of a key. */
 enum class HandleSide { IN, OUT }
 
 /**
- * What the curve editor draws for one track: three scalar curves (X, Y, Z of a translation or scale, or Euler degrees
- * of a rotation). [keyValues] and [sampleValues] are `[component][index]`. Rotation curves are unwrapped together, so
+ * [keyValues] and [sampleValues] are `[component][index]`. Rotation curves are Euler degrees, unwrapped together so
  * the keys sit on the sampled curve.
  */
 class TrackCurveView(
@@ -28,7 +26,7 @@ class TrackCurveView(
     val sampleTimes: FloatArray,
     val sampleValues: Array<FloatArray>,
 ) {
-    /** Lowest and highest value over the visible curves ([components]), for framing. Null without keys. */
+    /** Null without keys. */
     fun range(components: Set<Int> = setOf(0, 1, 2)): Pair<Float, Float>? {
         var lo = Float.POSITIVE_INFINITY
         var hi = Float.NEGATIVE_INFINITY
@@ -41,17 +39,13 @@ class TrackCurveView(
 }
 
 /**
- * Pure operations behind the curve editor. Rotations are shown and edited as XYZ Euler degrees
- * but stay quaternions in the clip ([EulerCurves]); translations and scales are edited per component. Tangent handles
- * are stored as glTF cubic-spline tangents, so the runtime sampler does not change.
+ * Rotations are edited as XYZ Euler degrees but stay quaternions in the clip. Handles are stored as glTF cubic-spline
+ * tangents, so the runtime sampler does not change.
  */
 object CurveEditing {
     const val COMPONENTS = 3
 
-    /**
-     * Curves of [track] with [samples] evenly spaced samples over [t0, t1] (plus the key times), evaluated with the
-     * runtime sampler.
-     */
+    /** Samples include the key times; evaluated with the runtime sampler. */
     fun view(track: SkTrack, t0: Float, t1: Float, samples: Int): TrackCurveView {
         val keyTimes = track.times
         if (track.keys.isEmpty()) return TrackCurveView(keyTimes, Array(COMPONENTS) { FloatArray(0) }, FloatArray(0), Array(COMPONENTS) { FloatArray(0) })
@@ -80,10 +74,7 @@ object CurveEditing {
         )
     }
 
-    /**
-     * Adds [delta] to [component] of the keys at [indices] (Euler degrees for rotations, written back as quaternions).
-     * Rotation keys with stored tangents fall back to AUTO ([EulerCurves.toTrack]).
-     */
+    /** Rotations take Euler degrees. Rotation keys with stored tangents fall back to AUTO. */
     fun offsetKeys(track: SkTrack, indices: Set<Int>, component: Int, delta: Float): SkTrack {
         require(component in 0 until COMPONENTS) { "Component $component out of range" }
         if (indices.isEmpty() || delta == 0f) return track
@@ -102,9 +93,8 @@ object CurveEditing {
     }
 
     /**
-     * Applies [tangent] to the keys at [indices]. [CurveTangent.STEP] switches the whole track to stepped playback;
-     * any other mode makes the track a cubic spline. A linear track keeps its shape on the other keys (they become
-     * LINEAR keys). FREE and BROKEN keep the current tangents as their stored handles.
+     * [CurveTangent.STEP] switches the whole track to stepped playback; other modes make it a cubic spline. A linear
+     * track keeps its shape on the other keys. FREE and BROKEN keep the current tangents as their stored handles.
      */
     fun setTangent(track: SkTrack, indices: Set<Int>, tangent: CurveTangent): SkTrack {
         if (indices.isEmpty()) return track
@@ -115,9 +105,8 @@ object CurveEditing {
     }
 
     /**
-     * Sets one handle of key [index] to [slope] (value per second) on [component]. Translations and scales only:
-     * rotation handles cannot be expressed per Euler axis. A key that is not BROKEN becomes FREE and both of its
-     * handles move together (a smooth key); a BROKEN key moves only [side].
+     * [slope] is value per second. Translations and scales only: rotation handles cannot be expressed per Euler axis. A
+     * key that is not BROKEN becomes FREE and both handles move together; a BROKEN key moves only [side].
      */
     fun setHandle(track: SkTrack, index: Int, component: Int, side: HandleSide, slope: Float): SkTrack {
         require(track.path != AnimationPath.ROTATION) { "Rotation tangents are not editable per axis" }
@@ -132,12 +121,12 @@ object CurveEditing {
         return KeyEditing.setTangents(cubic, index, if (broken) TangentMode.BROKEN else TangentMode.FREE, inT, outT)
     }
 
-    /** Resolved handles of key [index] (value per second), or null when the track is not a cubic spline. */
+    /** Value per second; null when the track is not a cubic spline. */
     fun handles(track: SkTrack, index: Int): KeyTangents? =
         if (track.interpolation != InterpolationType.CUBIC_SPLINE || index !in track.keys.indices) null
         else Tangents.resolve(track)[index]
 
-    /** The tangent the curve editor shows as current for the keys at [indices] (null when they differ). */
+    /** Null when the keys differ. */
     fun currentTangent(track: SkTrack, indices: Set<Int>): CurveTangent? {
         if (track.interpolation == InterpolationType.STEP) return CurveTangent.STEP
         if (track.interpolation == InterpolationType.LINEAR) return CurveTangent.LINEAR
@@ -146,14 +135,13 @@ object CurveEditing {
         return CurveTangent.entries.first { it.mode == mode }
     }
 
-    /** Euler degrees of a rotation key value, or the value itself for translations and scales. */
     fun displayValue(path: AnimationPath, value: List<Float>): Vector3f =
         if (path == AnimationPath.ROTATION) quatToEulerDeg(QuatMath.toQuat(value.toFloatArray()))
         else Vector3f(value[0], value[1], value[2])
 
     /**
-     * [track] as a cubic spline. A linear track gets LINEAR keys so it keeps its shape (exactly for translations and
-     * scales; rotations go from slerp to a normalized lerp, which is within a fraction of a degree between mocap keys).
+     * A linear track gets LINEAR keys so it keeps its shape (rotations go from slerp to a normalized lerp, within a
+     * fraction of a degree between mocap keys).
      */
     private fun toCubic(track: SkTrack): SkTrack = when (track.interpolation) {
         InterpolationType.CUBIC_SPLINE -> track

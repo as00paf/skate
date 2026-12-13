@@ -75,7 +75,6 @@ class OpenSceneFileCommandTest {
 
     @Test
     fun `scene from an older Skate version reports a recreate message instead of crashing`() {
-        // REN-26: schema 1 scenes (AmbientLightComponent, sun on the scene) are not upgraded (rule 8)
         val sceneFile = File(tempDir, "Old.scene").apply {
             writeText("""{"schema": 1, "name": "Old", "sceneName": "Old", "components": [
                 {"type": "com.pafoid.skate.engine.ecs.components.AmbientLightComponent", "intensity": 0.25}], "children": []}""")

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GUI-27: the pause menu's Save and Load, with mouse and gamepad, through [GameSaves] (AST-60). */
+/** The pause menu's Save and Load, with mouse and gamepad, through [GameSaves]. */
 class PauseMenuSaveLoadTest {
 
     @TempDir

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-19: remapping skinned clothing joints onto the body skeleton by bone name, and refusing what cannot fit. */
 class JointRemapTest {
     private val body = listOf("Hips", "Spine", "LeftArm", "RightArm")
     /** The same rig exported with its bones in another order. */
@@ -64,7 +63,6 @@ class JointRemapTest {
         val w = floatArrayOf(1f, 0f, 0f, 0f)
         // Two body bones normalize to the same name: no guess, the item is refused.
         assertEquals(JointRemapResult.Refused(listOf("Hips")), JointRemap.remap(one, w, listOf("Hips"), listOf("mixamorig:Hips", "HIPS")))
-        // An exact name wins over the loose ones.
         assertArrayEquals(intArrayOf(1, 0, 0, 0), remapped(JointRemap.remap(one, w, listOf("Hips"), listOf("mixamorig:Hips", "Hips"))).single())
     }
 
@@ -79,7 +77,6 @@ class JointRemapTest {
     @Test
     fun RemapParts_OnRealSkeletons_RefusesTheWholeItemIfOnePartCannotFit() {
         val target = TestHumanoid.skeleton()
-        // A clothing file on the same rig with its bones numbered backwards.
         val targetNames = JointRemap.names(target)
         val reversed = Skeleton(rebuild(target.rootBone, targetNames.size), targetNames.size)
         val sourceNames = JointRemap.names(reversed)
@@ -93,12 +90,11 @@ class JointRemapTest {
         assertArrayEquals(intArrayOf(targetNames.indexOf("mixamorig:Spine1"), targetNames.indexOf("mixamorig:LeftHand"), 0, 0), ok[0])
         assertEquals(targetNames.indexOf("mixamorig:LeftHand"), JointRemap.apply(sleeve, ok[1]).joints[0])
 
-        // The same shirt on a body without arms: refused, naming every missing bone across parts.
         val armless = Skeleton(Bone(0, "mixamorig:Hips", Matrix4f()).also { it.addChild(Bone(1, "mixamorig:Spine1", Matrix4f())) }, 2)
         assertEquals(JointRemapResult.Refused(listOf("mixamorig:LeftHand")), JointRemap.remap(listOf(torso, sleeve), reversed, armless))
     }
 
-    /** A copy of the hierarchy under [root] with indices reversed (count - 1 - index). */
+    /** Indices reversed (count - 1 - index). */
     private fun rebuild(root: Bone, count: Int): Bone {
         val copy = Bone(count - 1 - root.index, root.name, Matrix4f(root.bindLocalTransform))
         root.children.forEach { copy.addChild(rebuild(it, count)) }

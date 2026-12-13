@@ -34,11 +34,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/**
- * TLG-54 (GPL-29 t1): the Feature Showcase's swim basin, off the floor's west edge beside the Swim pad: 3.5 m of
- * water (the Nature pool has 1.5 m), the floor's edge to climb out along its deep part, a slope to wade out, a
- * skater that swims, the breath meter, and a legend for swimming, diving, breath and recall (R / Y).
- */
 class FeatureShowcaseSwimTest {
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
@@ -52,7 +47,7 @@ class FeatureShowcaseSwimTest {
     private fun obj(name: String): GameObject = scene.findFirstByName(name) ?: error("no $name")
     private val floorTop = FeatureShowcase.FLOOR_CENTER.y + FeatureShowcase.FLOOR_HALF.y
 
-    /** World axis-aligned bounds (min, max) of a static unit-cube box. */
+    /** World bounds (min, max) of a static unit-cube box. */
     private fun bounds(go: GameObject): Pair<Vector3f, Vector3f> {
         assertNotNull(go.getComponent<BoxCollider3D>(), "${go.name} is solid")
         val m = go.getComponent<Transform>()!!.worldMatrix
@@ -81,7 +76,6 @@ class FeatureShowcaseSwimTest {
         assertEquals(surface.y - w.depth, floorMax.y, 1e-4f, "the basin's floor is the water's depth down")
         assertTrue(floorMin.x <= FeatureShowcase.SWIM_MIN_X && floorMax.x >= FeatureShowcase.SWIM_MAX_X &&
             floorMin.z <= FeatureShowcase.SWIM_MIN_Z && floorMax.z >= FeatureShowcase.SWIM_MAX_Z, "the floor covers the basin")
-        // The walls close it on the west, north and south up to the floor's top; the floor's edge closes the east.
         val (westMin, westMax) = bounds(obj("[Swim] West wall"))
         assertEquals(FeatureShowcase.SWIM_MIN_X, westMax.x, 1e-4f)
         val (northMin, northMax) = bounds(obj("[Swim] North wall"))
@@ -111,7 +105,6 @@ class FeatureShowcaseSwimTest {
         val edge = floorTop - feet
         assertTrue(edge in swim.climbOutMinHeight..swim.climbOutMaxHeight,
             "the edge is $edge m above the feet; climb-out takes ${swim.climbOutMinHeight}..${swim.climbOutMaxHeight}")
-        // The edge face goes straight down to the basin's floor along the deep part, with no ledge to stand on.
         val (lo, hi) = bounds(obj(FeatureShowcase.SWIM_EDGE_WALL))
         assertEquals(FeatureShowcase.SWIM_MAX_X, lo.x, 1e-4f, "the edge face is the floor's edge")
         assertEquals(FeatureShowcase.FLOOR_CENTER.y - FeatureShowcase.FLOOR_HALF.y, hi.y, 1e-4f, "it meets the floor's bottom")

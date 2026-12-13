@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.assetstore
 
-/** License of a store item (AST-16 §6.1). [spdx] uses SPDX ids, or `LicenseRef-…` for anything else. */
+/** License of a store item. [spdx] uses SPDX ids, or `LicenseRef-…` for anything else. */
 data class LicenseInfo(
     val spdx: String,
     val name: String,
@@ -21,7 +21,6 @@ data class LicenseInfo(
         }
 }
 
-/** Colour class shown in the window: green, blue, amber, red. */
 enum class LicenseBadge(val key: String) {
     FREE("assetstore.license.badge.free"),
     ATTRIBUTION("assetstore.license.badge.attribution"),
@@ -34,7 +33,6 @@ enum class LicenseFilter(val key: String) {
     COMMERCIAL_OK("assetstore.filter.license.commercial"),
     ALL("assetstore.filter.license.all");
 
-    /** Non-commercial items stay hidden unless [allowNonCommercial] (project setting, default false) is on. */
     fun accepts(license: LicenseInfo?, allowNonCommercial: Boolean = false): Boolean {
         if (license == null) return this == ALL
         if (!license.commercialUse && !allowNonCommercial) return false

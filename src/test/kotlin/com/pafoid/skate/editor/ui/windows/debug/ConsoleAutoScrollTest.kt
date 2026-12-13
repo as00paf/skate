@@ -34,7 +34,6 @@ class ConsoleAutoScrollTest {
         s.update(region, 500f, 500f)
         assertFalse(s.update(region, 460f, 500f))
         assertFalse(s.enabled)
-        // More logs arrive while the user reads: stays off, no pinning.
         assertFalse(s.update(region, 460f, 800f))
         assertFalse(s.enabled)
     }

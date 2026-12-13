@@ -6,11 +6,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * ASTC LDR 4x4 blocks (AST-73, TLG-12 §6 slice 8), in pure Kotlin. [encode] writes two block layouts, both one
- * partition with 8-bit endpoint values and a 4x4 weight grid, so every value is a plain bit field (no trits or quints):
- * opaque blocks use colour endpoint mode 8 (direct RGB) with 3-bit weights (block mode 0x053), others mode 12 (direct
- * RGBA) with 2-bit weights (0x042). Any ASTC decoder (a GL ES GPU) reads them. [decode] is the desktop fallback, whose
- * GPUs lack ASTC: it reads those layouts and void-extent (constant colour) blocks, and refuses others.
+ * ASTC LDR 4x4 in pure Kotlin. The encoder writes only one-partition blocks with 8-bit endpoints and a 4x4 weight
+ * grid, so every value is a plain bit field (no trits or quints): opaque blocks use endpoint mode 8 with 3-bit weights
+ * (block mode 0x053), others mode 12 with 2-bit weights (0x042). The decoder is the desktop fallback, whose GPUs lack
+ * ASTC: it reads those layouts and void-extent blocks only.
  */
 object Astc {
     const val BLOCK = 4
@@ -18,7 +17,6 @@ object Astc {
 
     private const val ENDPOINTS_AT = 17
 
-    /** A block layout: its block mode, colour endpoint mode, channel count and unquantized weights. */
     private class Layout(val blockMode: Int, val cem: Int, val channels: Int, val weights: IntArray) {
         val weightBits = Integer.numberOfTrailingZeros(weights.size)
         val maxWeight = weights.size - 1
@@ -29,7 +27,6 @@ object Astc {
 
     fun blocks(width: Int, height: Int): Int = ((width + BLOCK - 1) / BLOCK) * ((height + BLOCK - 1) / BLOCK)
 
-    /** [rgba] ([width] x [height], 4 bytes per texel, rows top first) as ASTC 4x4 blocks, row by row. */
     fun encode(rgba: ByteArray, width: Int, height: Int): ByteArray {
         require(width > 0 && height > 0 && rgba.size >= width * height * 4) { "bad image $width x $height" }
         val bx = (width + BLOCK - 1) / BLOCK
@@ -48,7 +45,7 @@ object Astc {
         return out
     }
 
-    /** ASTC 4x4 [blocks] of a [width] x [height] image as RGBA8, rows top first. An [IOException] for a layout it does not read. */
+    /** An [IOException] for a block layout the encoder does not write. */
     fun decode(blocks: ByteArray, width: Int, height: Int): ByteArray {
         val bx = (width + BLOCK - 1) / BLOCK
         val by = (height + BLOCK - 1) / BLOCK
@@ -74,7 +71,6 @@ object Astc {
         if (layout === RGB) { e0[3] = 255; e1[3] = 255 }
         var weights = IntArray(16)
         var error = assign(layout, texels, e0, e1, weights)
-        // Least-squares passes on the endpoints for the chosen weights.
         repeat(2) {
             refine(layout, texels, weights)?.let { (r0, r1) ->
                 if (layout === RGB) { r0[3] = 255; r1[3] = 255 }
@@ -102,7 +98,6 @@ object Astc {
         for (i in 0 until 16) for (b in 0 until bits) writeBits(out, at, 127 - bits * i - b, 1, (weights[i] shr b) and 1)
     }
 
-    /** The extremes of the block along its principal axis. */
     private fun endpoints(texels: Array<IntArray>): Pair<IntArray, IntArray> {
         val mean = DoubleArray(4)
         for (t in texels) for (c in 0 until 4) mean[c] += t[c] / 16.0
@@ -140,7 +135,6 @@ object Astc {
         return IntArray(4) { clamp((ax[it] * bb - bx[it] * ab) / det) } to IntArray(4) { clamp((bx[it] * aa - ax[it] * ab) / det) }
     }
 
-    /** Picks each texel's closest weight; the total squared error. */
     private fun assign(layout: Layout, texels: Array<IntArray>, e0: IntArray, e1: IntArray, weights: IntArray): Long {
         val palette = Array(layout.weights.size) { w -> IntArray(4) { c -> interpolate(e0[c], e1[c], layout.weights[w]) } }
         var total = 0L

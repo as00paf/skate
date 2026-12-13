@@ -7,10 +7,9 @@ import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import java.io.File
 
 /**
- * Applies the model section of the Properties window (AST-46): writes [value] into [model]'s `.meta` sidecar
- * (registered with a GUID first when it has none), then [reimport]s the model (`AssetsManager.reimportModel`) so a
- * model on screen picks the settings up at once. Undo puts the previous sidecar back and reimports again; the GUID
- * created for a model without a sidecar stays, so references to it keep working. A failed write opens the error dialog.
+ * Applies the model section of the Properties window: writes [value] into [model]'s `.meta` sidecar (registered with a
+ * GUID first when it has none), then [reimport]s the model (`AssetsManager.reimportModel`) so a model on screen picks
+ * the settings up at once.
  */
 class SaveModelImportSettingsCommand(
     private val model: File,

@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/** Changes which bones the Animator's controller drives. */
 class SetAnimatorMaskCommand(private val animator: Animator, private val mask: AnimatorMaskDef) : Command {
     private val before = animator.mask
 

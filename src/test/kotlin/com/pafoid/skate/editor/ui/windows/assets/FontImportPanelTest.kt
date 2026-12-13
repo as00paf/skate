@@ -26,7 +26,6 @@ import kotlin.io.path.createTempDirectory
 import com.pafoid.skate.engine.ui.fontImportSettingsFrom
 import com.pafoid.skate.engine.ui.readFontImportSettings
 
-/** GUI-22: the font import settings section of the Properties window, their sidecar and their effect on the atlas. */
 class FontImportPanelTest {
 
     private val dir = createTempDirectory("gui22").toFile()

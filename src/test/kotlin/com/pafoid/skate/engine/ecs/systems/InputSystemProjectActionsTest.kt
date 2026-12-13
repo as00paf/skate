@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-11: the project's actions load with its mappings and its start contexts follow Play. */
 class InputSystemProjectActionsTest {
     private val path = "Assets/Data/input.actions.json"
     private val set = ProjectActionSet(

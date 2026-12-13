@@ -22,7 +22,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-69: the swim clips are engine defaults, and an export with a swimmer packs them. */
 class SwimPackingTest {
     @TempDir
     lateinit var dir: File

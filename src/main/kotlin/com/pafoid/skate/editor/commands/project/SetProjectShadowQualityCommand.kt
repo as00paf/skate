@@ -5,9 +5,6 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.settings.ShadowQuality
 
-/**
- * Sets the shadow quality for the exported game of [project] (REN-30); undo restores the previous value.
- */
 class SetProjectShadowQualityCommand(private val project: Project, private val quality: ShadowQuality) : Command {
     private val before = project.shadowQuality
 

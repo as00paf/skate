@@ -18,7 +18,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** The two strongest surfaces at a point and their weights (summing to 1), for audio cross-fades at borders. */
+/** Weights sum to 1; for audio cross-fades at borders. */
 class SurfaceBlend {
     var first: SurfaceType = SurfaceTypes.DEFAULT
     var firstWeight = 1f
@@ -28,15 +28,10 @@ class SurfaceBlend {
 }
 
 /**
- * Which [SurfaceType] is where (REN-44 §3.2–3.3), for physics, the skater, audio and particles. Terrain gives the
- * surface of the **dominant splat layer** at the nearest sample (the layer the shader blends towards, so gameplay never
- * flickers on the height-blended border); water above the ground wins; a chunk that is not resident falls back to the
- * layer weights of the overview heights and the biome rules. A mesh gives its material's surface.
- *
- * Call [refresh] once per fixed step (after `WaterQueries.refresh`), then query. Queries do not allocate. Main thread.
+ * Terrain gives the **dominant splat layer** (what the shader blends towards, so gameplay never flickers on borders);
+ * water above wins. Refresh once per fixed step after `WaterQueries`.
  */
 class SurfaceQueries {
-    /** One terrain as of the last [refresh]: its runtime, world origin and the surface of each layer. */
     private class TerrainSource {
         var runtime: TerrainRuntime? = null
         var x = 0f
@@ -44,7 +39,7 @@ class SurfaceQueries {
         var z = 0f
         val surfaces = Array(TerrainWeights.LAYERS) { SurfaceTypes.DEFAULT }
         var biomeWeights = FloatArray(0)
-        /** The surface snow cover lays on this terrain: its snow layer's, else the built-in snow. */
+        /** Its snow layer's, else the built-in snow. */
         var snow: SurfaceType = SurfaceTypes.SNOW
         var heightScale = 0f
 
@@ -71,19 +66,12 @@ class SurfaceQueries {
     private val blendSurfaces = Array(TerrainWeights.LAYERS) { SurfaceTypes.DEFAULT }
     private val blendWeights = FloatArray(TerrainWeights.LAYERS)
 
-    /** Number of terrains found by the last [refresh] or [addTerrain]. */
     val terrainCount: Int get() = count
 
-    /**
-     * The scene's global snow cover (REN-65, `EnvironmentComponent.snowCover`), read by [refresh] from the scene the
-     * terrains are in; set it after [refresh] or [addTerrain] to override. 0: no snow.
-     */
+    /** Read by [refresh]; set it after [refresh] or [addTerrain] to override. 0: no snow. */
     var snowCover = 0f
 
-    /**
-     * Rebuilds the terrain list from [terrains] (entities with an enabled [TerrainComponent] and a [Transform]) and
-     * remembers [water] (already refreshed) and the time [t] for its waves.
-     */
+    /** [water] must already be refreshed; [t] is for its waves. */
     fun refresh(terrains: Iterable<GameObject>, water: WaterQueries?, t: Float) {
         clear(water, t)
         var envRead = false
@@ -96,7 +84,6 @@ class SurfaceQueries {
         }
     }
 
-    /** Forgets every terrain; [water] and [t] as in [refresh]. */
     fun clear(water: WaterQueries? = null, t: Float = 0f) {
         count = 0
         snowCover = 0f
@@ -104,14 +91,14 @@ class SurfaceQueries {
         time = t
     }
 
-    /** Adds a terrain whose local origin is at world ([x], [y], [z]) (what [refresh] does per entity). */
+    /** What [refresh] does per entity. */
     fun addTerrain(runtime: TerrainRuntime, layers: List<TerrainLayer>, x: Float, y: Float, z: Float) {
         if (runtime.layout == null) return
         if (count == sources.size) sources += TerrainSource()
         sources[count++].set(runtime, layers, x, y, z)
     }
 
-    /** The surface at world ([x], [z]): water above the ground, else the terrain's dominant layer, else [SurfaceTypes.DEFAULT]. */
+    /** Water above the ground, else the terrain's dominant layer, else [SurfaceTypes.DEFAULT]. */
     fun surfaceAt(x: Float, z: Float): SurfaceType {
         val src = terrainAt(x, z)
         if (src == null) return if (waterAbove(x, z, -Float.MAX_VALUE)) SurfaceTypes[SurfaceTypes.WATER.id] else SurfaceTypes.DEFAULT
@@ -123,7 +110,6 @@ class SurfaceQueries {
         return src.surfaces[dominantLayer(src, lx, lz)]
     }
 
-    /** The snow cover's weight at local ([lx], [lz]) of [src], whose ground there is at world [ground]. */
     private fun snowAt(src: TerrainSource, lx: Float, lz: Float, ground: Float): Float {
         if (!(snowCover > 0f)) return 0f
         val runtime = src.runtime!!
@@ -134,10 +120,7 @@ class SurfaceQueries {
         return SnowCover.weight(snowCover, ground - src.y, src.heightScale, ny)
     }
 
-    /**
-     * The surface a physics hit touched: a mesh's material surface (the component's material, else its first part's),
-     * the terrain under the point, or water above the point.
-     */
+    /** A mesh's material surface, the terrain under the point, or water above it. */
     fun surfaceOf(hit: PhysicsHit): SurfaceType {
         val go = hit.gameObject
         if (go == null || go.getComponent<TerrainComponent>() != null) return surfaceAt(hit.point.x, hit.point.z)
@@ -145,7 +128,7 @@ class SurfaceQueries {
         return surfaceOfMesh(go)
     }
 
-    /** Fills [out] with the two strongest surfaces at world ([x], [z]), bilinear between samples; weights sum to 1. */
+    /** Bilinear between samples. */
     fun blendAt(x: Float, z: Float, out: SurfaceBlend): SurfaceBlend {
         val src = terrainAt(x, z)
         val ground = if (src == null) -Float.MAX_VALUE else groundY(src, x - src.x, z - src.z)
@@ -190,7 +173,7 @@ class SurfaceQueries {
         return out
     }
 
-    /** The terrain whose stamp is being applied (for [stampLookup]). */
+    /** For [stampLookup]. */
     private var stamping: TerrainSource? = null
     private val stampLookup = TrailSurfaceLookup { lx, lz ->
         val s = stamping!!
@@ -198,10 +181,8 @@ class SurfaceQueries {
     }
 
     /**
-     * Presses a capsule from world ([ax], [az]) to ([bx], [bz]) of [radius] into the terrain under its middle (REN-44
-     * §4.2): the stamp writers' entry point (wheel contacts each fixed step, foot plants, bail contacts). [strength] is
-     * the fraction of each surface's sink depth (1 = a full footprint); only deformable surfaces take it, and water
-     * above the ground never does. Uses the terrain's game time. Returns true when the ground changed.
+     * For wheel contacts, foot plants and bails. [strength] is the fraction of each surface's sink depth. Returns true
+     * when the ground changed.
      */
     fun stamp(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean {
         val src = terrainAt((ax + bx) * 0.5f, (az + bz) * 0.5f) ?: return false
@@ -214,7 +195,6 @@ class SurfaceQueries {
         }
     }
 
-    /** A disc stamp at world ([x], [z]); see the capsule [stamp]. */
     fun stamp(x: Float, z: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean = stamp(x, z, x, z, radius, strength, kind)
 
     private fun terrainAt(x: Float, z: Float): TerrainSource? {
@@ -231,7 +211,7 @@ class SurfaceQueries {
         return w.sample(x, z, time, waterSample) && waterSample.surfaceY > groundY
     }
 
-    /** World Y of the ground at local ([lx], [lz]): resident chunks, else the overview, else the generator. */
+    /** Resident chunks, else the overview, else the generator. */
     private fun groundY(src: TerrainSource, lx: Float, lz: Float): Float {
         val runtime = src.runtime!!
         val chunk = chunkAt(runtime, lx, lz)
@@ -246,7 +226,7 @@ class SurfaceQueries {
 
     private fun sampleIndex(offset: Float, chunk: TerrainChunkData): Int = (offset / chunk.spacing).roundToInt().coerceIn(0, chunk.chunkQuads)
 
-    /** The strongest layer at the nearest sample (ties keep the lower layer, as the shader does). */
+    /** Ties keep the lower layer, as the shader does. */
     private fun dominantLayer(src: TerrainSource, lx: Float, lz: Float): Int {
         val runtime = src.runtime!!
         val chunk = chunkAt(runtime, lx, lz)
@@ -263,7 +243,7 @@ class SurfaceQueries {
         return strongest(layerWeights)
     }
 
-    /** Layer weights at local ([lx], [lz]): bilinear over the chunk's splat, or the far fallback. */
+    /** Bilinear over the chunk's splat, or the far fallback. */
     private fun weightsAt(src: TerrainSource, lx: Float, lz: Float, out: FloatArray) {
         val runtime = src.runtime!!
         val chunk = chunkAt(runtime, lx, lz)
@@ -287,7 +267,7 @@ class SurfaceQueries {
         }
     }
 
-    /** Layer weights from the overview (or generator) height and slope and the biome rules: no chunk needed. */
+    /** No chunk needed. */
     private fun farWeights(src: TerrainSource, lx: Float, lz: Float, out: FloatArray) {
         val runtime = src.runtime!!
         val generator = runtime.generator
@@ -314,14 +294,14 @@ class SurfaceQueries {
     }
 
     companion object {
-        /** The snow cover of the scene [go] is in (its root's enabled [EnvironmentComponent]), else 0. */
+        /** Its root's enabled [EnvironmentComponent], else 0. */
         fun sceneSnowCover(go: GameObject): Float {
             var root = go
             while (true) root = root.parent ?: break
             return root.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }?.snowCover ?: 0f
         }
 
-        /** The surface of a mesh entity: its override material, else its model's first part material, else the default. */
+        /** Its override material, else its model's first part material, else the default. */
         fun surfaceOfMesh(go: GameObject): SurfaceType {
             val render = go.getComponent<RenderComponent>() ?: return SurfaceTypes.DEFAULT
             val material = render.material ?: render.model?.mesh?.firstOrNull()?.material ?: return SurfaceTypes.DEFAULT
@@ -331,18 +311,18 @@ class SurfaceQueries {
 }
 
 /**
- * Border hysteresis for one moving body (REN-44 §3.2): the reported surface only changes once a different surface has
- * been under it for [travel] metres, so grip and sounds do not flicker along a sand/rock border.
+ * The reported surface changes only once a different surface has been under the body for [travel] metres, so grip and
+ * sounds do not flicker along a border.
  */
 class SurfaceTracker(private val travel: Float = DEFAULT_TRAVEL) {
-    /** The surface reported by the last [update]; null before the first. */
+    /** Null before the first. */
     var current: SurfaceType? = null
         private set
     private var candidate: SurfaceType? = null
     private var startX = 0f
     private var startZ = 0f
 
-    /** Feeds the [sampled] surface at world ([x], [z]) and returns the stable one. */
+    /** Returns the stable surface. */
     fun update(sampled: SurfaceType, x: Float, z: Float): SurfaceType {
         val now = current
         if (now == null || sampled === now) {

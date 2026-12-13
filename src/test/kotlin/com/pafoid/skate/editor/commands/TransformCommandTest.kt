@@ -125,13 +125,11 @@ class TransformCommandTest {
         val loadedBoard = reloaded.children.single()
         val loadedVisual = loadedBoard.children.single()
 
-        // Gizmo drag on the loaded root and child (multi-selection).
         val snapshots = listOf(loadedBoard, loadedVisual).map { it to TransformCommand.snapshot(it.t()) }
         loadedBoard.t().translation.set(2f, 0f, 0f)
         loadedVisual.t().rotation.set(0f, 45f, 0f)
         manager.pushCommand(Gizmo.buildCommand(snapshots)!!)
 
-        // Inspector edit on the loaded child goes through the tracker and event like the real inspector.
         val events = EventSystem()
         TransformActionHandler(events, manager, mockk(relaxed = true))
         val tracker = TransformEditTracker()

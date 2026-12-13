@@ -33,7 +33,6 @@ const val SERVER_VERSION = "0.1.0"
 /** Reported to the client as a tool error, not a protocol error. */
 class ToolException(message: String) : Exception(message)
 
-/** Model Context Protocol server: JSON-RPC 2.0 over newline-delimited stdio messages. */
 class SkateMcpServer(
     private val service: SkateCliService = SkateCliService(out = {}),
     private val serializer: Serializer = Serializer(),
@@ -159,7 +158,7 @@ class SkateMcpServer(
     private fun JsonObject.optStr(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
     private fun JsonObject.str(key: String): String = optStr(key) ?: throw ToolException("Missing argument '$key'")
 
-    /** Returns the response line, or null for notifications. */
+    /** Null for notifications. */
     fun handle(line: String): String? {
         val request = try {
             json.parseToJsonElement(line).jsonObject
