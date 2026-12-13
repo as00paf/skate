@@ -2,10 +2,7 @@ package com.pafoid.skate.engine.terrain
 
 import kotlin.math.ceil
 
-/**
- * Macro colour map (REN-28 §6): the average layer colour per [metresPerTexel] (32 m) of a terrain, from the chunks'
- * splat weights and each layer's mean colour. It shades the far field (REN-28 phase D); pure.
- */
+/** The average layer colour per [metresPerTexel] (32 m), shading the far field. */
 class TerrainMacro(val width: Int, val height: Int, val metresPerTexel: Float, val rgb: ByteArray) {
     fun color(tx: Int, tz: Int): FloatArray {
         val o = (tz * width + tx) * 3
@@ -15,10 +12,7 @@ class TerrainMacro(val width: Int, val height: Int, val metresPerTexel: Float, v
     companion object {
         const val METRES_PER_TEXEL = 32f
 
-        /**
-         * Macro map of a streamed terrain from its [overview] and biome rules (no chunk needed): layer weights at each
-         * texel centre's height and slope, coloured by [layerColors]. Run on a worker.
-         */
+        /** No chunk needed: layer weights at each texel centre's height and slope. Run on a worker. */
         fun bakeFromOverview(generator: TerrainGenerator, overview: TerrainOverview, layerColors: List<FloatArray>, metresPerTexel: Float = METRES_PER_TEXEL): TerrainMacro {
             val layout = generator.layout
             val side = ceil(layout.size / metresPerTexel).toInt().coerceAtLeast(1)

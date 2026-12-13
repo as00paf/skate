@@ -12,7 +12,7 @@ import java.io.File
 
 const val DEFAULT_MATERIAL_SURFACE = "concrete"
 
-/** Standalone, serializable material (`.skmat`). Only parameters differing from schema defaults are stored. */
+/** Only parameters differing from schema defaults are stored. */
 @Serializable
 data class MaterialAsset(
     val name: String = "Material",
@@ -23,15 +23,15 @@ data class MaterialAsset(
     val alphaMode: AlphaMode = AlphaMode.OPAQUE,
     val alphaCutoff: Float = 0.5f,
     /**
-     * Custom colour-pass shader (AST-26 §5.6): a project shader path or `engine:Shaders/...`; null uses the schema's
-     * shader. Shadows and picking keep the engine shaders (v1).
+     * A project shader path or `engine:Shaders/...`; null uses the schema's shader. Shadows and picking keep the engine
+     * shaders.
      */
     val shader: String? = null,
-    /** Surface type id (REN-44 §3.2): grip, sounds and effects of meshes using this material. */
+    /** Grip, sounds and effects of meshes using this material. */
     val surface: String = DEFAULT_MATERIAL_SURFACE,
     val version: Int = CURRENT_VERSION,
 ) {
-    /** Builds a runtime material; unknown/invalid params are rejected, missing ones use defaults. */
+    /** Unknown or invalid params are rejected, missing ones use defaults. */
     fun toMaterial(resolveTexture: (String) -> Texture?): Material {
         val s = MaterialSchemas.require(schema)
         for ((key, value) in params) {
@@ -78,8 +78,7 @@ data class MaterialAsset(
         fun load(file: File): MaterialAsset = fromJson(file.readText())
 
         /**
-         * Captures [material]; textures are stored by [Texture.filePath] (textures without a path are omitted), relative
-         * to [projectRoot] when they lie inside it (AST-09).
+         * Textures are stored by [Texture.filePath] (omitted without one), relative to [projectRoot] when inside it.
          */
         fun from(material: Material, name: String = "Material", projectRoot: File? = null): MaterialAsset {
             val s = MaterialSchema.PBR

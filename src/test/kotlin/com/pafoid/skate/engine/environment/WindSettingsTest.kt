@@ -9,11 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
-/**
- * REN-54 (QA-20 gap): every wind parameter of the Environment is an inspector row with English and French labels and
- * tooltips, numeric ones are bounded by `@Range`, and the engine clamps values that skip the inspector (scene files,
- * scripts) to the same bounds.
- */
 class WindSettingsTest {
     private val fields = EnvironmentComponent::class.java.declaredFields
     private val windFields = fields.filter { !java.lang.reflect.Modifier.isTransient(it.modifiers) && it.name != "windField" }.filter { it.name.startsWith("wind") || it.name == "animateInEditor" }.map { it.name }

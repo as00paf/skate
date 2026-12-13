@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 
-/** REN-31 / AST-26 §5.2–5.3: which file a shader reference reads, with project overrides, contracts and includes. */
 class ShaderSourceResolverTest {
     private val engineRoot = Files.createTempDirectory("engine").toFile()
     private val project = Files.createTempDirectory("project").toFile()

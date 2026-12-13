@@ -22,9 +22,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-67: the terrain streaming stats overlay a scene switches on (TLG-20 feature A). */
 class TerrainStatsOverlayTest {
-    /** Records the text drawn, 8 px per character. */
+    /** 8 px per character. */
     private class RecordingFont : UiFont {
         val drawn = ArrayList<String>()
         override fun measure(text: String, size: Float) = text.length * 8f

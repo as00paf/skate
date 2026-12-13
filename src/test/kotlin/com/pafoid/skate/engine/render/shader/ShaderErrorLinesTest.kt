@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** REN-31 / AST-26 §5.3 CR9: compile errors point at the original file and line after include expansion. */
 class ShaderErrorLinesTest {
     private val files = mapOf(
         "engine:Shaders/fog.glsl" to "float fog;\nfloat broken",

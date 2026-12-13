@@ -11,13 +11,8 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 
 /**
- * Layered depth shadow map: a depth-only 2D array target with one layer per cascade (directional light) or per
- * spot light / point light cube face. Render a layer with `beginPass(target, layer, ClearValues.DEPTH)`.
- *
- * The texture uses hardware depth comparison (`sampler2DArrayShadow`) with linear filtering, so every tap is a
- * 2x2 bilinear PCF sample; the shader adds a wider kernel depending on [com.pafoid.skate.engine.render.shadow.ShadowQualityLevel].
- *
- * Storage is (re)allocated by [ensure] when the quality tier changes, never per frame.
+ * Hardware depth compare with linear filtering, so every tap is a 2x2 PCF sample. Reallocated by [ensure] when the
+ * quality tier changes, never per frame.
  */
 class ShadowMap(
     resolution: Int = 2048,
@@ -32,7 +27,7 @@ class ShadowMap(
     val width: Int get() = resolution
     val height: Int get() = resolution
 
-    /** The RHI target, null until [ensure] allocates it. */
+    /** Null until [ensure]. */
     var target: RhiRenderTarget? = null
         private set
 
@@ -40,7 +35,7 @@ class ShadowMap(
 
     fun isInitialized(): Boolean = target != null
 
-    /** Reallocates storage if the size or layer count changed (clamped to the device's limits). Returns true when it did. */
+    /** Clamped to the device's limits. Returns true when it reallocated. */
     fun ensure(resolution: Int, layers: Int): Boolean {
         val caps = device().caps
         val res = minOf(resolution, caps.maxTextureSize)

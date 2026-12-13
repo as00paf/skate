@@ -16,7 +16,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** REN-38 (REN-29 task 4): foliage types, the grass clump, LOD selection and deterministic placement. */
 class FoliagePlacementTest {
 
     private fun spec(

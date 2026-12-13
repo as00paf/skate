@@ -14,9 +14,8 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.ByteBuffer
 
 /**
- * GPU side of the [DeformationField] (REN-44 §4.1): an R8 texture, linear and repeating (the toroidal addressing),
- * created on the first frame that has trails, so scenes without any cost nothing. Until then, and for terrains drawn
- * without trails, [texture] is a 1 × 1 zero texture so the terrain program's sampler is always valid.
+ * R8, linear and repeating (toroidal addressing), created on the first frame with trails. Until then [texture] is a 1 ×
+ * 1 zero texture so the terrain program's sampler is always valid.
  */
 class TrailFieldTexture(private val device: () -> RhiDevice, private val size: Int = DeformationField.DEFAULT_SIZE) : AutoCloseable {
     private var clipmap: DeformationField? = null
@@ -26,7 +25,6 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
     private val sources = ArrayList<TrailSource>()
     private var used = 0
 
-    /** The texture to bind: the field once it exists, else the 1 × 1 zero texture. */
     val texture: RhiTexture get() = full ?: empty ?: createEmpty()
 
     private fun createEmpty(): RhiTexture {
@@ -37,25 +35,24 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
         return t
     }
 
-    /** True once the field exists (the shader samples it). */
+    /** The shader samples it once it exists. */
     val active: Boolean get() = clipmap?.valid == true
 
-    /** The field's window, for the shader: (min x, min z, side) in world metres. */
+    /** World metres. */
     val minX: Float get() = clipmap?.minX ?: 0f
     val minZ: Float get() = clipmap?.minZ ?: 0f
     val sideMetres: Float get() = if (active) clipmap!!.sideMetres else 0f
 
-    /** Starts this frame's list of terrains. */
     fun begin() { used = 0 }
 
-    /** Adds a terrain with [store] whose local origin is at world ([originX], [originZ]). */
+    /** World position of [store]'s local origin. */
     fun add(store: TrailStore, originX: Float, originZ: Float) {
         if (used == sources.size) sources += TrailSource(store, originX, originZ)
         else sources[used].let { it.store = store; it.originX = originX; it.originZ = originZ }
         used++
     }
 
-    /** Brings the field in step with the terrains added since [begin], around the camera at ([cameraX], [cameraZ]). */
+    /** Around the camera. */
     fun update(cameraX: Float, cameraZ: Float) {
         val list = if (used == sources.size) sources else sources.subList(0, used)
         if (clipmap == null) {
@@ -94,7 +91,7 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
     }
 
     companion object {
-        /** Deepest trail the field encodes (R8 over 0..this). */
+        /** R8 over 0..this. */
         const val MAX_DEPTH = TrailStore.MAX_DEPTH
     }
 }

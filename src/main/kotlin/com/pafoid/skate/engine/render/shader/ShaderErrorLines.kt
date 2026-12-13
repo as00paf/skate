@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.render.shader
 
 /**
- * Rewrites the line numbers of a GLSL compiler log so they point at the original files (AST-26 §5.3 CR9): after
- * include expansion, line 412 of a stage may be `lighting.glsl:120`. Understands the common driver formats:
- * NVIDIA `0(42) : error`, AMD/Intel/Mesa `ERROR: 0:42:` and glslang `name:42:`. Lines it can't map are left alone.
+ * After include expansion, line 412 of a stage may be `lighting.glsl:120`. Understands NVIDIA `0(42) : error`,
+ * AMD/Intel/Mesa `ERROR: 0:42:` and glslang `name:42:`; lines it can't map are left alone.
  */
 object ShaderErrorLines {
     private val nvidia = Regex("""\b\d+\((\d+)\)""")

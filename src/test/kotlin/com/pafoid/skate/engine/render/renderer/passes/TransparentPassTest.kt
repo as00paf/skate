@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-29 task 1: blended meshes leave the geometry pass and draw in their own pass, in scene order. */
 class TransparentPassTest {
     private val device = FakeRhiDevice()
     private val modelRenderer = mockk<ModelRenderer>(relaxed = true)

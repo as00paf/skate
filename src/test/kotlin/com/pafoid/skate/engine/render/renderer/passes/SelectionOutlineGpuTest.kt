@@ -32,14 +32,9 @@ import java.nio.ByteBuffer
 import kotlin.math.abs
 
 /**
- * REN-58: selects (then hovers) the MainScene skateboard, a root whose model has several sub-meshes (deck, trucks,
- * wheels), and renders the geometry with and without [SelectionOutlinePass] (OpenGL), close up and four times
- * farther. Checks against the pass's silhouette mask that:
- * - the outline is one band around the combined silhouette: no outline pixel inside it (REN-57 outlined each
- *   sub-mesh), and every outline pixel within the outline width of it;
- * - the band is about the configured width in pixels at both distances (outline pixels per silhouette edge pixel);
- * - the outline has the configured colour, and hover is thinner and fainter.
- * Writes `build/ren58/<view>-{off,on,mask}.png`.
+ * Selects (then hovers) the MainScene skateboard, whose model has several sub-meshes, close up and four times farther.
+ * Against the pass's silhouette mask: one outline band around the combined silhouette, about the configured width at
+ * both distances, in the configured colour; hover thinner and fainter. Writes `build/ren58/<view>-{off,on,mask}.png`.
  */
 @GpuTest
 class SelectionOutlineGpuTest {
@@ -91,7 +86,6 @@ class SelectionOutlineGpuTest {
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 
-    /** Renders each view (its selection set up, the camera at the eye offset from the board) without and with the pass. */
     private fun render(vararg views: Pair<Pair<String, (Scene) -> Unit>, Vector3f>): Map<String, Frame> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
@@ -156,7 +150,6 @@ class SelectionOutlineGpuTest {
         )
     }
 
-    /** Whether a silhouette pixel lies within [radius] pixels of pixel [p]. */
     private fun near(inside: BooleanArray, p: Int, radius: Float): Boolean {
         val r = kotlin.math.ceil(radius).toInt()
         val x0 = p % W
@@ -169,7 +162,7 @@ class SelectionOutlineGpuTest {
         return false
     }
 
-    /** Saves GL-order rows (bottom first) as an upright PNG. */
+    /** GL-order rows (bottom first) as an upright PNG. */
     private fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until H) flipped.put((H - 1 - row) * W * 4, rgba, row * W * 4, W * 4)
@@ -182,7 +175,6 @@ class SelectionOutlineGpuTest {
         const val WIDTH = 3f
         const val HOVER_WIDTH = 1.5f
 
-        /** Where Skateboard puts the MainScene board by default, and the close-up eye offset from it. */
         val BOARD = Vector3f(0f, 0.06f, 1f)
         val NEAR = Vector3f(0.7f, 0.5f, 0.9f)
     }

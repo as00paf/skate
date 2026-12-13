@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 enum class LightType(val code: Float) { POINT(0f), SPOT(1f) }
 
-/** One point/spot light, already scaled by intensity. Cone cosines are for spot lights only. */
+/** Already scaled by intensity. */
 class LightData(
     val type: LightType,
     val position: Vector3f,
@@ -16,7 +16,7 @@ class LightData(
     val constant: Float, val linear: Float, val quadratic: Float,
     val cosInner: Float = 0f, val cosOuter: Float = 0f,
 ) {
-    /** Distance at which the light contributes less than 1/256 of its colour; used for culling and as the sphere of influence. */
+    /** Less than 1/256 of its colour beyond it. */
     val range: Float = LightRange.of(max(color.x, max(color.y, color.z)), constant, linear, quadratic)
 }
 
@@ -37,13 +37,13 @@ object LightRange {
     }
 }
 
-/** std140 packing of [LightData] into the `LightBlock` array: 4 vec4 per light (64 bytes). */
+/** std140: 4 vec4 per light (64 bytes). */
 object LightPacking {
     const val MAX_LIGHTS = 64
     const val FLOATS_PER_LIGHT = 16
     const val BYTES_PER_LIGHT = FLOATS_PER_LIGHT * 4
 
-    /** Writes up to [MAX_LIGHTS] lights from the buffer's current position; returns how many were written. */
+    /** Returns how many were written. */
     fun pack(lights: List<LightData>, dest: FloatBuffer): Int {
         val n = minOf(lights.size, MAX_LIGHTS)
         for (i in 0 until n) {

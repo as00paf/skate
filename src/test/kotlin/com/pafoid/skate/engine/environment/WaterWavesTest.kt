@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.abs
 
-/** REN-29 §6.1: the Gerstner sum `water_waves.glsl` mirrors and buoyancy samples. */
 class WaterWavesTest {
     private val eps = 1e-4f
     private val lake = WaterWaves().configure(WaterPreset.LAKE.waves())

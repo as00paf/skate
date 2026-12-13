@@ -1,10 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
-/**
- * Location and last uploaded value of each named uniform of one program, so [GlShaderParams] uploads only values that
- * changed (docs/design/REN-12.md §3). Values compare bit for bit (so -0 differs from 0). GL-free for unit tests:
- * [locate] resolves each name once.
- */
+/** Values compare bit for bit (so -0 differs from 0). GL-free: [locate] resolves each name once. */
 internal class UniformCache(private val locate: (String) -> Int) {
 
     class Slot(val location: Int) {
@@ -17,10 +13,7 @@ internal class UniformCache(private val locate: (String) -> Int) {
 
     fun slot(name: String): Slot = slots.getOrPut(name) { Slot(locate(name)) }
 
-    /**
-     * True when the uniform exists and was not last set to the first [count] of [a]..[d]; records the value.
-     * A uniform the program lacks (location -1) never needs an upload.
-     */
+    /** Records the value. A uniform the program lacks (location -1) never needs an upload. */
     fun changed(slot: Slot, count: Int, a: Float, b: Float = 0f, c: Float = 0f, d: Float = 0f): Boolean {
         if (slot.location < 0) return false
         val bits = slot.bits
@@ -54,7 +47,6 @@ internal class UniformCache(private val locate: (String) -> Int) {
         return record(slot, INTS, values.size, same)
     }
 
-    /** Stores [value] at [i]; returns whether everything matched so far. */
     private fun put(bits: IntArray, i: Int, value: Int, same: Boolean): Boolean {
         if (bits[i] == value) return same
         bits[i] = value

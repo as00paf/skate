@@ -9,10 +9,8 @@ import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import org.joml.Vector3f
 
 /**
- * Style of the editor selection outline drawn by [SelectionOutlinePass] (REN-58): one silhouette outline of the
- * selected hierarchy, [width] pixels wide at any distance, in [color]; parts hidden behind other geometry at
- * [OCCLUDED_OPACITY]. The hovered hierarchy gets a thinner outline ([hoverWidth]) at [hoverOpacity]. The editor copies
- * its settings in; a width of 0 turns that outline off.
+ * One silhouette outline of the selected hierarchy, [width] pixels wide at any distance; parts hidden behind geometry
+ * at [OCCLUDED_OPACITY]; hover thinner ([hoverWidth]) at [hoverOpacity]. A width of 0 turns that outline off.
  */
 object SelectionOutline {
     const val DEFAULT_WIDTH = 3f
@@ -20,7 +18,7 @@ object SelectionOutline {
     const val DEFAULT_HOVER_OPACITY = 0.5f
     const val OCCLUDED_OPACITY = 0.3f
 
-    /** Widest outline in pixels: the outline shader samples a (2 * width + 2)² square per pixel. */
+    /** The outline shader samples a (2 * width + 2)² square per pixel. */
     const val MAX_WIDTH = 8f
     val DEFAULT_COLOR = floatArrayOf(1f, 0.6f, 0.1f)
 
@@ -54,9 +52,8 @@ object SelectionOutline {
     private fun unit(value: Float) = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
 
     /**
-     * Fills [selected] and [hovered] with the drawn meshes (enabled render component and transform) whose object or
-     * ancestor is selected or hovered ([SelectionHighlight]: selection wins over hover). Nothing while the scene runs,
-     * and nothing for an outline whose width is 0. Returns true when either list has something to draw.
+     * Selection wins over hover. Nothing while the scene runs, nothing for a 0-width outline. Returns true when either
+     * list has something to draw.
      */
     fun collect(scene: Scene, selected: MutableList<GameObject>, hovered: MutableList<GameObject>): Boolean {
         selected.clear()

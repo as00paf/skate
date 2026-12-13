@@ -11,18 +11,14 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The placement cache of a `MESH` foliage patch (REN-29 §4.6): its placed cells, saved after a bake so Play and the
- * exported game load them instead of raycasting. [keyHash] covers everything the placement depends on (the patch
- * fields, the seed and the surface signature); a cache with another hash is stale and [decode] returns null.
- *
- * Format (big-endian): magic `SKFC`, version, key hash, cell count; per cell: cx, cz, bounds (6 floats), layer count;
- * per layer: instance count, scales, then [InstancePacking.FLOATS] floats per instance.
+ * Saved after a bake so Play loads cells instead of raycasting; another [keyHash] is stale. Big-endian: `SKFC`,
+ * version, key hash, cells (cx, cz, bounds, layers of scaled instances).
  */
 object FoliagePlacementCache {
     private const val MAGIC = 0x534B4643 // "SKFC"
     const val VERSION = 1
 
-    /** File name inside `<scene>.foliage/<entity guid>/`. */
+    /** Inside `<scene>.foliage/<entity guid>/`. */
     const val FILE_NAME = FoliageMasks.PLACEMENT_CACHE
 
     fun encode(cells: List<FoliageCell>, keyHash: Long): ByteArray {
@@ -44,7 +40,7 @@ object FoliagePlacementCache {
         return bytes.toByteArray()
     }
 
-    /** The cells saved in [bytes], or null when they are missing, unreadable or saved for another [keyHash]. */
+    /** Null when missing, unreadable or saved for another [keyHash]. */
     fun decode(bytes: ByteArray?, keyHash: Long): List<FoliageCell>? {
         if (bytes == null) return null
         return try {
@@ -79,14 +75,14 @@ object FoliagePlacementCache {
         }
     }
 
-    /** A stable 64-bit hash (FNV-1a) of [bytes]. */
+    /** FNV-1a. */
     fun hash(bytes: ByteArray): Long {
         var h = -0x340d631b7bdddcdbL
         for (b in bytes) { h = (h xor (b.toLong() and 0xFF)) * 0x100000001b3L }
         return h
     }
 
-    /** A stable 64-bit hash (FNV-1a) of [text], the same on every run and machine. */
+    /** FNV-1a: the same on every run and machine. */
     fun hash(text: String): Long {
         var h = -0x340d631b7bdddcdbL
         for (c in text) { h = (h xor c.code.toLong()) * 0x100000001b3L }
@@ -97,16 +93,13 @@ object FoliagePlacementCache {
     private const val MAX_LAYERS = 64
 }
 
-/**
- * Where `MESH` patches keep their placement caches (`<scene>.foliage/<entity guid>/placement.bin`, REN-29 §4.6). The
- * editor gives the folder of the open scene; an exported game reads them from its pack.
- */
+/** `<scene>.foliage/<entity guid>/placement.bin`; an exported game reads them from its pack. */
 interface FoliageCacheStore {
     fun read(guid: String): ByteArray?
     fun write(guid: String, bytes: ByteArray)
 
     companion object {
-        /** Caches under [folder] (the scene's `<scene>.foliage` folder; null while no scene file is known). */
+        /** [folder] is null while no scene file is known. */
         fun directory(folder: () -> File?): FoliageCacheStore = object : FoliageCacheStore {
             override fun read(guid: String): ByteArray? =
                 folder()?.let { File(File(it, guid), FoliagePlacementCache.FILE_NAME) }?.takeIf { it.isFile }?.readBytes()
@@ -118,10 +111,7 @@ interface FoliageCacheStore {
             }
         }
 
-        /**
-         * The sidecar folder of the scene at [scenePath] (AST-65 [FoliageMasks.placementPath]): read through [paths]
-         * (project file or pack entry), written only in a project (an exported game never writes).
-         */
+        /** Read through [paths] (project file or pack entry), written only in a project. */
         fun sidecar(paths: AssetPaths, scenePath: String): FoliageCacheStore = object : FoliageCacheStore {
             override fun read(guid: String): ByteArray? = paths.readBytes(FoliageMasks.placementPath(scenePath, guid))
 
@@ -136,7 +126,6 @@ interface FoliageCacheStore {
             }
         }
 
-        /** The `<scene>.foliage` folder next to [sceneFile]. */
         fun folderFor(sceneFile: File): File = File(sceneFile.parentFile, sceneFile.name + ".foliage")
     }
 }

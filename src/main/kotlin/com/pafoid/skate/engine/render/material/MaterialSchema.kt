@@ -7,7 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ParamType(val components: Int) { FLOAT(1), VEC2(2), VEC3(3), VEC4(4), INT(1), BOOL(1) }
 
-/** A typed material parameter mapped to a shader uniform. */
 @Serializable
 data class MaterialParamDef(val name: String, val type: ParamType, val uniform: String, val default: List<Float>) {
     init {
@@ -15,11 +14,9 @@ data class MaterialParamDef(val name: String, val type: ParamType, val uniform: 
     }
 }
 
-/** A texture slot: sampler uniform, unit, and the optional "has texture" flag uniform. */
 @Serializable
 data class TextureSlotDef(val name: String, val slot: Int, val samplerUniform: String, val hasUniform: String? = null)
 
-/** Describes what a shader expects from a material. */
 @Serializable
 data class MaterialSchema(
     val id: String,
@@ -51,7 +48,7 @@ data class MaterialSchema(
             const val EMISSIVE = "emissive"
         }
 
-        /** Built-in default; slot numbers and uniform names match the existing 3D shader. */
+        /** Slot numbers and uniform names match the 3D shader. */
         val PBR = MaterialSchema(
             id = PBR_ID,
             shader = "default3d",
@@ -75,7 +72,6 @@ data class MaterialSchema(
     }
 }
 
-/** Known schemas by id. */
 object MaterialSchemas {
     private val schemas = HashMap<String, MaterialSchema>().apply { put(MaterialSchema.PBR_ID, MaterialSchema.PBR) }
 

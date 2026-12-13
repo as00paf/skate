@@ -31,10 +31,9 @@ class RenderBatch3D(
     private var vbo: RhiBuffer? = null
     private var ebo: RhiBuffer? = null
     private var input: RhiVertexInput? = null
-    // The shader samples a fixed uTextures[MAX_BATCH_TEXTURES] array (GL 3.3 guarantees 16 units, more than enough)
+    // The shader samples a fixed uTextures[MAX_BATCH_TEXTURES] array (GL 3.3 guarantees 16 units)
     private val maxTextureSlots = MAX_BATCH_TEXTURES
 
-    // Reusable objects to minimize allocations in hot loop
     private val currentPos = Vector4f()
 
     fun start() {
@@ -45,7 +44,6 @@ class RenderBatch3D(
     }
 
     fun addSprite(renderable3D: Renderable3D) {
-        // Get index and add renderObject
         val index = numSprites
         sprites[index] = renderable3D
         numSprites++
@@ -57,7 +55,6 @@ class RenderBatch3D(
             }
         }
 
-        // Add properties to local vertices array
         loadVertexProperties(index)
 
         if (numSprites >= maxBatchSize) {
@@ -76,16 +73,13 @@ class RenderBatch3D(
             vbo?.update(0, vertices)
         }
 
-        // Use shader
         shader.start()
 
         shader.uploadMat4f(Uniforms.PROJECTION, renderer.camera.projection)
         shader.uploadMat4f(Uniforms.VIEW, renderer.camera.view)
 
-        // Bind textures to units 0.. so sampler indices match slot indices
         val cmd = RhiContext.require().commandList()
         for (i in 0 until textureSlots.size) cmd.setTexture(i, textureSlots[i].rhi)
-        // Upload sampler indices that map uTextures[0] -> texture unit 0, etc.
         shader.uploadIntArray(Uniforms.TEXTURES, SAMPLER_INDICES)
 
         val vertexInput = input ?: return
@@ -97,32 +91,17 @@ class RenderBatch3D(
         shader.stop()
     }
 
-    /**
-     * Finds the texture slot ID for a given texture.
-     * Returns 0 if no texture, or slot index + 1 if found.
-     */
+    /** Slot index of [texture], or -1 when there is no texture. */
     private fun findTextureId(texture: Texture?): Int {
-        // Return -1 when there is no texture to indicate 'no texture' sentinel
         if (texture == null) return -1
         for (i in textureSlots.indices) {
             if (textureSlots[i] == texture) {
-                // Use zero-based texture slot indices that map directly to sampler indices
                 return i
             }
         }
         return -1
     }
 
-    /**
-     * Loads a single vertex's properties into the vertices array.
-     * 
-     * @param offset The starting offset in the vertices array
-     * @param position The vertex position (already transformed)
-     * @param color The vertex color
-     * @param texCoord The texture coordinate
-     * @param texId The texture slot ID
-     * @param entityId The entity ID
-     */
     private fun loadVertex(
         offset: Int,
         position: Vector4f,
@@ -131,38 +110,28 @@ class RenderBatch3D(
         texId: Int,
         entityId: Float
     ) {
-        // Position
         vertices[offset] = position.x
         vertices[offset + 1] = position.y
         vertices[offset + 2] = position.z
 
-        // Color
         vertices[offset + 3] = color.x
         vertices[offset + 4] = color.y
         vertices[offset + 5] = color.z
         vertices[offset + 6] = color.w
 
-        // Texture coordin6tes
         vertices[offset + 7] = texCoord.x
         vertices[offset + 8] = texCoord.y
 
-        // Texture ID
         vertices[offset + 9] = texId.toFloat()
 
-        // Entity ID
         vertices[offset + 10] = entityId
     }
 
-    /**
-     * Loads vertex properties for a sprite into the vertices array.
-     * Handles both rotated and non-rotated sprites.
-     */
     private fun loadVertexProperties(index: Int) {
         val renderable = sprites[index] ?: return
         val spriteRenderer = renderable.spriteRenderer
         val go = spriteRenderer.gameObject ?: return
 
-        // Find offset within array (4 vertices per sprite)
         var offset = index * 4 * VERTEX_SIZE
 
         val color = spriteRenderer.color
@@ -170,7 +139,6 @@ class RenderBatch3D(
         val texId = findTextureId(spriteRenderer.sprite.texture)
         val entityId = EntityIdEncoder.encode(go.uId)
 
-        // Load 4 vertices per sprite (quad corners)
         for (i in 0..3) {
             currentPos.set(0f, 0f, 1f, 1f)
             when (i) {
@@ -191,7 +159,6 @@ class RenderBatch3D(
     }
 
     private fun generateIndices(): IntArray {
-        // 6 indices per quad (3 per triangle)
         val elements = IntArray(6 * maxBatchSize)
         for (i in 0 until maxBatchSize) {
             loadElementIndices(elements, i)
@@ -204,12 +171,10 @@ class RenderBatch3D(
         val offset = 4 * index
 
         // 3, 2, 0, 0, 2, 1        7, 6, 4, 4, 6, 5
-        // Triangle 1
         elements[offsetArrayIndex] = offset + 3
         elements[offsetArrayIndex + 1] = offset + 2
         elements[offsetArrayIndex + 2] = offset + 0
 
-        // Triangle 2
         elements[offsetArrayIndex + 3] = offset + 0
         elements[offsetArrayIndex + 4] = offset + 2
         elements[offsetArrayIndex + 5] = offset + 1

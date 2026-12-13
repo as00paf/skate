@@ -5,12 +5,12 @@ import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.terrain.TerrainWeights
 
-/** A decoded RGBA8 image (rows top first, 4 bytes per pixel). */
+/** Rows top first, 4 bytes per pixel. */
 class RgbaImage(val width: Int, val height: Int, val pixels: ByteArray) {
     init { require(pixels.size == width * height * 4) }
 }
 
-/** Bilinear RGBA8 resampling, pure (layer textures of any size go into one fixed-size array). */
+/** Layer textures of any size go into one fixed-size array. */
 object ImageResample {
     fun bilinear(src: RgbaImage, width: Int, height: Int): ByteArray {
         val out = ByteArray(width * height * 4)
@@ -33,8 +33,7 @@ object ImageResample {
 }
 
 /**
- * Builds the three layer images of one terrain layer (REN-28 §4.2) at [size]²: albedo (RGB × base colour, A = height
- * from luminance: stones poke through sand), normal (tangent space) and ORM (occlusion, roughness, metallic, glTF
+ * Albedo (RGB × base colour, A = height from luminance: stones poke through sand), tangent-space normal, and ORM (glTF
  * channels). Missing materials or textures fall back to [DEFAULT_COLORS] and flat maps, so a terrain always shades.
  */
 object TerrainLayerImages {
@@ -88,7 +87,7 @@ object TerrainLayerImages {
         return Layer(albedo, normal, orm, floatArrayOf((r / n).toFloat(), (g / n).toFloat(), (b / n).toFloat()))
     }
 
-    /** All [TerrainWeights.LAYERS] layers (missing ones from the defaults). */
+    /** Missing ones from the defaults. */
     fun buildAll(layers: List<TerrainLayer>, size: Int, material: (String) -> MaterialAsset?, decode: (String) -> RgbaImage?): List<Layer> =
         List(TerrainWeights.LAYERS) { build(it, layers.getOrNull(it), size, material, decode) }
 

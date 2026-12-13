@@ -18,10 +18,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * REN-25: the editor grid is the infinite shader grid (one [GridRenderer] draw per plane), no longer hundreds of thick
- * debug lines; it gets the pixel angle of the presented target for its ground depth pull (REN-19).
- */
 class DebugPassGroundLinesTest {
     private val renderer = mockk<DebugRenderer>(relaxed = true)
     private val grid = mockk<GridRenderer>(relaxed = true)

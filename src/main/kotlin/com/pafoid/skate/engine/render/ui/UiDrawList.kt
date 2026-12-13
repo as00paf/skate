@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.render.ui
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
 
-/** Integer pixel rectangle in screen space (origin top-left, y down). */
+/** Origin top-left, y down. */
 data class UiRect(val x: Int, val y: Int, val w: Int, val h: Int) {
     val isEmpty: Boolean get() = w <= 0 || h <= 0
 
@@ -16,10 +16,10 @@ data class UiRect(val x: Int, val y: Int, val w: Int, val h: Int) {
     }
 }
 
-/** Source-texture border sizes (texels) for a 9-slice. */
+/** Texels. */
 data class NineSliceInsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
-/** One draw: a run of quads sharing a texture and scissor. Pooled by [UiDrawList]: valid until its next [UiDrawList.clear]. */
+/** Pooled by [UiDrawList]: valid until its next [UiDrawList.clear]. */
 class UiBatch internal constructor() {
     var texture: Texture? = null
         private set
@@ -39,13 +39,8 @@ class UiBatch internal constructor() {
 }
 
 /**
- * GL-free recorder of runtime-UI geometry: tinted textured quads, 9-slice panels, glyph quads and a scissor stack.
- * Vertices use the 2D batch layout (pos2, color4, uv2, texId, entityId); texId is 0 with a texture, -1 without;
- * entityId is [SDF_MODE] for SDF glyphs and 0 otherwise.
- * Consecutive quads with the same texture and scissor share a batch; quads fully outside the scissor are culled.
- *
- * Recording a frame like the previous one allocates nothing (VK-06): batches are pooled, the scissor rect of each
- * push is reused while its value is unchanged, and the vertex array only grows.
+ * Vertices use the 2D batch layout; entityId is [SDF_MODE] for SDF glyphs. Recording a frame like the previous one
+ * allocates nothing.
  */
 class UiDrawList {
     private var vertices = FloatArray(256 * 4 * VERTEX_SIZE)
@@ -53,7 +48,7 @@ class UiDrawList {
     private val batchList = ArrayList<UiBatch>()
     private val batchPool = ArrayList<UiBatch>()
 
-    /** The rects pushed this frame, by push order: the next frame reuses a rect when its push matches (VK-06). */
+    /** By push order: the next frame reuses a rect when its push matches. */
     private val scissorCache = ArrayList<UiRect>()
     private var pushes = 0
     private val xs = FloatArray(4)
@@ -69,7 +64,7 @@ class UiDrawList {
     val currentScissor: UiRect? get() = scissors.lastOrNull()
     val scissorDepth: Int get() = scissors.size
 
-    /** Pushes a clip rect, intersected with the current one. */
+    /** Intersected with the current one. */
     fun pushScissor(x: Int, y: Int, w: Int, h: Int) {
         var x0 = x
         var y0 = y
@@ -121,14 +116,13 @@ class UiDrawList {
         batch.quadCount++
     }
 
-    /** One glyph quad from an atlas region. */
     fun drawGlyph(
         texture: Texture, x: Float, y: Float, w: Float, h: Float,
         u0: Float, v0: Float, u1: Float, v1: Float,
         r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
     ) = drawQuad(x, y, w, h, r, g, b, a, texture, u0, v0, u1, v1)
 
-    /** One glyph quad whose atlas alpha is a signed distance field (alpha-tested edge in the shader). */
+    /** The atlas alpha is a signed distance field. */
     fun drawSdfGlyph(
         texture: Texture, x: Float, y: Float, w: Float, h: Float,
         u0: Float, v0: Float, u1: Float, v1: Float,
@@ -136,8 +130,8 @@ class UiDrawList {
     ) = drawQuad(x, y, w, h, r, g, b, a, texture, u0, v0, u1, v1, sdf = true)
 
     /**
-     * 9-slice panel. Corners keep their texel size times [scale] (shrunk uniformly if the panel is smaller than the
-     * borders); edges and center stretch.
+     * Corners keep their texel size times [scale] (shrunk uniformly if the panel is smaller than the borders); edges
+     * and centre stretch.
      */
     fun drawNineSlice(
         x: Float, y: Float, w: Float, h: Float,
@@ -159,7 +153,6 @@ class UiDrawList {
         }
     }
 
-    /** The pooled batch after those in use this frame. */
     private fun nextBatch(): UiBatch {
         val i = batchList.size
         if (i == batchPool.size) batchPool.add(UiBatch())
@@ -189,15 +182,14 @@ class UiDrawList {
 
     companion object {
         /**
-         * Written to the entityId vertex slot to make the shader treat the texture alpha as a distance field.
-         * Negative on purpose: encoded entity ids are always >= 1, so world sprites can never match it.
+         * Makes the shader treat the texture alpha as a distance field. Negative on purpose: encoded entity ids are
+         * always >= 1, so world sprites never match it.
          */
         const val SDF_MODE = -2f
 
-        /** Offsets of the 4 cut points along one axis; borders shrink proportionally when they do not fit. */
+        /** Borders shrink proportionally when they do not fit. */
         fun nineSliceAxis(total: Float, start: Float, end: Float): FloatArray = nineSliceAxis(total, start, end, FloatArray(4))
 
-        /** Writes the four slice positions along one axis into [out] (borders shrink uniformly if they do not fit). */
         fun nineSliceAxis(total: Float, start: Float, end: Float, out: FloatArray): FloatArray {
             val border = start + end
             val k = if (border > total && border > 0f) total / border else 1f

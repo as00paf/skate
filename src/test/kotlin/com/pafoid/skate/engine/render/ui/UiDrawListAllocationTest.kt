@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.management.ManagementFactory
 
-/** VK-06: recording the same UI frame again allocates nothing (pooled batches, reused scissor rects, scratch arrays). */
 class UiDrawListAllocationTest {
     private val atlas = Texture(64, 64, 1, 4)
     private val panel = Texture(32, 32, 1, 4)
@@ -60,7 +59,7 @@ class UiDrawListAllocationTest {
     }
 }
 
-/** Prints the bytes 1000 steady UI frames allocate after warm-up; -1 when the JVM cannot count them. */
+/** -1 when the JVM cannot count them. */
 object UiDrawListAllocationProbe {
     /** A frame shaped like the showcase: panels, nested clipped list rows, glyphs from an atlas. */
     fun record(list: UiDrawList, atlas: Texture, panel: Texture, insets: NineSliceInsets) {

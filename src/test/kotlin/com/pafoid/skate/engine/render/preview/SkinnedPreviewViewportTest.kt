@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-33: the offscreen preview draws the posed model into its own target with its own program (fake device). */
 class SkinnedPreviewViewportTest {
     private val device = FakeRhiDevice()
     private val skins = ArrayList<SkeletonComponent?>()
@@ -57,7 +56,6 @@ class SkinnedPreviewViewportTest {
         // The skinning buffer holds world * inverseBind: 0.5 m up
         val palette = skins.single()!!.matrixPalette[0]
         assertTrue(palette.equals(Matrix4f().translation(0f, 0.5f, 0f), 1e-5f), "$palette")
-        // Camera and studio light went to the preview's own program
         assertTrue(device.events.any { it.startsWith("engine:Shaders/shader_3d_default.glsl?SKINNED.uSunDirection=") })
         assertTrue(device.events.any { it == "engine:Shaders/shader_3d_default.glsl?SKINNED.uFogMode=0" })
     }

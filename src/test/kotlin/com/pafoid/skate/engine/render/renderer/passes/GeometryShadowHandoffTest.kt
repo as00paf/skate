@@ -13,10 +13,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-54 (R2): Geometry renders unshadowed when the shadow pass did not publish this frame. Nothing to clear, no
- * stale maps: the shadow pass publishes its maps, the geometry pass consumes them once.
- */
+/** Geometry renders unshadowed when the shadow pass did not publish this frame. */
 class GeometryShadowHandoffTest {
     /** Stand-in for ShadowPass's bookkeeping: reset, render, publish (ShadowPass.execute). */
     private class PublishingShadowPass(val frame: ShadowFrame) : BaseRenderPass() {

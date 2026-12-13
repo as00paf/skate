@@ -14,8 +14,8 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import kotlin.math.log2
 
 /**
- * The 8 material layers as three RGBA8 texture arrays (albedo + height, normal, ORM), mipmapped and repeating
- * (REN-28 §4.2). [averageColors] are the layers' mean albedo (macro colour bake, far field).
+ * Albedo + height, normal and ORM arrays, mipmapped and repeating. [averageColors] are the layers' mean albedo (macro
+ * colour bake).
  */
 class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLayerImages.Layer>, val size: Int) : AutoCloseable {
     private val mips = log2(size.toFloat()).toInt() + 1
@@ -47,15 +47,14 @@ class TerrainLayerArrays(private val device: RhiDevice, layers: List<TerrainLaye
     override fun close() { albedo.close(); normal.close(); orm.close() }
 
     companion object {
-        /** Layer resolution (REN-28 §4.2 suggests 1024²; 512² keeps the 3 × 8 arrays near 32 MB with mips). */
+        /** 512² keeps the 3 × 8 arrays near 32 MB with mips. */
         const val DEFAULT_SIZE = 512
     }
 }
 
 /**
- * Per-chunk splat weights as two RGBA8 texture arrays at `(chunkQuads + 1)²`, one layer per resident chunk
- * (REN-28 §4.2): array 0 holds layers 0–3, array 1 layers 4–7. Capacity is capped by the device's array layers; a
- * chunk without an atlas layer shades by height and slope.
+ * At `(chunkQuads + 1)²`, one layer per resident chunk: array 0 holds layers 0–3, array 1 layers 4–7. A chunk without
+ * an atlas layer shades by height and slope.
  */
 class SplatAtlas(private val device: RhiDevice, val chunkQuads: Int, capacity: Int) : AutoCloseable {
     val samples = chunkQuads + 1
@@ -71,12 +70,12 @@ class SplatAtlas(private val device: RhiDevice, val chunkQuads: Int, capacity: I
 
     val freeLayers: Int get() = free.size
 
-    /** A free layer, or -1 when the atlas is full. */
+    /** -1 when the atlas is full. */
     fun acquire(): Int = free.removeFirstOrNull() ?: -1
 
     fun release(layer: Int) { if (layer >= 0) free.addLast(layer) }
 
-    /** Uploads [chunk]'s splat (which must be computed) into [layer]. */
+    /** [chunk]'s splat must be computed. */
     fun upload(layer: Int, chunk: TerrainChunkData) {
         val splat = chunk.splat ?: return
         for ((half, texture) in listOf(0 to first, 1 to second)) {
