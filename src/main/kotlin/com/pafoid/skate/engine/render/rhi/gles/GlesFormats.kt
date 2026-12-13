@@ -35,15 +35,33 @@ object GlesFormats {
 
     /**
      * GL ES has no generic compressed formats, so COMPRESSED textures are stored uncompressed (ASTC comes from export
-     * cooking). An RGB32F render target attachment is RGBA32F: GL ES renders to no three-channel float format.
+     * cooking). Float attachments take what [features] can render to: RGB32F becomes RGBA32F (GL ES renders to no
+     * three-channel float format), else RGBA16F, else RGBA8, which cannot hold picking ids; RGBA16F falls back to
+     * R11F_G11F_B10F (no alpha), else RGBA8 (values clamp to 0..1, which the engine's LDR scene target already is).
      */
-    fun texture(format: PixelFormat, attachment: Boolean = false): GlesTexFormat = when (format) {
+    fun texture(format: PixelFormat, attachment: Boolean = false, features: GlesFeatures = GlesFeatures.NONE): GlesTexFormat =
+        if (attachment) attachment(format, features) else texture(format)
+
+    private fun attachment(format: PixelFormat, features: GlesFeatures): GlesTexFormat = when (format) {
+        PixelFormat.RGB32F -> when {
+            features.colorBufferFloat -> GlesTexFormat(Gles.RGBA32F, Gles.RGBA, Gles.FLOAT)
+            features.colorBufferHalfFloat -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
+            else -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
+        }
+        PixelFormat.RGBA16F -> when {
+            features.colorBufferHalfFloat -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
+            features.packedFloatTarget -> GlesTexFormat(Gles.R11F_G11F_B10F, Gles.RGB, Gles.FLOAT)
+            else -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
+        }
+        else -> texture(format)
+    }
+
+    private fun texture(format: PixelFormat): GlesTexFormat = when (format) {
         PixelFormat.R8 -> GlesTexFormat(Gles.R8, Gles.RED, Gles.UNSIGNED_BYTE)
         PixelFormat.RGB8 -> GlesTexFormat(Gles.RGB8, Gles.RGB, Gles.UNSIGNED_BYTE)
         PixelFormat.RGBA8, PixelFormat.COMPRESSED_RGBA -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
         PixelFormat.SRGBA8, PixelFormat.COMPRESSED_SRGBA -> GlesTexFormat(Gles.SRGB8_ALPHA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
-        PixelFormat.RGB32F ->
-            if (attachment) GlesTexFormat(Gles.RGBA32F, Gles.RGBA, Gles.FLOAT) else GlesTexFormat(Gles.RGB32F, Gles.RGB, Gles.FLOAT)
+        PixelFormat.RGB32F -> GlesTexFormat(Gles.RGB32F, Gles.RGB, Gles.FLOAT)
         PixelFormat.RGBA16F -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
         PixelFormat.DEPTH32F -> GlesTexFormat(Gles.DEPTH_COMPONENT32F, Gles.DEPTH_COMPONENT, Gles.FLOAT)
     }

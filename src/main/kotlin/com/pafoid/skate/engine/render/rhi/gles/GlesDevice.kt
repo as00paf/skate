@@ -30,12 +30,14 @@ import java.nio.ByteBuffer
 import java.util.logging.Logger
 
 /**
- * The OpenGL ES 3.2 RHI backend over [GlesApi]. [onContextLost] forgets every GL name and [restore] rebuilds each
- * live resource behind the same RHI object; render target contents come back undefined. GL thread only.
+ * The OpenGL ES RHI backend over [GlesApi]: the full renderer on 3.2, fallbacks on 3.0 and 3.1 ([GlesFeatures]).
+ * [onContextLost] forgets every GL name and [restore] rebuilds each live resource behind the same RHI object; render
+ * target contents come back undefined. GL thread only.
  */
 class GlesDevice private constructor(
     internal val api: GlesApi,
     private val withoutExtensions: Set<String>,
+    private val forceEs30: Boolean,
 ) : RhiDevice {
     internal val staging = GlesStaging()
 
@@ -107,13 +109,14 @@ class GlesDevice private constructor(
         api.bindFramebuffer(Gles.READ_FRAMEBUFFER, fbo)
         if (fbo != 0) api.readBuffer(Gles.COLOR_ATTACHMENT0 + attachment)
         api.pixelStorei(Gles.PACK_ALIGNMENT, 1)
-        val read = GlesReadback.of(format)
+        val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gles.RGBA8
+        val read = GlesReadback.of(format, stored)
         if (read.direct) {
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, out)
         } else {
             val scratch = staging.take(rect.width * rect.height * read.bytesPerPixel)
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, scratch)
-            GlesReadback.pack(format, scratch, rect.width * rect.height, out)
+            GlesReadback.pack(format, scratch, rect.width * rect.height, out, read)
         }
         api.bindFramebuffer(Gles.READ_FRAMEBUFFER, 0)
     }
@@ -158,6 +161,12 @@ class GlesDevice private constructor(
 
     internal val liveObjects: Int get() = objects.size
 
+    private val warned = HashSet<String>()
+
+    internal fun warnOnce(message: String) {
+        if (warned.add(message)) log.warning(message)
+    }
+
     private inline fun <T : GlesObject> register(create: () -> T): T {
         check(!isContextLost) { "No GL ES context: create resources after restore()" }
         return create().also { objects += it }
@@ -181,18 +190,20 @@ class GlesDevice private constructor(
         val count = api.getInteger(Gles.NUM_EXTENSIONS)
         val extensions = (0 until count).mapNotNullTo(HashSet()) { api.getStringi(Gles.EXTENSIONS, it) } - withoutExtensions
         val listed = api.getIntegers(Gles.COMPRESSED_TEXTURE_FORMATS, api.getInteger(Gles.NUM_COMPRESSED_TEXTURE_FORMATS)).toSet()
-        val astc = GlesFeatures.ASTC_LDR !in withoutExtensions && ASTC_FORMATS.all { it in listed && accepts(it) }
-        return GlesFeatures.of(extensions, astc)
+        // GL_DEBUG_OUTPUT is an unknown enum, itself an error, without KHR_debug (core in 3.2)
+        val debugOutput = isEs32() || KHR_DEBUG in extensions
+        val astc = GlesFeatures.ASTC_LDR !in withoutExtensions && ASTC_FORMATS.all { it in listed && accepts(it, debugOutput) }
+        return GlesFeatures.of(extensions, astc, es32 = !forceEs30 && isEs32())
     }
 
     /**
      * Uploads one zero block: a driver may list a format and still refuse it (the Intel Arc desktop driver answers
      * GL_INVALID_ENUM to ASTC). The refusal is expected, so it stays out of the debug output.
      */
-    private fun accepts(blockFormat: Int): Boolean {
-        for (i in 0 until MAX_PENDING_ERRORS) if (api.getError() == Gles.NO_ERROR) break
-        val debug = api.isEnabled(Gles.DEBUG_OUTPUT)
+    private fun accepts(blockFormat: Int, debugOutput: Boolean): Boolean {
+        val debug = debugOutput && api.isEnabled(Gles.DEBUG_OUTPUT)
         if (debug) api.disable(Gles.DEBUG_OUTPUT)
+        for (i in 0 until MAX_PENDING_ERRORS) if (api.getError() == Gles.NO_ERROR) break
         val texture = api.genTexture()
         api.bindTexture(Gles.TEXTURE_2D, texture)
         api.compressedTexImage2D(Gles.TEXTURE_2D, 0, blockFormat, 4, 4, staging.take(PROBE_BLOCK_BYTES).also { it.put(ByteArray(PROBE_BLOCK_BYTES)).flip() })
@@ -203,14 +214,19 @@ class GlesDevice private constructor(
         return accepted
     }
 
+    private fun isEs32(): Boolean {
+        val (major, minor) = parseGlesVersion(api.getString(Gles.VERSION).orEmpty()) ?: return false
+        return major > 3 || (major == 3 && minor >= 2)
+    }
+
     private fun readCaps(): RhiCaps {
         val version = api.getString(Gles.VERSION).orEmpty()
-        val (major, minor) = parseGlesVersion(version) ?: error("Not an OpenGL ES context: '$version'")
-        check(major > 3 || (major == 3 && minor >= 2)) { "The GL ES backend needs OpenGL ES 3.2, got '$version'" }
+        val (major, _) = parseGlesVersion(version) ?: error("Not an OpenGL ES context: '$version'")
+        check(major >= 3) { "The GL ES backend needs OpenGL ES 3.0 or newer, got '$version'" }
         val f = readFeatures()
         features = f
         return RhiCaps(
-            backend = BACKEND,
+            backend = if (f.es32) BACKEND else BACKEND_ES30,
             renderer = api.getString(Gles.RENDERER).orEmpty(),
             version = version,
             maxTextureSize = api.getInteger(Gles.MAX_TEXTURE_SIZE),
@@ -224,6 +240,7 @@ class GlesDevice private constructor(
 
     companion object {
         const val BACKEND = "OpenGL ES 3.2"
+        const val BACKEND_ES30 = "OpenGL ES 3.0"
 
         private val log = Logger.getLogger("skate.rhi.gles")
 
@@ -236,9 +253,13 @@ class GlesDevice private constructor(
         private val ASTC_FORMATS = intArrayOf(Gles.COMPRESSED_RGBA_ASTC_4x4, Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4)
         private const val PROBE_BLOCK_BYTES = 16
         private const val MAX_PENDING_ERRORS = 8
+        private const val KHR_DEBUG = "GL_KHR_debug"
 
-        /** Also sets [RhiContext.device]. [withoutExtensions] are treated as absent, to exercise the fallbacks. */
-        fun create(api: GlesApi, withoutExtensions: Set<String> = emptySet()): GlesDevice =
-            GlesDevice(api, withoutExtensions).also { RhiContext.device = it }
+        /**
+         * Also sets [RhiContext.device]. [withoutExtensions] are treated as absent, and [forceEs30] takes the GL ES 3.0
+         * path on a newer context, to exercise the fallbacks.
+         */
+        fun create(api: GlesApi, withoutExtensions: Set<String> = emptySet(), forceEs30: Boolean = false): GlesDevice =
+            GlesDevice(api, withoutExtensions, forceEs30).also { RhiContext.device = it }
     }
 }

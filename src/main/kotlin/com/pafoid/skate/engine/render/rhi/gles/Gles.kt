@@ -77,6 +77,7 @@ object Gles {
     const val RGB32F = 0x8815
     const val RGBA32F = 0x8814
     const val RGBA16F = 0x881A
+    const val R11F_G11F_B10F = 0x8C3A
     const val DEPTH_COMPONENT32F = 0x8CAC
 
     const val NEAREST = 0x2600

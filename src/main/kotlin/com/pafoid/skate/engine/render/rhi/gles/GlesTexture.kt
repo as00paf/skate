@@ -20,7 +20,10 @@ internal class GlesTexture(
     var id: Int = api.genTexture()
         private set
     private val target = GlesFormats.textureTarget(desc.type)
-    private val format = GlesFormats.texture(desc.format, attachment)
+    private val format = GlesFormats.texture(desc.format, attachment, device.features)
+
+    /** What GL stores: for a float attachment, the format the device can render to. */
+    val internalFormat: Int get() = format.internal
     private val blockFormat = desc.blocks?.let { GlesFormats.blocks(it, desc.format.isSrgb) }
 
     private val allocated = BooleanArray(desc.mipLevels)
@@ -39,6 +42,9 @@ internal class GlesTexture(
     override val nativeHandle: Long get() = id.toLong()
 
     init {
+        if (attachment && desc.format.bytesPerPixel > 4 && format.internal == Gles.RGBA8) {
+            device.warnOnce("${desc.format} target stored as RGBA8: this GL ES 3.0 device renders to no float format, values clamp to 0..1")
+        }
         desc.blocks?.let { require(it in device.caps.blockFormats) { "This GL ES device does not read $it blocks: ${device.caps.renderer}" } }
         configure()
     }

@@ -34,6 +34,8 @@ internal class GlesRenderTarget(private val device: GlesDevice, desc: RenderTarg
 
     override fun depthTexture(): RhiTexture? = depth
 
+    fun colorFormat(index: Int): Int = colors[index].internalFormat
+
     override fun resize(width: Int, height: Int) {
         if (width == desc.width && height == desc.height) return
         desc = desc.copy(width = width, height = height)
