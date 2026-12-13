@@ -13,9 +13,10 @@ import kotlin.io.path.readLines
 import kotlin.io.path.readText
 
 /**
- * GameEngine.md rule 13: no comment names a task or a design-note section, no section banners, no commented-out code.
- * The patterns and the line classification mirror tools/herdr/comment_rules.py, which the pre-commit hook uses, so the
- * hook and this guard agree on every line. No allowlist.
+ * GameEngine.md rule 13, for the Kotlin sources and the root build scripts: no comment names a task or a design-note
+ * section, no section banners, no commented-out code. The patterns and the line classification mirror
+ * tools/herdr/comment_rules.py, which the pre-commit hook uses, so the hook and this guard agree on every line. No
+ * allowlist.
  */
 class CommentRulesGuardTest {
 
@@ -65,7 +66,11 @@ class CommentRulesGuardTest {
 
     private fun forbidden(source: String) = forbidden(source.lines())
 
-    private fun sources(): List<Path> = scanRoots.flatMap { r ->
+    private fun isRootBuildScript(p: Path) = p.name.endsWith(".kts") || p.name == "settings.gradle"
+
+    private fun rootBuildScripts(): List<Path> = Files.list(root).use { s -> s.filter { it.isRegularFile() && isRootBuildScript(it) }.toList() }
+
+    private fun sources(): List<Path> = rootBuildScripts() + scanRoots.flatMap { r ->
         Files.walk(r).use { s ->
             s.filter { p -> p.isRegularFile() && (p.name.endsWith(".kt") || p.name.endsWith(".kts")) }
                 .filter { p -> r.relativize(p).none { it.toString() in skippedDirs } }
@@ -80,6 +85,12 @@ class CommentRulesGuardTest {
             forbidden(f.readLines()).map { "$rel:${it.line} [${it.kind}] ${it.text.take(140)}" }
         }
         assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))
+    }
+
+    @Test
+    fun RootBuildScripts_AreScanned() {
+        val names = rootBuildScripts().map { it.name }
+        assertTrue("build.gradle.kts" in names && "settings.gradle" in names, "root build scripts missing from the scan: $names")
     }
 
     @Test

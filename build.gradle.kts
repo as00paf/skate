@@ -3,7 +3,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.archivers.zip.ZipFile
 
 buildscript {
-    // AND-1: AGP joins the root class path only when :android is included (settings.gradle), so desktop builds resolve
+    // AGP joins the root class path only when :android is included (settings.gradle), so desktop builds resolve
     // exactly what they did before, and the Kotlin plugin and AGP share the root class loader, as Kotlin Android needs.
     val android = providers.gradleProperty("skate.android").orNull == "true"
     repositories {
@@ -53,7 +53,7 @@ dependencies {
     implementation(libs.lwjgl.opengl) { artifact { classifier = lwjglNatives } }
     implementation(libs.lwjgl.stb) { artifact { classifier = lwjglNatives } }
     implementation(libs.lwjgl.tinyfd) { artifact { classifier = lwjglNatives } }
-    // REN-13 Vulkan spike: Vulkan needs no native jar on Windows (it loads the system vulkan-1.dll)
+    // Vulkan needs no native jar on Windows (it loads the system vulkan-1.dll)
     implementation(libs.lwjgl.vulkan)
     implementation(libs.lwjgl.shaderc)
     implementation(libs.lwjgl.shaderc) { artifact { classifier = lwjglNatives } }
@@ -62,10 +62,10 @@ dependencies {
     
     // Bullet Physics
     implementation(libs.libbulletjme)
-    // Release native (PHY-20): the debug build was several times slower; see docs/design/PHY-17.md
+    // Release native: the debug build was several times slower
     runtimeOnly(libs.libbulletjme) { artifact { classifier = "SpRelease" } }
 
-    // Jolt Physics (PHY-17): classes plus the single-precision release native
+    // Jolt Physics: classes plus the single-precision release native
     implementation(libs.joltjni)
     runtimeOnly(libs.joltjni) { artifact { classifier = "ReleaseSp" } }
 
@@ -74,7 +74,7 @@ dependencies {
 
     implementation(libs.joml)
     implementation(libs.joml.primitives)
-    // AST-34 (docs/design/AST-17.md §4.3): polygon repair, triangulation, buffers and clipping for the OSM city
+    // JTS: polygon repair, triangulation, buffers and clipping for the OSM city
     // generator. Editor-only: excluded from the game jar (isEditorOnlyLib), guarded by OsmEditorOnlyGuardTest.
     implementation("org.locationtech.jts:jts-core:1.20.0")
 
@@ -112,9 +112,9 @@ dependencies {
     implementation(libs.steamworks4j)
     // MP3 decoding (MIT, pure Java, MPEG-1 Layer III), see engine/audio/Mp3Decoder.kt
     implementation(libs.javamp3)
-    implementation(libs.imageio.webp) // AST-54: pure-Java WebP decoder (stb has none)
+    implementation(libs.imageio.webp) // pure-Java WebP decoder (stb has none)
 
-    // Git for the editor's Version Control window (EDT-60); only editor/vcs imports it, the game jar leaves it out
+    // Git for the editor's Version Control window; only editor/vcs imports it, the game jar leaves it out
     implementation(libs.jgit)
 
     // Reflection
@@ -125,21 +125,21 @@ dependencies {
     testImplementation(libs.mockk)
 }
 
-// AST-27 (AST-26 §4.1): the engine shaders live in the repo's assets/Shaders (engine:Shaders/...) and are also put in
+// The engine shaders live in the repo's assets/Shaders (engine:Shaders/...) and are also put in
 // the jar under /shaders/, so the editor, the tests and the exported game keep a classpath copy.
 tasks.processResources {
     from("assets/Shaders") { into("shaders") }
-    // GPL-26: the skater configs are engine:Data/... and engine:Animations/... defaults with a jar copy under /configs/.
+    // The skater configs are engine:Data/... and engine:Animations/... defaults with a jar copy under /configs/.
     from("assets/Data") { include("*.character.json"); into("configs") }
     from("assets/Animations") { include("*.controller.json"); into("configs") }
 }
 
-// QA-24: coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
+// Coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
 // for a jacoco task (CI: `test testGpu jacocoTestReport`) or with -Pskate.coverage.
 val coverageRequested = providers.gradleProperty("skate.coverage").isPresent ||
     gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("jacoco") }
 
-// QA-24: imgui-java extracts its DLL to one shared temp folder on first use, so parallel test forks raced on the file
+// imgui-java extracts its DLL to one shared temp folder on first use, so parallel test forks raced on the file
 // ("being used by another process"). Tests load it from this folder instead, unpacked once per build.
 val testImguiNatives = tasks.register<Sync>("testImguiNatives") {
     from(configurations.testRuntimeClasspath.map { cp ->
@@ -198,11 +198,11 @@ fun testShardAssignment(count: Int): (String) -> Int {
     return { name -> known[name] ?: (Math.floorMod(name.hashCode(), count) + 1) }
 }
 
-// QA-24: unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
+// Unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
 // heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork).
 tasks.test {
     useJUnitPlatform { excludeTags("gpu") }
-    // TLG-33: the herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so three concurrent agent runs fit in RAM.
+    // The herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so three concurrent agent runs fit in RAM.
     maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
         ?: (Runtime.getRuntime().availableProcessors() / 2)).coerceAtLeast(1)
     forkEvery = 100
@@ -225,7 +225,7 @@ val testGpu = tasks.register<Test>("testGpu") {
     classpath = sourceSets["test"].runtimeClasspath
     useJUnitPlatform { includeTags("gpu") }
     maxParallelForks = 1
-    // VK-07: Vulkan GPU tests run with the Khronos validation layer (a message fails the test); SKATE_VK_VALIDATION=0
+    // Vulkan GPU tests run with the Khronos validation layer (a message fails the test); SKATE_VK_VALIDATION=0
     // (the build queue sets it on a host without the layer) turns it off.
     systemProperty("skate.vk.validation", System.getenv("SKATE_VK_VALIDATION") ?: "true")
     shouldRunAfter(tasks.test)
@@ -250,7 +250,7 @@ kotlin {
     jvmToolchain(17)
 }
 
-// QA-17: the build stays warning-free (root and tools/*). Fix new warnings; suppress only with a comment saying why.
+// The build stays warning-free (root and tools/*). Fix new warnings; suppress only with a comment saying why.
 allprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
         compilerOptions.allWarningsAsErrors.set(true)
@@ -258,22 +258,22 @@ allprojects {
 }
 
 tasks.withType<Test>().configureEach {
-    // TLG-10 end-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
+    // End-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
     providers.gradleProperty("skate.gameJarToken").orNull?.let { systemProperty("skate.gameJarToken", it) }
-    // QA-17: CDS off, else the JVM warns once mockk's agent appends to the boot classpath
+    // CDS off, else the JVM warns once mockk's agent appends to the boot classpath
     jvmArgs("-Xshare:off")
 }
 
 // Standalone game jar (build/libs/skate-game.jar), copied by the editor's export (ProjectExporter).
 // Built with the editor (run, assemble/build, and IntelliJ's PAFSK8 run configuration) so exports never ship stale
-// game code (TLG-10). Two steps keep it cheap: the dependencies are packed once into gameLibsJar (redone only when
+// game code. Two steps keep it cheap: the dependencies are packed once into gameLibsJar (redone only when
 // the runtime classpath changes), then gameJar compresses just the engine/game classes and copies the dependency
 // entries raw. Same single fat jar as before, with the main classes first (they win over duplicate dependency entries).
-/** Editor-only libraries the exported game never needs (EDT-60: JGit; AST-34: JTS for the OSM city generator). */
+/** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator). */
 fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core")
 
 /**
- * AST-30: one game jar per platform, each with only its platform's natives. The runtime classpath carries Windows';
+ * One game jar per platform, each with only its platform's natives. The runtime classpath carries Windows';
  * these configurations carry the Linux and macOS ones (LWJGL, Bullet, Jolt, imgui).
  */
 val gameNativesLinux: Configuration by configurations.creating
@@ -347,7 +347,7 @@ abstract class GameJarTask : DefaultTask() {
     @get:OutputFile
     abstract val archiveFile: RegularFileProperty
 
-    /** AST-30: the other platforms' merged dependencies, one jar each, paired in order with [platformArchives]. */
+    /** The other platforms' merged dependencies, one jar each, paired in order with [platformArchives]. */
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val platformLibsJars: ConfigurableFileCollection
@@ -420,7 +420,7 @@ val gameJar = tasks.register<GameJarTask>("gameJar") {
 tasks.named("run") { dependsOn(gameJar) }
 tasks.named("assemble") { dependsOn(gameJar) }
 
-// Runs the standalone game (GameMain) on an exported pack (GPL-18). From classes there is no jar folder to find
+// Runs the standalone game (GameMain) on an exported pack. From classes there is no jar folder to find
 // game.bin in, so the pack is explicit: gradlew runGame -PskateBin=<project>/builds/game.bin (or SKATE_BIN=<path>).
 tasks.register<JavaExec>("runGame") {
     group = "skate"
