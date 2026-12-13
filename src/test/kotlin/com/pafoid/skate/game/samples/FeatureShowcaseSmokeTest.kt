@@ -244,7 +244,7 @@ open class FeatureShowcaseSmokeTest {
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
             pauseMenu,
-            UiInputSystem { pointer }.also { it.onUnhandledCancel = pauseMenu::open },
+            UiInputSystem { pointer }.also { it.onPause = pauseMenu::open },
         ).forEach { systems.addSystem(it) }
         systems.start()
 
@@ -673,7 +673,7 @@ open class FeatureShowcaseSmokeTest {
             .getComponent<ParticleEmitter>()!!
         val pendulum = obj("[Joints] HingePendulum").getComponent<Transform>()!!
 
-        frame(UiInputFrame(cancel = true))
+        frame(UiInputFrame(cancel = true, pause = true))
         assertTrue(pauseMenu.isOpen, "Esc did not open the pause menu")
         assertTrue(systems.paused)
         val time = animator.currentTime
@@ -684,7 +684,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(particles, emitter.runtime.pool.count, "particles changed while paused")
         assertEquals(swing, pendulum.rotation, "physics moved while paused")
 
-        frame(UiInputFrame(cancel = true))
+        frame(UiInputFrame(cancel = true, pause = true))
         assertTrue(!pauseMenu.isOpen && !systems.paused, "Esc did not resume")
         repeat(10) { frame() }
         assertEquals(time + 10 * DT, animator.currentTime, 1e-3f, "animation did not continue from where it paused")
@@ -715,7 +715,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(rect.x + t.toMapX(camera.translation.x), you.centerX, 0.5f)
         assertEquals(rect.y + t.toMapY(camera.translation.z), you.centerY, 0.5f)
 
-        frame(UiInputFrame(cancel = true))
+        frame(UiInputFrame(cancel = true, pause = true))
         assertTrue(!mapCanvas.visible, "Esc did not close the full map")
         assertTrue(!pauseMenu.isOpen, "Esc closed the map, it must not also open the pause menu")
     }

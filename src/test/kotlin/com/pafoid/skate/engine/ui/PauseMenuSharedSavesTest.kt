@@ -52,7 +52,7 @@ class PauseMenuSharedSavesTest {
     private val score = Score()
 
     init {
-        val input = UiInputSystem { frame }.also { it.onUnhandledCancel = pause::open }
+        val input = UiInputSystem { frame }.also { it.onPause = pause::open }
         listOf(pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { engine.systemManager.addSystem(it) }
         engine.systemManager.start()
         engine.systemManager.loadScene(scene)
@@ -68,7 +68,7 @@ class PauseMenuSharedSavesTest {
         engine.systemManager.update(1f / 60f)
     }
 
-    private fun esc() = step(UiInputFrame(cancel = true))
+    private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
         val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect

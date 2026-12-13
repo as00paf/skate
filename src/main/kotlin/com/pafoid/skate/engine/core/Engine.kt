@@ -474,7 +474,7 @@ class Engine {
                 ReaderUiInputSource(inputSystem.reader)
             ).also {
                 it.authoring = { uiAuthoring && !runtimePlaying }
-                it.onUnhandledCancel = pauseMenu::open
+                it.onPause = pauseMenu::open
             },
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },

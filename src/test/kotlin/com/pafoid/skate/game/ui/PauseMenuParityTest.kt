@@ -71,7 +71,7 @@ class PauseMenuParityTest {
             // Main.kt and GameMain both install the skate gameplay (its Controls row).
             SkateGameplay.install(engine)
             configure()
-            val input = UiInputSystem { frame }.also { it.onUnhandledCancel = pause::open }
+            val input = UiInputSystem { frame }.also { it.onPause = pause::open }
             listOf(pause, UiLayoutSystem(screen = { screen }), input).forEach { engine.systemManager.addSystem(it) }
             engine.systemManager.start()
             engine.systemManager.loadScene(scene)
@@ -84,7 +84,7 @@ class PauseMenuParityTest {
             engine.systemManager.update(1f / 60f)
         }
 
-        fun esc() = step(UiInputFrame(cancel = true))
+        fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
         fun click(name: String) {
             val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect
