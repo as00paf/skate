@@ -1,6 +1,6 @@
 id: GPL-83
 title: Speed up ExportedGameModelsTest
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: QA-38
