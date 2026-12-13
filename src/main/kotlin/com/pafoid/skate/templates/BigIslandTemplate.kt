@@ -33,6 +33,8 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.PauseMenu
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -101,6 +103,8 @@ object BigIslandTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.SUN
     override val sceneNames = listOf(SCENE_NAME)
+    // A free-flying camera and no sound: nothing to save, no volume.
+    override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB)
 
     private val strings = listOf(

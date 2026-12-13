@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GUI-29: the container screen opens on ContainerOpened, moves items both ways and closes out of range. */
+/** The container screen opens on ContainerOpened, moves items both ways and closes out of range. */
 class ContainerScreenSystemTest {
 
     private val events = EventSystem()

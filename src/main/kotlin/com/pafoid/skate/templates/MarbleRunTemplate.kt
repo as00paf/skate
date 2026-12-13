@@ -169,6 +169,7 @@ object MarbleRunTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.ATOM
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.ARCADE
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE") + SFX.keys.map { "Assets/Sounds/$it.wav" }
 
     override fun writeFiles(ctx: TemplateContext) {

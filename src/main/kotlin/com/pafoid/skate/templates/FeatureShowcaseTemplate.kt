@@ -35,6 +35,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.STAR
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.SKATE
     override val ownFiles = listOf(
         "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",

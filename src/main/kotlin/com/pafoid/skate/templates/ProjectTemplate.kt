@@ -42,6 +42,9 @@ interface ProjectTemplate {
     /** Builds the scenes, default scene first. [prefabs] loads assets in the editor and keeps paths only headless. */
     fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene>
 
+    /** What the new project's pause menu shows. */
+    val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
+
     /** Template-specific overrides of the new project (description, physics rate...). */
     fun configure(project: Project) {}
 

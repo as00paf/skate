@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.pack.PackedStrings
+import com.pafoid.skate.engine.ui.ProjectStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
@@ -297,7 +298,7 @@ class AssetsPacker(
         // Import settings ship through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
         val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
-        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectInputs) + PackedGuids.input(guids) +
+        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectDir, projectInputs) + PackedGuids.input(guids) +
             cookedScripts(projectDir, projectInputs)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
@@ -347,8 +348,12 @@ class AssetsPacker(
             .mapNotNull { dir -> AssetMeta.read(dir)?.guid?.let { it.value to dir.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath } }
             .toMap()
 
-    private fun gameStringInputs(projectInputs: List<PackInput>): List<PackInput> {
-        val strings = PackedStrings.inputs(gameStringsDir)
+    /**
+     * The engine's game string tables, then the project's own (`Assets/strings.properties`, [ProjectStrings]); a
+     * project file at the same pack path wins.
+     */
+    private fun gameStringInputs(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
+        val strings = PackedStrings.inputs(gameStringsDir) + ProjectStrings.packInputs(projectDir)
         if (strings.isEmpty()) {
             logger.logEngine("No game string tables in ${gameStringsDir.absolutePath}; the exported game will show raw keys", LoggerService.LogLevel.WARN)
         }
