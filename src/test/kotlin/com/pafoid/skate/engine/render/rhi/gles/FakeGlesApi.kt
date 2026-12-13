@@ -1,0 +1,200 @@
+package com.pafoid.skate.engine.render.rhi.gles
+
+import java.nio.ByteBuffer
+
+/** [loseContext] drops every object like a destroyed EGL context; later uses of the old names go to [stale]. */
+class FakeGlesApi(
+    private val version: String = "OpenGL ES 3.2 Fake",
+    private val extensions: List<String> = emptyList(),
+) : GlesApi {
+    private var nextName = 1
+    private val names = HashMap<Int, String>()
+
+    val stale = ArrayList<String>()
+
+    val buffers = HashMap<Int, ByteArray>()
+    private val boundBuffer = HashMap<Int, Int>()
+
+    /** (texture, image target, level, layer) -> bytes; null for storage without contents. */
+    val images = HashMap<List<Int>, ByteArray?>()
+    val mipmapsGenerated = ArrayList<Int>()
+    private val boundTexture = HashMap<Int, Int>()
+    val textureParameters = HashMap<Pair<Int, Int>, Number>()
+
+    /** VAO -> (location -> buffer). */
+    val vertexArrays = HashMap<Int, MutableMap<Int, Int>>()
+    val elementBuffers = HashMap<Int, Int>()
+    private var boundVertexArray = 0
+
+    val framebuffers = HashMap<Int, MutableMap<Int, Int>>()
+    private var boundFramebuffer = 0
+
+    val sources = HashMap<Int, String>()
+    var currentProgram = 0
+        private set
+
+    /** (program, location) -> value as text. */
+    val uniforms = HashMap<Pair<Int, Int>, String>()
+
+    /** (program, block index) -> binding. */
+    val blockBindings = HashMap<Pair<Int, Int>, Int>()
+    val calls = ArrayList<String>()
+    var failCompile: String? = null
+
+    fun loseContext() {
+        names.clear()
+        buffers.clear(); boundBuffer.clear(); images.clear(); boundTexture.clear(); textureParameters.clear()
+        vertexArrays.clear(); elementBuffers.clear(); framebuffers.clear(); sources.clear(); uniforms.clear(); blockBindings.clear()
+        boundVertexArray = 0; boundFramebuffer = 0; currentProgram = 0
+    }
+
+    fun live(kind: String): Int = names.values.count { it == kind }
+
+    private fun create(kind: String): Int = nextName++.also { names[it] = kind }
+
+    private fun use(kind: String, name: Int) {
+        if (name != 0 && names[name] != kind) stale += "$kind $name"
+    }
+
+    private fun delete(kind: String, name: Int) {
+        use(kind, name)
+        names.remove(name)
+    }
+
+    private fun bytes(data: ByteBuffer?): ByteArray? = data?.let { ByteArray(it.remaining()).also { a -> it.duplicate().get(a) } }
+
+    override fun getError() = Gles.NO_ERROR
+    override fun getString(name: Int): String? = when (name) {
+        Gles.VERSION -> version
+        Gles.RENDERER -> "Fake"
+        else -> null
+    }
+    override fun getStringi(name: Int, index: Int): String? = extensions.getOrNull(index)
+    override fun getInteger(pname: Int) = when (pname) {
+        Gles.NUM_EXTENSIONS -> extensions.size
+        Gles.MAX_TEXTURE_SIZE -> 4096
+        Gles.MAX_ARRAY_TEXTURE_LAYERS -> 256
+        Gles.FRAMEBUFFER -> boundFramebuffer
+        else -> 0
+    }
+    override fun getFloat(pname: Int) = 16f
+
+    override fun enable(cap: Int) { calls += "enable $cap" }
+    override fun disable(cap: Int) { calls += "disable $cap" }
+    override fun depthFunc(func: Int) {}
+    override fun depthMask(write: Boolean) {}
+    override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int) { calls += "blend $srcRgb $dstRgb" }
+    override fun cullFace(mode: Int) {}
+    override fun polygonOffset(factor: Float, units: Float) {}
+    override fun lineWidth(width: Float) {}
+    override fun scissor(x: Int, y: Int, width: Int, height: Int) {}
+    override fun viewport(x: Int, y: Int, width: Int, height: Int) {}
+    override fun clearColor(r: Float, g: Float, b: Float, a: Float) {}
+    override fun clearDepthf(depth: Float) { calls += "clearDepth $depth" }
+    override fun clear(mask: Int) {}
+    override fun pixelStorei(pname: Int, value: Int) {}
+
+    override fun genBuffer() = create("buffer")
+    override fun deleteBuffer(buffer: Int) { delete("buffer", buffer); buffers.remove(buffer) }
+    override fun bindBuffer(target: Int, buffer: Int) {
+        use("buffer", buffer)
+        if (target == Gles.ELEMENT_ARRAY_BUFFER) elementBuffers[boundVertexArray] = buffer else boundBuffer[target] = buffer
+    }
+    override fun bufferData(target: Int, size: Long, usage: Int) { buffers[boundBuffer.getValue(target)] = ByteArray(size.toInt()) }
+    override fun bufferData(target: Int, data: ByteBuffer, usage: Int) { buffers[boundBuffer.getValue(target)] = bytes(data)!! }
+    override fun bufferSubData(target: Int, offset: Long, data: ByteBuffer) {
+        val b = bytes(data)!!
+        b.copyInto(buffers.getValue(boundBuffer.getValue(target)), offset.toInt())
+    }
+    override fun bindBufferBase(target: Int, index: Int, buffer: Int) = use("buffer", buffer)
+    override fun bindBufferRange(target: Int, index: Int, buffer: Int, offset: Long, size: Long) = use("buffer", buffer)
+
+    override fun genVertexArray() = create("vao").also { vertexArrays[it] = HashMap() }
+    override fun deleteVertexArray(array: Int) = delete("vao", array)
+    override fun bindVertexArray(array: Int) { use("vao", array); boundVertexArray = array }
+    override fun vertexAttribPointer(index: Int, size: Int, type: Int, normalized: Boolean, stride: Int, offset: Long) {
+        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gles.ARRAY_BUFFER)
+    }
+    override fun vertexAttribIPointer(index: Int, size: Int, type: Int, stride: Int, offset: Long) {
+        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gles.ARRAY_BUFFER)
+    }
+    override fun enableVertexAttribArray(index: Int) {}
+    override fun vertexAttribDivisor(index: Int, divisor: Int) {}
+
+    override fun genTexture() = create("texture")
+    override fun deleteTexture(texture: Int) = delete("texture", texture)
+    override fun activeTexture(unit: Int) {}
+    override fun bindTexture(target: Int, texture: Int) { use("texture", texture); boundTexture[target] = texture }
+    override fun texParameteri(target: Int, pname: Int, value: Int) { textureParameters[boundTexture.getValue(target) to pname] = value }
+    override fun texParameterf(target: Int, pname: Int, value: Float) { textureParameters[boundTexture.getValue(target) to pname] = value }
+    private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gles.TEXTURE_CUBE_MAP else target)
+    override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
+        images[listOf(bound2D(target), target, level, 0)] = bytes(data)
+    }
+    override fun texImage3D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer?) {
+        for (layer in 0 until depth) images[listOf(boundTexture.getValue(target), target, level, layer)] = null
+    }
+    override fun texSubImage2D(target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
+        calls += "texSubImage2D $x $y $width $height"
+    }
+    override fun texSubImage3D(target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer) {
+        images[listOf(boundTexture.getValue(target), target, level, z)] = bytes(data)
+    }
+    override fun generateMipmap(target: Int) { mipmapsGenerated += boundTexture.getValue(target) }
+
+    override fun genFramebuffer() = create("framebuffer").also { framebuffers[it] = HashMap() }
+    override fun deleteFramebuffer(framebuffer: Int) = delete("framebuffer", framebuffer)
+    override fun bindFramebuffer(target: Int, framebuffer: Int) { use("framebuffer", framebuffer); boundFramebuffer = framebuffer }
+    override fun framebufferTexture2D(target: Int, attachment: Int, textureTarget: Int, texture: Int, level: Int) {
+        use("texture", texture); framebuffers.getValue(boundFramebuffer)[attachment] = texture
+    }
+    override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) {
+        use("texture", texture); framebuffers.getValue(boundFramebuffer)[attachment] = texture
+    }
+    override fun checkFramebufferStatus(target: Int) = Gles.FRAMEBUFFER_COMPLETE
+    override fun drawBuffers(buffers: IntArray) {}
+    override fun readBuffer(source: Int) {}
+    override fun blitFramebuffer(srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int) {}
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {}
+
+    override fun createShader(type: Int) = create("shader")
+    override fun shaderSource(shader: Int, source: String) { use("shader", shader); sources[shader] = source }
+    override fun compileShader(shader: Int) {}
+    override fun getShaderi(shader: Int, pname: Int) =
+        if (pname == Gles.COMPILE_STATUS && failCompile != null && sources.getValue(shader).contains(failCompile!!)) Gles.FALSE else 1
+    override fun getShaderInfoLog(shader: Int) = "0:3: error: fake"
+    override fun deleteShader(shader: Int) = delete("shader", shader)
+    override fun createProgram() = create("program")
+    override fun attachShader(program: Int, shader: Int) { use("program", program); use("shader", shader) }
+    override fun linkProgram(program: Int) = use("program", program)
+    override fun getProgrami(program: Int, pname: Int) = 1
+    override fun getProgramInfoLog(program: Int) = ""
+    override fun deleteProgram(program: Int) = delete("program", program)
+    override fun useProgram(program: Int) { use("program", program); currentProgram = program }
+    override fun getUniformLocation(program: Int, name: String): Int { use("program", program); return if (name.startsWith("missing")) -1 else program * 100 + name.length }
+    override fun getUniformBlockIndex(program: Int, name: String) = if (name.startsWith("missing")) Gles.INVALID_INDEX else name.length
+    override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int) { use("program", program); blockBindings[program to blockIndex] = binding }
+    private fun uniform(location: Int, value: String) { uniforms[currentProgram to location] = value }
+    override fun uniform1f(location: Int, x: Float) = uniform(location, "$x")
+    override fun uniform2f(location: Int, x: Float, y: Float) = uniform(location, "$x $y")
+    override fun uniform3f(location: Int, x: Float, y: Float, z: Float) = uniform(location, "$x $y $z")
+    override fun uniform4f(location: Int, x: Float, y: Float, z: Float, w: Float) = uniform(location, "$x $y $z $w")
+    override fun uniform1i(location: Int, x: Int) = uniform(location, "i$x")
+    override fun uniform1iv(location: Int, values: IntArray) = uniform(location, "iv${values.toList()}")
+    override fun uniformMatrix4fv(location: Int, values: FloatArray) = uniform(location, "m${values.toList()}")
+
+    override fun drawArrays(mode: Int, first: Int, count: Int) { calls += "draw $currentProgram vao $boundVertexArray" }
+    override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int) { calls += "draw $currentProgram vao $boundVertexArray" }
+    override fun drawElements(mode: Int, count: Int, type: Int, offset: Long) { calls += "draw $currentProgram vao $boundVertexArray" }
+    override fun drawElementsInstanced(mode: Int, count: Int, type: Int, offset: Long, instances: Int) { calls += "draw $currentProgram vao $boundVertexArray" }
+
+    override fun genQuery() = create("query")
+    override fun deleteQuery(query: Int) = delete("query", query)
+    override fun beginQuery(target: Int, query: Int) = use("query", query)
+    override fun endQuery(target: Int) {}
+    override fun getQueryObjectui(query: Int, pname: Int): Int { use("query", query); return if (pname == Gles.QUERY_RESULT) -1 else 1 }
+
+    private companion object {
+        val CUBE_FACES = Gles.TEXTURE_CUBE_MAP_POSITIVE_X until Gles.TEXTURE_CUBE_MAP_POSITIVE_X + 6
+    }
+}

@@ -1,6 +1,5 @@
-// The Android player app. Included only with -Pskate.android=true (settings.gradle);
-// build it through tools/herdr/build.sh android compile|test|assemble|device. AGP and the Kotlin plugin come from the
-// root build script's class path, so neither carries a version here.
+// Included only with -Pskate.android=true (settings.gradle); build through tools/herdr/build.sh android. AGP and the
+// Kotlin plugin come from the root build script's class path, so neither carries a version here.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,13 +12,13 @@ repositories {
 
 android {
     namespace = "com.pafoid.skate.android"
-    // The build host has only platform android-37; AGP 8.13 was tested up to 36 and warns, nothing more.
+    // The build host has only platform android-37; AGP 8.13 was tested up to 36 and only warns.
     compileSdk = 37
     buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.pafoid.skate.player"
-        minSdk = 24 // GLES32 and EGL ES 3 contexts
+        minSdk = 36 // Android 16: the oldest supported (human decision 2026-12-08); no SDK_INT checks
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
@@ -39,8 +38,8 @@ kotlin {
 }
 
 dependencies {
-    // Physics natives only (jni/<abi>/lib*.so): the Java API arrives with the engine runtime. Not
-    // transitive: jolt-jni-Android's POM asks for kotlin-stdlib 2.2, which this Kotlin (2.0) cannot read.
+    // Physics natives only. Not transitive: jolt-jni-Android's POM asks for kotlin-stdlib 2.2, which this Kotlin
+    // (2.0) cannot read.
     implementation(libs.libbulletjme.android) {
         artifact { classifier = "SpRelease"; type = "aar" }
         isTransitive = false
@@ -51,6 +50,19 @@ dependencies {
     }
 
     testImplementation(libs.junit4)
+    // DeviceToolchainTest loads the natives through the engine's NativeLibraryLoader, which needs snaploader
+    androidTestImplementation(libs.snaploader)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
+
+// Until the engine runtime is a module this app can depend on, the instrumented tests compile the engine's native
+// loader from its sources.
+val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
+    from(rootProject.file("src/main/kotlin")) {
+        include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
+    }
+    into(layout.buildDirectory.dir("generated/engineNativeLoader"))
+}
+android.sourceSets.getByName("androidTest").kotlin.srcDir(layout.buildDirectory.dir("generated/engineNativeLoader"))
+tasks.matching { it.name.endsWith("AndroidTestKotlin") }.configureEach { dependsOn(engineNativeLoaderSources) }

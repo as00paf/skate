@@ -7,7 +7,7 @@ leave it running: the device lane reuses an online emulator.
 ## A. Automated checks
 
 1. `bash tools/herdr/builder.test.sh`
-   Expected: `OK` (57 tests: the Android lane's tests use a fake adb and emulator).
+   Expected: `OK` (62 tests: the Android lane's tests use a fake adb and emulator).
 2. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.physics3d.native.*" --tests "com.pafoid.skate.architecture.*"`
    Expected: exit 0, no `FAILED` line.
 3. `tools/herdr/build.sh android test`
@@ -20,18 +20,21 @@ leave it running: the device lane reuses an online emulator.
 5. Open the APK in Android Studio (*Build › Analyze APK...*). Expected: `lib/arm64-v8a` and `lib/x86_64` each hold
    `libbulletjme.so` and `libjoltjni.so`.
 
-## C. The emulator
+## C. On the emulator (default target)
 
-6. `tools/herdr/build.sh android device`
+6. `tools/herdr/build.sh android device` (a connected phone is left alone)
    Expected:
-   - If no emulator was running, the log shows `[android-device] no emulator running: booting Medium_Phone_API_37.0
-     headless` and no emulator window opens.
-   - A line `android device: emulator-5554, API 37, x86_64, GL ES 3.2 (...)`. If it says `GL ES 3.1`, the emulator's
-     renderer does not offer 3.2: see TLG-12 §3 (the fallback is a device or 3.1+AEP on the emulator only).
-   - `tests: 2 run, 0 failures` (`DeviceToolchainTest`: the GL ES probe and the physics natives).
-   - `logcat:` and `screenshot:` lines; the logcat holds `SkateGles: GL ES probe: OpenGL ES 3.2 ...`.
-7. Run step 6 again. Expected: no boot message this time, and the device line no longer ends with
-   `booted by this job` (the emulator was reused).
-8. Optional, on the emulator's screen (Android Studio's *Running Devices*, or start the AVD with a window): launch
-   *Skate* from the app drawer. Expected: a dark blue-grey screen in landscape, and
-   `adb logcat -s SkateGles` shows `GL_VERSION OpenGL ES 3.2 ...`.
+   - If no emulator runs: `[android-device] no emulator running: booting Medium_Phone_API_37.0 headless`, no window.
+   - `android device: emulator-5554 (...), API 37, x86_64, GL ES 3.0 (...)`.
+   - `tests: 2 run, 0 failures` (`DeviceToolchainTest`: GL ES 3.0 or newer, and the physics natives through
+     `NativeLibraryLoader`).
+   - `logcat:` and `screenshot:` lines; the logcat holds `SkateGles: GL ES probe: GL ES 3.0, 3.0 fallbacks (AND-10)`.
+7. Run step 6 again. Expected: no boot message, and the device line no longer ends with `booted by this job`.
+
+## D. On the phone (needs the builder with AND-1's `--serial`)
+
+8. Connect the Pixel 8 Pro over USB (USB debugging on), then
+   `tools/herdr/build.sh android device --serial 37301FDJG004HB`
+   Expected: `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`, `tests: 2 run, 0 failures`,
+   and the logcat line `GL ES probe: GL ES 3.2, full renderer`.
+9. Optional, on the phone: open *Skate* from the app drawer. Expected: a dark blue-grey screen in landscape.
