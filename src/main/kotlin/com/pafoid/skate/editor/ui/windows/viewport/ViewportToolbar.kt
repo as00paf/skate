@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_WIDTH
+import com.pafoid.skate.editor.imgui.FullScreenButton
 import com.pafoid.skate.editor.imgui.HelpButtonLayout
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_HEIGHT
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
@@ -38,6 +39,7 @@ class ViewportToolbar(
     private val gizmoSystem: GizmoSystem,
     private val playMode: PlayModeController,
     private val helpButton: (Float) -> Unit = {},
+    private val isFullScreen: () -> Boolean = { false },
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -151,6 +153,7 @@ class ViewportToolbar(
                     logger.logEditor("Screenshot requested")
                 }
             }
+            ToolbarButton.FULL_SCREEN -> FullScreenButton.render(stringManager, eventSystem, isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
         }
     }
 

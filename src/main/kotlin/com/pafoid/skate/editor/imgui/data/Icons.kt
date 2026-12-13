@@ -25,6 +25,7 @@ object Icons {
     const val RULER = "\uf545"
     const val CAMERA = "\uf030"
     const val EXPAND = "\uf065"
+    const val COMPRESS = "\uf066"
     const val USER = "\uf007"
     const val ARROW_UP = "\uf062"
     const val ARROW_DOWN = "\uf063"

@@ -50,6 +50,7 @@ class GameViewWindow(
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
+        isFullScreen = { editor.imGuiLayer.fullScreen.on },
     )
 
     override val icon: String = Icons.CUBE

@@ -6,7 +6,7 @@ La Vue du jeu est la vue 3D principale de l'éditeur. C'est là que votre scène
 
 La vue dessine la scène courante à travers la caméra de l'éditeur. Ce n'est pas la caméra du jeu : vous pouvez voler n'importe où sans déplacer le joueur. Au-dessus de l'image 3D, une barre d'outils contient de quoi sélectionner, déplacer, tourner, mettre à l'échelle et mesurer les objets.
 
-La barre contient aussi les commandes de jeu. **Jouer** lance la scène, **Pause** la fige en gardant son état, **Arrêter** termine le jeu et remet la scène comme avant, et **Réinitialiser** remet chaque scène ouverte dans son état d'avant le jeu tout en continuant à jouer. Un bouton de débogage physique dessine les colliders en fil de fer, et un bouton appareil photo prend une capture d'écran.
+La barre contient aussi les commandes de jeu. **Jouer** lance la scène, **Pause** la fige en gardant son état, **Arrêter** termine le jeu et remet la scène comme avant, et **Réinitialiser** remet chaque scène ouverte dans son état d'avant le jeu tout en continuant à jouer. Un bouton de débogage physique dessine les colliders en fil de fer, et un bouton appareil photo prend une capture d'écran. Le bouton plein écran (ou **F12**) fait remplir la fenêtre de l'éditeur par la vue ; le même bouton, en haut à droite, ou **F12** à nouveau, ramène l'éditeur.
 
 Les onglets au-dessus de la vue 3D sont les scènes ouvertes. Chaque scène retient la position et le mode de la caméra de l'éditeur : en revenant à une scène, vous la retrouvez là où vous l'aviez laissée.
 

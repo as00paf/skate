@@ -227,6 +227,11 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
 
+            val size = UiConstants.TOOLBAR_BUTTON_HEIGHT
+            val margin = UiConstants.TOOLBAR_BUTTON_SPACING
+            ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
+            FullScreenButton.render(stringManager, eventSystem, on = true, size)
+
             end()
         } else {
             setupDockSpace()
