@@ -134,8 +134,8 @@ tools/herdr/herd.sh --worktrees render ecs   # one git worktree per domain agent
 The `skate-lead` agent picks ready tasks with `issues ready` and dispatches them:
 
 ```bash
-hc send skate-render "Work on REN-01 (issues show REN-01). Report back when done." --wait
-hc read skate-render --lines 120
+herdr agent prompt skate-render "Work on REN-01 (issues show REN-01). Report back when done." --wait
+herdr agent read skate-render --source recent-unwrapped --lines 120
 ```
 
 See `tools/herdr/README.md` for details.
