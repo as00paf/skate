@@ -18,7 +18,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** REN-27: when the probe re-bakes, what it gives the mesh shader, and the sky rotation / light scale it shares. */
 class EnvironmentProbeTest {
     private val device = FakeRhiDevice()
     private val probe = EnvironmentProbe(mockk<Shader>(relaxed = true)) { device }
@@ -103,7 +102,7 @@ class EnvironmentProbeTest {
 
     @Test
     fun bind_WithoutABakedEnvironment_StillMovesTheSamplersOffUnitZero() {
-        // REN-55: left on unit 0 the IBL sampler2Ds alias the terrain's sampler2DArray splat and the program fails validation
+        // Left on unit 0 the IBL sampler2Ds alias the terrain's sampler2DArray splat and the program fails validation
         val idle = EnvironmentProbe(mockk<Shader>(relaxed = true)) { device }
         idle.bind(shader)
         verify { shader.uploadInt(Uniforms.ENV_ENABLED, 0) }

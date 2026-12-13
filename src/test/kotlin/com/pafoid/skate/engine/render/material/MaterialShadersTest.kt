@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-31 / AST-26 §5.6: custom material shaders (the `.skmat` field, uniform contract, feature opt-in, program ids). */
 class MaterialShadersTest {
 
     @Test

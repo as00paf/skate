@@ -48,7 +48,9 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
     }
 
     /** Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. */
-    fun renderAll(createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>): Map<String, ByteArray> {
+    fun renderAll(
+        createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, prepare: (Engine) -> Unit = {},
+    ): Map<String, ByteArray> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         if (gl) {
@@ -72,6 +74,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
             // QA-25: every new project gets a random seed (ProjectCreator), so pin it: procedural content (the showcase
             // terrain's rocks and grass) must come out the same on both backends.
             engine.random.reseed(SEED)
+            prepare(engine)
             for (view in views) {
                 val scene = engine.sceneManager.openScenes.first { if (view.scene == MAIN) it.name != SHOWCASE else it.name == view.scene }
                 if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
@@ -119,7 +122,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
     }
 
     /** Saves GL-order rows (bottom first) as an upright PNG. */
-    private fun png(name: String, rgba: ByteArray) {
+    fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)
         stbi_write_png(File(out, "$name.png").absolutePath, width, height, 4, flipped, width * 4)

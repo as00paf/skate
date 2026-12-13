@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** REN-31 / AST-26 §5.3, §5.5: one reference-keyed cache, same-reference fallback, dependency-based reload. */
 class ShaderLibraryTest {
     /** A fake program: its source text; `swap` copies the fresh text into the cached object, like Shader.replaceWith. */
     class Program(var text: String)

@@ -14,7 +14,6 @@ class SkyboxRenderer(private val shader: Shader, private val loader: VAOLoader) 
 
     private val cube: MeshPart = loader.loadToVAO(VERTICES, 3)
 
-    /** At the far plane (LEQUAL), no depth writes ([PipelineStates.SKY]). */
     private val pipelines = PipelineCache(PipelineStates.SKY)
 
     fun render(camera: CameraComponent, cubeMap: CubeMap) {

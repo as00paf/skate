@@ -37,7 +37,7 @@ import org.lwjgl.opengl.GL31.GL_INVALID_INDEX
 import org.lwjgl.opengl.GL31.glGetUniformBlockIndex
 import org.lwjgl.opengl.GL31.glUniformBlockBinding
 
-/** A linked GL program. Throws [ShaderCompileError] (after deleting what it created) when a stage fails. */
+/** Deletes what it created before throwing [ShaderCompileError]. */
 internal class GlShader(override val desc: ShaderDesc) : RhiShader {
     private val vertex = compile(GL_VERTEX_SHADER, desc.vertexSource, ShaderStage.VERTEX)
     private val fragment = compile(GL_FRAGMENT_SHADER, desc.fragmentSource, ShaderStage.FRAGMENT) { glDeleteShader(vertex) }
@@ -96,8 +96,8 @@ internal class GlShader(override val desc: ShaderDesc) : RhiShader {
 }
 
 /**
- * The context's current program. Every bind goes through [use] so a uniform upload knows whether its program is
- * current; [invalidate] after code outside the RHI (ImGui) may have bound another one.
+ * Every bind goes through [use] so an upload knows whether its program is current; [invalidate] after ImGui may have
+ * bound another one.
  */
 internal object GlPrograms {
     private const val UNKNOWN = -1
@@ -113,13 +113,12 @@ internal object GlPrograms {
         current = UNKNOWN
     }
 
-    /** A deleted program stops being current (GL unbinds it on deletion only when it is not in use). */
+    /** GL unbinds a deleted program only when it is not in use. */
     fun forget(program: Int) {
         if (program == current) current = UNKNOWN
     }
 }
 
-/** Uniform uploads of one program, skipping values it already holds ([UniformCache]). */
 internal class GlShaderParams(val program: Int) : ShaderParams {
     private val cache = UniformCache { glGetUniformLocation(program, it) }
     private val matrix = BufferUtils.createFloatBuffer(16)

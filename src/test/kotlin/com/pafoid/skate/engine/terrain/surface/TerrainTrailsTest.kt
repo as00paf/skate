@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-61 (REN-44 §4.2, §10): trails pressed into a terrain through [SurfaceQueries], kept across chunk unloads. */
 class TerrainTrailsTest {
     private val queries = SurfaceQueries()
 

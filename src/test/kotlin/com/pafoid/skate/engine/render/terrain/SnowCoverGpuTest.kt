@@ -17,10 +17,7 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * REN-65: global snow cover whitens the Feature Showcase's Hills: the grass on their top turns bright and colourless
- * with the cover at 1. Images in `build/ren65/`.
- */
+/** At cover 1 the grass on the Showcase Hills turns bright and colourless. Images in `build/ren65/`. */
 @GpuTest
 class SnowCoverGpuTest {
     private val all = { _: String -> true }

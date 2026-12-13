@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-76: the project-wide LOD setting changes terrain and water LOD choice, with quality-tier defaults. */
 class LodSettingsTest {
     private var tier = PostProcessQuality.MEDIUM
 
@@ -51,7 +50,6 @@ class LodSettingsTest {
         // Level 3 at ≈ 3.7 px: under 4 px, but the scaled hysteresis (1 px) wants it under 3 px before going coarser
         assertEquals(2, TerrainLod.select(terrainErrors, 200f, scale, previous = 2, pixelErrorScale = 2f))
 
-        // The default reads LodSettings
         LodSettings.pixelErrorScale = 2f
         assertEquals(3, TerrainLod.select(terrainErrors, 200f, scale))
     }
@@ -68,7 +66,6 @@ class LodSettingsTest {
         assertEquals(errors.size - 1, WaterLod.select(errors, 400f, scale, LodSettings.Values(1f, 99)), "clamped to the coarsest")
         assertEquals(0, WaterLod.select(errors, 400f, scale, LodSettings.Values(1f, -99)), "clamped to the finest")
 
-        // The default reads LodSettings
         LodSettings.bias = 1
         assertEquals(base + 1, WaterLod.select(errors, 400f, scale))
     }

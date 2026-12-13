@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.terrain.streaming
 
 /**
- * Main-thread upload budget (REN-28 §15.5): items are drained in order while the frame's time ([timeBudgetNs],
- * measured with [clock]) and byte ([byteBudget]) budgets last. The first item of a frame always runs, so a large
- * upload can't stall forever. Items left over wait for the next frame.
+ * Drained in order while the frame's time and byte budgets last. The first item of a frame always runs, so a large
+ * upload can't stall forever.
  */
 class StreamingUploadQueue<T : Any>(
     var timeBudgetNs: Long = 1_500_000L,
@@ -16,7 +15,6 @@ class StreamingUploadQueue<T : Any>(
 
     val size: Int get() = items.size
 
-    /** Nanoseconds spent by the last [drain]. */
     var lastDrainNs = 0L
         private set
     var lastDrained = 0
@@ -30,7 +28,7 @@ class StreamingUploadQueue<T : Any>(
 
     fun clear() = items.clear()
 
-    /** Runs [upload] on queued items within the budgets; returns how many ran. */
+    /** Returns how many ran. */
     fun drain(upload: (T) -> Unit): Int {
         val start = clock()
         var bytes = 0L

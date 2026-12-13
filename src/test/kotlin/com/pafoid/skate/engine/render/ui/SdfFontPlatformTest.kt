@@ -17,7 +17,7 @@ import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
 
-/** GUI-30: SDF atlases are built through `PlatformDecoders.fonts`, byte for byte as the Java2D generator built them. */
+/** SDF atlases built through `PlatformDecoders.fonts` match the Java2D generator byte for byte. */
 class SdfFontPlatformTest {
 
     @AfterEach
@@ -109,7 +109,7 @@ class SdfFontPlatformTest {
         }
     }
 
-    /** The Java2D generator as it was before GUI-30, kept verbatim as the reference. */
+    /** The former Java2D generator, kept verbatim as the reference. */
     private object Legacy {
         fun layout(font: Font, chars: IntArray, basePx: Int, spread: Int, atlasWidth: Int): SdfGenerator.Layout {
             System.setProperty("java.awt.headless", "true")

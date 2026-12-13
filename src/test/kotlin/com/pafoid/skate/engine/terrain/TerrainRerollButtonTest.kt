@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-66: TerrainSystem binds [TerrainComponent.rerollButton] to [TerrainComponent.reroll], like the fog cycle button. */
 class TerrainRerollButtonTest {
     private fun scene(terrain: TerrainComponent, button: UIButtonComponent, buttonName: String = "Reroll") = Scene("S").also {
         it.addChild(GameObject("Hills").addComponent(terrain))

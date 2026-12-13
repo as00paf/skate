@@ -18,7 +18,6 @@ class DirectionalLightSystemTest {
 
     @Test
     fun updateLightSpaceMatrix_FrustumCalculated_LightSpaceMatrixIsUpdated() {
-        // Arrange
         val system = DirectionalLightSystem(cameraManager)
         val scene = Scene("TestScene")
         scene.addComponent(DayNightCycleComponent())
@@ -32,10 +31,8 @@ class DirectionalLightSystemTest {
         cameraManager.transform.translation.set(Vector3f(0f, 10f, 0f))
         system.init(scene)
 
-        // Act
         system.update(0f)
 
-        // Assert
         val matrix = system.config?.lightSpaceMatrix
         assertNotNull(matrix)
         val isIdentity = Matrix4f().equals(matrix)
@@ -44,7 +41,6 @@ class DirectionalLightSystemTest {
 
     @Test
     fun updateLightSpaceMatrix_HighNoon_UpVectorIsDynamic() {
-        // Arrange
         val system = DirectionalLightSystem(cameraManager)
         val scene = Scene("TestScene")
         scene.addComponent(
@@ -60,10 +56,8 @@ class DirectionalLightSystemTest {
         cameraManager.transform.translation.set(Vector3f(0f, 10f, 0f))
         system.init(scene)
 
-        // Act
         system.update(0f)
 
-        // Assert
         val matrix = system.config?.lightSpaceMatrix
         assertNotNull(matrix)
         val isIdentity = Matrix4f().equals(matrix)

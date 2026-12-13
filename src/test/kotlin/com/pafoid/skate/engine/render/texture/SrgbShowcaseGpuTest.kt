@@ -25,12 +25,9 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * REN-56: the Feature Showcase's three chart cubes (Materials area) carry the same colour chart imported as linear
- * data, as sRGB colour, and as compressed sRGB colour. Rendered with OpenGL (and Vulkan with `SKATE_RHI=vulkan`):
- * - the textures load in the formats their `.meta` asks for (RGBA8, SRGBA8, block compressed sRGB);
- * - the sRGB cube is clearly darker than the linear one (the chart is decoded to linear before shading), and the
- *   compressed one looks like the sRGB one;
- * - both backends agree. Writes `build/ren56/chart-<label>-{gl,vulkan,diff}.png`.
+ * The Feature Showcase's chart cubes carry one colour chart imported as linear, sRGB and compressed sRGB: they load in
+ * those formats, the sRGB cube is darker than the linear one, the compressed one matches the sRGB one, and OpenGL and
+ * Vulkan (`SKATE_RHI=vulkan`) agree. Writes `build/ren56/chart-<label>-{gl,vulkan,diff}.png`.
  */
 @GpuTest
 class SrgbShowcaseGpuTest {
@@ -79,7 +76,6 @@ class SrgbShowcaseGpuTest {
     private fun check(backend: String, frames: Map<String, ByteArray>, failures: MutableList<String>) {
         fun frame(label: String) = frames.getValue("chart-$label")
         val means = labels.associateWith { mean(frame(it), faces.getValue(it)) }
-        // The windows must be on the charts (steps and tints), not on whatever stands in front of them
         labels.forEach { label ->
             val spread = spread(frame(label), faces.getValue(label))
             if (spread < 5) failures += "$backend: the $label window is not on a chart (luminance spread %.1f)".format(spread)
@@ -95,7 +91,6 @@ class SrgbShowcaseGpuTest {
         if (abs(compressed - srgb) > 6) failures += "$backend: compressed chart (%.1f) differs from the sRGB one (%.1f)".format(compressed, srgb)
     }
 
-    /** Luminance (mean of RGB) of every pixel of the 101x101 window centred on [at] (inside the chart face). */
     private fun window(frame: ByteArray, at: Pair<Int, Int>): List<Double> {
         val out = ArrayList<Double>()
         for (y in at.second - 50..at.second + 50) for (x in at.first - 50..at.first + 50) {
@@ -108,7 +103,7 @@ class SrgbShowcaseGpuTest {
 
     private fun mean(frame: ByteArray, at: Pair<Int, Int>) = window(frame, at).average()
 
-    /** Standard deviation of the window's luminance: the chart's grey steps and hues spread it, a plain surface does not. */
+    /** The chart's grey steps and hues spread it, a plain surface does not. */
     private fun spread(frame: ByteArray, at: Pair<Int, Int>): Double {
         val values = window(frame, at)
         val mean = values.average()

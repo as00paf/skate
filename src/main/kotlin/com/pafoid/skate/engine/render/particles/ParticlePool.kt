@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.render.particles
 
-/**
- * Fixed-capacity structure-of-arrays storage for live particles. Live particles occupy indices `0 until count`;
- * killing one moves the last particle into its slot, so order is not stable. GL-free.
- */
+/** Structure of arrays; killing a particle moves the last one into its slot, so order is not stable. */
 class ParticlePool(capacity: Int = 0) {
     var capacity = 0
         private set
@@ -17,7 +14,7 @@ class ParticlePool(capacity: Int = 0) {
     var velY = FloatArray(0); private set
     var velZ = FloatArray(0); private set
 
-    /** Velocity accumulated from gravity, kept apart so `endSpeedScale` only scales the launch velocity. */
+    /** Kept apart so `endSpeedScale` only scales the launch velocity. */
     var accX = FloatArray(0); private set
     var accY = FloatArray(0); private set
     var accZ = FloatArray(0); private set
@@ -28,7 +25,7 @@ class ParticlePool(capacity: Int = 0) {
         ensureCapacity(capacity)
     }
 
-    /** Resizes to exactly [newCapacity]; when shrinking, the particles past the new capacity are dropped. */
+    /** Shrinking drops the particles past the new capacity. */
     fun ensureCapacity(newCapacity: Int) {
         val cap = newCapacity.coerceAtLeast(0)
         if (cap == capacity) return
@@ -40,7 +37,7 @@ class ParticlePool(capacity: Int = 0) {
         if (count > cap) count = cap
     }
 
-    /** Returns the index of a new zeroed particle, or -1 when the pool is full. */
+    /** -1 when the pool is full. */
     fun spawn(): Int {
         if (count >= capacity) return -1
         val i = count++
@@ -51,7 +48,6 @@ class ParticlePool(capacity: Int = 0) {
         return i
     }
 
-    /** Removes particle [i] by moving the last live particle into its slot. */
     fun kill(i: Int) {
         val last = --count
         if (i == last) return
@@ -61,7 +57,6 @@ class ParticlePool(capacity: Int = 0) {
         age[i] = age[last]; life[i] = life[last]
     }
 
-    /** Age in [0, 1] of particle [i]. */
     fun normalizedAge(i: Int): Float = (age[i] / life[i]).coerceIn(0f, 1f)
 
     fun clear() {

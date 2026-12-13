@@ -20,10 +20,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-24: the default post-processing stack (bloom + FXAA) must not blur a still frame. Renders the same views with the
- * post pass off and on (OpenGL) and checks that the frame keeps its sharpness (gradient energy) and that only a small
- * share of pixels (the anti-aliased edges) change. Writes `build/ren24/<view>-{gl,vulkan,diff}.png` and a report,
- * where "gl" is post off and "vulkan" is post on.
+ * The default stack (bloom + FXAA) must not blur a still frame: the frame keeps its gradient energy and only edge
+ * pixels change. Writes `build/ren24/<view>-{gl,vulkan,diff}.png`, "gl" post off and "vulkan" post on.
  */
 @GpuTest
 class PostProcessSharpnessGpuTest {

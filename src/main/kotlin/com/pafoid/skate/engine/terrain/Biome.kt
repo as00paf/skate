@@ -4,10 +4,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.procedural.NoiseSettings
 import kotlinx.serialization.Serializable
 
-/**
- * A biome (REN-28 §6): a name, a debug colour, material layer rules (which of the terrain's layers cover the ground,
- * by height and slope) and scatter rules (what grows or lies on it, §7).
- */
+/** Material layer rules (which terrain layers cover the ground, by height and slope) and scatter rules. */
 @Serializable
 data class Biome(
     val name: String = "Biome",
@@ -18,9 +15,8 @@ data class Biome(
 )
 
 /**
- * Weight of terrain layer [layer] by height (m, terrain-local) and slope (degrees): full inside
- * [minHeight]..[maxHeight] × [minSlope]..[maxSlope], fading to 0 over [blendHeight] metres and [blendSlope] degrees
- * outside, times [weight]. Several rules of one biome add up; weights are normalized per sample.
+ * Full inside the height × slope box, fading to 0 over [blendHeight] metres and [blendSlope] degrees outside, times
+ * [weight]. Rules of one biome add up; weights are normalized per sample.
  */
 @Serializable
 data class LayerRule(
@@ -47,15 +43,13 @@ data class LayerRule(
     }
 }
 
-/** Where a terrain's biome ids come from (REN-28 §6). */
 @Serializable
 enum class BiomeSource { PROCEDURAL, PAINTED }
 
 /**
- * Procedural biome map settings (REN-28 §6): two low-frequency climate fields, *temperature* and *moisture* in
- * [-1, 1] (seeded `"<seedName>/climate/t"` and `".../m"`), temperature dropping by [lapseRate] per metre of height,
- * then a [gridSize] × [gridSize] Whittaker-style lookup ([grid]: biome indices, row = moisture, column = temperature,
- * cold/dry first). Borders blend the 4 nearest grid cells by inverse distance, sharpened by [borderSharpness].
+ * Two low-frequency climate fields in [-1, 1] (seeded `"<seedName>/climate/t"` and `".../m"`), temperature dropping by
+ * [lapseRate] per metre, looked up in a Whittaker-style [grid] (row = moisture, column = temperature, cold/dry first).
+ * Borders blend the 4 nearest cells by inverse distance, sharpened by [borderSharpness].
  */
 @Serializable
 data class BiomeClimate(
@@ -71,24 +65,20 @@ data class BiomeClimate(
     val borderSharpness: Float = 4f,
 )
 
-/** Default biomes over the default layers (0 sand, 1 grass, 2 rock, 3 snow), in grid order: grassland, beach, peak. */
+/** Over the default layers (0 sand, 1 grass, 2 rock, 3 snow), in grid order: grassland, beach, peak. */
 object BiomePresets {
     const val SAND = 0
     const val GRASS = 1
     const val ROCK = 2
     const val SNOW = 3
 
-    /** Placeholder rock model until the bundled CC0 rocks (AST): a squashed engine sphere. */
+    /** Placeholder until bundled rocks exist: a squashed engine sphere. */
     const val ROCK_MODEL = "engine:Models/sphere.obj"
 
-    /** Grey rock material of the default scatter rules (REN-43): without it the sphere renders plain white. */
+    /** Without it the sphere renders plain white. */
     const val ROCK_MATERIAL = EngineDefaults.Materials.ROCK
 
-    /**
-     * A scatter rule of breakable crates for the stateful props check (REN-28 task 27): a prefab with behaviour,
-     * spawned as entities near the player; broken or taken crates stay that way (§15.10), optionally coming back after
-     * [respawnAfterSeconds].
-     */
+    /** Broken or taken crates stay that way, optionally coming back after [respawnAfterSeconds]. */
     fun breakableCrates(prefab: String, respawnAfterSeconds: Float = 0f) = ScatterRule(
         id = "crates", prefab = prefab, densityPer100m2 = 0.3f, minSpacing = 6f, maxSlope = 20f,
         scaleMin = 1f, scaleMax = 1f, yawJitter = 360f, collider = true, maxEntities = 64, respawnAfterSeconds = respawnAfterSeconds,

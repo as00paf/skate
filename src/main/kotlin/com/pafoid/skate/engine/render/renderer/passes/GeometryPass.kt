@@ -26,12 +26,8 @@ import com.pafoid.skate.engine.render.state.SortKey
 import org.joml.Vector3f
 
 /**
- * Main geometry pass: clears the scene target, draws opaque and alpha-masked meshes with full PBR shading, 2D sprites
- * and the sky dome. Blended meshes are handed to [TransparentPass] through [sceneFrame], which also carries the
- * frame's lights, shadows and IBL for the later lit passes (REN-29 task 1).
- *
- * @param materialShader The program of a material's custom shader reference, or null to use [defaultShader]
- *   (AST-26 §5.6: custom material shaders replace the colour pass only; shadows and picking keep the engine shaders)
+ * Blended meshes go to [TransparentPass] through [sceneFrame].
+ * @param materialShader custom shaders replace the colour pass only; shadows and picking keep the engine shaders.
  */
 class GeometryPass(
     private val defaultShader: Shader,
@@ -50,7 +46,7 @@ class GeometryPass(
     override val inputs: Set<String> = setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH)
 
-    /** Without geometry the viewport is just the clear colour, so the pass cannot be switched off (EDT-54). */
+    /** Without geometry the viewport is just the clear colour. */
     override val canDisable: Boolean = false
     override val description: String = "Renders opaque 3D geometry, sprites and the sky to the framebuffer"
 
@@ -61,7 +57,6 @@ class GeometryPass(
     override fun execute(scene: Scene) {
         renderables.clear()
 
-        // Clear with sky color from EnvironmentComponent
         val environmentComponent = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
         val renderSky = environmentComponent?.renderSky == true
         val skyColor = environmentComponent?.skyColor.takeIf { renderSky } ?: DEFAULT_SKY_COLOR
@@ -106,7 +101,7 @@ class GeometryPass(
         cmd.endPass()
     }
 
-    /** Clear values of the scene target; the color is the frame's sky color. */
+    /** The colour is the frame's sky colour. */
     private val clear = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
     private val presentedViewport = PresentedViewport()
 
@@ -130,13 +125,13 @@ class GeometryPass(
     companion object {
         val DEFAULT_SKY_COLOR = Vector3f(0.2f, 0.2f, 0.2f)
 
-        /** A mesh goes to the transparent pass when its effective material (override or first part) blends. */
+        /** Its effective material is the override or the first part's. */
         fun isBlended(renderComponent: RenderComponent): Boolean {
             val first = renderComponent.model?.mesh?.firstOrNull() ?: return false
             return (renderComponent.material ?: first.material).alphaMode == AlphaMode.BLEND
         }
 
-        /** Draws [queue] in its order with the frame's lighting; shared by the geometry and transparent passes. */
+        /** Shared by the geometry and transparent passes. */
         internal fun drawItems(queue: DrawQueue<SceneFrame.DrawItem>, frame: SceneFrame, modelRenderer: ModelRenderer) {
             var current: Shader? = null
             for (i in 0 until queue.size) {
@@ -148,7 +143,6 @@ class GeometryPass(
                     current = program
                 }
                 frame.selectObjectLights(program, renderComponent.model, transform)
-                // REN-32: a skinned child (clothes) uses its nearest ancestor's skeleton and world matrix
                 modelRenderer.render(
                     transform = SkinSource.transformOf(go, renderComponent.model, transform),
                     renderComponent = renderComponent,
@@ -161,9 +155,8 @@ class GeometryPass(
         }
 
         /**
-         * The shadow maps to use this frame: only what the shadow pass published this frame. With the shadow pass off
-         * (or `NoShadowPass`) nothing is published, so this is null and geometry renders unshadowed: no stale maps,
-         * nothing to clear (EDT-54).
+         * Only what the shadow pass published this frame: with it off nothing is published, so geometry renders
+         * unshadowed with no stale maps.
          */
         internal fun shadowsThisFrame(frame: ShadowFrame?): ShadowFrame? = frame?.takeIf { it.consume() }
     }

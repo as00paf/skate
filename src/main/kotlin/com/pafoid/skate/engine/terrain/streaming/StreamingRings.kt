@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.terrain.streaming
 
 /**
- * Streaming rings around a focus (REN-28 §15.1): chunks within [physics] get colliders, within [detail] full data,
- * mesh and scatter; up to [far] the far field draws from the overview. A chunk unloads only past
- * [unloadFactor] × its ring radius (hysteresis). Distances are horizontal, to the chunk's box.
+ * Within [physics] colliders, within [detail] full data, mesh and scatter, up to [far] the far field. A chunk unloads
+ * only past [unloadFactor] × its ring radius. Horizontal distances, to the chunk's box.
  */
 data class StreamingRings(
     val physics: Float = 128f,
@@ -18,12 +17,12 @@ data class StreamingRings(
     fun scaled(scale: Float) = copy(physics = physics * scale, detail = detail * scale, far = far * scale)
 
     companion object {
-        /** The detail ring never shrinks below this under memory pressure (REN-28 §15.4). */
+        /** Floor under memory pressure. */
         const val MIN_DETAIL = 256f
 
         /**
-         * Rings for a graphics quality preset (REN-28 §15.4, task 21): Low and Medium shrink the detail and far rings,
-         * High and Ultra use the defaults. The physics ring never changes with quality (gameplay must not).
+         * Low and Medium shrink the detail and far rings. The physics ring never changes with quality: gameplay must
+         * not.
          */
         fun forQuality(quality: String?): StreamingRings = when (quality?.uppercase()) {
             "LOW" -> StreamingRings(detail = 256f, far = 2000f)
@@ -33,7 +32,7 @@ data class StreamingRings(
     }
 }
 
-/** One thing chunks stream around (REN-28 §15.3): a camera or a `StreamingFocus` entity. */
+/** A camera or a `StreamingFocus` entity. */
 class Focus {
     var x = 0f
     var z = 0f
@@ -50,16 +49,12 @@ class Focus {
     }
 }
 
-/**
- * The streaming rings the graphics quality picked (REN-28 §15.4, GUI-19), like the other quality settings: the editor
- * (project graphics quality) and the exported game (`game.settings.json`, else the project's) call [applyQuality].
- * [com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem] streams and prefetches with them unless it pins its own.
- */
+/** The editor and the exported game call [applyQuality]; TerrainStreamingSystem uses these unless it pins its own. */
 object TerrainStreamingSettings {
     @Volatile
     var rings: StreamingRings = StreamingRings()
 
-    /** Rings for the quality preset [quality] (LOW, MEDIUM, HIGH, ULTRA; anything else: the defaults). */
+    /** Anything but LOW, MEDIUM, HIGH or ULTRA gives the defaults. */
     fun applyQuality(quality: String?) {
         rings = StreamingRings.forQuality(quality)
     }

@@ -11,9 +11,8 @@ import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainKey
 
 /**
- * The terrain section of a save game (REN-28 §15.10.5): magic `SKSD`, format version, terrain id, world seed and recipe
- * fingerprint, then every chunk delta; deflated. The container holding sections belongs to skate-assets (AST-41);
- * this is opaque bytes to it. Encoding is deterministic, so encode(decode(x)) == x byte for byte.
+ * Magic `SKSD`, format version, terrain id, world seed and recipe fingerprint, then every chunk delta; deflated. Opaque
+ * bytes to the save container. Deterministic: encode(decode(x)) == x byte for byte.
  */
 class TerrainStateSnapshot(
     val terrainId: String,
@@ -132,13 +131,13 @@ class TerrainStateSnapshot(
     }
 }
 
-/** Placement fingerprints (REN-28 §15.10.1): what a chunk's items of one rule depended on. */
+/** What a chunk's items of one rule depended on. */
 object ScatterFingerprint {
     private const val PRIME = 1099511628211L
 
     private fun mix(h: Long, v: Long): Long = (h xor v) * PRIME
 
-    /** A hash of the seed stream, the rule's parameters and the chunk's heights. */
+    /** The seed stream, the rule's parameters and the chunk's heights. */
     fun of(projectSeed: Long, seedName: String, seedOffset: Int, rule: ScatterRule, chunk: TerrainChunkData): Long {
         var h = -3750763034362895579L
         h = mix(h, projectSeed); h = mix(h, seedName.hashCode().toLong()); h = mix(h, seedOffset.toLong())
@@ -147,16 +146,14 @@ object ScatterFingerprint {
         return h
     }
 
-    /** A hash of what a whole terrain's world depends on (recipe, stamps, seed): the section header's check. */
+    /** Recipe, stamps and seed: the section header's check. */
     fun ofWorld(key: TerrainKey): Long =
         mix(mix(-3750763034362895579L, key.recipe.hashCode().toLong()), (key.stamps.hashCode().toLong() shl 1) xor key.projectSeed xor key.seedName.hashCode().toLong() xor key.seedOffset.toLong())
 }
 
 /**
- * Save and load of every terrain's scatter state (REN-28 §15.10.5): [snapshot] encodes the stores into sections keyed
- * by terrain id (its asset GUID, else its seed name); [restore] puts them back before the first prefetch. A section
- * whose world fingerprint no longer matches (a patch changed the recipe) still restores; per-chunk validation then
- * drops records that no longer match their items (§15.10.4).
+ * Keyed by terrain id, restored before the first prefetch. A section whose world fingerprint changed still restores;
+ * per-chunk validation drops records that no longer match.
  */
 object TerrainStateService {
     class Terrain(val id: String, val worldSeed: Long, val worldFingerprint: Long, val store: ScatterStateStore)
@@ -164,7 +161,7 @@ object TerrainStateService {
     fun snapshot(terrains: List<Terrain>): Map<String, ByteArray> =
         terrains.associate { t -> t.id to TerrainStateSnapshot(t.id, t.worldSeed, t.worldFingerprint, t.store.snapshot()).encode() }
 
-    /** Restores [sections] into the matching terrains; returns how many were restored. Terrains without a section start empty. */
+    /** Terrains without a section start empty. */
     fun restore(sections: Map<String, ByteArray>, terrains: List<Terrain>): Int {
         var restored = 0
         for (t in terrains) {

@@ -4,10 +4,7 @@ import com.pafoid.skate.engine.terrain.HeightField
 import com.pafoid.skate.engine.terrain.TerrainLayout
 import org.joml.Vector3f
 
-/**
- * `TERRAIN` placement (REN-29 §4.5): the height and normal of a terrain's [HeightField] (terrain-local metres) for a
- * terrain at [origin]. Outside the terrain's [layout], nothing is hit.
- */
+/** Terrain-local metres; nothing is hit outside the terrain's [layout]. */
 class HeightFieldSurfaceProbe(
     private val field: HeightField,
     private val layout: TerrainLayout,

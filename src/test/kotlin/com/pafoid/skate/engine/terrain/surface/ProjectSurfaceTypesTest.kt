@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-71: SurfaceTypes reads the open project's `.sksurface` files before the built-ins. */
 class ProjectSurfaceTypesTest {
     @BeforeEach fun setUp() = ProjectSurfaces.reset()
     @AfterEach fun tearDown() = ProjectSurfaces.reset()

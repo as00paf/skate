@@ -2,22 +2,14 @@ package com.pafoid.skate.engine.render.shader
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
-/** A shader load that failed; [dependencies] are the files it read, so a watcher can retry when one changes. */
+/** [dependencies] are the files it read, so a watcher can retry when one changes. */
 open class ShaderLoadException(message: String, val dependencies: Set<String>, cause: Throwable? = null) :
     RuntimeException(message, cause)
 
 /**
- * The one shader cache (AST-26 §5.3 CR3): every program is keyed by `ShaderVariantKey(reference, defines)`, where the
- * reference is canonical (`engine:Shaders/x.glsl` or a project path) and empty defines is the base program. GL-free:
- * [load] compiles, [swap] moves a fresh program into the cached object, [destroy] frees one. [P] is the program type.
- *
- * - **Fallback:** when an engine shader fails (a broken project override, or a broken overridden include), the engine's
- *   own version of the **same** reference is used ([loadEngine]) and the error is logged. A broken `post_bloom`
- *   override gets the engine `post_bloom`, never the mesh shader. If that fails too, or a project shader fails, it is
- *   a hard error ([ShaderLoadException]).
- * - **Hot reload:** each program remembers the files it was built from; [reload] recompiles, in place, exactly the
- *   programs that depend on a changed file, re-resolving first (an override added or removed changes the source). A
- *   program that fails to recompile keeps its previous version.
+ * A failing engine shader falls back to the engine's own version of the **same** reference (a broken `post_bloom`
+ * override never gets the mesh shader). [reload] recompiles in place only the programs depending on a changed file; a
+ * failed recompile keeps the previous version.
  */
 class ShaderLibrary<P : Any>(
     private val load: (reference: String, defines: Set<String>) -> Loaded<P>,
@@ -32,7 +24,7 @@ class ShaderLibrary<P : Any>(
 
     private val entries = LinkedHashMap<ShaderVariantKey, Entry<P>>()
 
-    /** Bumped whenever the set of watched files may have changed (a load, a reload, an unload). */
+    /** Bumped whenever the set of watched files may have changed. */
     var dependencyVersion: Int = 0
         private set
 
@@ -40,7 +32,6 @@ class ShaderLibrary<P : Any>(
     var compileCount: Int = 0
         private set
 
-    /** The program for [reference] with [defines], compiled on first use. */
     fun get(reference: String, defines: Set<String> = emptySet()): P {
         val key = ShaderVariantKey(ShaderSourceResolver.canonical(reference), defines.toSortedSet())
         entries[key]?.let { return it.program }
@@ -53,7 +44,7 @@ class ShaderLibrary<P : Any>(
     fun contains(reference: String, defines: Set<String> = emptySet()): Boolean =
         ShaderVariantKey(ShaderSourceResolver.canonical(reference), defines.toSortedSet()) in entries
 
-    /** True when [reference]'s base program currently runs the engine's version because its override failed. */
+    /** True when the base program runs the engine's version because its override failed. */
     fun usesFallback(reference: String, defines: Set<String> = emptySet()): Boolean =
         entries[ShaderVariantKey(ShaderSourceResolver.canonical(reference), defines.toSortedSet())]?.usesFallback == true
 
@@ -61,17 +52,12 @@ class ShaderLibrary<P : Any>(
 
     fun keys(): Set<ShaderVariantKey> = entries.keys.toSet()
 
-    /** Every file id any cached program was built from. */
     fun dependencies(): Set<String> = entries.values.flatMapTo(HashSet()) { it.dependencies }
 
-    /** The cached programs that depend on any of [ids]. */
     fun dependents(ids: Set<String>): List<ShaderVariantKey> =
         entries.filter { (_, e) -> e.dependencies.any { it in ids } }.keys.toList()
 
-    /**
-     * Recompiles in place every program that depends on one of [changedIds]; returns the keys that failed (they keep
-     * their previous program).
-     */
+    /** Returns the keys that failed; they keep their previous program. */
     fun reload(changedIds: Set<String>): Map<ShaderVariantKey, Throwable> {
         val errors = LinkedHashMap<ShaderVariantKey, Throwable>()
         for (key in dependents(changedIds)) {
@@ -91,10 +77,10 @@ class ShaderLibrary<P : Any>(
         return errors
     }
 
-    /** Recompiles everything (e.g. a project was opened, so overrides changed). */
+    /** E.g. a project was opened, so overrides changed. */
     fun reloadAll(): Map<ShaderVariantKey, Throwable> = reload(dependencies())
 
-    /** Frees every variant of [reference]; returns whether any existed. */
+    /** Returns whether any existed. */
     fun unload(reference: String): Boolean {
         val id = ShaderSourceResolver.canonical(reference)
         val keys = entries.keys.filter { it.path == id }

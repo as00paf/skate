@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-33: skin matrices for the offscreen preview from bone-local poses. */
 class PreviewSkinningTest {
     /** root at y=1, child 1 m above it; inverse binds from the bind pose, like the importer computes them. */
     private val root = Bone(0, "root", Matrix4f().translation(0f, 1f, 0f))

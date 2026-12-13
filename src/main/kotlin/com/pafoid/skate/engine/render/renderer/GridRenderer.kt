@@ -16,15 +16,13 @@ import org.joml.Matrix4f
 import org.joml.Vector3f
 
 /**
- * Draws the infinite editor grid (REN-25) with `editor_grid.glsl`: one full-screen quad whose pixels intersect their
- * view ray with the grid plane, so the grid has no edge and costs one draw. Spacing, anti-aliasing and fade follow
- * [GridMath]. Drawn by the debug pass into the presented target, depth-tested against the scene without writing depth.
+ * One full-screen quad whose pixels intersect their view ray with the grid plane, so the grid has no edge and costs one
+ * draw. Depth-tested against the scene without writing depth.
  */
 class GridRenderer(
     private val shader: Shader,
     private val cameraManager: CameraManager,
 ) {
-    /** One grid plane to draw: height, spacing, colours and the extent range of its distance fade. */
     data class Plane(
         val y: Float,
         val minorStep: Float,
@@ -43,7 +41,7 @@ class GridRenderer(
     private val inverseViewProjection = Matrix4f()
     private val cameraPosition = Vector3f()
 
-    /** Draws [plane]; the caller has begun the presented target's pass. [pixelAngle]: radians per pixel. */
+    /** The caller has begun the presented target's pass. [pixelAngle]: radians per pixel. */
     fun draw(plane: Plane, pixelAngle: Float) {
         val quad = quad() ?: return
         val camera = cameraManager.camera
@@ -99,7 +97,6 @@ class GridRenderer(
     }
 }
 
-/** Two triangles covering the screen in NDC. */
 private val QUAD = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
 
 private const val INV_VIEW_PROJ = "uInvViewProj"

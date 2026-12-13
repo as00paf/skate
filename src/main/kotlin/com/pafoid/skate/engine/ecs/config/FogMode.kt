@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.ecs.config
 
-/** How fog thickens with distance (REN-09); see `shaders/fog.glsl`. */
+/** See `shaders/fog.glsl`. */
 enum class FogMode {
-    /** Ramps from none at `fogStart` to full at `fogEnd` (metres). */
+    /** From none at `fogStart` to full at `fogEnd`. */
     LINEAR,
 
     /** 1 - e^(-density * d). */
