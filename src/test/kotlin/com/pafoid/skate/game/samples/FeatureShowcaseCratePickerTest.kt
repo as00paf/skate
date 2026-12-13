@@ -33,13 +33,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * SCR-18 demo: the generated Feature Showcase project scatters crate prefabs on `[Terrain] Hills`, and the Crate Picker's
- * real Lua script detaches them through the script API when T is pressed.
- */
 class FeatureShowcaseCratePickerTest {
 
-    /** T held on this frame; nothing else. */
     private object PressT : ScriptInput {
         override fun isKeyDown(key: Int) = key == 84
         override fun isKeyPressed(key: Int) = key == 84
@@ -58,9 +53,8 @@ class FeatureShowcaseCratePickerTest {
         assertTrue(File(ctx.assetsDir, FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE).isFile)
         assertTrue("Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}" in FeatureShowcaseTemplate.ownFiles)
 
-        // Streaming in Play: the Hills terrain built, its prefab rule resolved from the project like the engine does.
         val hills = scene.children.single { it.name == FeatureShowcase.TERRAIN }
-        // Built in one go (not streamed) headless, as FeatureShowcaseTest does; the entity system works the same.
+        // Built in one go, not streamed, headless; the entity system works the same.
         val terrain = hills.getComponent<TerrainComponent>()!!.apply { streaming = TerrainStreaming.OFF }
         terrain.runtime.ensureBuilt(terrain.key(42L), parallel = false)
         val failures = mutableListOf<String>()

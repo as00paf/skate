@@ -25,18 +25,11 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 import kotlin.math.atan2
 
-/**
- * TLG-57 (TLG-13b): the Racing template's circuit and car. The gates lie on the centre line and point around the
- * loop, the car and its chase camera are set up, and the car drives a whole lap through the gates in order on both
- * Bullet (engine `RaycastVehicleSolver`) and Jolt (native vehicle), with a simple autopilot in place of the player,
- * staying between the walls. On the way its wheel objects (TLG-58, PHY-61 `VehicleWheelComponent`) spin, the front
- * pair steers into the corners and the rear pair stays straight.
- */
 class RacingTemplateTest {
 
     private val scene: Scene = RacingTemplate.circuit()
 
-    /** The centre line's corners in driving order, from the start straight's far end. */
+    /** Driving order, from the start straight's far end. */
     private val corners = listOf(
         Vector2f(RacingTemplate.CENTER_HALF_X, RacingTemplate.CENTER_HALF_Z),
         Vector2f(-RacingTemplate.CENTER_HALF_X, RacingTemplate.CENTER_HALF_Z),
@@ -57,7 +50,6 @@ class RacingTemplateTest {
             val onX = abs(abs(gate.x) - RacingTemplate.CENTER_HALF_X) < 1e-4f && abs(gate.z) <= RacingTemplate.CENTER_HALF_Z
             val onZ = abs(abs(gate.z) - RacingTemplate.CENTER_HALF_Z) < 1e-4f && abs(gate.x) <= RacingTemplate.CENTER_HALF_X
             assertTrue(onX || onZ, "${gate.name} is on the centre line")
-            // Driving along the gate leads toward the next gate along the loop: the next corner is ahead.
             val (dx, dz) = gate.direction
             val corner = corners[i]
             assertTrue((corner.x - gate.x) * dx + (corner.y - gate.z) * dz > 0f, "${gate.name} points toward corner $corner")
@@ -125,11 +117,7 @@ class RacingTemplateTest {
     @Test
     fun `the car drives a whole lap through the gates in order on Jolt`() = lap(PhysicsBackend.JOLT)
 
-    /**
-     * Drives one lap from the start with an autopilot that steers toward a point [LOOK_AHEAD] m along the centre
-     * line and holds [CRUISE] m/s, and checks the gates with the script's rule: crossing a gate's line forward,
-     * within [GATE_HALF_WIDTH] of its centre.
-     */
+    /** Checks the gates with the script's rule: crossing a gate's line forward, within [GATE_HALF_WIDTH] of its centre. */
     private fun lap(backend: PhysicsBackend) {
         val car = RacingTemplate.carOf(scene)
         val body = car.getComponent<RigidBody3D>()!!
@@ -148,7 +136,6 @@ class RacingTemplateTest {
             assertTrue(vehicle.wheelStates.all { it.grounded }, "$backend: the car rests on its four wheels")
 
             val wheels = car.children.filter { it.name.startsWith("Wheel_") }.map { it.getComponent<Transform>()!! }
-            /** Per wheel: the largest sideways turn of its axle, and the lowest and highest height of a rim point. */
             val turn = FloatArray(wheels.size)
             val rimLow = FloatArray(wheels.size) { 1f }
             val rimHigh = FloatArray(wheels.size) { -1f }
@@ -216,9 +203,8 @@ class RacingTemplateTest {
         return before < 0f && after >= 0f && abs(across) <= GATE_HALF_WIDTH
     }
 
-    /** The point [distance] m along the centre line (driving order) from the centre-line point nearest [p]. */
     private fun ahead(p: Vector2f, distance: Float): Vector2f {
-        // The start straight runs from the last corner to the first: the loop as segments in driving order.
+        // The start straight runs from the last corner to the first.
         val loop = listOf(corners.last()) + corners
         var best = 0
         var bestT = 0f

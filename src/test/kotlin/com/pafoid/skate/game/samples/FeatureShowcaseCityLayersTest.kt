@@ -26,11 +26,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * TLG-50 (EDT-161): the Feature Showcase's city (the bundled MACBA tile, generated with the template's options) keeps
- * its stacked flat layers at least [FeatureShowcase.CITY_LAYER_GAP] apart in the world once scaled by
- * [FeatureShowcase.CITY_SCALE], so roads, paths, plazas, grass and water do not z-fight on the diorama.
- */
 class FeatureShowcaseCityLayersTest {
 
     private val chunks: List<CityChunk> by lazy {
@@ -39,7 +34,7 @@ class FeatureShowcaseCityLayersTest {
         CityBuilder(data, sample.box, FeatureShowcaseTemplate.CITY_OPTIONS).build()
     }
 
-    /** World heights (above the city's origin) of [material]'s render vertices. */
+    /** Above the city's origin. */
     private fun worldHeights(material: CityMaterial): Set<Float> =
         chunks.mapNotNull { it.parts[material] }
             .flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 1] * FeatureShowcase.CITY_SCALE } }

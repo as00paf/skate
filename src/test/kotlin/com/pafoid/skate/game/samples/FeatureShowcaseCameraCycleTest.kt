@@ -38,11 +38,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-119 rule 12: the showcase's `[Camera] Cycle` object, saved and reloaded like the editor opens it. Its `actionId`
- * is an input action reference (the inspector shows the action picker) set to an action the engine defines, and
- * pressing that action's key (C) in Play makes the next camera of its list the active one.
- */
 class FeatureShowcaseCameraCycleTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-cycle").toFile()
@@ -61,7 +56,6 @@ class FeatureShowcaseCameraCycleTest {
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
 
-    /** Keyboard keys held this frame. */
     private val keys = HashSet<Int>()
     private val raw = object : RawInput {
         override fun isKeyDown(key: Int) = key in keys
@@ -79,7 +73,7 @@ class FeatureShowcaseCameraCycleTest {
         override fun wasGamepadButtonPressed(button: Int, pad: Int) = false
     }
 
-    // The engine's action map: Engine.uiSystems adds camera.cycle to every game's actions.
+    // Engine.uiSystems adds camera.cycle to every game's actions.
     private val reader = ActionInputReader(raw, ActionMap().also(CameraCycle::bindDefaults))
     private val cameraManager = CameraManager(events)
 
@@ -104,7 +98,7 @@ class FeatureShowcaseCameraCycleTest {
         return scene
     }
 
-    /** One Play frame (InputSystem updates the reader first, then the systems run). */
+    /** InputSystem updates the reader first, then the systems run. */
     private fun frame(scene: Scene) {
         reader.update()
         scene.isRunning = true
@@ -125,7 +119,6 @@ class FeatureShowcaseCameraCycleTest {
         val cycleObject = scene.findFirstByName(FeatureShowcase.CAMERA_CYCLE)!!
         val cycle = cycleObject.getComponent<CameraCycleComponent>()!!
 
-        // Selecting it in the editor: the field is an action reference, set to an action the map knows (no flag).
         assertTrue(InputActionRefs.isInputActionRef(CameraCycleComponent::class.java.getDeclaredField("actionId")))
         assertEquals(CameraCycle.ACTION, cycle.actionId)
         assertTrue(!InputActionRefs.isUnknown(cycle.actionId, reader.actions.names), "picker shows no unknown-action flag")
@@ -133,7 +126,6 @@ class FeatureShowcaseCameraCycleTest {
         val cameras = FeatureShowcase.CAMERA_CYCLE_CAMERAS.map { scene.findFirstByName(it)!!.getComponent<CameraComponent>()!! }
         assertEquals(3, cameras.size)
 
-        // Play: the default camera first; C switches to the first-person camera, then the Surfaces follow camera, then back.
         frame(scene)
         events.publish(CameraAction.SetCamera(cameras[0], null))
         frame(scene)

@@ -6,10 +6,9 @@ import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** A generated sound for sample templates: a tone sliding from [hz] to [toHz] over [seconds], played at [volume]. */
 internal class Tone(val hz: Double, val toHz: Double, val seconds: Double, val volume: Float)
 
-/** Writes [tone] as a 16-bit mono 22 kHz WAV that fades out, creating the parent folder. */
+/** 16-bit mono 22 kHz WAV that fades out. */
 internal fun writeTone(file: File, tone: Tone) {
     val rate = 22050
     val n = (rate * tone.seconds).toInt()

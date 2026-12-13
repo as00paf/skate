@@ -1,9 +1,6 @@
 package com.pafoid.skate.templates
 
-/**
- * The New Project templates in display order (EDT-59 §3.1). No reflection or plugin discovery: a new template
- * (TLG-13 demos) is a new entry here.
- */
+/** No reflection or plugin discovery: a new template is a new entry here. */
 object TemplateRegistry {
     const val DEFAULT_ID = SkateGameTemplate.ID
 
@@ -18,10 +15,7 @@ object TemplateRegistry {
         RacingTemplate,
     )
 
-    /**
-     * The project name `skate sample <id>` and the MCP `create_sample` tool give each sample template (unchanged
-     * from the pre-EDT-59 sample builders, so existing scripts and docs keep working).
-     */
+    /** Kept from the older sample builders, so existing scripts and docs keep working. */
     val sampleNames: Map<String, String> = linkedMapOf(
         FeatureShowcaseTemplate.ID to "FeatureShowcase",
         MarbleRunTemplate.ID to "MarbleRun",

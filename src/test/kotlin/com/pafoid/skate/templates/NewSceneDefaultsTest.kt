@@ -12,10 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * ECS-22: project templates start every scene with a sun and a camera. The Skate game and Feature Showcase templates
- * place their own cameras (PrefabsGeneratorTest, FeatureShowcaseTest); these build without the prefab generator.
- */
+/** The Skate game and Feature Showcase templates place their own cameras and are covered by their own tests. */
 class NewSceneDefaultsTest {
     private val prefabs = mockk<PrefabsGenerator>(relaxed = true)
 
@@ -31,7 +28,7 @@ class NewSceneDefaultsTest {
     fun SampleTemplates_EverySceneHasACamera_TheLevelHasASun(@TempDir dir: File) {
         listOf(TetrisTemplate, MarbleRunTemplate).forEach { template ->
             val scenes = template.buildScenes(TemplateContext(dir, "Game", NewProjectSettings(template.id)), prefabs)
-            // Later scenes may be 2D screens (Tetris GameOver is a UI canvas): a camera, no sun needed.
+            // Later scenes may be 2D screens (a UI canvas): a camera, no sun needed.
             assertNotNull(SceneSun.of(scenes.first()), "${template.id}/${scenes.first().name} has no sun")
             scenes.forEach { scene ->
                 assertTrue(scene.getAllComponents<CameraComponent>().isNotEmpty(), "${template.id}/${scene.name} has no camera")

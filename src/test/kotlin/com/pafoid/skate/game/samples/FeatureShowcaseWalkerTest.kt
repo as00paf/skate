@@ -56,10 +56,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 
-/**
- * The Showcase walker is a player made of engine components only, and walks through the engine systems. TLG-44
- * (PHY-19 §5.5): its body is a [CharacterBody3D], and it stands, walks and jumps on it on every physics backend.
- */
 class FeatureShowcaseWalkerTest {
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
@@ -128,10 +124,7 @@ class FeatureShowcaseWalkerTest {
     @AfterEach
     fun tearDown() = worlds.forEach { it.destroy() }
 
-    /**
-     * The showcase's own walker on a floor in [backend]'s world, run by the engine's physics, ground probe, respawn,
-     * locomotion and motion systems (in engine order), settled for a second.
-     */
+    /** The engine's physics, ground probe, respawn, locomotion and motion systems, in engine order. */
     private inner class Rig(backend: PhysicsBackend) {
         val world = PhysicsBackends.create(backend).also { worlds += it }
         val physics = PhysicsSystem(mockk(relaxed = true), null, world)
