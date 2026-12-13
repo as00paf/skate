@@ -1,4 +1,4 @@
-// AND-1: the Android player app (docs/design/TLG-12.md §4). Included only with -Pskate.android=true (settings.gradle);
+// The Android player app. Included only with -Pskate.android=true (settings.gradle);
 // build it through tools/herdr/build.sh android compile|test|assemble|device. AGP and the Kotlin plugin come from the
 // root build script's class path, so neither carries a version here.
 plugins {
@@ -13,7 +13,7 @@ repositories {
 
 android {
     namespace = "com.pafoid.skate.android"
-    // The build host has only platform android-37 (TLG-12 §3); AGP 8.13 was tested up to 36 and warns, nothing more.
+    // The build host has only platform android-37; AGP 8.13 was tested up to 36 and warns, nothing more.
     compileSdk = 37
     buildToolsVersion = "36.0.0"
 
@@ -39,7 +39,7 @@ kotlin {
 }
 
 dependencies {
-    // Physics natives only (jni/<abi>/lib*.so): the Java API arrives with the engine runtime (TLG-12 slice 2). Not
+    // Physics natives only (jni/<abi>/lib*.so): the Java API arrives with the engine runtime. Not
     // transitive: jolt-jni-Android's POM asks for kotlin-stdlib 2.2, which this Kotlin (2.0) cannot read.
     implementation(libs.libbulletjme.android) {
         artifact { classifier = "SpRelease"; type = "aar" }
