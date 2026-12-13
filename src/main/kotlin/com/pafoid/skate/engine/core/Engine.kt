@@ -118,7 +118,8 @@ import java.util.concurrent.atomic.AtomicReference
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
-class Engine {
+/** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
+class Engine(referenceOnlyAssets: Boolean = false) {
     private val nativeLibraryLoader = NativeLibraryLoader()
 
     val serializer = Serializer()
@@ -126,7 +127,7 @@ class Engine {
     val jobSystem = JobSystem(logger = logger)
     val eventSystem = EventSystem(logger)
 
-    val assetsManager = AssetsManager(serializer, logger)
+    val assetsManager = AssetsManager(serializer, logger, referenceOnly = referenceOnlyAssets)
     /** Editor/tool text. Runtime UI never reads it: see [gameStrings]. */
     val stringManager = StringManager(logger)
 
