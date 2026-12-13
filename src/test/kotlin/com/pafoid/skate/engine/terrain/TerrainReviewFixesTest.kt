@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-42: the skate-ecs review of TerrainComponent and TerrainSystem (ECS-17). */
 class TerrainReviewFixesTest {
     private val seed = 7L
 
@@ -31,7 +30,7 @@ class TerrainReviewFixesTest {
         assertEquals(4f, huge.effectiveSpacing())
         assertTrue(huge.spacingCapped())
         assertTrue(terrainSamplesFor(huge.effectiveSize(), huge.effectiveSpacing()) <= TERRAIN_MAX_RESIDENT_SAMPLES)
-        // Streamed terrains only hold their rings: they keep the requested spacing (REN-37)
+        // Streamed terrains only hold their rings: they keep the requested spacing
         assertEquals(0.5f, TerrainComponent(sizeMetres = 16384f, sampleSpacing = 0.5f).effectiveSpacing())
         val big = TerrainComponent(sizeMetres = 4096f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
         assertEquals(1f, big.effectiveSpacing(), "4 km fits at 1 m")

@@ -8,18 +8,11 @@ import kotlin.random.Random
 
 object NoiseGenerator {
 
-    /**
-     * Generates a 3D Perlin-Worley noise texture.
-     * R = Perlin-Worley
-     * G = Worley (Fine)
-     * B = Worley (Medium)
-     * A = Worley (Coarse)
-     */
+    /** 3D, RGBA = (Perlin-Worley, fine, medium, coarse Worley). */
     fun generateCloudNoise(size: Int): ByteBuffer {
         val buffer = BufferUtils.createByteBuffer(size * size * size * 4)
         val random = Random(42)
         
-        // Worley Points for different scales
         val points1 = Array(12) { Vector3f(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
         val points2 = Array(24) { Vector3f(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
         val points3 = Array(48) { Vector3f(random.nextFloat(), random.nextFloat(), random.nextFloat()) }
@@ -33,7 +26,6 @@ object NoiseGenerator {
                     val w2 = 1.0f - worley(p, points2)
                     val w3 = 1.0f - worley(p, points3)
                     
-                    // Combine into a multi-scale Perlin-Worley like texture
                     val r = (w1 * 0.6f + w2 * 0.3f + w3 * 0.1f).coerceIn(0f, 1f)
                     val g = w1
                     val b = w2
@@ -53,7 +45,7 @@ object NoiseGenerator {
     private fun worley(p: Vector3f, points: Array<Vector3f>): Float {
         var minDist = 100f
         for (point in points) {
-            // Check current and all 26 neighboring copies for seamless tiling
+            // The 26 neighbouring copies make it tile seamlessly.
             for (dx in -1..1) {
                 for (dy in -1..1) {
                     for (dz in -1..1) {

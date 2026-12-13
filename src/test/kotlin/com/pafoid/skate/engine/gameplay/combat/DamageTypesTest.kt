@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GPL-45: the damage types a project declares in `*.damage.json`, after the engine's own. */
 class DamageTypesTest {
 
     @Test

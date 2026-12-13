@@ -14,10 +14,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-40g: foot placement as offsets of the animated feet, the weight ramps and the binder. */
 class FootIkTest {
 
-    /** Hips 1 m up with two three-bone legs (knees slightly bent forward); [withRight] false leaves the right leg out. */
+    /** Hips 1 m up, knees slightly bent forward. */
     private fun legs(withRight: Boolean = true): Skeleton {
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         var i = 1
@@ -37,8 +36,6 @@ class FootIkTest {
         IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())
 
     private fun hit(y: Float, x: Float = 0f, z: Float = 0f) = PhysicsHit(null, Vector3f(x, y, z), Vector3f(0f, 1f, 0f), 0.5f)
-
-    // ---- placement -------------------------------------------------------------------------------------------
 
     @Test
     fun Probe_CastsUnderTheAnimatedFootAndMeasuresTheGroundFromTheFloor() {
@@ -98,8 +95,6 @@ class FootIkTest {
         assertEquals(0f, FootPlacement.hipDrop(emptyList(), 1f))
     }
 
-    // ---- binder ----------------------------------------------------------------------------------------------
-
     @Test
     fun Binder_RegistersRelativeLegsAndThePelvisOnce_AndRebindsOnEdits() {
         val rig = IkRig()
@@ -145,14 +140,11 @@ class FootIkTest {
         assertNull(FootIkLegs.resolve(LegIk("LeftUpLeg", "LeftLeg", "Tail"), skeleton))
     }
 
-    // ---- solve -----------------------------------------------------------------------------------------------
-
     @Test
     fun RelativeTarget_KeepsTheAnimatedFootAndOnlyShiftsIt() {
         val skeleton = legs()
         val rig = IkRig()
         FootIkBinder().bind(rig, skeleton, LegIk.humanoid(), "HIPS", ArrayList())
-        // A stride: the left foot swung forward by the "animation".
         val stride = bind(skeleton).also { it[skeleton.getBoneByName("LeftUpLeg")!!.index].rotateX(-0.4f) }
         val animated = pos(skeleton, stride, "LeftFoot")
 

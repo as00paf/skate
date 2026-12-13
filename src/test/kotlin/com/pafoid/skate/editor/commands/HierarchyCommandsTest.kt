@@ -45,7 +45,6 @@ class HierarchyCommandsTest {
     private fun Scene.named(name: String) = gameObjects().first { it.name == name }
     private fun GameObject.gameObjects(): List<GameObject> = children.flatMap { listOf(it) + it.gameObjects() }
 
-    /** Every object appears exactly once in the tree, and each child's parent link matches the tree. */
     private fun assertConsistent(scene: Scene) {
         val all = scene.gameObjects()
         assertEquals(all.size, all.toSet().size, "object listed twice: ${all.map { it.name }}")

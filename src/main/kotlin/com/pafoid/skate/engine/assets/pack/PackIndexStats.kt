@@ -3,11 +3,7 @@ package com.pafoid.skate.engine.assets.pack
 import java.nio.ByteBuffer
 import java.util.Locale
 
-/**
- * What the pack index (the JSON atlas at the head of `game.bin`) costs to load (AST-18 §2, AST-32): its size, entry
- * count and decode time: the first decode of the measurement ([coldDecodeMs]; truly cold only when nothing decoded an
- * atlas in this JVM before) and the median of the following runs. [startupMs] is the start-up it is compared with.
- */
+/** [coldDecodeMs] is the first decode, truly cold only when nothing decoded an atlas in this JVM before; the rest is the warm median. */
 data class PackIndexStats(
     val entries: Int,
     val atlasBytes: Int,
@@ -16,10 +12,9 @@ data class PackIndexStats(
     val warmDecodeMs: Double,
     val startupMs: Double? = null,
 ) {
-    /** The cold decode as a fraction of [startupMs], or null when start-up is unknown. */
     val startupShare: Double? get() = startupMs?.takeIf { it > 0.0 }?.let { coldDecodeMs / it }
 
-    /** AST-18 decision 2: a binary atlas is only worth it when the decode exceeds this share of start-up. */
+    /** A binary atlas only pays when the decode exceeds this share of start-up. */
     val binaryAtlasPays: Boolean get() = (startupShare ?: 0.0) > BINARY_ATLAS_THRESHOLD
 
     fun format(): String = buildString {
@@ -35,11 +30,7 @@ data class PackIndexStats(
     companion object {
         const val BINARY_ATLAS_THRESHOLD = 0.05
 
-        /**
-         * Measures the atlas of [pack] (`[4-byte length][atlas text][entries]`), reading only that header: decodes it
-         * once, then [runs] times for the warm median, with [decode] (the game's `Serializer.decode<Atlas>`), which
-         * returns the entry count.
-         */
+        /** Reads only the `[4-byte length][atlas text]` header. [decode] returns the entry count. */
         fun measure(pack: PackSource, packBytes: Long, runs: Int = 20, startupMs: Double? = null, decode: (String) -> Int): PackIndexStats {
             require(runs >= 1) { "runs must be at least 1" }
             val length = ByteBuffer.wrap(pack.read(0, Int.SIZE_BYTES)).int

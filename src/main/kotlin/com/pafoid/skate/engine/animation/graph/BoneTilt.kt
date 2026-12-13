@@ -7,18 +7,16 @@ import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
-/** Model-space axis a [BoneTiltDef] turns around (the character faces +Z, up is +Y). */
+/** Model space: the character faces +Z, up is +Y. */
 enum class TiltAxis { X, Y, Z }
 
 /**
- * A rotation of [bone] (and everything under it) driven by a float [parameter], added after the clip (GPL-29: the
- * swimmer's `swimPitch` lays the body along the swim direction). The bone turns about its own position, around the
- * character's model-space [axis], by `parameter * degreesPerUnit` degrees: around X, positive raises the front (nose
- * up). [states] limits it to those controller states, faded in and out with their crossfades; empty: every state.
+ * Added after the clip, about the bone's own position, by `parameter * degreesPerUnit` degrees: around X, positive
+ * raises the front. [states] limits it to those controller states, faded with their crossfades; empty: every state.
  */
 @Serializable
 data class BoneTiltDef(
-    /** Bone name, or any name of the same humanoid bone (`Hips`, `mixamorig:Hips`...). */
+    /** Or any name of the same humanoid bone. */
     val bone: String,
     val parameter: String,
     val axis: TiltAxis = TiltAxis.X,
@@ -26,16 +24,12 @@ data class BoneTiltDef(
     val states: List<String> = emptyList(),
 )
 
-/** Applies [BoneTiltDef]s to a local pose. Pure: no GL, no ECS. */
 object BoneTilts {
     private val parentGlobal = Matrix4f()
     private val turn = Matrix4f()
     private val pivot = Vector3f()
 
-    /**
-     * Turns each tilt's bone in [locals] (local transforms by bone index of [skeleton]) by its parameter in
-     * [parameters], times [weight] (0..1, the share of the tilt's states on screen). Returns whether anything turned.
-     */
+    /** [weight] is the share of the tilt's states on screen. */
     fun apply(tilts: List<BoneTiltDef>, parameters: AnimParameters, skeleton: Skeleton, locals: Array<Matrix4f>, weight: (BoneTiltDef) -> Float = { 1f }): Boolean {
         var turned = false
         for (tilt in tilts) {
@@ -63,7 +57,7 @@ object BoneTilts {
         return turned
     }
 
-    /** [skeleton]'s bone named [name], else the bone of the same humanoid slot. */
+    /** Else the bone of the same humanoid slot. */
     fun resolve(skeleton: Skeleton, name: String): Bone? {
         skeleton.getBoneByName(name)?.let { return it }
         val slot = HumanoidBone.fromName(name) ?: return null

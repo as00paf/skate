@@ -12,11 +12,7 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.reflect.KClass
 
-/**
- * Bail craters (GPL-50, REN-44 §11 task 6): the frame a skater with a [TrailWriterComponent] enters
- * [SkateState.BAIL], a body-sized crater along its fall is queued; `TrailStampSystem` presses it into the sand or snow
- * under it at the next fixed step (none on a rail, a ramp or concrete).
- */
+/** `TrailStampSystem` presses the crater at the next fixed step, only into sand or snow (none on a rail or concrete). */
 class SkateBailCraterSystem : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
@@ -43,21 +39,16 @@ class SkateBailCraterSystem : System() {
     }
 }
 
-/** The bail crater rules, pure. */
 object SkateBailCrater {
-    /** True on the frame a skater goes from any other state into [SkateState.BAIL]. */
     fun entered(before: SkateState?, now: SkateState): Boolean = now == SkateState.BAIL && before != null && before != SkateState.BAIL
 
-    /**
-     * Queues the crater of a bail at [feet]: along the fall ([velocity]'s heading, or [facing] below [STILL] m/s), as
-     * deep as the speed warrants.
-     */
+    /** Along the fall, or [facing] below [STILL] m/s; as deep as the speed warrants. */
     fun queue(c: TrailWriterComponent, feet: Vector3f, facing: Vector3f, velocity: Vector3f) {
         val speed = Vector3f(velocity.x, 0f, velocity.z).length()
         val direction = if (speed >= STILL) Vector3f(velocity.x, 0f, velocity.z) else facing
         TrailWriters.crater(c, feet, direction, maxOf(speed, -velocity.y))
     }
 
-    /** Slower than this (m/s), the crater follows the facing. */
+    /** m/s. */
     const val STILL = 0.5f
 }

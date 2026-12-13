@@ -7,10 +7,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-05: tooltip texts exist for every control and property that asks for one. French coverage of the same keys is
- * enforced by StringTablesTest (every key has an entry in the matching `_fr` file).
- */
 class TooltipKeysTest {
     private val keys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()
     private val code = File("src/main/kotlin/com/pafoid/skate").walkTopDown()
@@ -39,7 +35,6 @@ class TooltipKeysTest {
         assertEquals(emptyList<String>(), explicit.filter { it !in keys }.sorted())
     }
 
-    /** Last argument (a string literal) of every `.tipped(` call, found with a bracket scanner. */
     private fun tippedKeys(src: String): Set<String> {
         val out = HashSet<String>()
         var at = src.indexOf(".tipped(")
@@ -47,7 +42,7 @@ class TooltipKeysTest {
             var i = at + ".tipped(".length
             var depth = 0
             var lastLiteral: String? = null
-            var arg = 0 // The key is the second argument; a shortcut may follow it (EDT-10).
+            var arg = 0 // The key is the second argument; a shortcut may follow it.
             var inString = false
             val sb = StringBuilder()
             loop@ while (i < src.length) {

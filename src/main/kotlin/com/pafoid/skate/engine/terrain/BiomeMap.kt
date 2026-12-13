@@ -6,10 +6,7 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/**
- * Procedural biome weights (REN-28 §6), pure and thread-safe: climate (temperature, moisture) at a terrain-local
- * position and height, looked up in the [BiomeClimate] grid, with soft borders from the 4 nearest grid cells.
- */
+/** Pure and thread-safe, with soft borders from the 4 nearest grid cells. */
 class BiomeMap(
     val biomes: List<Biome>,
     val climate: BiomeClimate,
@@ -21,20 +18,20 @@ class BiomeMap(
     private val moisture: NoiseField = ProceduralSeeds.field(climate.moisture, projectSeed, "$seedName/climate/m", seedOffset)
     private val n = climate.gridSize.coerceAtLeast(1)
 
-    /** Climate (temperature, moisture) in [-1, 1] at local ([x], [z]) and [height] metres. */
+    /** In [-1, 1]. */
     fun climateAt(x: Float, z: Float, height: Float, out: FloatArray = FloatArray(2)): FloatArray {
         out[0] = (temperature.sample(x, z) - climate.lapseRate * height).coerceIn(-1f, 1f)
         out[1] = moisture.sample(x, z).coerceIn(-1f, 1f)
         return out
     }
 
-    /** Biome index of grid cell ([tx], [my]), clamped; invalid entries fall back to biome 0. */
+    /** Clamped; invalid entries fall back to biome 0. */
     fun cellBiome(tx: Int, my: Int): Int {
         val i = my.coerceIn(0, n - 1) * n + tx.coerceIn(0, n - 1)
         return climate.grid.getOrNull(i)?.takeIf { it in biomes.indices } ?: 0
     }
 
-    /** Normalized biome weights for climate ([t], [m]) into [out] (size = biome count). */
+    /** Normalized; [out] size = biome count. */
     fun weightsForClimate(t: Float, m: Float, out: FloatArray): FloatArray {
         out.fill(0f)
         if (biomes.isEmpty()) return out
@@ -55,7 +52,6 @@ class BiomeMap(
         return out
     }
 
-    /** Normalized biome weights at local ([x], [z]) and [height] metres. */
     fun weightsAt(x: Float, z: Float, height: Float, out: FloatArray = FloatArray(biomes.size)): FloatArray {
         val c = climateAt(x, z, height)
         return weightsForClimate(c[0], c[1], out)
@@ -66,14 +62,10 @@ class BiomeMap(
     }
 }
 
-/** Material layer weights and their packing into splat maps (REN-28 §4.2, §6). */
 object TerrainWeights {
     const val LAYERS = 8
 
-    /**
-     * Layer weights at a sample: Σ biome weight × the biome's layer rules at ([height], [slopeDeg]), normalized; layer 0
-     * when no rule matches. [out] has [LAYERS] entries.
-     */
+    /** Σ biome weight × the biome's layer rules, normalized; layer 0 when no rule matches. */
     fun layerWeights(biomes: List<Biome>, biomeWeights: FloatArray, height: Float, slopeDeg: Float, out: FloatArray): FloatArray {
         out.fill(0f)
         for (b in biomes.indices) {
@@ -94,7 +86,7 @@ object TerrainWeights {
         for (i in weights.indices) weights[i] /= total
     }
 
-    /** Packs [LAYERS] normalized weights as bytes summing to 255 (largest remainder), into [out] at [offset]. */
+    /** Bytes summing to 255 (largest remainder). */
     fun pack(weights: FloatArray, out: ByteArray, offset: Int) {
         var used = 0
         val rem = FloatArray(LAYERS)
@@ -118,10 +110,7 @@ object TerrainWeights {
         return out
     }
 
-    /**
-     * The 4 strongest layers and their renormalized weights (the shader's per-pixel reduction, mirrored for tests):
-     * fills [layers] and [weights] (size 4), strongest first; ties keep the lower layer.
-     */
+    /** Mirrors the shader's per-pixel reduction: strongest first; ties keep the lower layer. */
     fun topFour(all: FloatArray, layers: IntArray, weights: FloatArray) {
         val taken = BooleanArray(all.size)
         var total = 0f

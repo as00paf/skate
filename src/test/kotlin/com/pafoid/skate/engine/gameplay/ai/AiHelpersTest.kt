@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.random.Random
 
-/** The AI's pure helpers: profile overrides, patrol order, where to flee, and factions. */
 class AiHelpersTest {
 
     @Test

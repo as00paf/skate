@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-39: VehicleComponent and JointComponent inspector logic, ranges and translations. */
 class VehicleJointInspectorTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
@@ -108,7 +107,6 @@ class VehicleJointInspectorTest {
         assertNull(JointBodies.dropGuid(candidates, null))
     }
 
-    /** The Feature Showcase objects docs/testing/PHY-39.md uses. */
     @Test
     fun showcase_HasTheCarAndTheJointsTheManualTestUses() {
         val assets = mockk<AssetsManager>(relaxed = true).also {

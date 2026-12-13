@@ -11,7 +11,6 @@ data class ReverbZoneSettings(
     val sendLevel: Float,
     val lowPassGainHF: Float,
 ) {
-    /** Clamps to the ranges the audio system accepts. */
     fun validated() = copy(
         radius = radius.coerceAtLeast(0f), sendLevel = sendLevel.coerceIn(0f, 1f), lowPassGainHF = lowPassGainHF.coerceIn(0f, 1f),
     )

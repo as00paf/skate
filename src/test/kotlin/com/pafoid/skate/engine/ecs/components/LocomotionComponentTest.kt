@@ -15,8 +15,8 @@ class LocomotionComponentTest {
     }
 
     @Test
-    fun `speeds, acceleration, rotation, jump impulse and times cannot go negative`() {
-        listOf("walkSpeed", "runSpeed", "acceleration", "rotationSpeed", "jumpImpulse", "takeOffTime", "coyoteTime", "minAirTime")
+    fun `speeds, acceleration, rotation, jump height and times cannot go negative`() {
+        listOf("walkSpeed", "runSpeed", "acceleration", "rotationSpeed", "jumpHeight", "takeOffTime", "coyoteTime", "jumpBufferTime", "minAirTime")
             .forEach { field ->
                 val r = range(field)
                 assertEquals(0.0, r.min, field)
@@ -25,8 +25,8 @@ class LocomotionComponentTest {
     }
 
     @Test
-    fun `dead zone, run threshold and air control are fractions`() {
-        listOf("moveDeadZone", "runInputThreshold", "airControl").forEach { field ->
+    fun `dead zone, run threshold, air control and jump release scale are fractions`() {
+        listOf("moveDeadZone", "runInputThreshold", "airControl", "jumpReleaseScale").forEach { field ->
             val r = range(field)
             assertEquals(0.0, r.min, field)
             assertEquals(1.0, r.max, field)

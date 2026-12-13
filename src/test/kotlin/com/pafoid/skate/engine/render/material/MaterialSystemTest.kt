@@ -46,7 +46,7 @@ class MaterialSystemTest {
 
     @Test
     fun MaterialBinder_TextureWithAGpuTexture_IsPresentWhateverItsNativeHandle() {
-        // REN-13: a Vulkan image handle truncated to an Int can be negative; presence must not depend on it
+        // A Vulkan image handle truncated to an Int can be negative; presence must not depend on it
         val sink = RecordingSink()
         val texture = tex(-123).also { it.rhi = com.pafoid.skate.engine.render.rhi.FakeRhiDevice().createTexture(
             com.pafoid.skate.engine.render.rhi.TextureDesc(com.pafoid.skate.engine.render.rhi.TextureType.TEXTURE_2D,

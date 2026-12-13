@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 
-/**
- * Sets the project's post-processing defaults (REN-45 §5.3). The panel previews edits live, so [before] is the
- * profile from before the gesture and [after] the one it ended on; execute is idempotent.
- */
 class SetPostProcessDefaultsCommand(
     private val config: PostProcessConfig,
     private val before: PostProcessProfile,

@@ -22,9 +22,8 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** ANI-47: warp windows bend the root motion so the character lands on its target when the window ends. */
 class AnimationSystemWarpTest {
-    /** The 1 s walk (2 m forward) with a "land" window from 0.2 s to 0.8 s: authored, the object is 1.6 m ahead at its end. */
+    /** A "land" window from 0.2 s to 0.8 s: authored, the object is 1.6 m ahead at its end. */
     private val clip = RootMotionTest.walk().let { Animation(it.name, it.channels, it.duration, it.path, warpWindows = listOf(WarpWindow("land", 0.2f, 0.8f))) }
     private val skeleton = SkeletonComponent(SkeletonPose(RootMotionTest.skeleton()))
     private val animator = Animator(mutableListOf(clip), isPlaying = true).apply {
@@ -40,7 +39,7 @@ class AnimationSystemWarpTest {
         loadScene(scene)
     }
 
-    /** [seconds] of frames of 1/20 s. */
+    /** Frames of 1/20 s. */
     private fun play(seconds: Float) = repeat(Math.round(seconds * 20f)) { systems.update(1f / 20f) }
 
     private fun assertAt(x: Float, z: Float, message: String = "") {
@@ -65,7 +64,6 @@ class AnimationSystemWarpTest {
         assertFalse(animator.lastWarpClamped)
         assertEquals(null, animator.warpTarget("land"), "used up")
         play(0.2f)
-        // The last 0.4 m of the step go the way the character now faces.
         assertAt(0.2f + 0.4f * sin(yaw), 1.8f + 0.4f * cos(yaw), "after the window")
     }
 

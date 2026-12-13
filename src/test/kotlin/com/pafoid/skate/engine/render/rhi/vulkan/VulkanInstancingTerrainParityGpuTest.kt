@@ -26,19 +26,10 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-09 (REN-36): instancing and terrain on Vulkan match OpenGL.
- * - Terrain: a hill terrain behind MainScene through TerrainPass (`terrain.glsl`), with and without the shadow pass
- *   (the DEPTH_ONLY variant casts into the sun cascades); the PICKING variant draws through the picking pass.
- * - Instancing: no engine pass draws instanced meshes yet (vegetation, REN-29 task 14b), so [InstancedCubesPass]
- *   draws a 6 × 6 grid of rotated, scaled cubes with one `ModelRenderer.drawInstanced` call through the INSTANCED
- *   variant of the mesh shader (instance stream at locations 10–13), lit by the scene frame.
- * Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes `build/vk09/<view>-{gl,vulkan,diff}.png` and `report.txt`.
- */
+/** No engine pass draws plain instanced meshes, so [InstancedCubesPass] does it with `ModelRenderer.drawInstanced`. */
 @GpuTest
 class VulkanInstancingTerrainParityGpuTest {
 
-    /** Draws [batch]'s instances after the opaque geometry into the scene target. */
     private class InstancedCubesPass(private val engine: Engine, private val batch: InstanceBatch) : BaseRenderPass() {
         override val name: String = NAME
         var drawn = false
@@ -76,8 +67,8 @@ class VulkanInstancingTerrainParityGpuTest {
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {
             assertNotNull(assetsManager.getShaderVariant(EngineDefaults.Shaders.TERRAIN, setOf(feature)).rhi, feature.name)
         }
-        update(1f / 60f) // TerrainSystem builds the chunks
-        renderer.renderResources.renderPasses.picking.renderNow(scene) // the terrain PICKING variant draws
+        update(1f / 60f)
+        renderer.renderResources.renderPasses.picking.renderNow(scene) // runs the PICKING variants
     }
 
     private val passesAdded = ArrayList<InstancedCubesPass>()

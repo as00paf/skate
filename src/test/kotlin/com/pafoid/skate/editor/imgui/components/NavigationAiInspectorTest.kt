@@ -44,10 +44,6 @@ import java.lang.reflect.Modifier
 import java.util.Properties
 import java.util.concurrent.CompletableFuture
 
-/**
- * EDT-167 (GPL-74 §5): the Enemy AI inspector's ranged tuning rows, profile save and load and live state; the
- * Navigation inspector's Bake section; the `.aiprofile` file inspector; every string in English and French.
- */
 class NavigationAiInspectorTest {
     @TempDir
     lateinit var dir: File
@@ -117,8 +113,6 @@ class NavigationAiInspectorTest {
         return file to com.pafoid.skate.engine.assets.AssetRegistry(projectDir).register(file).value
     }
 
-    // ── Tuning rows ─────────────────────────────────────────────────────────────────────────────────────────────
-
     @Test
     fun ProfileRows_CoverEverySetting_EachNumberRanged_AroundItsDefault() {
         val settings = AiProfile::class.java.declaredFields.filter { !Modifier.isStatic(it.modifiers) }.map { it.name }.toSet() - AiProfileFields.NOT_SETTINGS
@@ -167,7 +161,6 @@ class NavigationAiInspectorTest {
             assertEquals(AiProfileFields.ALL.map { it.name }, drawn, locale)
             assertEquals(0f, scroll, "nothing wider than the inspector ($locale)")
         }
-        // Drawing changes nothing: no edit to undo.
         assertTrue(InspectorEditTracker.shared.settle(anyItemActive = false).isEmpty())
         assertEquals(6f, ai.tuning.aimError)
     }
@@ -217,8 +210,6 @@ class NavigationAiInspectorTest {
         assertNotNull(failure)
     }
 
-    // ── Navigation ──────────────────────────────────────────────────────────────────────────────────────────────
-
     @Test
     fun NavigationInspector_DrawsStateCountsProgressAndOutcome_InBothLanguages() {
         val world = FakeNavWorld().apply { floor(3f) }
@@ -251,8 +242,6 @@ class NavigationAiInspectorTest {
         assertTrue(InspectorEditTracker.shared.settle(anyItemActive = false).isEmpty(), "drawing changes nothing")
     }
 
-    // ── .aiprofile files ────────────────────────────────────────────────────────────────────────────────────────
-
     @Test
     fun ProfileFile_EditRevertApply_AndAnUnreadableFile() {
         val (file, _) = profileFile("guard", AiProfile(sightRange = 20f))
@@ -278,8 +267,6 @@ class NavigationAiInspectorTest {
         frame { inspector.render(broken) }
         assertNotNull(inspector.draft.error)
     }
-
-    // ── Strings ─────────────────────────────────────────────────────────────────────────────────────────────────
 
     @Test
     fun Strings_EveryKeyInEnglishAndFrench() {

@@ -35,11 +35,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 import java.nio.file.Files
 
-/**
- * TLG-26: a new Feature Showcase project's music (the `[Audio] Emitter3D` sound) is a project copy whose `.meta` holds
- * stream Always and no loop region, so the AST-52 export check needs no manual setup. Created through
- * [ProjectCreator], the path of the editor wizard, `skate sample` and the MCP server.
- */
+/** Stream Always and no loop region in the project copy's `.meta`, so the export check needs no manual setup. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseMusicTest {
 
@@ -75,7 +71,6 @@ class FeatureShowcaseMusicTest {
     fun NewShowcaseProject_MusicStreamsAlwaysAndHasNoLoopRegion(copyEngineDefaults: Boolean) {
         val projectDir = create(copyEngineDefaults)
 
-        // What the editor's AudioSystem plays and reads: the emitter's engine: reference resolved in the project.
         val paths = AssetPaths().apply {
             projectRoot = projectDir
             engineDefaults = EngineDefaultResolver { projectDir }
@@ -90,7 +85,7 @@ class FeatureShowcaseMusicTest {
         val meta = requireNotNull(AssetMeta.read(music)) { "the music has no .meta" }
         assertEquals(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC), meta.settings[EngineDefaults.META_SOURCE])
 
-        // What an export packs next to the music (AssetsPacker packs the resolved file under the reference).
+        // AssetsPacker packs the resolved file under the reference.
         val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
         assertEquals(expected, soundImportSettingsOf(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
     }

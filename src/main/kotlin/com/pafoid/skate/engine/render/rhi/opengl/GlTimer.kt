@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL15.glGetQueryObjecti
 import org.lwjgl.opengl.GL33.GL_TIME_ELAPSED
 import org.lwjgl.opengl.GL33.glGetQueryObjectui64
 
-/** The timer-query calls [GpuTimerRing] needs; injectable so the ring is testable without a context. */
+/** Injectable so the ring is testable without a context. */
 internal interface GpuQueryApi {
     fun create(): Int
     fun begin(query: Int)
@@ -21,7 +21,6 @@ internal interface GpuQueryApi {
     fun delete(query: Int)
 }
 
-/** GL 3.3 `GL_TIME_ELAPSED` queries (REN-22). */
 internal object GlTimerQueries : GpuQueryApi {
     override fun create() = glGenQueries()
     override fun begin(query: Int) = glBeginQuery(GL_TIME_ELAPSED, query)
@@ -32,8 +31,8 @@ internal object GlTimerQueries : GpuQueryApi {
 }
 
 /**
- * GPU time of a span of commands, measured with a ring of [depth] timer queries so results are read a few frames
- * later without stalling the pipeline (REN-22). [latestNs] is -1 until the first result arrives.
+ * A ring of [depth] queries, read a few frames later without stalling the pipeline. [latestNs] is -1 until the first
+ * result.
  */
 internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int = 3) {
     private val queries = IntArray(depth)
@@ -47,7 +46,7 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
     fun begin(frame: Long) {
         val slot = (frame % depth).toInt()
         if (queries[slot] == 0) queries[slot] = api.create()
-        // A still-pending slot is overwritten: its result is dropped rather than waited for
+        // A pending slot's result is dropped rather than waited for
         pending[slot] = false
         issuedFrame[slot] = frame
         api.begin(queries[slot])
@@ -58,7 +57,7 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
         pending[(frame % depth).toInt()] = true
     }
 
-    /** Reads every finished query (never blocks) and keeps the newest frame's time in [latestNs]. */
+    /** Never blocks. */
     fun collect() {
         for (slot in 0 until depth) {
             if (!pending[slot] || !api.isAvailable(queries[slot])) continue
@@ -78,9 +77,8 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
 }
 
 /**
- * [RhiTimer] over a [GpuTimerRing]: each begin/end pair is one sample. Finished samples are read when [latestNs] is
- * asked for, so a frame checks availability once after its commands (checking right after each span flushes the
- * driver early and shifts frame timings).
+ * Finished samples are read when [latestNs] is asked for, so a frame checks availability once after its commands:
+ * checking right after each span flushes the driver early and shifts frame timings.
  */
 internal class GlTimer(private val ring: GpuTimerRing) : RhiTimer {
     private var sample = 0L
@@ -103,7 +101,6 @@ internal class GlTimer(private val ring: GpuTimerRing) : RhiTimer {
     }
 }
 
-/** Timer of a context without timer queries: never reports a time. */
 internal object NoTimer : RhiTimer {
     override val latestNs: Long = -1
     override fun close() {}

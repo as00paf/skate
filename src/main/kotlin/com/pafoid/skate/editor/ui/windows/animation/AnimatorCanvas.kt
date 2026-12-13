@@ -33,7 +33,6 @@ import kotlin.math.sin
 
 private const val FLASH_SECONDS = 0.6f
 
-/** The Animator window's state graph: pan, zoom, selection, box drags, making transitions, drops and its menus. */
 class AnimatorCanvas(
     private val controller: AnimatorWindowController,
     private val strings: StringManager,
@@ -55,12 +54,10 @@ class AnimatorCanvas(
     private var canvasH = 360f
 
 
-    /** Play mode: events flash on their state for a moment. */
     private val flashes = HashMap<String, Float>()
 
     fun requestFrame() { frameRequest = true }
 
-    /** The canvas point at the centre of the visible graph. */
     fun centre() = view.toCanvas(canvasW / 2f, canvasH / 2f, 0f, 0f)
 
     fun render() {
@@ -164,7 +161,6 @@ class AnimatorCanvas(
         ImGui.endDragDropTarget()
     }
 
-    /** A clip dropped on the canvas: as the picker lists it, else a project file when it lies in the project. */
     private fun optionFor(name: String, path: String?): ClipOption {
         controller.clipOptions().firstOrNull { it.name == name }?.let { return it }
         val root = projectManager.getProjectDirectory()
@@ -191,7 +187,7 @@ class AnimatorCanvas(
         var gy = floor(view.panY / step) * step
         while (sy(gy) < oy + canvasH) { dl.addLine(ox, sy(gy), ox + canvasW, sy(gy), grid); gy += step }
 
-        val live = controller.graphMachine // EDT-169: the shown layer's machine when a layer is shown
+        val live = controller.graphMachine // The shown layer's machine when a layer is shown
         updateFlashes(live)
 
         val selected = controller.selectedTransition

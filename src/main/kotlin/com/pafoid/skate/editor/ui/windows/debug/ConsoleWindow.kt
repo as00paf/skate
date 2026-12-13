@@ -60,7 +60,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         }
 
         if (ImGui.isWindowFocused()) {
-            // Ctrl+C copies log lines here, not the selected object (EDT-10).
+            // Ctrl+C copies log lines here, not the selected object.
             EditorFocus.claim(EditorShortcuts.COPY.combo())
             if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_C)) publishCopySelected()
         }
@@ -77,16 +77,15 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         eventSystem.publish(ConsoleAction.CopyToClipboard(sb.toString()))
     }
 
-    /** Header tools: search input + clear button + auto-scroll checkbox (the `?` follows on the same line). */
     private fun renderSearchRow() {
         val clearLabel = "${Icons.TRASH} ${stringManager.getString("lbl.clear")}"
         val autoScrollLabel = stringManager.getString("lbl.console.auto_scroll")
         val clearBtnWidth = ImGui.calcTextSize(clearLabel).x + ImGui.getStyle().framePaddingX * 2f
         val autoScrollWidth = ImGui.calcTextSize(autoScrollLabel).x + 20f + ImGui.getStyle().framePaddingX * 2f
         val spacing = ImGui.getStyle().itemSpacingX
-        // The header column already excludes the `?` (EDT-67).
+        // The header column already excludes the `?`.
         val oneLine = ImGui.getContentRegionAvailX() - clearBtnWidth - autoScrollWidth - spacing * 2f
-        // EDT-100: in a narrow window the search takes the whole line and the rest wraps below it.
+        // In a narrow window the search takes the whole line and the rest wraps below it.
         val searchWidth = if (oneLine >= ImGui.getFontSize() * MIN_SEARCH_EMS) oneLine else -1f
 
         ImGui.pushItemWidth(searchWidth)
@@ -110,7 +109,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         Tooltips.text(stringManager.getString("tooltip.console.auto_scroll"))
     }
 
-    /** Log level filter buttons with per-level count badges, under the header. */
     private fun renderFilterRow() {
         val allLogs = logger.logs.toList()
         val infoCount = allLogs.count { it.level == LogLevel.INFO }
@@ -138,7 +136,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String) {
-        // EDT-100: the buttons flow onto the next line in a narrow window ("All" is always first on its line).
+        // The buttons flow onto the next line in a narrow window ("All" is always first on its line).
         if (level != null) MImGui.sameLineIfFits(MImGui.buttonWidth(label))
         val isActive = logLevelFilter == level
         if (isActive) {
@@ -251,8 +249,8 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.endPopup()
         }
 
-        // Auto-scroll (EDT-47): scrolling up turns it off, scrolling back to the bottom turns it on.
-        // Pinning pauses while lines are selected so the selection does not move away.
+        // Auto-scroll: scrolling up turns it off, scrolling back to the bottom turns it on. Pinning pauses while lines
+        // are selected so the selection does not move away.
         if (autoScroll.update(label, ImGui.getScrollY(), ImGui.getScrollMaxY(), hold = selectedLogs.isNotEmpty())) {
             ImGui.setScrollHereY(1.0f)
         }
@@ -261,7 +259,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private companion object {
-        /** Below this width (in font sizes) the search box gets a line of its own (EDT-100). */
+        /** Below this width (in font sizes) the search box gets a line of its own. */
         const val MIN_SEARCH_EMS = 8f
     }
 }

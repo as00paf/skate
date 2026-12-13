@@ -16,7 +16,6 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-23: Play/Stop and the toolbar's simulation speed never touch the scene's saved day/night timeScale. */
 class DayNightTimeScaleTest {
     private val serializer = Serializer()
     private val events = EventSystem()

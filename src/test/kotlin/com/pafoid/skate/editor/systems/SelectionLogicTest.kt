@@ -29,7 +29,6 @@ class SelectionLogicTest {
     fun HierarchyClick_ShiftSelectsTheRangeEitherWayWithTheClickedRowPrimary() {
         assertEquals(listOf("B", "C", "D"), names(SelectionLogic.hierarchyClick(listOf(b), d, order, b, ctrl = false, shift = true)))
         assertEquals(listOf("C", "B", "A"), names(SelectionLogic.hierarchyClick(listOf(c), a, order, c, ctrl = false, shift = true)))
-        // No anchor: the range starts at the primary object.
         assertEquals(listOf("A", "B"), names(SelectionLogic.hierarchyClick(listOf(a), b, order, null, ctrl = false, shift = true)))
     }
 

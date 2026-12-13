@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.traversal.VaultRefusal
 import com.pafoid.skate.engine.gameplay.traversal.VaultTuning
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Vector3f
 
 /**
  * While a move plays the body is kinematic and follows the move, and on-foot locomotion waits. Each move follows its
@@ -35,6 +36,10 @@ class TraversalComponent(
     var vaultTuning: VaultTuning = VaultTuning(),
     var ledge: Boolean = true,
     var ledgeTuning: LedgeTuning = LedgeTuning(),
+    /** In the air (a jump, a fall), a ledge at hand height ahead is caught without a press. */
+    var airGrab: Boolean = true,
+    /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */
+    @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f,
     var stepUp: Boolean = true,
     var wallRun: Boolean = true,
     var climb: Boolean = true,
@@ -63,6 +68,9 @@ class TraversalComponent(
     @Transient var pose: String = ""
     @Transient var lastClimbRefusal: ClimbRefusal? = null
     @Transient var clipSource: MoveClipSource? = null
+    @Transient var regrabIn: Float = 0f
+    /** A body found far from where the move last put the feet was teleported, which ends the move. */
+    @Transient var placedFeet: Vector3f? = null
     @Transient val clipCache: MutableMap<String, MoveClip?> = HashMap()
 
     val poseName: String get() = pose.ifEmpty { state.name }
@@ -85,6 +93,8 @@ class TraversalComponent(
         move = null
         pose = ""
         lastClimbRefusal = null
+        regrabIn = 0f
+        placedFeet = null
         clipCache.clear()
     }
 

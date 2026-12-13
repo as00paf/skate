@@ -17,7 +17,7 @@ class InputContextLeasesTest {
     private val a = Any()
     private val b = Any()
 
-    /** The entry of the context these tests push (the base ui entry stays on top of game contexts). */
+    /** The base ui entry stays on top of game contexts. */
     private fun top() = stack.entries().first { it.context == InputContext("ride") }
 
     @Test

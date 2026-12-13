@@ -21,11 +21,7 @@ import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 import org.lwjgl.assimp.Assimp.aiReturn_SUCCESS
 
-/**
- * Reads a model file into a [CpuMesh] (AST-63), CPU only (no GL, any thread). Node transforms and the import settings'
- * scale and up axis are baked in, and normals and UVs are imported the way `AssimpLoader` does, so the result lines up
- * with the rendered model.
- */
+/** CPU only, any thread. Imports normals and UVs the way `AssimpLoader` does, so the result lines up with the rendered model. */
 object CpuMeshReader {
     private const val FLAGS = aiProcess_GenSmoothNormals or aiProcess_Triangulate or aiProcess_FlipUVs or aiProcess_JoinIdenticalVertices
 

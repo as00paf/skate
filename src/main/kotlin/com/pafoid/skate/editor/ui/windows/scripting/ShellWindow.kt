@@ -26,12 +26,6 @@ import imgui.type.ImBoolean
 import imgui.type.ImString
 import java.io.File
 
-/**
- * EDT-08: terminal-style panel. Runs one shell command at a time in the background ([ShellSession]): Gradle tasks,
- * the Skate CLI or anything else the platform shell runs. Output streams in live, Cancel kills the process tree, and
- * the command history ([ShellHistory], Up/Down to recall) persists in the user-data folder ([EditorPaths]).
- * Running a command changes no scene or project state, so nothing here goes through the undo stack.
- */
 class ShellWindow(
     engine: Engine,
     private val projectManager: ProjectManager,

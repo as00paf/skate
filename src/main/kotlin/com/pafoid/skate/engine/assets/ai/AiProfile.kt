@@ -11,14 +11,10 @@ import java.io.IOException
 
 enum class PatrolMode { LOOP, PING_PONG, RANDOM }
 
-/**
- * An enemy's tuning, the `.aiprofile` JSON asset (AST-74, GPL-74 §4.1). Distances in metres, angles in degrees, times in
- * seconds. Values set on the AI component override the profile's.
- */
+/** Metres, degrees and seconds. Values set on the AI component override the profile's. */
 @Serializable
 data class AiProfile(
     var version: Int = VERSION,
-    // Sight
     var sightRange: Float = 25f,
     var fieldOfView: Float = 110f,
     var eyeHeight: Float = 1.6f,
@@ -36,7 +32,7 @@ data class AiProfile(
     var burstShots: Int = 3,
     var burstPause: Float = 0.8f,
     var strafe: Boolean = false,
-    // Courage: flees below [fleeHealth] (share of health; 0 never) for [fleeTime]; alerts allies within [alertAllies].
+    // [fleeHealth] is a share of health (0: never flees).
     var fleeHealth: Float = 0f,
     var fleeTime: Float = 4f,
     var alertAllies: Float = 15f,
@@ -53,7 +49,7 @@ data class AiProfile(
         const val VERSION = 1
         private val JSON = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
 
-        /** The profile in [text]; an [IOException] for one that is not JSON or is newer than [VERSION]. */
+        /** An [IOException] for non-JSON or a newer [VERSION]. */
         fun decode(text: String): AiProfile {
             val element = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrElse { throw IOException("not an .$EXTENSION file", it) }
             val version = element["version"]?.jsonPrimitive?.intOrNull ?: VERSION
@@ -63,5 +59,4 @@ data class AiProfile(
     }
 }
 
-/** `.aiprofile` assets by GUID, with hot reload in the editor. */
 object AiProfiles : GuidAssetCache<AiProfile>(AiProfile.EXTENSION, { AiProfile.decode(it.toString(Charsets.UTF_8)) })

@@ -17,36 +17,31 @@ import kotlin.math.sin
 
 private const val MIN_DURATION = 0.05f
 
-/** A foot position in leg lengths: [along] the character's forward, toward the [side] the chest turns to, and [up]. */
+/** In leg lengths: [along] the character's forward, toward the [side] the chest turns to, and [up]. */
 @Serializable
 data class FootTarget(val along: Float = 0f, val side: Float = 0f, val up: Float = 0f)
 
 /**
- * One key of a procedural humanoid pose, authored relative to the character's forward (travel) direction.
- * Distances are fractions of the leg length and angles are degrees, so a pose fits any humanoid rig.
- * The "front" limbs are the ones on the leading side (left for a left-foot-forward stance).
+ * Relative to the character's forward (travel) direction. Distances are fractions of the leg length and angles
+ * degrees, so a pose fits any humanoid rig. The "front" limbs are on the leading side.
  */
 @Serializable
 data class HumanoidPoseDef(
-    /** Hips turned away from forward, toward the side the chest faces. 0 faces forward, 90 is a side stance. */
+    /** 0 faces forward, 90 is a side stance. */
     val facingDeg: Float = 90f,
     val hipDrop: Float = 0.1f,
-    /** Hips moved along forward (negative = toward the back foot). */
+    /** Negative = toward the back foot. */
     val hipShift: Float = 0f,
-    /** Upper body bent toward the chest side. */
     val leanDeg: Float = 10f,
-    /** Upper chest turned back toward forward. */
     val shoulderOpenDeg: Float = 15f,
-    /** Head turned back toward forward. */
     val headTurnDeg: Float = 60f,
-    /** Upper arms below horizontal (0 = T-pose, 90 = hanging). */
+    /** 0 = T-pose, 90 = hanging. */
     val armDownDeg: Float = 55f,
-    /** Arms swung toward the chest side. */
     val armFrontDeg: Float = 15f,
     val elbowBendDeg: Float = 25f,
     val frontFoot: FootTarget = FootTarget(along = 0.35f),
     val backFoot: FootTarget = FootTarget(along = -0.35f),
-    /** Toes turned from pointing at the chest side (0) toward forward (90). */
+    /** 0 points at the chest side, 90 forward. */
     val frontFootTurnDeg: Float = 0f,
     val backFootTurnDeg: Float = 0f,
 )
@@ -54,14 +49,11 @@ data class HumanoidPoseDef(
 @Serializable
 data class PoseKeyDef(val time: Float, val pose: HumanoidPoseDef)
 
-/**
- * A clip made of procedural pose keys (seconds), eased between keys. Use it as a stand-in until a real clip with the
- * same name is added to the animator: real clips win over procedural ones.
- */
+/** Keys are in seconds. A stand-in: a real clip with the same name on the animator wins. */
 @Serializable
 data class ProceduralClipDef(
     val keys: List<PoseKeyDef>,
-    /** Left foot leads (a "regular" stance). False mirrors the pose (right foot leads). */
+    /** False mirrors the pose. */
     val leftFootForward: Boolean = true,
 ) {
     init {
@@ -75,7 +67,7 @@ data class ProceduralClipDef(
     }
 }
 
-/** Plays baked key poses, eased with smoothstep. A single key is a static pose. */
+/** Eased with smoothstep. A single key is a static pose. */
 class ProceduralClipMotion(
     val name: String,
     private val times: FloatArray,
@@ -99,9 +91,7 @@ class ProceduralClipMotion(
 }
 
 /**
- * Bakes [HumanoidPoseDef]s on a humanoid [skeleton] starting from its bind pose. Pure (no GL); the body frame (up,
- * right, forward) and the leg length are measured from the rig, so it works for any import axes and unit scale.
- * Legs are placed with two-bone IK, the other limbs are aimed.
+ * Pure. The body frame and the leg length are measured from the rig, so it works for any import axes and unit scale.
  */
 class HumanoidPoseBuilder(private val skeleton: Skeleton) {
     val boneCount = skeleton.boneCount
@@ -139,21 +129,18 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
             restPos(HumanoidBone.LEFT_LOWER_LEG).distance(restPos(HumanoidBone.LEFT_FOOT))
     }
 
-    /** Writes the local pose for [def] into [out]. */
     fun build(def: HumanoidPoseDef, leftFootForward: Boolean, out: Pose) {
         val locals = Array(boneCount) { Matrix4f(bind[it]) }
         // The chest turns to the side away from the leading foot.
         val chestSide = if (leftFootForward) Vector3f(restRight) else Vector3f(restRight).negate()
         val facing = blend(forward, chestSide, def.facingDeg.coerceIn(-170f, 170f))
 
-        // Hips: drop, shift and turn the whole body.
         val hips = slot(HumanoidBone.HIPS)
         val offset = Vector3f(up).mul(-def.hipDrop * legLength).add(Vector3f(forward).mul(def.hipShift * legLength))
         setGlobal(locals, hips, Matrix4f().translation(offset).mul(global(locals, hips)))
         val turn = Quaternionf().rotationTo(forward, facing)
         rotate(locals, hips, turn)
 
-        // Upper body: lean toward the chest side, open the shoulders, turn the head toward travel.
         val spine = SPINE.mapNotNull { slots[it] }
         val leanAxis = Vector3f(up).cross(facing).normalize()
         val lean = Math.toRadians(def.leanDeg.toDouble()).toFloat() / spine.size
@@ -168,7 +155,7 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
             rotate(locals, slot(HumanoidBone.HEAD), headTurn)
         }
 
-        // Arms: out along the shoulder line (which the hip turn swung toward travel), then down and forward.
+        // Out along the shoulder line, which the hip turn swung toward travel.
         for (left in listOf(true, false)) {
             val upper = slots[if (left) HumanoidBone.LEFT_UPPER_ARM else HumanoidBone.RIGHT_UPPER_ARM] ?: continue
             val lower = slots[if (left) HumanoidBone.LEFT_LOWER_ARM else HumanoidBone.RIGHT_LOWER_ARM] ?: continue
@@ -180,7 +167,6 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
             if (hand != null) aim(locals, lower, hand, blend(upperDir, facing, def.elbowBendDeg))
         }
 
-        // Legs: two-bone IK to the foot targets, knees toward the chest side, then turn the toes.
         for (front in listOf(true, false)) {
             val left = front == leftFootForward
             val target = if (front) def.frontFoot else def.backFoot
@@ -223,21 +209,19 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
         parentGlobal.invert().mul(g, locals[bone])
     }
 
-    /** Applies a model-space rotation [delta] to [bone] about its own position. */
+    /** [delta] is in model space, about the bone's own position. */
     private fun rotate(locals: Array<Matrix4f>, bone: Int, delta: Quaternionf) {
         val g = global(locals, bone)
         val p = g.getTranslation(Vector3f())
         setGlobal(locals, bone, Matrix4f().translate(p).rotate(delta).translate(-p.x, -p.y, -p.z).mul(g))
     }
 
-    /** Rotates [bone] so the segment to [child] points along [dir]. */
     private fun aim(locals: Array<Matrix4f>, bone: Int, child: Int, dir: Vector3f) {
         val segment = position(locals, child).sub(position(locals, bone))
         if (segment.lengthSquared() < 1e-10f || dir.lengthSquared() < 1e-10f) return
         rotate(locals, bone, Quaternionf().rotationTo(segment, dir))
     }
 
-    /** Rotation about [up] that turns [from] by [deg] toward [to]. */
     private fun yawToward(from: Vector3f, to: Vector3f, deg: Float): Quaternionf {
         val sign = if (Vector3f(from).cross(to).dot(up) >= 0f) 1f else -1f
         return Quaternionf().fromAxisAngleRad(up, sign * Math.toRadians(deg.toDouble()).toFloat())
@@ -251,7 +235,7 @@ private val REQUIRED = setOf(
 )
 private val SPINE = listOf(HumanoidBone.SPINE, HumanoidBone.CHEST, HumanoidBone.UPPER_CHEST)
 
-/** Unit vector [deg] of the way from [a] toward [b] (an arc in their plane when they are perpendicular). */
+/** An arc in their plane when they are perpendicular. */
 private fun blend(a: Vector3f, b: Vector3f, deg: Float): Vector3f {
     val r = Math.toRadians(deg.toDouble())
     val v = Vector3f(a).normalize().mul(cos(r).toFloat()).add(Vector3f(b).normalize().mul(sin(r).toFloat()))

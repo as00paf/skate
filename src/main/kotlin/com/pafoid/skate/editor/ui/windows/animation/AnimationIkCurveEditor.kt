@@ -21,14 +21,8 @@ import kotlin.math.abs
 
 private const val RENAME_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
-/** Width of the weight labels left of the graph. */
 private const val AXIS_W = 48f
 
-/**
- * The Animation editor's IK weights tab (ANI-32): one curve per `IkSetup` chain, weight 0..1 over the clip. Pick or
- * add a chain, then key the weight at the playhead, drag keys (time and weight), double-click to add one, or edit the
- * selected key's frame and weight below the graph. Every edit is undoable.
- */
 class AnimationIkCurveEditor(
     private val controller: AnimationEditorController,
     private val strings: StringManager,
@@ -112,7 +106,6 @@ class AnimationIkCurveEditor(
         ImGui.text(strings.getString("lbl.animation_editor.ik.at_playhead", "%.2f".format(curve.sample(controller.time))))
     }
 
-    /** Frame and weight of the selected key. */
     private fun keyRow(clip: SkClip, curve: SkIkCurve) {
         val index = controller.selectedIkKey
         if (index == null) {

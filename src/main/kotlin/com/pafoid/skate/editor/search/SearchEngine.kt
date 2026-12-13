@@ -17,7 +17,6 @@ import kotlinx.coroutines.coroutineScope
 class SearchEngine(
     engine: Engine,
     private val stringManager: StringManager,
-    /** Root of the open project (null when none), searched for asset files (EDT-61). */
     projectDirectory: () -> java.io.File? = { null },
 ) {
     private val providers = mutableListOf<SearchProvider>()

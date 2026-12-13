@@ -19,9 +19,8 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 
 /**
- * REN-79: the debug renderer used to drop every line past 3,000 without a word, so a terrain heightfield collider
- * (about 8,000 lines) decided which other colliders the physics debug view showed. Now the buffers grow to what a
- * frame queues, and only a very large hard limit drops, deterministically and with one warning.
+ * Dropping every line past a fixed capacity let a terrain heightfield collider (about 8,000 lines) decide which other
+ * colliders the physics debug view showed. The buffers grow; only a very large hard limit drops, with one warning.
  */
 class DebugRendererCapacityTest {
     private val cameras = mockk<CameraManager>(relaxed = true).also {

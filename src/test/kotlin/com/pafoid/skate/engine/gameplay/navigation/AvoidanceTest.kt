@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** Velocity-obstacle avoidance on its own: no neighbour, the reciprocal pass, priorities, time to collision. */
 class AvoidanceTest {
 
     private val dt = 1f / 30f
@@ -18,7 +17,7 @@ class AvoidanceTest {
         fun preferred(speed: Float) = Vector3f(goal).sub(position).let { if (it.length() < 0.1f) it.zero() else it.normalize(speed) }
     }
 
-    /** Steps [walkers] for [seconds]; the smallest distance between any two of them. */
+    /** Returns the smallest distance between any two walkers. */
     private fun simulate(walkers: List<Walker>, seconds: Float, speed: Float = 1.5f): Float {
         var closest = Float.MAX_VALUE
         repeat((seconds / dt).toInt()) {

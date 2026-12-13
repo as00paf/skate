@@ -8,9 +8,8 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Evaluates a [TerrainRecipe] and its stamps at any terrain-local (x, z) (REN-28 §5). Noise layers are seeded from the
- * project seed and `"<seedName>/<step name>"` ([ProceduralSeeds]), never from a sequential stream, so a sample does not
- * depend on generation order, chunk count or thread count. Thread-safe: chunks are built on workers.
+ * Noise layers are seeded from the project seed and `"<seedName>/<step name>"`, never a sequential stream, so a sample
+ * does not depend on generation order, chunk count or thread count. Thread-safe.
  */
 class TerrainGenerator(
     recipe: TerrainRecipe,
@@ -20,15 +19,14 @@ class TerrainGenerator(
     val projectSeed: Long,
     val seedName: String,
     val seedOffset: Int = 0,
-    /** Biomes (REN-28 §6); empty: no splat weights or scatter. */
+    /** Empty: no splat weights or scatter. */
     val biomes: List<Biome> = emptyList(),
     climate: BiomeClimate = BiomeClimate(),
     val biomeSource: BiomeSource = BiomeSource.PROCEDURAL,
 ) {
-    /** Procedural biome weights; null without biomes. */
     val biomeMap: BiomeMap? = if (biomes.isEmpty()) null else BiomeMap(biomes, climate, projectSeed, seedName, seedOffset)
 
-    /** Every biome's scatter rules, flattened (rule index = position here). */
+    /** Flattened; rule index = position here. */
     val scatterEntries: List<ScatterPlacer.Entry> = ScatterPlacer.entries(biomes)
 
     private sealed class Compiled {
@@ -49,10 +47,10 @@ class TerrainGenerator(
         }
     }
 
-    /** Stamp overlap index with one cell per chunk. */
+    /** One cell per chunk. */
     val stampIndex = StampIndex(stamps, layout.chunkSize)
 
-    /** Recipe height in metres at local ([x], [z]), before stamps. */
+    /** Metres, before stamps. */
     fun recipeHeight(x: Float, z: Float): Float {
         var px = x
         var pz = z
@@ -72,7 +70,7 @@ class TerrainGenerator(
         return h * heightScale
     }
 
-    /** Final height in metres at local ([x], [z]): recipe, then every stamp that reaches it. */
+    /** Metres. */
     fun heightAt(x: Float, z: Float): Float {
         val h = recipeHeight(x, z)
         if (stampIndex.isEmpty) return h
@@ -105,7 +103,7 @@ class TerrainGenerator(
             return t * t * (3f - 2f * t)
         }
 
-        /** [h] snapped towards [steps] levels per unit; [sharpness] 0 keeps a smooth ramp, 1 a vertical riser. */
+        /** [sharpness] 0 keeps a smooth ramp, 1 a vertical riser. */
         fun terrace(h: Float, steps: Int, sharpness: Float): Float {
             if (steps <= 0) return h
             val k = h * steps
@@ -117,7 +115,7 @@ class TerrainGenerator(
             return (f + shaped) / steps
         }
 
-        /** Piecewise-linear map of [h] through [points] (sorted by x); clamped to the end values. */
+        /** [points] sorted by x; clamped to the end values. */
         fun curve(points: List<CurvePoint>, h: Float): Float {
             if (points.isEmpty()) return h
             if (h <= points.first().x) return points.first().y

@@ -15,26 +15,18 @@ import com.pafoid.skate.engine.render.VAOLoader
 import org.joml.Matrix4f
 import java.nio.ByteBuffer
 
-/** [data] for the model at [path], with its material textures decoded by key ([ModelBuilder.textureKey]). */
 class DecodedModelData(
     override val path: String,
     val data: ModelData,
     internal val textures: MutableMap<String, TextureData>,
 ) : DecodedModel {
-    /** Keys of the material textures decoded with the model (`Embedded::<model>::<index>` or a file path). */
     val textureKeys: Set<String> get() = textures.keys
 }
 
-/**
- * Turns [ModelData] into a `3dModel` (AST-72), whether Assimp read it or it came from a cooked `.skmodel`: [decode]
- * decodes the material textures (thread-safe), [build] uploads meshes and textures (main thread).
- */
+/** Builds a model the same way whether Assimp read it or it came from a cooked `.skmodel`. */
 class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoader: VAOLoader) {
 
-    /**
-     * Decodes every material texture of [data] for the model at [path]. [readImage] gives an external texture's bytes
-     * by its path next to the model (a pack entry); null: read the file.
-     */
+    /** [readImage] gives an external texture's bytes by path (a pack entry); null reads the file. */
     fun decode(data: ModelData, path: String, readImage: ((String) -> ByteArray?)? = null): DecodedModelData {
         val textures = HashMap<String, TextureData>()
         try {
@@ -49,7 +41,7 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
         return DecodedModelData(path, data, textures)
     }
 
-    /** Must be called on the GL thread. Frees the decoded textures, also on failure. [settings] are informational: the data has them applied. */
+    /** Must be called on the GL thread. Frees the decoded textures, also on failure. */
     fun build(
         decoded: DecodedModelData,
         path: String = decoded.path,
@@ -88,7 +80,10 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
         discard(decoded)
     }
 
-    /** Frees the decoded textures of a model that will not be built. */
+    /** No GL: the model keeps its path and skeleton, without meshes or textures. */
+    fun reference(data: ModelData, path: String, settings: ModelImportSettings = ModelImportSettings.forPath(path)): `3dModel` =
+        `3dModel`(path = path, skeleton = data.skeleton?.let { Skeleton(bone(it), data.boneCount) }).also { it.importSettings = settings }
+
     fun discard(decoded: DecodedModelData) {
         decoded.textures.values.forEach(textureLoader::discard)
         decoded.textures.clear()
@@ -112,7 +107,7 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
     private fun direct(bytes: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
     companion object {
-        /** glTF/OBJ texture URIs are relative to the model file, not the working directory (AST-22). */
+        /** glTF/OBJ texture URIs are relative to the model file, not the working directory. */
         fun textureKey(ref: String, modelPath: String): String =
             if (ref.startsWith("*")) "Embedded::$modelPath::${ref.substring(1)}" else GltfReferences.texturePath(modelPath, ref)
     }

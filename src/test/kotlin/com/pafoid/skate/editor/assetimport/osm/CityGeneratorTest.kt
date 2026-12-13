@@ -35,7 +35,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.time.Instant
 
-/** AST-34 (AST-17 §4.6, §4.7, §7, §9): files written, colliders per backend, regeneration, ledger and credits. */
 class CityGeneratorTest {
     @TempDir
     lateinit var dir: File
@@ -84,7 +83,6 @@ class CityGeneratorTest {
         }
         result.files.forEach { assertNotNull(AssetMeta.read(it), "${it.name} has a GUID") }
 
-        // The prefab reloads from disk and instantiates: render parts, and one static mesh collider per chunk by reference.
         val asset = PrefabStore(serializer).load(result.prefabFile)
         val city = PrefabService(serializer).instantiate(asset)
         assertEquals("City Test Square", city.name)

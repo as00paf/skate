@@ -129,11 +129,7 @@ class AssetRegistryTest {
         return runCatching { Files.createSymbolicLink(File(dir, "link").toPath(), real.toPath()).toFile() }.getOrNull()
     }
 
-    /**
-     * Regression (round 30 CI): on GitHub's Windows runner the project root is an 8.3 short path (`RUNNER~1`) while the
-     * store resolves files with `canonicalFile` (long form). The registry must still map them inside the project.
-     * Reproduced portably with a root spelled by its 8.3 name (Windows) or a symlink (elsewhere) and files given in canonical form.
-     */
+    /** CI's Windows runner roots projects at an 8.3 short path (`RUNNER~1`) while the store resolves canonical files. */
     @Test
     fun AssetRegistry_RootSpelledNonCanonically_StillMapsCanonicalFiles() {
         val real = File(dir, "longprojectname").apply { mkdirs() }

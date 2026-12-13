@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** GPL-52: the board publishes AUD-19's surface events with the surface under it. */
 class SkateSurfaceAudioTest {
 
     private fun mesh(name: String, surface: String) = GameObject(name)
@@ -33,8 +32,6 @@ class SkateSurfaceAudioTest {
         .addComponent(RenderComponent(material = Material().apply { this.surface = surface }))
 
     private fun hitOn(go: GameObject?, point: Vector3f = Vector3f(1f, 0f, 2f)) = PhysicsHit(go, point, Vector3f(0f, 1f, 0f), 0.5f)
-
-    // --- BoardSurfaceEvents (pure) ----------------------------------------------------------------------------------
 
     @Test
     fun `contact splits the speed along and across the board and names the mesh's surface`() {
@@ -86,8 +83,6 @@ class SkateSurfaceAudioTest {
         assertEquals("metal", e.surface)
         assertEquals(Vector3f(1f, 0f, 2f), e.point)
     }
-
-    // --- SkateSurfaceAudioSystem ------------------------------------------------------------------------------------
 
     private class Rig {
         val events = EventSystem()

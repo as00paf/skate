@@ -26,7 +26,7 @@ import imgui.ImGui
 import imgui.internal.ImGui.image
 
 /**
- * The title bar: app icon, the hamburger menu (EDT-51 §2.7: File, Edit, View, Play, Settings, Tools, Help, drawn from
+ * The title bar: app icon, the hamburger menu (File, Edit, View, Play, Settings, Tools, Help, drawn from
  * [HamburgerMenuModel]), the project switcher and the window controls.
  */
 class EditorMenuBar(
@@ -55,7 +55,6 @@ class EditorMenuBar(
     private val settingsMenu = SettingsMenuBuilder(stringManager, settingsManager, eventSystem)
     private val toolsMenu = ToolsMenuBuilder(stringManager, eventSystem)
     private val helpMenu = HelpMenuBuilder(stringManager, aboutModal)
-    /** EDT-132: the recent-projects menu under the project name (replaces the Switch Project window). */
     private val recentProjectsMenu = RecentProjectsMenu(
         stringManager, eventSystem,
         recentPaths = { settingsManager.editorSettings.recentProjects },
@@ -152,13 +151,8 @@ class EditorMenuBar(
     }
 }
 
-/** What a hamburger menu item does this frame: [run] on click, greyed out unless [enabled], ticked when [checked]. */
 class MenuAction(val enabled: Boolean = true, val checked: Boolean = false, val run: () -> Unit)
 
-/**
- * Draws [HamburgerMenuModel] menus. Every item gets its icon, shortcut and tooltip from the model; the builder only
- * maps item ids to [MenuAction]s (null hides the item). Separators never lead, trail or double up.
- */
 object HamburgerMenuRenderer {
     fun menu(
         strings: StringManager,

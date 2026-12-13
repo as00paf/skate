@@ -5,12 +5,11 @@ import com.pafoid.skate.engine.net.PredictionModels
 import imgui.ImGui
 
 /**
- * The picker half of a prediction model reference (NET-09): a combo listing the ids registered in [PredictionModels],
- * and an "unknown model" flag. It only reports the chosen id through `onPick`, like [InputActionRefPicker].
+ * The picker half of a prediction model reference: a combo listing the ids registered in [PredictionModels], and an
+ * "unknown model" flag.
  */
 object PredictionModelRefPicker {
 
-    /** Draws the combo on the current line; [id] must be unique in the window. */
     fun combo(engine: Engine, id: String, current: String?, onPick: (String?) -> Unit) {
         val strings = engine.stringManager
         ImGui.setNextItemWidth(-1f)
@@ -22,7 +21,6 @@ object PredictionModelRefPicker {
         ImGui.endCombo()
     }
 
-    /** The orange flag under a field whose [current] id is not a registered model. */
     fun flag(engine: Engine, current: String?) {
         if (!PredictionModelRefs.isUnknown(current, PredictionModels.ids())) return
         ImGui.pushTextWrapPos(0f)

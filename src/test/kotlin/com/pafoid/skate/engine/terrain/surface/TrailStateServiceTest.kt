@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** REN-62 (REN-44 §4.2, §10, human Q2): the `SKTR` trail section of a save game. */
 class TrailStateServiceTest {
     @TempDir
     lateinit var dir: File
@@ -121,8 +120,8 @@ class TrailStateServiceTest {
         assertSameTrails(t.runtime.trails, freshTerrain.runtime.trails)
         assertArrayEquals(saved, TrailStateService.snapshot(terrainId(t), 0L, freshTerrain.runtime.trails))
 
-        // Loaded before the terrain is built (the loading screen restores before the spawn prefetch): the first
-        // build is not a world change, so the trails stay
+        // Restored before the terrain is built (as the loading screen does): the first build is not a world change, so
+        // the trails stay
         val unbuilt = terrain()
         val early = Scene("Beach").apply { addChild(GameObject("Beach").addComponent(unbuilt)) }
         assertTrue(saves.load("slot", early))

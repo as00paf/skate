@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-22 / REN-12 step 7: the graph times each enabled pass with an RhiTimer. */
 class RenderGraphTimerTest {
     private class Pass(override val name: String, private val log: MutableList<String>) : BaseRenderPass() {
         override fun execute(scene: Scene) { log += "execute $name" }

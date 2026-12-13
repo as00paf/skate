@@ -6,9 +6,9 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ANI-51: the build step of the Mixamo parkour clips. Runs only when `tools/scripts/mixamo_parkour.sh` has copied the
- * FBX downloads into [MixamoParkourClips.BUILD_DIR] (they are never committed); it is skipped everywhere else (CI).
- * Writes every clip that is missing or differs, then fails so the new files get committed.
+ * Runs only when `tools/scripts/mixamo_parkour.sh` has copied the FBX downloads into [MixamoParkourClips.BUILD_DIR]
+ * (they are never committed); skipped everywhere else. Writes every clip that is missing or differs, then fails so
+ * the new files get committed.
  */
 class MixamoParkourBuildTest {
     @Test

@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.joml.Vector3f
 
-/** MediaPipe Pose landmark indices (33 points; "left" is the subject's left). */
+/** "Left" is the subject's left. */
 object PoseLandmark {
     const val COUNT = 33
     const val NOSE = 0
@@ -36,7 +36,6 @@ object PoseLandmark {
     const val LEFT_FOOT_INDEX = 31
     const val RIGHT_FOOT_INDEX = 32
 
-    /** Segments drawn by previews (pairs of landmark indices). */
     val SKELETON_LINES = listOf(
         LEFT_SHOULDER to RIGHT_SHOULDER, LEFT_HIP to RIGHT_HIP, LEFT_SHOULDER to LEFT_HIP, RIGHT_SHOULDER to RIGHT_HIP,
         LEFT_SHOULDER to LEFT_ELBOW, LEFT_ELBOW to LEFT_WRIST, RIGHT_SHOULDER to RIGHT_ELBOW, RIGHT_ELBOW to RIGHT_WRIST,
@@ -48,9 +47,8 @@ object PoseLandmark {
 }
 
 /**
- * One video frame. [world] holds 33 points in engine axes (metres, Y-up, the subject facing +Z, origin between the
- * hips), [visibility] 0..1 per point, [image] normalized image coordinates (x right, y down) for previews.
- * All three are null when no person was detected.
+ * [world] is in engine axes (metres, Y-up, facing +Z, origin between the hips); [image] is normalized (x right, y
+ * down). All null when no person was detected.
  */
 class LandmarkFrame(val time: Float, val world: FloatArray?, val visibility: FloatArray?, val image: FloatArray?) {
     fun point(i: Int, out: Vector3f = Vector3f()): Vector3f = out.set(world!![i * 3], world[i * 3 + 1], world[i * 3 + 2])
@@ -69,12 +67,8 @@ class LandmarkSequence(
 }
 
 /**
- * Reads the JSON written by `mediapipe_extract.py` (format version 1, documented in docs/mocap-setup.md).
- *
- * MediaPipe world landmarks are in metres around the hips with x to the image right, y down and z away from the
- * camera. For a subject facing the camera that is (x, y, z) -> engine (x, -y, -z): a 180° turn about X, so
- * handedness is kept and the subject faces +Z with their left on +X. **Unverified against a real MediaPipe run**
- * (no MediaPipe install was available when this was written); [flipFacing] turns the result around if it is wrong.
+ * MediaPipe (x right, y down, z away from the camera) maps to engine (x, -y, -z), so the subject faces +Z with their
+ * left on +X. Unverified against a real MediaPipe run; [flipFacing] turns the result around if it is wrong.
  */
 object MediaPipeJson {
     const val FORMAT_VERSION = 1

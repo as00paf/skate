@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.render.rhi
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
-/** GL-free [RhiDevice] for unit tests: records what was created and closed, in order. */
+/** Records what was created and closed, in order. */
 class FakeRhiDevice : RhiDevice {
     override val caps = RhiCaps("fake", "fake", "0", 4096, 256, 16f, false)
     val events = ArrayList<String>()
@@ -41,7 +41,6 @@ class FakeRhiDevice : RhiDevice {
         var mipsGenerated = false
         var closed = false
         override fun upload(level: Int, layer: Int, data: ByteBuffer?) { uploads += level to layer }
-        /** Region uploads as (x, y, width, height). */
         val regions = ArrayList<IntArray>()
         override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) { regions += intArrayOf(x, y, width, height) }
         override fun generateMips() { mipsGenerated = true }
@@ -97,16 +96,13 @@ class FakeRhiDevice : RhiDevice {
     val pipelines = ArrayList<Pipeline>()
     val timers = ArrayList<Timer>()
 
-    /** GPU time every timer reports when its span ends. */
     var timerResultNs = -1L
     val textures = ArrayList<Texture>()
     val targets = ArrayList<Target>()
     val shaders = ArrayList<FakeShader>()
 
-    /** Thrown by the next [createShader] when set. */
     var shaderError: ShaderCompileError? = null
 
-    /** Value [readPixels] writes into every byte (or float, for float formats). */
     var readbackValue = 0f
     val layoutsCreated = ArrayList<Layout>()
     val inputs = ArrayList<Input>()

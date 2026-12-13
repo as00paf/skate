@@ -6,28 +6,20 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.utils.CameraMotion
 import org.joml.Vector3f
 
-/** Pose maths of [FirstPersonCameraComponent], without GL or physics. */
 object FirstPersonCameraRig {
 
-    /** Eye point for [target]: [FirstPersonCameraComponent.eyeHeight] up, [FirstPersonCameraComponent.forwardOffset] ahead. */
     fun eye(camera: FirstPersonCameraComponent, target: FollowTarget, dest: Vector3f = Vector3f(), yaw: Float = target.yaw): Vector3f {
         val forward = MotionMath.directionOfYaw(yaw)
         return dest.set(target.position).add(0f, camera.eyeHeight, 0f).fma(camera.forwardOffset, forward)
     }
 
-    /** Puts [camera] on the eye pose of [target] at once (edit mode, a paused Play, a settings edit) and writes [out]. */
+    /** Edit mode, a paused Play, a settings edit. */
     fun snap(camera: FirstPersonCameraComponent, target: FollowTarget, out: Transform) {
         camera.state.initialized = false
         update(camera, target, 0f, out)
     }
 
-    /**
-     * Advances [camera] by [dt] seconds toward the eye pose of [target] and writes it to [out]; sharpness <= 0 snaps.
-     *
-     * [looking] (GPL-73): the target's look input ([FollowTarget.look], degrees: x turns right, y looks down) pitches the
-     * camera within its limits; with [steering] it also turns the look heading, which the view takes at once (the body
-     * follows it through its aim). Without [steering] the heading stays the body's.
-     */
+    /** Sharpness <= 0 snaps. With [steering] the look input also turns the heading, which the view takes at once. */
     fun update(
         camera: FirstPersonCameraComponent,
         target: FollowTarget,
@@ -71,7 +63,7 @@ object FirstPersonCameraRig {
         out.rotation.set(if (looking) s.lookPitch else camera.pitch, s.yaw, 0f)
     }
 
-    /** [yaw] (radians, 0 = +Z) turned right by [degrees], wrapped to -PI..PI. */
+    /** Radians, 0 = +Z, wrapped to -PI..PI. */
     fun lookYaw(yaw: Float, degrees: Float): Float =
         MotionMath.wrapAngle(yaw - Math.toRadians(degrees.toDouble()).toFloat())
 }

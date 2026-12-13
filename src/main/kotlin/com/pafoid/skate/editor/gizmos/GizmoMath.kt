@@ -11,9 +11,7 @@ import kotlin.math.atan2
 import kotlin.math.round
 import kotlin.math.tan
 
-/** Pure gizmo math, independent of rendering and input. */
 object GizmoMath {
-    /** World-space size that keeps a gizmo at [screenFraction] of the viewport height at [distance]. */
     fun screenSpaceScale(distance: Float, fovRadians: Float, screenFraction: Float = 0.15f): Float =
         2f * distance.coerceAtLeast(0.001f) * tan(fovRadians / 2f) * screenFraction
 
@@ -38,7 +36,6 @@ object GizmoMath {
         return org.joml.Matrix4f(parentWorld).invert().transformDirection(Vector3f(delta))
     }
 
-    /** Unit axis directions (x, y, z) in world space or in the space of the given Euler rotation in degrees. */
     fun axes(rotationDegrees: Vector3f, local: Boolean): Array<Vector3f> {
         val m = Matrix3f()
         if (local) {
@@ -55,10 +52,6 @@ object GizmoMath {
         )
     }
 
-    /**
-     * Parameter t along the axis line (axisOrigin + t * axisDir) closest to the ray.
-     * Returns null when the ray is (nearly) parallel to the axis, e.g. a camera looking along it.
-     */
     fun closestAxisParam(rayOrigin: Vector3f, rayDir: Vector3f, axisOrigin: Vector3f, axisDir: Vector3f): Float? {
         val w = Vector3f(axisOrigin).sub(rayOrigin)
         val b = axisDir.dot(rayDir)
@@ -85,7 +78,6 @@ object GizmoMath {
         return Vector3f(origin).add(Vector3f(dir).mul(t)).distance(p)
     }
 
-    /** Index of the nearest axis whose segment passes within [threshold] of the ray, or -1. */
     fun pickAxis(
         rayOrigin: Vector3f, rayDir: Vector3f, origin: Vector3f,
         axes: Array<Vector3f>, length: Float, threshold: Float,
@@ -122,7 +114,6 @@ object GizmoMath {
         return abs(hit.distance(center) - radius)
     }
 
-    /** Index of the nearest rotation ring within [threshold], or -1. */
     fun pickRing(
         rayOrigin: Vector3f, rayDir: Vector3f, center: Vector3f,
         axes: Array<Vector3f>, radius: Float, threshold: Float,
@@ -143,10 +134,6 @@ object GizmoMath {
     fun signedAngle(from: Vector3f, to: Vector3f, axis: Vector3f): Float =
         atan2(axis.dot(Vector3f(from).cross(to)), from.dot(to))
 
-    /**
-     * Plane handle under the ray, or -1. Handle i lies in the plane perpendicular to axis i,
-     * spanning [PLANE_MIN]..[PLANE_MAX] (in units of [size]) along the other two axes.
-     */
     fun pickPlane(rayOrigin: Vector3f, rayDir: Vector3f, origin: Vector3f, axes: Array<Vector3f>, size: Float): Int {
         var best = -1
         var bestT = Float.MAX_VALUE

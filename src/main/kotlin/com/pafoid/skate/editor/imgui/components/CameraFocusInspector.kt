@@ -18,26 +18,19 @@ import imgui.type.ImString
 private const val FOCUS = "component.CameraFocusComponent"
 private const val TARGET = "component.CameraFocusTarget"
 
-/**
- * Edits of [CameraFocusComponent.targets] (GPL-33), free of ImGui so they are tested. The inspector runs inside the
- * edit tracker, which records each finished change as one undoable command.
- */
 object CameraFocusEdits {
-    /** Appends a viewpoint at [pose] (the camera's own transform), named "View N" with the first free N. */
     fun addFromPose(component: CameraFocusComponent, pose: Transform?): CameraFocusTarget {
         val taken = component.targets.mapTo(HashSet()) { it.name }
         val name = generateSequence(component.targets.size + 1) { it + 1 }.map { "View $it" }.first { it !in taken }
         return CameraFocusTarget(name).also { setFromPose(it, pose); component.targets += it }
     }
 
-    /** Copies [pose]'s position and rotation into [target] (nothing when there is no transform). */
     fun setFromPose(target: CameraFocusTarget, pose: Transform?) {
         pose ?: return
         target.position.set(pose.translation)
         target.rotation.set(pose.rotation)
     }
 
-    /** Moves the viewpoint at [from] to [to] (ignored when either is out of range). */
     fun move(component: CameraFocusComponent, from: Int, to: Int) {
         val list = component.targets
         if (from !in list.indices || to !in list.indices || from == to) return
@@ -48,7 +41,6 @@ object CameraFocusEdits {
         if (index in component.targets.indices) component.targets.removeAt(index)
     }
 
-    /** Names of the runtime UI buttons under [root] (any depth, hierarchy order): what a viewpoint can be bound to. */
     fun buttonNames(root: GameObject): List<String> {
         val out = LinkedHashSet<String>()
         fun walk(node: GameObject): Unit = node.persistentChildren.forEach { child ->
@@ -61,10 +53,9 @@ object CameraFocusEdits {
 }
 
 /**
- * CameraFocusComponent inspector (GPL-33, GPL-41): the smoothing [CameraFocusComponent.sharpness], then one section per
- * viewpoint of [CameraFocusComponent.targets] (name, the runtime UI button that flies there, position and rotation)
- * with reorder, remove and "Set from camera". "Add viewpoint" captures the camera's current pose, so a shot is framed
- * with the transform gizmo and then added.
+ * CameraFocusComponent inspector: the smoothing [CameraFocusComponent.sharpness], then one section per viewpoint of
+ * [CameraFocusComponent.targets] (name, the runtime UI button that flies there, position and rotation) with reorder,
+ * remove and "Set from camera".
  */
 fun CameraFocusComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -117,7 +108,6 @@ private fun text(id: String, value: String, set: (String) -> Unit) {
     if (ImGui.inputText(id, draft)) set(draft.get())
 }
 
-/** A dropdown of the scene's runtime UI buttons ([CameraFocusEdits.buttonNames]) plus "none"; flags a missing one. */
 private fun objectCombo(engine: Engine, id: String, current: String, set: (String) -> Unit) {
     val strings = engine.stringManager
     val none = strings.getString("inspector.string_field.none")

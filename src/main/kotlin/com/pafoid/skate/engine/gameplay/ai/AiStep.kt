@@ -11,18 +11,15 @@ import com.pafoid.skate.engine.gameplay.ai.AiState.INVESTIGATE
 import com.pafoid.skate.engine.gameplay.ai.AiState.PATROL
 
 /**
- * The enemy brain's states, pure: no ECS, window or physics. Each [update] restores the AI's saved state
- * and time in it, then takes at most one transition from what it perceives ([AiSenses]):
+ * Each [update] restores the saved state and takes at most one transition:
  *
- * - IDLE: a target seen or given → ALERT; a noise → INVESTIGATE; after `idleTime` with a patrol → PATROL.
- * - PATROL: a target seen or given → ALERT; a noise → INVESTIGATE.
- * - ALERT: after `reactionTime` → ATTACK when in range, else CHASE.
- * - INVESTIGATE: a target seen or given → CHASE; nothing for `memoryTime` → PATROL (or IDLE without a patrol). A new
- *   noise restarts the wait.
- * - CHASE: in range → ATTACK; the target lost for `memoryTime` → INVESTIGATE.
+ * - IDLE: target seen or given → ALERT; a noise → INVESTIGATE; after `idleTime` with a patrol → PATROL.
+ * - PATROL: target → ALERT; a noise → INVESTIGATE.
+ * - ALERT: after `reactionTime` → ATTACK in range, else CHASE.
+ * - INVESTIGATE: target → CHASE; nothing for `memoryTime` → PATROL or IDLE. A new noise restarts the wait.
+ * - CHASE: in range → ATTACK; lost for `memoryTime` → INVESTIGATE.
  * - ATTACK: health under `fleeHealth` (once per life) → FLEE; out of range or sight → CHASE.
- * - FLEE: after `fleeTime` → CHASE.
- * - any state: dead → DEAD, which it never leaves.
+ * - FLEE: after `fleeTime` → CHASE. Any state: dead → DEAD, never left.
  */
 class AiStep {
 
@@ -49,10 +46,8 @@ class AiStep {
             .transition(FLEE, CHASE) { time >= it.tuning.fleeTime }
     }
 
-    /** Seconds in the state [update] returned. */
     val timeInState: Float get() = machine.timeInState
 
-    /** The state after [dt] seconds more, from [state] held for [time] seconds, given [senses]. */
     fun update(state: AiState, time: Float, senses: AiSenses, dt: Float): AiState {
         if (state == DEAD) {
             machine.restore(DEAD, time + dt)

@@ -7,13 +7,9 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Debug lines for navigation: the walkable floor's outline and steps, and each agent's path and avoidance. */
 object NavDebugDraw {
 
-    /**
-     * The outline of [grid]'s walkable floor within [radius] (m, on X/Z) of [center]: an edge where a walkable cell has
-     * no walkable neighbour, and a step mark where it climbs to one. Lines float [LIFT] above the floor.
-     */
+    /** [radius] in metres on X/Z. Lines float [LIFT] above the floor. */
     fun grid(grid: NavGrid, center: Vector3f, radius: Float, lines: DebugLines) {
         val cells = ceil(radius / grid.cellSize).toInt()
         val cx = grid.cellX(center.x)
@@ -46,10 +42,7 @@ object NavDebugDraw {
         }
     }
 
-    /**
-     * An agent at [position]: its body circle of [radius], the path from it through the corners left (from [corner]),
-     * the destination ring, and its chosen [velocity] (one second ahead).
-     */
+    /** [velocity] drawn one second ahead. */
     fun agent(position: Vector3f, radius: Float, path: NavPath?, corner: Int, velocity: Vector3f, lines: DebugLines) {
         circle(position, radius, BODY, lines)
         val points = path?.points.orEmpty()
@@ -79,7 +72,6 @@ object NavDebugDraw {
     }
 }
 
-/** Lines float this far above the floor (m). */
 private const val LIFT = 0.04f
 private const val STEP_MARK = 0.05f
 private const val DESTINATION_RING = 0.3f

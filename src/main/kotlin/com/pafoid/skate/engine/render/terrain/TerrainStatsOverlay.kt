@@ -14,26 +14,23 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * The terrain streaming stats overlay (REN-67, REN-28 §15.5): the `EngineStats.terrain*` counters, the worst frame of
- * the last seconds and one line per streamed terrain. The lines are rebuilt [REFRESH_SECONDS] apart, not every frame,
- * so they stay readable and cost no strings per frame.
+ * The `EngineStats.terrain*` counters, the worst recent frame and one line per streamed terrain, rebuilt
+ * [REFRESH_SECONDS] apart so they stay readable and cost no strings per frame.
  */
 class TerrainStatsOverlay(
-    /** One line per streamed terrain (`TerrainStreamingSystem.statsLines()`). */
+    /** `TerrainStreamingSystem.statsLines()`. */
     private val terrainLines: () -> List<String> = { emptyList() },
 ) {
     private var sinceRefresh = Float.MAX_VALUE
     private var worstWindow = 0f
     private var windowTime = 0f
-    /** Worst frame time (s) of the last full window of [WORST_WINDOW_SECONDS], or of the current one while it fills. */
+    /** Seconds, over the last full window of [WORST_WINDOW_SECONDS] (or the current one while it fills). */
     var worstFrame = 0f
         private set
 
-    /** The lines shown, as of the last refresh. */
     var lines: List<String> = emptyList()
         private set
 
-    /** Records a frame of [dt] seconds and refreshes [lines] when due. */
     fun update(dt: Float) {
         worstWindow = max(worstWindow, dt)
         windowTime += dt
@@ -47,7 +44,6 @@ class TerrainStatsOverlay(
         if (sinceRefresh >= REFRESH_SECONDS) refresh()
     }
 
-    /** Rebuilds [lines] now. */
     fun refresh() {
         sinceRefresh = 0f
         lines = buildList {
@@ -60,7 +56,7 @@ class TerrainStatsOverlay(
         }
     }
 
-    /** Forgets the worst frame and the lines, e.g. when the overlay is switched off. */
+    /** E.g. when the overlay is switched off. */
     fun reset() {
         sinceRefresh = Float.MAX_VALUE
         worstWindow = 0f
@@ -69,7 +65,7 @@ class TerrainStatsOverlay(
         lines = emptyList()
     }
 
-    /** Draws [lines] at the top-left of the screen: a dark panel, one line of [textSize] px per entry. */
+    /** A dark panel at the top-left, one line of [textSize] px per entry. */
     fun draw(list: UiDrawList, font: UiFont, textSize: Float = TEXT_SIZE) {
         if (lines.isEmpty()) return
         val lineH = font.lineHeight(textSize)
@@ -96,15 +92,12 @@ class TerrainStatsOverlay(
     }
 }
 
-/**
- * Shows the [TerrainStatsOverlay] while the scene's [EnvironmentComponent.streamingStatsOverlay] is on, in the editor,
- * in Play and in the exported game. Draws after the runtime UI, on top of it.
- */
+/** In the editor, Play and the exported game, on top of the runtime UI. */
 class TerrainStatsOverlaySystem(
     private val drawList: () -> UiDrawList?,
     private val font: () -> UiFont?,
     terrainLines: () -> List<String> = { emptyList() },
-    /** Frame clock in nanoseconds: render systems get no `dt`, the overlay times the frames it draws. */
+    /** Render systems get no `dt`: the overlay times the frames it draws. */
     private val nanoTime: () -> Long = java.lang.System::nanoTime,
 ) : System(priority = ExecutionPriority.LATE) {
     override val phase = SystemPhase.RENDER
@@ -113,7 +106,6 @@ class TerrainStatsOverlaySystem(
     val overlay = TerrainStatsOverlay(terrainLines)
     private var lastFrame = Long.MIN_VALUE
 
-    /** The scene's switch. */
     val shown: Boolean get() = scene.getComponent<EnvironmentComponent>()?.streamingStatsOverlay == true
 
     override fun render(alpha: Float) {

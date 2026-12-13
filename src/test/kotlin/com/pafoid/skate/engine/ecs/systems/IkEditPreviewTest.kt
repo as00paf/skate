@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-31: with IK preview on, edit mode solves IK, so moving a target bends the limb without Play; off restores the pose. */
 class IkEditPreviewTest {
     private val leg = IkChainDef("Left foot", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = "Foot target", rampSeconds = 0f)
     private val setup = IkSetup(mutableListOf(leg))

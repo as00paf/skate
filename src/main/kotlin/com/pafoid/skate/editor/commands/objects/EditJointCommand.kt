@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import org.joml.Vector3f
 
-/** Snapshot of every editable [JointComponent] field. */
 data class JointSettings(
     val jointType: JointType,
     val connectedBodyGuid: String,

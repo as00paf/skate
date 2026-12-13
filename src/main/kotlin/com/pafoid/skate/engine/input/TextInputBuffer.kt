@@ -18,7 +18,6 @@ class TextInputBuffer(private val maxPending: Int = 256) {
         repeated.add(key)
     }
 
-    /** Returns text typed since the last call and clears it. */
     @Synchronized
     fun consumeText(): String {
         val s = typed.toString()

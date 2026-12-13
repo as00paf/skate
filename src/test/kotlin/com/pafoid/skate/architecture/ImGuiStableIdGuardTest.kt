@@ -11,10 +11,9 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * EDT-38: ImGui identifies windows, tabs, tree nodes, headers, menus, popups, child windows, tables and combos by
- * their label. A label translated by the StringManager changes with the editor language, so these calls must give
- * a stable ID: `stringManager.label(key)` / `EditorWindow.title(...)` (`text###key`) or an explicit `###id`.
- * `text##id` is not enough: ImGui still hashes the whole label, translated text included.
+ * ImGui identifies windows, tabs, tree nodes, menus, popups and tables by their label, and a translated label changes
+ * with the editor language, so these calls give a stable `###id`. `text##id` is not enough: ImGui still hashes the
+ * whole label, translated text included.
  */
 class ImGuiStableIdGuardTest {
 
@@ -65,7 +64,6 @@ class ImGuiStableIdGuardTest {
         )
         private val TRANSLATED = Regex("""getString\s*\(|\bs\s*\(\s*"|\btr\s*\(""")
 
-        /** (1-based line, call text) for each guarded call whose first argument is translated without a stable ID. */
         fun findViolations(source: String): List<Pair<Int, String>> {
             val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()
             val call = Regex("""(?<![\w.])(ImGui\.)?(${CALLS.joinToString("|")})\s*\(""")
@@ -89,7 +87,6 @@ class ImGuiStableIdGuardTest {
             return before.startsWith("//") || before.startsWith("*") || before.endsWith("fun")
         }
 
-        /** Text of the first top-level argument starting at [from] (just after '('), aware of strings and templates. */
         private fun firstArgument(src: String, from: Int): String? {
             var depth = 0
             var i = from

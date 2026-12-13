@@ -18,7 +18,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
     override val phase = SystemPhase.LATE_UPDATE
     override val runsAfter = listOf(CameraManager::class)
 
-    // System-owned configuration
     var config: DirectionalLightComponent? = null
 
     private val lightView = Matrix4f()
@@ -30,7 +29,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
     override fun update(dt: Float) {
         config = SceneSun.of(scene) ?: return
 
-        // Compute light space matrix for shadow mapping
         if (config?.castShadows == true) {
             updateLightSpaceMatrix()
         }
@@ -38,7 +36,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
 
     private fun updateLightSpaceMatrix() {
         val camera = cameraManager.camera
-        // Choose up vector based on light direction to prevent lookAt failure (high noon)
+        // Avoids a degenerate lookAt at high noon
         val config = config ?: return
         if (abs(config.direction.y) > 0.99f) {
             lightUp.set(UNIT_Z)
@@ -47,7 +45,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
         }
         val shadowMapSize = 4096f
         if (config.autoCalculateBounds) {
-            // Calculate the camera's view frustum corners limited by shadowDistance
             val tempProj = Matrix4f()
             val aspectRatio =
                 if (camera.viewportHeight > 0) camera.viewportWidth.toFloat() / camera.viewportHeight else 16f / 9f
@@ -83,7 +80,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             }
             frustumCenter.div(8f)
 
-            // Find the bounding sphere radius
             var radius = 0f
             for (corner in worldCorners) {
                 val dist = corner.distance(frustumCenter)
@@ -91,29 +87,26 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
                     radius = dist
                 }
             }
-            // Round radius up to nearest 1 unit to stabilize projection size
+            // Whole units keep the projection size stable
             radius = ceil(radius.toDouble()).toFloat()
 
-            // Set bounds based on bounding sphere (guarantees coverage regardless of rotation)
+            // A bounding sphere covers the frustum whatever the rotation
             val left = -radius
             val right = radius
             val bottom = -radius
             val top = radius
 
-            // Set target
             lightTarget.set(frustumCenter)
 
             stabilizeProjection((radius * 2f) / shadowMapSize, lightTarget, lightUp)
 
-            // Create view matrix
-            // For directional light, we pull the light position back along the light direction.
-            // Using a moderate buffer to cover objects outside frustum casting shadows in
+            // Pulled back along the light direction to catch casters outside the frustum
             val buffer = 50f
             val distance = radius + buffer
             lightPosition.set(config.direction).mul(-distance).add(lightTarget)
             lightView.setLookAt(lightPosition, lightTarget, lightUp)
 
-            // Keep the depth range tight (~150m) so that depth bias precision is maintained.
+            // A tight depth range keeps the depth bias precise.
             val zNear = 0.1f
             val zFar = distance + radius + 10f
 
@@ -124,7 +117,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             )
             
         } else {
-            // Manual bounds path
             lightTarget.set(cameraManager.transform.worldMatrix.getTranslation(Vector3f()))
 
             val left = config.orthoLeft
@@ -132,10 +124,8 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             val bottom = config.orthoBottom
             val top = config.orthoTop
 
-            // Optional stabilization
             stabilizeProjection((right - left) / shadowMapSize, lightTarget, lightUp)
 
-            // Create view matrix
             val distance = 500f // Large distance for manual bounds
             lightPosition.set(config.direction).mul(-distance).add(lightTarget)
             lightView.setLookAt(lightPosition, lightTarget, lightUp)
@@ -150,7 +140,6 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             )
         }
 
-        // Combine projection and view
         config.lightSpaceMatrix.set(lightProjection).mul(lightView)
     }
 

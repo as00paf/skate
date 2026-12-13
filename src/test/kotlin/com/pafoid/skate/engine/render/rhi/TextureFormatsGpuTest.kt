@@ -39,12 +39,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * REN-56 on real devices: a 16x16 gradient uploaded in each texture format is drawn 1:1 (nearest) into an RGBA8 target
- * by a pass-through shader, on OpenGL and on Vulkan (Vulkan when `SKATE_RHI=vulkan`).
- * - RGBA8 samples the bytes as uploaded; SRGBA8 samples them gamma-decoded (hardware sRGB to linear);
- * - COMPRESSED and COMPRESSED_SRGBA are stored block compressed (GL internal format DXT5, Vulkan BC3) and sample what
- *   the BC3 blocks decode to, gamma-decoded for the sRGB one; their mip chains build;
- * - both backends sample the same values.
+ * A gradient uploaded in each format is drawn 1:1 into an RGBA8 target on OpenGL and on Vulkan (`SKATE_RHI=vulkan`):
+ * RGBA8 samples the bytes, SRGBA8 decodes them, the COMPRESSED formats are stored as BC3 and sample what the blocks
+ * decode to, and both backends agree.
  */
 @GpuTest
 class TextureFormatsGpuTest {
@@ -107,7 +104,6 @@ class TextureFormatsGpuTest {
 
     private fun maxDiff(a: ByteArray, b: ByteArray) = a.indices.maxOf { abs((a[it].toInt() and 0xFF) - (b[it].toInt() and 0xFF)) }
 
-    /** Uploads [source] as [format] (with its mip chain), draws it 1:1 into an RGBA8 target and reads the target back. */
     private fun draw(device: RhiDevice, format: PixelFormat): Result {
         val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, format, N, N, mipLevels = TextureDesc.fullMipChain(N, N),
             sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST, Wrap.CLAMP_TO_EDGE)))

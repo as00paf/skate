@@ -10,11 +10,7 @@ import org.joml.Vector3f
 import java.io.File
 import java.util.Locale
 
-/**
- * The build step shared by the Mixamo clip sets (ANI-51 parkour, ANI-52 swim): authors every spec's FBX from [source]
- * onto James, writes each clip that is missing or differs and returns their paths, and writes `summary.txt` (each
- * source's length and root path) next to the FBX files for placing windows and curves.
- */
+/** Writes `summary.txt` (each source's length and root path) next to the FBX files, for placing windows and curves. */
 object MixamoClipBuild {
     fun build(source: File, specs: List<MixamoParkourClips.Spec>): List<String> {
         val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
@@ -39,7 +35,6 @@ object MixamoClipBuild {
         return rewritten
     }
 
-    /** ANI-55: the authored clip's first pose is the source's pose at the apex of its hips path. */
     private fun checkStartsAtTheApex(spec: MixamoParkourClips.Spec, source: Animation, authored: com.pafoid.skate.engine.animation.edit.SkClip, skeleton: com.pafoid.skate.engine.assets.data.models.animations.Skeleton) {
         val apex = MixamoParkourClips.apexTime(source)
         val first = SkAnimFormat.toAnimation(authored, spec.file)

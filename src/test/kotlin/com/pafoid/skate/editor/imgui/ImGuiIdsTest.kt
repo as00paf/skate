@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-38: ImGui IDs of translated labels must not change with the editor language. */
 class ImGuiIdsTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {

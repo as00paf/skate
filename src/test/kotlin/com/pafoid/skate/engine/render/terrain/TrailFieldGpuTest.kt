@@ -23,9 +23,8 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * REN-61 (REN-44 §10 GPU): trails pressed into the Showcase Hills (all layers set to sand) darken the ground under the
- * camera; after the camera leaves (the deformation field scrolls entirely away) and comes back, the field is filled
- * again from the trail store and the trails look the same.
+ * Trails pressed into the Showcase Hills (all sand) darken the ground; after the camera leaves (the field scrolls away)
+ * and comes back, the field is refilled from the store and the trails look the same.
  */
 @GpuTest
 class TrailFieldGpuTest {
@@ -64,7 +63,7 @@ class TrailFieldGpuTest {
         val harness = BackendParityHarness(File("build/ren61"), WIDTH, HEIGHT)
         val frames = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val pixels = WIDTH * HEIGHT
-        // For a look by eye: build/ren61/<view>.png (upright)
+        // build/ren61/<view>.png, upright
         File("build/ren61").mkdirs()
         for ((name, f) in frames) {
             val image = java.awt.image.BufferedImage(WIDTH, HEIGHT, java.awt.image.BufferedImage.TYPE_INT_RGB)

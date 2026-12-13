@@ -26,18 +26,15 @@ data class Material(
     var doubleSided: Boolean = false,
     var alphaMode: AlphaMode = AlphaMode.OPAQUE,
     var alphaCutoff: Float = 0.5f,
-    /** Custom colour-pass shader reference from the material's `.skmat` (REN-31); null: the schema's shader. */
+    /** Null draws with the schema's shader. */
     var shader: String? = null,
-    /** Surface type id from the material's `.skmat` (REN-44 §3.2). */
     var surface: String = DEFAULT_MATERIAL_SURFACE,
-    /** The material name in the source model file, for per-material overrides; empty when unnamed. */
+    /** For per-material overrides; empty when unnamed. */
     var name: String = "",
 ) {
-    /** Runtime id used for draw sorting; not persisted. */
     @Transient
     val id: Int = nextId.incrementAndGet()
 
-    /** Writes the schema parameter [name] (PBR schema) into [out] at [offset]. */
     fun readParam(name: String, out: FloatArray, offset: Int) {
         when (name) {
             Param.BASE_COLOR -> { out[offset] = baseColor.x; out[offset + 1] = baseColor.y; out[offset + 2] = baseColor.z; out[offset + 3] = baseColor.w }

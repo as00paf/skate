@@ -4,11 +4,8 @@ import java.lang.ref.ReferenceQueue
 import java.lang.ref.WeakReference
 
 /**
- * Cache keyed by object **identity** that does not keep its keys alive (a weak identity map).
- *
- * `WeakHashMap` hashes and compares keys with `hashCode`/`equals`. Asset types such as `3dModel` and `MeshPart` are
- * data classes holding vertex arrays, so each lookup hashed the whole mesh (REN-22: ~16 ms/frame for the skater in
- * the shadow pass). Identity lookups cost O(1) regardless of mesh size.
+ * A weak identity map. `WeakHashMap` hashes keys by value, and asset types such as `3dModel` are data classes holding
+ * vertex arrays, so each lookup hashed the whole mesh (~16 ms/frame for the skater's shadow).
  */
 class IdentityWeakCache<K : Any, V : Any> {
     private val queue = ReferenceQueue<K>()
@@ -29,7 +26,7 @@ class IdentityWeakCache<K : Any, V : Any> {
         while (true) map.remove(queue.poll() ?: return)
     }
 
-    /** Weak key; equal to another key or the lookup probe when both point at the same object. */
+    /** Equal to another key or the probe when both point at the same object. */
     private class Key<K : Any>(referent: K, queue: ReferenceQueue<K>) : WeakReference<K>(referent, queue) {
         private val hash = System.identityHashCode(referent)
         override fun hashCode() = hash
@@ -41,7 +38,6 @@ class IdentityWeakCache<K : Any, V : Any> {
         }
     }
 
-    /** Allocation-free lookup key. */
     private class Probe {
         var target: Any? = null
         override fun hashCode() = System.identityHashCode(target)

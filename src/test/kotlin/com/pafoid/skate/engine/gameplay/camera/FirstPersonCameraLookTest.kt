@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** GPL-73: the first-person camera's mouse/stick look (pitch within limits, the heading while walking), no GL. */
 class FirstPersonCameraLookTest {
 
     private val dt = 1f / 60f

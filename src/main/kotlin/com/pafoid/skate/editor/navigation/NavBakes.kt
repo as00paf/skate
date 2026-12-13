@@ -17,17 +17,7 @@ import java.io.File
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
-/**
- * The editor's navigation bakes (EDT-167): the Navigation inspector's Bake button starts one with [start]; the editor
- * calls [update] every frame, which answers the bakes' physics queries within a few milliseconds and finishes the
- * bakes that are done:
- * - the grid is saved as a `.nav` asset beside the scene (`Scenes/<scene>.nav`, or the file the component already
- *   names);
- * - the component gets the grid at once, so the Navigation overlay and Play use it;
- * - its `navData` is set to the asset's GUID through [setNavData], an undoable field edit.
- *
- * A bake is cancelled when Play starts or another scene opens.
- */
+/** The editor's navigation bakes: the Navigation inspector's Bake button starts one with [start]; the editor calls */
 class NavBakes(
     private val queries: () -> ScenePhysicsQueries?,
     private val paths: () -> AssetPaths?,
@@ -35,7 +25,6 @@ class NavBakes(
     private val report: (String, Throwable?) -> Unit = { _, _ -> },
     private val launch: (Runnable) -> Unit = NavBakeJob.THREAD,
 ) {
-    /** How a component's last bake ended. */
     sealed class Outcome {
         data class Saved(val path: String, val millis: Float) : Outcome()
         data class Failed(val reason: String) : Outcome()
@@ -118,7 +107,6 @@ class NavBakes(
         }
     }
 
-    /** The `navData` GUIDs of the scene's other Navigation components. */
     private fun otherNavData(scene: Scene, navigation: NavigationComponent): Set<String> {
         val found = HashSet<String>()
         fun walk(go: GameObject) {
@@ -130,10 +118,8 @@ class NavBakes(
     }
 
     companion object {
-        /** The editor's bakes, set when the editor starts; the Navigation inspector's Bake uses them. */
         var shared: NavBakes? = null
 
-        /** The component field a bake sets to the saved `.nav`'s GUID. */
         val NAV_DATA: Field = NavigationComponent::class.java.getDeclaredField("navData")
 
         /** Main-thread time given to the bakes' queries per frame (ns). */

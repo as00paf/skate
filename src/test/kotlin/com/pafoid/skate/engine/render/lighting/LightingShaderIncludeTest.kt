@@ -9,10 +9,7 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
-/**
- * REN-28 task 1: scene lighting (sun, lights, shadows, IBL, BRDF) lives in the shared `lighting.glsl` include, so terrain,
- * water and vegetation shaders light exactly like meshes. GL-free: reads and expands the shader sources only.
- */
+/** Terrain, water and vegetation light exactly like meshes because they share `lighting.glsl`. GL-free. */
 class LightingShaderIncludeTest {
 
     private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name")!!.readBytes().toString(Charsets.UTF_8).replace("\r", "")
@@ -52,7 +49,6 @@ class LightingShaderIncludeTest {
         assertEquals(names.size, names.toSet().size, "duplicates: ${names.groupBy { it }.filter { it.value.size > 1 }.keys}")
     }
 
-    /** Every uniform the fragment stage declared before the extraction is still declared (the CPU side uploads them). */
     @Test
     fun expandedDefaultShader_KeepsEveryUniformItHadBeforeTheExtraction() {
         val before = listOf(
@@ -84,7 +80,6 @@ class LightingShaderIncludeTest {
         Uniforms.LOCAL_SHADOW_TEXEL_SIZE,
     ).map { name -> DynamicTest.dynamicTest(name) { assertTrue(name in declaredUniforms(src("lighting.glsl"))) } }
 
-    /** Reusable by any lit shader: no stage varyings, no stage markers, no entry point. */
     @Test
     fun lightingInclude_IsStageIndependent() {
         val s = src("lighting.glsl")
@@ -92,7 +87,6 @@ class LightingShaderIncludeTest {
         assertFalse(s.contains("#type") || s.contains("#version") || Regex("""\bvoid\s+main\s*\(""").containsMatchIn(s))
     }
 
-    /** A shader that includes only lighting.glsl gets fog too, once; one that includes both gets each once. */
     @Test
     fun lightingInclude_BringsFogOnce() {
         val alone = expand("#version 330 core\n#include \"lighting.glsl\"\nvoid main() {}", "probe.glsl")

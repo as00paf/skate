@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-33: imported mesh parts and materials keep their names from the file, whichever way the model is loaded. */
 class AssimpLoaderNamesTest {
     @TempDir
     lateinit var dir: File

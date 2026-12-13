@@ -9,17 +9,11 @@ import org.joml.Matrix3f
 import org.joml.Vector3f
 
 /**
- * Puts a clip's authored root movement back into its root bone's translation track (ANI-47). Clips loaded in place
- * (FBX) keep that movement aside as `Animation.rootOffsets`; an editable `.skanim` copy needs it in its keys, so root
- * motion and motion warping have something to extract and bend. With root motion off, the copy then plays the
- * movement as authored.
+ * Clips loaded in place (FBX) keep their root movement aside as `Animation.rootOffsets`; an editable `.skanim` copy
+ * needs it in its keys, so root motion and warping have something to extract and bend.
  */
 object RootMotionBake {
-    /**
-     * [animation]'s root offsets as a translation track for its root bone on [skeleton], keyed at [fps]; null when the
-     * clip has no offsets or the skeleton lacks the bone. The model-space metres are turned into the channel's space
-     * (the bone's local is `bindLocal · T(channel)`).
-     */
+    /** Null when the clip has no offsets or the skeleton lacks the bone. The bone's local is `bindLocal · T(channel)`. */
     fun track(animation: Animation, skeleton: Skeleton, fps: Float = 30f): SkTrack? {
         val offsets = animation.rootOffsets ?: return null
         val root = RootBone.resolve(skeleton, animation.rootOffsetsBone) ?: return null
@@ -35,7 +29,7 @@ object RootMotionBake {
         return SkTrack(root.name, AnimationPath.TRANSLATION, InterpolationType.LINEAR, keys)
     }
 
-    /** [clip] with [animation]'s root offsets baked into its root track; unchanged when there are none. */
+    /** Unchanged when there are no offsets. */
     fun bake(clip: SkClip, animation: Animation, skeleton: Skeleton): SkClip =
         track(animation, skeleton, clip.fps)?.let { clip.withTrack(it) } ?: clip
 }

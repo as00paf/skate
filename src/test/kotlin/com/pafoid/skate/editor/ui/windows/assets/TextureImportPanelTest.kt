@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-45: the texture section of the Properties window, from Apply to the texture on screen. */
 class TextureImportPanelTest {
     @TempDir
     lateinit var dir: File
@@ -66,8 +65,6 @@ class TextureImportPanelTest {
 
     @Test
     fun Apply_SavesTheSidecarAndTheLoadedTextureUsesTheSettings_UndoAndRedoPutThemBackAndForth() {
-        // The editor path: the texture is on screen (loaded through AssetsManager with async loading), the user
-        // selects it in the Project window, changes the settings, presses Apply, then Ctrl+Z / Ctrl+Y.
         val png = projectTexture()
         val registry = AssetRegistry(png.parentFile.parentFile.parentFile)
         val assets = AssetsManager(Serializer(), LoggerService()).apply { attachAsyncLoading(jobs, null) }

@@ -26,10 +26,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * PHY-32 through the editor's path: [GizmoSystem.update] each frame with the mouse over the viewport and the Move tool
- * active. The selected car sits at x = 2, turned 90 degrees left (its +X, right, points to world -Z), with two wheels.
- */
 class WheelGizmoTest {
     private val debug = mockk<DebugRenderer>(relaxed = true)
     private var ray = Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f))
@@ -85,7 +81,6 @@ class WheelGizmoTest {
 
     private fun world(local: Vector3f) = Vector3f(local).rotate(turn).add(2f, 0f, 0f)
 
-    /** One editor frame with the pointer on the ray from the camera through [target]. */
     private fun frame(target: Vector3f, mouseDown: Boolean, press: Boolean = false) {
         ray = Ray(Vector3f(camera.transform.translation), Vector3f(target).sub(camera.transform.translation).normalize())
         down = mouseDown
@@ -101,7 +96,6 @@ class WheelGizmoTest {
         frame(to, mouseDown = false)
     }
 
-    /** Looks straight down on [at] from 10 m above, so drags move in the horizontal plane. */
     private fun lookDownOn(at: Vector3f) = camera.transform.translation.set(at.x, 10f, at.z)
 
     @Test
@@ -160,10 +154,8 @@ class WheelGizmoTest {
         frame(Vector3f(10f, 0f, 10f), mouseDown = false)
         val ends = mutableListOf<Vector3f>()
         verify { debug.addLine3D(capture(ends), capture(ends), WheelGizmo.WIRE, any()) }
-        // The suspension line starts at each mount
         assertTrue(ends.any { it.distance(world(front)) < 1e-4f }, "front mount among the wheel lines")
         assertTrue(ends.any { it.distance(world(back)) < 1e-4f }, "back mount among the wheel lines")
-        // ... and ends at the hub, the suspension's full extension below it (PHY-19c; EDT-151)
         vehicle.wheels.forEachIndexed { i, wheel ->
             val hub = world(if (i == 0) front else back).sub(0f, wheel.suspensionMaxLength, 0f)
             assertTrue(ends.any { it.distance(hub) < 1e-4f }, "hub of wheel $i at ${wheel.suspensionMaxLength} m below its mount: $ends")

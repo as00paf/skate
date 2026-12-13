@@ -53,12 +53,8 @@ import java.util.concurrent.Executors
 private const val DT = 1f / 60f
 
 /**
- * In the session that CREATES a Feature Showcase project, Play ran no
- * project action at all (the car ignored I/J/K/L/B, `[UI] InputController` never counted P); after a reopen it worked.
- *
- * This goes through the editor's create path, not a reopen: an editor started with no project (systems started, no
- * scene loaded yet), then [ProjectManager.createProject] with the showcase template, then Play. Input is the real
- * [InputSystem] fed through the GLFW key callback, scripts get it through [ReaderScriptInput] as in `Engine`.
+ * Regression: in the session that created a Feature Showcase project, Play ran no project action at all; after a
+ * reopen it worked. So this goes through the editor's create path, not a reopen.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseCreateAndPlayTest {
@@ -98,7 +94,6 @@ class FeatureShowcaseCreateAndPlayTest {
         )
         listOf(GameObjectManager(), TransformSystem(), input, physics, PhysicsFrameSystem(physics), scripting)
             .forEach { systems.addSystem(it) }
-        // The editor on its start screen: systems started, no project and no scene yet.
         systems.start()
         events.subscribe<ScriptErrorEvent> { errors += it.error }
     }
@@ -111,7 +106,7 @@ class FeatureShowcaseCreateAndPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** One editor frame in Play (Engine.updateRunningState: systems, the scene, then the input end of frame). */
+    /** As Engine.updateRunningState: systems, the scene, then the input end of frame. */
     private fun frame() {
         systems.update(DT)
         scene.isRunning = true
@@ -140,7 +135,6 @@ class FeatureShowcaseCreateAndPlayTest {
         val label = generateSequence(listOf<com.pafoid.skate.engine.ecs.GameObject>(scene)) { level -> level.flatMap { it.children }.ifEmpty { null } }
             .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.getComponent<UITextComponent>()!!
 
-        // Press Play and wait for the scripts, then let the car settle.
         val started = System.nanoTime()
         frame()
         val scripting = systems.getSystem<ScriptingSystem>()!!
@@ -152,12 +146,10 @@ class FeatureShowcaseCreateAndPlayTest {
         repeat(60) { frame() }
         assertEquals(emptyList<ScriptError>(), errors)
 
-        // P: ShowcaseInput.kts counts presses of the project action showcase.ping.
         key(GLFW_KEY_P, GLFW_PRESS); frame(); frame()
         key(GLFW_KEY_P, GLFW_RELEASE); frame()
         assertEquals(listOf("1"), label.args, "P did not reach ShowcaseInput.kts through showcase.ping")
 
-        // I: ShowcaseVehicle.kts drives the car through showcase.drive.
         val body = car.getComponent<RigidBody3D>()!!
         val start = body.getWorldPosition()
         key(GLFW_KEY_I, GLFW_PRESS)

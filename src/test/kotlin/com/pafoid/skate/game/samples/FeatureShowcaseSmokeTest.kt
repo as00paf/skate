@@ -149,22 +149,16 @@ private const val FLOOR_TOP = 0f
 private const val SETTLED_SPEED = 0.05f
 
 /**
- * The Feature Showcase played the way the human plays it. A new project is created with [ProjectManager]
- * (bundled assets copied, default scenes generated and saved), the showcase is decoded from disk by
- * `loadDefaultScenes`, switched to, and played with the real Play-time systems (Bullet physics, animation, particles,
- * UI, camera, audio). Each test then checks the visible effect of one demo area, so a demo that ships inert fails here.
- *
  * Fakes only replace what needs a GPU, a window or a sound card: model/texture loading ([AssetsManager]), the debug
  * line renderer and the OpenAL calls ([FakeAudioBackend] under a real [AudioEngine]).
  *
- * Adding a demo area (GameEngine.md rule 8): add a `Showcase_<Area>_<Effect>` test below that reads the area's
- * objects by their `[Area] Name` and asserts what the human would see in Play. See docs/samples.md.
+ * Adding a demo area (GameEngine.md rule 8): add a `Showcase_<Area>_<Effect>` test below that asserts what the human
+ * would see in Play. See docs/samples.md.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 open class FeatureShowcaseSmokeTest {
 
-    /** The physics backend the showcase project is created on; [FeatureShowcaseJoltSmokeTest] plays it on Jolt (PHY-17). */
     protected open val backend: PhysicsBackend get() = PhysicsBackend.BULLET
 
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
@@ -182,34 +176,31 @@ open class FeatureShowcaseSmokeTest {
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
 
-    // No sound card in CI: OpenAL is the in-memory FakeAudioBackend (TLG-39); the AudioEngine, mixer, voice manager,
-    // streaming and AudioSystem are real, so the fake's sources carry the gains a device would get.
+    // No sound card in CI. The mixer, voice manager and streaming are real, so the fake's sources carry the gains a
+    // device would get.
     private val al = FakeAudioBackend()
     private val audioEngine = AudioEngine(logger, al.backend)
 
     private var pointer = UiInputFrame()
     private val pauseMenu = PauseMenuSystem(setFrozen = { systems.paused = it })
     private lateinit var world: IPhysics3D
-    /** Fallbacks the factory reported while making [world]: a Jolt run that fell back to Bullet would pass for the wrong reason. */
+    /** A Jolt run that fell back to Bullet would pass for the wrong reason. */
     private val fallbacks = mutableListOf<PhysicsBackendFallback>()
-    /** What opening the project set [Physics3DFactory.defaultBackend] to. */
     private var appliedBackend: PhysicsBackend? = null
     private lateinit var physics: PhysicsSystem
     private lateinit var destruction: DestructionSystem
-    /** Every break and every damage while playing (TLG-46). */
     private val fractured = mutableListOf<Fractured>()
     private val damaged = mutableListOf<DestructibleDamaged>()
     private lateinit var scene: Scene
     private val start = mutableMapOf<String, Vector3f>()
 
-    /** Samples taken every frame while playing, keyed by object name. */
     private val heights = mutableMapOf<String, MutableList<Float>>()
     private val rotations = mutableMapOf<String, MutableList<Vector3f>>()
     private val animationTimes = mutableListOf<Float>()
     private val particleCounts = mutableMapOf<String, Int>()
     private val netcodeErrors = mutableListOf<Float>()
     private val netcodeLags = mutableListOf<Float>()
-    /** (water, body) names of every `WaterEntered`: the event `AudioSystem` splashes on (TLG-25). */
+    /** `AudioSystem` splashes on `WaterEntered`. */
     private val watersEntered = mutableListOf<Pair<String, String>>()
 
     private fun obj(name: String): GameObject = scene.children.singleOrNull { it.name == name }
@@ -217,7 +208,7 @@ open class FeatureShowcaseSmokeTest {
 
     private fun area(label: String) = scene.children.filter { it.name.startsWith("[$label] ") && it.name != "[$label] Area" }
 
-    // Demo objects are top-level (physics and animation only drive top-level objects), so local is world.
+    // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)
 
     @BeforeAll
@@ -235,8 +226,8 @@ open class FeatureShowcaseSmokeTest {
             TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
             physics, PhysicsFrameSystem(physics),
-            // TLG-46: destruction as Engine wires it (EngineWiring.destruction, ECS-41); runtime fractures run on the
-            // calling thread so a break's pieces arrive within the step, whatever the host's load.
+            // Runtime fractures run on the calling thread so a break's pieces arrive within the step, whatever the
+            // host's load.
             destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
             AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { assets.loadModel(it) },
@@ -273,8 +264,8 @@ open class FeatureShowcaseSmokeTest {
         pinDestructionSeeds()
 
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { start[go.name] = it.pos() } }
-        // The editor reads models' CPU meshes from the open project (ProjectManager.useProjectAssetSources); a loaded
-        // scene's absolute model paths resolve through it since AST-64.
+        // The editor reads models' CPU meshes from the open project; a loaded scene's absolute model paths resolve
+        // through it.
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(AssetRegistry(File(dir, "Smoke")))
         events.subscribe<Fractured> { fractured += it }
         events.subscribe<DestructibleDamaged> { damaged += it }
@@ -283,10 +274,9 @@ open class FeatureShowcaseSmokeTest {
     }
 
     /**
-     * A runtime break draws its seed from the ECS-14 stream `destruction/<GUID>/0`, and a created project gives every
-     * object a new random GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces
-     * (RuntimeFracture may give fewer pieces than sites when a cell is small), which failed CI once (round 54). Fixed,
-     * name-based GUIDs make every break, and its piece count, the same on every run and machine.
+     * A runtime break draws its seed from the object's GUID, and a created project gives every object a new random
+     * GUID, so each run cut the props differently: about 1 seed in 50 cuts the statue into 3 pieces, which failed CI
+     * once. Fixed, name-based GUIDs make every break, and its piece count, the same on every run and machine.
      */
     private fun pinDestructionSeeds() {
         scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { go ->
@@ -302,7 +292,7 @@ open class FeatureShowcaseSmokeTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** One editor frame while playing (Engine.updateRunningState with runtimePlaying). */
+    /** As Engine.updateRunningState with runtimePlaying. */
     private fun frame(input: UiInputFrame = UiInputFrame(pointer.pointerX, pointer.pointerY)) {
         pointer = input
         systems.update(DT)
@@ -362,7 +352,7 @@ open class FeatureShowcaseSmokeTest {
         }
         val tower = bodies.filter { it.name.startsWith(FeatureShowcase.SOLVER_TOWER) }
         assertEquals(FeatureShowcase.SOLVER_TOWER_BOXES, tower.size)
-        // At the default solver iterations the tall tower stands (it collapses at 1, see SolverIterationsStackTest)
+        // It collapses at 1 solver iteration (SolverIterationsStackTest)
         val towerTop = FeatureShowcase.SOLVER_TOWER + (FeatureShowcase.SOLVER_TOWER_BOXES - 1)
         val towerDrift = Vector3f(obj(towerTop).getComponent<Transform>()!!.pos()).sub(start.getValue(towerTop))
         assertTrue(towerDrift.y > -1.5f && kotlin.math.hypot(towerDrift.x, towerDrift.z) < 0.5f, "the solver tower fell: $towerDrift")
@@ -379,7 +369,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(ball.getComponent<Transform>()!!.pos().y < start.getValue("[Physics] Ball").y - 3f, "ball never fell")
     }
 
-    /** The saved scene's RagdollComponent gets bones in Play and goes limp after its delay, staying on the floor. */
     @Test
     @Order(2)
     fun Showcase_Physics_RagdollGoesLimpFromTheSavedScene() {
@@ -394,7 +383,6 @@ open class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** The crates, ball and log drop into the pool and float, lighter crates riding higher. */
     @Test
     @Order(2)
     fun Showcase_Nature_PropsFloatInThePoolAtTheirDensity() {
@@ -406,7 +394,6 @@ open class FeatureShowcaseSmokeTest {
             assertTrue(ys.min() < start.getValue(name).y - 0.3f, "$name never dropped into the water: ${ys.min()}")
             val y = ys.takeLast(60).average().toFloat()
             assertTrue(y in surface - 0.5f..surface + 0.4f, "$name is not floating at the surface ($surface): y=$y")
-            // Bobbing dies down: the last second swings less than half as much as seconds 1 to 3.
             val early = ys.subList(60, 180)
             val late = ys.takeLast(60)
             assertTrue(late.max() - late.min() < 0.5f * (early.max() - early.min()), "$name is not settling: ${early.min()}..${early.max()} then ${late.min()}..${late.max()}")
@@ -415,7 +402,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(light > medium && medium > heavy, "crates should ride higher the lighter they are: $light, $medium, $heavy")
     }
 
-    /** Each floating prop that drops into the pool fires `WaterEntered`, so in Play it splashes with the pool's own clips. */
     @Test
     @Order(2)
     fun Showcase_Nature_EveryPropLandingInThePoolFiresWaterEntered() {
@@ -433,7 +419,6 @@ open class FeatureShowcaseSmokeTest {
             val samples = rotations.getValue(name)
             val swing = samples.maxOf { a -> samples.maxOf { b -> a.distance(b) } }
             assertTrue(swing > 20f, "$name barely moved: ${swing} degrees of rotation range")
-            // Hanging from a world pivot: it swings but never drops away.
             val drop = start.getValue(name).y - heights.getValue(name).min()
             assertTrue(drop < 2f, "$name fell off its joint: dropped $drop m")
         }
@@ -477,10 +462,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(PLAY_FRAMES * DT, animationTimes.last(), 0.05f)
     }
 
-    /**
-     * TLG-46 (PHY-29 29k): the Destruction corner in Play. The three crates fell from their drop height when Play
-     * started: the weak one shattered into runtime pieces on landing, the medium one cracked, the strong one held.
-     */
     @Test
     @Order(30)
     fun Showcase_Destruction_DroppedCratesBreakByStrength() {
@@ -496,11 +477,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(damaged.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_STRONG }, "the strong crate took nothing")
     }
 
-    /**
-     * TLG-47 (PHY-56): breaking the explosive barrel sets off its explosion. The barrel is removed, the strong crate
-     * 2.4 m away takes explosion damage (not enough to break it) and is thrown away from the barrel; the medium crate,
-     * outside the radius, takes none.
-     */
     @Test
     @Order(31)
     fun Showcase_Destruction_TheBarrelExplodes() {
@@ -529,11 +505,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(pushed.dot(away) > 0.3f, "thrown away from the barrel: moved $pushed")
     }
 
-    /**
-     * TLG-46: every other prop breaks ("Break now" in the inspector calls the same service): the crates, the glass pane
-     * and the fence panels shatter into runtime pieces, and the statue is cut at runtime and leaves its base on the
-     * plinth.
-     */
+    /** "Break now" in the inspector calls the same service. */
     @Test
     @Order(32)
     fun Showcase_Destruction_EveryPropBreaks() {
@@ -553,10 +525,6 @@ open class FeatureShowcaseSmokeTest {
             "the statue's base stays: ${scene.children.map { it.name }.filter { it.startsWith("[Destruction]") }}")
     }
 
-    /**
-     * TLG-44 (PHY-19 §5.5): the saved Walker comes back with its character body, which the physics world holds in
-     * Play: after 5 s it stands where it was placed, on the floor, upright, waiting for input (source None).
-     */
     @Test
     @Order(5)
     fun Showcase_Gameplay_WalkerStandsOnItsCharacterBody() {
@@ -572,10 +540,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(InputSource.NONE, walker.getComponent<InputStateComponent>()!!.source)
     }
 
-    /**
-     * The Netcode session runs the skater step over a simulated 120 ms link. The owner's prediction stays near
-     * the server ghost (just ahead: its newest inputs are in flight) while the other client's copy trails behind it.
-     */
     @Test
     @Order(5)
     fun Showcase_Netcode_PredictionStaysOnTheServerWhileTheRemoteCopyLags() {
@@ -591,12 +555,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(netcodeLags.average() > 0.3f, "interpolated copy does not lag: ${netcodeLags.average()} m")
     }
 
-    /**
-     * `playOnAwake` starts the emitter in Play and streams the bundled MP3 copied into the project, through the fake
-     * OpenAL device (TLG-39): one positional source at the emitter whose gain is the component's volume (0.6) times the
-     * distance attenuation from the camera's listener. Out of range from the overview it is silent; walking the camera
-     * in raises the gain to the full 0.6.
-     */
+    /** The source's gain is the component's volume (0.6) times the distance attenuation from the camera's listener. */
     @Test
     @Order(6)
     fun Showcase_Audio_EmitterStreamsThroughTheDevice_WithItsGainFollowingTheListener() {
@@ -635,7 +594,7 @@ open class FeatureShowcaseSmokeTest {
             camera.translation.set(home)
             frame()
         }
-        // The pool's water ambience is the other voice; every source stays within 0..1.
+        // The pool's water ambience is the other voice.
         assertTrue(al.sources.values.all { it.gain in 0f..1f }, "gains: ${al.sources.values.map { it.gain }}")
     }
 
@@ -647,7 +606,7 @@ open class FeatureShowcaseSmokeTest {
         val focus = obj("Camera").getComponent<CameraFocusComponent>()!!
         val camera = obj("Camera").getComponent<Transform>()!!
         val keys = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
-        // Visit each area, then come back to the overview, so every click moves the camera.
+        // Back to the overview at the end, so every click moves the camera.
         (keys.drop(1) + FeatureShowcase.OVERVIEW).forEach { key ->
             val button = canvas.getAllChildren().single { it.name == FeatureShowcase.focusButtonName(key) }
             assertNotNull(button.getComponent<UIButtonComponent>()!!.onClick, "${button.name} is not bound to a camera target")
@@ -664,7 +623,6 @@ open class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** Esc in Play opens the pause menu and freezes animation, particles and physics; Esc again resumes. */
     @Test
     @Order(8)
     fun Showcase_PauseMenu_EscFreezesThePlayingSceneAndResumes() {
@@ -690,7 +648,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(time + 10 * DT, animator.currentTime, 1e-3f, "animation did not continue from where it paused")
     }
 
-    /** The minimap follows the camera ("you"); Map opens the full map with you at the camera; Esc closes it. */
     @Test
     @Order(10)
     fun Showcase_Map_ShowsTheCameraLive_AndOpensAndClosesTheFullMap() {
@@ -720,7 +677,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(!pauseMenu.isOpen, "Esc closed the map, it must not also open the pause menu")
     }
 
-    /** The overlay's Cycle wind button steps the scene wind (calm, breeze, storm). */
     @Test
     @Order(11)
     fun Showcase_Wind_CycleButtonStepsTheSceneWind() {
@@ -735,10 +691,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(seen.first(), seen.last(), "a full cycle comes back to the start")
     }
 
-    /**
-     * TLG-42: the City area holds an instance of the city prefab generated from the bundled MACBA tile into the
-     * project, on its plinth; the overlay shows the ODbL notice.
-     */
     @Test
     @Order(2)
     fun Showcase_City_HoldsTheGeneratedCityPrefabAndShowsItsAttribution() {
@@ -750,13 +702,11 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(instance!!.prefabId.isNotBlank())
         val parts = city.getAllChildren()
         assertTrue(parts.count { it.getComponent<RenderComponent>() != null } >= 2, "the city has no render parts")
-        // The city's static colliders sit on its nested chunks; PhysicsSystem builds bodies for nested objects too
-        // (PHY-49), so the city is solid in Play (TLG-43).
+        // The city's static colliders sit on its nested chunks; PhysicsSystem builds bodies for nested objects too.
         val bodies = parts.mapNotNull { it.getComponent<RigidBody3D>() }
         assertTrue(bodies.isNotEmpty() && bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")
         assertTrue(bodies.all { it.rawBody != null }, "city colliders missing from the physics world: " +
             parts.filter { it.getComponent<RigidBody3D>()?.rawBody == null && it.getComponent<RigidBody3D>() != null }.map { it.name })
-        // Rays straight down over the pad, every 0.25 m: some land on the city, above the plinth's top.
         val area = FeatureShowcase.AREAS.single { it.key == "city" }
         val cityParts = parts.toSet() + city
         val hits = (-14..14).flatMap { i -> (-16..16).mapNotNull { k ->
@@ -769,7 +719,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
         assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "TLG-51: the city's ground stands above the plinth's top")
         assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
-        // TLG-50: the project's city was generated with the showcase's layer step (kept in its snapshot's .meta).
+        // The project's city was generated with the showcase's layer step, kept in its snapshot's .meta.
         val generator = CityGenerator(File(dir, "Smoke"), serializer)
         val snapshots = File(dir, "Smoke/Assets/Data").listFiles().orEmpty().filter(CityGenerator::isSnapshot)
         assertEquals(1, snapshots.size, "one city snapshot: $snapshots")
@@ -798,7 +748,6 @@ open class FeatureShowcaseSmokeTest {
         frame(UiInputFrame(x, y, pointerDown = false, pointerReleased = true))
     }
 
-    /** The generated project holds the `.skmat`, and the loaded scene took the material from it. */
     @Test
     @Order(9)
     fun Showcase_MaterialAsset_SkmatIsInTheProjectAndLoadedWithTheScene() {
@@ -811,7 +760,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(expected.roughnessFactor, rc.material!!.roughnessFactor)
     }
 
-    /** The streamed terrain has its four chunks, grey rocks, and a collider the focus ball lands on. */
     @Test
     @Order(12)
     fun Showcase_Terrain_StreamsRocksAndABallLandsOnTheMound() {
@@ -838,7 +786,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(landing > ground + 0.3f - 0.2f, "the ball went through the terrain: lowest y $landing, ground $ground")
     }
 
-    /** The blend-tree controller is written under Assets and plays a walking/running 1D blend. */
     @Test
     @Order(13)
     fun Showcase_Animation_BlendTreeControllerIsInTheProject() {
@@ -852,7 +799,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(listOf("walking", "running"), tree.children.map { it.motion.clipNames().single() })
     }
 
-    /** ANI-32: the IK weight curve clip is written under Assets, and its character's left-foot chain reaches its own target. */
     @Test
     @Order(13)
     fun Showcase_Animation_IkWeightCurveClipIsInTheProject() {
@@ -867,7 +813,7 @@ open class FeatureShowcaseSmokeTest {
         assertNotNull(obj(FeatureShowcase.IK_CURVE_TARGET).getComponent<IkTarget>())
     }
 
-    /** ANI-45: both root motion characters keep their settings through the saved scene (the walk itself: RootMotionRealAssetsTest). */
+    /** The walk itself is covered by RootMotionRealAssetsTest. */
     @Test
     @Order(13)
     fun Showcase_Animation_RootMotionCharactersLoadTheirSettings() {
@@ -875,7 +821,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent<Animator>()!!.rootMotion)
     }
 
-    /** ANI-47: the warp character applies root motion and its marker names the window (the bake itself: RootMotionRealAssetsTest). */
+    /** The bake itself is covered by RootMotionRealAssetsTest. */
     @Test
     @Order(13)
     fun Showcase_Animation_WarpCharacterAndMarker() {
@@ -884,7 +830,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(com.pafoid.skate.engine.ecs.components.WarpTarget(FeatureShowcase.WARP_WINDOW, FeatureShowcase.WARP_CHARACTER), marker)
     }
 
-    /** ANI-46: the hips and spine IK character keeps its HIPS and CHAIN chains, with a target object for each. */
     @Test
     @Order(13)
     fun Showcase_Animation_HipsAndChainCharacterLoadsItsChains() {
@@ -894,7 +839,6 @@ open class FeatureShowcaseSmokeTest {
         chains.forEach { obj(it.target).getComponent<com.pafoid.skate.engine.ecs.components.IkTarget>()!! }
     }
 
-    /** ANI-48: one character per CC0 parkour clip, each playing its shipped engine clip; the warp walk is the shipped copy too. */
     @Test
     @Order(13)
     fun Showcase_Animation_ParkourClipCharactersPlayTheShippedClips() {
@@ -909,11 +853,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(warp.canonicalFile, File(obj(FeatureShowcase.WARP_CHARACTER).getComponent<Animator>()!!.currentAnimation!!.path).canonicalFile)
     }
 
-    /**
-     * ANI-51: one character per first traversal state ([FeatureShowcase.PARKOUR_STATE_ROW]) plays that state's Mixamo
-     * clip, and the Walker finds each state's clip, GPL-61's included, by the name its TraversalComponent asks for (the
-     * Animator matches the first clip whose name holds it).
-     */
+    /** The Animator matches the first clip whose name holds the state's request. */
     @Test
     @Order(13)
     fun Showcase_Animation_EachTraversalStatePlaysItsOwnClip() {
@@ -934,7 +874,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(walker.getComponent<Animator>()!!.rootMotion.let { it.enabled && it.vertical && !it.applyToObject }, "the move places the body, the clip stays pinned")
     }
 
-    /** ANI-52: one character per Mixamo swim clip plays it, pinned in place. */
     @Test
     @Order(13)
     fun Showcase_Animation_EachSwimClipPlaysOnItsOwnCharacter() {
@@ -946,14 +885,12 @@ open class FeatureShowcaseSmokeTest {
         }
     }
 
-    /** The LOD demo character keeps its short-range LOD settings through the saved scene. */
     @Test
     @Order(13)
     fun Showcase_Animation_LodCharacterLoadsItsSettings() {
         assertEquals(FeatureShowcase.LOD_DEMO, obj(FeatureShowcase.LOD_CHARACTER).getComponent<Animator>()!!.lod)
     }
 
-    /** The mannequin shows its hat, glasses and skinned jacket (GPL-28) in Play; inventories and health load from disk. */
     @Test
     @Order(14)
     fun Showcase_Items_MannequinWearsHatGlassesAndJacket() {
@@ -972,7 +909,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })
     }
 
-    /** The scene's saved post-processing overrides turn SSAO on and raise bloom. */
     @Test
     @Order(15)
     fun Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom() {
@@ -984,7 +920,6 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(area("PostFX").any { it.getComponent<RenderComponent>()!!.material!!.emissiveFactor.length() > 1f }, "no glow cube")
     }
 
-    /** The components added for engine coverage (IK, attachment, reverb, list, hull, input context) load from disk. */
     @Test
     @Order(16)
     fun Showcase_Coverage_NewDemosLoadFromTheSavedScene() {
@@ -1014,7 +949,7 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")
             assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_Z, grass.areaSizeZ)
         }
-        // TLG-15: the Items player, its pickups and the HUD prompt come back from the saved scene (what an export ships).
+        // What an export ships.
         obj(FeatureShowcase.ITEMS_PLAYER).let { p ->
             assertEquals(listOf(SkateItems.JACKET), p.getComponent<InventoryComponent>()!!.inventory.slots.filterNotNull().map { it.itemId })
             assertNotNull(p.getComponent<com.pafoid.skate.engine.ecs.components.EquipmentComponent>())
@@ -1035,10 +970,6 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(3, list.items.size)
     }
 
-    /**
-     * TLG-18: the 96 m island behind the floor has its three biomes, the stamp flattens the pad under the ramp, and the
-     * overlay's Reroll button gives new ground with the pad kept; the same offset gives the same island back.
-     */
     @Test
     @Order(17)
     fun Showcase_Terrain_IslandKeepsItsRampPadAndRerollsDeterministically() {
@@ -1075,12 +1006,7 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(before, probes.map { (x, z) -> heightAt(x, z) }, "the same seed must give the same island")
     }
 
-    /**
-     * TLG-35: the Surfaces area, played from the saved scene. A ray down through the physics world (as the skater's
-     * ground probe casts it) finds sand, ice and snow on the three terrains, each skate lane's surface, coping on the
-     * ledge and concrete at the start line; the snow slope rises to its ridge. The skater stands on the floor beside its
-     * board, its mount names that board, its input waits for Local, and the camera cycle reaches the follow camera.
-     */
+    /** The ray is cast down through the physics world as the skater's ground probe casts it. */
     @Test
     @Order(18)
     fun Showcase_Surfaces_EveryGroundResolvesToItsSurface_AndTheSkaterWaitsBesideItsBoard() {
@@ -1127,11 +1053,7 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent<CameraCycleComponent>()!!.cameraNames)
     }
 
-    /**
-     * TLG-35: the skater's own surface probe ([SkateSurfaceSystem], as SkateGameplay wires it) reads each ground of the
-     * Surfaces area from the real scene: under the feet on foot, under [FeatureShowcase.SURFACES_BOARD] once mounted.
-     * The skater and board are placed by their world matrices (what the probe reads), then put back.
-     */
+    /** The skater and board are placed by their world matrices (what the probe reads), then put back. */
     @Test
     @Order(19)
     fun Showcase_Surfaces_TheSkatersProbeReadsEachGround_OnFootAndOnTheBoard() {
@@ -1156,7 +1078,7 @@ open class FeatureShowcaseSmokeTest {
         val boardAt = Matrix4f(board.worldMatrix)
         try {
             grounds.forEach { (p, id) ->
-                // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis, REN-44 §3.2)
+                // Two steps 0.3 m apart: a new surface counts after 0.2 m on it (border hysteresis)
                 listOf(0f, 0.3f).forEach { dx -> feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }
                 assertEquals(id, character.skate.groundSurface?.id, "on foot at $p")
             }

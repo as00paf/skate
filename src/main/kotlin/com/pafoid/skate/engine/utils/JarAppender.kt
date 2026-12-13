@@ -14,11 +14,7 @@ import java.util.zip.CRC32
 import java.util.zip.Deflater
 import java.util.zip.ZipFile
 
-/**
- * One entry [JarAppender] adds. A [stored] entry keeps its bytes unchanged and contiguous in the jar, so they can be
- * read in place at the offset [JarAppender.append] returns (AST-43). [content] gets the data offsets of the entries
- * written before it, so an index can point at them.
- */
+/** A [stored] entry keeps its bytes unchanged and contiguous, so they can be read in place. [content] gets earlier entries' data offsets, for an index. */
 class JarAddition private constructor(
     val name: String,
     val stored: Boolean,
@@ -33,9 +29,8 @@ class JarAddition private constructor(
 }
 
 /**
- * Writes a copy of a jar with entries appended, without recompressing the existing ones (AST-43): the bytes up to
- * the central directory are copied unchanged, the new entries follow, then the old central directory records, the
- * new ones and a new end record (ZIP64 when the entry count or an offset needs it).
+ * Copies the bytes up to the central directory unchanged, then the new entries, the old and new central directory
+ * records and a new end record (ZIP64 when needed), so existing entries are never recompressed.
  */
 object JarAppender {
     private const val LOCAL_SIG = 0x04034b50
@@ -51,10 +46,9 @@ object JarAppender {
     private const val STORED = 0
     private const val DEFLATED = 8
 
-    /** Where a jar's central directory is: [offset], [size] and [entries]. */
     internal data class CentralDirectory(val offset: Long, val size: Long, val entries: Long)
 
-    /** Writes [target] as [source] plus [additions], in order; returns each addition's data offset in [target]. */
+    /** Returns each addition's data offset in [target]. */
     fun append(source: File, target: File, additions: List<JarAddition>): Map<String, Long> {
         require(source.canonicalFile != target.canonicalFile) { "the jar cannot be appended in place" }
         ZipFile(source).use { zip ->
@@ -190,7 +184,7 @@ object JarAppender {
         out.write(bytes)
     }
 
-    /** Reads the end record (and the ZIP64 one when present); refuses jars with data before their first entry. */
+    /** Refuses jars with data before their first entry. */
     internal fun centralDirectory(channel: FileChannel): CentralDirectory {
         val size = channel.size()
         val tailLength = minOf(size, (END_SIZE + MAX_U16).toLong()).toInt()

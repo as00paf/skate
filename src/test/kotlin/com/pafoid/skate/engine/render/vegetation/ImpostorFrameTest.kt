@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** REN-38 slice 38d (REN-29 §4.3): impostor framing, view selection (mirrors the shader) and edge dilation. */
 class ImpostorFrameTest {
     @Test
     fun frame_FitsTheModelWithAMargin_CentredOnItsAxis() {

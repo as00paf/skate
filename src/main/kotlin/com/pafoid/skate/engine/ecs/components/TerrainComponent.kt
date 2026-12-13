@@ -15,48 +15,40 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
 /**
- * A heightmap terrain (REN-28 §3.1): square, axis-aligned and centred on the Transform position (rotation ignored).
- * Procedural terrains are generated from [recipe] and [stamps], seeded from the project seed and [seedName]
- * (ECS-14), so the same seed gives the same ground everywhere. The collider is a separate `HeightfieldCollider3D`
- * (PHY-15) reading [runtime]'s chunks.
+ * Centred on the Transform position (rotation ignored). The same project seed and [seedName] give the same ground
+ * everywhere; the collider is a separate `HeightfieldCollider3D`.
  */
 @Serializable
 data class TerrainComponent(
-    /** Square side in metres, up to [TERRAIN_MAX_SIZE]; rounded up to whole chunks. */
+    /** Rounded up to whole chunks. */
     var sizeMetres: Float = 256f,
-    /** Metres between height samples: 0.5, 1, 2 or 4. */
+    /** 0.5, 1, 2 or 4. */
     var sampleSpacing: Float = 1f,
     /** A recipe height of 1.0 maps to this many metres. */
     var heightScaleMetres: Float = 64f,
-    /** Quads per chunk side (power of two); also the streaming unit. */
+    /** Power of two; also the streaming unit. */
     var chunkQuads: Int = 64,
     var source: TerrainSource = TerrainSource.PROCEDURAL,
     var recipe: TerrainRecipe = TerrainPreset.ISLAND.recipe(),
-    /** Flattened areas applied after the recipe (REN-28 §5.4). */
     val stamps: MutableList<TerrainStamp> = mutableListOf(),
-    /** Up to [TERRAIN_MAX_LAYERS] material layers (REN-28 §4.2, task 5). */
     val layers: MutableList<TerrainLayer> = defaultTerrainLayers(),
-    /** Biomes (REN-28 §6): material layer rules and scatter rules; empty shades by height and slope only. */
+    /** Empty shades by height and slope only. */
     val biomes: MutableList<Biome> = BiomePresets.defaults(),
     var biomeSource: BiomeSource = BiomeSource.PROCEDURAL,
     var climate: BiomeClimate = BiomeClimate(),
     var streaming: TerrainStreaming = TerrainStreaming.AUTO,
     /**
-     * ECS-14 stream name. Empty means `"terrain/<entity name>"`, read live (renaming such a terrain changes its ground);
-     * the editor stores the name when it creates a terrain, so a renamed terrain keeps its world. A duplicate keeps it
-     * too: a copy has the same ground until rerolled ([reroll]) or renamed here (REN-42).
+     * Empty means `"terrain/<entity name>"`, read live. The editor stores the name when it creates a terrain, so
+     * renaming or duplicating keeps the ground.
      */
     var seedName: String = "",
-    /** Rerolls this terrain alone (0 keeps the plain seed). */
+    /** 0 keeps the plain seed. */
     var seedOffset: Int = 0,
-    /** Name of a runtime UI button that rerolls this terrain ([reroll]) when clicked in Play (REN-66); empty = none. */
+    /** Runtime UI button that calls [reroll] in Play; empty = none. */
     @GameObjectRef var rerollButton: String = "",
     var castShadows: Boolean = true,
     var collider: Boolean = true,
-    /**
-     * GUID of the `.skterrain` asset holding this terrain's document and chunk data (AST-36); empty keeps everything
-     * in the scene (procedural only, edits are not saved). See `TerrainAssets`.
-     */
+    /** `.skterrain` asset GUID; empty keeps everything in the scene (procedural only, edits are not saved). */
     var asset: String = "",
 ) : Component() {
 
@@ -64,23 +56,21 @@ data class TerrainComponent(
     val runtime: TerrainRuntime = TerrainRuntime()
 
     /**
-     * The stream name in use: [seedName], or `"terrain/<entity name>"` while it is empty. Pure: it never writes
-     * [seedName], so loading then saving a scene leaves the file unchanged (EDT-60), and a call before the component is
-     * attached does not pin it to "terrain/Terrain" (REN-42).
+     * Never writes [seedName], so loading then saving a scene leaves the file unchanged, and a call before attach does
+     * not pin it to "terrain/Terrain".
      */
     fun resolvedSeedName(): String = seedName.ifEmpty { "terrain/" + (gameObject?.name ?: "Terrain") }
 
-    /** Size in metres actually built: finite, within [TERRAIN_MIN_SIZE]..[TERRAIN_MAX_SIZE] (NaN or 0 fall back to the default). */
+    /** NaN or 0 fall back to the default. */
     fun effectiveSize(): Float = finiteOr(sizeMetres, TERRAIN_DEFAULT_SIZE).coerceIn(TERRAIN_MIN_SIZE, TERRAIN_MAX_SIZE)
 
     /**
-     * Sample spacing actually built: the nearest allowed spacing, coarsened until the terrain holds at most
-     * [TERRAIN_MAX_RESIDENT_SAMPLES] samples, since every chunk is resident until streaming (REN-28 phase D). 16384 m at
-     * 0.5 m would be about 4.3 GB of heights; it builds at 4 m instead (REN-42).
+     * Coarsened until a non-streamed terrain holds at most [TERRAIN_MAX_RESIDENT_SAMPLES]: 16384 m at 0.5 m would be
+     * about 4.3 GB of heights.
      */
     fun effectiveSpacing(): Float {
         val requested = TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
-        // A streamed terrain only holds its rings: no cap (REN-28 §15)
+        // A streamed terrain only holds its rings: no cap
         if (streamsAt(requested)) return requested
         val size = effectiveSize()
         for (i in TERRAIN_SPACINGS.indexOf(requested) until TERRAIN_SPACINGS.size) if (terrainSamplesFor(size, TERRAIN_SPACINGS[i]) <= TERRAIN_MAX_RESIDENT_SAMPLES) return TERRAIN_SPACINGS[i]
@@ -98,13 +88,13 @@ data class TerrainComponent(
         }
     }
 
-    /** True when [effectiveSpacing] is coarser than asked (the inspector can say why). */
+    /** For the inspector. */
     fun spacingCapped(): Boolean = effectiveSpacing() > TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
 
-    /** The layers used: the first [TERRAIN_MAX_LAYERS]; extra entries stay in the list (and the file) but are ignored. */
+    /** Extra entries stay in the list (and the file) but are ignored. */
     fun effectiveLayers(): List<TerrainLayer> = layers.take(TERRAIN_MAX_LAYERS)
 
-    /** What the heights depend on, under [projectSeed]; every value sanitized, so building never throws on bad input. */
+    /** Every value sanitized, so building never throws on bad input. */
     fun key(projectSeed: Long): TerrainKey = TerrainKey(
         size = effectiveSize(),
         spacing = effectiveSpacing(),
@@ -121,17 +111,14 @@ data class TerrainComponent(
         streamed = isStreamed(),
     )
 
-    /**
-     * Whether chunks stream (REN-28 §15.1): ON, or AUTO with more than [TERRAIN_AUTO_STREAMING_CHUNKS] chunks (about 1 km at
-     * 1 m spacing). OFF keeps every chunk resident.
-     */
+    /** ON, or AUTO with more than [TERRAIN_AUTO_STREAMING_CHUNKS] chunks (about 1 km at 1 m spacing). */
     fun isStreamed(): Boolean = streamsAt(effectiveSpacing())
 
     fun applyPreset(preset: TerrainPreset) {
         recipe = preset.recipe()
     }
 
-    /** Rerolls this terrain alone (same project seed, new offset): the showcase "Reroll seed" button (REN-28 §11). */
+    /** Same project seed, new offset. */
     fun reroll() { seedOffset++ }
 
     override fun reset() {
@@ -158,16 +145,15 @@ enum class TerrainSource { PROCEDURAL, DATA }
 @Serializable
 enum class TerrainStreaming { OFF, ON, AUTO }
 
-/** A material layer (REN-28 §4.2): a `.skmat` reference, its tiling in metres, triplanar on steep slopes. */
+/** Triplanar on steep slopes. */
 @Serializable
 data class TerrainLayer(
     val material: String = "",
     val tilingMetres: Float = 4f,
     val triplanar: Boolean = false,
-    /** Surface type id (REN-44 §3.2); empty uses the layer's role in the default set (sand, grass, rock, snow). */
+    /** Empty uses the layer's role in the default set. */
     val surface: String = "",
 ) {
-    /** The surface this layer gives the ground when it is layer [index]. */
     fun surfaceType(index: Int): SurfaceType = if (surface.isEmpty()) SurfaceTypes.forLayerRole(index) else SurfaceTypes[surface]
 }
 
@@ -175,7 +161,7 @@ const val TERRAIN_DEFAULT_SIZE = 256f
 const val TERRAIN_AUTO_STREAMING_CHUNKS = 256L
 const val TERRAIN_DEFAULT_HEIGHT_SCALE = 64f
 
-/** Most samples a non-streamed terrain keeps resident (4097², 64 MB of heights); streamed ones only hold rings. */
+/** 4097², 64 MB of heights. */
 const val TERRAIN_MAX_RESIDENT_SAMPLES = 4097L * 4097L
 
 fun terrainSamplesFor(size: Float, spacing: Float): Long {
@@ -192,15 +178,8 @@ const val TERRAIN_MIN_CHUNK_QUADS = 8
 const val TERRAIN_MAX_CHUNK_QUADS = 256
 val TERRAIN_SPACINGS = listOf(0.5f, 1f, 2f, 4f)
 
-/**
- * The Feature Showcase terrain (REN-28 §11): a 96 m procedural island with the 3 default biomes (beach,
- * grass with rocks, rocky peak) and one flattened pad at local ([padX], [padZ]) for a ramp. TLG places it and
- * wires a "Reroll seed" button to [reroll].
- */
-/**
- * The *Big Island* sample terrain (REN-28 §11, task 22): a 4 km streamed island at 2 m spacing with the default
- * biomes and a flattened skatepark plateau at local ([plateauX], [plateauZ]), [plateauHeight] m up.
- */
+/** A 96 m procedural island with the 3 default biomes and one flattened pad at local ([padX], [padZ]) for a ramp. */
+/** A 4 km streamed island at 2 m spacing with a flattened skatepark plateau. */
 fun bigIslandTerrain(plateauX: Float = 0f, plateauZ: Float = 400f, plateauHeight: Float = 12f): TerrainComponent = TerrainComponent(
     sizeMetres = 4096f,
     sampleSpacing = 2f,
@@ -223,7 +202,7 @@ fun showcaseIslandTerrain(padX: Float = -18f, padZ: Float = 10f, padHeight: Floa
     seedName = "terrain/showcase-island",
 )
 
-/** Sand, grass, rock, snow (materials picked in the editor or by the biome presets, task 6). */
+/** Sand, grass, rock, snow. */
 fun defaultTerrainLayers(): MutableList<TerrainLayer> = mutableListOf(
     TerrainLayer(tilingMetres = 4f),
     TerrainLayer(tilingMetres = 6f),

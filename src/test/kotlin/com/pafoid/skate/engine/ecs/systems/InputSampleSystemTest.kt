@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-40b: [InputSampleSystem] is the one writer of [InputStateComponent], from code and project (INP-11) actions. */
 class InputSampleSystemTest {
 
     private class FakeRaw : RawInput {

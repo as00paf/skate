@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.data.Icons
 
-/**
- * The hamburger menu tree (EDT-51 §2.7), UI-free. The menu builders draw exactly these entries in this order and only
- * decide, per item [id], what it does and whether it is enabled or checked; so the order lives (and is tested) here.
- */
 object HamburgerMenuModel {
     enum class Kind { ACTION, CHECK, RADIO }
 
@@ -99,7 +95,6 @@ object HamburgerMenuModel {
     const val LANGUAGE_PREFIX = "language_"
     const val UNITS_PREFIX = "units_"
 
-    /** Editor languages, in menu order. */
     val LANGUAGES = listOf("en" to "settings.editor.language.english", "fr" to "settings.editor.language.french")
 
     val SETTINGS = Menu(
@@ -145,6 +140,5 @@ object HamburgerMenuModel {
         ),
     )
 
-    /** The hamburger menu's top-level menus, in order. */
     val MENUS = listOf(FILE, EDIT, VIEW, PLAY, SETTINGS, TOOLS, HELP)
 }

@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-52H: which shared empty state the Audio Inspector's "Selected object" section shows. */
 class AudioInspectorEmptyStateTest {
 
     @Test

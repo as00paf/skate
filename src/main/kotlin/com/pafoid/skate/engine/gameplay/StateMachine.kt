@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.gameplay
 
-/**
- * Minimal deterministic state machine. Each [update] takes at most one transition: the matching one with
- * the highest priority (first registered wins ties). Has no ECS, window or GL dependencies.
- */
+/** Each [update] takes at most one transition: the highest priority match, first registered on ties. */
 class StateMachine<S : Any, C : Any>(initial: S) {
 
     private class Transition<S, C>(val from: S?, val to: S, val priority: Int, val guard: (C) -> Boolean)
@@ -15,15 +12,13 @@ class StateMachine<S : Any, C : Any>(initial: S) {
     var current: S = initial
         private set
 
-    /** Seconds spent in [current]. */
     var timeInState = 0f
         private set
 
-    /** The state left by the last transition, or null if none happened yet. */
     var previous: S? = null
         private set
 
-    /** Registers a transition. [from] = null means "from any state". */
+    /** [from] = null means any state. */
     fun transition(from: S?, to: S, priority: Int = 0, guard: (C) -> Boolean): StateMachine<S, C> {
         transitions += Transition(from, to, priority, guard)
         return this
@@ -39,7 +34,7 @@ class StateMachine<S : Any, C : Any>(initial: S) {
         return this
     }
 
-    /** Advances time and evaluates transitions. Returns true when the state changed. */
+    /** True when the state changed. */
     fun update(context: C, dt: Float): Boolean {
         timeInState += dt
         var best: Transition<S, C>? = null
@@ -54,17 +49,13 @@ class StateMachine<S : Any, C : Any>(initial: S) {
         return true
     }
 
-    /**
-     * Puts the machine back in [state] after [time] seconds there, without hooks: a machine rebuilt from a component's
-     * saved state each update (GPL-40 §2.2), so no machine instance keeps state between frames.
-     */
+    /** No hooks run: the machine is rebuilt from a component's saved state each update. */
     fun restore(state: S, time: Float, previous: S? = null) {
         current = state
         timeInState = time
         this.previous = previous
     }
 
-    /** Forces a state, running exit/enter hooks. */
     fun force(state: S, context: C) {
         if (state != current) moveTo(state, context)
     }

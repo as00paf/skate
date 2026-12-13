@@ -22,11 +22,6 @@ import kotlin.test.assertTrue
 
 private val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
 
-/**
- * Every sample built by the CLI (and the MCP server) saves project-relative references, so a CLI export runs from
- * another folder. Each sample is built, exported, its project folder deleted, and the pack opened the way the
- * exported game opens it.
- */
 class SampleExportTest {
 
     private class Sample(val name: String, val build: (File) -> File)
@@ -55,7 +50,7 @@ class SampleExportTest {
         }
     }
 
-    /** TLG-19: pack looks for game.bin where the packer writes it, `Builds/`, so it works on a case-sensitive folder. */
+    /** A case-sensitive file system finds game.bin only in `Builds/`, where the packer writes it. */
     @Test
     fun Pack_UsesTheLayoutsBuildsFolder_NotADifferentlyCasedOne() {
         withTempDir { dir ->
@@ -114,7 +109,6 @@ class SampleExportTest {
         is JsonPrimitive -> if (element.isString) listOf(element.content) else emptyList()
     }
 
-    /** Non-blank asset references (values under [AssetPaths.PATH_KEYS]) in [element]. */
     private fun references(element: JsonElement): List<String> = when (element) {
         is JsonObject -> element.flatMap { (key, value) -> if (key in AssetPaths.PATH_KEYS) strings(value) else references(value) }
         is JsonArray -> element.flatMap(::references)

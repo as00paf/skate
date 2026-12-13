@@ -88,7 +88,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         // Freeze / Unfreeze + Reset Stats toolbar
         header(stringManager) { renderDiagnosticsToolbar() }
 
-        // Frozen indicator
         if (isFrozen.get()) {
             ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.8f, 0.2f, 1f)
             MImGui.wrappedText(stringManager.getString("lbl.profiler.frozen"))
@@ -114,7 +113,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         if (showGraphs.get() && history.currentSize > 0) {
             val lastIdx = if (history.currentIndex == 0) history.maxSize - 1 else history.currentIndex - 1
 
-            // Frame Time Graph
             MImGui.row("${Icons.CLOCK} ${stringManager.getString("lbl.profiler.frame_time_graph")}", "lbl.profiler.frame_time_graph") { ImGui.plotLines(
                 "##graph",
                 history.frameTimes,
@@ -124,7 +122,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
                 0f, 100f, 0f, 80f
             ) }
 
-            // FPS Graph
             MImGui.row("${Icons.CHART_LINE} ${stringManager.getString("lbl.profiler.fps_graph")}", "lbl.profiler.fps_graph") { ImGui.plotLines(
                 "##graph",
                 history.fpsValues,
@@ -144,7 +141,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
                 0f, 33f, 0f, 80f
             ) }
 
-            // Memory Usage Graph
             MImGui.row("${Icons.MEMORY} ${stringManager.getString("lbl.profiler.memory_graph")}", "lbl.profiler.memory_graph") { ImGui.plotLines(
                 "##graph",
                 history.memoryUsage,
@@ -231,9 +227,8 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         }
 
         val reset = "${Icons.ARROW_ROTATE} ${stringManager.getString("btn.profiler.reset_stats")}"
-        MImGui.sameLineIfFits(MImGui.buttonWidth(reset)) // EDT-100: wraps in a narrow window
+        MImGui.sameLineIfFits(MImGui.buttonWidth(reset)) // Wraps in a narrow window
 
-        // Reset Stats button
         if (MImGui.fitButton(reset)) {
             history.reset()
         }

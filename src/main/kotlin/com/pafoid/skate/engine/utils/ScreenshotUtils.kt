@@ -23,13 +23,10 @@ object ScreenshotUtils {
     private val screenshotSequence = AtomicInteger(0)
     private val screenshotTimestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS")
 
-    /** Folder used when the caller gives none (relative to the working directory). */
+    /** Relative to the working directory. */
     const val DEFAULT_DIRECTORY = "screenshots"
 
-    /**
-     * Saves color attachment 0 of [target] as a PNG in [directory]: read now, written on a background thread. Then
-     * [onResult] runs on that thread with the saved file, or the failure. By default a native message box reports it.
-     */
+    /** Read now, written on a background thread; [onResult] runs on that thread. By default a native message box reports it. */
     fun takeScreenshot(
         target: RhiRenderTarget,
         device: RhiDevice = RhiContext.require(),
@@ -46,9 +43,8 @@ object ScreenshotUtils {
         
         device.readPixels(target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, pixels)
 
-        // Offload the heavy lifting to a background thread
         scope.launch {
-            // Flip the image vertically (OpenGL reads from bottom-left)
+            // OpenGL reads from the bottom-left.
             val flippedPixels = BufferUtils.createByteBuffer(width * height * 4)
             for (y in 0 until height) {
                 val originalRowIndex = y * width * 4

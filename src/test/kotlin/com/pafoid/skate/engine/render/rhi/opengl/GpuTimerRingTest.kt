@@ -3,10 +3,9 @@ package com.pafoid.skate.engine.render.rhi.opengl
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-22: per-pass GPU timings come from timer queries read later, never by waiting on the GPU. */
 class GpuTimerRingTest {
 
-    /** Fake GL: query results become available [latency] frames after they end. */
+    /** Query results become available [latency] frames after they end. */
     private class FakeQueries(private val latency: Int) : GpuQueryApi {
         var next = 1
         var frame = 0

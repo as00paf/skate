@@ -4,10 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * The cooked readers run on every platform: nothing in them reaches Assimp (AST-72), AWT or ImageIO (AST-73). Only
- * the export-side cookers may, through `PlatformDecoders`.
- */
+/** The cooked readers run on every platform, so nothing in them may reach Assimp, AWT or ImageIO. */
 class CookedRuntimeOffAssimpTest {
     private val sources = File("src/main/kotlin/com/pafoid/skate/engine/assets/cooked").walkTopDown().filter { it.isFile && it.extension == "kt" }
 

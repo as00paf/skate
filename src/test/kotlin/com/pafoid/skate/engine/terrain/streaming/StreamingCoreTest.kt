@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.Executor
 
-/** REN-28 tasks 14 and 15: overview, far-field tiles, planner, streamer, upload queue, budgets (no GL). */
 class StreamingCoreTest {
     private val layout = TerrainLayout(1024f, 1f, 32) // 32 x 32 chunks of 32 m
     private val seed = 3L
@@ -21,8 +20,6 @@ class StreamingCoreTest {
     private fun generator(l: TerrainLayout = layout) = TerrainGenerator(TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), l, 30f, seed, "terrain/S")
 
     private fun streamedKey(size: Float = 1024f) = TerrainKey(size, 1f, 32, 30f, TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), seed, "terrain/S", 0, streamed = true)
-
-    // --- Task 14: overview and far field ---
 
     @Test
     fun Overview_SamplesTheGenerator_AndInterpolates() {
@@ -77,8 +74,6 @@ class StreamingCoreTest {
         assertTrue(tiles.all { t -> val side = (1 shl t.level) * 32f; t.level <= 3 && side > 0f })
         assertTrue(tiles.size < 64)
     }
-
-    // --- Task 15: planner ---
 
     private val rings = StreamingRings(physics = 64f, detail = 160f)
 
@@ -140,8 +135,6 @@ class StreamingCoreTest {
         val allocated = bean.getThreadAllocatedBytes(Thread.currentThread().id) - before
         assertTrue(allocated < 4096, "allocated $allocated bytes")
     }
-
-    // --- Task 15: streamer ---
 
     private class ManualExecutor : Executor {
         val tasks = ArrayList<Runnable>()
@@ -214,8 +207,6 @@ class StreamingCoreTest {
         val c = rt.chunk(16, 16)!!
         assertEquals(TerrainChunkBuilder.build(rt.generator!!, 16, 16).heights.toList(), c.heights.toList(), "chunks of the new seed")
     }
-
-    // --- Task 15: upload queue and budgets ---
 
     @Test
     fun UploadQueue_RespectsTimeAndByteBudgets_FirstItemAlwaysRuns() {

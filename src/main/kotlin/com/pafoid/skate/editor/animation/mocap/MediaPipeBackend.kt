@@ -12,10 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MocapException(message: String) : Exception(message)
 
-/**
- * What "Check setup" found. [api] is the pose API the adapter actually opened (`tasks` or the legacy `solutions`),
- * [model] the Tasks model file, [fallback] why the legacy API is used. [ok] false comes with a [problem] and a [hint].
- */
 data class SetupCheck(
     val ok: Boolean,
     val python: String? = null,
@@ -28,28 +24,20 @@ data class SetupCheck(
     val fallback: String? = null,
 )
 
-/** Which help text to show when setup fails (string keys in `editor/animation`). */
 enum class SetupHint { INSTALL_PYTHON, INSTALL_MEDIAPIPE, MODEL_FILE, UPDATE_MEDIAPIPE, OTHER }
 
-/** Preview images of a video (ANI-20): `f_<frame>.jpg` files in [dir] for the source frames in [frames]. */
 data class PreviewFrames(val dir: File, val totalFrames: Int, val frames: IntArray) {
     fun file(frame: Int) = File(dir, "f_%06d.jpg".format(frame))
 }
 
 data class VideoInfo(val fps: Float, val frames: Int, val width: Int, val height: Int, val duration: Float, val thumbnail: File?)
 
-/**
- * Drives `mediapipe_extract.py` (shipped in the editor's resources) with the user's Python (ANI-17, ANI-12 §3.3).
- * The script reads the video from disk; the pose model for MediaPipe's Tasks API comes from [models] (downloaded
- * once, ANI-18). When the model cannot be had the script still runs, so an old MediaPipe can use its legacy API.
- */
 class MediaPipeBackend(
     private val runner: MocapProcessRunner,
     private val settings: () -> MocapSettings,
     private val models: PoseModelStore,
     private val script: () -> File = MocapScripts::mediaPipe,
 ) {
-    /** [onModelProgress] reports the model download (0..1) when it has to be downloaded first. */
     fun checkSetup(cancel: AtomicBoolean = AtomicBoolean(false), onModelProgress: (Float) -> Unit = {}): SetupCheck {
         val (model, modelError) = model(cancel, onModelProgress)
         val result = runner.run(argv("check", modelArgs(model)), cancel = cancel)
@@ -80,8 +68,8 @@ class MediaPipeBackend(
     }
 
     /**
-     * Writes small preview images of [video] into [dir] for playback in the window (ANI-20): at most [maxFrames]
-     * images, every k-th frame of long videos. Images already there from an earlier run are reused.
+     * Writes small preview images of [video] into [dir] for playback in the window: at most [maxFrames] images, every
+     * k-th frame of long videos.
      */
     fun previewFrames(video: File, dir: File, cancel: AtomicBoolean, maxFrames: Int = 900, onProgress: (Float) -> Unit = {}): PreviewFrames {
         val done = File(dir, DONE_MARKER)
@@ -102,11 +90,6 @@ class MediaPipeBackend(
         return PreviewFrames(dir, total, frames)
     }
 
-    /**
-     * Runs the pose estimator over [video]; [output] receives the landmark JSON. [range] (source frames, both ends
-     * included) limits it to part of the video (ANI-20); landmark times then start at 0 on the range's first frame.
-     * [onModelProgress] reports the model download, when one is needed, before detection starts.
-     */
     fun extract(
         video: File, output: File, cancel: AtomicBoolean,
         onModelProgress: (Float) -> Unit = {}, range: IntRange? = null, onProgress: (Float) -> Unit,
@@ -134,7 +117,6 @@ class MediaPipeBackend(
 
     private fun modelArgs(model: File?) = model?.let { listOf("--model", it.absolutePath) } ?: emptyList()
 
-    /** The Tasks model, or why there is none (the script then tries the legacy API). Cancellation propagates. */
     private fun model(cancel: AtomicBoolean, onProgress: (Float) -> Unit): Pair<File?, String?> = try {
         models.resolve(settings().modelPath, cancel, onProgress) to null
     } catch (e: MocapException) {
@@ -147,7 +129,6 @@ class MediaPipeBackend(
         if (modelError == null || problem.contains(modelError)) problem else "$modelError $problem"
 
     companion object {
-        /** Start of the adapter's error when neither the Tasks nor the legacy pose API works. */
         const val NO_API = "No MediaPipe pose API works"
         private const val DONE_MARKER = "done.txt"
         private val FRAME_FILE = Regex("""f_(\d+)\.jpg""")
@@ -166,7 +147,6 @@ class MediaPipeBackend(
     }
 }
 
-/** The adapter scripts live in the editor jar; they are copied out next to the system temp files to run. */
 object MocapScripts {
     private const val RESOURCE = "/mocap/mediapipe_extract.py"
 

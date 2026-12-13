@@ -7,8 +7,6 @@ import javax.imageio.ImageIO
 
 /**
  * Packs separate grayscale maps into one glTF-style ORM texture: R = ambient occlusion, G = roughness, B = metalness.
- * The 3D shader reads metallic from B and roughness from G of `metallicRoughness`, and AO from R of `ao`, so one ORM
- * file fills both slots (same layout as Poly Haven's ARM maps). Missing maps use neutral values: AO 1, metal 0.
  */
 object OrmPacker {
     /** Writes [output] as PNG. All given maps must have the same size; throws [IOException] otherwise. */

@@ -2,37 +2,37 @@ package com.pafoid.skate.engine.terrain.surface
 
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 
-/** How a surface takes trails (REN-44 §3.1): none, wheel and foot grooves, or footprints only. */
+/** None, wheel and foot grooves, or footprints only. */
 enum class SurfaceDeform { NONE, TRAIL, PRINT }
 
 /**
- * One engine-wide surface (REN-44 §3.1) that physics, the skater, audio, particles and the debug view all read the
- * same way. Terrain layers and materials name it by [id]. Pure data.
+ * Physics, the skater, audio, particles and the debug view all read it the same way. Terrain layers and materials name
+ * it by [id].
  */
 data class SurfaceType(
-    /** Stable id stored in terrain layers and `.skmat` files. */
+    /** Stored in terrain layers and `.skmat` files. */
     val id: String,
     /** Coulomb friction for bodies and feet. */
     val friction: Float,
     /** Fraction of speed lost per second by wheels. */
     val rollingResistance: Float,
-    /** How far feet and wheels visually sink, and how deep trails are, in metres. */
+    /** Metres: how far feet and wheels visually sink, and how deep trails are. */
     val sinkDepth: Float,
     /** Lateral grip multiplier for the board (1 = concrete). */
     val skateGrip: Float,
-    /** Whether the skater can push off (false: walk instead). */
+    /** False: walk instead. */
     val pushable: Boolean,
     val deform: SurfaceDeform,
-    /** Game seconds for a trail to fade fully; [NEVER] keeps it until reset. */
+    /** Game seconds; [NEVER] keeps it until reset. */
     val trailRecoverySeconds: Float,
     /** Prefix of the sound sets: `.footstep`, `.roll`, `.land`, `.slide`. */
     val audio: String,
-    /** Particle preset for landings, turns and bails; empty for none. */
+    /** Empty for none. */
     val particles: String,
-    /** Shading hints: wet darkening and glints, 0..1. */
+    /** Wet darkening and glints, 0..1. */
     val wetness: Float,
     val sparkle: Float,
-    /** Colour of the surface debug view, `0xRRGGBB`: picked to tell surfaces apart, not to look like them. */
+    /** `0xRRGGBB`, picked to tell surfaces apart, not to look like them. */
     val debugColor: Int,
 ) {
     val debugRed: Float get() = ((debugColor shr 16) and 255) / 255f
@@ -44,11 +44,7 @@ data class SurfaceType(
     }
 }
 
-/**
- * The built-in surfaces (REN-44 §3.1, human Q1): 13 general and 6 skate-specific ones. Values are first guesses for
- * tuning in the Showcase "Surfaces" area. Unknown ids read as [DEFAULT] (concrete), so a typo or a removed surface
- * never breaks a scene.
- */
+/** Unknown ids read as [DEFAULT] (concrete), so a typo or a removed surface never breaks a scene. */
 object SurfaceTypes {
     private fun s(
         id: String, friction: Float, rolling: Float, grip: Float, pushable: Boolean, color: Int,
@@ -77,26 +73,23 @@ object SurfaceTypes {
     val TILE = s("tile", 0.5f, 0.025f, 0.85f, true, 0xC8A0DC)
     val CARPET = s("carpet", 0.9f, 0.45f, 0.6f, false, 0xC8285A)
 
-    /** The general built-ins, in the design note's order. */
     val GENERAL: List<SurfaceType> = listOf(CONCRETE, ASPHALT, WOOD, METAL, GRASS, DIRT, GRAVEL, SAND, SNOW, ICE, MUD, ROCK, WATER)
 
-    /** The skate-specific built-ins (human Q1, rev 2). */
     val SKATE: List<SurfaceType> = listOf(PARK_CONCRETE, COPING, PLYWOOD, BRICK, TILE, CARPET)
 
-    /** The built-ins only, in a fixed order. */
+    /** In a fixed order. */
     val BUILT_IN: List<SurfaceType> = GENERAL + SKATE
 
     /**
-     * Every surface (REN-71): the built-ins in their fixed order, each replaced by the open project's `.sksurface` of
-     * the same id ([ProjectSurfaces]), then the project's new ids. Built-in positions never move, so the trail store's
-     * surface bytes ([code]) stay valid when the project adds or removes surfaces.
+     * The built-ins, each replaced by the project's `.sksurface` of the same id, then the project's new ids. Built-in
+     * positions never move, so saved trail surface bytes stay valid.
      */
     val ALL: List<SurfaceType> get() = resolved().all
 
-    /** What meshes and unknown ids use (`MaterialAsset.surface`'s default): concrete, or the project's override of it. */
+    /** Concrete, or the project's override of it. */
     val DEFAULT: SurfaceType get() = resolved().byId.getValue(CONCRETE.id)
 
-    /** Surfaces of the default terrain layers by role: sand, grass, rock, snow. */
+    /** Sand, grass, rock, snow. */
     private val LAYER_ROLES = listOf(SAND, GRASS, ROCK, SNOW)
 
     private val builtInById: Map<String, SurfaceType> = BUILT_IN.associateBy { it.id }
@@ -106,7 +99,7 @@ object SurfaceTypes {
     @Volatile
     private var cache: Resolved? = null
 
-    /** [ALL] and its lookups, rebuilt when [ProjectSurfaces.version] changes. */
+    /** Rebuilt when [ProjectSurfaces.version] changes. */
     private fun resolved(): Resolved {
         val version = ProjectSurfaces.version
         val project = ProjectSurfaces.current
@@ -120,23 +113,22 @@ object SurfaceTypes {
         return Resolved(version, all, byId, codes).also { cache = it }
     }
 
-    /** The built-in [id] names, ignoring the project's surfaces; null when there is none. */
+    /** Ignores the project's surfaces. */
     fun builtIn(id: String): SurfaceType? = builtInById[id]
 
-    /** The surface [id] names (the project's first, then the built-ins), or null when there is none. */
+    /** The project's first, then the built-ins. */
     fun find(id: String): SurfaceType? = resolved().byId[id]
 
-    /** The surface [id] names, [DEFAULT] when unknown. */
     operator fun get(id: String): SurfaceType = find(id) ?: DEFAULT
 
-    /** One byte for [surface]: its position in [ALL] + 1, found by id; 0 when unknown (or past 255). */
+    /** Position in [ALL] + 1; 0 when unknown (or past 255). */
     fun code(surface: SurfaceType): Int = resolved().codes[surface.id] ?: 0
 
-    /** The surface of byte [code] (see [code]); null for 0 or a surface the project no longer has. */
+    /** Null for 0 or a surface the project no longer has. */
     fun byCode(code: Int): SurfaceType? = if (code <= 0) null else resolved().all.getOrNull(code - 1)
 
     private const val MAX_CODE = 255
 
-    /** The surface of terrain layer [index] when the layer names none: the default layers' roles, then grass. */
+    /** The default layers' roles, then grass. */
     fun forLayerRole(index: Int): SurfaceType = get(LAYER_ROLES.getOrElse(index) { GRASS }.id)
 }

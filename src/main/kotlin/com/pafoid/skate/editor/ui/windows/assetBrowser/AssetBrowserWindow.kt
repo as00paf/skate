@@ -39,10 +39,6 @@ class AssetBrowserWindow(
 ) : EditorWindow("window.asset_browser", true) {
     private val stringManager = engine.stringManager
 
-    /**
-     * One tab per type folder (EDT-69, AST-26 §8), in [AssetBrowserTabs.ORDER]. Animations, Textures, Sounds and
-     * Prefabs have their own previews; the other types list their files as tiles.
-     */
     private val tabs: Map<AssetFolder, AssetBrowserTab> = createTabs(engine, undoRedoManager)
 
     private val listing = AssetBrowserListing()
@@ -57,7 +53,6 @@ class AssetBrowserWindow(
 
     private val events = engine.eventSystem
 
-    /** EDT-93 (AST-26 §4.5): unchanged engine copies with a newer engine version, offered as one Update. */
     private var updatable: List<File> = emptyList()
     /** The set the user dismissed; the banner comes back when the set changes or a project opens. */
     private var dismissed: Set<File>? = null
@@ -74,7 +69,7 @@ class AssetBrowserWindow(
             it.requestRefresh = scan::request
         }
         tabs[AssetFolder.MODELS]?.onCityImport = { engine.eventSystem.publish(WindowAction.Show(CityImportWindow.NAME)) }
-        // GPL-45: New Item (Items tab) and New Damage Types (Data tab)
+        // New Item (Items tab) and New Damage Types (Data tab)
         tabs.forEach { (folder, tab) ->
             val asset = NewGameplayAsset.forFolder(folder) ?: return@forEach
             val item = if (asset == NewGameplayAsset.ITEM) EmptySpaceItem.NEW_ITEM else EmptySpaceItem.NEW_DAMAGE_TYPES
@@ -111,7 +106,7 @@ class AssetBrowserWindow(
         ImGui.end()
     }
     companion object {
-        /** The window's tabs, by folder; shared with the EDT-98 guard so it clicks through exactly these. */
+        /** The window's tabs, by folder; shared with the select guard test so it clicks through exactly these. */
         fun createTabs(engine: Engine, undoRedoManager: UndoRedoManager): Map<AssetFolder, AssetBrowserTab> =
             AssetBrowserTabs.ORDER.associateWith { folder ->
                 when (folder) {
@@ -121,14 +116,13 @@ class AssetBrowserWindow(
                     AssetFolder.PREFABS -> PrefabsTab(engine, engine.stringManager)
                     else -> FileListTab(
                         folder, engine.assetsManager, engine.stringManager, engine.eventSystem,
-                        // A project's physics backend is the factory's default while it is open (EDT-153: outdated cities)
+                        // A project's physics backend is the factory's default while it is open (outdated cities)
                         cities = CityEntries { if (engine.assetsManager.paths.projectRoot != null) Physics3DFactory.defaultBackend else null },
                     )
                 }
             }
     }
 
-    /** "N engine defaults have newer versions: Update" (AST-26 §4.5); Update is one undo step. */
     private fun updatesBanner() {
         val files = updatable
         if (files.isEmpty() || dismissed == files.toSet()) return
@@ -144,7 +138,6 @@ class AssetBrowserWindow(
         }
     }
 
-    /** Header strip tools (EDT-51 §2.2): the search shared by every tab, then Refresh; `?` is drawn after them. */
     private fun renderHeaderTools() {
         val refresh = "${Icons.ARROW_ROTATE}##asset_browser_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))

@@ -9,32 +9,23 @@ import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
-/** What the Asset Browser says about an engine default (AST-26 §8). */
 enum class EngineBadge(val labelKey: String) {
     /** Not copied into the project: the game uses the engine's file. */
     ENGINE("lbl.asset_browser.badge.engine"),
     /** A copy of an engine default (it overrides the engine's file). */
     ENGINE_COPY("lbl.asset_browser.badge.engine_copy"),
-    /** The copy was edited since it was copied. */
     MODIFIED("lbl.asset_browser.badge.modified"),
-    /** The engine's file changed since it was copied. */
     UPDATE_AVAILABLE("lbl.asset_browser.badge.update_available");
 
     val tooltipKey: String get() = "$labelKey.tooltip"
 }
 
-/**
- * One Asset Browser tile or row. [file] is what previews and loads read: the project file, or the engine's own file
- * for an engine default that was not copied ([isEngineOnly]). [path] is what the editor stores when the entry is
- * used (applied, dragged): the `engine:` reference of an engine-only entry, else the file path.
- */
 data class BrowserEntry(
     val file: File,
     val folder: AssetFolder,
     val badges: List<EngineBadge> = emptyList(),
     /** The `engine:` reference of an engine default, copied or not; null for the project's own files. */
     val reference: String? = null,
-    /** An image inside a multi-file model folder (AST-26 decision 8). */
     val modelTexture: Boolean = false,
 ) {
     val name: String get() = file.name
@@ -42,7 +33,6 @@ data class BrowserEntry(
     val path: String get() = if (isEngineOnly) reference!! else file.path
 }
 
-/** Labels and icons of the Asset Browser tabs, one per type folder ([AssetFolder]) in its order (AST-26 §8). */
 object AssetBrowserTabs {
     fun labelKey(folder: AssetFolder): String = "tab.asset_browser.${folder.name.lowercase()}"
 
@@ -59,15 +49,12 @@ object AssetBrowserTabs {
         AssetFolder.PREFABS -> Icons.CUBE
     }
 
-    /** Every type folder, in tab order. */
     val ORDER: List<AssetFolder> = AssetFolder.entries
 }
 
 /**
- * Builds every tab's entries in one scan (EDT-69, AST-26 §8): the files of the assets root by type, then, with a
- * project open, the engine defaults it did not copy as [EngineBadge.ENGINE] entries. Copies carry
- * [EngineBadge.ENGINE_COPY] and, from the hashes in their `.meta`, [EngineBadge.MODIFIED] and
- * [EngineBadge.UPDATE_AVAILABLE]. Runs on an IO worker; file hashes are cached by path, size and date.
+ * Builds every tab's entries in one scan: the files of the assets root by type, then, with a project open, the engine
+ * defaults it did not copy as [EngineBadge.ENGINE] entries.
  */
 class AssetBrowserListing(
     private val engineRoot: File = File(System.getProperty("user.dir")),
@@ -98,7 +85,6 @@ class AssetBrowserListing(
         return entries
     }
 
-    /** The reference and badges of a project copy of an engine default, or null for the project's own files. */
     private fun copyBadges(file: File, resolver: EngineDefaultResolver): Pair<String, List<EngineBadge>>? {
         val meta = runCatching { AssetMeta.read(file) }.getOrNull() ?: return null
         val logical = meta.settings[EngineDefaults.META_SOURCE] ?: return null
@@ -112,7 +98,6 @@ class AssetBrowserListing(
         return EngineDefaults.reference(logical) to badges
     }
 
-    /** Catalog entries with no project copy, listed from the engine's own file. */
     private fun engineOnly(resolver: EngineDefaultResolver): List<BrowserEntry> = catalog.mapNotNull { reference ->
         val logical = EngineDefaults.logicalPath(reference) ?: return@mapNotNull null
         if (resolver.overrideFile(logical) != null) return@mapNotNull null

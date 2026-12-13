@@ -5,7 +5,7 @@ import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-/** Lower-case hex digests (SHA-256, SHA-1, MD5) of bytes, text (UTF-8) and files. Files are streamed. */
+/** Lower-case hex digests. Files are streamed. */
 object Hashing {
     private const val SHA_256 = "SHA-256"
     private const val SHA_1 = "SHA-1"
@@ -21,7 +21,6 @@ object Hashing {
 
     fun md5(file: File): String = file.inputStream().use { digest(MD5, it) }
 
-    /** Copies [source] to [target] in one streamed pass and returns the SHA-256 of the copied bytes. */
     fun copyWithSha256(source: File, target: File): String {
         val digest = MessageDigest.getInstance(SHA_256)
         DigestInputStream(source.inputStream(), digest).use { input -> target.outputStream().use { input.copyTo(it) } }

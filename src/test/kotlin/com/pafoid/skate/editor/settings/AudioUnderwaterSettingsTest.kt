@@ -24,10 +24,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.settings.AudioSettings
 
-/**
- * EDT-164 (AUD-22): the underwater filter's settings in the project's audio settings: edited, clamped, saved, passed by
- * toConfig() to the mixer, undoable as a bus edit, and drawn in the Audio Mixer panel with EN/FR labels.
- */
 class AudioUnderwaterSettingsTest {
     private val edited = AudioSettings(underwaterEnabled = false, underwaterLowPass = 0.3f, underwaterFade = 1.5f, underwaterReverbSend = 0.6f)
 

@@ -3,14 +3,13 @@ package com.pafoid.skate.engine.terrain.streaming
 import com.pafoid.skate.engine.terrain.TerrainLayout
 import kotlin.math.sqrt
 
-/** A far-field tile: [level] 0 is one chunk; each level doubles the side. [tx], [tz] in tiles of that level. */
+/** Level 0 is one chunk; each level doubles the side. */
 data class FarTile(val level: Int, val tx: Int, val tz: Int)
 
 /**
- * Far-field tile selection (REN-28 §15.4), pure: a quadtree over the terrain whose leaves are chunks. A tile splits
- * while the camera is within [SPLIT] × its side, or while it holds a chunk that is drawn in detail; leaves of
- * detailed chunks are skipped, so the far field fills exactly the ground the detail chunks don't cover (no holes, no
- * double draw). Tiles beyond [farDistance] are dropped.
+ * A quadtree whose leaves are chunks. A tile splits while the camera is within [SPLIT] × its side or it holds a
+ * detailed chunk; detailed leaves are skipped, so the far field fills exactly the ground the detail chunks don't cover
+ * (no holes, no double draw).
  */
 object FarFieldQuadtree {
     const val SPLIT = 2.5f
@@ -25,7 +24,6 @@ object FarFieldQuadtree {
         visit(layout, levels, 0, 0, camX, camZ, farDistance, detailed, out)
     }
 
-    /** True when any chunk under tile ([level], [tx], [tz]) is detailed. */
     private fun anyDetailed(layout: TerrainLayout, level: Int, tx: Int, tz: Int, detailed: (Int, Int) -> Boolean): Boolean {
         val span = 1 shl level
         for (cz in tz * span until minOf((tz + 1) * span, layout.chunksPerSide))

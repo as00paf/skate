@@ -50,9 +50,8 @@ private const val AMBIENCE_BUFFER = 22
 private const val SPLASH_BUFFER = 11
 
 /**
- * TLG-25 (AUD-15 check): the Feature Showcase pool's own water sounds, from the saved scene, on a fake OpenAL device.
- * The engine-wide water sounds are switched off here, so everything heard comes from the pool's `WaterComponent`
- * fields, and its `engine:` clips must resolve to the bundled files the way they do in the editor and an export.
+ * The engine-wide water sounds are switched off, so everything heard comes from the pool's `WaterComponent` fields,
+ * and its `engine:` clips must resolve to the bundled files the way they do in the editor and an export.
  */
 class FeatureShowcasePoolAudioTest {
 
@@ -85,7 +84,6 @@ class FeatureShowcasePoolAudioTest {
         dir.deleteRecursively()
     }
 
-    /** What a new project does: generate and save the showcase, then load it back from disk. */
     private fun loadShowcaseFromDisk(): Scene {
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
         val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }
@@ -99,7 +97,6 @@ class FeatureShowcasePoolAudioTest {
 
     private fun system(scene: Scene) =
         AudioSystem(AudioEngine(logger, al.backend), logger, assetsManager, cameraManager, AssetPaths()::localPath, events).also {
-            // Engine-wide water sounds off: only the pool's own fields can make a sound.
             it.waterAudio = WaterAudioConfig(ambienceClip = "", splashClips = emptyList())
             it.init(scene)
         }
@@ -135,10 +132,8 @@ class FeatureShowcasePoolAudioTest {
         val system = system(scene)
         frame(system, scene)
         val surface = pool.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-        // 5 m south of the pool's south edge, at the water's height.
         camera.translation.set(surface).add(0f, 0f, FeatureShowcase.POOL_SIZE_Z / 2f + 5f)
 
-        // Edit mode: silent.
         frame(system, scene)
         assertTrue(ambiences.isEmpty(), "water ambience plays in edit mode")
 

@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-31 / AST-26 §5.5: only watched dependencies, throttled, reported once stable for two polls. */
 class ShaderHotReloaderTest {
     private val stamps = HashMap<String, String>()
     private var folder = "a.meta"

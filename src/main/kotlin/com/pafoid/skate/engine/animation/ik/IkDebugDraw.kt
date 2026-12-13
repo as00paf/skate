@@ -4,15 +4,14 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
-/** Receives world-space debug line segments. Implemented by the renderer's debug drawer. */
+/** World space. */
 fun interface IkDebugSink {
     fun line(from: Vector3f, to: Vector3f, color: Vector3f)
 }
 
 /**
- * Emits the IK state as debug lines: solved chains (green), targets (red crosses), the solved end bone's
- * miss distance (yellow), pole hints (blue), and look-at rays (cyan) with their targets (magenta).
- * Pure: it only reads the rig and the post-IK pose.
+ * Colours: solved chains green, targets red, end-bone miss yellow, poles blue, look-at rays cyan with magenta
+ * targets.
  */
 object IkDebugDraw {
     val CHAIN = Vector3f(0.2f, 1f, 0.2f)
@@ -24,7 +23,7 @@ object IkDebugDraw {
     const val CROSS_SIZE = 0.08f
     const val LOOK_RAY_LENGTH = 0.5f
 
-    /** [locals] must be the final (post-IK) local pose. [modelToWorld] null means the skeleton sits at the world origin. */
+    /** [locals] must be the post-IK pose. [modelToWorld] null: the skeleton sits at the world origin. */
     fun collect(rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, modelToWorld: Matrix4f?, sink: IkDebugSink) {
         if (!rig.isActive) return
         val parents = IkPass.parentsOf(skeleton)

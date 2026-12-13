@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-45 §5.3: post-processing edits are undoable commands, one per finished gesture. */
 class PostProcessCommandsTest {
 
     private fun Scene.overrides(): PostProcessComponent? = components.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
@@ -125,7 +124,6 @@ class PostProcessCommandsTest {
 
     @Test
     fun SceneCommand_UndoAndRedo_MarkTheSceneUnsaved() {
-        // EDT-120 review: undo and redo change the scene file too, not only the first execute.
         val scene = Scene("s")
         val command = SetScenePostProcessCommand(scene, null, PostProcessOverrides())
         command.execute()

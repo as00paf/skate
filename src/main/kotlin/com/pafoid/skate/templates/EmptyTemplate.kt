@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneCamera
 import com.pafoid.skate.engine.ecs.SceneSun
 
-/** The "Empty" template (EDT-59): one lit `MainScene` with a camera, as `SceneManager.createNewScene` makes it (ECS-22). */
 object EmptyTemplate : ProjectTemplate {
     const val ID = "empty"
     const val SCENE_NAME = "MainScene"

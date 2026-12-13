@@ -32,29 +32,21 @@ import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.ui.ProjectStrings
 
-/**
- * The part of opening a [Project] that the editor and the exported game share (ECS-48, TLG-12 §6 slice 1), so the game
- * opens its pack without the editor's `ProjectManager`. The editor adds the project folder, its scenes and its events
- * on top.
- */
+/** The part of opening a project the editor and the exported game share, so the game needs no `ProjectManager`. */
 class ProjectRuntime(
     private val engine: Engine,
-    /** Where the project's post-processing defaults live at runtime (REN-45 §3.3); tests pass their own. */
+    /** Tests pass their own. */
     private val postProcessConfig: PostProcessConfig = PostProcessConfig.shared,
 ) {
     private val assetPaths get() = engine.serializer.assetPaths
 
-    /** The exported game: [apply]s [project], then opens its default scene from [pack]; false when that scene is missing. */
+    /** False when the default scene is missing. */
     fun openPacked(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
         apply(project, packed = true)
         return openPackedScene(project, pack, assetAtlas, headerSize)
     }
 
-    /**
-     * Applies [project]'s engine settings: physics, network, Steam, save slots, random seed, input mappings and
-     * post-processing defaults. References resolve in the project folder, or stay relative when [packed] (they come
-     * from the pack).
-     */
+    /** References resolve in the project folder, or stay relative when [packed]. */
     fun apply(project: Project, packed: Boolean) {
         postProcessConfig.projectDefaults = project.postProcess
         Physics3DFactory.defaultBackend = project.physicsBackend
@@ -62,26 +54,23 @@ class ProjectRuntime(
         Physics3DFactory.collisionLayers = project.collisionLayers
         NetSettings.config = project.network
         PlatformSettings.steam = project.steam
-        // EDT-148: scripts' ctx.saves and the pause menu share the project's save slots (editor and exported game).
+        // Scripts' ctx.saves and the pause menu share the project's save slots.
         engine.openGameSaves(project.name)
-        // ECS-14: Play and the exported game draw from the project's seed (unless -Dskate.seed overrides it).
+        // -Dskate.seed overrides it.
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
         // The project's own HUD and menu text; an exported game reads it from the pack with the engine tables.
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
-        // INP-11 / SCR-12: set on the InputSystem directly, so the actions work before any scene is loaded.
+        // Set directly so the actions work before any scene is loaded.
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
     }
 
-    /** Resolves assets from [pack] and opens [project]'s default scene from it; false when the scene is missing. */
     fun openPackedScene(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
         val assets = engine.assetsManager
         assets.initAssetsResolver(assetAtlas, pack, headerSize)
-        // AST-35: an exported game resolves meshRef GUIDs through the pack's GUID table.
         CollisionMeshes.source = PackedGuids.collisionMeshSource(assetPaths)
         TerrainAssets.source = TerrainAssetSource.forPack(assetPaths)
         FractureAssets.source = FractureAssetSource.forPack(assetPaths)
-        // AST-63 / EDT-156: runtime fracture reads models' CPU meshes from the pack.
         ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
 
         val scene = assets.resolve<Scene>(project.defaultScene) ?: run {
@@ -103,7 +92,7 @@ class ProjectRuntime(
         return true
     }
 
-    /** Puts back everything [apply] and [openPackedScene] changed (project closed). */
+    /** On project close. */
     fun reset() {
         postProcessConfig.projectDefaults = PostProcessProfile()
         ProjectStrings.unload(engine.gameStrings)

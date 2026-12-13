@@ -4,25 +4,18 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * CPU side of the COMPRESSED pixel formats (REN-56): both backends store them as BC3 (DXT5) blocks encoded here, so
- * OpenGL (`GL_COMPRESSED_RGBA_S3TC_DXT5_EXT`) and Vulkan (`VK_FORMAT_BC3_*_BLOCK`) sample identical texels. Block
- * compressed images cannot be mip-mapped by the GPU (no blits, no `glGenerateMipmap` guarantee), so the mip chain is
- * built here too ([downsample]), in linear light for sRGB data.
- *
- * Each 4x4 block is 16 bytes: an alpha block (two 8-bit endpoints, 3-bit indices into 8 interpolated values) then a
- * colour block (two RGB565 endpoints, 2-bit indices into 4 values). Colour endpoints are the extremes of the block
- * along its principal axis (so channels that run in opposite directions keep their contrast), inset by 1/16; good
- * enough for textures, fast enough for import.
+ * Encoded here, not by the driver, so OpenGL and Vulkan sample identical texels; the GPU cannot mip-map compressed
+ * images, so mips are built here in linear light. Endpoints follow the block's principal axis, so opposing channels
+ * keep their contrast.
  */
 object BlockCompression {
     const val BLOCK_BYTES = 16
 
-    /** Size in bytes of a [width] x [height] BC3 image (whole 4x4 blocks). */
     fun size(width: Int, height: Int): Int = blocks(width) * blocks(height) * BLOCK_BYTES
 
     private fun blocks(n: Int) = (n + 3) / 4
 
-    /** Encodes tightly packed RGBA8 [rgba] of [width] x [height] (rows in upload order) into BC3 blocks. */
+    /** Rows in upload order. */
     fun encode(rgba: ByteArray, width: Int, height: Int): ByteArray {
         require(rgba.size >= width * height * 4) { "Need ${width * height * 4} RGBA bytes, got ${rgba.size}" }
         val out = ByteArray(size(width, height))
@@ -94,7 +87,6 @@ object BlockCompression {
         for (i in 0 until 4) out[o + 4 + i] = (indices ushr (8 * i)).toByte()
     }
 
-    /** The two block colours at the ends of the principal axis, inset by 1/16 of their distance. */
     private fun colorEndpoints(block: IntArray): Pair<IntArray, IntArray> {
         val mean = FloatArray(3)
         for (p in 0 until 16) for (c in 0 until 3) mean[c] += block[p * 4 + c] / 16f
@@ -102,8 +94,8 @@ object BlockCompression {
         for (p in 0 until 16) for (i in 0 until 3) for (j in 0 until 3) {
             cov[i * 3 + j] += (block[p * 4 + i] - mean[i]) * (block[p * 4 + j] - mean[j])
         }
-        // Power iteration converges to the axis of largest spread. It starts from the covariance row of the channel
-        // that varies most: a fixed start such as (1, 1, 1) is orthogonal to red-up/blue-down blocks and never moves.
+        // Power iteration from the covariance row of the channel that varies most: a fixed start such as (1, 1, 1) is
+        // orthogonal to red-up/blue-down blocks and never moves.
         val widest = (0 until 3).maxBy { cov[it * 3 + it] }
         var axis = if (cov[widest * 3 + widest] > 0f) FloatArray(3) { cov[widest * 3 + it] } else floatArrayOf(1f, 1f, 1f)
         repeat(8) {
@@ -132,7 +124,7 @@ object BlockCompression {
         return intArrayOf(r shl 3 or (r shr 2), g shl 2 or (g shr 4), b shl 3 or (b shr 2))
     }
 
-    /** Decodes BC3 [blocks] to RGBA8 (tests: what the GPU samples). */
+    /** Tests: what the GPU samples. */
     fun decode(blocks: ByteArray, width: Int, height: Int): ByteArray {
         val out = ByteArray(width * height * 4)
         var o = 0
@@ -178,10 +170,7 @@ object BlockCompression {
 
     private fun linearToSrgb(c: Float) = if (c <= 0.0031308f) c * 12.92f else 1.055f * c.pow(1f / 2.4f) - 0.055f
 
-    /**
-     * The next mip level of RGBA8 [rgba] ([width] x [height]): a 2x2 box filter (one source texel along a side of 1).
-     * [srgb] averages the colour channels in linear light, as GPUs filter sRGB textures; alpha is always linear.
-     */
+    /** 2x2 box filter; [srgb] averages colour in linear light, as GPUs filter sRGB textures. */
     fun downsample(rgba: ByteArray, width: Int, height: Int, srgb: Boolean): ByteArray {
         val w = maxOf(1, width / 2)
         val h = maxOf(1, height / 2)

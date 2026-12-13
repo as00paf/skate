@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-53: the bundled OSM snapshot builds a city with no network, credited under ODbL. */
 class OsmSampleTest {
     @TempDir
     lateinit var dir: File

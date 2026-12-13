@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-46: the flick's shape, timing and playback, without ECS, window or GL. */
 class FlickTest {
 
     private val profile = FlickProfile(durationSec = 0.4f, peak = 0.25f, lift = 0.2f, pitchDeg = 30f)
@@ -45,7 +44,6 @@ class FlickTest {
         val rotation = Quaternionf()
         Flick.pose(profile, 0.25f, offset, rotation)
         assertEquals(0.2f, offset.y, 1e-5f)
-        // Pitch tips the front (+Z) up.
         val nose = rotation.transform(Vector3f(0f, 0f, 1f))
         assertEquals(Math.sin(Math.toRadians(30.0)).toFloat(), nose.y, 1e-4f)
 

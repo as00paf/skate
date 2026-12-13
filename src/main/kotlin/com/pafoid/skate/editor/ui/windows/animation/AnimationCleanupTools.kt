@@ -15,7 +15,6 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImFloat
 
-/** The Animation editor's cleanup tools for mocap: resample, reduce, smooth, foot lock, mirror, trim, loop seam (ANI-15). */
 class AnimationCleanupTools(private val controller: AnimationEditorController, private val strings: StringManager) {
     private val resampleFps = ImFloat(30f)
     private val reduceDeg = ImFloat(0.25f)

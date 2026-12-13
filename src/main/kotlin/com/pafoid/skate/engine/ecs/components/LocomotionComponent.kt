@@ -17,12 +17,19 @@ class LocomotionComponent(
     @Range(min = 0.0, max = 1.0) var moveDeadZone: Float = 0.15f,
     /** Stick deflection (0..1) from which the character runs. */
     @Range(min = 0.0, max = 1.0) var runInputThreshold: Float = 0.65f,
-    @Range(min = 0.0) var jumpImpulse: Float = 300f,
-    @Range(min = 0.0) var takeOffTime: Float = 0.9f,
-    @Range(min = 0.0) var coyoteTime: Float = 0.1f,
+    /** Height of a held jump's apex above the take-off point (m), whatever the mass. */
+    @Range(min = 0.0) var jumpHeight: Float = 1f,
+    /** Wind-up between the jump press and leaving the ground (s). */
+    @Range(min = 0.0) var takeOffTime: Float = 0f,
+    /** After walking off an edge, a jump still takes off for this long (s). */
+    @Range(min = 0.0) var coyoteTime: Float = 0.12f,
+    /** A jump pressed this long before landing takes off on landing (s). */
+    @Range(min = 0.0) var jumpBufferTime: Float = 0.15f,
+    /** Share of the rising speed kept when jump is released early (1: every jump reaches [jumpHeight]). */
+    @Range(min = 0.0, max = 1.0) var jumpReleaseScale: Float = 0.5f,
     @Range(min = 0.0) var minAirTime: Float = 0.15f,
-    /** Share of ground steering kept in the air (0: none, 1: full). */
-    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.2f,
+    /** Share of ground acceleration kept in the air (0: none, 1: full). */
+    @Range(min = 0.0, max = 1.0) var airControl: Float = 0.3f,
     @Range(min = 0.0, max = 1.0) var crouchSpeedScale: Float = 0.5f,
     /** How far AIs hear each running stride (m; 0: silent). */
     @Range(min = 0.0, max = 100.0) var runNoise: Float = 6f,
@@ -53,6 +60,14 @@ class LocomotionComponent(
     @Transient
     var airborneTime: Float = 0f
 
+    /** Seconds the last jump press stays buffered. */
+    @Transient
+    var jumpBuffer: Float = 0f
+
+    /** Rising from a jump that releasing the button may still cut short. */
+    @Transient
+    var jumpRising: Boolean = false
+
     @Transient
     var speedScale: Float = 1f
 
@@ -65,9 +80,11 @@ class LocomotionComponent(
         rotationSpeed = config.rotationSpeed
         moveDeadZone = config.moveDeadZone
         runInputThreshold = config.runInputThreshold
-        jumpImpulse = config.jumpImpulse
+        jumpHeight = config.jumpHeight
         takeOffTime = config.takeOffTime
         coyoteTime = config.coyoteTime
+        jumpBufferTime = config.jumpBufferTime
+        jumpReleaseScale = config.jumpReleaseScale
         minAirTime = config.minAirTime
         airControl = config.airControl
         lookStickSensitivity = config.look.stickSensitivity
@@ -76,8 +93,8 @@ class LocomotionComponent(
     }
 
     fun toPreset(ground: GroundConfig = GroundConfig()): LocomotionConfig = LocomotionConfig(
-        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpImpulse, takeOffTime,
-        coyoteTime, minAirTime, airControl, ground, look, LinkedHashMap(animations),
+        walkSpeed, runSpeed, acceleration, rotationSpeed, moveDeadZone, runInputThreshold, jumpHeight, takeOffTime,
+        coyoteTime, jumpBufferTime, jumpReleaseScale, minAirTime, airControl, ground, look, LinkedHashMap(animations),
     )
 
     override fun reset() {
@@ -86,6 +103,8 @@ class LocomotionComponent(
         previousState = null
         speed = 0f
         airborneTime = 0f
+        jumpBuffer = 0f
+        jumpRising = false
         speedScale = 1f
     }
 }

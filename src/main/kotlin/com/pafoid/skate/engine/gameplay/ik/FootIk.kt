@@ -21,10 +21,7 @@ import kotlin.math.exp
 import kotlin.math.sqrt
 import org.joml.Vector3fc
 
-/**
- * One leg: its three bones. A bone is a [HumanoidBone] slot name (`LEFT_UPPER_LEG`), resolved per rig, or a raw bone
- * name (see [FootIkLegs.resolve]). Mutable so the inspector edits it in place.
- */
+/** A bone is a [HumanoidBone] slot name, resolved per rig, or a raw bone name. Mutable: the inspector edits it in place. */
 @Serializable
 data class LegIk(
     var rootBone: String = "",
@@ -32,7 +29,7 @@ data class LegIk(
     var endBone: String = "",
 ) {
     companion object {
-        /** Both legs of any humanoid rig (a new list each call: components edit theirs in place). */
+        /** A new list each call: components edit theirs in place. */
         fun humanoid(): MutableList<LegIk> = mutableListOf(
             LegIk(HumanoidBone.LEFT_UPPER_LEG.name, HumanoidBone.LEFT_LOWER_LEG.name, HumanoidBone.LEFT_FOOT.name),
             LegIk(HumanoidBone.RIGHT_UPPER_LEG.name, HumanoidBone.RIGHT_LOWER_LEG.name, HumanoidBone.RIGHT_FOOT.name),
@@ -40,78 +37,64 @@ data class LegIk(
     }
 }
 
-/**
- * Runtime state of one leg (GPL-40g): where the animated foot was, the probe under it, and the vertical offset that
- * lifts or lowers the foot onto the ground. Shown read-only in the inspector and drawn by the debug view.
- */
 class FootIkLeg {
-    /** The leg's bones on the rig; null when the rig lacks one (that foot is not planted). */
+    /** Null when the rig lacks one of the bones (that foot is not planted). */
     var resolved: LegIk? = null
 
-    /** Animated foot position (world) the probe was cast under. */
     val foot = Vector3f()
     val probeFrom = Vector3f()
     val probeTo = Vector3f()
 
-    /** Ground point under the foot; meaningful only when [valid]. */
+    /** Meaningful only when [valid]. */
     val hit = Vector3f()
 
-    /** False when no usable ground was found under the foot (none, or farther than `maxReach`). */
+    /** False when no ground was found under the foot, or it is farther than `maxReach`. */
     var valid = false
 
-    /** Ground normal under the foot (world); meaningful only when [valid]. */
+    /** Meaningful only when [valid]. */
     val targetNormal = Vector3f(WORLD_UP)
 
-    /** Surface normal the foot rolls to, smoothed (world). */
     val normal = Vector3f(WORLD_UP)
 
-    /** Ground height under the foot minus the character's floor; the target the [offset] eases toward. */
+    /** Ground height under the foot minus the character's floor. */
     var targetOffset = 0f
 
-    /** Vertical shift applied to the animated foot (meters), smoothed. */
+    /** Meters, smoothed. */
     var offset = 0f
 
-    /** Weight of this leg's constraint, ramped. */
     var weight = 0f
 
-    /** Weight of this leg's deck-lock constraint, ramped. */
     var deckWeight = 0f
 
-    /** Height of the foot bone above the model origin in the bind pose, in the model's units: the sole to ankle gap. */
+    /** Sole-to-ankle gap: the foot bone's bind height above the model origin, in model units. */
     var ankleHeight = 0f
 
-    /** Where the deck lock puts the foot bone (world); meaningful while [deckWeight] > 0. */
+    /** Meaningful while [deckWeight] > 0. */
     val deckGoal = Vector3f()
 
-    /** Where the push foot is planted on the ground (world); meaningful while [pushHeld]. */
+    /** Meaningful while [pushHeld]. */
     val pushGround = Vector3f()
 
-    /** True while the push foot holds its planted spot (ANI-42). */
     var pushHeld = false
 
-    /** The animated foot at the last probe (world), for its velocity; meaningful while [hasPrevFoot]. */
+    /** Meaningful while [hasPrevFoot]. */
     val prevFoot = Vector3f()
     var hasPrevFoot = false
 
-    /** True while the foot swings (moves faster than `swingSpeed`): it is placed where it will land (GPL-54). */
+    /** A swinging foot is placed where it will land. */
     var swinging = false
 
-    /** Where the swinging foot will land (world), probed ahead of it; meaningful while [swinging]. */
+    /** Meaningful while [swinging]. */
     val landing = Vector3f()
 }
 
 /**
- * The math of foot IK (GPL-40g). The foot keeps the animation's motion: its target is the animated foot shifted up or
- * down by the difference between the ground under it and the character's floor (the model origin), so on flat ground
- * the pose is unchanged and a walk cycle is never pinned in place.
+ * The foot target is the animated foot shifted by the ground's height difference from the character's floor (the
+ * model origin), so on flat ground the pose is unchanged and a walk cycle is never pinned in place.
  */
 object FootPlacement {
 
-    /**
-     * Probes the ground under [foot] (world, animated) from [floorY] + [probeUp] down to [floorY] - [probeDown], fills
-     * [leg]'s probe, hit, [FootIkLeg.valid] and [FootIkLeg.targetOffset]. Ground farther than [maxReach] from the floor
-     * does not count.
-     */
+    /** Ground farther than [maxReach] from the floor does not count. */
     fun probe(
         foot: Vector3f,
         floorY: Float,
@@ -135,11 +118,7 @@ object FootPlacement {
         return leg.valid
     }
 
-    /**
-     * Where a swinging foot lands (GPL-54, ANI-33 §4.5): [foot] moved along its horizontal [velocity] for [seconds],
-     * at most [maxDistance], into [out]. Returns false (and [out] = [foot]) when the foot is planted (horizontal speed
-     * up to [swingSpeed]) or the lookahead is off.
-     */
+    /** Returns false (and [out] = [foot]) when the foot is planted or the lookahead is off. */
     fun landingPoint(foot: Vector3f, velocity: Vector3f, seconds: Float, maxDistance: Float, swingSpeed: Float, out: Vector3f): Boolean {
         out.set(foot)
         val speed = sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
@@ -150,16 +129,14 @@ object FootPlacement {
     }
 
     /**
-     * The speed above which a foot counts as swinging (ANI-50): [swingSpeed], or the body's [bodySpeed] when faster.
-     * A walking character's planted foot moves at most as fast as the body (exactly 0 when the clip's stride matches
-     * the body speed, slower otherwise); its swinging foot moves faster.
+     * A walking character's planted foot moves at most as fast as the body; its swinging foot moves faster, so the
+     * threshold rises with [bodySpeed].
      */
     fun swingThreshold(swingSpeed: Float, bodySpeed: Float): Float = maxOf(swingSpeed, bodySpeed)
 
     /**
-     * Probes a foot like [probe], and for a swinging one also the ground where it lands ([landing]): the foot goes to
-     * the higher of the two, so on stairs going up it rises to the next tread before it gets there and does not catch
-     * the step's nose; going down it keeps the tread it is over until it passes the edge.
+     * The foot goes to the higher of the ground under it and where it lands, so going up stairs it rises to the next
+     * tread before it gets there and does not catch the step's nose.
      */
     fun probeSwing(
         foot: Vector3f,
@@ -185,17 +162,14 @@ object FootPlacement {
         return true
     }
 
-    /** Moves [current] toward [target] at a rate that crosses 0..1 in [rampSeconds]. */
+    /** The rate crosses 0..1 in [rampSeconds]. */
     fun weightStep(current: Float, target: Float, dt: Float, rampSeconds: Float): Float {
         if (rampSeconds <= 0f) return target
         val step = dt / rampSeconds
         return if (target > current) minOf(target, current + step) else maxOf(target, current - step)
     }
 
-    /**
-     * How much IK applies at [speed] (m/s): 1 up to [activeBelowSpeed], easing to 0 over the next [fade] m/s, so a
-     * walking or running character plays its clip as authored.
-     */
+    /** 1 up to [activeBelowSpeed] (m/s), easing to 0 over the next [fade] m/s. */
     fun speedFactor(speed: Float, activeBelowSpeed: Float, fade: Float): Float {
         if (speed <= activeBelowSpeed) return 1f
         if (fade <= 0f) return 0f
@@ -203,13 +177,13 @@ object FootPlacement {
         return 1f - t * t * (3f - 2f * t)
     }
 
-    /** Exponential ease of [current] toward [target] with time constant [seconds] (0: snap). */
+    /** Time constant [seconds]; 0 snaps. */
     fun smooth(current: Float, target: Float, dt: Float, seconds: Float): Float {
         if (seconds <= 0f) return target
         return current + (target - current) * (1f - exp(-dt / seconds))
     }
 
-    /** Eases the unit vector [current] toward [target] with time constant [seconds] (0: snap); stays unit length. */
+    /** Time constant [seconds]; 0 snaps. Stays unit length. */
     fun smoothNormal(current: Vector3f, target: Vector3fc, dt: Float, seconds: Float): Vector3f {
         if (seconds <= 0f) return current.set(target)
         val k = 1f - exp(-dt / seconds)
@@ -218,22 +192,18 @@ object FootPlacement {
     }
 
     /**
-     * How far the pelvis goes down: the lowest leg's offset when it is below the floor, times [amount] (0..1), so that
-     * leg reaches its ground without over-stretching. Never raises the pelvis (the body already stands on the higher
-     * ground). [maxDrop] (m) caps it, so walking down stairs does not bob the body by a whole riser each step (GPL-54);
-     * the lower leg stretches the rest of the way.
+     * Never raises the pelvis: the body already stands on the higher ground. [maxDrop] (m) caps it so walking down
+     * stairs does not bob the body by a whole riser; the lower leg stretches the rest of the way.
      */
     fun hipDrop(offsets: List<Float>, amount: Float, maxDrop: Float = Float.MAX_VALUE): Float =
         maxOf(-maxDrop.coerceAtLeast(0f), minOf(0f, offsets.minOrNull() ?: 0f) * amount.coerceIn(0f, 1f))
 }
 
-/** Binds [LegIk] bone names to a rig (GPL-38, ANI-28 F1). */
 object FootIkLegs {
 
     /**
-     * The rig's bone for [name]: the bone with that exact name; else, for a [HumanoidBone] slot name or a name that
-     * maps to a slot (`mixamorig9_LeftUpLeg` from older configs, whose prefix the importer strips), the first rig bone
-     * in that slot. Null when the rig has none.
+     * An exact bone name wins; else a [HumanoidBone] slot name, or a name that maps to a slot (older configs' prefixed
+     * names, which the importer strips), takes the first rig bone in that slot.
      */
     fun boneName(skeleton: Skeleton, name: String): String? {
         skeleton.getBoneByName(name)?.let { return it.name }
@@ -241,7 +211,6 @@ object FootIkLegs {
         return skeleton.getAllBones().firstOrNull { HumanoidBone.fromName(it.name) == slot }?.name
     }
 
-    /** [leg] with its three bones resolved on [skeleton], or null when any is missing. */
     fun resolve(leg: LegIk, skeleton: Skeleton): LegIk? {
         val root = boneName(skeleton, leg.rootBone) ?: return null
         val mid = boneName(skeleton, leg.midBone) ?: return null
@@ -251,16 +220,15 @@ object FootIkLegs {
 }
 
 /**
- * Owns a character's foot IK constraints on its [IkRig]: one relative two-bone constraint per leg and one pelvis
- * offset. [bind] (re)registers them when the legs, the pelvis bone or the skeleton change (live inspector edits); a
- * leg whose bones the rig lacks gets no constraint and is reported once per binding.
+ * [bind] re-registers the constraints when the legs, the pelvis bone or the skeleton change (live inspector edits);
+ * a leg whose bones the rig lacks gets no constraint and is reported once per binding.
  */
 class FootIkBinder {
 
-    /** One per bound leg, null for a leg that did not resolve. */
+    /** Null for a leg that did not resolve. */
     val legs = ArrayList<TwoBoneIkConstraint?>()
 
-    /** The deck-lock constraint of each leg (absolute targets on the mount's deck), parallel to [legs]. */
+    /** Parallel to [legs]. */
     val deck = ArrayList<TwoBoneIkConstraint?>()
     var pelvis: BoneOffsetConstraint? = null
         private set
@@ -269,7 +237,6 @@ class FootIkBinder {
     private var boundPelvis: String? = null
     private var boundSkeleton: Skeleton? = null
 
-    /** Registers the constraints for [legConfig] and [pelvisBone] on [rig] unless already bound to the same setup. */
     fun bind(rig: IkRig, skeleton: Skeleton, legConfig: List<LegIk>, pelvisBone: String, state: MutableList<FootIkLeg>): Boolean {
         if (boundLegs == legConfig && boundPelvis == pelvisBone && boundSkeleton === skeleton) return false
         detach(rig)
@@ -285,20 +252,20 @@ class FootIkBinder {
             }
             state += FootIkLeg().also { it.resolved = resolved; it.ankleHeight = resolved?.let { r -> DeckFeet.ankleHeight(skeleton, r.endBone) } ?: 0f }
             legs += resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true))
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = true, softness = LEG_SOFTNESS))
             }
         }
-        // After the ground constraints, so those keep their indices.
+        // After the ground constraints, so those keep their indices. Model space: the goal is set after this frame's
+        // animation and solved on the next, when the rider has moved on with its board.
         state.forEach { leg ->
             deck += leg.resolved?.let {
-                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.WORLD, relative = false))
+                rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.MODEL, relative = false, softness = LEG_SOFTNESS))
             }
         }
         pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }
         return true
     }
 
-    /** Removes this binder's constraints from [rig]. */
     fun detach(rig: IkRig) {
         legs.forEach { c -> if (c != null) rig.twoBone.remove(c) }
         legs.clear()
@@ -311,15 +278,17 @@ class FootIkBinder {
         boundSkeleton = null
     }
 
-    private companion object {
-        val logger: Logger = Logger.getLogger("FootIk")
+    companion object {
+        private val logger: Logger = Logger.getLogger("FootIk")
+
+        /** A goal past the last 5% of the leg's reach leaves the knee slightly bent instead of locking the leg straight. */
+        const val LEG_SOFTNESS = 0.05f
     }
 }
 
 /**
- * The foot IK debug view (GPL-40g): each probe (grey), the ground under the foot (green, red when unusable), the foot
- * target (yellow), a swinging foot's landing lookahead (cyan), the solved leg (white) and the pelvis drop (blue). Pure: reads the component state and the final
- * pose. [locals] is the post-IK local pose; [modelToWorld] places the skeleton.
+ * Colours: probe grey, ground green (red when unusable), target yellow, landing lookahead cyan, solved leg white,
+ * pelvis drop blue. [locals] is the post-IK local pose.
  */
 object FootIkDebugDraw {
     val PROBE = Vector3f(0.5f, 0.5f, 0.5f)

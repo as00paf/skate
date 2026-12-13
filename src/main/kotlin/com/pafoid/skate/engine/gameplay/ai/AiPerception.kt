@@ -10,13 +10,12 @@ import kotlin.math.atan2
 import kotlin.math.sqrt
 
 /**
- * Sight and hearing, pure apart from the scene [ScenePhysicsQueries]. A target is seen when it is within
- * `sightRange`, within the view cone (`fieldOfView` across, measured round the vertical axis so a target above or below
- * still counts), and a ray from the eye to its chest, or else to its head, meets nothing but the target.
+ * The view cone is measured round the vertical axis so a target above or below still counts; a ray to the chest, or
+ * else the head, must meet nothing but the target.
  */
 object AiPerception {
 
-    /** [point] is within [tuning]'s range and view cone, from [eye] looking along heading [yaw] (radians, 0 = +Z). */
+    /** [yaw] radians, 0 = +Z. */
     fun inView(eye: Vector3f, yaw: Float, tuning: AiProfile, point: Vector3f): Boolean {
         if (eye.distance(point) > tuning.sightRange) return false
         val dx = point.x - eye.x
@@ -25,13 +24,12 @@ object AiPerception {
         return abs(angleBetween(yaw, atan2(dx, dz))) <= Math.toRadians(tuning.fieldOfView / 2.0).toFloat()
     }
 
-    /** Nothing but [target] (or one of its children) is between [eye] and [point] on [layers]; [own] is skipped. */
+    /** Children of [target] count as the target; [own] is skipped. */
     fun clear(queries: ScenePhysicsQueries, eye: Vector3f, point: Vector3f, target: GameObject, layers: Int, own: IPhysicsBody3D?): Boolean {
         val hit = queries.raycast(eye, point, layers, own) ?: return true
         return belongsTo(hit.gameObject, target)
     }
 
-    /** [target], whose chest and head are at [chest] and [head], is seen from [eye] looking along [yaw]. */
     fun sees(
         queries: ScenePhysicsQueries, eye: Vector3f, yaw: Float, tuning: AiProfile,
         target: GameObject, chest: Vector3f, head: Vector3f, own: IPhysicsBody3D?,
@@ -40,11 +38,10 @@ object AiPerception {
         return clear(queries, eye, chest, target, tuning.sightLayers, own) || clear(queries, eye, head, target, tuning.sightLayers, own)
     }
 
-    /** A noise of [loudness] metres at [noise] is heard at [listener] with [tuning]. */
     fun hears(listener: Vector3f, noise: Vector3f, loudness: Float, tuning: AiProfile): Boolean =
         tuning.hearing && listener.distance(noise) <= loudness * tuning.hearingRange
 
-    /** Signed smallest angle from heading [from] to heading [to] (radians, -π..π). */
+    /** Radians, -π..π. */
     fun angleBetween(from: Float, to: Float): Float {
         var d = (to - from) % TWO_PI
         if (d > PI) d -= TWO_PI
@@ -52,10 +49,10 @@ object AiPerception {
         return d
     }
 
-    /** Heading (radians, 0 = +Z) from [from] to [to] across the floor. */
+    /** Radians, 0 = +Z. */
     fun headingTo(from: Vector3f, to: Vector3f): Float = atan2(to.x - from.x, to.z - from.z)
 
-    /** Pitch (degrees, + down, as `PlayerController.aimPitch`) from [from] to [to]. */
+    /** Degrees, + down, as `PlayerController.aimPitch`. */
     fun pitchTo(from: Vector3f, to: Vector3f): Float {
         val dx = to.x - from.x
         val dz = to.z - from.z

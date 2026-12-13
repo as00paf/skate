@@ -27,7 +27,7 @@ class KeyBindingsActionHandler(
         eventSystem.subscribe<KeyBindingsAction.Apply> { event ->
             val map = actionMap() ?: return@subscribe
             val mappings = mappings() ?: return@subscribe
-            // INP-11: a project action keeps its bindings as defaults in its asset, so the edit goes there.
+            // A project action keeps its bindings as defaults in its asset, so the edit goes there.
             val actions = projectActions()
             val baked = actions?.let { EditProjectActionsCommand.bake(map, it.current, mappings.bindings.name, event.operation) }
             if (baked != null) {

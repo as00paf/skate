@@ -10,11 +10,11 @@ class KeyListener {
 
     /**
      * True while an overlay UI owns the keyboard (the editor installs ImGui's `wantCaptureKeyboard`). The engine must not
-     * call ImGui itself: the exported game has no ImGui context, and reading its IO there ends the process (GUI-14).
+     * call ImGui itself: the exported game has no ImGui context, and reading its IO there ends the process.
      */
     var captureKeyboard: () -> Boolean = { false }
 
-    /** A key event from the [com.pafoid.skate.engine.input.InputBackend]: GLFW key code, [KeyAction]. */
+    /** [key] is a GLFW key code, [action] a [KeyAction]. */
     fun keyCallback(window: Long, key: Int, scanCode: Int, action: Int, mods: Int) {
         if(key in keyPressed.indices){
             if(action == KeyAction.PRESS) {

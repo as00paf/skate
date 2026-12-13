@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-16: bounded-water queries (`docs/design/REN-29.md` §8.3–8.4). */
 class WaterQueriesTest {
     private val queries = WaterQueries()
 
@@ -86,7 +85,7 @@ class WaterQueriesTest {
         queries.refresh(listOf(pool), null)
         assertTrue(queries.volumes.isEmpty())
     }
-    /** PHY-58: an ocean whose mask is sea west of x = 4 (floor 10 m down) and land (5 m up) east of it. */
+    /** Sea west of x = 4 (floor 10 m down), land (5 m up) east of it. */
     private fun oceanScene(): Pair<GameObject, GameObject> {
         val ocean = GameObject("Ocean").apply { addComponent(OceanComponent(seaLevel = 1f, waves = mutableListOf())) }
         ocean.getComponent<OceanComponent>()!!.runtime.useMask(
