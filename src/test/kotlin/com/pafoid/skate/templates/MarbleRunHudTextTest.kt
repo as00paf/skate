@@ -1,6 +1,14 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.pack.PackedStrings
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.PauseMenu
+import com.pafoid.skate.engine.utils.AssetsPacker
+import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
@@ -20,6 +28,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.nio.ByteBuffer
 import kotlin.io.path.createTempDirectory
 
 /**
@@ -105,5 +114,40 @@ class MarbleRunHudTextTest {
         val keys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }.toSet()
         val strings = strings()
         assertEquals(emptyList<String>(), keys.filter { strings.getString(it).startsWith("!!") })
+    }
+
+    /** The text keys of [root] and its children: HUD texts and pause-menu buttons. */
+    private fun keys(root: GameObject): List<String> =
+        listOfNotNull(root.getComponent<UITextComponent>()?.key?.takeIf { it.isNotEmpty() }) + root.children.flatMap(::keys)
+
+    @Test
+    fun MarbleRun_Export_EveryTextResolvesFromThePack() {
+        val ctx = TemplateContext(dir, "Marble", NewProjectSettings(template = MarbleRunTemplate.ID, copyEngineDefaults = false))
+        ctx.assetsDir.mkdirs()
+        MarbleRunTemplate.writeFiles(ctx)
+        // Only the text matters here: the script would be precompiled and the sounds packed for nothing.
+        File(ctx.assetsDir, "Scripts").deleteRecursively()
+        File(ctx.assetsDir, "Sounds").deleteRecursively()
+        val file = File(dir, "Marble.skateproject").also { it.writeText("{}") }
+        val packer = AssetsPacker(mockk(relaxed = true))
+        assertTrue(packer.pack(Project(name = "Marble", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))
+
+        // Read back as GameMain.loadGameStrings does.
+        val bin = File(dir, AssetsPacker.BUILDS_DIR + "/" + AssetsPacker.BIN_FILE).readBytes()
+        val header = ByteBuffer.wrap(bin, 0, 4).int + 4
+        val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, header).toString(Charsets.UTF_8))
+        val resolver = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(atlas, bin, header) }
+        val packed = StringManager(mockk<LoggerService>(relaxed = true), logSource = "game")
+        assertTrue(packed.addStrings(PackedStrings.source(resolver.readAll(PackedStrings::isTable))))
+
+        val script = MarbleRunTemplate::class.java.getResource(MarbleRunTemplate.SCRIPT_RESOURCE)!!.readText()
+        val scriptKeys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }
+        val pauseKeys = PauseMenu.definition(PauseMenu.create()).map { it.textKey }.filter { it.isNotEmpty() } +
+            FrameRateOption.VALUES.map(FrameRateOption::labelKey)
+        val all = (keys(hud()) + scriptKeys + pauseKeys).distinct()
+        assertTrue(all.size > MarbleRunTemplate.HUD_TEXTS.size + MarbleRunTemplate.OVERLAY_TEXTS.size)
+        assertEquals(emptyList<String>(), all.filterNot(packed::hasString), "keys the exported game shows raw")
+        // The exported text is the template's, not an engine fallback.
+        assertEquals(strings().getString("marble.controls"), packed.getString("marble.controls"))
     }
 }

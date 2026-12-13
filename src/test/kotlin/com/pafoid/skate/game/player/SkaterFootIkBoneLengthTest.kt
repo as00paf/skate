@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test
 import kotlin.math.floor
 
 /**
- * ANI-59: the human saw the skater's feet stretch. On the real James rig with its real clips, through AnimationSystem
+ * The human saw the skater's feet stretch. On the real James rig with its real clips, through AnimationSystem
  * and FootIkSystem in the engine's order (solve with last frame's goals, then foot IK sets new ones), the thigh, shin
  * and foot keep their bind lengths while walking, riding, pushing and walking down stairs; IK never pulls a leg
  * straight reaching for a goal past its length (it stops short, at the soft reach's ceiling); and a rolling rider's feet stand on the board's sockets of this

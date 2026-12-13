@@ -1,0 +1,68 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.project.SaveProjectCommand
+import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.project.Project
+import java.io.File
+
+/**
+ * What an operation works on: the engine, the open project and its undo history. The editor builds one from the
+ * instances it owns; the CLI and MCP server build one with [headlessEditorSession].
+ */
+class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRedo: UndoRedoManager) {
+    private var savedUndoCount = undoRedo.getUndoCount()
+
+    val project: Project get() = projects.currentProject ?: throw OpFailure("No project is open")
+
+    val projectFile: File get() = File(project.projectPath).absoluteFile
+
+    val scenes: List<Scene> get() = engine.sceneManager.openScenes.toList()
+
+    /** True when an edit has not been saved yet. */
+    val hasChanges: Boolean get() = undoRedo.getUndoCount() != savedUndoCount || projects.isProjectDirty
+
+    /** Assets the project references that are not on disk (headless sessions only keep references). */
+    val missingReferences: List<String> get() = engine.assetsManager.missingReferences
+
+    fun scene(name: String): Scene =
+        scenes.firstOrNull { it.name == name } ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString { it.name }})")
+
+    /** [path] is `Parent/Child`, names from the scene root. */
+    fun entity(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
+        node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")
+    }
+
+    /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
+    fun execute(command: Command) {
+        undoRedo.executeCommand(command)
+        if (command is ExecutionTrackedCommand && !command.wasSuccessful()) {
+            throw OpFailure(command.getFailureReason() ?: "${command.getDisplayName()} failed")
+        }
+    }
+
+    fun undo(): Boolean = undoRedo.undo()
+
+    fun redo(): Boolean {
+        val before = undoRedo.getRedoCount()
+        undoRedo.redo()
+        return undoRedo.getRedoCount() < before
+    }
+
+    /** Writes every open scene and the project, with the editor's own save commands. */
+    fun save() {
+        scenes.forEach { execute(SaveSceneCommand(it, projects, engine.sceneManager)) }
+        execute(SaveProjectCommand(projects))
+        savedUndoCount = undoRedo.getUndoCount()
+    }
+
+    fun close() {
+        if (projects.hasProject()) projects.closeProject()
+    }
+}

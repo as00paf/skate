@@ -1,0 +1,16 @@
+package com.pafoid.skate.editor.operations
+
+/**
+ * Every operation, the single list the CLI (`skate ops`) and the MCP server (`tools/list`) are generated from. Each
+ * area adds its own list here.
+ */
+object EditorOperations {
+    val all: List<Operation<*>> = QueryOps.all
+
+    init {
+        val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys
+        require(duplicates.isEmpty()) { "Duplicate operation ids: $duplicates" }
+    }
+
+    fun find(id: String): Operation<*>? = all.firstOrNull { it.id == id }
+}
