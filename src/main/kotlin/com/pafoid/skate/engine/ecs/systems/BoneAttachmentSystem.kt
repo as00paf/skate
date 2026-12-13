@@ -11,9 +11,8 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix4f
 
 /**
- * Places every [BoneAttachment] child on its parent's skeleton socket (GPL-24 §6.2), after animation and before world
- * matrices are built, so `TransformSystem` composes it with the character's world matrix. Runs while paused and in
- * edit mode, so accessories stay on the head in the editor too.
+ * After animation and before world matrices are built, so `TransformSystem` composes it with the character's. Runs
+ * while paused and in edit mode, so accessories stay on the head in the editor too.
  */
 class BoneAttachmentSystem : System(priority = ExecutionPriority.LATE) {
 

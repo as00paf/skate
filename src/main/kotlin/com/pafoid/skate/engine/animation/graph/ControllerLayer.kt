@@ -3,20 +3,17 @@ package com.pafoid.skate.engine.animation.graph
 import kotlinx.serialization.Serializable
 import org.joml.Quaternionf
 
-/** How a [LayerDef]'s pose goes onto the layers under it. */
 enum class LayerBlend {
-    /** The layer's pose replaces the one under it on the masked bones (aiming arms over a walk). */
+    /** Aiming arms over a walk. */
     OVERRIDE,
 
-    /** The layer's clips add their movement from their own first frame (a flinch on top of whatever plays). */
+    /** From the clip's own first frame: a flinch on top of whatever plays. */
     ADDITIVE,
 }
 
 /**
- * A layer of an [AnimationControllerAsset] (ANI-57): its own small state machine over the same parameters, played on
- * top of the base states, limited to [mask]. A state with no motion (`""`) is the layer's "off" state: the layer fades
- * out over the transition into it and in over the transition out of it, so a layer usually defaults to such a state
- * and goes to its clips on a parameter (`aiming TRUE`, `hit TRIGGER`).
+ * A state with no motion (`""`) is the layer's "off" state: the layer fades out over the transition into it and in
+ * over the transition out of it.
  */
 @Serializable
 data class LayerDef(
@@ -26,7 +23,7 @@ data class LayerDef(
     val transitions: List<TransitionDef> = emptyList(),
     val mask: AnimatorMaskDef = AnimatorMaskDef(),
     val blend: LayerBlend = LayerBlend.OVERRIDE,
-    /** The layer's weight while one of its clips plays, 0..1. */
+    /** 0..1, while one of its clips plays. */
     val weight: Float = 1f,
 ) {
     init {
@@ -41,18 +38,13 @@ data class LayerDef(
         }
     }
 
-    /** The layer's states without a clip: while they play the layer is off. */
     val offStates: Set<String> get() = states.filter { it.motion.isEmpty() }.mapTo(HashSet()) { it.name }
 
-    /** The layer as a controller of its own, for its state machine. */
     internal fun asController(): AnimationControllerAsset =
         AnimationControllerAsset(name = name, defaultState = defaultState, states = states, transitions = transitions)
 }
 
-/**
- * Writes `base + delta * w` into [out], per bone scaled by [mask] (all bones when null): [delta] is an additive pose
- * (rotation from the identity, translation from zero, scale from one), as [additiveDelta] makes. [out] may alias [base].
- */
+/** `base + delta * w`, per bone scaled by [mask] (all bones when null). [out] may alias [base]. */
 fun addPoseMasked(base: Pose, delta: Pose, w: Float, mask: BoneMask?, out: Pose) {
     require(base.boneCount == delta.boneCount && base.boneCount == out.boneCount) { "Pose bone count mismatch" }
     val qb = Quaternionf()
@@ -74,7 +66,7 @@ fun addPoseMasked(base: Pose, delta: Pose, w: Float, mask: BoneMask?, out: Pose)
     }
 }
 
-/** Writes the movement from [reference] to [pose] into [out] (per bone: `inverse(ref) * rot`, `t - ref`, `s / ref`). [out] may alias [pose]. */
+/** Per bone: `inverse(ref) * rot`, `t - ref`, `s / ref`. [out] may alias [pose]. */
 fun additiveDelta(reference: Pose, pose: Pose, out: Pose) {
     require(reference.boneCount == pose.boneCount && pose.boneCount == out.boneCount) { "Pose bone count mismatch" }
     val qr = Quaternionf()

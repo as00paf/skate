@@ -7,29 +7,20 @@ import com.pafoid.skate.engine.ecs.components.DEFAULT_CLIP_BLEND
 import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
 
 /**
- * How a character's [CharacterAnimationComponent] reaches its [Animator] each frame (GPL-06, GPL-40f), the work of
- * [CharacterAnimationSystem]. With a controller, a request (bool parameter) goes out when the state changes, and the
- * controller's transitions blend to it.
- * - **Blend times:** the component's [CharacterAnimationComponent.blendTimes] override the controller's fade times.
- *   Without a controller they set the crossfade of the clip.
- * - **Parameters:** the floats the character wrote this frame (speed, air time...) are copied every frame.
+ * With a controller, a request (bool parameter) goes out when the state changes and the controller's transitions
+ * blend to it; [CharacterAnimationComponent.blendTimes] override its fade times.
  */
 object CharacterAnimationDriver {
 
-    /**
-     * The parameters the character owning [animator] writes every frame (GPL-31), for the Animator window's
-     * "Written by the character" suggestions: a component on the same object that [WritesAnimationParameters] (the
-     * skater's state, GPL-40e). Empty without one.
-     */
+    /** For the Animator window's "Written by the character" suggestions. Empty without a [WritesAnimationParameters]. */
     fun writtenParameters(animator: Animator?): List<ParameterDef> {
         val go = animator?.gameObject ?: return emptyList()
         return go.components.firstNotNullOfOrNull { it as? WritesAnimationParameters }?.animationParameters ?: emptyList()
     }
 
     /**
-     * Applies [animation]'s pending request to [animator] (null: nothing to drive, the state is still remembered) and
-     * clears it. Getting on or off a mount swaps clip sets even when the state name stays the same (on-foot IDLE ->
-     * riding IDLE), so a mount change always re-requests. Does nothing without a pending request.
+     * A mount change always re-requests: it swaps clip sets even when the state name stays the same (on-foot IDLE ->
+     * riding IDLE). Null [animator]: the state is still remembered.
      */
     fun apply(animation: CharacterAnimationComponent, animator: Animator?) {
         if (!animation.pending) return

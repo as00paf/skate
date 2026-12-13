@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-31: one-click chain presets and where "Create target here" puts a new target. */
 class IkPresetsTest {
     private val skeleton = TestHumanoid.skeleton()
 

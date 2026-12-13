@@ -4,10 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import org.joml.Quaternionf
 import kotlin.math.abs
 
-/**
- * Makes a clip loop without a pop: over the last [blendSeconds] each track is offset progressively (smoothstep) so its
- * value at the clip end equals its value at the start. Keys before the blend window are untouched.
- */
+/** Over the last [blendSeconds] each track is offset progressively so its end value equals its start value. */
 object LoopSeam {
     fun apply(clip: SkClip, blendSeconds: Float, paths: Set<AnimationPath> = AnimationPath.entries.toSet()): SkClip {
         require(blendSeconds > 0f) { "Loop seam blend must be positive" }

@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** ANI-47: warp windows in `.skanim` clips: the file format, the runtime clip and the pure edits. */
 class WarpWindowsTest {
     private val land = SkWarpWindow("land", 0.5f, 1.5f, vertical = true)
     private val clip = SkClip(name = "vault", duration = 2f, warpWindows = listOf(land))
