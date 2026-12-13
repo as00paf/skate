@@ -31,12 +31,7 @@ import org.lwjgl.glfw.GLFW.glfwWindowHint
 import org.lwjgl.glfw.GLFWVulkan.glfwVulkanSupported
 import java.nio.ByteBuffer
 
-/**
- * VK-01: a GLFW no-API window presents frames with the Vulkan backend (clears, then the REN-13 geometry pass blitted
- * to the back buffer like GameMain), survives resize, minimize and a vsync switch, with the Khronos validation layer
- * on and zero validation errors. Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Needs the layer installed (SDK or
- * `VK_ADD_LAYER_PATH`, see docs/testing/VK-01.md); `SKATE_VK_VALIDATION=0` runs without it.
- */
+/** Needs the Khronos validation layer installed (SDK or `VK_ADD_LAYER_PATH`); `SKATE_VK_VALIDATION=0` runs without it. */
 @GpuTest
 class VulkanPresentGpuTest {
     private val requireValidation = VkCore.validationRequested(env = System.getenv("SKATE_VK_VALIDATION") ?: "1")
@@ -78,7 +73,6 @@ class VulkanPresentGpuTest {
         return intArrayOf(w[0], h[0])
     }
 
-    /** Clears the back buffer to [rgb], reads it back before presenting and returns the centre pixel (RGBA). */
     private fun clearFrame(window: Long, device: VulkanDevice, rgb: FloatArray, read: Boolean = true): IntArray? {
         glfwPollEvents()
         device.beginFrame()
@@ -109,7 +103,7 @@ class VulkanPresentGpuTest {
             assertColor(intArrayOf(if (i % 2 == 0) 255 else 0, 128, 0), clearFrame(window, device, floatArrayOf(red, 128 / 255f, 0f)))
         }
         assertEquals(10L, device.frameCount)
-        // Frames in flight: many more frames than slots, no reads (no GPU waits) in between
+        // No reads in between: a read would wait for the GPU and hide frames-in-flight bugs
         repeat(60) { clearFrame(window, device, floatArrayOf(0f, 0f, it / 60f), read = false) }
         assertEquals(70L, device.frameCount)
     }
@@ -166,10 +160,8 @@ class VulkanPresentGpuTest {
             engine.sceneManager.switchScene(main)
             engine.cameraManager.transform.translation.set(6f, 4f, 8f)
             engine.cameraManager.transform.lookAt(Vector3f(0f, 0.8f, 0f))
-            // Geometry plus post-processing (default bloom + FXAA: ping-pong targets and the blit back, VK-05)
             engine.renderer.renderGraph.getAllPasses().forEach { it.isEnabled = it.name == "GeometryPass" || it.name == "PostProcessPass" }
 
-            /** One game frame: update (renders the scene target), blit to the back buffer, present. */
             fun frame(compare: Boolean) {
                 glfwPollEvents()
                 engine.update(1f / 60f)
@@ -191,7 +183,7 @@ class VulkanPresentGpuTest {
                     }
                     assertTrue(colours.size > 50, "the presented frame has content (${colours.size} colours)")
                     assertEquals(0, maxDiff, "the back buffer holds exactly the scene frame")
-                    // Upright (VK-05 orientation): in GL row order the top rows are sky (blue), the bottom rows floor
+                    // In GL row order the top rows are sky (blue), the bottom rows floor
                     fun rowBlueness(row: Int): Double = (0 until w step 7).sumOf { x ->
                         val i = (row * w + x) * 4
                         ((back.get(i + 2).toInt() and 0xFF) - (back.get(i).toInt() and 0xFF)).toDouble()

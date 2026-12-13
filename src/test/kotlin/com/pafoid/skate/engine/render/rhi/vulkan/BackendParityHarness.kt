@@ -35,19 +35,13 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/** A camera and environment setup in [scene], rendered with the passes [passes] accepts (VK-03, VK-05). */
 class ParityView(val name: String, val scene: String, val passes: (String) -> Boolean, val setup: (Engine) -> Unit)
 
-/**
- * Renders [ParityView]s with OpenGL and Vulkan in one JVM and compares them (VK-03, VK-05): each view's frame is read
- * back from the scene target in GL row order. Writes `<out>/<view>-{gl,vulkan,diff}.png` and `<out>/report.txt`.
- */
 class BackendParityHarness(private val out: File, private val width: Int = 1280, private val height: Int = 720) {
     init {
         out.mkdirs()
     }
 
-    /** Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. */
     fun renderAll(
         createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, prepare: (Engine) -> Unit = {},
     ): Map<String, ByteArray> {
@@ -71,8 +65,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Parity", dir).isSuccess)
-            // QA-25: every new project gets a random seed (ProjectCreator), so pin it: procedural content (the showcase
-            // terrain's rocks and grass) must come out the same on both backends.
+            // Every new project gets a random seed: procedural content must come out the same on both backends
             engine.random.reseed(SEED)
             prepare(engine)
             for (view in views) {
@@ -94,10 +87,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         }
     }
 
-    /**
-     * Compares the frames of every view against its [tolerance]; writes the images and the report titled [title]. Returns
-     * the report and the names of the views outside tolerance (or with a flat Vulkan frame).
-     */
+    /** A flat Vulkan frame fails too: two flat frames would otherwise match. */
     fun compare(title: String, views: List<ParityView>, gl: Map<String, ByteArray>, vk: Map<String, ByteArray>, tolerance: (ParityView) -> FrameDiff.Tolerance): Pair<String, List<String>> {
         val report = StringBuilder("$title, ${width}x$height, Vulkan vs OpenGL\n")
         val failures = ArrayList<String>()
@@ -121,7 +111,6 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         return report.toString() to failures
     }
 
-    /** Saves GL-order rows (bottom first) as an upright PNG. */
     fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)
@@ -145,10 +134,7 @@ fun Engine.focus(target: com.pafoid.skate.engine.ecs.components.CameraFocusTarge
     cameraManager.transform.rotation.set(target.rotation)
 }
 
-/**
- * Poses the skinned characters away from their bind pose: steps only the animation system, with the scene marked
- * running just for it (no cameras, physics or scripts), so both backends get the same pose.
- */
+/** Steps only the animation system, no cameras, physics or scripts, so both backends get the same pose. */
 fun Engine.animate() {
     val scene = checkNotNull(sceneManager.currentScene)
     val animation = checkNotNull(systemManager.getSystem<AnimationSystem>()) { "no animation system" }
@@ -173,7 +159,6 @@ fun Engine.objectPosition(name: String): Vector3f = find(name).getComponent<Tran
 
 fun Engine.material(name: String): Material = checkNotNull(find(name).getComponent<RenderComponent>()?.material) { "$name has no material" }
 
-/** A base colour texture of some mesh in the current scene. */
 fun Engine.anyTexture(): Texture {
     val scene = checkNotNull(sceneManager.currentScene)
     var found: Texture? = null

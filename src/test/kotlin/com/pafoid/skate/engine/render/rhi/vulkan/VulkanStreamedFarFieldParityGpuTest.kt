@@ -18,21 +18,12 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-11 (REN-37 task 12): a streamed terrain with its far field renders on Vulkan as on OpenGL. A 4 km streamed island
- * behind MainScene: detail chunks stream in through the budgeted upload queue (dynamic chunk streams, splat atlas
- * layers), the far field draws overview tiles shaded from the macro colour map (`uFarTile`, `uMacro` on unit 10,
- * `uMacroArea`). The camera then moves 600 m, so chunks are evicted and re-streamed into reused slots and atlas
- * layers and far tiles rebuild; the last view clears the macro (`uFarTile` 2, no texture bound). The picking pass
- * runs the far field's PICKING draw. Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes
- * `build/vk11/<view>-{gl,vulkan,diff}.png` and `build/vk11/report.txt`.
- */
+/** The camera moves 600 m, so chunks are evicted and re-streamed into reused slots and atlas layers. */
 @GpuTest
 class VulkanStreamedFarFieldParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
     private val shadowed = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }
 
-    /** Resident chunks and far tiles drawn once each view settled, per backend (gl views first, then vulkan). */
     private val counts = ArrayList<Pair<Int, Int>>()
     private var terrain: TerrainComponent? = null
 
@@ -48,11 +39,7 @@ class VulkanStreamedFarFieldParityGpuTest {
         t.runtime.awaitOverview()
     }
 
-    /**
-     * Renders until streaming settles: the macro is baked, nothing is queued, and the resident chunk set, the uploaded
-     * bytes and the far tiles drawn hold for [STABLE] frames (load completion and the time-budgeted upload queue run at
-     * a backend- and machine-dependent pace).
-     */
+    /** Load completion and the time-budgeted upload queue run at a backend- and machine-dependent pace. */
     private fun Engine.settle() {
         val runtime = terrain!!.runtime
         var stable = 0
@@ -67,7 +54,7 @@ class VulkanStreamedFarFieldParityGpuTest {
             last = now
         }
         check(stable >= STABLE) { "streaming did not settle in $MAX_SETTLE_FRAMES frames" }
-        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene!!) // far field PICKING draw
+        renderer.renderResources.renderPasses.picking.renderNow(sceneManager.currentScene!!) // runs the PICKING variant
     }
 
     private fun record() {

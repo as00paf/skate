@@ -5,14 +5,10 @@ import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.vulkan.VK10.*
 import org.lwjgl.vulkan.VkSamplerCreateInfo
 
-/**
- * `VkSampler` objects from RHI [SamplerDesc]s, shared by every texture with the same state: a scene has a
- * handful of distinct samplers, so textures never own one. Destroyed with the device.
- */
+/** A scene has a handful of distinct samplers, so textures never own one. */
 internal class VkSamplerCache(private val core: VkCore) : AutoCloseable {
     private val samplers = HashMap<SamplerDesc, Long>()
 
-    /** Distinct samplers created so far. */
     val size: Int get() = samplers.size
 
     fun sampler(desc: SamplerDesc): Long = samplers.getOrPut(desc) { create(desc) }
@@ -31,10 +27,7 @@ internal class VkSamplerCache(private val core: VkCore) : AutoCloseable {
     }
 }
 
-/**
- * The Vulkan sampler fields of a [SamplerDesc] (pure, unit-tested). Non-mipmapped filters clamp the LOD to level 0
- * (GL's `GL_LINEAR`/`GL_NEAREST` minification ignores mips); anisotropy applies only when the device supports it.
- */
+/** Non-mipmapped filters clamp the LOD to level 0: GL's `GL_LINEAR`/`GL_NEAREST` minification ignores mips. */
 data class SamplerState(
     val magFilter: Int,
     val minFilter: Int,
@@ -55,7 +48,6 @@ data class SamplerState(
     }
 }
 
-/** No mip clamp: every level the image has. */
 const val ALL_MIP_LEVELS = VK_LOD_CLAMP_NONE
 
 fun samplerState(s: SamplerDesc, anisotropySupported: Boolean, maxAnisotropy: Float) = SamplerState(

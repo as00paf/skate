@@ -46,18 +46,13 @@ import org.lwjgl.vulkan.VkSubmitInfo
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Logger
 
-/** Throws when a Vulkan call fails. */
 internal fun vk(result: Int, what: String) {
     check(result == VK_SUCCESS) { "Vulkan $what failed: $result" }
 }
 
 /**
- * Instance, device and queue: Vulkan 1.1 (negative viewport height), one queue that does graphics and,
- * with a window, presents to its [surface]; one command pool. Validation ([validationRequested]) enables the Khronos
- * layer when it is installed; messages go to the `skate.rhi.vulkan` java.util.logging logger and are counted in
- * [validationErrors]/[validationWarnings].
- *
- * Every queue submission goes through [submissions], which also runs [destroyLater] blocks once the GPU is done.
+ * Vulkan 1.1 for the negative viewport height. Every queue submission goes through [submissions], which also runs
+ * [destroyLater] blocks once the GPU is done.
  */
 internal class VkCore private constructor(
     val instance: VkInstance,
@@ -67,9 +62,8 @@ internal class VkCore private constructor(
     val queueFamily: Int,
     val commandPool: Long,
     private val messenger: Long,
-    /** The window's surface, or VK_NULL_HANDLE for an offscreen device. */
+    /** VK_NULL_HANDLE for an offscreen device. */
     val surface: Long,
-    /** Whether the validation layer is active. */
     val validation: Boolean,
     val deviceName: String,
     val apiVersion: Int,
@@ -81,36 +75,27 @@ internal class VkCore private constructor(
     val anisotropy: Boolean,
     val wideLines: Boolean,
     val timestampQueries: Boolean,
-    /** BC formats are enabled: COMPRESSED textures are stored as BC3. */
+    /** COMPRESSED textures are stored as BC3. */
     val textureCompressionBC: Boolean = false,
 ) : AutoCloseable {
     private val memoryProperties = VkPhysicalDeviceMemoryProperties.calloc().also { vkGetPhysicalDeviceMemoryProperties(physical, it) }
 
-    /** Submission serials and deferred releases (frames in flight). */
     val submissions = SubmissionTracker()
 
-    /**
-     * Runs [block] (destroying Vulkan objects) once no submitted or still-recorded command can use them: at the next
-     * fence or idle wait that covers them, or at once when the GPU is idle.
-     */
+    /** Runs [block] once no submitted or still-recorded command can use what it destroys. */
     fun destroyLater(block: () -> Unit) = submissions.release(block)
 
-    /**
-     * RHI resources (buffers, textures, render targets, shaders) not closed yet, in creation order. The device closes
-     * what is left when it closes (VK-07: destroying a device with live children is a validation error).
-     */
+    /** The device closes what is left when it closes: destroying a device with live children is a validation error. */
     private val live = LinkedHashSet<AutoCloseable>()
 
     fun track(resource: AutoCloseable) { live += resource }
 
     fun untrack(resource: AutoCloseable) { live -= resource }
 
-    /** Closes every RHI resource still open (device shutdown, after [waitIdle]); their releases then run at once. */
     fun closeLive() {
         while (live.isNotEmpty()) live.first().let { r -> live -= r; r.close() }
     }
 
-    /** Waits until the GPU is idle and runs every release that became safe. */
     fun waitIdle() {
         vk(vkDeviceWaitIdle(device), "vkDeviceWaitIdle")
         submissions.completeAll()
@@ -123,7 +108,7 @@ internal class VkCore private constructor(
         error("No Vulkan memory type for bits $typeBits with flags $flags")
     }
 
-    /** Allocates and binds memory for [buffer] ([flags]: VK_MEMORY_PROPERTY_*). */
+    /** [flags]: VK_MEMORY_PROPERTY_*. */
     fun bufferMemory(buffer: Long, flags: Int): Long = stackPush().use { s ->
         val req = VkMemoryRequirements.malloc(s)
         vkGetBufferMemoryRequirements(device, buffer, req)
@@ -149,7 +134,6 @@ internal class VkCore private constructor(
         return p[0]
     }
 
-    /** A buffer of [size] bytes in host-visible, coherent memory, mapped for its whole life. */
     fun hostBuffer(size: Long, usage: Int): HostBuffer = stackPush().use { s ->
         val info = VkBufferCreateInfo.calloc(s).`sType$Default`()
             .size(maxOf(size, 16L)).usage(usage).sharingMode(VK_SHARING_MODE_EXCLUSIVE)
@@ -162,7 +146,6 @@ internal class VkCore private constructor(
         HostBuffer(this, buffer, memory, ptr[0], maxOf(size, 16L))
     }
 
-    /** Records [block] into a fresh command buffer, submits it and waits (uploads, layout changes, readback). */
     fun oneShot(block: (VkCommandBuffer) -> Unit) = stackPush().use { s ->
         val cmd = allocateCommandBuffer()
         vk(vkBeginCommandBuffer(cmd, VkCommandBufferBeginInfo.calloc(s).`sType$Default`()
@@ -180,10 +163,7 @@ internal class VkCore private constructor(
         VkCommandBuffer(p[0], device)
     }
 
-    /**
-     * Ends, submits and waits for [cmd] (uploads, readback): a separate submission that runs before any frame
-     * commands still being recorded.
-     */
+    /** A separate submission: it runs before any frame commands still being recorded. */
     fun submitAndWait(cmd: VkCommandBuffer) = stackPush().use { s ->
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         val submit = VkSubmitInfo.calloc(s).`sType$Default`().pCommandBuffers(s.pointers(cmd))
@@ -211,35 +191,25 @@ internal class VkCore private constructor(
     companion object {
         private const val VALIDATION_LAYER = "VK_LAYER_KHRONOS_validation"
 
-        /** Validation errors reported since the JVM started (any device); tests assert it does not grow. */
+        /** Since the JVM started, any device. */
         val validationErrors = AtomicInteger()
 
-        /** Validation warnings (including performance warnings) reported since the JVM started. */
         val validationWarnings = AtomicInteger()
 
-        /**
-         * Validation is asked for with `-Dskate.vk.validation=true` or `SKATE_VK_VALIDATION=1` (debug and test runs).
-         * `false`/`0` turns it off.
-         */
         fun validationRequested(
             property: String? = System.getProperty("skate.vk.validation"),
             env: String? = System.getenv("SKATE_VK_VALIDATION"),
         ): Boolean = (property ?: env)?.trim()?.lowercase() in setOf("1", "true", "on", "yes")
 
-        /** Whether the Khronos validation layer is installed (SDK, or `VK_ADD_LAYER_PATH`, see docs/testing/VK-01.md). */
         fun validationLayerInstalled(): Boolean = stackPush().use { hasLayer(it, VALIDATION_LAYER) }
 
-        /**
-         * The first GPU with a graphics queue (that can also present to [window]'s surface when [window] is a GLFW
-         * no-API window); throws when there is no Vulkan driver. [validation] enables the layer when installed.
-         */
         fun create(window: Long = NULL, validation: Boolean = validationRequested()): VkCore = stackPush().use { s ->
             val layer = validation && hasLayer(s, VALIDATION_LAYER)
             if (validation && !layer) validationLog.warning("Vulkan validation requested but $VALIDATION_LAYER is not installed")
             val app = VkApplicationInfo.calloc(s).`sType$Default`()
                 .pApplicationName(s.UTF8("Skate")).pEngineName(s.UTF8("Skate")).apiVersion(VK_API_VERSION_1_1)
             val info = VkInstanceCreateInfo.calloc(s).`sType$Default`().pApplicationInfo(app)
-            val extensions = ArrayList<Long>() // addresses of NUL-terminated names
+            val extensions = ArrayList<Long>()
             if (window != NULL) {
                 val required = checkNotNull(glfwGetRequiredInstanceExtensions()) { "GLFW found no Vulkan loader or surface support" }
                 for (i in 0 until required.remaining()) extensions += required[i]
@@ -316,7 +286,6 @@ internal class VkCore private constructor(
             )
         }
 
-        /** A queue family with graphics that can also present to [surface] (when there is one); -1 if none. */
         private fun graphicsFamily(s: MemoryStack, device: VkPhysicalDevice, surface: Long): Int {
             val n = s.mallocInt(1)
             vkGetPhysicalDeviceQueueFamilyProperties(device, n, null)
@@ -341,7 +310,7 @@ internal class VkCore private constructor(
             return (0 until n[0]).any { layers[it].layerNameString() == name }
         }
 
-        /** Validation messages; the RHI has no engine logger, so they go to java.util.logging (stderr by default). */
+        /** The RHI has no engine logger, so validation messages go to java.util.logging (stderr by default). */
         private val validationLog = Logger.getLogger("skate.rhi.vulkan")
 
         private val debugCallback = VkDebugUtilsMessengerCallbackEXT.create { severity, _, data, _ ->
@@ -371,7 +340,6 @@ internal class VkCore private constructor(
     }
 }
 
-/** A mapped host-visible buffer; [close] frees it once the GPU no longer uses it ([VkCore.destroyLater]). */
 internal class HostBuffer(
     private val core: VkCore,
     val buffer: Long,
