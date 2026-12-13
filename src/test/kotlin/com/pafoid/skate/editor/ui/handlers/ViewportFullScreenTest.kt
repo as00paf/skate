@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
-/** EDT-89: F12 full screen is view state: it toggles without touching Undo, and Undo never toggles it. */
 class ViewportFullScreenTest {
     private val events = EventSystem()
     private val undo = UndoRedoManager(events, LoggerService().apply { consoleSink = { _, _ -> } })

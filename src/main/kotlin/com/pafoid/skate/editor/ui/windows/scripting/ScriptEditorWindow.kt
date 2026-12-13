@@ -54,8 +54,7 @@ import java.util.concurrent.Executors
 /**
  * Text editor for `.kts` scripts: line numbers, syntax highlighting, Ctrl+S (which hot-reloads a running script),
  * compile diagnostics (off the UI thread) and runtime errors, shown inline, as gutter markers and in a list that jumps
- * to the line. Tabs mark unsaved changes and ask before closing one; Ctrl+F / Ctrl+H find and replace, Ctrl+G goes to
- * a line (EDT-55). Docked with the bottom panels by default.
+ * to the line.
  */
 class ScriptEditorWindow(
     private val engine: Engine,
@@ -77,7 +76,6 @@ class ScriptEditorWindow(
     private val findText = ImString(256)
     private val replaceText = ImString(256)
     private val matchCase = ImBoolean(false)
-    /** Start offset of the highlighted match, or -1. */
     private var currentMatch = -1
     private var openGoTo = false
     private var openCloseConfirm = false
@@ -187,7 +185,7 @@ class ScriptEditorWindow(
 
     init {
         events.subscribe<ScriptEditorAction.Open> { pendingOpen.add(it.file) }
-        // Marked saved only once the write succeeded; a failure opens the error dialog instead (EDT-10).
+        // Marked saved only once the write succeeded; a failure opens the error dialog instead.
         events.subscribe<ScriptEditorAction.Saved> { saved ->
             tabs.documents.filter { it.file.absoluteFile == saved.file.absoluteFile && it.text == saved.text }.forEach { it.markSaved() }
         }
@@ -291,7 +289,6 @@ class ScriptEditorWindow(
         }
     }
 
-    /** Asks before dropping a tab's unsaved changes. */
     private fun closeConfirmPopup() {
         val id = strings.label("lbl.script_editor.unsaved_title")
         if (openCloseConfirm) {
@@ -318,7 +315,6 @@ class ScriptEditorWindow(
         ImGui.endPopup()
     }
 
-    /** Ctrl+F, Ctrl+H, Ctrl+G, F3 / Shift+F3 and Escape while the editor window is focused. */
     private fun shortcuts(doc: ScriptDocument) {
         if (!ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) return
         EditorFocus.claim(*CLAIMED)
@@ -567,7 +563,7 @@ class ScriptEditorWindow(
         ImGui.endChild()
 
         if (ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) {
-            // Ctrl+S saves the script here, not the scene (EDT-10).
+            // Ctrl+S saves the script here, not the scene.
             EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
             if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save()
         }
@@ -707,11 +703,9 @@ class ScriptEditorWindow(
         }
     }
 
-    /** What the editor shows with no tab open (EDT-51 §2.5). */
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {
-        /** Scripts live in the project, so without one the editor offers to open a project first. */
         fun emptyState(hasProject: Boolean): EmptyKind = if (hasProject) EmptyKind.NO_SCRIPT else EmptyKind.NO_PROJECT
 
         private const val BUFFER_SIZE = 1 shl 20

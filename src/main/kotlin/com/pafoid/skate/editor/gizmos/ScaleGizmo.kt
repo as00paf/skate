@@ -29,7 +29,6 @@ class ScaleGizmo(
     private var uniformFactor = 1f
 
     var localSpace = true
-    /** Scale factor snap step; 0 disables snapping. */
     var snapStep = 0f
 
     private val axisColors = arrayOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))

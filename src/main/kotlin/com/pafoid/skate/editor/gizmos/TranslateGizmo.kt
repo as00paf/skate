@@ -141,7 +141,6 @@ class TranslateGizmo(
         for (k in 0..3) debugRenderer.addLine3D(c[k], c[(k + 1) % 4], color)
     }
 
-    /** Shaft up to a slim, pointed cone whose base is [CONE_LENGTH] short of the tip. */
     private fun drawArrow(origin: Vector3f, direction: Vector3f, color: Vector3f, length: Float, size: Float) {
         val tip = Vector3f(origin).add(Vector3f(direction).mul(length))
         val coneLength = CONE_LENGTH * size

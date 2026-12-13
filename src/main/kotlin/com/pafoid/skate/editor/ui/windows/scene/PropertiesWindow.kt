@@ -40,7 +40,6 @@ import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 class PropertiesWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
-    /** Import settings of project files selected in the Project window (EDT-66). */
     private val fileInspectors: List<FileInspector> = emptyList(),
 ) : EditorWindow("window.properties", true) {
     private val stringManager = engine.stringManager
@@ -55,14 +54,12 @@ class PropertiesWindow(
     /** Set by the empty-space menu; the Add Component popup opens in the window's own ID scope. */
     private var openAddComponent = false
 
-    /** A drawn Add Component row: its shown [name] and rectangle (min x, min y, max x, max y). */
     internal class MenuRow(val name: String, val rect: FloatArray)
 
-    /** Last drawn Add Component rows by component class, and the add button, for tests. */
     internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
     internal var lastAddButton: FloatArray? = null
 
-    /** Copy / paste of component values (EDT-110); a paste loads the copy's assets as opening a scene does. */
+    /** Copy / paste of component values; a paste loads the copy's assets as opening a scene does. */
     internal val clipboard = ComponentClipboard({ engine.serializer.json }) { holder ->
         if (holder is Scene) {
             holder.getComponent<EnvironmentComponent>()?.let { env ->
@@ -72,7 +69,6 @@ class PropertiesWindow(
             engine.sceneManager.resolveReferences(holder)
         }
     }
-    /** The Add Component menu's group items last drawn (EDT-109), by translated group name, for the UI test. */
     internal val lastAddGroups = LinkedHashMap<String, MenuRow>()
 
     private fun itemRect() = floatArrayOf(ImGui.getItemRectMinX(), ImGui.getItemRectMinY(), ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY())
@@ -120,7 +116,7 @@ class PropertiesWindow(
                 ImGui.spacing()
             }
             objectName(go)
-            // No selection: the inspector shows the scene itself; say so (EDT-10).
+            // No selection: the inspector shows the scene itself; say so.
             if (go is Scene) MImGui.textDisabled("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
             ImGui.spacing()
             ImGui.separator()
@@ -149,10 +145,6 @@ class PropertiesWindow(
         ImGui.end()
     }
 
-    /**
-     * EDT-74: several objects selected. Only the components every one of them has are shown, drawn from the primary
-     * object; an edit is copied to the same component of every selected object ([MultiEdit]), as one undo step.
-     */
     private fun multiSelection(selection: List<GameObject>) {
         MultiEdit.inspect(selection)
         ImGui.text(stringManager.getString("properties.multi.count", selection.size))
@@ -189,8 +181,8 @@ class PropertiesWindow(
             ImGui.spacing()
         }
 
-        // Component menu (EDT-51 §2.3): main actions, then the destructive Remove last, behind the same confirmation
-        // as the trash button. Copy / Paste Component Values (EDT-110): one undo step, through the inspector's edits.
+        // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
+        // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
                 eventSystem.publish(ComponentFieldAction.Reset(component))
@@ -237,7 +229,6 @@ class PropertiesWindow(
         ImGui.text(stringManager.getString("lbl.components"))
         ImGui.spacing()
 
-        // Search bar
         val buttonSize = ImGui.getFrameHeight()
         val spacing = ImGui.getStyle().itemSpacingX
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - buttonSize - spacing)
@@ -252,13 +243,12 @@ class PropertiesWindow(
         lastAddButton = itemRect()
     }
 
-    /** Right-click on empty space (EDT-51 §2.3): add a component. */
     private fun emptySpaceMenu(go: GameObject) {
         if (ImGui.beginPopupContextWindow("##properties_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
                 openAddComponent = true
             }
-            // EDT-110: the copied component as a new one (when the object has none of that class), undoable.
+            // The copied component as a new one (when the object has none of that class), undoable.
             val pasteNew = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_new")}", null, false, clipboard.canPasteAsNew(go))
             if (stringManager.tipped(pasteNew, "context.properties.paste_component_new")) {
                 clipboard.instance()?.let { pasted -> eventSystem.publish(AddComponent(go, { pasted })) }
@@ -275,8 +265,8 @@ class PropertiesWindow(
         if (ImGui.beginPopup("add_component_popup")) {
             lastAddMenu.clear()
             lastAddGroups.clear()
-            // EDT-124: engine components and the game's registered ones, by translated name. EDT-109: by group, one
-            // submenu each (the whole list is taller than the screen); a search shows every match under its group.
+            // Engine components and the game's registered ones, by translated name; by group, one submenu each
+            // (the whole list is taller than the screen); a search shows every match under its group.
             val filter = searchString.get()
             val groups = AddableComponents.grouped(go, filter, stringManager::getString)
             if (groups.isEmpty()) MImGui.textDisabled(stringManager.getString("lbl.properties.add_component.none"))
@@ -324,11 +314,6 @@ class PropertiesWindow(
         }
     }
 
-    /**
-     * The one Remove-component confirmation (EDT-49), on the standard modal (EDT-52B). It used to be submitted inside
-     * every expanded component with a shared ID, so it was drawn once per component (duplicated content) and could
-     * confirm the wrong component. [ComponentRemovalConfirmation] keeps the request; the modal only shows it.
-     */
     private fun removeComponentModal(inspected: GameObject?) {
         if (removal.consumeOpenRequest()) removalModal.open()
         removalModal.inspected = inspected

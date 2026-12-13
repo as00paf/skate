@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
 
-/** Sets the scene [project] opens with (EDT-57); undo restores the previous one. Saved with the project. */
 class SetDefaultSceneCommand(private val project: Project, private val scenePath: String) : Command {
     private val before = project.defaultScene
 
@@ -29,8 +28,8 @@ class SetDefaultSceneCommand(private val project: Project, private val scenePath
 }
 
 /**
- * Sets [project]'s physics rate in steps per second (EDT-57) and applies it through [apply] (the engine's fixed
- * step); undo restores and re-applies the previous rate. Saved with the project.
+ * Sets [project]'s physics rate in steps per second and applies it through [apply] (the engine's fixed step); undo
+ * restores and re-applies the previous rate.
  */
 class SetPhysicsRateCommand(
     private val project: Project,
@@ -56,8 +55,8 @@ class SetPhysicsRateCommand(
 }
 
 /**
- * Sets [project]'s solver iterations (PHY-40), clamped to the factory's range, and applies them to
- * [Physics3DFactory.solverIterations], which the running world picks up on its next frame. Undo restores both.
+ * Sets [project]'s solver iterations, clamped to the factory's range, and applies them to
+ * [Physics3DFactory.solverIterations], which the running world picks up on its next frame.
  */
 class SetPhysicsSolverIterationsCommand(private val project: Project, iterations: Int) : Command {
     private val before = project.physicsSolverIterations
@@ -79,8 +78,8 @@ class SetPhysicsSolverIterationsCommand(private val project: Project, iterations
 }
 
 /**
- * Sets [project]'s collision layer names and matrix (PHY-30) and applies them to [Physics3DFactory.collisionLayers],
- * which the running world re-applies to every body on its next frame. Undo restores both.
+ * Sets [project]'s collision layer names and matrix and applies them to [Physics3DFactory.collisionLayers], which the
+ * running world re-applies to every body on its next frame.
  */
 class SetCollisionLayersCommand(private val project: Project, private val after: CollisionLayerTable) : Command {
     private val before = project.collisionLayers
@@ -101,8 +100,8 @@ class SetCollisionLayersCommand(private val project: Project, private val after:
 }
 
 /**
- * Sets [project]'s networking tunables (NET-08) and applies them to [NetSettings], which sessions started afterwards
- * use (the loopback demo restarts on the change). Undo restores both.
+ * Sets [project]'s networking tunables and applies them to [NetSettings], which sessions started afterwards use (the
+ * loopback demo restarts on the change).
  */
 class SetNetConfigCommand(private val project: Project, private val after: NetConfig) : Command {
     private val before = project.network
@@ -122,7 +121,6 @@ class SetNetConfigCommand(private val project: Project, private val after: NetCo
     override fun getTargetName(): String = project.name
 }
 
-/** Sets [project]'s Steam setup (NET-11) and applies it to [PlatformSettings], which the platform factory reads. */
 class SetSteamSettingsCommand(private val project: Project, private val after: SteamSettings) : Command {
     private val before = project.steam
 
@@ -142,8 +140,8 @@ class SetSteamSettingsCommand(private val project: Project, private val after: S
 }
 
 /**
- * Sets the language the game starts in (EDT-57): [set] writes it to the project's `game.settings.json` and switches
- * the in-viewport game text. Undo puts [before] back.
+ * Sets the language the game starts in: [set] writes it to the project's `game.settings.json` and switches the
+ * in-viewport game text.
  */
 class SetGameLanguageCommand(
     private val projectName: String,
@@ -161,7 +159,6 @@ class SetGameLanguageCommand(
     override fun getTargetName(): String = projectName
 }
 
-/** Physics rates offered in Project Settings › Physics, in steps per second. */
 object PhysicsRates {
     val CHOICES = listOf(30, 50, 60, 90, 120, 144, 240)
 

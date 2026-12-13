@@ -4,9 +4,7 @@ import com.pafoid.skate.editor.commands.project.PhysicsRates
 import java.io.File
 import kotlin.math.abs
 
-/** Choice lists of Project Settings (EDT-57), kept free of ImGui for tests. */
 internal object ProjectSettingsChoices {
-    /** Game languages: locale code and the label key. */
     val LANGUAGES = listOf("en" to "settings.editor.language.english", "fr" to "settings.editor.language.french")
 
     fun languageIndex(locale: String): Int = LANGUAGES.indexOfFirst { it.first == locale }.coerceAtLeast(0)

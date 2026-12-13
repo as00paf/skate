@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 
-/** The Animator window's right panel: the inspector of the selection, else the controller's settings. */
 class AnimatorInspector(
     engine: Engine,
     projectManager: ProjectManager,
@@ -51,7 +50,7 @@ class AnimatorInspector(
             ui.section(strings.getString("lbl.animator_window.clip_files"))
             for (c in asset.clips) ui.textWrapped(c)
         }
-        // Blend trees are edited in the state inspector (ANI-23); poses and clip fits stay read-only.
+        // Blend trees are edited in the state inspector; poses and clip fits stay read-only.
         if (asset.poses.isNotEmpty() || asset.clipFits.isNotEmpty()) {
             ui.section(strings.getString("lbl.animator_window.read_only_parts"))
             if (asset.poses.isNotEmpty()) ui.textWrapped(strings.getString("lbl.animator_window.poses", asset.poses.keys.joinToString()))

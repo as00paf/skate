@@ -32,13 +32,6 @@ import imgui.type.ImString
 import java.text.DateFormat
 import java.util.Date
 
-/**
- * EDT-79 Q7: the Version Control window is the project's Git log, like IntelliJ's Git tool window. It lists the
- * commits of every local branch with a graph column (lanes, branch tips as `[name]`), message, author and date;
- * selecting a commit lists its files, and a file shows its diff. A branch combo and a text field filter the list.
- * Everyday Git work (changes, commit, branches, conflicts) lives in the status-bar branch button and its dialogs.
- * Reads run in the background through [VcsSession] and refresh when the window gains focus.
- */
 class VersionControlWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -168,7 +161,7 @@ class VersionControlWindow(
 
     private fun commitTable() {
         if (shown.isEmpty()) {
-            // EDT-51 §2.5: no results while a filter is on, so offer to clear it.
+            // No results while a filter is on, so offer to clear it.
             EmptyState.render(
                 strings, Icons.SEARCH, "vcs.log.no_match", null,
                 listOf(EmptyState.Action("vcs.log.reset_filters", Icons.ARROW_ROTATE) { resetFilters() }),
@@ -235,7 +228,6 @@ class VersionControlWindow(
         textFilter.set("")
     }
 
-    /** Right-click on a commit (EDT-51 §2.3): branch from it, copy its id or message. */
     private fun commitMenu(commit: VcsCommit) {
         if (!ImGui.beginPopupContextItem("vcs_log_commit_${commit.id}")) return
         select(commit)
@@ -251,7 +243,6 @@ class VersionControlWindow(
         ImGui.endPopup()
     }
 
-    /** Right-click on empty space in the list: the window's own actions. */
     private fun listMenu() {
         if (!ImGui.beginPopupContextWindow("##vcs_log_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.popup.commit", "${Icons.CHECK} "), EditorShortcuts.VCS_COMMIT.display(), false, true), "vcs.popup.commit", EditorShortcuts.VCS_COMMIT)) {
@@ -265,7 +256,6 @@ class VersionControlWindow(
         ImGui.endPopup()
     }
 
-    /** Right-click on a file of the selected commit: show its diff, copy its path. */
     private fun fileMenu(commit: VcsCommit, path: String) {
         if (!ImGui.beginPopupContextItem("vcs_log_file_$path")) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.log.menu.show_diff", "${Icons.FILE_TEXT} ")), "vcs.log.menu.show_diff")) showFile(commit, path)
@@ -279,7 +269,6 @@ class VersionControlWindow(
         session.showCommitDiff(diff, commit.id, path)
     }
 
-    /** One row of the graph: straight lines for passing lanes, lines into and out of the dot, then the dot. */
     private fun drawGraph(row: CommitGraph.Row, x: Float, top: Float, height: Float, onCurrent: Boolean) {
         val draw = ImGui.getWindowDrawList()
         val lane = LANE_EM * em

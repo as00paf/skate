@@ -1,9 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
-/**
- * Pan and zoom of the Render Graph canvas (EDT-54 §4.5), pure: screen = canvas origin + pan + world * zoom.
- * Coordinates passed in are relative to the canvas origin.
- */
+/** Pan and zoom of the Render Graph canvas, pure: screen = canvas origin + pan + world * zoom. */
 class RenderGraphView {
     var zoom: Float = 1f
         private set
@@ -22,7 +19,6 @@ class RenderGraphView {
         panY += dy
     }
 
-    /** Zooms by [factor] keeping the world point under ([anchorX], [anchorY]) fixed on screen. */
     fun zoomAt(factor: Float, anchorX: Float, anchorY: Float) {
         val wx = toWorldX(anchorX)
         val wy = toWorldY(anchorY)
@@ -31,7 +27,6 @@ class RenderGraphView {
         panY = anchorY - wy * zoom
     }
 
-    /** 1:1 with the graph's top-left corner at the canvas origin. */
     fun actualSize() {
         zoom = 1f
         panX = 0f

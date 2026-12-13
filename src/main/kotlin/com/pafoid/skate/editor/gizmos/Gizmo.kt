@@ -34,7 +34,6 @@ open class Gizmo(
         return minDist
     }
 
-    /** Transform of every target at drag start, used for relative edits and one undo command per object. */
     private var snapshots: List<Pair<GameObject, Transform>> = emptyList()
 
     protected fun beginSnapshot(targets: List<GameObject>) {
@@ -43,7 +42,6 @@ open class Gizmo(
 
     protected val snapshotTargets: List<Pair<GameObject, Transform>> get() = snapshots
 
-    /** Records the drag as one undoable command covering every target that changed. */
     protected fun commitSnapshot() {
         buildCommand(snapshots)?.let {
             undoRedoManager.pushCommand(it)
@@ -53,7 +51,6 @@ open class Gizmo(
     }
 
     companion object {
-        /** Command for the targets whose transform differs from its drag-start [snapshots], or null if none did. */
         fun buildCommand(snapshots: List<Pair<GameObject, Transform>>): TransformCommand? {
             val entries = snapshots.mapNotNull { (go, old) ->
                 val current = go.getComponent<Transform>() ?: return@mapNotNull null

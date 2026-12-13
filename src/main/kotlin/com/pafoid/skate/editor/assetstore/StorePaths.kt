@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
-/**
- * Folder names and path sanitising for the asset store (AST-16 §7). Imports land in the project's type folders
- * (`Assets/Models/<slug>/`, `Assets/Textures/<slug>/`, ...; AST-26 §6, AST-28); see `StoreImporter`.
- */
 object StorePaths {
     /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports. */
     const val PROJECT_HIDDEN_DIR = ProjectLayout.HIDDEN_DIR
@@ -26,13 +22,11 @@ object StorePaths {
         return stagingDir.canonicalFile.path.startsWith(root.path + File.separator)
     }
 
-    /** `<project>/.skate/` with its `.gitignore` ([ProjectLayout.ensureHiddenDir]). */
     fun ensureHiddenDir(projectDir: File): File = ProjectLayout.ensureHiddenDir(projectDir)
 
     /** Per-user cache for search results and thumbnails (never inside a project). */
     fun userCacheDir(): File = File(EditorPaths.dir, CACHE_DIR)
 
-    /** `[a-z0-9_-]` folder name from any provider id; never empty. */
     fun slug(sourceId: String): String {
         val cleaned = sourceId.lowercase().replace(Regex("[^a-z0-9_-]+"), "_").trim('_')
         return cleaned.ifEmpty { "asset" }
@@ -43,8 +37,7 @@ object StorePaths {
 
     /**
      * One segment of a relative path from a provider or an archive: any name Windows accepts (spaces and brackets are
-     * common in packs, e.g. `GLB format`), but not `.`/`..`, reserved characters, control characters, or a trailing
-     * space or dot.
+     * common in packs), but not `.`/`..`, reserved characters, control characters, or a trailing space or dot.
      */
     fun isSafePathSegment(segment: String): Boolean =
         segment.isNotEmpty() && segment != "." && segment != ".." && segment.length <= 255 &&
@@ -62,10 +55,6 @@ object StorePaths {
         return segments.joinToString("/")
     }
 
-    /**
-     * [file]'s `/`-separated path under [root], or null when it is not strictly inside. Both sides are canonicalised,
-     * so a root spelled with an 8.3 short name, `..` or a symlink still matches files resolved canonically.
-     */
     fun relativeInside(root: File, file: File): String? {
         val base = root.canonicalFile
         val target = file.canonicalFile

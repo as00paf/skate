@@ -17,10 +17,6 @@ import imgui.type.ImBoolean
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * Edits of one `.blend`'s import settings until Apply or Revert (EDT-66). Reloads the stored value when another file
- * is shown, or when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class BlenderSettingsDraft {
     var file: File? = null
         private set
@@ -48,9 +44,9 @@ class BlenderSettingsDraft {
 }
 
 /**
- * The Properties window section for a selected `.blend` (EDT-66, from AST-19 §4.3): the `blender.*` import settings
- * with Revert and Apply (Apply saves them in the sidecar and re-imports), a Re-import button, the last import and a
- * "Needs Blender" badge when no usable Blender is installed.
+ * The Properties window section for a selected `.blend`: the `blender.*` import settings with Revert and Apply (Apply
+ * saves them in the sidecar and re-imports), a Re-import button, the last import and a "Needs Blender" badge when no
+ * usable Blender is installed.
  */
 class BlenderImportPanel(
     private val strings: StringManager,
@@ -127,7 +123,6 @@ class BlenderImportPanel(
         return cachedSettings
     }
 
-    /** A checkbox row; returns the changed settings, or null when untouched. */
     private fun boolRow(key: String, value: Boolean, change: (Boolean) -> BlenderImportSettings): BlenderImportSettings? {
         var result: BlenderImportSettings? = null
         MImGui.propertyRow(strings.getString(key), strings.getString("$key.desc")) {

@@ -13,11 +13,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-159 (review of PHY-53): Generate in the fracture generator closes the dialog only for a model the generator can
- * cut. A refused model (here an open box) keeps the dialog open and says why on its preview line, instead of closing
- * with the reason only in the console.
- */
 class FractureGeneratorModalTest {
     @TempDir
     lateinit var dir: File
@@ -26,7 +21,6 @@ class FractureGeneratorModalTest {
     private val events = EventSystem()
     private val published = mutableListOf<FractureAction.Generate>().also { list -> events.subscribe<FractureAction.Generate> { list += it } }
 
-    /** A unit cube; [open] leaves out its top, so it is not closed. */
     private fun box(name: String, open: Boolean = false): File = File(dir, "$name.obj").apply {
         writeText(
             "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nv 0 0 1\nv 1 0 1\nv 1 1 1\nv 0 1 1\n" +

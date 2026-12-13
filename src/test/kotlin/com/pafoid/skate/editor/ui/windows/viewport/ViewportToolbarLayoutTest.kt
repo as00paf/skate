@@ -1,12 +1,14 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
+import com.pafoid.skate.editor.imgui.FullScreenButton
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.systems.PlayMode
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.Properties
 
-/** EDT-45: the toolbar shows the same buttons in every mode; only their enabled state changes. */
 class ViewportToolbarLayoutTest {
     private val gizmos = listOf(
         ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE,
@@ -42,7 +44,7 @@ class ViewportToolbarLayoutTest {
     @Test
     fun ToolbarLayout_PlayPauseAndUtilitiesAlwaysEnabled() {
         PlayMode.entries.forEach { mode ->
-            listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.HELP).forEach {
+            listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN, ToolbarButton.HELP).forEach {
                 assertTrue(ViewportToolbarLayout.isEnabled(it, mode, canReset = false), "$it in $mode")
             }
         }
@@ -73,7 +75,7 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP,
-                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT,
+                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,
                 ToolbarButton.HELP,
             ),
@@ -98,5 +100,23 @@ class ViewportToolbarLayoutTest {
             if (it == ToolbarButton.GIZMO_SPACE || it == ToolbarButton.SNAP) 60f else 30f
         }
         assertEquals(square + 60f, wide)
+    }
+
+    @Test
+    fun FullScreen_ShowsWhetherItIsOn() {
+        assertEquals(Icons.EXPAND, FullScreenButton.icon(on = false))
+        assertEquals(Icons.COMPRESS, FullScreenButton.icon(on = true))
+        assertEquals("tooltip.viewport_toolbar.full_screen_enter", FullScreenButton.tooltipKey(on = false))
+        assertEquals("tooltip.viewport_toolbar.full_screen_exit", FullScreenButton.tooltipKey(on = true))
+    }
+
+    @Test
+    fun FullScreen_TooltipsAreTranslated() {
+        listOf("core.properties", "core_fr.properties").forEach { file ->
+            val strings = Properties().apply { ViewportToolbarLayoutTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use { load(it) } }
+            listOf(false, true).forEach { on ->
+                assertTrue(!strings.getProperty(FullScreenButton.tooltipKey(on)).isNullOrBlank(), "${FullScreenButton.tooltipKey(on)} in $file")
+            }
+        }
     }
 }

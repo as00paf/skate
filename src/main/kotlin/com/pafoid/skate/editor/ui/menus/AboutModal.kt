@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** Help › About Skate (EDT-51 §2.7): a small modal with the engine name and version. */
 class AboutModal(strings: StringManager) : EditorModal(strings, Icons.INFO) {
     override val titleKey = "about.title"
 

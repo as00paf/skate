@@ -11,10 +11,8 @@ import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 
 /**
- * Draws a decoded OpenMapTiles vector tile into an image with Java2D (AST-17 §3.1) on a `JobSystem` worker; the
- * image is uploaded as a texture on the main thread. Layers in order: background, landcover/landuse/park fills,
- * water, transportation lines (width by `class`), buildings (from zoom 14), place labels at low zoom. Fixed colours;
- * no MapLibre style in v1.
+ * Draws a decoded OpenMapTiles vector tile into an image with Java2D on a `JobSystem` worker; the image is uploaded as
+ * a texture on the main thread.
  */
 object TileRasterizer {
     const val SIZE = 512
@@ -32,10 +30,6 @@ object TileRasterizer {
     private val GREEN_CLASSES = setOf("park", "grass", "wood", "forest", "meadow", "garden", "recreation_ground", "cemetery", "pitch")
     private val MAJOR = setOf("motorway", "trunk", "primary", "secondary")
 
-    /**
-     * [layers] drawn at [zoom] into a [size] px image. [sub] over-zooms: the part of the tile covered by a descendant
-     * `dz` levels deeper at offset (`sx`, `sy`) in descendant tiles, scaled up (used above the source's max zoom).
-     */
     fun render(layers: List<MvtLayer>, zoom: Int, size: Int = SIZE, sub: Triple<Int, Int, Int> = Triple(0, 0, 0)): BufferedImage {
         val image = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
         val g = image.createGraphics()
@@ -91,7 +85,6 @@ object TileRasterizer {
         return image
     }
 
-    /** Line width in pixels per road class (wider roads and at higher zoom). */
     fun roadWidth(cls: String, zoom: Int): Float {
         val base = when (cls) {
             "motorway", "trunk" -> 4f
@@ -115,10 +108,8 @@ object TileRasterizer {
         return p
     }
 
-    /** A raster source tile (PNG/JPEG bytes) decoded on the worker, or null when unreadable. */
     fun decodeRaster(bytes: ByteArray): BufferedImage? = runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
 
-    /** For an over-zoomed [key] drawn from its ancestor at [sourceZoom]: (dz, offset x, offset y) for [render]. */
     fun subOf(key: TileKey, sourceZoom: Int): Triple<Int, Int, Int> {
         val dz = (key.z - sourceZoom).coerceAtLeast(0)
         val mask = (1 shl dz) - 1

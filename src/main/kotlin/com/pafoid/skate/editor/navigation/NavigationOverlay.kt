@@ -21,16 +21,7 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import kotlin.math.atan2
 
-/**
- * The editor's navigation and AI drawing (EDT-167, GPL-74 §5), in edit mode and in Play, through the engine's own
- * debug drawing (`NavDebugDraw`, `AiDebugDraw`):
- * - with the viewport's **Navigation** toggle ([enabled]) on: every Navigation's walkable floor round the camera (its
- *   baked grid, else its saved `.nav`) and every Nav Agent's path;
- * - always, for the selected objects: a Navigation's bake box, and an Enemy AI's sight cone, hearing circle and patrol
- *   route (with, in Play, its line of sight and the last place it knew its target).
- *
- * What a component already draws itself (its own Debug Draw ticked) is not drawn twice.
- */
+/** The editor's navigation and AI drawing, in edit mode and in Play, through the engine's own debug drawing */
 object NavigationOverlay {
     /** The viewport's Navigation toggle; editor view state, not saved. */
     var enabled: Boolean = false
@@ -53,11 +44,9 @@ object NavigationOverlay {
         }
     }
 
-    /** [nav]'s grid: the one baked in this session, else its saved `.nav`; null when neither exists. */
     fun gridOf(nav: NavigationComponent, paths: AssetPaths?): NavGrid? =
         nav.grid ?: nav.navData.takeIf { it.isNotBlank() }?.let { guid -> paths?.let { NavAssets.get(guid, it) } }
 
-    /** The tuning [ai] plays with: its profile, except where its own values were changed. */
     fun tuningOf(ai: AiComponent, paths: AssetPaths?): AiProfile {
         val profile = ai.tuningAsset.takeIf { it.isNotBlank() }?.let { guid -> paths?.let { AiProfiles.get(guid, it) } }
         return AiTuning.resolve(profile, ai.tuning)
@@ -73,7 +62,6 @@ object NavigationOverlay {
         AiDebugDraw.ai(eye, yawOf(go), tuning, running && ai.seesTarget, target, lastKnown, route(scene, tuning.patrolRoute), lines)
     }
 
-    /** The patrol points: the children of the object named [name], in order. */
     fun route(scene: Scene, name: String): List<Vector3f> {
         if (name.isBlank()) return emptyList()
         val route = scene.findFirstByName(name) ?: return emptyList()
@@ -86,7 +74,6 @@ object NavigationOverlay {
         return atan2(forward.x, forward.z)
     }
 
-    /** The box a bake covers: [nav]'s size round [go]. */
     private fun bakeBox(go: GameObject, nav: NavigationComponent, lines: DebugLines) {
         val center = go.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return
         val s = nav.bakeSettings(center)

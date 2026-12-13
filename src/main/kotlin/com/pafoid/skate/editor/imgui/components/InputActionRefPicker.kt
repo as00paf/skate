@@ -8,13 +8,12 @@ import imgui.ImGui
 import imgui.type.ImString
 
 /**
- * The picker half of an input action reference (INP-12): a combo listing the [ActionMap]'s actions grouped by context,
- * with a filter box, and an "unknown action" flag. It only reports the chosen id through `onPick`, like [AssetRefPicker].
+ * The picker half of an input action reference: a combo listing the [ActionMap]'s actions grouped by context, with a
+ * filter box, and an "unknown action" flag.
  */
 object InputActionRefPicker {
     private val filters = HashMap<String, ImString>()
 
-    /** Last drawn combo, rows (by action id) and group headers as (min x, min y, max x, max y), for tests. */
     internal var lastCombo: FloatArray? = null
     internal val lastRows = LinkedHashMap<String, FloatArray>()
     internal val lastHeaders = ArrayList<String>()
@@ -28,7 +27,6 @@ object InputActionRefPicker {
     private fun translate(engine: Engine): (String) -> String? =
         { key -> engine.stringManager.getString(key).takeUnless { it.startsWith("!!") } }
 
-    /** Draws the combo on the current line; [id] must be unique in the window. */
     fun combo(engine: Engine, id: String, current: String?, onPick: (String?) -> Unit) {
         val strings = engine.stringManager
         ImGui.setNextItemWidth(-1f)
@@ -61,7 +59,6 @@ object InputActionRefPicker {
         ImGui.endCombo()
     }
 
-    /** The orange flag under a field whose [current] id is not a known action. */
     fun flag(engine: Engine, current: String?) {
         val map = actionMap(engine) ?: return
         if (!InputActionRefs.isUnknown(current, map.names)) return

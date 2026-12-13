@@ -2,14 +2,12 @@ package com.pafoid.skate.editor.imgui.data
 
 object UiConstants {
 
-    // Window
     const val WINDOW_BTN_SIZE = 40f
 
     // -- Layout heights --
     const val STATUS_BAR_HEIGHT = 30f
     const val DEFAULT_BUTTON_HEIGHT = 30f
 
-    // -- Spacing --
     const val SECTION_SPACING = 10f
 
     // -- Window defaults --

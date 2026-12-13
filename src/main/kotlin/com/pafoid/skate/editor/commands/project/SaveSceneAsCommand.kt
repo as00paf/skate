@@ -15,7 +15,6 @@ class SaveSceneAsCommand(
     private val scene: Scene,
     private val serializer: Serializer,
     private val logger: LoggerService,
-    /** Translated title and file-type description of the native save dialog. */
     private val dialogTitle: String,
     private val filterDescription: String,
 ) : ExecuteOnlyCommand, ReportsFailure {

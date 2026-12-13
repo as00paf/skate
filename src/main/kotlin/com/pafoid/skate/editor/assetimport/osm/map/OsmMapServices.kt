@@ -11,13 +11,11 @@ import java.io.File
 import java.time.Instant
 
 /**
- * The map back end for the city dialog (EDT-71) in one place: the tile source from [EditorSettings] (OpenFreeMap or
- * the user's raster template), the cached [TileClient], and [image] (fetch + decode + rasterise, on a worker). Tile
- * cache under `<user data>/cache/tiles`; Editor Settings' "Clear map cache" calls [clearCache].
+ * The map back end for the city dialog in one place: the tile source from [EditorSettings] (OpenFreeMap or the user's
+ * raster template), the cached [TileClient], and [image] (fetch + decode + rasterise, on a worker).
  */
 class OsmMapServices(
     private val settings: () -> EditorSettings,
-    /** Also the place search's route to the network (EDT-71), with the same User-Agent. */
     val http: OsmHttp = JdkOsmHttp(),
     cacheRoot: File = File(EditorPaths.userDataDir(), "cache/tiles"),
     clock: () -> Instant = Instant::now,
@@ -31,19 +29,14 @@ class OsmMapServices(
 
     fun overpass(): OverpassClient = OverpassClient(http, settings().overpassUrl.ifBlank { OverpassClient.DEFAULT_ENDPOINT })
 
-    /** The active source: the user's raster template when valid, else OpenFreeMap (resolved once per session). */
     fun source(cancel: CancelToken = CancelToken()): TileSource =
         settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution) }
             ?: vector ?: tileJson.resolve(cancel).also { vector = it }
 
-    /** The attribution the map must show, bottom-right, always (§3.1). */
+    /** The attribution the map must show, bottom-right, always. */
     fun attribution(): String = settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution)?.attribution }
         ?: TileSource.OPENFREEMAP_ATTRIBUTION
 
-    /**
-     * The image for [key] (over-zoomed from the source's max zoom when deeper), or null when unavailable. Throws
-     * `StoreCancelledException` when [cancel] fires (the tile left the view).
-     */
     fun image(key: TileKey, cancel: CancelToken): BufferedImage? {
         val source = source(cancel)
         val fetchKey = key.ancestorAt(source.maxZoom)

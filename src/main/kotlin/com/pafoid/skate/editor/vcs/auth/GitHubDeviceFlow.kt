@@ -13,7 +13,6 @@ fun interface FormPoster {
     fun post(url: String, form: Map<String, String>): Map<String, String>
 }
 
-/** [FormPoster] on `java.net.http` (no new library, EDT-60 §3). */
 object JavaNetFormPoster : FormPoster {
     private val client by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build() }
 
@@ -35,14 +34,6 @@ object JavaNetFormPoster : FormPoster {
     private fun dec(s: String) = URLDecoder.decode(s, Charsets.UTF_8)
 }
 
-/**
- * EDT-60 §5 phase 2: GitHub sign-in with the OAuth *device flow*. The editor shows [State.WaitingForUser.userCode]
- * and [State.WaitingForUser.verificationUri]; the user approves in the browser; [poll] (every
- * [State.WaitingForUser.intervalSeconds]) ends in [State.SignedIn] with a token for the OS store. No password ever
- * reaches Skate. Pure state machine: [poster] does the HTTP, the caller does the waiting (off the frame).
- *
- * It needs the public `client_id` of the "Skate" OAuth App with device flow enabled ([GitHubOAuth.CLIENT_ID]).
- */
 class GitHubDeviceFlow(
     private val clientId: String,
     private val poster: FormPoster = JavaNetFormPoster,
@@ -61,14 +52,12 @@ class GitHubDeviceFlow(
         }
         data class SignedIn(val credential: GitCredential) : State()
 
-        /** Ended without a token; [messageKey] says why (`vcs.signin.*`). */
         data class Failed(val messageKey: String, val detail: String = "") : State()
     }
 
     var state: State = State.Idle
         private set
 
-    /** Asks GitHub for a user code. */
     fun start(scope: String = GitHubOAuth.SCOPE): State {
         state = try {
             val r = poster.post(DEVICE_CODE_URL, mapOf("client_id" to clientId, "scope" to scope))
@@ -91,7 +80,6 @@ class GitHubDeviceFlow(
         return state
     }
 
-    /** One check: still pending (maybe with a longer interval), signed in, or failed. */
     fun poll(): State {
         val waiting = state as? State.WaitingForUser ?: return state
         if (clock() >= waiting.expiresAtMs) return State.Failed("vcs.signin.expired").also { state = it }
@@ -133,12 +121,8 @@ class GitHubDeviceFlow(
     }
 }
 
-/** The "Skate" GitHub OAuth App. */
 object GitHubOAuth {
-    /**
-     * Null until the human registers the app (EDT-60 phase 2: "set up with the human"). While null, browser sign-in
-     * is hidden and GitHub works with a pasted personal access token.
-     */
+    /** Null until the human registers the app ("set up with the human"). */
     val CLIENT_ID: String? = System.getProperty("skate.github.clientId")?.takeIf { it.isNotBlank() }
 
     const val SCOPE = "repo"

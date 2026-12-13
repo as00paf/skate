@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.StringManager
 
-/** A command the palette offers itself, on top of the search providers (EDT-52F): it opens [window]. */
 data class PaletteCommand(
     val id: String,
     val labelKey: String,
@@ -25,7 +24,6 @@ data class PaletteCommand(
 }
 
 object PaletteCommands {
-    /** Test Input opens Key Bindings on its Test tab (EDT-51 §3.1, EDT-52I). */
     const val TEST_INPUT_WINDOW = KeyBindingsWindow.TEST_TAB
 
     val TEST_INPUT = PaletteCommand(
@@ -42,7 +40,7 @@ object PaletteCommands {
 
     /**
      * Commands whose label, keywords (from [text], the current language) or id contain every word of [query],
-     * case-insensitive, so "test", "manette" or "gamepad" all find Test Input. A blank query matches nothing.
+     * case-insensitive, so "test", "manette" or "gamepad" all find Test Input.
      */
     fun matching(query: String, text: (String) -> String): List<PaletteCommand> {
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }

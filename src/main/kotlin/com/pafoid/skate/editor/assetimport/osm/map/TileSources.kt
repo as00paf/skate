@@ -15,19 +15,16 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 
-/** A slippy-map tile address. */
 data class TileKey(val z: Int, val x: Int, val y: Int) {
     init {
         require(z in 0..22 && x in 0 until (1 shl z) && y in 0 until (1 shl z)) { "Invalid tile $z/$x/$y" }
     }
 
-    /** The tile at [zoom] (≤ [z]) that contains this one: over-zooming draws part of it (§3.1, above z14). */
     fun ancestorAt(zoom: Int): TileKey = if (zoom >= z) this else TileKey(zoom, x shr (z - zoom), y shr (z - zoom))
 
     override fun toString(): String = "$z/$x/$y"
 }
 
-/** Where map tiles come from (AST-17 §3.1, Q-N2). [cacheId] names its cache folder. */
 sealed interface TileSource {
     val attribution: String
     val maxZoom: Int
@@ -35,7 +32,6 @@ sealed interface TileSource {
     val isVector: Boolean
     fun url(key: TileKey): String
 
-    /** OpenFreeMap vector tiles (`.pbf`, OpenMapTiles schema, z0–14) from a resolved TileJSON template. */
     data class Vector(val template: String, override val maxZoom: Int = 14) : TileSource {
         override val attribution: String get() = OPENFREEMAP_ATTRIBUTION
         override val cacheId: String get() = "openfreemap-" + hash(template)
@@ -43,7 +39,6 @@ sealed interface TileSource {
         override fun url(key: TileKey): String = expand(template, key)
     }
 
-    /** The user's raster template (`https://…/{z}/{x}/{y}.png`) with the attribution the user entered. */
     data class Raster(val template: String, override val attribution: String, override val maxZoom: Int = 19) : TileSource {
         override val cacheId: String get() = "raster-" + hash(template)
         override val isVector: Boolean get() = false
@@ -63,11 +58,10 @@ sealed interface TileSource {
 }
 
 /**
- * The editor's map settings (stored in `EditorSettings`, AST-17 §3.1): a raster template replaces OpenFreeMap only
- * with a non-blank attribution, which is mandatory.
+ * The editor's map settings (stored in `EditorSettings`): a raster template replaces OpenFreeMap only with a non-blank
+ * attribution, which is mandatory.
  */
 object MapSettings {
-    /** Why [template]/[attribution] cannot be saved, or null. */
     fun validate(template: String?, attribution: String?): String? {
         val t = template?.trim().orEmpty()
         if (t.isEmpty()) return null
@@ -77,14 +71,13 @@ object MapSettings {
         return null
     }
 
-    /** The user's raster source when it is valid, else null (OpenFreeMap). */
     fun rasterSource(template: String?, attribution: String?): TileSource.Raster? =
         if (!template.isNullOrBlank() && validate(template, attribution) == null) TileSource.Raster(template.trim(), attribution!!.trim()) else null
 }
 
 /**
- * Resolves the OpenFreeMap TileJSON into a [TileSource.Vector] (the tile URL names a dated planet build, so a new
- * build starts new cache keys). The TileJSON is cached for a day in [cacheFile]; offline, an older copy is used.
+ * Resolves the OpenFreeMap TileJSON into a [TileSource.Vector] (the tile URL names a dated planet build, so a new build
+ * starts new cache keys).
  */
 class TileJsonResolver(
     private val http: OsmHttp,
@@ -115,14 +108,9 @@ class TileJsonResolver(
     }
 }
 
-/** What the cache knows about one tile file. */
 @kotlinx.serialization.Serializable
 data class TileEntryMeta(val expiresAt: Long, val etag: String? = null, val lastModified: String? = null)
 
-/**
- * Disk cache of tiles: `<root>/<source>/<z>/<x>/<y>` plus a `.json` sidecar ([TileEntryMeta]). Capped at
- * [maxBytes]: the least recently written tiles are evicted first. [clear] empties it (Editor Settings).
- */
 class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYTES, private val now: () -> Long = System::currentTimeMillis) {
     private val json = Json { ignoreUnknownKeys = true }
 

@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import java.net.URLDecoder
 import kotlin.math.abs
 
-/** AST-34 (AST-17 §3, §4.1, §4.2): link parsing, projection, Overpass query and snapshot parsing, no sockets. */
 class OsmDataTest {
     companion object {
         val CENTER = GeoPoint(48.8566, 2.3522)

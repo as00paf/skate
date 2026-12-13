@@ -19,13 +19,6 @@ import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.providers.storeJson
 import kotlinx.serialization.json.Json
 
-/**
- * Kenney / Quaternius (AST-16 §5.4–5.5): libraries without an API, so no download or scraping. The editor ships a
- * curated catalog of pack pages; "Open on website" leads to the page, the user downloads the zip, and
- * "Import downloaded pack…" imports it. [importPlan] picks the glTF/GLB models of the pack (with their `.bin` and
- * images, keeping the layout so relative URIs resolve), else its OBJ models (with `.mtl` and images). FBX/Blend-only
- * packs produce an empty plan.
- */
 class CatalogPackProvider(
     catalogJson: String,
     override val displayNameKey: String,
@@ -119,7 +112,6 @@ class CatalogPackProvider(
         private val GLTF_COMPANIONS = setOf("bin", "png", "jpg", "jpeg")
         private val OBJ_COMPANIONS = setOf("mtl", "png", "jpg", "jpeg")
 
-        /** Lowercase letters and digits, with a trailing version (`_2.1`, ` v1.0`, `(1)`) removed. */
         fun normalize(name: String): String =
             name.lowercase()
                 .replace(Regex("""[\s_-]*(v?\d+(\.\d+)+|\(\d+\))$"""), "")
@@ -133,7 +125,6 @@ class CatalogPackProvider(
 
         private fun dirOf(path: String) = path.substringBeforeLast('/', "")
 
-        /** Longest folder prefix shared by every path ("" when they differ at the top). */
         private fun commonDir(paths: List<String>): String {
             if (paths.isEmpty()) return ""
             var dirs = dirOf(paths.first()).split('/').filter { it.isNotEmpty() }

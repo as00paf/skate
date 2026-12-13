@@ -52,7 +52,7 @@ fun Animator.imgui(engine: Engine) {
     MImGui.row(engine.stringManager.getString("lbl.animator.animations"), "lbl.animator.animations") {
         if (ImGui.beginCombo("##value", comboPreview)) {
             for (anim in animations) {
-                // ANI-25: on a character with a controller the clip plays over it (and over gameplay) until Stop/Reset.
+                // On a character with a controller the clip plays over it (and over gameplay) until Stop/Reset.
                 if (ImGui.selectable("${anim.name} (${String.format("%.2f", anim.duration)}s)###clip:${anim.name}", shown == anim)) {
                     AnimatorControls.selectClip(this, anim, skeletonComponent, running)
                 }
@@ -65,7 +65,7 @@ fun Animator.imgui(engine: Engine) {
 
     if (ImGui.beginDragDropTarget()) {
         val newAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION", ImGuiDragDropFlags.None)
-        // Through the same undoable command as a drop in the viewport (EDT-10).
+        // Through the same undoable command as a drop in the viewport.
         val target = gameObject
         if (newAnimation != null && target != null) engine.eventSystem.publish(ViewportAction.ApplyAnimation(newAnimation, target))
         ImGui.endDragDropTarget()
@@ -74,10 +74,6 @@ fun Animator.imgui(engine: Engine) {
     playbackSection(engine, skeletonComponent)
 }
 
-/**
- * Play/Pause, Reset and the clip timeline (ANI-24). Without the game running they animate the object in the scene
- * view; while it runs, Play/Pause freezes the controller (or the clip). See [AnimatorControls].
- */
 private fun Animator.playbackSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     val running = engine.sceneManager.currentScene?.isRunning == true
@@ -93,7 +89,7 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
             Tooltips.showIfPresent(strings, "lbl.animator.timeline.tooltip")
         }
     }
-    // Saved "plays on load" flag (ANI-35), set by the prefab that made this object: shown, not edited here.
+    // Saved "plays on load" flag, set by the prefab that made this object: shown, not edited here.
     MImGui.row(strings.getString("lbl.animator.isPlaying"), "lbl.animator.isPlaying") {
         ImGui.beginDisabled()
         ImGui.checkbox("##value", isPlaying)
@@ -125,7 +121,6 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
     }
 }
 
-/** Controller asset picker (bundled + project `*.controller.json`, or drop one from the Project window), EDT-16. */
 private fun Animator.controllerSection(engine: Engine) {
     val strings = engine.stringManager
     val catalog = AnimatorControllerCatalog.shared
@@ -133,7 +128,7 @@ private fun Animator.controllerSection(engine: Engine) {
     val preview = controllerPath?.let { AnimatorControllerCatalog.displayName(it) } ?: none
     val comboLabel = strings.label("lbl.animator.controller")
     val refreshLabel = "${strings.getString("lbl.animator.controller_refresh")}##controller_refresh"
-    // EDT-86: the combo shrinks (or the buttons wrap) so the buttons after it always show.
+    // The combo shrinks (or the buttons wrap) so the buttons after it always show.
     val editLabel = "${strings.getString("btn.animator.edit_controller")}##controller_edit"
     val row = TrailingButtons.begin(editLabel, refreshLabel, fieldLabel = comboLabel)
     if (ImGui.beginCombo(comboLabel, preview)) {
@@ -157,7 +152,7 @@ private fun Animator.controllerSection(engine: Engine) {
     }
     row.next()
     if (strings.tipped(ImGui.button(editLabel), "btn.animator.edit_controller")) {
-        // Opens the Animator window (ANI-21) on this controller, previewing this object.
+        // Opens the Animator window on this controller, previewing this object.
         engine.eventSystem.publish(OpenAnimatorController(controllerPath, this))
     }
     row.next()
@@ -179,7 +174,6 @@ private fun Animator.controllerSection(engine: Engine) {
     }
 }
 
-/** Bone mask picker: preset, and the subtree root bone for [MaskPreset.SUBTREE]. */
 private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     fun presetName(p: MaskPreset) = strings.getString("lbl.animator.mask.${p.name.lowercase()}")
@@ -210,7 +204,6 @@ private fun Animator.maskSection(engine: Engine, skeletonComponent: SkeletonComp
     }
 }
 
-/** Root motion (ANI-45): on/off, the root bone (default: the hips), the axes, and whether the object moves itself. */
 private fun Animator.rootMotionSection(engine: Engine, skeletonComponent: SkeletonComponent?) {
     val strings = engine.stringManager
     val open = ImGui.collapsingHeader("${strings.getString("lbl.animator.rootMotion")}###animator_root_motion")

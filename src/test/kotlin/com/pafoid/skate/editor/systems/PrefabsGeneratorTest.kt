@@ -99,7 +99,6 @@ class PrefabsGeneratorTest {
             spawned.map { it.name },
         )
         assertNotNull(spawned[0].getComponent<CameraComponent>())
-        // GPL-05: the default camera follows the skater with spring-arm collision.
         val follow = spawned[0].getComponent<FollowCameraComponent>()!!
         assertEquals("Skater", follow.targetName)
         assertTrue(follow.collision)
@@ -141,7 +140,6 @@ class PrefabsGeneratorTest {
             assertEquals(listOf(PrefabsGenerator.CAMERA_THIRD_PERSON), cameras.filter { it.getComponent<CameraComponent>()!!.isDefault }.map { it.name })
             val cycle = scene.children.single { it.name == PrefabsGenerator.CAMERA_THIRD_PERSON }
                 .getComponent<CameraCycleComponent>()!!
-            // GPL-30: no HUD button, only the camera.cycle action.
             assertEquals("", cycle.buttonName)
             assertEquals(CameraCycle.ACTION, cycle.actionId)
             assertNotNull(scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
@@ -180,7 +178,6 @@ class PrefabsGeneratorTest {
 
         assertTrue(t.translation.y > 2f)
         assertEquals(expected.rotation, t.rotation)
-        // GPL-23 D7: no static camera; spots for the plaza and the four zones, all inside the 40 m park.
         val spots = spawned.filter { it.tag == PrefabsGenerator.CAMERA_SPOT_TAG }
         assertEquals(5, spots.size)
         val half = PrefabsGenerator.PARK_SIZE / 2f
@@ -194,18 +191,13 @@ class PrefabsGeneratorTest {
         val hud = PrefabsGenerator(engine).spawnHud()
 
         assertNotNull(hud.getComponent<UICanvasComponent>())
-        // GPL-23: no points or score yet.
         assertTrue(hud.children.none { it.name == "ScoreText" })
-        // GPL-30: the Camera button was removed at the human's request; cameras cycle with the camera.cycle action.
         assertTrue(hud.children.none { it.getComponent<UIButtonComponent>() != null })
         assertTrue(hud.children.none { it.name == "CameraButton" })
-        // GPL-22: restart moved to the Esc pause menu.
         assertTrue(hud.children.none { it.name == "RestartButton" })
-        // GPL-21 / GPL-23 / GPL-24d: texts filled by the skate HUD while riding; hidden (no key) until then.
         listOf(PrefabsGenerator.TRICK_TEXT, PrefabsGenerator.COMBO_TEXT, PrefabsGenerator.HINT_TEXT, PrefabsGenerator.PROMPT_TEXT).forEach { name ->
             assertEquals("", hud.children.single { it.name == name }.getComponent<UITextComponent>()!!.key, name)
         }
-        // The balance meter shows only during a manual.
         val meter = hud.children.single { it.name == PrefabsGenerator.BALANCE_METER }
         assertNotNull(meter.getComponent<UIProgressBarComponent>())
         assertEquals(false, meter.getComponent<UIElementComponent>()!!.visible)
@@ -271,7 +263,6 @@ class PrefabsGeneratorTest {
 
         verify { assetsManager.loadModel(EngineDefaults.Models.HALF_PIPE) }
         verify { assetsManager.getTexture(EngineDefaults.Textures.WOOD_DARK) }
-        // Rails only come in metal.
         verify { assetsManager.getTexture(EngineDefaults.Textures.METAL) }
     }
 
@@ -316,7 +307,7 @@ class PrefabsGeneratorTest {
         assertEquals(SceneSun.NAME, SceneSun.of(scene)!!.gameObject!!.name)
         assertNotNull(scene.getComponent<DayNightCycleComponent>(), "the sun follows the day/night cycle")
         assertTrue(scene.children.flatMap { it.descendants() }.none { it.getComponent<SpriteRenderer>() != null })
-        // ProjectManager reopens the saved files; opening here too loaded every scene twice (PHY-12).
+        // ProjectManager reopens the saved files; opening here too loaded every scene twice.
         verify(exactly = 0) { sceneManager.openScenes(any()) }
     }
 
