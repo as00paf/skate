@@ -21,7 +21,10 @@ class UiInputFrame(
     /** Directions that fired this frame (initial press or auto-repeat). */
     val navigate: Set<UiDirection> = emptySet(),
     val confirm: Boolean = false,
+    /** Backs out of the top dialog or menu (Esc, gamepad B). */
     val cancel: Boolean = false,
+    /** Opens or closes the pause menu (Esc, gamepad Start). */
+    val pause: Boolean = false,
     val next: Boolean = false,
     val previous: Boolean = false,
     val scrollY: Float = 0f,
@@ -71,6 +74,12 @@ object UiActions {
     const val PREVIOUS = "ui.prev"
 
     /**
+     * Opens and closes the pause menu, apart from [CANCEL] so gamepad B stays free for gameplay. Esc is bound to
+     * both: in a dialog it backs out, in play it pauses.
+     */
+    const val PAUSE = "ui.pause"
+
+    /**
      * Completes the UI context of [map]: registers the tab actions and adds left-stick navigation on top of the
      * keyboard/d-pad defaults of [UiNavigationActions]. Safe to call repeatedly; games may rebind afterwards.
      */
@@ -81,6 +90,8 @@ object UiActions {
             ActionBinding.Key(Keys.TAB), ActionBinding.GamepadButton(GamepadConstants.BUTTON_RB))))
         map.define(ActionDefinition(PREVIOUS, ui, "Navigation", defaults = listOf(
             ActionBinding.GamepadButton(GamepadConstants.BUTTON_LB))))
+        if (map.definition(PAUSE) == null) map.define(ActionDefinition(PAUSE, ui, "Navigation", displayName = "Pause", defaults = listOf(
+            ActionBinding.Key(Keys.ESCAPE), ActionBinding.GamepadButton(GamepadConstants.BUTTON_START))))
         val stick = mapOf(
             UP to ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_Y, -1f),
             DOWN to ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_Y, 1f),
@@ -125,6 +136,7 @@ class ReaderUiInputSource(
             navigate = fired,
             confirm = reader.wasActionPressed(UiActions.CONFIRM),
             cancel = reader.wasActionPressed(UiActions.CANCEL),
+            pause = reader.wasActionPressed(UiActions.PAUSE),
             next = reader.wasActionPressed(UiActions.NEXT),
             previous = reader.wasActionPressed(UiActions.PREVIOUS),
             scrollY = reader.scrollY(),

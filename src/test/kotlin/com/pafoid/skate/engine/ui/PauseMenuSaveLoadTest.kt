@@ -34,7 +34,7 @@ class PauseMenuSaveLoadTest {
     private val manager = SystemManager()
     private val actions = PauseMenuActions()
     private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, actions = actions)
-    private val input = UiInputSystem { frame }.also { it.onUnhandledCancel = pause::open }
+    private val input = UiInputSystem { frame }.also { it.onPause = pause::open }
     private val scene = Scene("Level")
     private val score = Score()
     private val saves by lazy { GameSaves(SaveGameStore(dir)).also { it.register(score) } }
@@ -52,7 +52,7 @@ class PauseMenuSaveLoadTest {
         manager.update(1f / 60f)
     }
 
-    private fun esc() = step(UiInputFrame(cancel = true))
+    private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
         val r = PauseMenu.find(pause.menu, name)!!.getComponent<UIElementComponent>()!!.rect
