@@ -56,6 +56,7 @@ class CliMcpParityGuardTest {
         "SetGameLanguageCommand" to "EDT-175",
         "SetGraphicsBackendCommand" to "EDT-175",
         "SetNetConfigCommand" to "EDT-175",
+        "SetPauseMenuEntryShownCommand" to "EDT-175",
         "SetPhysicsRateCommand" to "EDT-175",
         "SetPhysicsSolverIterationsCommand" to "EDT-175",
         "SetProjectGraphicsQualityCommand" to "EDT-175",
