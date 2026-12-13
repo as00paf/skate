@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -67,7 +68,8 @@ object ParkourTemplate : ProjectTemplate {
     /** Half the course's width (m): every station spans it. */
     const val HALF_WIDTH = 10f
     const val RUNNER_MASS = 80f
-    val RUNNER_HALF_EXTENTS: Vector3f get() = Vector3f(0.2f, 0.91f, 0.2f)
+    const val RUNNER_HEIGHT = 1.82f
+    const val RUNNER_RADIUS = 0.25f
 
     const val VAULT = "Vault box (run into it)"
     const val STAIRS = "Stairs (feet on the treads)"
@@ -207,7 +209,7 @@ object ParkourTemplate : ProjectTemplate {
         "parkour.best=Best  %s",
         "parkour.ready=Run to start the clock",
         "parkour.finished=Finished in %s!  R to run again",
-        "parkour.controls=W A S D move,  Shift run,  Space jump / vault / grab / climb,  Ctrl drop,  A / D shimmy,  R restart",
+        "parkour.controls=W A S D move,  Shift run,  Space jump / vault / grab / climb,  Ctrl drop,  A / D shimmy,  right mouse drag camera,  R restart",
         "parkour.hint.vault=Vault: run into the box (or jump close to it)",
         "parkour.hint.stairs=Stairs: the feet stay on the treads",
         "parkour.hint.step=Step up: walk (no Shift) into the step",
@@ -284,8 +286,8 @@ object ParkourTemplate : ProjectTemplate {
         val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
-            addComponent(RigidBody3D(RUNNER_MASS).apply { friction = 1.2f; linearDamping = 0.2f; angularDamping = 0.3f })
-            addComponent(BoxCollider3D(RUNNER_HALF_EXTENTS, Vector3f(0f, RUNNER_HALF_EXTENTS.y, 0f), 0.01f))
+            // An upright capsule: a box rigid body tipped over, caught on edges and stuck to walls by friction.
+            addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))
             addComponent(PlayerController().apply { waterResponse = WaterResponse.SWIM })
             addComponent(SwimComponent())

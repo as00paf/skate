@@ -3,13 +3,11 @@ package com.pafoid.skate.engine.gameplay
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import org.joml.Vector3f
 
-/** What a character's game logic asks the motion system to do with its mount (board, vehicle, horse...). */
 enum class MountRequest { NONE, MOUNT, DISMOUNT }
 
-/** Physics state of a mount body: carried (kinematic, collides with nothing) while ridden, a free body otherwise. */
+/** Carried (kinematic, collides with nothing) while ridden, a free body otherwise. */
 data class MountBodyState(val kinematic: Boolean, val collisionMask: Int)
 
-/** Third-person framing: distance behind the character and height of the look-at point. */
 data class CameraPreset(val distance: Float, val height: Float)
 
 object MountMath {
@@ -18,57 +16,44 @@ object MountMath {
     private const val HOVER_GAIN = 12f
     private const val HOVER_MAX_SPEED = 2f
 
-    /** Extra height above [rideHeight] past which the rider counts as airborne (ollie) and is not held. */
+    /** Extra height above the ride height past which the rider counts as airborne (ollie) and is not held. */
     const val HOVER_AIRBORNE_MARGIN = 0.03f
 
-    /**
-     * Vertical velocity that holds the feet [rideHeight] above the surface, or null when the rider is
-     * airborne or no surface is below. [distance] is the feet-to-surface distance.
-     */
+    /** Null when airborne or no surface is below. [distance] is feet to surface. */
     fun hoverVelocity(found: Boolean, distance: Float, rideHeight: Float): Float? {
         if (!found || distance > rideHeight + HOVER_AIRBORNE_MARGIN) return null
         return ((rideHeight - distance) * HOVER_GAIN).coerceIn(-HOVER_MAX_SPEED, HOVER_MAX_SPEED)
     }
 
-    /** Layer of mount bodies; characters never collide with it so they can walk through/over their mount. */
+    /** Characters never collide with it, so they can walk through and over their mount. */
     const val MOUNT_LAYER = 2
 
-    /** While ridden the mount is carried by the character, so it collides with nothing; otherwise with everything. */
     fun mountMask(mounted: Boolean): Int = if (mounted) 0 else -1
 
-    /** Character collision mask that ignores [MOUNT_LAYER]. */
     fun characterMask(current: Int): Int = current and MOUNT_LAYER.inv()
 
     fun mountBodyState(mounted: Boolean) = MountBodyState(kinematic = mounted, collisionMask = mountMask(mounted))
 
-    /** Mount centre under a rider whose feet are at [feet] with heading [yaw] (0 = +Z). */
+    /** [yaw] 0 = +Z. */
     fun mountPosition(feet: Vector3f, yaw: Float, offset: Vector3f, dest: Vector3f = Vector3f()): Vector3f =
         dest.set(offset).rotateY(yaw).add(feet)
 
-    /** Rider feet that put the mount at [mountPosition] when the rider takes the mount's heading [mountYaw]. */
     fun riderFeet(mountPosition: Vector3f, mountYaw: Float, offset: Vector3f, dest: Vector3f = Vector3f()): Vector3f =
         dest.set(offset).rotateY(mountYaw).negate().add(mountPosition)
 
-    /**
-     * Grounded test for a character. Mounted, the feet are held [rideHeight] above the surface (on the deck), so
-     * the grounded band is raised by that much; on foot it is the probe's own result.
-     */
+    /** Mounted, the feet are held [rideHeight] above the surface (on the deck), so the grounded band rises by that much. */
     fun grounded(ground: GroundInfo, mounted: Boolean, rideHeight: Float, groundedDistance: Float): Boolean {
         if (!mounted) return ground.standing
         return ground.found && ground.walkable && ground.distance <= rideHeight + groundedDistance
     }
 
-    /** True when a mount at [distance] meters can be mounted; NaN (no target in the scene) never can. */
+    /** NaN (no target in the scene) never can. */
     fun inRange(distance: Float, range: Float): Boolean = !distance.isNaN() && distance <= range
 
-    /**
-     * Whether a recall press brings the mount into the hand (GPL-29 §6B): not while riding or already carrying it, and
-     * not on a press of a shared button ([togglePressed], gamepad Y) that gets on a mount in range.
-     */
+    /** Not on a press of the shared button ([togglePressed], gamepad Y) that gets on a mount in range. */
     fun recall(pressed: Boolean, mounted: Boolean, carried: Boolean, togglePressed: Boolean, distance: Float, range: Float): Boolean =
         pressed && !mounted && !carried && !(togglePressed && inRange(distance, range))
 
-    /** Decides what a toggle press does: dismount when mounted, otherwise mount if in range. */
     fun toggle(mounted: Boolean, pressed: Boolean, distance: Float, range: Float): MountRequest = when {
         !pressed -> MountRequest.NONE
         mounted -> MountRequest.DISMOUNT

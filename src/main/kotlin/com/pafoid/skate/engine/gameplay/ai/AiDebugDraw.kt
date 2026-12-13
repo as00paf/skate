@@ -6,19 +6,12 @@ import org.joml.Vector3f
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Debug lines for an enemy AI: its sight cone (green, red while it sees its target), its hearing circle,
- * its line of sight to the target, the last known position, and its patrol route.
- */
 object AiDebugDraw {
 
-    /** The loudness (m) the hearing circle is drawn for: within it, a noise that loud is heard. */
+    /** Metres: a noise that loud is heard within the drawn circle. */
     const val HEARING_REFERENCE = 10f
 
-    /**
-     * An AI whose eye is at [eye] looking along [yaw] (radians, 0 = +Z) with [tuning]; [sees] while its target, at
-     * [target], is in sight; [lastKnown] where it last knew the target to be; [route] its patrol points.
-     */
+    /** [yaw] radians, 0 = +Z. */
     fun ai(
         eye: Vector3f, yaw: Float, tuning: AiProfile, sees: Boolean, target: Vector3f?, lastKnown: Vector3f?,
         route: List<Vector3f>, lines: DebugLines,
@@ -32,7 +25,6 @@ object AiDebugDraw {
         route.forEach { cross(it, ROUTE, lines) }
     }
 
-    /** The view cone: its two edges and an arc at the sight range. */
     fun cone(eye: Vector3f, yaw: Float, tuning: AiProfile, color: Vector3f, lines: DebugLines) {
         val half = Math.toRadians(tuning.fieldOfView / 2.0).toFloat()
         val r = tuning.sightRange

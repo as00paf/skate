@@ -189,10 +189,11 @@ class FeatureShowcaseWalkerTest {
         var press = true
         r.run(3f) {
             r.input.jumpPressed = press
+            r.input.jumpHeld = true
             press = false
             top = maxOf(top, r.feet.y)
         }
-        assertTrue(top > 0.3f, "$backend: jumped: top $top")
+        assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")
         assertEquals(0f, r.feet.y, 0.08f, "$backend: landed")
         assertTrue(r.ground.standing, "$backend: standing again")
     }

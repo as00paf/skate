@@ -15,73 +15,64 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/** How step-ups, wall runs and climbing (walls, ladders) move the body (GPL-61). Lengths in metres, speeds in m/s. */
+/** Lengths in metres, speeds in m/s. */
 @Serializable
 data class ClimbTuning(
-    /** Lowest step the character steps up onto with the step-up move (lower ones it walks over). */
+    /** Lower ones it walks over. */
     @field:Range(min = 0.0) var stepUpMinHeight: Float = 0.25f,
-    /** Fastest walk that steps up; running, the character keeps its pace (the controller climbs the step). */
+    /** Running, the character keeps its pace and the controller climbs the step. */
     @field:Range(min = 0.0) var stepUpMaxSpeed: Float = 3f,
-    /** How far onto the step the feet land. */
     @field:Range(min = 0.05) var stepInset: Float = 0.3f,
-    /** Speed (m/s) from which a jump at a ledge runs up the wall onto its top, instead of grabbing it. */
+    /** From this speed a jump at a ledge runs up the wall instead of grabbing it. */
     @field:Range(min = 0.0) var wallRunSpeed: Float = 4f,
-    /** Lowest ledge run up; lower ones are grabbed. */
+    /** Lower ledges are grabbed. */
     @field:Range(min = 0.0) var wallRunMinHeight: Float = 1.4f,
-    /** How far ahead a ledge is run up to (the clip starts about 2.6 m from the wall). */
+    /** The clip starts about 2.6 m from the wall. */
     @field:Range(min = 0.5) var wallRunReach: Float = 3f,
-    /** How far ahead of the feet a climbable wall or ladder is found, and the height of that probe above the feet. */
+    /** Also the height of that probe above the feet. */
     @field:Range(min = 0.1) var climbReach: Float = 0.8f,
     @field:Range(min = 0.1) var climbProbeHeight: Float = 1f,
-    /** Distance from the wall or ladder to the climbing feet. */
     @field:Range(min = 0.05) var wallGap: Float = 0.3f,
-    /** Height of the hands above the climbing feet: when the wall ends below them, the top is reached. */
+    /** When the wall ends below the hands, the top is reached. */
     @field:Range(min = 0.5) var handHeight: Float = 1.9f,
-    /** Half the distance between the hands, and between the feet, on the wall. */
+    /** Half the distance between the hands, and between the feet. */
     @field:Range(min = 0.0) var handSpread: Float = 0.25f,
     @field:Range(min = 0.0) var footSpread: Float = 0.15f,
-    /** Height of the feet on the wall above the climbing feet's position. */
     @field:Range(min = 0.0) var footHeight: Float = 0.4f,
-    /** How far a step-up or a wall run may bend its clip, as a share of each window's movement. */
+    /** Share of each window's movement. */
     @field:Range(min = 0.0, max = 3.0) var maxStretch: Float = 0.75f,
 ) {
     val limits: WarpLimits get() = WarpLimits(stretch = maxStretch, maxYawDegrees = 180f)
 }
 
-/** Why a step-up, a wall run or a climb asked for did not start. */
 enum class ClimbRefusal {
-    /** The clip could not be bent onto the step or the wall within [ClimbTuning.maxStretch]. */
     WARP,
 
-    /** No room to stand on the top (or on the step). */
     NO_ROOM,
 }
 
-/** A wall or ladder being climbed: its [kind], the [normal] of its face (toward the character) and the feet's [feet]. */
+/** [normal] points toward the character. */
 class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val obstacle: GameObject?) {
     val feet = Vector3f(feet)
 
-    /** Facing: into the wall. */
+    /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
 }
 
-/** A move following a path (step-up, wall run, drop): the body leaves at [exit] (m/s) at [release] seconds. */
+/** The body leaves at [exit] (m/s) at [release] seconds. */
 class ClipMove(val path: List<WarpPoint>, val duration: Float, val exit: Vector3f, val release: Float = duration) {
     fun at(time: Float): Vector3f = MotionWarp.sample(path, time).position
 }
 
-/** Step-ups, wall runs, drops and climbing (pure, over [ScenePhysicsQueries], so a fake world tests them). */
+/** Pure over [ScenePhysicsQueries], so a fake world tests it. */
 object ClimbPlanner {
 
     class Plan(val move: ClipMove?, val refusal: ClimbRefusal?)
 
     /**
-     * The step-up onto the sensor's STEP [reading] (the tread [TraversalResult.edge], [TraversalResult.height] above
-     * the feet): its face is found square ahead, the feet land [ClimbTuning.stepInset] onto the tread, and [clip]'s
-     * "top" window bends it there. Null when it is not one step: no face square ahead, or the tread just behind the
-     * face or the ground just before it is not where one step puts them (a flight of stairs, which the character
-     * walks up).
+     * Null when it is not one step: no face square ahead, or the tread behind the face or the ground before it is not
+     * where one step puts them (a flight of stairs, which the character walks up).
      */
     fun stepUp(
         feet: Vector3f, forward: Vector3f, speed: Float, reading: TraversalResult, clip: MoveClip, tuning: ClimbTuning,
@@ -109,11 +100,7 @@ object ClimbPlanner {
         return Plan(ClipMove(pinAfterWindows(path, clip, target.y), clip.duration, Vector3f(dir).mul(speed.coerceAtLeast(0f))), null)
     }
 
-    /**
-     * The run up the wall of [edge] (on the top edge, the wall's [wallNormal] toward the character) onto its top: the
-     * feet end [LedgeTuning.climbInset] onto it ("top"), and the "ledge" window puts the body where [clip]'s hands
-     * catch the edge, as the clip places it relative to the edge.
-     */
+    /** The "ledge" window puts the body where [clip]'s hands catch the edge; the feet end [LedgeTuning.climbInset] onto the top. */
     fun wallRun(
         feet: Vector3f, edge: Vector3f, wallNormal: Vector3f, obstacle: GameObject?, clip: MoveClip, tuning: ClimbTuning,
         body: LedgeTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -141,10 +128,7 @@ object ClimbPlanner {
         return Plan(ClipMove(pinAfterWindows(path, clip, stand.y), clip.duration, Vector3f()), null)
     }
 
-    /**
-     * Letting go of [hold]: [clip] played from the hang until the hands leave (the start of its "land" window, else
-     * [DROP_RELEASE] of it), then the body falls with the clip's speed there and [push] away from the wall.
-     */
+    /** The hands leave at the start of the "land" window, else [DROP_RELEASE]; then the body falls, pushed off the wall. */
     fun drop(hold: LedgeHold, clip: MoveClip, tuning: LedgeTuning, push: Float): ClipMove {
         val path = clip.placed(hold.feet(tuning), hold.yaw)
         val release = clip.window(MoveClips.LAND)?.start ?: (clip.duration * DROP_RELEASE)
@@ -155,7 +139,6 @@ object ClimbPlanner {
         return ClipMove(path, clip.duration, exit, release.coerceIn(0f, clip.duration))
     }
 
-    /** The climbable wall or ladder square ahead of [feet] (facing [forward]), with the feet placed off it; or null. */
     fun find(
         feet: Vector3f, forward: Vector3f, tuning: ClimbTuning,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -175,7 +158,6 @@ object ClimbPlanner {
         return ClimbHold(climbable.kind, normal, at, hit.gameObject)
     }
 
-    /** True when a climbable surface is in front of [hold] at [height] above [feet]. */
     fun wallAt(
         hold: ClimbHold, feet: Vector3f, height: Float, tuning: ClimbTuning,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -185,10 +167,7 @@ object ClimbPlanner {
         return hit != null && climbableOf(hit.gameObject) != null
     }
 
-    /**
-     * The top edge over a climb at [feet] once the wall ends below the hands: the point on the wall's face line at the
-     * height of the top found just behind the face, or null when there is no flat top within reach.
-     */
+    /** The face line at the height of the top just behind it; null when there is no flat top within reach. */
     fun topEdge(
         hold: ClimbHold, feet: Vector3f, tuning: ClimbTuning,
         queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -202,13 +181,11 @@ object ClimbPlanner {
         return face.setComponent(1, hit.point.y)
     }
 
-    /** The ground under [feet] within [below] m (a walkable hit), or null. */
     fun groundUnder(feet: Vector3f, below: Float, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): Vector3f? {
         val hit = queries.raycast(Vector3f(feet).add(0f, GROUND_ABOVE, 0f), Vector3f(feet).sub(0f, below, 0f), layerMask, exclude) ?: return null
         return if (hit.normal.y >= MIN_GROUND_UP) Vector3f(hit.point) else null
     }
 
-    /** The ledge hold at the top [edge] of a climb, for the climb up onto it (the feet [feet] hang under the edge). */
     fun holdAtTop(
         hold: ClimbHold, edge: Vector3f, feet: Vector3f, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
     ): LedgeHold {
@@ -218,7 +195,7 @@ object ClimbPlanner {
         return LedgeHold(Vector3f(edge), Vector3f(hold.normal), right, -toLeft, toRight, edge.y - feet.y, hold.obstacle)
     }
 
-    /** The IK goals while climbing: hands and feet on the wall where it is there (probed square to it), else off. */
+    /** Probed square to the wall; off where the wall is not there. */
     fun goals(hold: ClimbHold, tuning: ClimbTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): List<TraversalGoal> {
         val right = hold.right
         fun onWall(name: String, side: Float, height: Float): TraversalGoal {
@@ -235,16 +212,12 @@ object ClimbPlanner {
         )
     }
 
-    /** Whether [path] ends [clip]'s window [name] on [target]. */
     private fun reaches(path: List<WarpPoint>, clip: MoveClip, name: String, target: Vector3f): Boolean {
         val w = clip.window(name) ?: return true
         return MotionWarp.sample(path, w.end).position.distance(target) <= REACH_TOLERANCE
     }
 
-    /**
-     * [path] held at [height] (default: its height where the last window ends) after the last window ends: the clip's
-     * hips settle as it stands up, which would sink the feet into the top they landed on.
-     */
+    /** The clip's hips settle as it stands up, which would sink the feet into the top they landed on. */
     fun pinAfterWindows(path: List<WarpPoint>, clip: MoveClip, height: Float? = null): List<WarpPoint> {
         val end = clip.windows.maxOfOrNull { it.end } ?: return path
         val y = height ?: MotionWarp.sample(path, end).position.y
@@ -253,17 +226,16 @@ object ClimbPlanner {
 
     private fun climbableOf(go: GameObject?): ClimbableComponent? = go?.getComponent<ClimbableComponent>()?.takeIf { it.enabled }
 
-    /** Share of the drop clip at which the hands leave when it has no "land" window. */
     const val DROP_RELEASE = 0.3f
 
-    /** A warped path that misses a target by more than this was cut short by the warp limits (m). */
+    /** Metres: a miss this large means the warp limits cut the path short. */
     private const val REACH_TOLERANCE = 0.03f
     private const val FACE_PROBE = 0.1f
-    /** The tread just behind a step's face is this close to the reading's height (else it is a flight of stairs). */
+    /** Else it is a flight of stairs. */
     private const val STEP_TOLERANCE = 0.05f
-    /** A hit steeper than this (|normal.y| below it) is a wall. */
+    /** |normal.y| below this is a wall. */
     private const val WALL_MAX_UP = 0.3f
-    /** Cosine of the widest angle between the facing and a climbable face (60°). */
+    /** Cosine of 60°. */
     private const val MIN_FACING = 0.5f
     private const val WALL_PROBE = 0.3f
     private const val CONTACT_GAP = 0.05f

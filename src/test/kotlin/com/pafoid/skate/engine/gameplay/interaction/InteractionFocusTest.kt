@@ -4,7 +4,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GPL-24d §5.3: range, frontal preference and the item requirement, pure. */
 class InteractionFocusTest {
     private val origin = Vector3f()
     private val forward = Vector3f(0f, 0f, 1f)

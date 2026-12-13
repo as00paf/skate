@@ -143,7 +143,8 @@ class InputSampleSystem(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,
         )
-        if (reader.isCursorCaptured()) {
+        // Nothing captures the cursor in Play yet: a right-button drag orbits like a captured mouse.
+        if (reader.isCursorCaptured() || reader.isMouseButtonDown(LOOK_DRAG_BUTTON)) {
             state.cameraLook.x += reader.mouseDeltaX() * look.mouseSensitivity
             state.cameraLook.y += reader.mouseDeltaY() * look.mouseSensitivity
         }
@@ -211,3 +212,6 @@ class InputSampleSystem(
 
 /** A network driver or an AI writes these states: the sampler only clears what it sampled there before a hand-over. */
 private val InputSource.drivenElsewhere: Boolean get() = this == InputSource.NETWORK || this == InputSource.AI
+
+/** The mouse button whose drag turns the camera while the cursor is free (the right button). */
+const val LOOK_DRAG_BUTTON = 1

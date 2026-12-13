@@ -118,16 +118,28 @@ class FollowCameraRigTest {
     fun FollowCamera_AutoAlignSwingsBackBehindAMovingTargetAfterTheDelay() {
         val cam = camera { autoAlign = true; autoAlignDelay = 0.5f; autoAlignSharpness = 6f }
         FollowCameraRig.update(cam, target(), dt, null, out)
-        FollowCameraRig.update(cam, target(look = Vector2f(90f, 0f)), dt, null, out)
+        FollowCameraRig.update(cam, target(look = Vector2f(30f, 0f)), dt, null, out)
         val turned = out.rotation.y
 
-        // Standing still: the camera keeps the orbit.
         repeat(120) { FollowCameraRig.update(cam, target(), dt, null, out) }
         assertEquals(turned, out.rotation.y, 1e-4f)
 
-        // Moving: after the delay it swings back behind the target.
+        // Moving away from the camera: after the delay it swings back behind the target.
         repeat(240) { FollowCameraRig.update(cam, target(speed = 3f), dt, null, out) }
         assertTrue(abs(out.rotation.y - FollowCameraRig.yawBehind(0f)) < 1f, "yaw ${out.rotation.y}")
+    }
+
+    @Test
+    fun FollowCamera_AutoAlign_LeavesTheCameraAlone_WhileTheTargetRunsSidewaysOrTowardIt() {
+        // Swinging behind a target running across the view turned camera-relative steering into a spiral.
+        listOf(90f, -90f, 180f).forEach { side ->
+            val cam = camera { autoAlign = true; autoAlignDelay = 0.5f; autoAlignSharpness = 6f }
+            FollowCameraRig.update(cam, target(), dt, null, out)
+            FollowCameraRig.update(cam, target(look = Vector2f(side, 0f)), dt, null, out)
+            val turned = out.rotation.y
+            repeat(240) { FollowCameraRig.update(cam, target(speed = 7f), dt, null, out) }
+            assertEquals(turned, out.rotation.y, 1e-3f, "target at $side degrees from the view")
+        }
     }
 
     @Test

@@ -1,21 +1,17 @@
 package com.pafoid.skate.engine.gameplay.items
 
-/**
- * Fixed-capacity slot list (GPL-24 §3.2). Works on the [slots] list it is given, so an `InventoryComponent` can keep
- * the serialized list and wrap it. Pure: no ECS, events or GL.
- */
+/** Works on the [slots] list it is given, so an `InventoryComponent` can keep the serialized list. */
 class Inventory(val slots: MutableList<ItemStack?>) {
 
     constructor(capacity: Int) : this(MutableList(capacity.coerceAtLeast(0)) { null })
 
     val capacity: Int get() = slots.size
 
-    /** Total count of [itemId] across all slots. */
     fun count(itemId: String): Int = slots.sumOf { if (it?.itemId == itemId) it.count else 0 }
 
     fun contains(itemId: String): Boolean = slots.any { it?.itemId == itemId }
 
-    /** Room left for [def]: free space in its partial stacks plus empty slots. */
+    /** Free space in partial stacks plus empty slots. */
     fun room(def: ItemDef): Int = slots.sumOf { s ->
         when {
             s == null -> def.stackLimit
@@ -24,10 +20,7 @@ class Inventory(val slots: MutableList<ItemStack?>) {
         }
     }
 
-    /**
-     * Adds [count] of [def], topping up partial stacks first, then the first empty slots. Returns the overflow that
-     * did not fit (0 when everything was added). New stacks start at full durability.
-     */
+    /** Tops up partial stacks first, then empty slots. Returns the overflow; new stacks start at full durability. */
     fun add(def: ItemDef, count: Int): Int {
         var left = count.coerceAtLeast(0)
         for (s in slots) {
@@ -47,7 +40,7 @@ class Inventory(val slots: MutableList<ItemStack?>) {
         return left
     }
 
-    /** Puts [stack] back as it is (durability kept) into the first empty slot; false when there is none. */
+    /** Durability kept; false when no slot is empty. */
     fun put(stack: ItemStack): Boolean {
         val free = slots.indexOfFirst { it == null }
         if (free < 0) return false
@@ -55,7 +48,7 @@ class Inventory(val slots: MutableList<ItemStack?>) {
         return true
     }
 
-    /** Takes up to [count] from [slot]; returns what was taken, or null for an empty or invalid slot. */
+    /** Null for an empty or invalid slot. */
     fun remove(slot: Int, count: Int): ItemStack? {
         val s = slots.getOrNull(slot) ?: return null
         if (count <= 0) return null
@@ -67,10 +60,7 @@ class Inventory(val slots: MutableList<ItemStack?>) {
         return s.copy(count = count)
     }
 
-    /**
-     * Moves [from] onto [to]: merges into a stack of the same item up to [ItemDef.maxStack] (the rest stays in
-     * [from]), otherwise swaps the two slots. [db] gives stack limits; unknown items only swap.
-     */
+    /** Merges a stack of the same item up to [ItemDef.maxStack], otherwise swaps. Unknown items only swap. */
     fun move(from: Int, to: Int, db: ItemDatabase) {
         if (from == to || from !in slots.indices || to !in slots.indices) return
         val a = slots[from] ?: return
@@ -88,9 +78,8 @@ class Inventory(val slots: MutableList<ItemStack?>) {
     }
 
     /**
-     * Moves up to [count] of the stack in [slot] into [target] (GPL-64: a container and a character); returns how many
-     * moved, the rest staying here. A stackable item tops up [target]'s stacks, then fills its empty slots; an item with
-     * durability, or one [db] does not know, keeps its durability and needs an empty slot.
+     * Returns how many moved. An item with durability, or one [db] does not know, keeps its durability and needs an
+     * empty slot.
      */
     fun transferTo(slot: Int, count: Int, target: Inventory, db: ItemDatabase): Int {
         val s = slots.getOrNull(slot) ?: return 0
@@ -106,10 +95,7 @@ class Inventory(val slots: MutableList<ItemStack?>) {
         return moved
     }
 
-    /**
-     * Wears the item in [slot] by [amount]. Returns true when it broke and was removed. Items without durability
-     * (no [ItemDef.maxDurability]) never wear.
-     */
+    /** True when it broke and was removed. Items without [ItemDef.maxDurability] never wear. */
     fun wear(slot: Int, amount: Int, db: ItemDatabase): Boolean {
         val s = slots.getOrNull(slot) ?: return false
         if (db[s.itemId]?.maxDurability == null) return false

@@ -22,16 +22,12 @@ import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-06: gameplay inputs through the real [SkateCharacter], `CharacterAnimationDriver` and the bundled skater
- * controller (ANI-09) on a humanoid rig, the same chain `SkateStateSystem` and `CharacterAnimationSystem` run each frame.
- */
+/** The same chain `SkateStateSystem` and `CharacterAnimationSystem` run each frame, on a humanoid rig. */
 class SkateAnimationPipelineTest {
 
     private val dt = 1f / 60f
     private val cfg = SkateControllerConfig()
 
-    /** One rider: behavior, animator with the skater controller, and its animation component (last state, blends). */
     class Rider(val behavior: SkateCharacter, val animator: Animator, val animation: CharacterAnimationComponent)
 
     companion object {
@@ -47,7 +43,7 @@ class SkateAnimationPipelineTest {
     private fun rider(behavior: SkateCharacter = SkateCharacter.standalone(cfg).also { it.mounted = true }, config: SkateControllerConfig = cfg) =
         Rider(behavior, animator(), CharacterAnimationComponent(config.blendTimes))
 
-    /** Runs [frames] frames of [input]; returns the controller state it settles in. */
+    /** Returns the controller state it settles in. */
     private fun Rider.ride(input: CharacterInput, frames: Int = 30): String {
         repeat(frames) {
             val motion = behavior.update(input, dt)

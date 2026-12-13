@@ -13,7 +13,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** GPL-19: backend selection and the OpenGL fallback, with fake windows (no GPU). */
 class GameGraphicsTest {
 
     @TempDir
@@ -28,7 +27,7 @@ class GameGraphicsTest {
         return GameSettingsStore(file, logger)
     }
 
-    /** Opens a fake window; Vulkan throws [vulkanError] when set. */
+    /** Vulkan throws [vulkanError] when set. */
     private fun opener(vulkanError: Throwable? = null): (GraphicsBackend) -> String = { backend ->
         opened += backend
         if (backend == GraphicsBackend.VULKAN && vulkanError != null) throw vulkanError

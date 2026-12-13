@@ -31,11 +31,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-50, rule 12: a new project's MainScene has sand and snow to leave trails in, and its board and skater write
- * them, with nothing added by hand. The objects come from the real `spawnDefaultsSync`; their terrains are built and
- * queried headless, and the board, the walk and a bail run through the real writers into the terrains' trails.
- */
+/** A new project's MainScene has sand and snow to leave trails in, and its board and skater write them unaided. */
 class MainSceneTrailsTest {
 
     private val assetsManager = mockk<AssetsManager>(relaxed = true)
@@ -74,13 +70,12 @@ class MainSceneTrailsTest {
 
     private fun centre(go: GameObject) = go.getComponent<Transform>()!!.translation
 
-    /** Trail depth at world ([x], [z]) in [go]'s terrain. */
     private fun depth(go: GameObject, x: Float, z: Float): Float {
         val c = centre(go)
         return go.getComponent<TerrainComponent>()!!.runtime.trails.depthAt(x - c.x, z - c.z)
     }
 
-    /** The patches are flat at y = 0 west of the floor (x < -20); the floor is not a terrain. */
+    /** The patches are flat at y = 0 west of the floor; the floor is not a terrain. */
     private val ground = TrailGround { x, y, _, reach -> x < -PrefabsGenerator.PARK_SIZE / 2f && y >= 0f && y - reach <= 0f }
     private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -> surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }
 
@@ -116,7 +111,7 @@ class MainSceneTrailsTest {
         val boardY = -c.wheelHeight
         listOf(-6f to sand, 6f to snow).forEach { (z, patch) ->
             c.reset()
-            // Heading west (-X): the board's nose (+Z) turned to -X.
+            // Heading west: the board's nose (+Z) turned to -X.
             var x = -18f
             while (x > -31f) {
                 TrailWriters.wheels(c, Matrix4f().translation(x, boardY, z).rotateY(-Math.PI.toFloat() / 2f), ground)

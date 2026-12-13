@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.gameplay.items.ItemStack
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** GPL-24b §4.4: resistances from the body and the equipment, and the clamp. */
 class DamageMathTest {
 
     @Test

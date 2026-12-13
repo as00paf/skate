@@ -8,13 +8,9 @@ import kotlin.math.max
 import kotlin.math.sign
 
 /**
- * The engine's walkable space: a grid of square columns [cellSize] wide over X/Z from ([originX],
- * [originZ]), each holding one span per floor found in it (the ground under a platform and the platform's top are two).
- * A span is identified by its index; [walkable] tells whether an agent may stand on it. Two spans in neighbouring
- * columns connect when both are walkable and their heights differ by at most [stepHeight]; a diagonal move also needs
- * both cardinal moves around the corner, so paths never cut a wall's corner.
- *
- * [sourceHash] identifies the level the grid was baked from (stale when the level's hash differs).
+ * Square columns over X/Z, each holding one span per floor (the ground under a platform and its top are two). A
+ * diagonal move also needs both cardinal moves around the corner, so paths never cut a wall's corner.
+ * [sourceHash] is stale when the level's hash differs.
  */
 class NavGrid(
     val originX: Float,
@@ -50,7 +46,7 @@ class NavGrid(
 
     fun cellZ(worldZ: Float): Int = floor((worldZ - originZ) / cellSize).toInt()
 
-    /** Spans of column ([x], [z]), lowest index first; empty outside the grid. */
+    /** Empty outside the grid. */
     fun spans(x: Int, z: Int): IntRange =
         if (!inside(x, z)) IntRange.EMPTY else (x + z * sizeX).let { c -> columnStart[c] until columnStart[c + 1] }
 
@@ -60,11 +56,10 @@ class NavGrid(
 
     fun spanHeight(span: Int): Float = spanY[span]
 
-    /** World point at the middle of [span]'s cell, on its floor. */
     fun center(span: Int, dest: Vector3f = Vector3f()): Vector3f =
         dest.set(originX + (spanX(span) + 0.5f) * cellSize, spanY[span], originZ + (spanZ(span) + 0.5f) * cellSize)
 
-    /** The walkable span of column ([x], [z]) that [span] steps onto (nearest height within [stepHeight]), or -1. */
+    /** Nearest height within [stepHeight], or -1. */
     fun connected(span: Int, x: Int, z: Int): Int {
         var best = -1
         var bestDy = Float.MAX_VALUE
@@ -80,7 +75,7 @@ class NavGrid(
         return best
     }
 
-    /** The span [span] reaches moving ([dx], [dz]) cells (each -1..1), or -1; a diagonal needs both cardinal moves. */
+    /** -1 when blocked; a diagonal needs both cardinal moves. */
     fun neighbor(span: Int, dx: Int, dz: Int): Int {
         val x = spanX(span)
         val z = spanZ(span)
@@ -92,7 +87,7 @@ class NavGrid(
         return if (viaA >= 0 && connected(b, x + dx, z + dz) == viaA) viaA else -1
     }
 
-    /** The walkable span under [position] within a step of its height, or -1. */
+    /** -1 when none. */
     fun spanAt(position: Vector3f): Int {
         var best = -1
         var bestDy = Float.MAX_VALUE
@@ -107,7 +102,7 @@ class NavGrid(
         return best
     }
 
-    /** The walkable span nearest [position] within [maxDistance] (m), measured to cell centres, or -1. */
+    /** Measured to cell centres; -1 when none. */
     fun nearestSpan(position: Vector3f, maxDistance: Float): Int {
         spanAt(position).let { if (it >= 0) return it }
         val cx = cellX(position.x)
@@ -133,11 +128,7 @@ class NavGrid(
         return best
     }
 
-    /**
-     * Walks the cells on the straight line from ([ax], [az]) to ([bx], [bz]) starting on [span], stepping only to
-     * connected spans (a corner crossed exactly needs both cardinal steps); the span reached at the end, or -1 when
-     * the line leaves walkable ground.
-     */
+    /** A corner crossed exactly needs both cardinal steps. -1 when the line leaves walkable ground. */
     fun walkLine(span: Int, ax: Float, az: Float, bx: Float, bz: Float): Int {
         var s = span
         var x = spanX(s)
@@ -207,5 +198,4 @@ class NavGrid(
     override fun isWalkable(position: Vector3f): Boolean = spanAt(position) >= 0
 }
 
-/** Line crossings this close (in line fractions) count as one corner. */
 private const val CORNER_EPSILON = 1e-5f

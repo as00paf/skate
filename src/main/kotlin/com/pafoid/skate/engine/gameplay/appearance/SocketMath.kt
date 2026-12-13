@@ -6,19 +6,16 @@ import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
 
-/** Pure transform math for rigid attachments (GPL-24 §6.2). Rotations are Euler XYZ degrees, as in `Transform`. */
+/** Rotations are Euler XYZ degrees, as in `Transform`. */
 object SocketMath {
 
-    /** Translation, then X·Y·Z rotation, then scale: the same order `TransformSystem` builds local matrices in. */
+    /** The same order `TransformSystem` builds local matrices in. */
     fun trs(translation: Vector3f, rotationDeg: Vector3f, scale: Vector3f, out: Matrix4f): Matrix4f =
         out.translation(translation)
             .rotateXYZ(Math.toRadians(rotationDeg.x.toDouble()).toFloat(), Math.toRadians(rotationDeg.y.toDouble()).toFloat(), Math.toRadians(rotationDeg.z.toDouble()).toFloat())
             .scale(scale)
 
-    /**
-     * Model-space matrix of an attachment: the bone's model-space [boneGlobal] (`SkeletonPose.globalTransforms`), then
-     * the socket offset, then the item's own [offset], [rotationDeg] and [scale].
-     */
+    /** The bone's model-space [boneGlobal], then the socket offset, then the item's own offset, rotation and scale. */
     fun attachment(
         boneGlobal: Matrix4f,
         socket: Socket,
@@ -32,11 +29,10 @@ object SocketMath {
         return out.set(boneGlobal).mul(socketMatrix).mul(item)
     }
 
-    /** Splits [m] into a `Transform`'s translation, Euler XYZ rotation in degrees and scale. */
     fun decompose(m: Matrix4f, translation: Vector3f, rotationDeg: Vector3f, scale: Vector3f) {
         m.getTranslation(translation)
         m.getScale(scale)
-        // R = Rx(a)·Ry(b)·Rz(c): row 0 is (cb·cc, −cb·sc, sb), row 1 col 2 is −sa·cb, row 2 col 2 is ca·cb.
+        // With R = Rx(a)·Ry(b)·Rz(c), row 0 is (cb·cc, −cb·sc, sb), row 1 col 2 is −sa·cb, row 2 col 2 is ca·cb.
         // Columns are divided by their scale (JOML's getNormalizedRotation is wrong for non-uniform scale); mCR = column C, row R.
         val sx = if (scale.x != 0f) scale.x else 1f
         val sy = if (scale.y != 0f) scale.y else 1f
