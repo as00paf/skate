@@ -21,16 +21,14 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Draws terrain scatter items without behaviour as instance batches (REN-28 §7): one [InstanceBatch] per chunk × rule
- * × mesh part, rebuilt when the chunk's scatter changes. Instances are sorted by their seeded random, so thinning by
- * distance (beyond the rule's `fadeStart`, none past `streamRadius`) is a prefix of the batch: no re-upload while the
- * camera moves.
+ * One [InstanceBatch] per chunk × rule × mesh part, rebuilt when the chunk's scatter changes. Instances are sorted by
+ * their seeded random, so distance thinning is a prefix of the batch: no re-upload while the camera moves.
  */
 class TerrainScatterRenderer(
     private val modelRenderer: ModelRenderer,
-    /** Loads a rule's model (null: missing, the rule draws nothing). */
+    /** Null: missing, the rule draws nothing. */
     private val loadModel: (String) -> `3dModel`? = { null },
-    /** Loads a rule's `.skmat` override (null: the model's materials). */
+    /** Null: the model's materials. */
     private val loadMaterial: (String) -> Material? = { null },
     private val device: () -> RhiDevice = RhiContext::require,
 ) {
@@ -38,7 +36,7 @@ class TerrainScatterRenderer(
 
     private class ChunkScatter(val source: List<ScatterInstance>, val rules: List<RuleBatches>, val stateVersion: Int)
 
-    /** Batch (re)builds allowed per frame (REN-28 §15.5): streamed chunks get their scatter over a few frames. */
+    /** Streamed chunks get their scatter over a few frames. */
     var buildsPerFrame = DEFAULT_BUILDS_PER_FRAME
     private var buildsLeft = DEFAULT_BUILDS_PER_FRAME
 
@@ -52,7 +50,7 @@ class TerrainScatterRenderer(
     private val frustum = FrustumIntersection()
     private val vp = Matrix4f()
 
-    /** Instances drawn by the last [draw] calls since [resetCounters] (stats, tests). */
+    /** Since [resetCounters]. */
     var instancesDrawn = 0
         private set
 
@@ -61,7 +59,7 @@ class TerrainScatterRenderer(
     fun setFrustum(viewProjection: Matrix4f) { frustum.set(viewProjection) }
     fun setFrustum(projection: Matrix4f, view: Matrix4f) { frustum.set(vp.set(projection).mul(view)) }
 
-    /** The batches of [chunk] (terrain at [terrainPosition]), built or rebuilt when its scatter list changed. */
+    /** Rebuilt when its scatter list changed. */
     fun batches(chunk: TerrainChunkData, rules: List<ScatterPlacer.Entry>, terrainPosition: Vector3f, runtime: TerrainRuntime? = null): List<RuleBatches> {
         val existing = chunks[chunk]
         val stateVersion = runtime?.scatterState?.chunkVersion(chunk.cx, chunk.cz) ?: 0
@@ -70,7 +68,7 @@ class TerrainScatterRenderer(
         if (buildsLeft <= 0) return existing?.rules ?: emptyList()
         buildsLeft--
         existing?.rules?.forEach { r -> r.batches.forEach { it.close() } }
-        // Items with a record (destroyed, taken, moved, changed) never come from placement (REN-28 §15.10.3)
+        // Items with a record (destroyed, taken, moved, changed) never come from placement
         val visible = if (runtime == null) chunk.scatter else chunk.scatter.filterNot { TerrainScatter.hidden(runtime, chunk, it) }
         val byRule = visible.groupBy { it.rule }
         val built = byRule.mapNotNull { (ruleIndex, items) ->
@@ -90,7 +88,7 @@ class TerrainScatterRenderer(
         return built
     }
 
-    /** World matrix of [item]: on the ground, tilted towards the normal by `alignToNormal`, turned and scaled. */
+    /** Tilted towards the normal by `alignToNormal`, turned and scaled. */
     fun matrixOf(item: ScatterInstance, rule: ScatterRule, terrainPosition: Vector3f): Matrix4f {
         normal.set(item.nx, item.ny, item.nz)
         align.identity().rotationTo(WORLD_UP, normal).nlerp(Quaternionf(), 1f - rule.alignToNormal.coerceIn(0f, 1f))
@@ -99,9 +97,9 @@ class TerrainScatterRenderer(
     }
 
     /**
-     * Draws [chunk]'s items with [shader] (an INSTANCED variant, bound, frame uniforms uploaded): chunks outside the
-     * frustum or beyond every rule's stream radius are skipped, and each rule thins out between `fadeStart` and
-     * `streamRadius` from [camera]. [simple] is the picking path; [shadow] draws everything in range (no thinning).
+     * [shader] is an INSTANCED variant, bound. Chunks outside the frustum or beyond every rule's stream radius are
+     * skipped; each rule thins out between `fadeStart` and `streamRadius`. [simple] is the picking path; [shadow] draws
+     * everything in range.
      */
     fun draw(
         shader: Shader, chunk: TerrainChunkData, rules: List<ScatterPlacer.Entry>, terrainPosition: Vector3f,
@@ -120,7 +118,7 @@ class TerrainScatterRenderer(
         }
     }
 
-    /** Shadow casters: [draw] with the shadow pipeline, items whose rule has colliders or any size, no material. */
+    /** Items whose rule has colliders or any size, no material. */
     fun drawShadow(
         shader: Shader, chunk: TerrainChunkData, rules: List<ScatterPlacer.Entry>, terrainPosition: Vector3f,
         chunkMin: Vector3f, chunkMax: Vector3f, camera: Vector3f, runtime: TerrainRuntime? = null,
@@ -136,7 +134,6 @@ class TerrainScatterRenderer(
         }
     }
 
-    /** Drops batches of chunks no longer resident. */
     fun retain(resident: Collection<TerrainChunkData>) {
         val keep = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>()).apply { addAll(resident) }
         val it = chunks.entries.iterator()
@@ -151,7 +148,7 @@ class TerrainScatterRenderer(
     companion object {
         const val DEFAULT_BUILDS_PER_FRAME = 8
 
-        /** How many of [count] items (sorted by random) draw at [distance]: all before [fadeStart], none past [radius]. */
+        /** All before [fadeStart], none past [radius]. */
         fun visibleCount(count: Int, distance: Float, fadeStart: Float, radius: Float): Int = when {
             distance >= radius -> 0
             distance <= fadeStart || radius <= fadeStart -> count

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** Exports pack the sources of every script host (Kotlin, Lua, TypeScript/JavaScript), not only `.kts`. */
 class ScriptSourcesPackedTest {
     @TempDir
     lateinit var dir: File

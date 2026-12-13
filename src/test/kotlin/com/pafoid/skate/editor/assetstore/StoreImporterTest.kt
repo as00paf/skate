@@ -26,7 +26,6 @@ open class StoreImporterTest {
     lateinit var tmp: File
     lateinit var project: File
 
-    /** The project dir the importer gets; [StoreImporterNonCanonicalRootTest] spells it non-canonically. */
     protected open fun projectRoot(tmp: File): File = tmp
 
     private lateinit var registry: AssetRegistry
@@ -240,7 +239,6 @@ open class StoreImporterTest {
     }
 }
 
-/** Every test again with the project dir spelled non-canonically: CI's 8.3 temp path, reproduced locally. */
 class StoreImporterNonCanonicalRootTest : StoreImporterTest() {
     override fun projectRoot(tmp: File): File = nonCanonicalProjectRoot(tmp).also { assertNotEquals(it.absoluteFile, it.canonicalFile) }
 }

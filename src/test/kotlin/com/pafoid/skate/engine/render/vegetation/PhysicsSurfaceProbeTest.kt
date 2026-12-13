@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-38 slice 38c (REN-29 §4.6): which physics hits vegetation stands on, and the placement cache format. */
 class PhysicsSurfaceProbeTest {
     private fun body(mass: Float, type: BodyType = BodyType.Dynamic) =
         GameObject("b").addComponent(RigidBody3D(mass, type)).addComponent(BoxCollider3D())

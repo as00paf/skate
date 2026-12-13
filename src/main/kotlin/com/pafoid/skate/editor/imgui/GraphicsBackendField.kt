@@ -4,16 +4,11 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import imgui.ImGui
 
-/**
- * The graphics backend picker of New Project and Project Settings (EDT-43). Its tooltip says that only exported games
- * use the choice and that the editor stays on OpenGL; an experimental backend shows a warning under it.
- */
 object GraphicsBackendField {
     const val LABEL_KEY = "lbl.graphics_backend"
     const val TOOLTIP_KEY = "lbl.graphics_backend.tooltip"
     const val WARNING_KEY = "lbl.graphics_backend.experimental_warning"
 
-    /** Draws the combo for [current]; returns the backend the user picked this frame, or null. */
     fun render(strings: StringManager, current: GraphicsBackend, width: Float = 260f): GraphicsBackend? {
         var picked: GraphicsBackend? = null
         ImGui.setNextItemWidth(width)

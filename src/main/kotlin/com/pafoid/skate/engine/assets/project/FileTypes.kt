@@ -7,14 +7,11 @@ import org.lwjgl.assimp.Assimp.aiProcess_JoinIdenticalVertices
 import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import java.io.File
 
-/**
- * Resolves a File to its corresponding FileType (moved from the editor for the export and the runtime, ECS-48).
- */
 object FileTypes {
     fun resolve(file: File): FileType {
         if (file.isDirectory) return FileType.FOLDER
         val ext = file.extension.lowercase()
-        // FBX files can contain models, animations, or both. Inspect content to decide.
+        // FBX files can hold models, animations, or both.
         if (ext == "fbx") return FbxClassifier.classify(file)
         return when {
             ext in FileType.PROJECT_FILE.extensions -> FileType.PROJECT_FILE
@@ -38,45 +35,30 @@ object FileTypes {
     }
 }
 
-/**
- * Classifies an FBX file as [FileType.MODEL_3D] or [FileType.ANIMATION] by inspecting its content.
- * Uses Assimp to import the scene and check for meshes. Falls back to scanning the binary
- * for the "mNumMeshes" property string when Assimp cannot import.
- */
+/** Imports with Assimp to look for meshes; falls back to a raw byte scan when Assimp cannot import. */
 object FbxClassifier {
 
-    /**
-     * Classification result for an FBX file.
-     */
     enum class Classification {
-        /** File contains one or more meshes (with or without animation clips). */
         MODEL,
-        /** File contains animation data only (no meshes). */
         ANIMATION,
     }
 
-    /**
-     * Classify [file] by inspecting its content.
-     * A file with meshes is [MODEL]; animation-only is [ANIMATION]; both is [MODEL].
-     */
+    /** A file with meshes is [MODEL], with or without clips. */
     fun classify(file: File): FileType =
         when (classifyContent(file)) {
             Classification.MODEL -> FileType.MODEL_3D
             Classification.ANIMATION -> FileType.ANIMATION
         }
 
-    /** Lightweight inspection: try Assimp import, then raw-byte scan. */
     fun classifyContent(file: File): Classification =
         try {
             val hasMeshes = tryImport(file) ?: scanBinary(file)
             if (hasMeshes) Classification.MODEL else Classification.ANIMATION
         } catch (_: Exception) {
-            // File missing, unreadable, or any IO error: fall back to ANIMATION (the engine's bundled FBX
-            // files in `assets/Animations/` are all animation-only).
+            // The engine's bundled FBX files are all animation-only.
             Classification.ANIMATION
         }
 
-    /** Attempt a lightweight Assimp import to check [mNumMeshes]. Returns null on failure. */
     private fun tryImport(file: File): Boolean? {
         val scene = aiImportFile(
             file.path,
@@ -89,7 +71,6 @@ object FbxClassifier {
         }
     }
 
-    /** Scan the raw binary for the "Geometry" property string as a fallback. */
     private fun scanBinary(file: File): Boolean {
         val marker = "Geometry".toByteArray()
         val bytes = file.readBytes()

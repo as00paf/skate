@@ -30,11 +30,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/**
- * REN-13: renders the default MainScene's geometry pass with the OpenGL backend and with the Vulkan spike, reads both
- * frames back the same way (GL row order) and reports how much they differ. Opt-in (`SKATE_RHI=vulkan`) and GPU-only
- * (@GpuTest, skipped on CI). Writes `build/ren13/{gl,vulkan,diff}.png` and `build/ren13/report.txt`.
- */
 @GpuTest
 class VulkanGeometryPassGpuTest {
     private val width = 1280
@@ -71,7 +66,6 @@ class VulkanGeometryPassGpuTest {
             engine.sceneManager.switchScene(main)
             engine.cameraManager.transform.translation.set(6f, 4f, 8f)
             engine.cameraManager.transform.lookAt(Vector3f(0f, 0.8f, 0f))
-            // Only the geometry pass: no shadows, post-processing, debug, UI or picking on either backend
             engine.renderer.renderGraph.getAllPasses().forEach { it.isEnabled = passes(it.name) }
             repeat(5) { engine.update(1f / 60f) }
             afterFrames(engine)
@@ -131,11 +125,7 @@ class VulkanGeometryPassGpuTest {
         assertTrue(within8 > pixels * 0.9, "at least 90% of pixels within 8/255 of the OpenGL frame:\n$report")
     }
 
-    /**
-     * VK-02: every resource the passes create works on Vulkan. All passes but post-processing (its blit is VK-05) run
-     * on both showcase scenes, including shadow maps (layered depth), picking (RGB32F readback), particles, debug lines
-     * and the runtime UI (dynamic buffers). Parity of those passes is VK-03..06: the difference is reported, not asserted.
-     */
+    /** The difference is reported, not asserted: each pass's parity has its own test. */
     @Test
     fun AllPassesButPostProcessing_RunOnVulkan() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan spike is opt-in: set SKATE_RHI=vulkan")
@@ -162,7 +152,6 @@ class VulkanGeometryPassGpuTest {
         File(out, "all-passes.txt").writeText(report.toString())
     }
 
-    /** Saves GL-order rows (bottom first) as an upright PNG. */
     private fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)

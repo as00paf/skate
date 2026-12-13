@@ -22,20 +22,17 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
-/** Pure logic of the baked-geometry collider inspectors (PHY-37): counts the inspector shows and the "bake" edit. */
 internal object BakedColliders {
     private fun field(name: String): Field = field(MeshCollider3D::class.java, name)
 
     private fun field(type: Class<*>, name: String): Field = type.getDeclaredField(name).also { it.isAccessible = true }
 
-    /** The model drawn by [component]'s object, when it has geometry: what "Generate from mesh" reads (PHY-33). */
     fun sourceModel(component: Component): `3dModel`? =
         component.gameObject?.getComponent<RenderComponent>()?.model?.takeIf { m -> m.mesh.any { it.vertices.size >= 3 } }
 
     /** The offset goes back to zero: the model's vertices are already in the object's frame. */
     private fun offsetChange(offset: Vector3f) = Change(Vector3f(offset), Vector3f())
 
-    /** "Generate from mesh" for a hull: one convex hull around the whole model; null when it gives no usable hull. */
     fun generateHull(c: CustomCollider3D, model: `3dModel`): Map<Field, Change>? {
         val points = ModelColliders.convexHull(model).takeIf { it.size >= MIN_HULL_POINTS } ?: return null
         val type = CustomCollider3D::class.java
@@ -45,7 +42,6 @@ internal object BakedColliders {
         )
     }
 
-    /** "Generate from mesh" for a compound hull: one hull per model part; null when no part gives a usable hull. */
     fun generateHulls(c: CompoundHullCollider3D, model: `3dModel`): Map<Field, Change>? {
         val hulls = ModelColliders.partHulls(model).takeIf { it.isNotEmpty() } ?: return null
         val type = CompoundHullCollider3D::class.java
@@ -55,13 +51,11 @@ internal object BakedColliders {
         )
     }
 
-    /** "Generate from mesh" for a mesh collider: the model's triangles stored inline, no model reference; null without triangles. */
     fun generateMesh(c: MeshCollider3D, model: `3dModel`): Map<Field, Change>? {
         val mesh = ModelColliders.triangles(model) ?: return null
         return bakeChanges(c, mesh) + (field("offset") to offsetChange(c.offset))
     }
 
-    /** Inline triangles of [c]: complete index triples whose indices all point at a vertex. */
     fun inlineTriangles(c: MeshCollider3D): Int =
         c.indices.chunked(3).count { tri -> tri.size == 3 && tri.all { it in c.vertices.indices } }
 
@@ -74,7 +68,7 @@ internal object BakedColliders {
 
     /**
      * The edit that copies [model]'s triangles into [c]'s inline vertices and indices and clears its `meshRef`, so the
-     * scene stores the geometry itself. One gesture: the inline data and the reference change together.
+     * scene stores the geometry itself.
      */
     fun bakeChanges(c: MeshCollider3D, model: ColliderShape.TriangleMesh): Map<Field, Change> = linkedMapOf(
         field("vertices") to Change(c.vertices.map { Vector3f(it) }, model.vertices.map { Vector3f(it) }),
@@ -84,8 +78,8 @@ internal object BakedColliders {
 }
 
 /**
- * The "Generate from mesh" button (PHY-33) under a collider's counts: [generate] gives the edit from the object's own
- * model, published as one undoable gesture. Without a model the button is disabled and a hint says why.
+ * The "Generate from mesh" button under a collider's counts: [generate] gives the edit from the object's own model,
+ * published as one undoable gesture.
  */
 private fun Engine.generateButton(component: Component, labelKey: String, generate: (`3dModel`) -> Map<Field, Change>?) {
     val strings = stringManager
@@ -118,7 +112,6 @@ private fun Engine.count(key: String, id: String, labelKey: String, vararg args:
     }
 }
 
-/** MeshCollider3D inspector (PHY-37): offset and the model picker, the baked triangle counts read-only, and "bake". */
 fun MeshCollider3D.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
@@ -144,7 +137,6 @@ fun MeshCollider3D.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** CustomCollider3D inspector (PHY-37): offset and the hull point count, read-only; "Generate from mesh" (PHY-33). */
 fun CustomCollider3D.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     reflectedImgui(engine, setOf("hullPoints"))
@@ -154,7 +146,6 @@ fun CustomCollider3D.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** CompoundHullCollider3D inspector (PHY-37): offset and the hull and point counts, read-only; "Generate from mesh" (PHY-33). */
 fun CompoundHullCollider3D.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     reflectedImgui(engine, setOf("hulls"))

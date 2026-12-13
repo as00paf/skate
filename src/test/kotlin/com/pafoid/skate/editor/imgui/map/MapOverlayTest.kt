@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-71: the fetched data and the chunk grid drawn over the map. */
 class MapOverlayTest {
     @Test
     fun overlay_HasAShapePerFeature_AndTheChunkGrid() {

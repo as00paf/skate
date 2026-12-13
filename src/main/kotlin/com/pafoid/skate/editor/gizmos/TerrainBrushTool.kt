@@ -31,8 +31,8 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /**
- * The terrain tools in the viewport (EDT-92): the sculpt and paint brushes and the stamp handles, for the tool chosen
- * in the terrain inspector ([TerrainToolState]). Runs instead of the other gizmos while it [claims] the selection.
+ * The terrain tools in the viewport: the sculpt and paint brushes and the stamp handles, for the tool chosen in the
+ * terrain inspector ([TerrainToolState]). Runs instead of the other gizmos while it [claims] the selection.
  *
  * - A brush stroke (mouse down to up) edits the chunks under the brush every frame and becomes one
  *   [TerrainStrokeCommand]; the terrain asset is created on the first stroke if needed and saved after each stroke.
@@ -53,7 +53,7 @@ class TerrainBrushTool(
     private var strokeGenerator: TerrainGenerator? = null
     private var strokeTool = TerrainTool.NONE
     private var flattenTo = 0f
-    /** Where the stroke started (terrain-local, with its ground height): the top or foot of a Ramp (EDT-97). */
+    /** Where the stroke started (terrain-local, with its ground height): the top or foot of a Ramp. */
     private val strokeStart = Vector3f()
     private var waitingForPaintedBiomes = false
 
@@ -65,7 +65,6 @@ class TerrainBrushTool(
     private val localOrigin = Vector3f()
     private val hit = Vector3f()
 
-    /** The terrain the tool acts on: a tool is chosen and the inspected terrain's object is the only selection. */
     fun claims(selection: List<GameObject>): TerrainComponent? {
         if (state.tool == TerrainTool.NONE) return null
         val terrain = state.terrain ?: return null
@@ -73,7 +72,6 @@ class TerrainBrushTool(
         return terrain.takeIf { go.getComponent<TerrainComponent>() === it && it.enabled }
     }
 
-    /** One editor frame on [terrain] seen through [camera] at [cameraPosition]. */
     fun update(terrain: TerrainComponent, camera: CameraComponent, cameraPosition: Vector3f, dt: Float) {
         val go = terrain.gameObject ?: return
         go.getComponent<Transform>()?.worldMatrix?.getTranslation(origin) ?: origin.set(0f)
@@ -98,12 +96,11 @@ class TerrainBrushTool(
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------- brush
 
     private fun updateBrush(terrain: TerrainComponent, ground: Vector3f?, dt: Float) {
         val runtime = terrain.runtime
         ground?.let { drawCircle(terrain, it, state.radius, brushColor(state.tool)) }
-        // EDT-97: a Ramp stroke also shows where it started
+        // A Ramp stroke also shows where it started
         if (recorder != null && strokeTool == TerrainTool.RAMP) drawCircle(terrain, strokeStart, state.radius, brushColor(TerrainTool.RAMP))
         val held = inputProvider.isLeftMouseButtonDown(true)
         if (recorder == null) {
@@ -136,7 +133,7 @@ class TerrainBrushTool(
             )
         }
         if (changed > 0) {
-            // EDT-95: the touched chunks stay loaded until the asset is saved (end of stroke)
+            // The touched chunks stay loaded until the asset is saved (end of stroke)
             TerrainPins.pin(runtime, r.before.keys)
             runtime.markEdited()
         }
@@ -159,7 +156,6 @@ class TerrainBrushTool(
         }
     }
 
-    /** Ends the current stroke: one undoable command for everything it changed, then the asset is saved. */
     fun endStroke() {
         val r = recorder ?: return
         val terrain = strokeTerrain
@@ -174,7 +170,6 @@ class TerrainBrushTool(
         sceneManager.currentScene?.isDirty = true
     }
 
-    // --------------------------------------------------------------------------------------------------------- stamps
 
     private fun updateStamps(terrain: TerrainComponent, direction: Vector3f, ground: Vector3f?, cameraPosition: Vector3f) {
         val stamps = terrain.stamps
@@ -244,7 +239,6 @@ class TerrainBrushTool(
         return Vector3f(direction).mul(max(t, 0f)).add(localOrigin).also { it.y = y }
     }
 
-    // ---------------------------------------------------------------------------------------------------------- draw
 
     private fun drawCircle(terrain: TerrainComponent, center: Vector3f, radius: Float, color: Vector3f) {
         val field = terrain.runtime.heightField ?: return

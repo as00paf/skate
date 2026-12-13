@@ -3,10 +3,8 @@ package com.pafoid.skate.engine.render.vegetation
 import com.pafoid.skate.engine.render.instancing.InstancePacking
 
 /**
- * One square cell of a foliage patch (REN-29 §3.6): per layer, a packed instance array ([InstancePacking] records:
- * a 3×4 world matrix, then tint −1..1, random 0..1, wind phase 0..1 and LOD fade) and the uniform scale of each
- * instance, plus the world box of the instance roots (the renderer pads it by the type's size). Built on the CPU by
- * [FoliagePlacer]; the renderer turns it into instance batches.
+ * Per layer, [InstancePacking] records (tint −1..1, random 0..1, wind phase 0..1, LOD fade) and each instance's uniform
+ * scale, plus the world box of the instance roots (the renderer pads it by the type's size).
  */
 class FoliageCell(val cx: Int, val cz: Int, layerCount: Int) {
 
@@ -18,7 +16,7 @@ class FoliageCell(val cx: Int, val cz: Int, layerCount: Int) {
         var scales = FloatArray(16)
             private set
 
-        /** Room for one more record; returns its offset in [data]. */
+        /** Returns its offset in [data]. */
         fun append(scale: Float): Int {
             if (count == scales.size) {
                 scales = scales.copyOf(count * 2)
@@ -49,11 +47,11 @@ class FoliageCell(val cx: Int, val cz: Int, layerCount: Int) {
 }
 
 /**
- * A foliage patch's placed cells (render domain, not serialized). [FoliageSystem][com.pafoid.skate.engine.ecs.systems.FoliageSystem]
- * rebuilds them when the placement inputs ([key]) change; [version] tells the renderer to rebuild its batches.
+ * Not serialized. FoliageSystem rebuilds them when the placement inputs ([key]) change; [version] tells the renderer to
+ * rebuild its batches.
  */
 class FoliageRuntime {
-    /** Placement inputs the current [cells] were built from (null: not built yet). */
+    /** Null: not built yet. */
     var key: Any? = null
         internal set
     var cells: List<FoliageCell> = emptyList()
@@ -61,7 +59,7 @@ class FoliageRuntime {
     var version = 0
         internal set
 
-    /** Cells still to place for [pendingKey] (budgeted over frames); the old [cells] keep drawing until done. */
+    /** Budgeted over frames; the old [cells] keep drawing until done. */
     internal var pendingKey: Any? = null
     internal var pending: ArrayDeque<Pair<Int, Int>> = ArrayDeque()
     internal var building: MutableList<FoliageCell> = ArrayList()
@@ -70,10 +68,10 @@ class FoliageRuntime {
     internal var candidateKey: Any? = null
     internal var candidateSince = 0f
 
-    /** Set by the "Rebake" button: bake again now, ignoring the cache and the delay. */
+    /** Bake again now, ignoring the cache and the delay. */
     var rebakeRequested = false
 
-    /** A missing or stale cache was reported for this patch (warned once). */
+    /** Warned once. */
     internal var warnedCache = false
 
     val instanceCount: Int get() = cells.sumOf { it.instanceCount }

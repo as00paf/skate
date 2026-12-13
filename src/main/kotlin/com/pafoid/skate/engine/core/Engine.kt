@@ -216,6 +216,7 @@ class Engine {
         readText = assetsManager::readText,
         warn = { logger.log(it, LogLevel.WARN) },
         schemes = inputSchemes,
+        activeCamera = { cameraManager.camera },
     )
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =

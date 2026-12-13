@@ -18,7 +18,6 @@ import org.junit.jupiter.api.assertThrows
 import java.io.File
 import java.nio.file.Paths
 
-/** REN-12 step 3: image textures and cube maps are created through the RHI device (stb decodes, no GL needed). */
 class TextureLoaderRhiTest {
     private val device = FakeRhiDevice()
     private val loader = TextureLoader { device }

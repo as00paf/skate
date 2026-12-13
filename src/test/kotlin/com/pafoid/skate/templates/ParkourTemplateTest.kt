@@ -10,6 +10,11 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
@@ -28,30 +33,34 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
+import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * TLG-41 (ANI-33 §7 i9): the Parkour template's course is playable with the engine's traversal moves. The scene has a
- * locally driven runner with the traversal, foot IK and follow camera components, and every obstacle is solid. The
- * engine's own traversal rules ([TraversalStep], GPL-55 / GPL-56) are then run over the template's exact course boxes:
- * each obstacle is crossed with the move it is built for, and the shimmy wall only lets the runner climb at its open end.
+ * The Parkour template's arena: a locally driven runner that can swim, a solid course with one labelled station per
+ * traversal move, and the engine's own traversal rules ([TraversalStep]) run over the course's exact boxes, so each
+ * station starts the move it is built for.
  */
 class ParkourTemplateTest {
 
     private val dt = 1f / 60f
-    /** Down the course. */
     private val forward = Vector3f(0f, 0f, -1f)
     /** Facing -Z, the runner's right is +X. */
     private val right = Vector3f(1f, 0f, 0f)
-    private val world = BoxWorld().apply { ParkourTemplate.COURSE.forEach { box(it.name, it.min, it.max) } }
+    private val world = BoxWorld().apply {
+        ParkourTemplate.COURSE.forEach { b -> box(b.name, b.min, b.max).also { go -> b.climb?.let { go.addComponent(ClimbableComponent(it)) } } }
+    }
     private val step = TraversalStep(world)
     private val tuning = LedgeTuning()
 
@@ -65,14 +74,16 @@ class ParkourTemplateTest {
         return ParkourTemplate.course(prefabs, "course.kts")
     }
 
-    private fun input(b: SlidingBody, jump: Boolean = false, move: Vector3f = Vector3f()) =
-        TraversalInput(forward, b.speed, grounded = !b.kinematic && b.position.y < 0.01f, jumpPressed = jump, move = move)
+    private fun input(b: SlidingBody, jump: Boolean = false, move: Vector3f = Vector3f(), drop: Boolean = false, speed: Float = b.speed) =
+        TraversalInput(forward, speed, grounded = !b.kinematic && b.position.y < 0.01f, jumpPressed = jump, move = move, dropPressed = drop)
 
     /** Frames of the traversal rules (and the sliding body) until the move ends or [frames] pass. */
-    private fun play(c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f()): List<TraversalEvent> {
+    private fun play(
+        c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f(), drop: Boolean = false,
+    ): List<TraversalEvent> {
         val events = ArrayList<TraversalEvent>()
         repeat(frames) { i ->
-            val e = step.update(c, b, input(b, jump = jump && i == 0, move = move), dt)
+            val e = step.update(c, b, input(b, jump = jump && i == 0, move = move, drop = drop), dt)
             events += e
             if (e == TraversalEvent.FINISHED) return events
             b.integrate(dt)
@@ -81,7 +92,7 @@ class ParkourTemplateTest {
     }
 
     /** Stands 0.4 m in front of the wall whose face is at [faceZ], at [x], jumps, and plays the grab until it hangs. */
-    private fun hang(c: TraversalComponent, faceZ: Float, x: Float): SlidingBody {
+    private fun hang(c: TraversalComponent, faceZ: Float, x: Float = 0f): SlidingBody {
         val b = SlidingBody(Vector3f(x, 0f, faceZ + 0.4f), Vector3f())
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "jump at the wall grabs (${c.lastLedgeRefusal}, ${c.lastReading})")
         repeat(120) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
@@ -90,68 +101,147 @@ class ParkourTemplateTest {
     }
 
     @Test
-    fun Scene_HasALocalRunnerWithTraversal_AFollowCamera_AndASolidCourse() {
+    fun Scene_HasALocalSwimmingRunnerWithTraversal_AFollowCamera_AndASolidCourse() {
         val scene = scene()
         val runner = scene.children.single { it.name == ParkourTemplate.RUNNER }
         assertEquals(InputSource.LOCAL, runner.getComponent<InputStateComponent>()!!.source, "the player drives the runner")
-        listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, BoxCollider3D::class)
+        listOf(PlayerController::class, LocomotionComponent::class, TraversalComponent::class, FootIkComponent::class, CharacterBody3D::class, SwimComponent::class)
             .forEach { type -> assertTrue(runner.components.any { type.isInstance(it) }, "the runner has ${type.simpleName}") }
-        assertEquals(BodyType.Dynamic, runner.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(WaterResponse.SWIM, runner.getComponent<PlayerController>()!!.waterResponse, "the runner swims the pool")
+        // An upright capsule, not a box rigid body (it tipped, caught on edges and stuck to walls).
+        assertNull(runner.getComponent<RigidBody3D>())
+        assertNull(runner.getComponent<BoxCollider3D>())
+        val body = runner.getComponent<CharacterBody3D>()!!
+        assertEquals(ParkourTemplate.RUNNER_HEIGHT, body.height + 2f * body.radius, 1e-4f)
+        assertTrue(ParkourTemplate.STAIRS_RISER <= body.stepHeight, "walks up the stairs")
+        val locomotion = runner.getComponent<LocomotionComponent>()!!
+        assertEquals(0f, locomotion.takeOffTime, "the jump leaves at once")
+        assertTrue(locomotion.coyoteTime > 0f && locomotion.jumpBufferTime > 0f)
+        assertTrue(runner.getComponent<TraversalComponent>()!!.airGrab)
         val traversal = runner.getComponent<TraversalComponent>()!!
-        assertTrue(traversal.vault && traversal.autoVault && traversal.ledge, "vault, auto vault and ledges on")
+        assertTrue(traversal.vault && traversal.autoVault && traversal.ledge && traversal.stepUp && traversal.wallRun && traversal.climb && traversal.climbOut)
         val camera = scene.children.single { it.name == ParkourTemplate.CAMERA }
         assertEquals(ParkourTemplate.RUNNER, camera.getComponent<FollowCameraComponent>()!!.targetName)
         ParkourTemplate.COURSE.forEach { box ->
             val go = scene.children.single { it.name == box.name }
             assertEquals(BodyType.Static, go.getComponent<RigidBody3D>()!!.bodyType, "${box.name} is solid")
             assertEquals(box.center, go.getComponent<Transform>()!!.translation)
+            assertEquals(box.climb, go.getComponent<ClimbableComponent>()?.kind, "${box.name} climbable")
         }
         assertNotNull(scene.children.singleOrNull { it.name == ParkourTemplate.GOAL })
         assertNotNull(scene.children.singleOrNull { it.name == ParkourTemplate.CONTROLLER })
     }
 
     @Test
-    fun Course_BoxesAreVaultedAtARun_AndTheRunnerLandsBeyondEach() {
-        listOf(ParkourTemplate.VAULT_1_Z, ParkourTemplate.VAULT_2_Z).forEach { face ->
-            val c = TraversalComponent()
-            val b = SlidingBody(Vector3f(0f, 0f, face + 4f), Vector3f(0f, 0f, -6f))
-            val events = ArrayList<TraversalEvent>()
-            var frames = 0
-            while (TraversalEvent.FINISHED !in events && frames++ < 600) {
-                events += step.update(c, b, input(b), dt)
-                b.integrate(dt)
-            }
-            assertTrue(TraversalEvent.STARTED in events, "running into the box at $face vaults (${c.lastReading}, ${c.lastRefusal})")
-            assertTrue(TraversalEvent.FINISHED in events)
-            assertTrue(b.position.z < face - ParkourTemplate.VAULT_DEPTH, "lands beyond the box: ${b.position}")
-            assertEquals(0f, b.position.y, 1e-3f, "on the floor")
+    fun Arena_HasOneLabelledStationPerMove_InCourseOrder() {
+        val scene = scene()
+        val moves = ParkourTemplate.STATIONS.map { it.move }
+        assertEquals(
+            listOf("VAULT", "STAIRS", "STEP_UP", "WALL_RUN", "LEDGE", "DROP", "SHIMMY", "WALL_CLIMB", "LADDER", "SWIM"), moves,
+        )
+        ParkourTemplate.STATIONS.forEach { station ->
+            assertNotNull(scene.children.singleOrNull { it.name == station.obstacle }, "${station.move}: ${station.obstacle} is in the scene")
         }
+        assertEquals(ParkourTemplate.STATIONS.sortedByDescending { it.faceZ }, ParkourTemplate.STATIONS, "stations from the start down -Z")
+        ParkourTemplate.STATIONS.zipWithNext().forEach { (a, b) -> assertTrue(a.faceZ - b.faceZ >= 10f, "room to run up between ${a.move} and ${b.move}") }
+        assertTrue(ParkourTemplate.GOAL_Z < ParkourTemplate.POOL_FAR_Z, "the goal is past the last station")
     }
 
     @Test
-    fun Course_StairsAreSteps_NotVaults() {
+    fun Pool_IsDeepEnoughToDiveIn_WithItsSurfaceUnderTheFloor() {
+        val water = scene().children.single { it.name == ParkourTemplate.POOL }
+        val w = water.getComponent<WaterComponent>()!!
+        assertTrue(w.depth >= SwimComponent().diveInMinDepth, "a running jump dives in")
+        assertEquals(ParkourTemplate.POOL_SURFACE, water.getComponent<Transform>()!!.translation.y)
+        assertEquals(2f * ParkourTemplate.HALF_WIDTH, w.sizeX, "the pool spans the course")
+        assertEquals(ParkourTemplate.POOL_NEAR_Z - ParkourTemplate.POOL_FAR_Z, w.sizeZ)
+    }
+
+    @Test
+    fun Vault_TheBoxIsVaultedAtARun_AndTheRunnerLandsBeyondIt() {
+        val face = ParkourTemplate.VAULT_Z
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, face + 4f), Vector3f(0f, 0f, -6f))
+        val events = ArrayList<TraversalEvent>()
+        var frames = 0
+        while (TraversalEvent.FINISHED !in events && frames++ < 600) {
+            events += step.update(c, b, input(b), dt)
+            b.integrate(dt)
+        }
+        assertTrue(TraversalEvent.STARTED in events, "running into the box vaults (${c.lastReading}, ${c.lastRefusal})")
+        assertTrue(TraversalEvent.FINISHED in events)
+        assertTrue(b.position.z < face - ParkourTemplate.VAULT_DEPTH, "lands beyond the box: ${b.position}")
+        assertEquals(0f, b.position.y, 1e-3f, "on the floor")
+    }
+
+    @Test
+    fun Stairs_AreSteps_NotVaults() {
         val bands = TraversalBands()
         assertTrue(ParkourTemplate.STAIRS_RISER in bands.stepMinHeight..bands.stepMaxHeight, "each riser is a step for foot IK")
+        assertTrue(ParkourTemplate.STAIRS_RISER < TraversalComponent().climbTuning.stepUpMinHeight, "too low for the step-up move")
         val c = TraversalComponent()
         val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.STAIRS_Z + 0.4f), Vector3f(0f, 0f, -2f))
-        repeat(10) { step.update(c, b, input(b), dt) }
+        repeat(10) { step.update(c, b, input(b, move = forward), dt) }
         assertEquals(TraversalState.NONE, c.state, "walking at the first step starts no move")
     }
 
     @Test
-    fun Course_TheClimbWallIsGrabbedAndClimbed() {
+    fun StepUp_WalkingIntoTheStep_StepsUpOntoIt() {
         val c = TraversalComponent()
-        val b = hang(c, ParkourTemplate.CLIMB_WALL_Z, 0f)
-        val events = play(c, b, 600, move = forward)
-        assertEquals(TraversalEvent.FINISHED, events.last(), "W climbs up")
-        assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
-        assertTrue(b.position.z < ParkourTemplate.CLIMB_WALL_Z, "past the edge")
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.STEP_UP_Z + 0.4f), Vector3f(0f, 0f, -1.5f))
+        assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, move = forward), dt), "${c.lastReading} ${c.lastClimbRefusal}")
+        assertEquals(TraversalState.STEP_UP, c.state)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 300).last())
+        assertEquals(ParkourTemplate.STEP_UP_HEIGHT, b.position.y, 1e-3f, "on the step")
     }
 
     @Test
-    fun Course_TheShimmyWall_RefusesTheClimbUnderTheRoof_AndAllowsItAfterShimmyingRight() {
+    fun Ledge_AJumpShortOfTheWall_CatchesItsEdgeInTheAir() {
+        // A jump from 1 m out does not reach on the ground; rising past the face, the edge is caught.
         val c = TraversalComponent()
-        val b = hang(c, ParkourTemplate.SHIMMY_WALL_Z, 0f)
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.LEDGE_Z + 1.4f), Vector3f(0f, 0f, -3f))
+        assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true), dt), "too far to grab from the ground")
+        b.position.y = 0.5f
+        val events = (1..30).map { step.update(c, b, input(b), dt).also { b.integrate(dt) } }
+        assertTrue(TraversalEvent.STARTED in events, "caught in the air (${c.lastReading}, ${c.lastLedgeRefusal})")
+        repeat(120) { if (c.state == TraversalState.GRAB) step.update(c, b, input(b), dt) }
+        assertEquals(TraversalState.HANG, c.state)
+    }
+
+    @Test
+    fun WallRun_ARunningJumpAtTheWall_RunsUpOntoItsTop() {
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.WALL_RUN_Z + 2.5f), Vector3f(0f, 0f, -6f))
+        assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "refusal: ${c.lastClimbRefusal}")
+        assertEquals(TraversalState.WALL_RUN, c.state)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 600).last())
+        assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+    }
+
+    @Test
+    fun Ledge_IsGrabbedAndClimbed() {
+        val c = TraversalComponent()
+        val b = hang(c, ParkourTemplate.LEDGE_Z)
+        val events = play(c, b, 600, move = forward)
+        assertEquals(TraversalEvent.FINISHED, events.last(), "W climbs up")
+        assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+        assertTrue(b.position.z < ParkourTemplate.LEDGE_Z, "past the edge")
+    }
+
+    @Test
+    fun Drop_LettingGoOfTheLedge_PlaysTheDrop_AndFalls() {
+        val c = TraversalComponent()
+        val b = hang(c, ParkourTemplate.DROP_Z)
+        step.update(c, b, input(b, drop = true), dt)
+        assertEquals(TraversalState.DROP, c.state)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 600).last())
+        assertFalse(b.kinematic, "falls under physics")
+    }
+
+    @Test
+    fun Shimmy_TheClimbIsRefusedUnderTheRoof_AndAllowedAfterShimmyingRight() {
+        val c = TraversalComponent()
+        val b = hang(c, ParkourTemplate.SHIMMY_WALL_Z)
         assertEquals(TraversalEvent.REFUSED, play(c, b, 1, jump = true).single(), "no room to stand under the roof")
         assertEquals(LedgeRefusal.NO_ROOM, c.lastLedgeRefusal)
         assertEquals(TraversalState.HANG, c.state)
@@ -163,5 +253,44 @@ class ParkourTemplateTest {
         val events = play(c, b, 1, jump = true) + play(c, b, 600)
         assertEquals(TraversalEvent.FINISHED, events.last(), "Space climbs at the open end (${c.lastLedgeRefusal})")
         assertEquals(ParkourTemplate.WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+    }
+
+    @Test
+    fun ClimbingWall_AJumpAtItClimbs_AndWClimbsOntoTheTop() {
+        assertEquals(ClimbKind.WALL, ParkourTemplate.COURSE.single { it.name == ParkourTemplate.CLIMB_WALL }.climb)
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.CLIMB_WALL_Z + 0.5f), Vector3f())
+        assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt))
+        assertEquals(TraversalState.WALL_CLIMB, c.state)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 1200, move = forward).last(), "state ${c.state}, ${c.lastLedgeRefusal}")
+        assertEquals(ParkourTemplate.CLIMB_WALL_HEIGHT, b.position.y, 1e-3f, "standing on the wall's top")
+    }
+
+    @Test
+    fun Ladder_WalkingIntoItClimbs_OntoThePlatform() {
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, 0f, ParkourTemplate.LADDER_Z + 0.5f), Vector3f())
+        assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, move = forward), dt))
+        assertEquals(TraversalState.LADDER, c.state)
+        assertEquals(TraversalEvent.FINISHED, play(c, b, 1200, move = forward).last(), "state ${c.state}, ${c.lastLedgeRefusal}")
+        assertEquals(ParkourTemplate.LADDER_HEIGHT, b.position.y, 1e-3f, "on the platform")
+    }
+
+    @Test
+    fun Pool_ASwimmerTreadingAtTheFarEdge_ClimbsOut() {
+        val swim = SwimComponent()
+        val c = TraversalComponent()
+        val feetY = ParkourTemplate.POOL_SURFACE + swim.surfaceHeadHeight - swim.bodyHeight
+        val b = SlidingBody(Vector3f(0f, feetY, ParkourTemplate.POOL_FAR_Z + 0.4f), Vector3f())
+        val jump = TraversalInput(forward, 0f, grounded = false, jumpPressed = true)
+        assertEquals(TraversalEvent.STARTED, step.climbOut(c, b, jump, swim.climbOutMinHeight, swim.climbOutMaxHeight), "refusal ${c.lastLedgeRefusal}")
+        assertEquals(TraversalState.CLIMB_UP, c.state)
+        var frames = 0
+        while (c.active && frames++ < 600) {
+            step.update(c, b, jump.copy(jumpPressed = false), dt)
+            b.integrate(dt)
+        }
+        assertEquals(0f, b.position.y, 0.05f, "standing on the floor beyond the pool")
+        assertTrue(b.position.z < ParkourTemplate.POOL_FAR_Z, "past the edge")
     }
 }

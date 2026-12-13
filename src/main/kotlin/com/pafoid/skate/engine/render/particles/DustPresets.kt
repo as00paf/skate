@@ -5,10 +5,6 @@ import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import org.joml.Vector3f
 import org.joml.Vector4f
 
-/**
- * One break burst (PHY-29 §8, REN-73): how many particles, how they fly and what colour they are, for a
- * `DestructibleComponent.surface`.
- */
 data class DustPreset(
     val count: Int,
     val speedMin: Float,
@@ -21,18 +17,12 @@ data class DustPreset(
     val startColor: Vector4f,
     val endColor: Vector4f,
     val additive: Boolean = false,
-    /** Speed left at the end of a particle's life: low for dust that hangs, 1 for shards that keep flying. */
+    /** Low for dust that hangs, 1 for shards that keep flying. */
     val endSpeedScale: Float = 0.3f,
-    /**
-     * How much a ground colour replaces the preset's own colour (REN-64): 0 keeps it (sparks, glass), 1 takes the
-     * ground's colour (sand dust that matches the beach). Alpha is never tinted.
-     */
+    /** 0 keeps the preset's colour (sparks, glass), 1 takes the ground's colour. Alpha is never tinted. */
     val tint: Float = 0f,
 ) {
-    /**
-     * Sets [emitter] to one burst of this preset, [scale] times the count (clamped), with [seed]. A [ground] colour
-     * (rgb 0..1, e.g. the terrain's macro colour at the contact point) is mixed in by [tint].
-     */
+    /** [scale] multiplies the count (clamped); [ground] (rgb 0..1) is mixed in by [tint]. */
     fun applyTo(emitter: ParticleEmitter, scale: Float, seed: Int, ground: Vector3f? = null) {
         val n = (count * scale).toInt().coerceIn(1, MAX_PARTICLES)
         emitter.playOnStart = false
@@ -69,9 +59,8 @@ data class DustPreset(
 }
 
 /**
- * Break bursts by surface (PHY-29 §8, REN-73). Keys are `DestructibleComponent.surface` values, which are free strings
- * like the built-in surface ids; aliases map the surface types that break the same way (concrete, brick and rock
- * raise stone dust). Games can add or replace entries in [presets] and [aliases]; unknown surfaces use [DEFAULT].
+ * Keys are `DestructibleComponent.surface` values (free strings); aliases map surfaces that break the same way. Unknown
+ * surfaces use [DEFAULT].
  */
 object DustPresets {
     val WOOD = DustPreset(
@@ -108,16 +97,12 @@ object DustPresets {
         "mud" to "dirt",
     )
 
-    /** The burst of [surface]: its own preset, an alias's, or [DEFAULT]. */
     fun of(surface: String): DustPreset {
         val key = surface.lowercase()
         return presets[key] ?: aliases[key]?.let { presets[it] } ?: DEFAULT
     }
 
-    /**
-     * How strong a break looks: 1 for a removal or swap; a shatter into more pieces raises more dust (up to 2×), and a
-     * hard impact a little more (up to +50 %).
-     */
+    /** 1 for a removal or swap; more pieces raise more dust (up to 2×), a hard impact a little more (up to +50 %). */
     fun scale(pieces: Int, impulse: Float): Float {
         val byPieces = 1f + (pieces.coerceAtLeast(0) / 12f).coerceAtMost(1f)
         val byImpulse = 1f + (impulse.coerceAtLeast(0f) / 400f).coerceAtMost(0.5f)

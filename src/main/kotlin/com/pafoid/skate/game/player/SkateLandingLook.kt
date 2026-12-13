@@ -14,38 +14,30 @@ import java.util.IdentityHashMap
 import kotlin.math.sqrt
 import kotlin.reflect.KClass
 
-/** Name of the [IkSetup] goal the Skater preset's look chain reaches (`IkPreset.SKATER`). */
+/** The look chain's goal in `IkPreset.SKATER`. */
 const val LANDING_GOAL = "landing"
 
-/** Where an airborne skater will land (GPL-39): pure ballistic math, no physics queries. */
+/** Pure ballistic math, no physics queries. */
 object LandingPoint {
-    /**
-     * The point where a body at [position] moving at [velocity] under [gravity] crosses the height [groundY] on the way
-     * down, written to [out]. Null when gravity does not pull down. A body already below [groundY] lands where it is.
-     */
+    /** On the way down; null when gravity does not pull down. A body already below [groundY] lands where it is. */
     fun predict(position: Vector3f, velocity: Vector3f, gravity: Vector3f, groundY: Float, out: Vector3f = Vector3f()): Vector3f? {
         val g = -gravity.y
         if (g <= 0f) return null
         val height = position.y - groundY
-        // groundY = y + vy t - g t² / 2, the later root: the descending crossing.
+        // Solving groundY = y + vy t - g t² / 2 for the later root: the descending crossing.
         val discriminant = velocity.y * velocity.y + 2f * g * height
         val t = if (height < 0f || discriminant < 0f) 0f else (velocity.y + sqrt(discriminant)) / g
         return out.set(position.x + velocity.x * t, groundY, position.z + velocity.z * t)
     }
 }
 
-/**
- * One skater's landing look (GPL-39): while [airborne], the [LANDING_GOAL] of its [IkSetup] follows the predicted
- * landing point at the height it took off from; on the ground the goal is cleared (the look chain blends out) and the
- * take-off height follows the feet.
- */
+/** On the ground the goal is cleared (the look chain blends out) and the take-off height follows the feet. */
 class LandingLook {
-    /** Height of the feet when the skater last stood on something; null before the first frame. */
+    /** Null before the first frame. */
     var takeOffHeight: Float? = null
         private set
     private val landing = Vector3f()
 
-    /** One frame: [position] is the skater's feet, [velocity] its body's, [gravity] the scene's. */
     fun update(setup: IkSetup, airborne: Boolean, position: Vector3f, velocity: Vector3f, gravity: Vector3f) {
         if (!airborne) {
             takeOffHeight = position.y
@@ -58,11 +50,7 @@ class LandingLook {
     }
 }
 
-/**
- * Points each skater's look at its landing (GPL-39, ANI-28 slice f) through a [LandingLook]: airborne means mounted and
- * in the AIR state, and gravity is the scene's physics gravity. Runs after [SkateStateSystem] and before
- * [IkSetupSystem], which reads the goal.
- */
+/** Runs after [SkateStateSystem] and before [IkSetupSystem], which reads the goal. */
 class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
@@ -70,7 +58,6 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     private val skaters = query(SkateStateComponent::class, IkSetup::class, RigidBody3D::class, Transform::class, topLevelOnly = true)
     private val looks = IdentityHashMap<GameObject, LandingLook>()
-    /** A scene without physics settings uses the physics defaults. */
     private val defaultGravity = ScenePhysicsComponent().gravity
 
     override fun update(dt: Float) {
@@ -86,7 +73,7 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
     }
 }
 
-/** Mounted and in the AIR state (a skater on foot jumping is not riding). */
+/** A skater on foot jumping is not riding. */
 internal fun isAirborne(go: GameObject): Boolean {
     val skater = SkateCharacter.of(go) ?: return false
     return skater.skate.enabled && skater.mounted && skater.skate.state == SkateState.AIR

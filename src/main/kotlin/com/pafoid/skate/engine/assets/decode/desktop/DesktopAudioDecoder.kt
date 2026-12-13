@@ -17,7 +17,6 @@ import java.nio.ShortBuffer
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioSystem
 
-/** Desktop [AudioDecoder]: `javax.sound` for WAV (24/32-bit converted to 16-bit), stb_vorbis for Ogg, JavaMP3. */
 class DesktopAudioDecoder : AudioDecoder {
     override val extensions: Set<String> = setOf("wav", "ogg", "mp3")
 
@@ -68,7 +67,6 @@ class DesktopAudioDecoder : AudioDecoder {
         return DecodedAudio(bytes, format.channels, format.sampleSizeInBits, format.sampleRate.toInt())
     }
 
-    /** 24-bit or 32-bit little-endian samples to 16-bit. */
     private fun convertTo16Bit(bytes: ByteArray, format: AudioFormat): ByteArray {
         val bytesPerSample = format.sampleSizeInBits / 8
         val result = ByteArrayOutputStream(bytes.size / bytesPerSample * 2)

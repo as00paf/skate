@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 /**
- * REN-20: child models (the skateboard's visual child under a mesh-less physics root) cast shadows, and moving only
- * the parent changes the cached shadow layer's signature (REN-22 caching) so the child's shadow follows.
+ * Child models (the skateboard's visual child under a mesh-less physics root) cast shadows, and moving only the parent
+ * changes the cached shadow layer's signature.
  */
 class ShadowCasterHierarchyTest {
 

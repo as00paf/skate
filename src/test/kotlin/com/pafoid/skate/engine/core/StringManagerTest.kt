@@ -34,6 +34,22 @@ class StringManagerTest {
         StringSource.memory(label, files.associate { it.first to it.second.toByteArray(Charsets.UTF_8) })
 
     @Test
+    fun RemoveStrings_DropsOnlyThatSourceAndRepublishes() {
+        val strings = StringManager(logger).apply {
+            loadStrings(tables("base", "t.properties" to "k=base\n"))
+            addStrings(memory("a", "a.properties" to "k=a\nonlyA=A\n"))
+            addStrings(memory("b", "b.properties" to "b=B\n"))
+        }
+
+        assertTrue(strings.removeStrings("a"))
+
+        assertEquals("base", strings.getString("k"))
+        assertFalse(strings.hasString("onlyA"))
+        assertEquals("B", strings.getString("b"))
+        assertFalse(strings.removeStrings("a"))
+    }
+
+    @Test
     fun LaterSourcesWin_TheSameWhateverTheCallOrder() {
         val base = tables("base", "t.properties" to "k=base en\n", "t_fr.properties" to "k=base fr\n")
         val extra = memory("extra", "x.properties" to "k=extra en\n")

@@ -30,10 +30,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * AST-42: a scene that equips items packs the bundled item files and the engine models they name, plus the project's
- * own `Assets/Items/` files and their models; the exported game loads every item and its model from the pack alone.
- */
 class ExportedItemsTest {
     @TempDir
     lateinit var dir: File
@@ -55,7 +51,6 @@ class ExportedItemsTest {
         return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))
     }
 
-    /** Exports pack-only, deletes the project and opens the pack as the exported game does. */
     private fun export(equip: Boolean = true): Pair<AssetPaths, List<String>> {
         assertTrue(ProjectExporter(mockk<LoggerService>(relaxed = true), File(dir, "no-strings")).export(saveProject(equip), ExportOptions(target = ExportTarget.PACK_ONLY)).success)
         val builds = File(project, AssetsPacker.BUILDS_DIR)

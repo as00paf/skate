@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-63: deep trails under the camera bring in the trail patch; LOD 0 chunks sink; shallow ones stay shading-only. */
 class TerrainTrailPatchTest {
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }

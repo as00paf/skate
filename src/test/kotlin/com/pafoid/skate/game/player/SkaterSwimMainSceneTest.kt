@@ -54,11 +54,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * GPL-72 (GPL-29 g6): the skater of the Skate template's real MainScene, with real physics and the engine's and skate
- * game's systems as the engine wires them, rides into the swim basin, falls off, treads, dives, surfaces (the breath
- * meter drains and refills), recalls the board into his hand and climbs out onto the coping.
- */
+/** The Skate template's real MainScene, real physics and the systems as the engine wires them. */
 class SkaterSwimMainSceneTest {
 
     @TempDir
@@ -112,7 +108,7 @@ class SkaterSwimMainSceneTest {
             addSystem(SkateHudSystem(events))
             start()
         }
-        // Start on the floor 8 m north of the basin, the board beside him, both facing it (south, -Z).
+        // The board beside him, both facing the basin (south, -Z).
         listOf(skater to 0f, board to 0.6f).forEach { (go, dx) ->
             go.getComponent<Transform>()!!.apply {
                 translation.set(PrefabsGenerator.BASIN_X - 1.5f + dx, if (go === skater) 0.15f else 0.1f, -12f)
@@ -135,7 +131,6 @@ class SkaterSwimMainSceneTest {
 
     private fun fmt(v: Vector3f) = "(%.2f, %.2f, %.2f)".format(v.x, v.y, v.z)
 
-    /** Runs frames with [each] until [done] or [seconds] pass; fails with the trace otherwise. */
     private fun until(what: String, seconds: Float, each: InputStateComponent.() -> Unit = {}, done: () -> Boolean) {
         repeat((seconds / dt).toInt()) {
             if (done()) return
@@ -153,37 +148,37 @@ class SkaterSwimMainSceneTest {
         assertEquals(WaterResponse.SWIM, skater.getComponent<PlayerController>()!!.waterResponse, "the skater swims by default")
         repeat(30) { frame() } // settle on the floor
 
-        // Get on the board, facing the basin (south, -Z: the camera's forward), and push off the floor's south edge.
+        // Facing the basin (south, -Z: the camera's forward), push off the floor's south edge.
         frame { mountPressed = true }
         until("on the board", 1f) { rider.mounted }
         until("ridden into the basin, fallen off", 8f, each = { moveDirection.set(0f, 1f) }) { !rider.mounted }
         assertTrue(feet.z < PrefabsGenerator.BASIN_NORTH_Z + 0.5f, "fell off over the water: ${fmt(feet)}")
 
-        // In the water: swimming, the board floating behind.
         until("swimming", 3f) { swim.state != SwimState.NONE }
-        until("treading at the surface", 6f, each = { jumpHeld = true }) { swim.state == SwimState.TREAD }
+        // The fall off the board keeps its speed, so release the stick to tread.
+        until("treading at the surface", 6f, each = { moveDirection.set(0f, 0f); jumpHeld = true }) { swim.state == SwimState.TREAD }
         assertFalse(rider.mounted)
 
-        // Dive: the breath meter shows and drains.
+        // Swimming on (stick forward) drains the breath.
+        input.moveDirection.set(0f, 1f)
+        val divesBefore = dived.size
+        val surfacedBefore = surfaced.size
         frame { crouchPressed = true }
         assertEquals(SwimState.DIVE, swim.state)
         until("under water", 2f) { swim.state.underwater && swim.state != SwimState.DIVE }
         repeat(120) { frame() }
         assertTrue(meterShown, "the breath meter shows under water")
         assertTrue(meterFill < 0.95f, "and drains: $meterFill")
-        assertEquals(1, dived.size)
+        assertEquals(divesBefore + 1, dived.size, "crouch dives (falling in at speed may already have dived in)")
 
-        // Surface: the breath refills and the meter hides.
         until("surfaced", 6f, each = { jumpHeld = true }) { swim.state.atSurface }
-        assertEquals(1, surfaced.size)
+        assertEquals(surfacedBefore + 1, surfaced.size)
         until("the meter hides once full", 4f) { !meterShown }
 
-        // Recall the board into the hand while treading.
         frame { recallPressed = true }
         assertTrue(rider.carried, "the board is in his hand")
         assertEquals(1, recalled.size)
 
-        // Swim back north to the coping and jump: he climbs out onto the floor.
         until("at the coping", 10f, each = { moveDirection.set(0f, -1f) }) {
             feet.z > PrefabsGenerator.BASIN_NORTH_Z - 0.7f && swim.state.atSurface
         }

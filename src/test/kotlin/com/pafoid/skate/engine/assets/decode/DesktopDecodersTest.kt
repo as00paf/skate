@@ -14,7 +14,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.ceil
 
-/** AST-71: the desktop implementations behind the seams decode as the loaders did before. */
 class DesktopDecodersTest {
     private val png = File("src/main/resources/textures/lightbulb.png")
     private val webp = File(javaClass.getResource("/webp/sample_lossless.webp")!!.toURI())

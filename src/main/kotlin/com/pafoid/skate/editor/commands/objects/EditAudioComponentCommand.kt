@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 
-/** Every saved field of an [AudioComponent], edited as one value so the inspector commits one undoable step. */
 data class AudioComponentSettings(
     val soundFilePath: String,
     val clips: List<String>,
@@ -23,7 +22,6 @@ data class AudioComponentSettings(
     val rolloff: Float,
     val dopplerFactor: Float,
 ) {
-    /** Clamps to the ranges the audio system accepts. */
     fun validated(): AudioComponentSettings {
         val min = finite(minDistance, 1f).coerceAtLeast(0f)
         return copy(

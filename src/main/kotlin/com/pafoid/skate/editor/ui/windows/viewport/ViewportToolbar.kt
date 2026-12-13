@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.SEPARATOR_WIDTH
+import com.pafoid.skate.editor.imgui.FullScreenButton
 import com.pafoid.skate.editor.imgui.HelpButtonLayout
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_HEIGHT
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
@@ -32,14 +33,13 @@ import imgui.ImVec2
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiWindowFlags
 
-/** The viewport's toolbar: gizmos, Play/Pause/Stop, Reset, utilities, then World/Local and Snap before `?`, laid out by [ViewportToolbarLayout]. */
 class ViewportToolbar(
     private val engine: Engine,
     private val stringManager: StringManager,
     private val gizmoSystem: GizmoSystem,
     private val playMode: PlayModeController,
-    /** Draws the window's `?` button as a square of the given size (`WindowHeader.helpButton`), supplied by the Game Viewport. */
     private val helpButton: (Float) -> Unit = {},
+    private val isFullScreen: () -> Boolean = { false },
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -59,7 +59,6 @@ class ViewportToolbar(
         renderButtonGroups(toolbarPosY, width, groups)
     }
 
-    /** A slot's drawn width: square icon buttons, or a text button's label plus frame padding. */
     private fun slotWidth(button: ToolbarButton): Float = when (button) {
         ToolbarButton.GIZMO_SPACE -> textButtonWidth(spaceLabelKey())
         ToolbarButton.SNAP -> textButtonWidth("lbl.viewport_toolbar.snap")
@@ -138,7 +137,7 @@ class ViewportToolbar(
                 if (on) ImGui.popStyleColor()
             }
             ToolbarButton.NAVIGATION_DEBUG -> {
-                // EDT-167: an editor view toggle, like the terrain's deformation overlay; nothing in the project changes.
+                // An editor view toggle, like the terrain's deformation overlay; nothing in the project changes.
                 val on = NavigationOverlay.enabled
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(ImGui.button(Icons.ROUTE, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.navigation_debug")) {
@@ -146,7 +145,7 @@ class ViewportToolbar(
                 }
                 if (on) ImGui.popStyleColor()
             }
-            // A square like the other toolbar buttons, so it fills its slot of the toolbar width (EDT-67).
+            // A square like the other toolbar buttons, so it fills its slot of the toolbar width.
             ToolbarButton.HELP -> helpButton(TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.SCREENSHOT -> {
                 if (stringManager.tippedWith(ImGui.button(Icons.CAMERA, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.screenshot")) {
@@ -154,6 +153,7 @@ class ViewportToolbar(
                     logger.logEditor("Screenshot requested")
                 }
             }
+            ToolbarButton.FULL_SCREEN -> FullScreenButton.render(stringManager, eventSystem, isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
         }
     }
 
@@ -186,7 +186,7 @@ class ViewportToolbar(
             ImGui.popStyleColor()
             return
         }
-        // A prefab stage cannot play (ECS-23): the button is greyed and says why.
+        // A prefab stage cannot play: the button is greyed and says why.
         if (engine.sceneManager.currentScene?.prefabSource != null) {
             ImGui.beginDisabled()
             ImGui.button(Icons.PLAY, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT)
@@ -205,7 +205,7 @@ class ViewportToolbar(
         val toolbarPosX = TOOLBAR_BUTTON_SPACING / 2f + ImGui.getStyle().framePaddingX
 
         // The child starts a little above the buttons: they were drawn exactly on its clip top, which cut their top
-        // edge, the `?` included (EDT-72).
+        // edge, the `?` included.
         val margin = HelpButtonLayout.MIN_CLIP_CLEARANCE
         ImGui.setCursorPos(toolbarPosX, toolbarPosY - margin)
         ImGui.beginChild(

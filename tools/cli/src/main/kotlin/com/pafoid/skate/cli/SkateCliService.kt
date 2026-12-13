@@ -35,17 +35,14 @@ data class RunStats(
     val components: Int,
 )
 
-/** Headless project operations. Everything here reuses engine/editor services and never opens a window. */
+/** Headless: never opens a window. */
 class SkateCliService(
     private val engine: Engine = Engine(),
     private val serializer: Serializer = engine.serializer,
     private val out: (String) -> Unit = ::println,
 ) {
 
-    /**
-     * Creates [name] in [parent] from [settings] through the shared [ProjectCreator] (EDT-59), headless: prefabs keep
-     * path references only. `skate create` defaults to the Empty template.
-     */
+    /** Headless: prefabs keep path references only. */
     fun createProject(name: String, parent: File, settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID)): File {
         val prefabs = PrefabsGenerator(engine, loadAssets = false)
         val project = ProjectCreator(serializer).create(name, parent, settings, prefabs).getOrElse { e ->
@@ -55,10 +52,6 @@ class SkateCliService(
         return File(project.projectPath)
     }
 
-    /**
-     * `skate sample <id>`: the [TemplateRegistry.sampleNames] project from that template, in reference mode (AST-26
-     * §6, EDT-59 answer 8).
-     */
     fun createSample(templateId: String, parent: File): File {
         val name = TemplateRegistry.sampleNames[templateId]
             ?: throw CliException("Unknown sample '$templateId' (available: ${TemplateRegistry.sampleNames.keys.joinToString()})")
@@ -67,7 +60,7 @@ class SkateCliService(
 
     fun loadProject(path: String): Project {
         val file = resolveProjectFile(path).absoluteFile
-        // References are project-relative (AST-09): resolve them against this folder for the rest of the run.
+        // References are project-relative: resolve them against this folder for the rest of the run.
         serializer.assetPaths.projectRoot = file.parentFile
         val project = try {
             serializer.decodeFile<Project>(FileKind.PROJECT, file.readText())
@@ -116,7 +109,7 @@ class SkateCliService(
 
     fun pack(path: String): File {
         val project = loadProject(path)
-        // The packer writes to Builds/ (ProjectLayout.BUILDS_DIR): look there, not in a differently cased folder (TLG-19)
+        // The packer writes to Builds/: look there, not in a differently cased folder
         val buildsDir = AssetsPacker.defaultOutputDir(project).also { it.mkdirs() }
         if (!AssetsPacker(engine.logger).pack(project)) throw CliException("Packing failed")
         val bin = File(buildsDir, AssetsPacker.BIN_FILE)
@@ -125,10 +118,7 @@ class SkateCliService(
         return bin
     }
 
-    /**
-     * Prints and returns what [bin]'s pack index costs to load (AST-18 §2, AST-32): its size, entries and decode time,
-     * decoded the way the game reads it (`Serializer.decode<Atlas>`). Only the index header is read.
-     */
+    /** Measures [bin]'s index the way the game decodes it; only the index header is read. */
     fun packStats(bin: File, runs: Int = 20): PackIndexStats {
         if (!bin.isFile) throw CliException("No pack at ${bin.path}")
         val stats = FileChannelPackSource(bin).use { source ->
@@ -206,7 +196,7 @@ class SkateCliService(
         return file
     }
 
-    // Scene paths are project-relative (or absolute in projects saved before AST-09, maybe with Windows separators);
+    // Scene paths are project-relative, or absolute with maybe Windows separators in old projects;
     // fall back to <project>/Scenes/<file>
     private fun locate(stored: String, projectDir: File): File {
         val direct = File(stored)

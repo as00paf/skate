@@ -69,7 +69,7 @@ class AstcTest {
     @Test
     fun Decode_AppliesBlueContraction_WhenTheSecondEndpointIsDarker() {
         val block = Astc.encode(image(4, 4) { _, _ -> intArrayOf(0, 0, 0, 255) }, 4, 4)
-        // v0..v7 = R0 R1 G0 G1 B0 B1 A0 A1 from bit 17; all weights 0 decode endpoint 0 = blue_contract(v1, v3, v5, v7).
+        // Endpoint values from bit 17 are R0 R1 G0 G1 B0 B1 A0 A1; zero weights decode endpoint 0, blue_contract(v1, v3, v5, v7).
         val values = intArrayOf(200, 100, 200, 100, 50, 0, 255, 255)
         values.forEachIndexed { i, v -> for (b in 0 until 8) setBit(block, 17 + i * 8 + b, (v shr b) and 1) }
         for (bit in 96 until 128) setBit(block, bit, 0)

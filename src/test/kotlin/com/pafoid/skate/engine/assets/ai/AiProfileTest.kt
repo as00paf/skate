@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
 
-/** AST-74: the `.aiprofile` JSON format round-trips, fills missing values with defaults, and refuses newer files. */
 class AiProfileTest {
     private val shooter = AiProfile(preferredRange = 12f, strafe = true, fleeHealth = 0.25f, patrolMode = PatrolMode.PING_PONG, patrolRoute = "Route A")
 

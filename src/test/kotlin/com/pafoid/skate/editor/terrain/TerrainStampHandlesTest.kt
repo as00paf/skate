@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-92 stamp handles and the "Flatten terrain under" footprint. */
 class TerrainStampHandlesTest {
     private val rect = TerrainStamp(x = 2f, y = 1f, z = -3f, yaw = 30f, width = 8f, depth = 4f)
 
@@ -20,7 +19,6 @@ class TerrainStampHandlesTest {
             val s = rect.copy(yaw = yaw)
             val corners = TerrainStampHandles.outline(s)
             for (p in corners) assertEquals(0f, s.distanceOutside(p.x, p.z), 1e-3f, "corner on the footprint at yaw $yaw")
-            // A point just beyond the +X edge midpoint is outside by that much
             val mid = Vector3f(TerrainStampHandles.axisX(yaw)).mul(s.width * 0.5f + 0.5f).add(s.x, 0f, s.z)
             assertEquals(0.5f, s.distanceOutside(mid.x, mid.z), 1e-3f, "+X edge at yaw $yaw")
             val midZ = Vector3f(TerrainStampHandles.axisZ(yaw)).mul(s.depth * 0.5f + 0.25f).add(s.x, 0f, s.z)
@@ -46,14 +44,12 @@ class TerrainStampHandlesTest {
         val moved = TerrainStampHandles.drag(rect, Handle.CENTER, Vector3f(10f, 99f, 4f))
         assertEquals(10f, moved.x); assertEquals(4f, moved.z); assertEquals(rect.y, moved.y, "height kept")
 
-        // Width: twice the distance along the stamp's X axis
         val alongX = Vector3f(TerrainStampHandles.axisX(rect.yaw)).mul(6f).add(rect.x, 0f, rect.z)
         assertEquals(12f, TerrainStampHandles.drag(rect, Handle.WIDTH, alongX).width, 1e-4f)
         val alongZ = Vector3f(TerrainStampHandles.axisZ(rect.yaw)).mul(5f).add(rect.x, 0f, rect.z)
         assertEquals(10f, TerrainStampHandles.drag(rect, Handle.DEPTH, alongZ).depth, 1e-4f)
         assertEquals(TerrainStampHandles.MIN_SIZE, TerrainStampHandles.drag(rect, Handle.WIDTH, Vector3f(rect.x, 0f, rect.z)).width)
 
-        // Yaw: the knob follows the cursor around the centre
         for (yaw in listOf(0f, 45f, 120f, -60f)) {
             val p = Vector3f(TerrainStampHandles.axisZ(yaw)).mul(7f).add(rect.x, 0f, rect.z)
             assertEquals(yaw, TerrainStampHandles.drag(rect, Handle.YAW, p).yaw, 1e-3f)

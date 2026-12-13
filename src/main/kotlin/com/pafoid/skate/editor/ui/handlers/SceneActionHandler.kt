@@ -48,17 +48,14 @@ class SceneActionHandler(
     private val projectManager: ProjectManager,
     private val undoRedoManager: UndoRedoManager,
     private val editorCamera: EditorCamera,
-    /** Opens scene files with the loading screen (EDT-56); shared with the project handler. */
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
     ) {
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
     private val serializer = engine.serializer
-    /** Decodes the opening scene's assets off the main thread (EDT-117). */
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
-    /** Each scene's editor camera, kept in the project's editor-only data (EDT-58). */
     val cameraMemory = EditorCameraMemory(
         camera = { editorCamera.camera },
         transform = { editorCamera.transform },
@@ -109,7 +106,7 @@ class SceneActionHandler(
         eventSystem.subscribe<OpenCancelled> {
             handleOpenCancelled()
         }
-        // ECS-25: scene files are written in the background; a failed write comes back here, on the main thread.
+        // Scene files are written in the background; a failed write comes back here, on the main thread.
         eventSystem.subscribe<SceneAction.SaveFailed> { event ->
             eventSystem.publish(EditorError("error.save_scene.title", event.reason))
         }
@@ -132,19 +129,10 @@ class SceneActionHandler(
         }
     }
 
-    /**
-     * A scene change the user asked for (tab, Open Scene, Project double-click, New Scene). During Play it stops Play
-     * first, restoring every scene (EDT-63); scene switches made by game scripts do not come through here and keep
-     * playing.
-     */
     private fun userSceneChange(change: () -> Unit) {
         if (engine.runtimePlaying) eventSystem.publish(PlayModeAction.StopThen(change)) else change()
     }
 
-    /**
-     * Same for switching to the open [scene]. Stopping replaces every open scene with its restored copy, so the target
-     * is found again afterwards: the same object if it survived, else the open scene with its name.
-     */
     private fun userSceneChange(scene: Scene, switch: (Scene) -> Unit) = userSceneChange {
         val target = sceneManager.openScenes.firstOrNull { it === scene }
             ?: sceneManager.openScenes.firstOrNull { it.name == scene.name }
@@ -152,8 +140,8 @@ class SceneActionHandler(
     }
 
     /**
-     * The file is read and decoded in the background, and so are its textures and models (EDT-117); they are uploaded
-     * over the next frames and the scene opens on the main thread (EDT-56).
+     * The file is read and decoded in the background, and so are its textures and models; they are uploaded over the
+     * next frames and the scene opens on the main thread.
      */
     private fun handleOpenSceneFile(sceneFile: File) {
         var decoded: Result<Scene?>? = null
@@ -181,7 +169,7 @@ class SceneActionHandler(
     private fun handleRenameRequested(scene: Scene, newName: String) {
         val oldName = scene.name
         if (newName.isBlank() || newName == oldName) return
-        // A prefab stage (ECS-23) is named after its .prefab; renaming would also save the stage to it (EDT-140).
+        // A prefab stage is named after its.prefab; renaming would also save the stage to it.
         if (scene.prefabSource != null) {
             logger.logEditor("Rename is not available for a prefab: rename its .prefab in the Project window", LogLevel.WARN)
             return
@@ -254,7 +242,7 @@ class SceneActionHandler(
         val sceneFile = File(generateUniqueScenePath(projectDir))
         val sceneName = sceneFile.nameWithoutExtension
 
-        // createNewScene takes the folder; passing the file path made a "NewScene_1.scene" folder (EDT-99)
+        // createNewScene takes the folder; passing the file path made a "NewScene_1.scene" folder
         val command = CreateSceneCommand(sceneName, sceneFile.parent, eventSystem, sceneManager)
         undoRedoManager.executeCommand(command)
         logger.logEditor("Scene create requested: $sceneName -> ${sceneFile.path}")
@@ -267,7 +255,7 @@ class SceneActionHandler(
 
     private fun handleOpenSucceeded(scene: Scene) {
         editorCamera.init(scene)
-        // init copies the scene camera's projection; a remembered editor camera wins (EDT-58).
+        // init copies the scene camera's projection; a remembered editor camera wins.
         cameraMemory.restore(scene.name)
         logger.logEditor("Scene opened from file: ${scene.name}")
     }

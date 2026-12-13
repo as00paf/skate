@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** GPL-58: the controlsPath picker of the trick input offers character configs only, not every data file. */
 class SkateTrickInputControlsPickerTest {
     private val field = SkateTrickInputComponent::class.java.getDeclaredField("controlsPath")
 

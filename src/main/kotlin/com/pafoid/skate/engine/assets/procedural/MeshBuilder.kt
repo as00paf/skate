@@ -13,12 +13,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Builds triangle meshes in code (no GL): flat or smooth quads, boxes, tubes, profile extrusions and surfaces of
- * revolution. [toObj] writes the result as a Wavefront OBJ that the regular model loader reads, so procedural
- * meshes are ordinary model files on disk (and survive scene serialization like any other model).
- *
- * Faces wind counter-clockwise when seen from outside. Each builder call takes the outward direction and fixes the
- * winding to match it, so callers never need to reason about vertex order.
+ * Builds triangle meshes in code (no GL). [toObj] writes them as OBJ, so procedural meshes are ordinary model files.
+ * Each call takes the outward direction and fixes the winding (counter-clockwise from outside) to match it.
  */
 class MeshBuilder {
 
@@ -28,13 +24,12 @@ class MeshBuilder {
     private val colors = ArrayList<Vector3f>()
     private val indices = ArrayList<Int>()
 
-    /** Vertex colour (linear RGB) given to every vertex added from now on; it multiplies the material's base colour. */
+    /** Linear RGB, given to every vertex added from now on; multiplies the material's base colour. */
     var color: Vector3f = Vector3f(1f)
 
     val vertexCount: Int get() = positions.size
     val triangleCount: Int get() = indices.size / 3
 
-    /** Axis-aligned bounds of every vertex, as (min, max). */
     fun bounds(): Pair<Vector3f, Vector3f> {
         val min = Vector3f(Float.MAX_VALUE)
         val max = Vector3f(-Float.MAX_VALUE)
@@ -42,11 +37,9 @@ class MeshBuilder {
         return min to max
     }
 
-    /** Triangles as position triples, for tests and tools. */
     fun triangles(): List<Triple<Vector3f, Vector3f, Vector3f>> =
         indices.chunked(3).map { (a, b, c) -> Triple(positions[a], positions[b], positions[c]) }
 
-    /** Triangle normals as built (from winding), for tests. */
     fun faceNormals(): List<Vector3f> = triangles().map { (a, b, c) -> faceNormal(a, b, c) }
 
     private fun vertex(p: Vector3f, n: Vector3f, uv: Vector2f): Int {
@@ -57,10 +50,8 @@ class MeshBuilder {
         return positions.size - 1
     }
 
-    /** Vertex colours as built, for tests. */
     fun vertexColors(): List<Vector3f> = colors.map { Vector3f(it) }
 
-    /** Copies [other]'s triangles (with their colours) into this mesh, moved by [transform]. */
     fun append(other: MeshBuilder, transform: Matrix4f = Matrix4f()): MeshBuilder {
         val base = positions.size
         val normalMatrix = Matrix4f(transform).invert().transpose()
@@ -74,11 +65,7 @@ class MeshBuilder {
         return this
     }
 
-    /**
-     * Adds a smooth surface through a grid of [points] (rows of equal length; a row may collapse to one repeated
-     * point, like the tip of a board). Each quad faces [outward] of its centre; vertex normals come from the
-     * neighbouring points so the surface shades as one curved sheet.
-     */
+    /** A row may collapse to one repeated point (the tip of a board). Vertex normals come from neighbouring points so the sheet shades as one surface. */
     fun grid(points: List<List<Vector3f>>, outward: (Vector3f) -> Vector3f): MeshBuilder {
         require(points.size >= 2 && points.all { it.size == points[0].size && it.size >= 2 })
         val rows = points.size; val cols = points[0].size
@@ -98,11 +85,7 @@ class MeshBuilder {
         return this
     }
 
-    /**
-     * Adds the quad a-b-c-d (a closed loop) with per-vertex [vertexNormals] (null: flat) and [quadUvs]
-     * (null: planar projection). The winding is flipped when its normal points away from [outward].
-     * Degenerate quads are skipped.
-     */
+    /** Null [vertexNormals] is flat, null [quadUvs] a planar projection. Degenerate quads are skipped. */
     fun quad(
         a: Vector3f, b: Vector3f, c: Vector3f, d: Vector3f,
         outward: Vector3f,
@@ -128,7 +111,6 @@ class MeshBuilder {
         if (n2.lengthSquared() >= EPSILON) indices.addAll(acd)
     }
 
-    /** Adds triangle a-b-c with a flat normal, wound to face [outward]. */
     fun triangle(a: Vector3f, b: Vector3f, c: Vector3f, outward: Vector3f) {
         val n = faceNormal(a, b, c)
         if (n.lengthSquared() < EPSILON) return
@@ -137,7 +119,6 @@ class MeshBuilder {
         corners.forEach { indices += vertex(it, faceN, planarUv(it, faceN)) }
     }
 
-    /** Adds a closed axis-aligned box. */
     fun box(min: Vector3f, max: Vector3f): MeshBuilder {
         val p = { x: Float, y: Float, z: Float -> Vector3f(x, y, z) }
         quad(p(min.x, max.y, min.z), p(max.x, max.y, min.z), p(max.x, max.y, max.z), p(min.x, max.y, max.z), UP)
@@ -149,7 +130,7 @@ class MeshBuilder {
         return this
     }
 
-    /** Adds a capped tube of [radius] from [from] to [to] with smooth sides. */
+    /** Smooth sides. */
     fun tube(from: Vector3f, to: Vector3f, radius: Float, sides: Int = 12): MeshBuilder {
         val axis = Vector3f(to).sub(from)
         if (axis.lengthSquared() < EPSILON) return this
@@ -176,10 +157,9 @@ class MeshBuilder {
     }
 
     /**
-     * Extrudes a height profile across x in [[x0], [x1]]: [profile] holds (s, height) points with s non-decreasing
-     * along [run] (unit, horizontal), and the solid fills from y = 0 up to the profile. Repeating an s with two
-     * heights gives a vertical step. The top is smooth-shaded where neighbouring segments bend less than
-     * [smoothAngleDeg]. Side caps, end walls and the bottom close the solid.
+     * [profile] holds (s, height) points with s non-decreasing along [run]; the solid fills from y = 0 up to the profile.
+     * Repeating an s with two heights gives a vertical step. The top is smooth-shaded where segments bend less than
+     * [smoothAngleDeg].
      */
     fun extrudeProfile(
         profile: List<Vector2f>,
@@ -210,7 +190,6 @@ class MeshBuilder {
                 toWorld2D(segNormals[i]), listOf(nIn, nIn, nOut, nOut), uvs)
             arc += length
 
-            // Side caps: one convex column per segment, from the ground to the profile.
             if (q.x - p.x > 1e-6f) {
                 for ((x, dir) in listOf(x0 to Vector3f(side).negate(), x1 to side)) {
                     quad(at(p.x, 0f, x), at(q.x, 0f, x), at(q.x, q.y, x), at(p.x, p.y, x), dir)
@@ -224,11 +203,7 @@ class MeshBuilder {
         return this
     }
 
-    /**
-     * Revolves [profile] (radius, height) points around the Y axis in [sectors] steps. The outward side of each
-     * segment is its left normal (-dy, dr), so a path walked outward along a floor, up a wall and down an outer wall
-     * faces into the open on every segment.
-     */
+    /** A segment's outward side is its left normal (-dy, dr), so a path walked out along a floor and up a wall faces the open. */
     fun revolve(profile: List<Vector2f>, sectors: Int, smoothAngleDeg: Float = 40f): MeshBuilder {
         require(profile.size >= 2 && sectors >= 3)
         val segNormals = profileNormals(profile)
@@ -262,10 +237,7 @@ class MeshBuilder {
         return this
     }
 
-    /**
-     * Wavefront OBJ text: one `v`/`vt`/`vn` per vertex and `f i/i/i` triangles. When any vertex is not white the
-     * `v` lines carry its colour (`v x y z r g b`, read by Assimp as vertex colours).
-     */
+    /** Non-white vertices carry their colour on `v` lines (`v x y z r g b`), which Assimp reads as vertex colours. */
     fun toObj(name: String): String {
         val sb = StringBuilder()
         sb.append("# ").append(name).append(" (generated by MeshBuilder, do not edit)\n")
@@ -312,13 +284,13 @@ class MeshBuilder {
             else -> Vector2f(p.x, p.y)
         }.mul(UV_SCALE)
 
-        /** Left normal (-dy, ds) of every profile segment (zero for repeated points). */
+        /** Zero for repeated points. */
         fun profileNormals(profile: List<Vector2f>): List<Vector2f> = (0 until profile.size - 1).map { i ->
             val d = Vector2f(profile[i + 1]).sub(profile[i])
             if (d.lengthSquared() < 1e-12f) Vector2f() else Vector2f(-d.y, d.x).normalize()
         }
 
-        /** Per profile point, the (incoming, outgoing) shading normal: averaged where the bend is gentle. */
+        /** Averaged where the bend is gentle. */
         private fun smoothedPointNormals(seg: List<Vector2f>, smoothAngleDeg: Float): List<Pair<Vector2f, Vector2f>> {
             val limit = Math.toRadians(smoothAngleDeg.toDouble())
             return (0..seg.size).map { i ->

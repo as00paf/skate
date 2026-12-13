@@ -25,19 +25,14 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * ANI-22: renders the real Video to Animation window (real ImGui frames, no GPU) at a small size and scrolls it with
- * the mouse wheel. The last control, the Setup section, must start out of view and become fully reachable.
- */
 class VideoToAnimationWindowScrollTest {
 
     private val winX = 100f
     private val winY = 80f
     private val winW = 320f
-    // Short enough that every case overflows: since EDT-101 the floating window has no header row (its ? is in the title bar).
+    // Short enough that every case overflows: the floating window has no header row (its ? is in the title bar).
     private val winH = 120f
 
-    /** Screen Y where the Setup header was drawn in the last frame (recorded when the window asks for its label). */
     private var setupY = Float.NaN
 
     @BeforeEach
@@ -61,11 +56,6 @@ class VideoToAnimationWindowScrollTest {
 
     private val frameFiles = (0..1).map { kotlin.io.path.createTempFile("mocap_frame$it", ".png").toFile().apply { deleteOnExit() } }
 
-    /**
-     * The window as the human sees it after choosing a video (when [loaded]): video info, the preview frame (a fake
-     * texture, no GPU), the playback buttons, the scrub bar with the in/out range and the range buttons. [playing]
-     * plays the video, so the preview frame changes every frame.
-     */
     private fun window(loaded: Boolean = false, playing: Boolean = false): VideoToAnimationWindow {
         val fakePlayer = if (loaded) VideoPlayer(30f, 300).apply { markIn(30); markOut(200); seek(90); if (playing) togglePlay() } else null
         var shown = 0
@@ -110,7 +100,6 @@ class VideoToAnimationWindowScrollTest {
         ImGui.render()
     }
 
-    /** Scrolls [window] to the end with the mouse wheel; the Setup header must end up fully visible and stay put. */
     private fun assertScrollsToTheEnd(window: VideoToAnimationWindow, case: String) {
         repeat(3) { frame(window) }
         val bottom = winY + winH

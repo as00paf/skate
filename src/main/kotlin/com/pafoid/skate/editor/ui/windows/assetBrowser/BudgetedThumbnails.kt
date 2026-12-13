@@ -2,8 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 /**
  * Thumbnails that cost a GPU render each (prefab models): rendered once per key, at most [perFrame] per frame and only
- * once their inputs are loaded, so opening the Prefabs tab spreads the work over frames instead of freezing (AST-23).
- * Main thread only.
+ * once their inputs are loaded, so opening the Prefabs tab spreads the work over frames instead of freezing.
  */
 class BudgetedThumbnails<T : Any>(private val perFrame: Int = 1) {
     private val done = HashMap<String, T>()

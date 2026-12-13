@@ -2,11 +2,7 @@ package com.pafoid.skate.engine.assets.loading
 
 import java.io.File
 
-/**
- * Polling file watcher for hot reload. A change (modified time or size) triggers the entry's reload callback
- * once the file has been stable for two consecutive polls, so half-written files are not loaded.
- * Call [poll] from the main thread; callbacks run on the calling thread.
- */
+/** A change fires once the file is stable for two polls, so half-written files are not loaded. Main thread. */
 class AssetReloader(private val onError: (String, Throwable) -> Unit = { _, _ -> }) {
 
     private class Entry(val file: File, val reload: (File) -> Unit) {
@@ -32,7 +28,6 @@ class AssetReloader(private val onError: (String, Throwable) -> Unit = { _, _ ->
         entries.remove(key)
     }
 
-    /** Returns the keys that were reloaded by this poll. */
     fun poll(): List<String> {
         val reloaded = ArrayList<String>()
         for ((key, entry) in entries.toList()) {
@@ -58,10 +53,7 @@ class AssetReloader(private val onError: (String, Throwable) -> Unit = { _, _ ->
     }
 
     companion object {
-        /**
-         * Whether a throttled hot-reload poll is due at [now], [last] being the previous poll ([Long.MIN_VALUE]: none).
-         * A clock that went back (a test clock injected after a real one polled) is due, so polling never stalls.
-         */
+        /** [last] [Long.MIN_VALUE] means never. A clock that went back counts as due, so polling never stalls. */
         fun isPollDue(last: Long, now: Long, intervalMs: Long): Boolean =
             last == Long.MIN_VALUE || now < last || now - last >= intervalMs
     }

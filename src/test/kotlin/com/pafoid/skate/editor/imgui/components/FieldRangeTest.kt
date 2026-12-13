@@ -44,5 +44,4 @@ class FieldRangeTest {
     }
 }
 
-/** A field without `@Range`. */
 private class Unranged(@Suppress("unused") var count: Int = 0)

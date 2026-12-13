@@ -66,7 +66,7 @@ class SkateparkShapesTest {
         val shape = SkateparkShapes.quarterPipe(height = 1.5f)
         val tops = shape.hulls.map { hull -> hull.maxOf { it.z } to hull.maxOf { it.y } }.sortedBy { it.first }
 
-        // Toward +Z (the riding face) the columns get lower; the toe column is the lowest.
+        // Toward +Z (the riding face) the columns get lower.
         assertTrue(tops.zipWithNext().all { (a, b) -> b.second <= a.second + 1e-4f }, "quarter pipe not rising toward -Z: $tops")
         assertEquals(1.5f, tops.first().second, 1e-4f)
         assertTrue(tops.last().second < 0.1f)
@@ -78,7 +78,6 @@ class SkateparkShapesTest {
 
         assertEquals(Vector3f(0f), Vector3f(curve.first().x, curve.first().y, 0f))
         assertEquals(1.2f, curve.last().y, 1e-5f)
-        // First segment nearly flat, last one steep.
         val first = curve[1].y / curve[1].x
         val last = (curve.last().y - curve[curve.size - 2].y) / (curve.last().x - curve[curve.size - 2].x)
         assertTrue(first < 0.1f && last > 2f, "slopes $first .. $last")

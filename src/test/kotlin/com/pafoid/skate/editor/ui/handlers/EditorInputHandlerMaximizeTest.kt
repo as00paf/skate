@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
-/** EDT-88: Shift+Space maximizes the focused tool window, but not while typing or flying the viewport camera. */
 class EditorInputHandlerMaximizeTest {
     private val mappings = EditorInputMappings()
     private val input = mockk<InputProvider>(relaxed = true)

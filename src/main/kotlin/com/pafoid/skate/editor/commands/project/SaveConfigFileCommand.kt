@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.ReportsFailure
 import java.io.File
 
-/**
- * Applies the Properties window's edits to a config file (`*.character.json`, `*.controller.json`, GPL-26). Undo
- * restores the previous text; a failed write opens the error dialog ([ReportsFailure]).
- */
 class SaveConfigFileCommand(private val file: File, private val text: String) : ReportsFailure {
     override val errorTitleKey = "error.save_config.title"
 

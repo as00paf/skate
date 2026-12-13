@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempFile
 
-/** EDT-76: spacing presets and overrides over the theme, saved with the editor settings. */
 class AppearanceSettingsTest {
     private val file: File = createTempFile("editor", ".config").toFile().also { it.delete() }
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -34,7 +33,6 @@ class AppearanceSettingsTest {
     fun Default_IsComfortable_WithMorePaddingThanImGuiDefaults() {
         val spacing = AppearanceSettings().spacing!!
         assertEquals(Density.COMFORTABLE.spacing, spacing)
-        // ImGui's own defaults (what the editor ran with before EDT-72/76): frame (4, 3), item spacing (8, 4).
         assertTrue(spacing.framePaddingX > 4f && spacing.framePaddingY > 3f, spacing.toString())
         assertTrue(spacing.itemSpacingY > 4f, "menu items need vertical room: $spacing")
     }

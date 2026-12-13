@@ -10,9 +10,8 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import java.util.IdentityHashMap
 
 /**
- * The pipelines of one kind of draw ([state]): one per shader and vertex layout, created on first use and reused
- * every frame (REN-12 step 6). A [Shader] swaps its program on hot reload, so a shader's pipelines are rebuilt when
- * its [Shader.rhi] changes. Lookups allocate nothing.
+ * One pipeline per shader and vertex layout. A [Shader] swaps its program on hot reload, so its pipelines are rebuilt
+ * when [Shader.rhi] changes. Lookups allocate nothing.
  */
 class PipelineCache(
     val state: PipelineState,
@@ -24,7 +23,7 @@ class PipelineCache(
 
     private val entries = IdentityHashMap<Shader, Entry>()
 
-    /** The pipeline drawing [layout] with [shader]; null once the shader is destroyed. */
+    /** Null once the shader is destroyed. */
     fun get(shader: Shader, layout: RhiVertexLayout): RhiPipeline? {
         val program = shader.rhi ?: return null
         val entry = entries[shader]?.takeIf { it.program === program }

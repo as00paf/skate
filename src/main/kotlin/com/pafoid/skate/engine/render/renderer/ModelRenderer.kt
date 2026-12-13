@@ -31,7 +31,7 @@ import org.joml.Vector4f
 class ModelRenderer(
     private val debugRenderer: DebugRenderer,
     private val device: () -> RhiDevice = RhiContext::require,
-    /** Builds instanced vertex inputs over uploaded meshes ([VAOLoader.instancedInput]); null disables instancing. */
+    /** Null disables instancing. */
     private val vaoLoader: VAOLoader? = null,
 ) {
 
@@ -53,7 +53,7 @@ class ModelRenderer(
     private val surfaceTints = SurfaceTintUploads()
     private val tint = Vector4f()
 
-    /** The surface debug view's tint of [material] (REN-60); uploads nothing while the view stays off. */
+    /** Uploads nothing while the surface debug view stays off. */
     private fun bindSurfaceTint(shader: Shader, material: Material) {
         if (surfaceTints.tint(shader, material, tint)) shader.uploadVec4f(Uniforms.SURFACE_TINT, tint)
     }
@@ -61,8 +61,7 @@ class ModelRenderer(
     private val boneColor = Vector3f(0f, 1f, 1f) // Cyan for bones
 
     /**
-     * Renders a game object with full PBR shading and optional skeleton visualization. [simple] draws without PBR
-     * (picking); [mask] is [simple] with the selection mask state (REN-58: no depth test, additive).
+     * [simple] draws without PBR (picking); [mask] is [simple] with the selection mask state (no depth test, additive).
      */
     fun render(
         transform: Transform,
@@ -76,31 +75,28 @@ class ModelRenderer(
         val model = renderComponent.model ?: return // No model to render
         val textureScale = renderComponent.textureScale
 
-        // Upload global uniforms for this object
         shader.uploadMat4f(Uniforms.TRANSFORMATION_MATRIX, transform.worldMatrix)
         shader.uploadFloat(Uniforms.TEXTURE_SCALE, textureScale)
         if (!simple && cameraPosition != null) shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
 
         val hasSkin = skeletonComponent != null
         shader.uploadBoolean(Uniforms.HAS_SKIN, hasSkin)
-        // Must precede the draw calls below (the palette used to be uploaded after them, one draw late)
+        // Must precede the draw calls below
         if (skeletonComponent != null) SkinningUbo.bind(shader, skeletonComponent)
 
-        // Render mesh if requested
         if (renderComponent.renderMode == RenderMode.MESH || renderComponent.renderMode == RenderMode.BOTH) {
             for (part in model.mesh) {
                 if (!PartOverrides.isVisible(renderComponent, part)) continue
                 when {
                     mask -> renderMeshPartSimple(part, shader, maskPipeline)
                     simple -> renderMeshPartSimple(part, shader)
-                    // Picking and the selection mask keep the part's own material (its cut-out), as before REN-32
+                    // Picking and the selection mask keep the part's own material (its cut-out)
                     else -> renderMeshPart(part, shader, PartOverrides.materialOf(renderComponent, part))
                 }
             }
         }
 
         if (hasSkin) {
-            // Render skeleton if requested
             if (renderComponent.renderMode == RenderMode.SKELETON || renderComponent.renderMode == RenderMode.BOTH) {
                 val skeleton = skeletonComponent.pose.skeleton
                 visualizeBoneRecursive(skeleton.rootBone, skeleton, transform.worldMatrix)
@@ -108,10 +104,7 @@ class ModelRenderer(
         }
     }
 
-    /**
-     * Renders a mesh part with full PBR material support: transparent parts blend over an opaque target without
-     * writing depth, double-sided parts are not culled.
-     */
+    /** Transparent parts blend over an opaque target without writing depth; double-sided parts are not culled. */
     private fun renderMeshPart(
         part: MeshPart,
         shader: Shader,
@@ -124,8 +117,8 @@ class ModelRenderer(
     }
 
     /**
-     * Renders a mesh part with minimal state (no PBR, never blended): the picking pass. Alpha-masked parts keep their
-     * base color texture so cut-outs are not clickable. [pipeline] replaces the mesh state (the selection mask).
+     * Never blended. Alpha-masked parts keep their base colour texture so cut-outs are not clickable. [pipeline]
+     * replaces the mesh state (the selection mask).
      */
     private fun renderMeshPartSimple(
         part: MeshPart,
@@ -141,7 +134,6 @@ class ModelRenderer(
         }
         shader.uploadBoolean("u_HasBaseColorTexture", material.baseColorTexture != null)
 
-        // Alpha mode
         val alphaInt = when (material.alphaMode) {
             AlphaMode.OPAQUE -> 0
             AlphaMode.MASK -> 1
@@ -165,9 +157,8 @@ class ModelRenderer(
     }
 
     /**
-     * Draws every instance of [batch] with one instanced call (REN-29 §4.1): [shader] is an `INSTANCED` variant that
-     * reads the world matrix from the instance stream; the material binds as for a single mesh, with the same four
-     * pipelines. [simple] is the picking path (no PBR). Returns false when nothing could be drawn.
+     * [shader] is an `INSTANCED` variant that reads the world matrix from the instance stream. [simple] is the picking
+     * path. False when nothing could be drawn.
      */
     fun drawInstanced(batch: InstanceBatch, shader: Shader, simple: Boolean = false, count: Int = batch.count, shadow: Boolean = false): Boolean {
         val instancesToDraw = count.coerceIn(0, batch.count)
@@ -184,7 +175,7 @@ class ModelRenderer(
         }
         val blended = !simple && material.alphaMode == AlphaMode.BLEND
         val index = (if (blended) 2 else 0) + (if (material.doubleSided) 1 else 0)
-        // Shadow casters use the shadow state (slope offset, depth clamp, both faces), like ShadowRenderer
+        // Shadow casters use the shadow state (slope offset, depth clamp, both faces)
         val pipeline = (if (shadow) shadowPipelines else pipelines[index]).get(shader, input.layout) ?: return false
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
@@ -204,25 +195,20 @@ class ModelRenderer(
     }
 
     private fun visualizeBoneRecursive(bone: Bone, skeleton: Skeleton, modelMatrix: Matrix4f) {
-        // Get the bone's world position from the skeleton's world transforms
         val boneWorldPos = Vector3f()
         bone.worldTransform.getTranslation(boneWorldPos)
         modelMatrix.transformPosition(boneWorldPos)
 
         for (child in bone.children) {
-            // Get the child's world position
             val childWorldPos = Vector3f()
             child.worldTransform.getTranslation(childWorldPos)
             modelMatrix.transformPosition(childWorldPos)
 
-            // Draw line from bone to child
             debugRenderer.addLine3D(boneWorldPos, childWorldPos, boneColor)
 
-            // Recursively visualize the child's children
             visualizeBoneRecursive(child, skeleton, modelMatrix)
         }
 
-        // Optionally draw a small box at the bone location for better visibility
         val boneRotation = Quaternionf()
         bone.worldTransform.getUnnormalizedRotation(boneRotation)
         debugRenderer.addBox3D(boneWorldPos, boneRotation, Vector3f(0.01f), boneColor)

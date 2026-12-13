@@ -32,7 +32,7 @@ class SkaterPredictionStepTest {
     private fun skater() = GameObject("skater").also { it.addComponent(Transform()); it.addComponent(NetState()) }
     private fun GameObject.pos() = getComponent<Transform>()!!.translation
 
-    /** Push, carve both ways, ollie (held), brake and roll: every branch of the step. */
+    /** Every branch of the step: push, carve both ways, ollie, brake and roll. */
     private val script: List<SkaterNetInput> =
         List(70) { SkaterNetInput(push = true) } +
             List(45) { SkaterNetInput(steer = 0.8f) } +
@@ -44,8 +44,7 @@ class SkaterPredictionStepTest {
 
     @Test
     fun SkaterNet_ServerAndClientStepToIdenticalStatesFromTheSameInputs() {
-        // Server: steps its object in place. Client: ClientPredictor decodes the state into its object before each
-        // step and re-captures (quantizes) after it, then replays from an authoritative snapshot halfway.
+        // The client decodes the state into its object before each step and re-captures (quantizes) after it.
         val server = skater()
         val client = skater()
         val predictor = ClientPredictor(schema, step, dt)
@@ -59,8 +58,7 @@ class SkaterPredictionStepTest {
             assertArrayEquals(serverStates[i], predictor.predictedState, "step ${i + 1}")
         }
 
-        // Reconcile with the server's state at a recent input (the predictor keeps 128 pending): the replay of the
-        // inputs after it lands on the same state.
+        // The predictor keeps 128 pending: the replay of the inputs after a recent ack lands on the same state.
         val acked = script.size - 40
         predictor.reconcile(acked, serverStates[acked - 1])
         assertArrayEquals(serverStates.last(), predictor.predictedState)
@@ -69,13 +67,11 @@ class SkaterPredictionStepTest {
         assertTrue(script.any { it.ollie } && serverStates.any { it[schema.fieldCount - NET_STATE_SIZE + SkaterPredictionStep.STATE] == SkateState.AIR.ordinal })
     }
 
-    /** Runs the demo rider for [ticks] and returns the server's and the client's state after each input sequence. */
     private fun loopback(latencyMs: Int, lossPercent: Int, ticks: Int): Triple<LoopbackPredictionSession, Map<Int, IntArray>, Map<Int, IntArray>> {
         val serverStates = HashMap<Int, IntArray>()
         val clientStates = HashMap<Int, IntArray>()
         lateinit var session: LoopbackPredictionSession
         val skate = SkaterPredictionModel(config)
-        // Same step on both sides; records the server's state after each input it processed.
         val recording = object : PredictionModel {
             override val step = PredictionStep { go, input, dt ->
                 skate.step.step(go, input, dt)
@@ -91,7 +87,7 @@ class SkaterPredictionStepTest {
         repeat(ticks) {
             val sentBefore = session.lastInputSeq
             session.step()
-            // The prediction after this tick's input (replays during reconcile end on the same input).
+            // Replays during reconcile end on the same input.
             if (session.lastInputSeq != sentBefore) clientStates[session.lastInputSeq] = session.predicting.predictor!!.predictedState!!.copyOf()
         }
         return Triple(session, serverStates, clientStates)
@@ -114,14 +110,13 @@ class SkaterPredictionStepTest {
     @Test
     fun SkaterNet_InputsLostOnTheWireAreCorrectedAndThePredictionConverges() {
         // 15 % loss: an input whose three redundant copies are all dropped never reaches the server, so the client
-        // mispredicts until the next snapshot. Everything else still matches exactly.
+        // mispredicts until the next snapshot.
         val (session, serverStates, clientStates) = loopback(latencyMs = 120, lossPercent = 15, ticks = 900)
 
         val common = (serverStates.keys intersect clientStates.keys).sorted()
         val mismatched = common.filter { !serverStates[it]!!.contentEquals(clientStates[it]!!) }
         assertTrue(common.size > 600, "inputs compared: ${common.size}")
         assertTrue(mismatched.size < common.size / 10, "mismatched ${mismatched.size} of ${common.size}")
-        // Converged: the latest compared inputs match again.
         common.takeLast(30).forEach { seq -> assertArrayEquals(serverStates[seq], clientStates[seq], "input $seq") }
         session.close()
     }
@@ -171,7 +166,7 @@ class SkaterPredictionStepTest {
         val go = skater()
         repeat(60) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         repeat(30) { step.step(go, SkaterNetInput(steer = 1f).encode(), dt) }
-        // Same sign as SkateCharacter: stick right (x > 0) lowers the yaw.
+        // Same sign as SkateCharacter: stick right lowers the yaw.
         assertTrue(go.getComponent<Transform>()!!.rotation.y < -10f)
     }
 

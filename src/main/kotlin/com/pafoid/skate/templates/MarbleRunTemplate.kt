@@ -34,12 +34,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * The "Marble Run" template (TLG-04, reworked by TLG-29): a marble platformer. The player rolls a marble through three
- * levels (Basics, Hazards, Heights) laid side by side in one scene, [LEVEL_SPACING] m apart along X, each running
- * from its `Start_N` along -Z to its `Goal_N`. The rules are the Kotlin script `Assets/Scripts/marble.kts` on
- * `GameController`: rolling, jumping, gems, hazards, lives, game over and the win screen. See docs/samples.md.
- */
+/** The three levels lie side by side in one scene, [LEVEL_SPACING] m apart along X, each running along -Z. */
 object MarbleRunTemplate : ProjectTemplate {
     const val ID = "marble-run"
     const val SCENE_NAME = "MarbleRun"
@@ -58,13 +53,12 @@ object MarbleRunTemplate : ProjectTemplate {
     val HUD_TEXTS = listOf("LevelText", "LivesText", "GemsText", "TimeText")
     val OVERLAY_TEXTS = listOf("BannerText", "DetailText", "HintText")
 
-    /** A floor piece: top at [top], from [zFrom] to [zTo] (zFrom > zTo, the path runs along -Z), [halfWidth] each side of [x]. */
+    /** zFrom > zTo: the path runs along -Z. */
     data class Floor(val name: String, val x: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
 
-    /** A ramp rising from ([zFrom], [bottom]) to ([zTo], [top]). */
     data class Ramp(val name: String, val x: Float, val bottom: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
 
-    /** A box that is not solid ([center], [half] size): spikes, crushers and pushers are hazards, goals and gems markers. */
+    /** Not solid: spikes, crushers and pushers are hazards, goals and gems markers. */
     data class Marker(val name: String, val center: Vector3f, val half: Vector3f)
 
     class Level(
@@ -81,9 +75,8 @@ object MarbleRunTemplate : ProjectTemplate {
 
     private fun ox(level: Int) = (level - 1) * LEVEL_SPACING
 
-    /** The three levels, in world metres. Floors' tops are at y = 0 unless they climb. */
+    /** World metres. Floors' tops are at y = 0 unless they climb. */
     val LEVELS: List<Level> = listOf(
-        // 1. Basics: roll, two gaps to jump, a ramp up to the goal
         ox(1).let { x ->
             Level(
                 1, Vector3f(x, 0.6f, 0f),
@@ -98,7 +91,6 @@ object MarbleRunTemplate : ProjectTemplate {
                 gems = listOf(Vector3f(x, 0.6f, -10f), Vector3f(x, 0.6f, -28f), Vector3f(x, 0.6f, -42f)),
             )
         },
-        // 2. Hazards: a narrow bridge with spikes on alternate sides, a crusher to pass under, a gap
         ox(2).let { x ->
             Level(
                 2, Vector3f(x, 0.6f, 0f),
@@ -116,7 +108,6 @@ object MarbleRunTemplate : ProjectTemplate {
                 crushers = listOf(Marker("Crusher_2_1", Vector3f(x, 1.7f, -32f), Vector3f(1.5f, 0.4f, 0.4f))),
             )
         },
-        // 3. Heights: stepping stones climbing over the void, a pusher sweeping the landing, a ramp to the goal
         ox(3).let { x ->
             Level(
                 3, Vector3f(x, 0.6f, 0f),
@@ -169,6 +160,7 @@ object MarbleRunTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.ATOM
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.ARCADE
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE") + SFX.keys.map { "Assets/Sounds/$it.wav" }
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -186,7 +178,7 @@ object MarbleRunTemplate : ProjectTemplate {
         project.description = "Marble platformer: three levels with gems, hazards, lives and a goal, driven by a Kotlin script"
     }
 
-    /** The camera's offset from the marble (behind and above); the script keeps it there. */
+    /** The script keeps the camera at this offset from the marble. */
     val CAMERA_OFFSET = Vector3f(0f, 4f, 9f)
 
     private fun box(name: String, pos: Vector3f, half: Vector3f, color: Vector4f, glow: Float = 0f, rotX: Float = 0f) = GameObject(name)
@@ -203,7 +195,7 @@ object MarbleRunTemplate : ProjectTemplate {
         f.name, Vector3f(f.x, f.top - 0.25f, (f.zFrom + f.zTo) / 2f), Vector3f(f.halfWidth, 0.25f, (f.zFrom - f.zTo) / 2f), color,
     ))
 
-    /** A ramp's top face runs from its low end to its high end; a positive X rotation raises the -Z end. */
+    /** A positive X rotation raises the -Z end. */
     private fun ramp(r: Ramp): GameObject {
         val run = r.zFrom - r.zTo
         val rise = r.top - r.bottom

@@ -25,7 +25,7 @@ import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** ANI-32: the playing clip's IK weight curve reaches the IK constraints, whichever way the Animator plays. */
+/** Whichever way the Animator plays. */
 class IkClipCurveWeightTest {
     /** 2 s clip: "Left hand" weight 0 at 0 s, 1 at 1 s, 0 at 2 s. */
     private val clip = SkAnimFormat.toAnimation(SkClip(name = "reach", duration = 2f, ikCurves = listOf(

@@ -29,10 +29,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 
-/**
- * VK-02 on a real device: every resource kind the passes create, uploaded and read back. Opt-in (`SKATE_RHI=vulkan`)
- * and GPU-only (@GpuTest).
- */
 @GpuTest
 class VulkanResourcesGpuTest {
     private lateinit var device: VulkanDevice

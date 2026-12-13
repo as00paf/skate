@@ -8,8 +8,8 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 
 /**
- * GPU copy of a [WaterGrid] (REN-29 §3.6): per chunk one vertex buffer and one indexed vertex input per LOD. Built for
- * one (size, quad size) key; the water renderer rebuilds it when the component's key changes.
+ * Per chunk one vertex buffer and one indexed vertex input per LOD; rebuilt when the component's size or quad size
+ * changes.
  */
 class WaterSurfaceMesh(val grid: WaterGrid, device: RhiDevice, layout: RhiVertexLayout) : AutoCloseable {
     class GpuChunk(val chunk: WaterChunk, val vertices: RhiBuffer, val indices: List<RhiBuffer>, val inputs: List<RhiVertexInput>) {

@@ -59,17 +59,14 @@ class StringManagerTest {
 
     @Test
     fun `setLocale should switch language correctly`() {
-        // Verify initial English
         assertEquals("Hello World", stringManager.getString("test.hello"))
 
-        // Switch to French
         stringManager.setLocale("fr")
         assertEquals("Bonjour le monde", stringManager.getString("test.hello"))
         assertEquals("Bonjour, User! Vous avez 5 nouveaux messages.", stringManager.getString("test.formatted", "User", 5))
         assertEquals("1 Tour", stringManager.getQuantityString("test.tricks", 1))
         assertEquals("5 Tours", stringManager.getQuantityString("test.tricks", 5))
 
-        // Switch back to English
         stringManager.setLocale("en")
         assertEquals("Hello World", stringManager.getString("test.hello"))
     }

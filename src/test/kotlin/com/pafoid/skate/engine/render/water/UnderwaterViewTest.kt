@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.exp
 import com.pafoid.skate.engine.render.water.WaterSchema
 
-/** REN-39 (REN-29 §6.6, task 12): which water the camera is in, and the fog every shader then gets. */
 class UnderwaterViewTest {
     private val renderer = WaterRenderer()
     private val view = UnderwaterView(renderer)

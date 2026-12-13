@@ -6,10 +6,7 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 
-/**
- * Draws the alpha-blended meshes the geometry pass collected, in scene order, over the opaque scene, the sky and water
- * (REN-29 task 1). Lighting, shadows and IBL come from the frame the geometry pass began ([SceneFrame]).
- */
+/** In scene order, over the opaque scene, the sky and water, with the frame the geometry pass began. */
 class TransparentPass(
     private val modelRenderer: ModelRenderer,
     private val frameBuffer: FrameBuffer,

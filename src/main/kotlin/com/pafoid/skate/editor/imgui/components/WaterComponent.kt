@@ -31,20 +31,18 @@ import imgui.flag.ImGuiTreeNodeFlags
 import java.io.File
 
 /**
- * Open per-wave gestures (EDT-90), free of ImGui so it can be tested: the water's waves, flow and material from before
- * the first change of a drag, kept until the drag ends and becomes one [WaterAction.EditWaves].
+ * Open per-wave gestures, free of ImGui so it can be tested: the water's waves, flow and material from before the first
+ * change of a drag, kept until the drag ends and becomes one [WaterAction.EditWaves].
  */
 internal class WaterWaveGestures {
     private val open = IdentityHashMap<WaterComponent, WaterWaveSettings>()
 
-    /** A widget changed [water]; [before] is its state at the start of this frame (kept only for the first change). */
     fun changed(water: WaterComponent, before: WaterWaveSettings) {
         open.putIfAbsent(water, before)
     }
 
     fun isOpen(water: WaterComponent): Boolean = water in open
 
-    /** Ends [water]'s gesture: the edit to publish, or null when none was open. */
     fun finish(water: WaterComponent): WaterAction.EditWaves? =
         open.remove(water)?.let { WaterAction.EditWaves(water, it, WaterWaveSettings.of(water)) }
 }
@@ -55,13 +53,11 @@ private val WAVE_FIELDS = setOf("windDrivenWaves")
 private val FLOW_FIELDS = setOf("flowVelocity")
 private val BUOYANCY_FIELDS = setOf("density", "linearDrag", "angularDrag")
 
-/** A new wave for "Add wave": a small, gentle ripple. */
 internal fun newWave() = GerstnerWave(directionDeg = 45f, wavelength = 4f, amplitude = 0.03f, steepness = 0.3f)
 
 /**
- * Water inspector (EDT-90, REN-29 §9): surface size and depth, wave presets and a per-wave editor, Freeze time (the
- * scene's `EnvironmentComponent.animateInEditor`), flow and a material picker, and the buoyancy fields (PHY-16).
- * Plain fields go through the shared edit tracker; waves, presets and the material go through undoable commands.
+ * Water inspector: surface size and depth, wave presets and a per-wave editor, Freeze time (the scene's
+ * `EnvironmentComponent.animateInEditor`), flow and a material picker, and the buoyancy fields.
  */
 fun WaterComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -93,7 +89,6 @@ fun WaterComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** The generic inspector rows of [only] (in declaration order), so field rows keep the shared look and edit tracking. */
 internal fun Component.reflectedOnly(engine: Engine, only: Set<String>) {
     val skip = getCachedFields(javaClass).map { it.name }.filter { it !in only }.toSet()
     reflectedImgui(engine, skip)
@@ -125,7 +120,6 @@ private val PRESET_SETTINGS: Map<WaterPreset, WaterWaveSettings> by lazy {
 
 internal fun presetSettings(preset: WaterPreset): WaterWaveSettings = PRESET_SETTINGS.getValue(preset)
 
-/** True when the water's waves, flow and material are exactly [preset]'s. */
 internal fun WaterComponent.matches(preset: WaterPreset): Boolean = WaterWaveSettings.of(this) == presetSettings(preset)
 
 internal fun freezeTime(engine: Engine) {
@@ -209,7 +203,7 @@ internal fun WaterComponent.materialPicker(engine: Engine) {
             }
             ImGui.endCombo()
         }
-        // A water .skmat dragged from the Asset Browser
+        // A water.skmat dragged from the Asset Browser
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>(FileListTab.PAYLOAD)?.let { path ->
                 if (isWaterMaterialPath(path) && path != material) setMaterial(engine, path)
@@ -227,12 +221,8 @@ private fun WaterComponent.setMaterial(engine: Engine, reference: String) {
     engine.eventSystem.publish(ComponentFieldAction.Set(this, MATERIAL, reference))
 }
 
-// ── Audio (REN-52, AUD-15) ──────────────────────────────────────────────────────────────────────────────────────
 
-/**
- * One nullable float of the water's sounds (REN-52, AUD-15): null uses the engine default ([WaterAudioConfig]).
- * Distances keep min <= max: [range] gets the other bound of the pair.
- */
+/** One nullable float of the water's sounds: null uses the engine default ([WaterAudioConfig]). */
 internal enum class WaterAudioValue(val fieldName: String, val step: Float) {
     AMBIENCE_VOLUME("ambienceVolume", 0.01f),
     AMBIENCE_MIN_DISTANCE("ambienceMinDistance", 0.1f),
@@ -272,10 +262,8 @@ internal enum class WaterAudioValue(val fieldName: String, val step: Float) {
         SPLASH_MAX_DISTANCE -> d.splashMaxDistance
     }
 
-    /** What the water plays with: its own value, else the default. */
     fun effective(w: WaterComponent, d: WaterAudioConfig): Float = get(w) ?: default(d)
 
-    /** The allowed range for this value on [w]: volumes 0..1, distances 0..[MAX_DISTANCE] with min <= max. */
     fun range(w: WaterComponent, d: WaterAudioConfig): ClosedFloatingPointRange<Float> = when (this) {
         AMBIENCE_VOLUME, SPLASH_VOLUME -> 0f..1f
         AMBIENCE_MIN_DISTANCE -> 0f..AMBIENCE_MAX_DISTANCE.effective(w, d)
@@ -292,7 +280,7 @@ internal enum class WaterAudioValue(val fieldName: String, val step: Float) {
     }
 }
 
-/** Splash clip list edits (REN-52): a new list each time, so the edit tracker sees one before/after value. */
+/** Splash clip list edits: a new list each time, so the edit tracker sees one before/after value. */
 internal object WaterSplashClips {
     fun add(w: WaterComponent, clip: String, d: WaterAudioConfig) {
         val current = w.splashClips ?: d.splashClips
@@ -309,7 +297,7 @@ internal object WaterSplashClips {
     }
 }
 
-/** Ambience clip (REN-52): null = default; "" = silent (a custom ambience with no clip). */
+/** Ambience clip: null = default; "" = silent (a custom ambience with no clip). */
 internal object WaterAmbienceClip {
     fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) {
         w.ambienceClip = if (custom) (w.ambienceClip ?: d.ambienceClip) else null
@@ -323,10 +311,8 @@ internal object WaterAmbienceClip {
 private val DEFAULTS = WaterAudioConfig()
 
 /**
- * The water's sounds (REN-52, AUD-15), in a collapsible Audio section: the looping ambience heard near the edge and
- * the splash played when a body enters. Every value starts on the engine default; ticking Custom gives this water its
- * own value. Values are written straight into the component (the ambience follows them the next frame) and the
- * shared inspector edit tracker makes each finished gesture one undo step.
+ * The water's sounds, in a collapsible Audio section: the looping ambience heard near the edge and the splash played
+ * when a body enters.
  */
 internal fun WaterComponent.audioSection(engine: Engine, defaults: WaterAudioConfig = DEFAULTS) {
     val strings = engine.stringManager
@@ -350,7 +336,6 @@ internal fun WaterComponent.audioSection(engine: Engine, defaults: WaterAudioCon
     ImGui.popID()
 }
 
-/** The Custom box in front of a value: its tooltip says that unticked uses the engine default. */
 private fun customBox(strings: StringManager, id: String, custom: Boolean): Boolean {
     val clicked = ImGui.checkbox("##$id.custom", custom)
     Tooltips.text(strings.getString("$KEY.audio.custom${Tooltips.SUFFIX}"))

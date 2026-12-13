@@ -4,9 +4,8 @@ import com.pafoid.skate.engine.render.lighting.IblMath.RadianceImage
 import org.joml.Vector3f
 
 /**
- * The baked image-based lighting of one sky (REN-27), GL-free: a prefiltered radiance mip chain (level `l` is the sky
- * blurred for roughness `l / (LEVELS - 1)`, encoded with [IblMath.encode] in RGBA8) and 9 cosine-convolved SH
- * coefficients for diffuse irradiance. Built by [bake] from the sky's display texels.
+ * Level `l` of the radiance chain is the sky blurred for roughness `l / (LEVELS - 1)`, [IblMath.encode]d in RGBA8;
+ * [shIrradiance] holds 9 cosine-convolved SH coefficients.
  */
 class EnvironmentBake(val levels: List<ByteArray>, val shIrradiance: FloatArray) {
 
@@ -21,13 +20,11 @@ class EnvironmentBake(val levels: List<ByteArray>, val shIrradiance: FloatArray)
         fun width(level: Int) = maxOf(1, BASE_WIDTH shr level)
         fun height(level: Int) = maxOf(1, BASE_HEIGHT shr level)
 
-        /** Perceptual roughness the prefiltered [level] holds; the shader reads level `roughness * (LEVELS - 1)`. */
         fun roughnessOf(level: Int): Float = level.toFloat() / (LEVELS - 1)
 
         /**
-         * Sky radiance from [display] RGBA8 texels ([width] x [height], rows of `v` 0 upward, as the GPU capture reads
-         * them back): tinted and exposed like the sky dome, faded to [fogColor] below the horizon like the dome, then
-         * [IblMath.decode]d to the radiance a mirror must reflect.
+         * [display] rows run from `v` 0 upward, as the GPU capture reads them back. Tinted, exposed and faded to
+         * [fogColor] below the horizon like the sky dome, then decoded to the radiance a mirror must reflect.
          */
         fun radiance(display: ByteArray, width: Int, height: Int, tint: Vector3f, exposure: Float, fogColor: Vector3f): RadianceImage {
             require(display.size >= width * height * 4) { "${display.size} bytes for ${width}x$height RGBA8" }
@@ -46,7 +43,6 @@ class EnvironmentBake(val levels: List<ByteArray>, val shIrradiance: FloatArray)
             return out
         }
 
-        /** Prefilters [radiance] into [LEVELS] levels and projects its irradiance onto SH. */
         fun bake(radiance: RadianceImage): EnvironmentBake {
             val base = if (radiance.width == BASE_WIDTH && radiance.height == BASE_HEIGHT) radiance
                 else resample(radiance, BASE_WIDTH, BASE_HEIGHT)
@@ -59,7 +55,7 @@ class EnvironmentBake(val levels: List<ByteArray>, val shIrradiance: FloatArray)
             return EnvironmentBake(levels, sh)
         }
 
-        /** The split-sum BRDF table as RGBA8 (A in red, B in green), [LUT_SIZE] square, rows of roughness upward. */
+        /** A in red, B in green; rows of roughness upward. */
         val brdfLutRgba8: ByteArray by lazy {
             val lut = IblMath.brdfLut(LUT_SIZE, LUT_SAMPLES)
             ByteArray(LUT_SIZE * LUT_SIZE * 4).also { out ->
@@ -71,7 +67,7 @@ class EnvironmentBake(val levels: List<ByteArray>, val shIrradiance: FloatArray)
             }
         }
 
-        /** RGBA8 texels of [image], each channel [IblMath.encode]d, alpha opaque. */
+        /** Alpha opaque. */
         fun encode(image: RadianceImage): ByteArray {
             val out = ByteArray(image.width * image.height * 4)
             for (p in 0 until image.width * image.height) {

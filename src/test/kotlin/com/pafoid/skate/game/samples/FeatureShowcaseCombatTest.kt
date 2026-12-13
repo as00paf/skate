@@ -34,10 +34,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-28 (docs/testing/GPL-28.md): the Feature Showcase's combat demo on a real (Bullet) physics world: the turret's
- * bolts hit the Mannequin, the hammer and the mine break their crates, and the Walker's attacks reach the sparring crate.
- */
 class FeatureShowcaseCombatTest {
 
     private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
@@ -81,7 +77,6 @@ class FeatureShowcaseCombatTest {
         assertTrue(FeatureShowcase.AREA_CRATE in died.map { it.name }, "the mine breaks its crate: $hitBy")
         assertTrue(hitBy.none { it.second == FeatureShowcase.SPARRING_CRATE }, "nothing hits the sparring crate by itself")
 
-        // The Walker's three attacks, as its G, H and V presses make them: it faces the sparring crate.
         val walker = obj(FeatureShowcase.WALKER)
         val parts = listOf(FeatureShowcase.WALKER_MELEE, FeatureShowcase.WALKER_RANGED, FeatureShowcase.WALKER_AREA).map { n -> walker.children.single { it.name == n } }
         val attacks = parts.map { it.getComponent<AttackComponent>()!! }

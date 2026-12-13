@@ -28,10 +28,8 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-81: a viewport click hits the top-most UI element before any 3D object. */
 class UiViewportPickTest {
 
-    /** The viewport image, in logical pixels. */
     private val imageW = 1280f
     private val imageH = 720f
 
@@ -41,7 +39,6 @@ class UiViewportPickTest {
         UiViewportPick.canvases(scene).forEach { system.layoutCanvas(it, size) }
     }
 
-    /** Centre of [go]'s rect in viewport-image logical pixels. */
     private fun centreOnImage(go: GameObject, dpi: Float): Pair<Float, Float> {
         val canvas = UiViewportPick.canvases(go.scene()).first { c -> generateSequence(go) { it.parent }.any { it === c } }
             .getComponent<UICanvasComponent>()!!
@@ -109,13 +106,12 @@ class UiViewportPickTest {
             addChild(hidden)
         }
         layout(scene, 1f)
-        // Over the full-screen canvas but no element: the 3D scene gets the click.
         assertNull(UiViewportPick.pick(UiViewportPick.canvases(scene), imageW / 2f, imageH / 2f, 1f))
     }
 
     @Test
     fun EmptyFullScreenGroup_IsClickThrough_ItsDrawnChildIsNot() {
-        // TLG-16 groups the showcase UI under stretched elements that draw nothing; they must not hide the 3D scene.
+        // The showcase groups its UI under stretched elements that draw nothing; they must not hide the 3D scene.
         val group = GameObject("Group").addComponent(UIElementComponent().stretched())
         val button = element("Button", 0f, 0f, 200f, 100f)
         group.addChild(button)
@@ -142,7 +138,6 @@ class UiViewportPickTest {
         assertFalse(UiViewportPick.picksOnClick(selectToolActive = false, uiSelected = false))
     }
 
-    // --- The real Feature Showcase scene (the human's repro: clicking its Map button selected nothing). ---
 
     private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
@@ -162,7 +157,6 @@ class UiViewportPickTest {
             val mapButton = scene.findFirstByName(FeatureShowcase.MAP_BUTTON)!!
             assertTrue(mapButton.getComponent<UIButtonComponent>() != null)
             val (x, y) = centreOnImage(mapButton, dpi)
-            // Bottom-left of the image, where the human clicked.
             assertTrue(x in 0f..imageW / 2f && y in imageH / 2f..imageH, "dpi $dpi: ($x, $y)")
             assertSame(mapButton, UiViewportPick.pick(UiViewportPick.canvases(scene), x, y, dpi), "dpi $dpi")
         }

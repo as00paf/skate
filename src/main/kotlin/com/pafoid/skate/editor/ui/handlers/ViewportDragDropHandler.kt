@@ -24,7 +24,6 @@ class ViewportDragDropHandler(
 
         ImGui.setCursorPos(viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY + 40f)
         if (ImGui.beginDragDropTarget()) {
-            // Accept prefab payloads
             val prefabPayload = ImGui.acceptDragDropPayload<PrefabData>(PrefabData.PAYLOAD)
 
             val payloadTexture = ImGui.acceptDragDropPayload<String>("TEXTURE")
@@ -32,7 +31,7 @@ class ViewportDragDropHandler(
             val payloadAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION")
             val payloadFile = ImGui.acceptDragDropPayload<String>("FILE_PATH")
 
-            // A model (or a .blend, through its imported GLB) from the Project window (AST-19)
+            // A model (or a.blend, through its imported GLB) from the Project window
             payloadFile?.let(ModelDrop::modelFor)?.let { model ->
                 eventSystem.publish(ViewportAction.DropModel(model, computeDropPosition()))
             }

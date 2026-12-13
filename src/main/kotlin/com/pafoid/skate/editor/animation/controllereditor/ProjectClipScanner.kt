@@ -4,10 +4,6 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import java.io.File
 
-/**
- * The project's `.skanim` clips for the clip picker, by the name stored in each file. Files are re-read only when
- * they change and the folder is scanned at most every [rescanMillis].
- */
 class ProjectClipScanner(private val rescanMillis: Long = 2000L, private val projectDir: () -> File?) {
     private val names = HashMap<String, Pair<Long, String>>()
     private var cached: List<ProjectClip> = emptyList()

@@ -14,10 +14,6 @@ import java.io.File
 
 private const val PROFILE = "aiprofile.file"
 
-/**
- * Edits of one `.aiprofile` until Apply or Revert (EDT-167). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
- */
 class AiProfileFileDraft {
     var file: File? = null
         private set
@@ -26,7 +22,6 @@ class AiProfileFileDraft {
     var profile: AiProfile = AiProfile()
         private set
 
-    /** The file is not a readable profile: nothing to edit. */
     var error: String? = null
         private set
 
@@ -57,13 +52,11 @@ class AiProfileFileDraft {
 }
 
 /**
- * The Properties window section for an `.aiprofile` (EDT-167, GPL-74 §5): an enemy's tuning, the rows the Enemy AI
- * inspector shows, with Revert and Apply (an undoable [SaveConfigFileCommand]). The AIs using the profile read it
- * again once it is saved (hot reload).
+ * The Properties window section for an `.aiprofile`: an enemy's tuning, the rows the Enemy AI inspector shows, with
+ * Revert and Apply (an undoable [SaveConfigFileCommand]).
  */
 class AiProfileFileInspector(
     private val strings: StringManager,
-    /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
 ) : FileInspector {
     internal val draft = AiProfileFileDraft()
@@ -78,7 +71,6 @@ class AiProfileFileInspector(
         runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
     }
 
-    /** Saves the draft to [file]; false when the write failed. */
     internal fun apply(file: File): Boolean {
         val command = SaveConfigFileCommand(file, draft.text())
         execute(command)

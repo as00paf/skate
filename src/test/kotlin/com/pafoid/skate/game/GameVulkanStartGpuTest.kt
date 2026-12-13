@@ -17,10 +17,7 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import org.lwjgl.glfw.GLFW.glfwInit
 
-/**
- * GPL-19 on a real GPU (opt-in like the other Vulkan tests: `SKATE_RHI=vulkan`; validation on, VK-07). The game's own start path: [GameGraphics] opens a Vulkan [Window], the engine starts on
- * its device and plays a new project's MainScene with every render pass, presenting each frame like GameMain.
- */
+/** Opt-in like the other Vulkan tests (`SKATE_RHI=vulkan`, validation on): the game's own start path on a real GPU. */
 @GpuTest
 class GameVulkanStartGpuTest {
 
@@ -50,7 +47,7 @@ class GameVulkanStartGpuTest {
                 window.device.commandList().blit(engine.renderer.frameBuffer.target, null, dstRect = IntRect(0, 0, window.width, window.height), filter = Filter.LINEAR)
                 window.device.endFrame()
             }
-            // The bar here is "no ERROR logs"; pixel parity of every pass is QA-16 (FeatureShowcaseVulkanParityGpuTest).
+            // The bar here is "no ERROR logs"; FeatureShowcaseVulkanParityGpuTest checks pixel parity of every pass.
             assertEquals(emptyList<String>(), engine.logger.logs.filter { it.level == LoggerService.LogLevel.ERROR }.map { it.message }, "errors (disabled passes: $failed)")
         } finally {
             runCatching { engine.destroy() }
@@ -58,7 +55,7 @@ class GameVulkanStartGpuTest {
             glfwDestroyWindow(window.glfwWindow)
             runCatching { dir.deleteRecursively() }
         }
-        // VK-07: with the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
+        // With the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message.
         assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 }

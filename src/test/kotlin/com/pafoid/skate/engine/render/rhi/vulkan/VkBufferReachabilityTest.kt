@@ -9,10 +9,8 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * REN-74 (BUG-028, after QA-28 for GL): the Vulkan backend copies caller buffers through their raw address
- * (`memCopy(memAddress(p), …)`, or a `memByteBuffer` view that doesn't keep `p` alive). Once only the address is
- * left, a GC can free a GC-managed direct buffer mid-copy. Every function that takes `memAddress(<buffer parameter>)`
- * must fence that parameter with `Reference.reachabilityFence`.
+ * Once only the raw address of a caller's buffer is left, a GC can free a GC-managed direct buffer mid-copy, so every
+ * function that takes `memAddress(<buffer parameter>)` must fence that parameter with `Reference.reachabilityFence`.
  */
 class VkBufferReachabilityTest {
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
@@ -45,7 +43,6 @@ class VkBufferReachabilityTest {
                 .map { "${fn.groupValues[1]}($it)" }
         }.toList()
 
-        /** The function's braced body (or the rest of its line for an expression body). */
         fun body(text: String, from: Int): String {
             val open = text.indexOf('{', from)
             val newline = text.indexOf('\n', from).let { if (it < 0) text.length else it }

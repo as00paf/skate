@@ -17,7 +17,7 @@ import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 import java.io.File
 
 /**
- * GUI-14: in the exported game (no ImGui context) Esc must reach the pause menu through the real key path:
+ * In the exported game (no ImGui context) Esc must reach the pause menu through the real key path:
  * GLFW key callback -> KeyListener -> ProviderRawInput -> ActionInputReader (`ui.cancel`) -> ReaderUiInputSource ->
  * UiInputSystem -> PauseMenuSystem. Before the fix, KeyListener asked ImGui for keyboard capture, which ends the
  * process when no ImGui context exists: the game closed on Esc.

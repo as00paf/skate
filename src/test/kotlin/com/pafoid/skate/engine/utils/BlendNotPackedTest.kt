@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-19: exports pack the GLB generated from a `.blend`, never the `.blend` (the runtime never sees Blender files). */
 class BlendNotPackedTest {
     @TempDir
     lateinit var dir: File

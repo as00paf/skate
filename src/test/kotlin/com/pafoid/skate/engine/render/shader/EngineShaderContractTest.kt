@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 import java.io.File
 
-/** AST-26 §5.1: every basic (overridable) engine shader declares its `@skate-contract` version. */
 class EngineShaderContractTest {
 
     @TestFactory

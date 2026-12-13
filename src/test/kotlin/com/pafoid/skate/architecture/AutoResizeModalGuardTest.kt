@@ -10,7 +10,7 @@ import kotlin.io.path.readText
 
 /**
  * EditorModal is AlwaysAutoResize: a fill-width (0f) child placed beside another item depends on the window width,
- * which depends on that child, so the dialog flickers (EDT-114). Side-by-side children get constant widths.
+ * which depends on that child, so the dialog flickers. Side-by-side children get constant widths.
  */
 class AutoResizeModalGuardTest {
 

@@ -86,7 +86,6 @@ class CatalogPackProviderTest {
         assertTrue(quaternius.importPlan(details, details.variants.single(), listOf("Cars/FBX/Car.png")).entries.isEmpty())
     }
 
-    // --- "Import downloaded pack…" end to end, no network ---
 
     private val events = mutableListOf<Event>()
     private val project by lazy { File(tmp, "project").apply { mkdirs() } }

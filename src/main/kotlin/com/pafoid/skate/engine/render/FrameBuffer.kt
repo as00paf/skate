@@ -10,11 +10,9 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 
 /**
- * The scene's render target: RGBA8 color (sampled by post-processing and shown in the editor viewport) plus a
- * DEPTH32F depth attachment (read by SSAO). Allocated by [initialize].
+ * RGBA8 colour (post-processing, the editor viewport) plus DEPTH32F depth (SSAO). Allocated by [initialize].
  *
- * @param msaaSamples Multisampling level (0 = disabled, 1–8 = number of samples). Defaults to [MsaaSettings.samples]
- *   so the editor's graphics settings are picked up at creation time.
+ * @param msaaSamples 0 = disabled; defaults to [MsaaSettings.samples] at creation time.
  */
 class FrameBuffer(
     width: Int,
@@ -29,7 +27,7 @@ class FrameBuffer(
 
     private var renderTarget: RhiRenderTarget? = null
 
-    /** The RHI target; [initialize] first. */
+    /** [initialize] first. */
     val target: RhiRenderTarget get() = checkNotNull(renderTarget) { "FrameBuffer is not initialized" }
 
     fun initialize() {
@@ -37,7 +35,7 @@ class FrameBuffer(
         renderTarget = device().createRenderTarget(desc(width, height, msaaSamples))
     }
 
-    /** Resizes the attachments (new contents); no-op when the size is unchanged. */
+    /** No-op when the size is unchanged. */
     fun resize(width: Int, height: Int) {
         if (width == this.width && height == this.height) return
         this.width = width
@@ -45,10 +43,7 @@ class FrameBuffer(
         renderTarget?.resize(width, height) ?: initialize()
     }
 
-    /**
-     * Re-initializes the target with a new MSAA sample count. Closes the old target and creates a new one.
-     * Returns true when the sample count actually changed (and the target was recreated).
-     */
+    /** True when the sample count changed and the target was recreated. */
     fun setMsaaSamples(samples: Int): Boolean {
         if (samples == msaaSamples) return false
         renderTarget?.close()
@@ -56,7 +51,7 @@ class FrameBuffer(
         return true
     }
 
-    /** Native handle of the color texture (ImGui and draw code not yet on the RHI). */
+    /** For ImGui and draw code outside the RHI. */
     fun getTextureId(): Int = renderTarget?.colorTexture()?.nativeHandle?.toInt() ?: 0
 
     fun getDepthTextureId(): Int = renderTarget?.depthTexture()?.nativeHandle?.toInt() ?: 0

@@ -32,11 +32,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-38 (ANI-28 F1), ported to GPL-40g: the Skater's FootIkComponent binds to the james rig, whose bones are
- * `LeftUpLeg`, … (the importer strips `mixamorig9_`), and through FootIkSystem and AnimationSystem actually puts the
- * feet on the ground.
- */
+/** The james rig's bones are `LeftUpLeg`, … (the importer strips `mixamorig9_`). */
 class SkaterFootIkTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb")
     private val skeleton get() = james.skeleton!!
@@ -95,7 +91,7 @@ class SkaterFootIkTest {
         val footIk = skater.getComponent<FootIkComponent>()!!
         assertTrue(footIk.enabled, "the Skater prefab plants its feet by default")
 
-        // Ground 5 cm above the floor under both feet
+        // Ground 5 cm above the floor under both feet.
         val ground = object : GroundQueries {
             override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
                 PhysicsHit(null, Vector3f(from.x, 0.05f, from.z), Vector3f(0f, 1f, 0f), 0.5f)
@@ -111,7 +107,7 @@ class SkaterFootIkTest {
         assertTrue(legs.all { it.weight == 1f }, "weights ramped in: ${legs.map { it.weight }}")
         assertTrue(footIk.legStates.all { it.valid && kotlin.math.abs(it.offset - 0.05f) < 1e-3f }, "offsets ${footIk.legStates.map { it.offset }}")
 
-        // The pose AnimationSystem solved: each foot sits 5 cm above where the clip put it
+        // The pose AnimationSystem solved: each foot sits 5 cm above where the clip put it.
         val pose = skater.getComponent<SkeletonComponent>()!!.pose
         val parents = IkPass.parentsOf(skeleton)
         for (leg in legs) {

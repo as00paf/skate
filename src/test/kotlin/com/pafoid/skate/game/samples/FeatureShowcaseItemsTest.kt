@@ -52,10 +52,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 
-/**
- * TLG-15 (docs/testing/TLG-15.md): the Items area's player picks the hat up with F and the glasses on contact, and the
- * equip screen (B) opens on it and puts its jacket on, with the engine's own item, interaction and screen systems.
- */
 class FeatureShowcaseItemsTest {
 
     private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
@@ -124,7 +120,7 @@ class FeatureShowcaseItemsTest {
         val interaction = InteractionSystem(events, pressed = { pressF && it === player }).also { it.init(scene) }
         val transforms = TransformSystem().also { it.init(scene) }
         scene.isRunning = true
-        // T: Take Control makes the player's input local (GPL-65: F and B act only on the controlled character).
+        // F and B act only on the controlled character.
         val input = player.getComponent<InputStateComponent>()!!
         assertEquals(InputSource.NONE, input.source, "waits for T")
         input.source = InputSource.LOCAL
@@ -156,7 +152,7 @@ class FeatureShowcaseItemsTest {
         assertEquals(listOf(SkateItems.JACKET, SkateItems.HAT, SkateItems.GLASSES), carried(), "taken with no press")
         assertNull(scene.findFirstByName(FeatureShowcase.ITEMS_GLASSES_PICKUP))
 
-        // B: the screen opens on the Items player (the character under control), not on the Surfaces skater.
+        // On the character under control, not on the Surfaces skater.
         val screen = InventoryScreenSystem(events, items, slotsOf = { inventory.slotsOf(it) }).also { it.init(scene) }
         screen.open()
         assertSame(player, screen.owner)
@@ -179,12 +175,11 @@ class FeatureShowcaseItemsTest {
         assertEquals("", prompt!!.getComponent<UITextComponent>()!!.key)
     }
 
-    /** What T does (Take Control, GPL-62): the player's input comes from the local devices, so F acts for it (GPL-65). */
     private fun takeControl() {
         player.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
     }
 
-    /** Where the player stands to open the chest, Items-local: up its lane, then right past the Mannequin. */
+    /** Items-local. */
     private val chestSpot = Vector3f(0.5f, 0f, 1.4f)
 
     @Test
@@ -243,7 +238,6 @@ class FeatureShowcaseItemsTest {
         assertEquals(listOf(SkateItems.JACKET, SkateItems.GLASSES), carried)
         assertTrue(stored.slots.none { it?.itemId == SkateItems.GLASSES }, "taken out of the chest")
 
-        // Walking away closes it.
         player.getComponent<Transform>()!!.translation.set(obj(FeatureShowcase.ITEMS_HAT_PICKUP).pos())
         transforms.update(0f)
         screen.update(1f / 60f)

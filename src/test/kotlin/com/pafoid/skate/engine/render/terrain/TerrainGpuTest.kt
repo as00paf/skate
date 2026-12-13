@@ -23,9 +23,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-28 task 4 on OpenGL: the terrain shader and its PICKING and DEPTH_ONLY variants compile, and a hill terrain
- * behind MainScene changes the image where it stands. Writes `build/ren36/terrain-{gl,vulkan,diff}.png` ("gl"
- * without the terrain, "vulkan" with it).
+ * The terrain shader and its PICKING and DEPTH_ONLY variants compile, and a hill terrain behind MainScene changes the
+ * image. Writes `build/ren36/terrain-{gl,vulkan,diff}.png` ("gl" without the terrain, "vulkan" with it).
  */
 @GpuTest
 class TerrainGpuTest {
@@ -35,7 +34,7 @@ class TerrainGpuTest {
 
     private fun Engine.addTerrain() {
         val scene = sceneManager.currentScene!!
-        // The showcase island (REN-28 §11): beach, grass with rocks, rocky peak, a flattened pad
+        // Beach, grass with rocks, rocky peak, a flattened pad
         scene.addChild(GameObject("Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
             .addComponent(showcaseIslandTerrain()))
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {

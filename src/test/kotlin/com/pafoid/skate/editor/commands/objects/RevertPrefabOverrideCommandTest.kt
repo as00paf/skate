@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-28: reverting one override of a prefab instance, undone and redone. */
 class RevertPrefabOverrideCommandTest {
     private val service = PrefabService(Serializer())
     private val asset = service.createAsset("crate", GameObject("Crate").addComponent(Transform(scale = Vector3f(1f))))
@@ -27,7 +26,6 @@ class RevertPrefabOverrideCommandTest {
     @Test
     fun Revert_SetsThePropertyBackAndKeepsTheOtherChanges() {
         val instance = service.instantiate(asset)
-        // Both changed in the inspector, never captured as overrides.
         instance.transform().scale.set(2f)
         instance.transform().translation.set(4f, 0f, 0f)
 

@@ -21,10 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-105: Editor Settings › Version Control. The Git settings persist in the editor settings file, and Git uses them:
- * the commit author, the first branch and `.gitattributes` of Initialize, and the quiet background fetch.
- */
 class VcsSettingsTest {
     @TempDir
     lateinit var dir: File
@@ -106,7 +102,6 @@ class VcsSettingsTest {
         assertEquals(GitIgnoreTemplate.gitattributes, GitIgnoreTemplate.gitattributes(GitLineEndings.AUTO))
     }
 
-    // --- Auto-fetch ---
 
     private var now = 0L
     private var settings = VcsSettings(autoFetchMinutes = 5)
@@ -126,7 +121,6 @@ class VcsSettingsTest {
         return session
     }
 
-    /** A bare `origin` with one commit the project does not have yet. */
     private fun origin(session: VcsSession): File {
         val bare = File(dir, "origin.git")
         val other = File(dir, "other").apply { mkdirs() }
@@ -137,7 +131,6 @@ class VcsSettingsTest {
         return bare
     }
 
-    /** The remote branches fetched into the project's repository. */
     private fun remoteBranches(session: VcsSession): List<String> = org.eclipse.jgit.api.Git.open(session.state.root!!).use { g ->
         g.repository.refDatabase.getRefsByPrefix("refs/remotes/").map { it.name }
     }

@@ -25,30 +25,19 @@ import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector4f
 
 /**
- * The skate HUD in editor Play and the exported game (GPL-21, GPL-23 §6), written into the scene's HUD texts by name:
- *
- * - [GameUi.TRICK_NAME]: the trick in the air with its body spin ("FS 180 Kickflip"), then the one just landed for
- *   [showSec].
- * - [GameUi.COMBO_NAME]: the combo chain and its trick count ("Kickflip + 50-50 + Manual (3)"); it stays [showSec]
- *   after the combo lands, and shows "Bail!" in red when it is lost. No points or score yet.
- * - [GameUi.BALANCE_NAME]: the manual balance (a progress bar, half full when balanced), shown only during a manual.
- * - [GameUi.HINT_NAME]: what the rider can do now in the selected control scheme ([ControlHints]).
- * - [GameUi.PROMPT_NAME]: the interaction prompt from [InteractionFocusChanged] (GPL-24d).
- * - [GameUi.BREATH_NAME] with [GameUi.BREATH_LABEL_NAME]: the controlled character's breath underwater from
- *   [BreathChanged] (GPL-68), shown while below full, in the warning colour below its warning share.
- *
- * Each landed trick publishes [TrickCompleted] (score 0). Names come from the game strings through [string], so the
- * texts follow the language. A new scene (Play, Restart) starts a new run.
+ * Writes the scene's HUD texts by name, so the HUD prefab shows the same in editor Play and the exported game. Names
+ * come from the game strings, so the texts follow the language. Each landed trick publishes [TrickCompleted] (score
+ * 0). A new scene (Play, Restart) starts a new run.
  */
 class SkateHudSystem(
     private val events: EventSystem? = null,
     private val showSec: Float = 1.5f,
-    /** The device the player uses now (INP-20); the hints name only its controls. */
+    /** The hints name only the controls of this device. */
     private val device: () -> InputScheme = { InputScheme.KEYBOARD_MOUSE },
     private val string: (key: String, args: Array<out Any>) -> String = { key, _ -> key },
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
-    /** What the texts show right now: key and args ("" key hides a text). */
+    /** A "" key hides a text. */
     data class Line(val key: String = "", val args: List<String> = emptyList())
 
     var promptKey = ""
@@ -59,21 +48,20 @@ class SkateHudSystem(
         private set
     var hintKey = ""
         private set
-    /** Manual balance meter fill (0..1), null while hidden. */
+    /** Null while hidden. */
     var balanceFill: Float? = null
         private set
-    /** Breath meter fill (0..1), null while hidden (full, or no controlled swimmer). */
+    /** Null while hidden (full, or no controlled swimmer). */
     var breathFill: Float? = null
         private set
-    /** The breath meter is in its warning colour. */
     var breathWarning: Boolean = false
         private set
-    /** The character [breathFill] is about; dropped when it is no longer the controlled one. */
+    /** Dropped when it is no longer the controlled one. */
     private var breathBody: GameObject? = null
 
     private var seenLanded = 0
     private var seenResults = 0
-    /** The skater followed (its state component: the view is made anew each frame). */
+    /** The state component: the view is made anew each frame. */
     private var rider: SkateStateComponent? = null
     private var trickShownFor = 0f
     private var comboShownFor = 0f
@@ -90,7 +78,7 @@ class SkateHudSystem(
         events?.subscribe<BreathChanged> { onBreath(it) }
     }
 
-    /** Follows the controlled character's breath; other characters' breath is not shown. */
+    /** Other characters' breath is not shown. */
     fun onBreath(event: BreathChanged) {
         if (!isControlledCharacter(event.body)) return
         breathBody = event.body
@@ -190,7 +178,7 @@ class SkateHudSystem(
     private fun chainLine(moves: List<ComboMove>) =
         Line(HUD_COMBO_KEY, listOf(moves.joinToString(" + ") { it.label(string) }, moves.size.toString()))
 
-    /** The first skate rider anywhere in the scene, e.g. a skater parented under its board (GPL-25). */
+    /** E.g. a skater parented under its board. */
     private fun findRider(): SkateCharacter? = riders.entities.firstNotNullOfOrNull { SkateCharacter.of(it) }
 
     private fun writeTexts() {
@@ -229,7 +217,7 @@ class SkateHudSystem(
         }
     }
 
-    /** Caches the HUD widgets; walked again only after the scene tree changes (GPL-25). */
+    /** Walked again only after the scene tree changes. */
     private fun collect(root: GameObject) {
         for (child in root.children) {
             when (child.name) {
@@ -251,11 +239,9 @@ class SkateHudSystem(
     }
 }
 
-/** Game strings: one resolved name, the chain with its count, and the lost combo. */
 const val HUD_LINE_KEY = "hud.line"
 const val HUD_COMBO_KEY = "hud.comboLine"
 const val HUD_BAIL_KEY = "hud.bail"
-/** Game string of the breath meter's label (GPL-68). */
 const val HUD_BREATH_KEY = "hud.breath"
 
 private val NORMAL_COLOR = Vector4f(1f, 1f, 1f, 1f)

@@ -1,10 +1,5 @@
 package com.pafoid.skate.editor.shell
 
-/**
- * Ready-made commands for the shell panel: engine Gradle tasks and the headless Skate CLI (TLG-01) on the open
- * project. They run from the editor's working directory (the engine checkout when started with `gradlew run`).
- * [labelKey] is the string key shown in the presets menu.
- */
 data class ShellPreset(val labelKey: String, val command: String)
 
 object ShellPresets {

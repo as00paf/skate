@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** REN-46: the sky / HDRI picker loads the picked or dropped file in the editor, and each change is one undo step. */
 class SkyTexturePickerTest {
     @TempDir
     lateinit var project: File
@@ -29,7 +28,6 @@ class SkyTexturePickerTest {
 
     private fun hdri(name: String) = "Assets/Textures/$name".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
 
-    /** Runs [edit] as the editor's handler does: one field command, executed now, undone by the caller. */
     private fun run(edit: ComponentFieldAction.Set) = SetComponentFieldCommand(edit.component, edit.field, edit.value).also { it.execute() }
 
     @Test

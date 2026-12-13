@@ -12,10 +12,7 @@ sealed interface AssetState {
     class Failed(val reason: String) : AssetState
 }
 
-/**
- * Reference-counted handle to an asset that is decoded on a worker and uploaded on the main thread.
- * [get] returns the placeholder until the asset is [AssetState.Ready] (and after a failure).
- */
+/** [get] returns the placeholder until [AssetState.Ready], and after a failure. */
 class AssetTicket<T : Any> internal constructor(val key: String, private val placeholder: T?) {
     @Volatile var state: AssetState = AssetState.Loading
         internal set
@@ -32,10 +29,8 @@ class AssetTicket<T : Any> internal constructor(val key: String, private val pla
 }
 
 /**
- * Async asset pipeline: `decode` runs on a [JobSystem] worker (CPU only, no GL/AL), `upload` runs on the
- * main thread inside [JobSystem.update]. Requests for the same key share one load. When the last reference
- * is released the asset is disposed on the main thread; an in-flight load is cancelled.
- * Call [request]/[release] from the main thread.
+ * `decode` runs on a [JobSystem] worker (no GL/AL), `upload` on the main thread. Requests for one key share a load;
+ * releasing the last reference disposes the asset or cancels the load. Call [request]/[release] from the main thread.
  */
 class AssetLoadService(
     private val jobSystem: JobSystem,

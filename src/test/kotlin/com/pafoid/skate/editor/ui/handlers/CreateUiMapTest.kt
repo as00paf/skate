@@ -35,10 +35,6 @@ import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.Properties
 
-/**
- * GUI-21: Map and Map Marker in the Create > UI menu. The menu publishes [ViewportAction.CreateUi] for every [UiKind];
- * these tests publish the same event the menu item does and check the result works in the map system.
- */
 class CreateUiMapTest {
     private val events = EventSystem()
     private val undo = UndoRedoManager(events, mockk(relaxed = true))
@@ -54,7 +50,6 @@ class CreateUiMapTest {
         ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
     }
 
-    /** What clicking Create > UI > [kind] does with [selected] selected. */
     private fun menu(kind: UiKind, selected: GameObject? = null): GameObject {
         scene.selectedGameObject = selected
         events.publish(ViewportAction.CreateUi(kind, selected))
@@ -67,7 +62,6 @@ class CreateUiMapTest {
     private val systems = SystemManager()
     private var started = false
 
-    /** One game frame with the runtime map and layout systems (started on the first frame, once the scene is built). */
     private fun frame() {
         if (!started) {
             listOf(UiMapSystem(), UiLayoutSystem(screen = { UiScreenSize(1920, 1080) })).forEach { systems.addSystem(it) }
@@ -106,7 +100,6 @@ class CreateUiMapTest {
         assertSame(canvas, map.parent)
         val component = map.getComponent<UIMapComponent>()!!
         assertTrue(component.follow, "a minimap by default")
-        // Pick the player in the inspector (scene-object picker, GUI-23), then run a frame
         val player = obj("Hero", x = 120f, z = -40f)
         component.target = player.name
         frame()
@@ -114,7 +107,6 @@ class CreateUiMapTest {
         assertTrue(you.visible)
         assertEquals(150f, you.x, 1e-3f, "the minimap is centred on the player")
         assertEquals(150f, you.y, 1e-3f)
-        // The player moves north-east: the view follows, the marker stays centred
         player.getComponent<Transform>()!!.translation.set(130f, 0f, -50f)
         frame()
         assertEquals(150f, you.x, 1e-3f)

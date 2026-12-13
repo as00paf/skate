@@ -6,17 +6,13 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * Synthetic MediaPipe landmarks: poses the [MocapSkeleton] reference rig with known local rotations and hips offset,
- * then reads the 33 points off the posed rig (hip-centred, engine axes), like MediaPipe's world landmarks.
- */
+/** Poses the reference rig with known rotations, then reads the 33 points off it like MediaPipe's world landmarks. */
 object SyntheticPose {
     val proportions = BodyProportions()
     val skeleton: Skeleton = MocapSkeleton.build(proportions)
 
     fun deg(d: Float) = Math.toRadians(d.toDouble()).toFloat()
 
-    /** Model-space matrices of the rig posed with [locals] (bone name -> local rotation) and [hipsOffset]. */
     fun globals(locals: Map<String, Quaternionf>, hipsOffset: Vector3f = Vector3f()): Map<String, Matrix4f> {
         val out = HashMap<String, Matrix4f>()
         fun walk(b: Bone, parent: Matrix4f) {
@@ -33,7 +29,7 @@ object SyntheticPose {
     fun positions(locals: Map<String, Quaternionf>, hipsOffset: Vector3f = Vector3f()) =
         globals(locals, hipsOffset).mapValues { it.value.getTranslation(Vector3f()) }
 
-    /** 33 landmark points (engine axes, hips-centred) for a pose, plus where the hips are in the world. */
+    /** Engine axes, hips-centred. */
     fun landmarks(locals: Map<String, Quaternionf>, hipsOffset: Vector3f = Vector3f()): FloatArray {
         val g = globals(locals, hipsOffset)
         fun pos(bone: String) = g.getValue(bone).getTranslation(Vector3f())
@@ -62,7 +58,7 @@ object SyntheticPose {
 
     fun sequence(fps: Float, poses: List<FloatArray>) = LandmarkSequence(fps, 640, 480, poses.mapIndexed { i, p -> frame(i / fps, p) })
 
-    /** The same frames as MediaPipe's JSON (raw axes: x right, y down, z away from the camera). */
+    /** Raw MediaPipe axes: x right, y down, z away from the camera. */
     fun json(seq: LandmarkSequence): String {
         val frames = seq.frames.joinToString(",") { f ->
             val world = f.world?.let { w ->
@@ -74,7 +70,6 @@ object SyntheticPose {
         return """{"version":1,"source":"test","fps":${seq.fps},"width":${seq.width},"height":${seq.height},"frames":[$frames]}"""
     }
 
-    /** A pose with turned hips, a lowered left arm, a bent right elbow, a stepping right leg and a bent knee. */
     val samplePose: Map<String, Quaternionf> = mapOf(
         MocapSkeleton.HIPS to Quaternionf().rotationY(deg(25f)),
         "LeftArm" to Quaternionf().rotationZ(deg(-60f)),

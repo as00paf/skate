@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-19: grid lines on the floor are pulled toward the camera by more than the floor's depth step per pixel. */
 class GroundDepthPullTest {
     private val pixelAngle = GroundDepthPull.pixelAngle(Math.toRadians(45.0).toFloat(), 720)
 

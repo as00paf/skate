@@ -70,7 +70,6 @@ class SpawnLoadingSystem(
     private var waiting: CompletableFuture<Unit>? = null
     private var startedAt = 0L
 
-    /** True while the first frame is held for the spawn area. */
     val isLoading: Boolean get() = waiting != null || armed
 
     val isOverlayVisible: Boolean get() = canvas.visible

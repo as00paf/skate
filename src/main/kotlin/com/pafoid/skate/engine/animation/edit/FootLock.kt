@@ -10,13 +10,12 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** The three bones of a leg, by name (thigh, shin, foot). */
 data class LegChain(val upperLeg: String, val lowerLeg: String, val foot: String) {
     companion object {
         val LEFT = LegChain("LeftUpLeg", "LeftLeg", "LeftFoot")
         val RIGHT = LegChain("RightUpLeg", "RightLeg", "RightFoot")
 
-        /** The left or right leg of a rig with any common humanoid naming ([HumanoidBone]), or null if incomplete. */
+        /** Null if incomplete. */
         fun detect(boneNames: Collection<String>, left: Boolean): LegChain? {
             val slots = if (left) listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT)
             else listOf(HumanoidBone.RIGHT_UPPER_LEG, HumanoidBone.RIGHT_LOWER_LEG, HumanoidBone.RIGHT_FOOT)
@@ -27,10 +26,9 @@ data class LegChain(val upperLeg: String, val lowerLeg: String, val foot: String
 }
 
 /**
- * Plants a foot over a time range: the foot keeps the model-space position (and, optionally, orientation) it has at
- * [start] while the hips and body keep moving; the leg is re-solved with two-bone IK at every frame (clip fps).
- * [blendSeconds] eases the lock in before [start] and out after [end] so the range edges do not pop.
- * The leg's rotation keys inside the processed range are replaced with the solved ones.
+ * The foot keeps the model-space position it has at [start] while the body moves on; the leg is re-solved with
+ * two-bone IK every frame and its rotation keys in the range are replaced. [blendSeconds] eases the lock in and out
+ * so the range edges do not pop.
  */
 object FootLock {
     fun apply(

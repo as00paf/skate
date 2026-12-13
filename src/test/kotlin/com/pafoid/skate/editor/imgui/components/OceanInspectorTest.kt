@@ -40,11 +40,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-163 (REN-29 task 21): the Ocean inspector's wave editor, material picker and shore mask preview, each edit one
- * undo step through the inspector tracker; and the 4 km draw distance an ocean or a streamed terrain sets when added,
- * undone with the add. Headless ImGui frames with the real strings.
- */
 class OceanInspectorTest {
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
     private val scene = Scene("Island")
@@ -97,7 +92,6 @@ class OceanInspectorTest {
         return scroll
     }
 
-    /** A 33 x 33 mask (8 m cells): an island of land in the middle, open sea around it, a basin below sea level inside. */
     private fun islandMask(): OceanMask = OceanMask.build(-128f, -128f, 8f, 33, 0f) { i, j ->
         val d = maxOf(kotlin.math.abs(i - 16), kotlin.math.abs(j - 16))
         when {
@@ -106,8 +100,6 @@ class OceanInspectorTest {
             else -> -(d - 6).toFloat() // deeper away from the shore
         }
     }
-
-    // ── Waves ──────────────────────────────────────────────────────────────────────────────────────────────────
 
     @Test
     fun Waves_EditAddAndRemove_AreOneUndoStep() {
@@ -146,8 +138,6 @@ class OceanInspectorTest {
         assertEquals(4, waves.size, "an index out of range removes nothing")
     }
 
-    // ── Material ───────────────────────────────────────────────────────────────────────────────────────────────
-
     @Test
     fun Material_PickIsUndoable_AndOnlySkmatFilesAreTaken() {
         val ocean = ocean()
@@ -167,8 +157,6 @@ class OceanInspectorTest {
         assertTrue(ocean.pickMaterial("Assets/Materials/my_sea.SKMAT"))
         assertEquals("Assets/Materials/my_sea.SKMAT", ocean.material)
     }
-
-    // ── Mask preview ───────────────────────────────────────────────────────────────────────────────────────────
 
     @Test
     fun MaskPreview_ShowsSeaByDepth_LandAndTheInlandBasin() {
@@ -211,8 +199,6 @@ class OceanInspectorTest {
         }
         strings.setLocale("en")
     }
-
-    // ── Draw distance ──────────────────────────────────────────────────────────────────────────────────────────
 
     private fun addWithFollowUp(target: GameObject, viewport: CameraComponent, create: () -> com.pafoid.skate.engine.ecs.components.Component) =
         AddComponentCommand(target, create, mockk(relaxed = true)) { added ->

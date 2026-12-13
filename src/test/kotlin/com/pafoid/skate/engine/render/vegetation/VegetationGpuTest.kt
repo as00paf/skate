@@ -23,9 +23,8 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * REN-38 (REN-29 task 4): a flat grass patch and a patch of "trees" (a `.skfoliage` MESH type over the engine cube)
- * placed by `FoliageSystem` in the main scene and drawn by the vegetation pass with the INSTANCED + WIND mesh shader.
- * Writes `build/ren38/<view>.png`.
+ * Grass and a MESH patch placed by `FoliageSystem` in the main scene and drawn with the INSTANCED + WIND shader. Writes
+ * `build/ren38/<view>.png`.
  */
 @GpuTest
 class VegetationGpuTest {

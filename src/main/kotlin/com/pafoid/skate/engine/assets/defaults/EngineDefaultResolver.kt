@@ -9,16 +9,10 @@ import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Resolves `engine:` references to files (AST-26 §4.4) and back:
- *
- * 1. a project **override**: a file under the project's `Assets/` whose `.meta` has `engine.source` = the logical
- *    path, wherever it was moved. An unchanged copy of a **shader** is not an override: it follows the engine file
- *    (AST-26 §5.2);
- * 2. else `<engineRoot>/assets/<logical path>`;
- * 3. else the classpath copy (shaders, the app icon), extracted once to a temporary folder.
- *
- * The override index is built lazily by reading the project's sidecars and rebuilt when the project changes, when
- * an indexed file is gone (moved or deleted) or after [invalidate]. Never builds a [File] from a reference string.
+ * Resolves `engine:` references to files: a project override (a file whose `.meta` `engine.source` names the logical
+ * path, wherever it moved; an unchanged shader copy is not one), else `<engineRoot>/assets/<path>`, else the classpath
+ * copy extracted to a temp folder. The override index is rebuilt lazily when an indexed file is gone or after
+ * [invalidate]. Never builds a [File] from a reference string.
  */
 class EngineDefaultResolver(
     private val engineRoot: File = File(System.getProperty("user.dir")),
@@ -33,53 +27,46 @@ class EngineDefaultResolver(
     private val extracted = ConcurrentHashMap<String, File>()
     private val extractDir: File by lazy { Files.createTempDirectory("skate-engine-defaults").toFile().also { it.deleteOnExit() } }
 
-    /** The engine repo's defaults folder (`<engineRoot>/assets`). */
     val engineAssetsDir: File get() = File(engineRoot, EngineDefaults.REPO_ASSETS_DIR)
 
-    /** Forget the override index (a copy was added, a sidecar edited). */
+    /** Call after a copy was added or a sidecar edited. */
     fun invalidate() {
         index = null
     }
 
-    /** The file [reference] stands for now (override > engine file > classpath copy), or null when none exists. */
     fun resolve(reference: String): File? {
         val logical = EngineDefaults.logicalPath(reference) ?: return null
         override(logical)?.let { return it }
         return engineFile(logical)
     }
 
-    /** The engine's own file for [logicalPath], ignoring overrides: the repo file, else the classpath copy. */
+    /** Ignores overrides. */
     fun engineFile(logicalPath: String): File? {
         File(engineAssetsDir, logicalPath).takeIf { it.isFile }?.let { return it.absoluteFile }
         val resource = EngineDefaults.classpathResource(logicalPath) ?: return null
         return extracted[resource] ?: extract(resource)
     }
 
-    /** The project override of [logicalPath], or null (none, or an unchanged shader copy). */
+    /** Null for an unchanged shader copy, which follows the engine. */
     fun override(logicalPath: String): File? {
         val entry = entry(logicalPath) ?: return null
         if (logicalPath.startsWith("Shaders/") && entry.copySha256 != null && Hashing.sha256(entry.file) == entry.copySha256) {
-            return null // unchanged shader copy: follows the engine (AST-26 §5.2)
+            return null
         }
         return entry.file
     }
 
-    /** The project file copied from [logicalPath] (its `.meta` names it), changed or not; null when there is none. */
     fun overrideFile(logicalPath: String): File? = entry(logicalPath)?.file
 
     private fun entry(logicalPath: String): Override? {
         var entry = overrides()[logicalPath]
-        if (entry != null && !entry.file.isFile) { // moved or deleted since the index was built
+        if (entry != null && !entry.file.isFile) {
             invalidate()
             entry = overrides()[logicalPath]
         }
         return entry?.takeIf { it.file.isFile }
     }
 
-    /**
-     * The engine reference for [file]: an override's `engine.source`, or the logical path of a file under the engine
-     * repo's `assets/`; null for anything else.
-     */
     fun referenceFor(file: File): String? {
         val abs = file.absoluteFile.normalize()
         val engineDir = engineAssetsDir.absoluteFile.normalize()
@@ -108,7 +95,7 @@ class EngineDefaultResolver(
         assets.walkTopDown()
             .onEnter { it == assets || !it.name.startsWith(".") }
             .filter { it.isFile && AssetMeta.isSidecar(it) }
-            .sortedBy { it.invariantSeparatorsPath } // duplicates: the first by path wins (AST-26 §4.5)
+            .sortedBy { it.invariantSeparatorsPath } // duplicates: the first by path wins
             .forEach { sidecar ->
                 val meta = runCatching { AssetMeta.decode(sidecar.readText()) }.getOrNull() ?: return@forEach
                 val logical = meta.settings[EngineDefaults.META_SOURCE] ?: return@forEach

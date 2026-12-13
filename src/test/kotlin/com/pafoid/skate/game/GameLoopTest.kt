@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-50: the exported game's frame, driven by a fake [com.pafoid.skate.engine.platform.host.PlatformHost]. */
 class GameLoopTest {
     private class RecordingTarget : GameLoop.Target {
         val calls = mutableListOf<String>()

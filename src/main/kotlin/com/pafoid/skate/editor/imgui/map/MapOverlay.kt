@@ -7,16 +7,14 @@ import com.pafoid.skate.editor.assetimport.osm.OsmData
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** What a drawn shape is: buildings grey, roads dark, parks and water by colour, the chunk grid as thin lines. */
 enum class OverlayKind { BUILDING, ROAD, SURFACE, CHUNK_GRID }
 
 /** One polyline of the overlay (closed rings repeat their first point). */
 data class OverlayShape(val kind: OverlayKind, val points: List<GeoPoint>)
 
 /**
- * The fetched data drawn on the map (AST-17 §3.1): the snapshot's buildings, roads and surfaces, and the chunk grid
- * the generator will cut the city into ([chunkSize] metres from the area's centre, as `CityBuilder` does). Pure: built
- * once per fetch, drawn every frame.
+ * The fetched data drawn on the map: the snapshot's buildings, roads and surfaces, and the chunk grid the generator
+ * will cut the city into ([chunkSize] metres from the area's centre, as `CityBuilder` does).
  */
 class MapOverlay(val shapes: List<OverlayShape>) {
     fun count(kind: OverlayKind): Int = shapes.count { it.kind == kind }
@@ -56,7 +54,6 @@ class MapOverlay(val shapes: List<OverlayShape>) {
         /** A chunk line closer than this to the area's border is not drawn (it would only thicken the outline). */
         private const val EDGE_M = 1.0
 
-        /** Chunks the area spans, as the generator counts them (for the "N chunks" line before generating). */
         fun chunkCount(box: GeoBox, chunkSize: Double): Int {
             val p = LocalProjection(box.center)
             val nx = floor((p.x(box.east) - 1e-9) / chunkSize).toInt() - floor(p.x(box.west) / chunkSize).toInt() + 1

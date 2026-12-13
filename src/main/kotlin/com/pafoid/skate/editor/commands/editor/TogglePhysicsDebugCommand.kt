@@ -17,6 +17,5 @@ class TogglePhysicsDebugCommand(private val systemManager: SystemManager) : Exec
 
     override fun getDisplayName(): String = "Toggle Physics Debug"
 
-    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "window.game_viewport"
 }

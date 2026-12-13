@@ -18,7 +18,6 @@ import imgui.type.ImInt
 import java.lang.reflect.Field
 import java.util.WeakHashMap
 
-/** Pure logic of the vehicle inspector's wheel list (PHY-39): every edit returns a new list of new wheels. */
 internal object VehicleWheels {
     val wheelsField: Field = VehicleComponent::class.java.getDeclaredField("wheels").also { it.isAccessible = true }
     val radiusRange: FieldRange = FieldRange.of(WheelConfig::class.java.getDeclaredField("radius"))
@@ -31,11 +30,9 @@ internal object VehicleWheels {
 
     fun copyOf(wheels: List<WheelConfig>) = wheels.map(::copyOf)
 
-    /** [wheels] with wheel [index] replaced by [wheel], its radius clamped to the allowed range. */
     fun replaced(wheels: List<WheelConfig>, index: Int, wheel: WheelConfig): List<WheelConfig> =
         copyOf(wheels).toMutableList().also { it[index] = copyOf(wheel).apply { radius = radiusRange.clamp(radius) } }
 
-    /** [wheels] plus one wheel behind the last (same side, radius and flags), or a default wheel when empty. */
     fun added(wheels: List<WheelConfig>): List<WheelConfig> {
         val last = wheels.lastOrNull()
         val wheel = last?.let { copyOf(it).apply { offset.z -= NEW_WHEEL_SPACING } } ?: WheelConfig()
@@ -44,7 +41,6 @@ internal object VehicleWheels {
 
     fun removed(wheels: List<WheelConfig>, index: Int): List<WheelConfig> = copyOf(wheels).filterIndexed { i, _ -> i != index }
 
-    /** The one-command edit replacing [vehicle]'s wheels with [after]. */
     fun changes(vehicle: VehicleComponent, after: List<WheelConfig>): Map<Field, Change> =
         mapOf(wheelsField to Change(copyOf(vehicle.wheels), copyOf(after)))
 }
@@ -52,11 +48,10 @@ internal object VehicleWheels {
 /** Wheels being dragged: edits stay here while a drag is held and are committed as one command on release. */
 private val working = WeakHashMap<VehicleComponent, List<WheelConfig>>()
 
-/** Every saved field of [VehicleComponent], for drawing a chosen few through the generic inspector. */
 private val vehicleFieldNames: Set<String> by lazy { FieldKind.savedFields(VehicleComponent::class.java).map { it.name }.toSet() }
 
 /**
- * VehicleComponent inspector (PHY-39, PHY-19d / EDT-152), in sections:
+ * VehicleComponent inspector, in sections:
  *
  * - steering and body limits, through the generic inspector (with their ranges);
  * - Engine: torque, RPM range, inertia and damping, and the torque curve;
@@ -85,11 +80,9 @@ fun VehicleComponent.imgui(engine: Engine) {
 
 private fun key(k: String) = "component.VehicleComponent.$k"
 
-/** The generic inspector for [names] alone. */
 private fun VehicleComponent.reflectedOnly(engine: Engine, vararg names: String) =
     reflectedImgui(engine, vehicleFieldNames - names.toSet())
 
-/** A collapsible section titled by [labelKey] (with its tooltip); call `ImGui.treePop()` when it returns true. */
 private fun section(strings: StringManager, labelKey: String, id: String, title: String = strings.getString(labelKey), open: Boolean = true): Boolean {
     val shown = MImGui.treeHeader(title, id, if (open) ImGuiTreeNodeFlags.DefaultOpen else 0)
     Tooltips.showIfPresent(strings, labelKey + Tooltips.SUFFIX)
@@ -101,7 +94,6 @@ private val floatFields = HashMap<Pair<Class<*>, String>, Field>()
 private fun floatField(type: Class<*>, name: String): Field =
     floatFields.getOrPut(type to name) { type.getDeclaredField(name).also { it.isAccessible = true } }
 
-/** Ranged drag rows for the Float fields [names] of [target], written in place (the edit tracker records them). */
 private fun floatRows(strings: StringManager, target: Any, names: List<String>) {
     val typeName = target.javaClass.simpleName
     for (name in names) {
@@ -124,20 +116,14 @@ private fun VehicleComponent.engineSection(strings: StringManager) {
     ImGui.treePop()
 }
 
-/** A curve change: the new [points], and whether the gesture ended ([done]: a button, or a drag released). */
 internal class CurveEdit(val points: List<CurvePoint>, val done: Boolean)
 
-/**
- * A curve as a preview plot and one (x, y) row per point, with add and remove; x stays between its neighbours.
- * Returns the edit, or null when nothing changed.
- */
 private fun curveEditor(strings: StringManager, id: String, spec: VehicleEdits.CurveSpec, points: List<CurvePoint>): CurveEdit? {
     if (!section(strings, spec.key, id, open = false)) return null
     var result: CurveEdit? = null
     val samples = VehicleEdits.samples(points)
     ImGui.plotLines("##plot", samples, samples.size, 0, "", spec.y.min.toFloat(), spec.y.max.toFloat(), ImGui.getContentRegionAvailX(), 60f)
     Tooltips.showIfPresent(strings, spec.key + Tooltips.SUFFIX)
-    // The axes over the two columns of point rows
     ImGui.textDisabled(strings.getString(spec.key + ".x") + "  |  " + strings.getString(spec.key + ".y"))
     var out = points
     var remove = -1
@@ -171,7 +157,6 @@ private fun curveEditor(strings: StringManager, id: String, spec: VehicleEdits.C
     return result
 }
 
-/** A combo of wheel indices (and "None" for -1 when [allowNone]); returns the picked index when it changed. */
 private fun VehicleComponent.wheelPicker(strings: StringManager, id: String, labelKey: String, current: Int, allowNone: Boolean): Int? {
     val choices = VehicleEdits.wheelChoices(wheels.size, allowNone)
     val labels = choices.map { i ->

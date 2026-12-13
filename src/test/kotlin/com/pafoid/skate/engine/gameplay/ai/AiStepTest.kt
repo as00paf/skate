@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.gameplay.ai.AiState.PATROL
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Every row of the GPL-74 §4.2 state table, without a window, physics or ECS. */
+/** Every row of the state table, without a window, physics or ECS. */
 class AiStepTest {
 
     private val step = AiStep()

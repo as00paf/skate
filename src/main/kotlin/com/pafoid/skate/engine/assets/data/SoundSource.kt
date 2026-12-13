@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.audio.Al
 import com.pafoid.skate.engine.audio.AudioDevices
 import com.pafoid.skate.engine.audio.StreamSink
 
-/** The source and streamed-buffer calls of an `AudioDevice`, used by [SoundSource]. */
 interface SourceApi {
     fun genSource(): Int
     fun deleteSource(id: Int)
@@ -22,7 +21,7 @@ interface SourceApi {
     fun unqueueBuffer(source: Int): Int
 }
 
-/** One OpenAL source. [close] is idempotent; after it, every other call is a no-op. */
+/** [close] is idempotent; after it, every other call is a no-op. */
 class SoundSource(
     isLooping: Boolean,
     isRelative: Boolean,
@@ -85,10 +84,7 @@ class SoundSource(
 
     fun isPlaying(): Boolean = !isClosed && api.getSourceInt(sourceId, Al.SOURCE_STATE) == Al.PLAYING
 
-    /**
-     * Detaches any static buffer and returns a sink that streams PCM through this source.
-     * The sink's buffers are owned by the caller (see StreamingPlayer.close).
-     */
+    /** Detaches any static buffer. The sink's buffers are owned by the caller (see StreamingPlayer.close). */
     fun asStreamSink(): StreamSink {
         stop()
         if (!isClosed) api.sourceInt(sourceId, Al.BUFFER, 0)

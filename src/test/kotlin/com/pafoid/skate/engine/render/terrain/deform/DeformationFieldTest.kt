@@ -10,13 +10,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.floor
 
-/**
- * REN-61 (REN-44 §4.1, §10): the deformation clipmap keeps every stamp at its world position while the camera moves
- * (toroidal addressing), fills only the strips that come into view, and patches changed tiles.
- */
 class DeformationFieldTest {
     private val n = 64
-    /** The texture as the GPU would hold it. */
     private val texture = ByteArray(n * n)
     private val field = DeformationField(n, { x, y, w, h, data, offset, stride ->
         for (r in 0 until h) System.arraycopy(data, offset + r * stride, texture, (y + r) * n + x, w)
@@ -44,7 +39,7 @@ class DeformationFieldTest {
         assertEquals(n.toLong() * n, field.texelsWritten, "the first frame fills the whole window")
         assertEquals(full, read(0.03f, 0.03f))
 
-        // A stamp beyond the current window (1.6 m wide), then the camera walks over to it
+        // A stamp beyond the 1.6 m window, then the camera walks over to it
         store.disc(2.525f, 0.025f)
         field.update(0f, 0f, sources)
         field.update(2f, 0f, sources)

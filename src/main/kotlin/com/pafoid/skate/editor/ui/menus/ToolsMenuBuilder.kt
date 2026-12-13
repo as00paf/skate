@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** Tools: Test Input… (replaces the old one-item Input menu) and the Shell (EDT-51 §2.7). */
 class ToolsMenuBuilder(
     private val stringManager: StringManager,
     private val eventSystem: EventSystem,
@@ -29,7 +28,6 @@ class ToolsMenuBuilder(
         if (io.keyCtrl == combo.ctrl && io.keyShift == combo.shift && ImGui.isKeyPressed(combo.key, false)) openTestInput()
     }
 
-    /** Input Testing lives in Key Bindings › Test (EDT-52I). */
     private fun openTestInput() = eventSystem.publish(WindowAction.Show(KeyBindingsWindow.TEST_TAB))
 }
 

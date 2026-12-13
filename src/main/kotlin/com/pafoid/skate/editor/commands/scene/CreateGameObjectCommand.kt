@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 
-/** Adds [gameObject] under [parent]: the scene (top-level) by default, or an object for a child. */
 class CreateGameObjectCommand(
     private val gameObject: GameObject,
     private val scene: Scene,

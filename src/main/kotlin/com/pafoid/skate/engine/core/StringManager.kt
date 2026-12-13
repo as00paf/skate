@@ -63,6 +63,14 @@ class StringManager(
         return rebuild(source)
     }
 
+    /** Removes the [addStrings] source labelled [label]; returns whether there was one. */
+    @Synchronized
+    fun removeStrings(label: String): Boolean {
+        if (!extras.removeAll { it.label == label }) return false
+        publish(layer())
+        return true
+    }
+
     /** Regional forms such as `fr-CA` or `fr_CA` use the `fr` tables. */
     fun setLocale(locale: String): Boolean {
         val translated = synchronized(this) {

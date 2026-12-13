@@ -5,9 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * QA-32: :testGpu passes `-Dskate.vk.validation` from SKATE_VK_VALIDATION (default true, VK-07), and the build queue sets
- * SKATE_VK_VALIDATION=0 on a host without the Khronos layer. That only turns validation off because the property wins
- * over the environment and reads "0" as off.
+ * The build queue sets SKATE_VK_VALIDATION=0 on a host without the Khronos layer, which only turns validation off
+ * because the property wins over the environment and reads "0" as off.
  */
 class VkValidationRequestTest {
 

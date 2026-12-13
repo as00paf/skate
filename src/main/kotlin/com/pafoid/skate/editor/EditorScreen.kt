@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor
 
-import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
@@ -15,23 +15,28 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
 
     fun init() {
         editor.init(window)
-        if (!loadLastProject()) {
-            engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
-        } else {
-            if (!editor.imGuiLayer.restoreWindowState()) {
-                engine.eventSystem.publish(WindowAction.ShowDefault)
-            }
-        }
+        if (!startLoadingLastProject()) engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
     }
 
-    fun loadLastProject(): Boolean {
-        // EDT-57: "Open the last project on startup" off starts on the project wizard.
+    /**
+     * Opens the last project behind the loading screen: the frames keep drawing while it is read, and the windows show
+     * once it is open.
+     */
+    fun startLoadingLastProject(): Boolean {
+        // "Open the last project on startup" off starts on the project wizard.
         if (!editor.settingsManager.editorSettings.loadLastProjectOnStartup) return false
-        val projectFile = editor.settingsManager.lastProjectFile() ?: return false
-        if (projectManager.openProjectFile(projectFile)) return true
-        // EDT-10: say why instead of silently showing the wizard.
-        engine.eventSystem.publish(EditorError("error.open_project.title", projectManager.lastError))
-        return false
+        editor.settingsManager.lastProjectFile() ?: return false
+        var pending = true
+        engine.eventSystem.subscribe<ProjectEvent.LoadLastProjectFinished> { event ->
+            if (!pending) return@subscribe
+            pending = false
+            when {
+                !event.opened -> engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+                !editor.imGuiLayer.restoreWindowState() -> engine.eventSystem.publish(WindowAction.ShowDefault)
+            }
+        }
+        engine.eventSystem.publish(ProjectEvent.LoadLastProjectRequested)
+        return true
     }
 
     override fun update(dt: Float) {

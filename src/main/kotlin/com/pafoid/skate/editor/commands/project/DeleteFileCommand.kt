@@ -8,11 +8,6 @@ import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
 
-/**
- * Deletes a file or folder (moved to a temp trash, with its `.meta` sidecars) and restores it on undo. With a
- * [registry], the deleted files' GUIDs also leave the project's attribution ledger (AST-25), so store credits stay
- * correct; undo puts the ledger entries back.
- */
 class DeleteFileCommand(
     private val filePath: String,
     private val logger: LoggerService,
@@ -72,7 +67,6 @@ class DeleteFileCommand(
         }
     }
 
-    /** GUIDs of [file] (or of every file in a folder) read from their sidecars. */
     private fun assetIds(file: File): Set<String> {
         if (registry == null) return emptySet()
         val files = if (file.isDirectory) file.walkTopDown().filter { it.isFile && !AssetMeta.isSidecar(it) }.toList() else listOf(file)

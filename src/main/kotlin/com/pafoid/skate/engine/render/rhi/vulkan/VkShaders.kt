@@ -14,11 +14,9 @@ import org.lwjgl.vulkan.VkShaderModuleCreateInfo
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** GLSL -> SPIR-V with shaderc (Apache-2.0), targeting Vulkan 1.1. */
 internal object ShadercCompiler {
     private val compiler: Long by lazy { shaderc_compiler_initialize().also { check(it != 0L) { "shaderc unavailable" } } }
 
-    /** SPIR-V words of [source]; throws [ShaderCompileError] with shaderc's message. */
     fun compile(source: String, vertex: Boolean, name: String): IntArray {
         val options = shaderc_compile_options_initialize()
         try {
@@ -43,23 +41,18 @@ internal object ShadercCompiler {
     }
 }
 
-/**
- * A program on Vulkan: the GL shader sources rewritten by [GlslToVulkan], compiled with shaderc on first use (so
- * shaders a run never draws with are never compiled) and reflected to build one descriptor set layout.
- */
+/** Compiled on first use, so shaders a run never draws with are never compiled. */
 internal class VkRhiShader(
     private val core: VkCore,
     private val layouts: DescriptorLayoutCache,
     override val desc: ShaderDesc,
 ) : RhiShader {
 
-    /** Everything derived from the compiled program. */
     inner class Compiled {
         val converted = GlslToVulkan.convert(desc.vertexSource, desc.fragmentSource)
         private val vertexWords = ShadercCompiler.compile(converted.vertex, vertex = true, desc.name)
         private val fragmentWords = ShadercCompiler.compile(converted.fragment, vertex = false, desc.name)
         val vertexReflection = SpirvReflection.of(vertexWords)
-        /** Both stages' descriptors, each visible to the stages that use it ([DescriptorLayouts.merge]). */
         val bindings: List<LayoutBinding> =
             DescriptorLayouts.merge(vertexReflection.descriptors, SpirvReflection.of(fragmentWords).descriptors)
         val descriptors: List<SpirvReflection.Descriptor> = bindings.map { it.descriptor }
@@ -68,13 +61,12 @@ internal class VkRhiShader(
         }
         val vertexModule = module(vertexWords)
         val fragmentModule = module(fragmentWords)
-        /** Shared with every program that has the same bindings ([DescriptorLayoutCache]). */
         val setLayout: Long = layouts.layout(bindings)
         val pipelineLayout: Long = createPipelineLayout()
 
         /**
          * The SPIR-V goes on the native heap, not the thread's [org.lwjgl.system.MemoryStack]: the stack holds 64 KB
-         * and a large program (the terrain with splat, surfaces and trails, VK-13) compiles to more than that.
+         * and a large program (the terrain with splat, surfaces and trails) compiles to more than that.
          */
         private fun module(words: IntArray): Long = stackPush().use { s ->
             val code = spirvCode(words)
@@ -95,7 +87,7 @@ internal class VkRhiShader(
             p[0]
         }
 
-        /** Once the GPU is done with draws that use them (VK-07: a recorded command buffer may still refer to them). */
+        /** Once the GPU is done with draws that use them: a recorded command buffer may still refer to them. */
         fun destroy() = core.destroyLater {
             vkDestroyPipelineLayout(core.device, pipelineLayout, null)
             vkDestroyShaderModule(core.device, vertexModule, null)
@@ -106,7 +98,6 @@ internal class VkRhiShader(
     private var compiledOrNull: Compiled? = null
     val compiled: Compiled get() = compiledOrNull ?: Compiled().also { compiledOrNull = it }
 
-    /** Engine uniform-buffer slot ([bindUniformBlock]) of each block binding. */
     val blockSlots = HashMap<Int, Int>()
 
     private val params = VkShaderParams(this)
@@ -132,10 +123,7 @@ internal class VkRhiShader(
     }
 }
 
-/**
- * Named parameters of a [VkRhiShader]: plain values go to its [ParamsBlock]; a sampler's value is its texture unit
- * (GL semantics), kept per binding element for the draw's descriptor writes ([SamplerUnits]).
- */
+/** A sampler's value is its texture unit (GL semantics). */
 internal class VkShaderParams(private val shader: VkRhiShader) : ShaderParams {
     private var blockOrNull: ParamsBlock? = null
     private var unitsOrNull: SamplerUnits? = null
@@ -162,19 +150,13 @@ internal class VkShaderParams(private val shader: VkRhiShader) : ShaderParams {
     override fun setMatrix4(name: String, values: FloatArray) = block.setMatrix4(name, values)
 }
 
-/**
- * Texture unit of each combined-image-sampler element, set by name like a GL sampler uniform (default unit 0).
- * Pure Kotlin, unit-tested.
- */
 class SamplerUnits(descriptors: List<SpirvReflection.Descriptor>) {
     private val samplers = descriptors.filter { it.kind == SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER }
     private val byName = samplers.associateBy { it.name }
     private val units = samplers.associate { it.binding to IntArray(it.count) }
 
-    /** Units of binding [binding], one per array element. */
     fun of(binding: Int): IntArray = units[binding] ?: IntArray(0)
 
-    /** Sets `name` or `name[i]`; false when [name] is not a sampler. */
     fun set(name: String, unit: Int): Boolean {
         val bracket = name.indexOf('[')
         val d = byName[if (bracket < 0) name else name.substring(0, bracket)] ?: return false
@@ -191,7 +173,7 @@ class SamplerUnits(descriptors: List<SpirvReflection.Descriptor>) {
     }
 }
 
-/** SPIR-V [words] as little-endian bytes in a native heap buffer the caller frees with [MemoryUtil.memFree]. */
+/** The caller frees the buffer with [MemoryUtil.memFree]. */
 internal fun spirvCode(words: IntArray): ByteBuffer {
     val code = MemoryUtil.memAlloc(words.size * 4).order(ByteOrder.LITTLE_ENDIAN)
     code.asIntBuffer().put(words)

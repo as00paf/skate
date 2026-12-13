@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import java.io.File
 
-/** Writes script text to disk; undo restores the previous content (or removes a newly created file). */
 class SaveScriptCommand(private val file: File, private val text: String) : ReportsFailure {
     override val errorTitleKey = "error.save_script.title"
 

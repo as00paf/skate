@@ -12,6 +12,5 @@ data class `3dModel`(
     @Transient var mesh: List<MeshPart> = emptyList(),
     @Contextual var skeleton: Skeleton? = null,
 ) {
-    /** The import settings (AST-46) this model was built with. */
     @Transient var importSettings: ModelImportSettings = ModelImportSettings()
 }

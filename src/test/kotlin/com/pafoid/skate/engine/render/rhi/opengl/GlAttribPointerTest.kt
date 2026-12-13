@@ -37,7 +37,7 @@ class GlAttribPointerTest {
 
     @Test
     fun Batch2D_MatchesTheOldPointerCalls() {
-        // Exactly what RenderBatch2D passed to glVertexAttribPointer before REN-12 step 2
+        // Exactly what RenderBatch2D passed to glVertexAttribPointer before the RHI
         val p = GlAttribPointer.of(VertexLayouts.BATCH_2D)
         assertEquals(listOf(Triple(0, 2, 0L), Triple(1, 4, 8L), Triple(2, 2, 24L), Triple(3, 1, 32L), Triple(4, 1, 36L)),
             p.map { Triple(it.location, it.components, it.offset) })

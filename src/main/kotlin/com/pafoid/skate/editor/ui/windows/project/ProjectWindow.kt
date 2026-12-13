@@ -85,7 +85,7 @@ class ProjectWindow(
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> {
             lastOperationError = null
         }
-        // Search Anywhere and other tools reveal a file here (EDT-61); rescan in case it is new.
+        // Search Anywhere and other tools reveal a file here; rescan in case it is new.
         eventSystem.subscribe<FileSystemEvent.RevealInProject> { event ->
             reveal.request(event.path)
             needsRefresh = true
@@ -98,14 +98,12 @@ class ProjectWindow(
     private var statusTotalSize = 0L
     private var statusTreeVersion = 0
 
-    // Rename state
     private var renamingItemPath: String? = null
     private val renameInput = ImString("", 128)
     private var renameFinished = false
 
     private val reveal = ProjectReveal()
 
-    /** EDT-142: Reduce mesh on model files; written copies show up after a rescan. */
     private val reduceMesh = ReduceMeshModal(stringManager, StepExecutor.Jobs(engine.jobSystem)) { files ->
         needsRefresh = true
         files.forEach { logger.logEditor("Wrote ${it.path}") }
@@ -114,10 +112,8 @@ class ProjectWindow(
     // Expanded state: absolute path -> isExpanded
     private val expandedPaths = mutableSetOf<String>()
 
-    // Context menu target
     private var contextTargetItem: FileSystemItem? = null
 
-    // Inline create state
     private var creatingInPath: String? = null
     private var creatingIsDir = false
     private val createInput = ImString("", 128)
@@ -126,7 +122,6 @@ class ProjectWindow(
 
     override val relatedWindows: List<String> = listOf("window.asset_browser", "window.hierarchy")
 
-    /** The tree's horizontal scroll and its maximum after the last frame (EDT-129, tests). */
     internal var treeScrollXLastFrame = 0f to 0f
         private set
 
@@ -160,8 +155,8 @@ class ProjectWindow(
             if (!projectManager.hasProject()) {
                 EmptyState.noProject(stringManager, eventSystem)
             } else {
-                // The tree fills the window above the status bar; its empty space has the create menu (EDT-51 §2.3).
-                // EDT-129: it scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
+                // The tree fills the window above the status bar; its empty space has the create menu. It
+                // scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
                 if (ImGui.beginChild("##project_tree", 0f, -ImGui.getFrameHeightWithSpacing(), false, ImGuiWindowFlags.HorizontalScrollbar)) {
                     renderTree()
                     treeScrollXLastFrame = ImGui.getScrollX() to ImGui.getScrollMaxX()
@@ -183,7 +178,6 @@ class ProjectWindow(
         reduceMesh.render()
     }
 
-    /** Header strip tools (EDT-51 §2.2): the filter box, then Refresh; `?` is drawn after them. */
     private fun renderHeaderTools() {
         val refresh = "${Icons.ARROW_ROTATE}##project_refresh"
         ImGui.setNextItemWidth((ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(refresh)).coerceAtLeast(80f))
@@ -202,7 +196,7 @@ class ProjectWindow(
             EmptySpaceItem.REFRESH -> needsRefresh = true
             EmptySpaceItem.SHOW_FOLDER -> openInExplorer(root)
             EmptySpaceItem.COPY_FOLDER_PATH -> copyPathToClipboard(root.absolutePath)
-            // Offered by the Asset Browser only (EDT-80, EDT-153); not in this window's menu
+            // Offered by the Asset Browser only; not in this window's menu
             EmptySpaceItem.NEW_SHADER, EmptySpaceItem.CITY_FROM_OSM, EmptySpaceItem.NEW_ITEM, EmptySpaceItem.NEW_DAMAGE_TYPES -> Unit
         }
     }
@@ -291,7 +285,7 @@ class ProjectWindow(
         }
         if (reveal.isTarget(item.path)) {
             ImGui.setScrollHereY(0.5f)
-            // EDT-129: a deep file's name may start or end out of view: bring its start to the left edge
+            // A deep file's name may start or end out of view: bring its start to the left edge
             val start = labelStart
             val end = start + ImGui.calcTextSize(label).x
             val left = ImGui.getWindowPosX()
@@ -326,7 +320,7 @@ class ProjectWindow(
 
     private fun handleDoubleClick(item: FileSystemItem) {
         when (item.type) {
-            // ANI-14: a .skanim clip opens in the Animation Editor; other animation files go to the system.
+            // A.skanim clip opens in the Animation Editor; other animation files go to the system.
             FileType.ANIMATION -> {
                 if (opensInAnimationEditor(item.file)) eventSystem.publish(OpenAnimationClip(item.file.path))
                 else openInExternalEditor(item.file)
@@ -335,7 +329,7 @@ class ProjectWindow(
                 logger.logEditor("Opening scene: ${item.file.name}")
                 eventSystem.publish(SceneAction.OpenSceneFile(item.file))
             }
-            // ECS-23: a prefab opens in its own prefab stage, not in the system's text editor.
+            // A prefab opens in its own prefab stage, not in the system's text editor.
             FileType.PREFAB -> {
                 logger.logEditor("Opening prefab: ${item.file.name}")
                 eventSystem.publish(PrefabAction.OpenEditScene(item.file))
@@ -475,7 +469,6 @@ class ProjectWindow(
     companion object {
         private const val ITEM_MENU = "##project_item_menu"
 
-        /** A double-click opens [file] in the Animation Editor (ANI-14): `.skanim` clips only. */
         fun opensInAnimationEditor(file: File): Boolean = file.extension.equals("skanim", ignoreCase = true)
     }
 
@@ -503,7 +496,7 @@ class ProjectWindow(
         needsRefresh = true
     }
 
-    /** Only `.blend` files have a source to import from today (EDT-66, BlenderSync); other assets just log. */
+    /** Only `.blend` files have a source to import from today (BlenderSync); other assets just log. */
     private fun reimportAsset(item: FileSystemItem) {
         val guid = item.assetGuid ?: return
         if (item.file.extension.equals("blend", ignoreCase = true)) {
@@ -535,7 +528,6 @@ class ProjectWindow(
     // Inline input handling (create/rename)
     // ─────────────────────────────────────────────────────────
     private fun handleInlineInput() {
-        // Handle create input
         creatingInPath?.let { path ->
             pushID("inline_create")
             text(
@@ -564,7 +556,6 @@ class ProjectWindow(
             popID()
         }
 
-        // Handle rename input
         renamingItemPath?.let { path ->
             if (!renameFinished) {
                 pushID("inline_rename")

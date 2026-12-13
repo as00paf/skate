@@ -36,7 +36,6 @@ class FbxClassifierTest {
 
     @Test
     fun FbxResolve_DoesNotReturnUnknown() {
-        // Ensure FBX files don't fall through to UNKNOWN even when Assimp fails
         val temp = File.createTempFile("test", ".FBX")
         temp.deleteOnExit()
         assertNotEquals(FileType.UNKNOWN, FileTypes.resolve(temp))

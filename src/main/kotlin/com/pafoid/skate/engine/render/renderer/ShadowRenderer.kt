@@ -19,15 +19,14 @@ import com.pafoid.skate.engine.utils.TextureSlots
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
-/** A shadow-casting object with its world bounding sphere, gathered once per frame. */
 /**
- * Shadow casters that are not render components (terrain, REN-28 §4.2): collected with the meshes, part of each
- * layer's content signature, and drawn after the meshes with their own depth-only program.
+ * Shadow casters that are not render components (terrain): part of each layer's content signature, drawn after the
+ * meshes with their own depth-only program.
  */
 interface ShadowCasterSource {
     fun collect(root: GameObject)
     fun signature(seed: Long): Long
-    /** Draws into the bound shadow layer; may switch programs (the renderer restarts its own afterwards). */
+    /** May switch programs; the renderer restarts its own afterwards. */
     fun draw(lightMatrix: Matrix4f)
 }
 
@@ -35,35 +34,27 @@ class ShadowCaster {
     lateinit var renderComponent: RenderComponent
     lateinit var transform: Transform
     var skeleton: SkeletonComponent? = null
-    /** The world matrix the caster draws with: its own, or its skinning ancestor's (REN-32). */
+    /** Its own, or its skinning ancestor's. */
     lateinit var drawTransform: Transform
     val center = Vector3f()
     var radius = 0f
 }
 
 /**
- * Draws shadow casters into the currently bound shadow-map layer with the depth-only shadow shader.
- *
- * Per frame: [collect] the casters once, then [begin], one draw call per layer ([drawCascade] / [drawLocal], each
- * culling casters by bounding sphere), then [end]. The pipeline ([PipelineStates.SHADOW]) culls no faces so open
- * meshes (planes, decks) still cast; acne is handled by its slope-scaled polygon offset plus the receiver normal
- * offset in the main shader.
+ * [collect], [begin], one draw per layer, [end]. No face culling, so open meshes (planes, decks) still cast; acne is
+ * handled by slope-scaled offset plus the receiver normal offset.
  */
 class ShadowRenderer(
     private val shadowShader: Shader,
     private val alphaTestShader: Shader = shadowShader,
 ) {
-    /** Non-mesh casters (terrain), drawn after the meshes in every layer. */
     val sources = ArrayList<ShadowCasterSource>()
 
     private val pool = ArrayList<ShadowCaster>()
     private val casters = ArrayList<ShadowCaster>()
     private val pipelines = PipelineCache(PipelineStates.SHADOW)
 
-    /**
-     * Gathers every rendered object under [root] at any depth ([RenderTraversal]: hidden or disabled subtrees are
-     * skipped) with an enabled `castShadow` render component, and computes its bounds.
-     */
+    /** Hidden or disabled subtrees are skipped ([RenderTraversal]). */
     fun collect(root: GameObject): List<ShadowCaster> {
         casters.clear()
         RenderTraversal.forEachRendered(root) { go -> collectOne(go) }
@@ -93,7 +84,7 @@ class ShadowRenderer(
         shadowShader.stop()
     }
 
-    /** Content signature of cascade [fit]: its matrix plus every caster [drawCascade] would draw. */
+    /** Its matrix plus every caster [drawCascade] would draw. */
     fun cascadeSignature(fit: CascadeFit): Long {
         var h = ShadowSignature.mix(ShadowSignature.SEED, fit.matrix)
         for (c in casters) if (ShadowCulling.intersectsCascade(fit, c.center, c.radius)) h = casterSignature(h, c)
@@ -101,7 +92,7 @@ class ShadowRenderer(
         return h
     }
 
-    /** Content signature of a local light layer: its matrix plus every caster [drawLocal] would draw. */
+    /** Its matrix plus every caster [drawLocal] would draw. */
     fun localSignature(lightPosition: Vector3f, range: Float, matrix: Matrix4f): Long {
         var h = ShadowSignature.mix(ShadowSignature.SEED, matrix)
         for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) h = casterSignature(h, c)
@@ -131,7 +122,7 @@ class ShadowRenderer(
         return h
     }
 
-    /** Draws casters overlapping cascade [fit]; returns how many were drawn. */
+    /** Returns how many were drawn. */
     fun drawCascade(fit: CascadeFit): Int {
         selected.clear()
         for (c in casters) if (ShadowCulling.intersectsCascade(fit, c.center, c.radius)) selected.add(c)
@@ -139,7 +130,7 @@ class ShadowRenderer(
         return selected.size
     }
 
-    /** Draws casters inside the light's sphere of influence with [matrix]; returns how many were drawn. */
+    /** Returns how many were drawn. */
     fun drawLocal(lightPosition: Vector3f, range: Float, matrix: Matrix4f): Int {
         selected.clear()
         for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) selected.add(c)
@@ -150,8 +141,8 @@ class ShadowRenderer(
     private val selected = ArrayList<ShadowCaster>()
 
     /**
-     * Opaque and blended parts first with the discard-free shader (fast depth-only path), then alpha-masked parts with
-     * the ALPHA_TEST variant, so the program switches at most twice per layer.
+     * Discard-free shader first, then alpha-masked parts with the ALPHA_TEST variant, so the program switches at most
+     * twice per layer.
      */
     private fun drawSelected(lightMatrix: Matrix4f) {
         shadowShader.uploadMat4f(Uniforms.LIGHT_SPACE_MATRIX, lightMatrix)
@@ -168,7 +159,7 @@ class ShadowRenderer(
         shadowShader.start()
     }
 
-    /** Draws [caster]'s parts whose alpha mode matches [masked]; returns true if it has alpha-masked parts. */
+    /** Returns true if it has alpha-masked parts. */
     private fun draw(shader: Shader, caster: ShadowCaster, masked: Boolean): Boolean {
         val model = caster.renderComponent.model ?: return false
         val skeleton = caster.skeleton
@@ -206,11 +197,11 @@ class ShadowRenderer(
     fun destroy() {
         pipelines.close()
         shadowShader.destroy()
-        // alphaTestShader is a variant owned by the AssetsManager's variant cache
+        // alphaTestShader is owned by the AssetsManager's variant cache
     }
 }
 
-/** Slope-scaled caster offset: pushes steep caster depths back, the main fix for acne on sloped receivers. */
+/** Pushes steep caster depths back: the main fix for acne on sloped receivers. */
 private const val POLYGON_OFFSET_FACTOR = PipelineStates.SHADOW_OFFSET_FACTOR
 private const val POLYGON_OFFSET_UNITS = PipelineStates.SHADOW_OFFSET_UNITS
 

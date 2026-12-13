@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-60: gameplay's view of a player's body, rigid or character. */
 class CharacterBodiesTest {
 
     @Test

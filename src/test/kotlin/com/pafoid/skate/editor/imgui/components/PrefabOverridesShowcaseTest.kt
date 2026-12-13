@@ -54,10 +54,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * ECS-28, through the human's path: create a Feature Showcase project in the editor, select `[Prefabs] Instance`, see
- * its overrides listed in the inspector, Revert the material (the crate turns grey again), then Undo (orange again).
- */
 class PrefabOverridesShowcaseTest {
     // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("prefab-overrides").toFile()
@@ -147,7 +143,6 @@ class PrefabOverridesShowcaseTest {
         val marker = instance.getComponent<PrefabInstance>()!!
         assertTrue(File(dir, "P/Assets/${FeatureShowcase.PREFAB_FILE}").isFile, "the showcase prefab file was not written")
 
-        // The inspector finds the project's prefab and lists the crate's name, colour and place.
         val view = PrefabOverridesView()
         val state = view.state(serializer, instance, marker)
         assertNotNull(state.asset, "prefab '${marker.prefabId}' not found in the created project")
@@ -159,7 +154,6 @@ class PrefabOverridesShowcaseTest {
         assertTrue(listOf("component.PrefabInstance.overrides", "inspector.prefab.revert", "inspector.prefab.apply",
             "inspector.prefab.apply_all", "inspector.prefab.revert_all").all { it in requested }, "$requested")
 
-        // Revert, as the row's button does: the crate goes back to the prefab's grey, keeping its name and place.
         val history = UndoRedoManager(events, logger)
         PrefabActionHandler(events, history, serializer, sceneManager)
         val placed = Vector4f(instance.color())
@@ -177,11 +171,6 @@ class PrefabOverridesShowcaseTest {
         assertEquals(setOf(nameKey, materialKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())
     }
 
-    /**
-     * ECS-23, the human's path: Apply the crate's colour (the prefab file turns orange and the override goes away),
-     * Undo (grey prefab, orange override again); then double-click the prefab, scale it in its stage, save, and the
-     * Showcase crate follows while keeping its overrides. Play is refused while the stage is active.
-     */
     @Test
     fun ShowcaseInstance_ApplyIsUndoableAndThePrefabOpensInAStage() {
         val instance = createShowcase("Stage")
@@ -206,14 +195,12 @@ class PrefabOverridesShowcaseTest {
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(setOf(nameKey, materialKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())
 
-        // Double-click in the Project window: the prefab opens in its own tab, once.
         events.publish(PrefabAction.OpenEditScene(prefabFile))
         val stage = sceneManager.currentScene!!
         assertEquals(prefabFile.nameWithoutExtension + PrefabStage.SUFFIX, stage.name)
         events.publish(PrefabAction.OpenEditScene(prefabFile))
         assertEquals(1, sceneManager.openScenes.count { it.prefabSource != null })
 
-        // Play is refused on the stage.
         val playMode = PlayModeHandler(engine, history).also { it.init() }
         val started = mutableListOf<EngineAction.SetRuntimePlaying>()
         events.subscribe<EngineAction.SetRuntimePlaying> { started += it }
@@ -221,7 +208,6 @@ class PrefabOverridesShowcaseTest {
         playMode.update()
         assertTrue(started.isEmpty(), "Play started on a prefab stage")
 
-        // Scale the prefab and save: the Showcase crate follows and keeps its name, colour and place.
         stage.prefabRoot!!.getComponent<Transform>()!!.scale.set(2f)
         assertTrue(sceneManager.saveScene(stage, File(dir, "Stage/Scenes").path))
         assertEquals(Vector3f(2f), instance.getComponent<Transform>()!!.scale)

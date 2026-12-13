@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 
-/** EDT-52 E: the standard footers of the Key Bindings and Export dialogs. */
 class SettingsDialogFootersTest {
 
     private fun labels(buttons: List<FooterButton>) = DialogFooter.order(buttons).map { it.labelKey }

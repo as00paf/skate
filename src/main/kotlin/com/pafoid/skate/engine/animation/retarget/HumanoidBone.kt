@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.animation.retarget
 
-/** Canonical humanoid slots shared by all rigs, used to map animation bone names between skeletons. */
 enum class HumanoidBone {
     HIPS, SPINE, CHEST, UPPER_CHEST, NECK, HEAD,
     LEFT_SHOULDER, LEFT_UPPER_ARM, LEFT_LOWER_ARM, LEFT_HAND,
@@ -32,7 +31,7 @@ enum class HumanoidBone {
         private val sideSuffix = Regex("^(.+?)[_.\\- ](left|right|l|r)$")
         private val nonAlnum = Regex("[^a-z0-9]")
 
-        /** Resolves common rig naming (Mixamo, Biped, UE mannequin, generic) to a slot, or null if not a known humanoid bone. */
+        /** Mixamo, Biped, UE mannequin and generic names; null if not a known humanoid bone. */
         fun fromName(rawName: String): HumanoidBone? {
             var s = rawName.substringAfterLast(':').trim().lowercase()
             s = noise.replace(s, "")

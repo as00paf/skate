@@ -5,12 +5,6 @@ import com.pafoid.skate.engine.terrain.surface.TrailTile
 import org.joml.Vector3f
 import kotlin.math.sqrt
 
-/**
- * The deformation overlay (EDT-150, REN-44 §8): shows where trails pressed the ground, in the viewport, edit mode and
- * Play alike. Each trail tile near the camera gets its 4 m outline on the ground, and every 40 cm block a vertical tick
- * as tall as the block's deepest texel × [EXAGGERATION], yellow when shallow and red from [DEEP] down. It reads the
- * terrain's CPU [TrailStore], so it needs nothing from the renderer.
- */
 object TrailOverlay {
     @Volatile
     var enabled = false
@@ -27,7 +21,6 @@ object TrailOverlay {
     /** Ticks are this many times taller than the trail is deep, so 3 cm of sand reads as 24 cm. */
     const val EXAGGERATION = 8f
 
-    /** Depth drawn fully red. */
     const val DEEP = 0.1f
 
     private const val LIFT = 0.05f
@@ -37,14 +30,13 @@ object TrailOverlay {
     val DEEP_COLOR = Vector3f(1f, 0.15f, 0.1f)
     val OUTLINE_COLOR = Vector3f(0.3f, 0.8f, 1f)
 
-    /** One debug line, world space. */
     fun interface Lines {
         fun line(from: Vector3f, to: Vector3f, color: Vector3f)
     }
 
     /**
      * Draws [store]'s tiles near [camera] (world) for a terrain whose local origin is at [origin] (world); [height]
-     * gives the ground height at terrain-local (x, z). Returns the tiles drawn.
+     * gives the ground height at terrain-local (x, z).
      */
     fun draw(store: TrailStore, origin: Vector3f, height: (Float, Float) -> Float, camera: Vector3f, lines: Lines): Int {
         if (store.tileCount == 0) return 0
@@ -101,7 +93,6 @@ object TrailOverlay {
         }
     }
 
-    /** Yellow for a trail just pressed in, red from [DEEP] down. */
     fun colorOf(depth: Float): Vector3f {
         val t = (depth / DEEP).coerceIn(0f, 1f)
         return Vector3f(SHALLOW_COLOR).lerp(DEEP_COLOR, t)
