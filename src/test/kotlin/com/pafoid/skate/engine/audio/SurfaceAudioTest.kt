@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AUD-19 (REN-44 §6): surface sound sets, their placeholders, and the roll/slide loop cross-fade. */
 class SurfaceAudioTest {
 
     @Test

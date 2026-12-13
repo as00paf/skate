@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-19e: `PhysicsSystem` adds, steps, writes back and removes `CharacterBody3D` objects. */
 class PhysicsSystemCharacterTest {
     private val worlds = ArrayList<IPhysics3D>()
 

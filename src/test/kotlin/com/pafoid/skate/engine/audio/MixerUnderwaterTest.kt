@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** AUD-22 (GPL-29 §7.1): the mixer's underwater filter. */
 class MixerUnderwaterTest {
 
     private val mixer = Mixer()

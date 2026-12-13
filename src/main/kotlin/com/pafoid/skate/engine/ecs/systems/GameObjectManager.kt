@@ -37,11 +37,7 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         }
     }
 
-    /**
-     * Adds [gameObject] under [parent] (the scene by default, making it top-level) at [index] among its
-     * children (appended when out of range). Sets the parent link, so [GameObject.isTopLevel] holds.
-     * Clears [GameObject.isDead], so an object removed by [removeGameObject] can be re-added (undo of delete).
-     */
+    /** Clears [GameObject.isDead], so an object removed by [removeGameObject] can be re-added (undo of delete). */
     fun addGameObject(gameObject: GameObject, parent: GameObject = scene, index: Int = -1) {
         scene.assertSceneMutationOnMainThread("addGameObject")
         gameObject.isDead = false
@@ -49,7 +45,6 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         gameObject.start()
     }
 
-    /** Detaches [gameObject] from its parent (top-level or nested) and destroys it. */
     fun removeGameObject(gameObject: GameObject) {
         scene.assertSceneMutationOnMainThread("removeGameObject")
         (gameObject.parent ?: scene).removeChild(gameObject)
@@ -60,14 +55,12 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
     private var indexVersion = -1L
     private var indexRoot: Scene? = null
 
-    /** Times the id index was rebuilt; exposed for tests. */
     var indexRebuildCount = 0
         private set
 
     /**
-     * Object with [id] anywhere in the scene hierarchy. Backed by an id index rebuilt lazily when the
-     * scene or the ECS structure version ([EcsChanges]) changes, so add/remove/reparent stay consistent.
-     * If two objects share an id, the first in pre-order wins.
+     * Backed by an id index rebuilt lazily when the scene or the [EcsChanges] version changes. If two objects share an
+     * id, the first in pre-order wins.
      */
     fun getGameObject(id: Int): GameObject? {
         val currentRoot = scene
@@ -87,7 +80,6 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         return idIndex[id]
     }
 
-    /** First object named [name] anywhere in the scene hierarchy, pre-order. */
     fun getGameObject(name: String): GameObject? {
         fun walk(node: GameObject): GameObject? {
             for (child in node.children) {

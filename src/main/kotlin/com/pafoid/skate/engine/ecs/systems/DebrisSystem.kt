@@ -39,39 +39,26 @@ import java.util.IdentityHashMap
 import org.joml.Vector3f
 
 /**
- * The pieces of shattered props (PHY-29 slice 29c, `docs/design/PHY-29.md` §5.4, §7). [DestructionSystem] hands it a
- * [ShatterRequest]; each piece becomes a runtime-only top-level object at its place in the prop's frame: a dynamic body
- * with the piece's hull on the [DEBRIS_LAYER], and a child that renders the piece's mesh part.
- *
  * - **Spawn caps:** at most [DEBRIS_PIECES_PER_BREAK] pieces of one break and [DEBRIS_PIECES_PER_STEP] in all spawn per
  *   fixed step; the rest spawn on the next steps.
  * - **Budget:** at most [maxActiveDebris] live pieces. Spawning past it evicts settled pieces first (oldest first),
  *   then moving ones (smallest first).
  * - **Lifetime:** a piece lives [DEBRIS_LIFETIME] s, shrinks to nothing over [DEBRIS_SHRINK_TIME] s, then goes back to
  *   its pool. One at rest for [DEBRIS_REST_TIME] s freezes (kinematic, so contacts no longer wake it).
- * - **Distance:** a piece farther than [DEBRIS_CULL_DISTANCE] m from [cameraPosition] goes back at once.
- * - **Pools:** one per `.skfracture` piece; a pool unused for [POOL_IDLE_TIME] s is dropped.
  *
- * Anchored pieces (the remains, §9) are static, go under the prop's parent and stay: no budget, lifetime or pool.
- * Runtime pieces (slice 29o) carry their own meshes, uploaded per material slot through [PieceMeshUploads] within the
- * frame budget; [pieceOf] and [release] let `DestructionSystem` break a piece again.
- * Persistent pieces (§7.2) are dynamic top-level objects on the default layer that stay the same way (still runtime-only:
- * saving them waits on per-part visibility, REN-32, and the §9 save records).
- * Debris skips other debris; characters skip it unless the prop sets `debrisCollidesWithCharacters` (§7.3).
+ * Anchored pieces (the remains) are static, go under the prop's parent and stay: no budget, lifetime or pool.
+ * Persistent pieces stay runtime-only: saving them waits on per-part visibility.
+ * Debris skips other debris; characters skip it unless the prop sets `debrisCollidesWithCharacters`.
  */
 class DebrisSystem(
-    /** World position of the camera, or null to skip the distance cull (no camera, tests). */
     private val cameraPosition: () -> Vector3f? = { null },
-    /** Live piece budget (§7.1): [DEBRIS_BUDGET_HIGH], `MEDIUM` or `LOW` from the graphics quality. */
     var maxActiveDebris: Int = DEBRIS_BUDGET_HIGH,
-    /** Uploads runtime pieces' meshes (slice 29o); the shared `RuntimeMeshPool` when a GPU device exists. */
     private val uploads: PieceMeshUploads = PieceMeshUploads.POOL,
 ) : System(priority = ExecutionPriority.EARLY), DebrisSpawner {
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class, DestructionSystem::class)
 
-    /** A spawned piece: its objects, age and state. */
     private class Piece(
         val root: GameObject,
         val visual: GameObject,
@@ -80,9 +67,7 @@ class DebrisSystem(
         val volume: Float,
     ) {
         lateinit var info: SpawnedPiece
-        /** The prop whose remains this anchored piece is (PHY-55), else null. */
         var remainsOf: GameObject? = null
-        /** Uploaded runtime meshes of its look, released when the object is dropped for good. */
         val parts = ArrayList<MeshPart>()
         val body: RigidBody3D = root.getComponent<RigidBody3D>()!!
         val visualTransform: Transform = visual.getComponent<Transform>()!!
@@ -95,12 +80,10 @@ class DebrisSystem(
         var spawnOrder = 0L
     }
 
-    /** A runtime piece's look still being uploaded, one material slot at a time within the frame budget. */
     private class Look(val piece: Piece, val render: RenderComponent, val slots: List<Pair<Int, FractureMesh>>, val materials: (Int) -> Material?) {
         var next = 0
     }
 
-    /** A break whose pieces are still spawning. */
     private class Pending(val request: ShatterRequest) {
         var next = 0
         var spawnedThisStep = 0
@@ -112,10 +95,9 @@ class DebrisSystem(
     }
 
     private val live = ArrayList<Piece>()
-    /** Every piece object out in the scene (live, anchored or persistent), for [pieceOf] and [release]. */
     private val tracked = IdentityHashMap<GameObject, Piece>()
     private val looks = ArrayList<Look>()
-    /** Persistent pieces (§7.2) waiting for their body to get their velocity; then they are ordinary objects. */
+    /** Persistent pieces waiting for their body to get their velocity; then they are ordinary objects. */
     private val persistentPending = ArrayList<Piece>()
     private val queue = ArrayDeque<Pending>()
     private val pools = HashMap<String, Pool>()
@@ -126,13 +108,10 @@ class DebrisSystem(
     private val euler = Vector3f()
     private val world = Vector3f()
 
-    /** Live (non-anchored) pieces. */
     val activeCount: Int get() = live.size
 
-    /** Pieces of earlier breaks still waiting to spawn. */
     val queuedCount: Int get() = queue.sumOf { it.request.fracture.pieces.size - it.next }
 
-    /** Pooled pieces ready for reuse, for tests and stats. */
     val pooledCount: Int get() = pools.values.sumOf { it.free.size }
 
     override fun init(scene: Scene) {
@@ -176,7 +155,6 @@ class DebrisSystem(
         queue.forEach { it.spawnedThisStep = 0 }
     }
 
-    /** Advances one piece; false when it goes back to its pool. */
     private fun step(piece: Piece, dt: Float, camera: Vector3f?): Boolean {
         val handle = piece.body.rawBody
         if (handle != null && piece.velocityPending) {
@@ -226,7 +204,6 @@ class DebrisSystem(
 
     private fun spawn(request: ShatterRequest, index: Int) {
         val fp = request.fracture.pieces[index]
-        // Centre in world space: position + rotation × (centre × scale)
         val center = Vector3f(fp.center).mul(request.scale)
         request.rotation.transform(center).add(request.position)
         request.rotation.getEulerAnglesXYZ(euler)
@@ -239,7 +216,6 @@ class DebrisSystem(
             piece.remainsOf = request.prop
             place(root, null, center)
             if (request.parent !is Scene) {
-                // Under the prop's parent: the pose is relative to it
                 val parentPose = WorldPose.of(request.parent)
                 val transform = root.getComponent<Transform>()!!
                 WorldPose.writeLocal(transform, parentPose, center, request.rotation)
@@ -290,10 +266,6 @@ class DebrisSystem(
         live += piece
     }
 
-    /**
-     * What [piece] knows of itself for breaking again, its destructible (or none), and, for a new object of a runtime
-     * break, its look queued for upload ([look]; a pooled object keeps the look it has).
-     */
     private fun prepare(request: ShatterRequest, index: Int, piece: Piece, look: Boolean = true) {
         val fp = request.fracture.pieces[index]
         val volumeScale = kotlin.math.abs(request.scale.x * request.scale.y * request.scale.z)
@@ -313,7 +285,6 @@ class DebrisSystem(
         }
     }
 
-    /** Uploads queued looks while the frame's upload budget lasts; the rest go on the next steps. */
     private fun uploadLooks() {
         val iterator = looks.iterator()
         while (iterator.hasNext()) {
@@ -329,7 +300,6 @@ class DebrisSystem(
         }
     }
 
-    /** Releases [piece]'s uploaded meshes (its object is gone for good). */
     private fun dropLook(piece: Piece) {
         looks.removeAll { it.piece === piece }
         piece.parts.forEach(uploads::release)
@@ -359,7 +329,6 @@ class DebrisSystem(
         return remains.size
     }
 
-    /** Gives [piece] its break velocity, applied once its body exists. */
     private fun launch(request: ShatterRequest, piece: Piece, center: Vector3f) {
         DebrisMath.pieceVelocity(
             request.linearVelocity, request.angularVelocity, request.position, center, request.point,
@@ -369,7 +338,6 @@ class DebrisSystem(
         piece.velocityPending = true
     }
 
-    /** Puts [root] at [center] with the prop's rotation and scale; resets a pooled piece's visual. */
     private fun place(root: GameObject, piece: Piece?, center: Vector3f) {
         val transform = root.getComponent<Transform>()!!
         transform.translation.set(center)
@@ -377,7 +345,6 @@ class DebrisSystem(
         piece?.let { shrink(it, 1f) }
     }
 
-    /** A new piece object: body and hull at the piece's centre, and a child showing its mesh part. */
     private fun build(request: ShatterRequest, index: Int, name: String, type: BodyType, mass: Float): GameObject {
         val fp = request.fracture.pieces[index]
         val hull = fp.hull.map { Vector3f(it).sub(fp.center) }
@@ -392,7 +359,6 @@ class DebrisSystem(
             addComponent(Transform(translation = Vector3f(fp.center).negate()))
         }
         if (request.meshes != null) {
-            // A runtime piece: its look is uploaded from its own mesh (see [prepare])
             val look = request.render
             visual.addComponent(
                 RenderComponent(model = `3dModel`("", emptyList())).apply {
@@ -417,13 +383,11 @@ class DebrisSystem(
         return root
     }
 
-    /** Evicts the first piece in [DebrisMath.evictionOrder]. */
     private fun evictOne() {
         val first = DebrisMath.evictionOrder(live.size, { live[it].frozen }, { live[it].spawnOrder }, { live[it].volume }).first()
         release(first)
     }
 
-    /** Takes live piece [index] out of the scene and back to its pool. */
     private fun release(index: Int) {
         val piece = live.removeAt(index)
         tracked.remove(piece.root)
@@ -448,19 +412,17 @@ class DebrisSystem(
     }
 
     companion object {
-        /** Seconds a pool goes unused before it is dropped (§12). */
+        /** Seconds. */
         const val POOL_IDLE_TIME = 30f
 
         /** Below these speeds (m/s, rad/s) a piece counts as at rest. */
         const val REST_LINEAR = 0.15f
         const val REST_ANGULAR = 0.3f
 
-        /** Layer of remains and of debris that characters collide with: the default layer. */
         const val REMAINS_LAYER = DEFAULT_LAYER_BIT
 
         private const val CULL_SQUARED = DEBRIS_CULL_DISTANCE * DEBRIS_CULL_DISTANCE
 
-        /** The mesh part named [name] (by [index] when unnamed) of [model], or null. */
         fun partOf(model: `3dModel`?, name: String, index: Int) = when {
             model == null -> null
             name.isNotBlank() -> model.mesh.firstOrNull { it.name == name }
@@ -468,8 +430,8 @@ class DebrisSystem(
         }
 
         /**
-         * Every mesh part that draws a piece: all parts named [name] (an importer splits a piece with several materials,
-         * such as a generated piece's cut faces, into one part per material, PHY-53), else the part at [index].
+         * An importer splits a piece with several materials (such as a generated piece's cut faces) into one part per
+         * material.
          */
         fun partsOf(model: `3dModel`?, name: String, index: Int): List<MeshPart> = when {
             model == null -> emptyList()
@@ -479,7 +441,7 @@ class DebrisSystem(
     }
 }
 
-/** Where runtime pieces' meshes go to the GPU (PHY-29 §6.4.3, REN-72), behind an interface so tests need no GPU. */
+/** Behind an interface so tests need no GPU. */
 interface PieceMeshUploads {
     /** False without a GPU (headless runs, servers): pieces then have no look. */
     val available: Boolean
@@ -490,7 +452,6 @@ interface PieceMeshUploads {
     fun release(part: MeshPart)
 
     companion object {
-        /** The shared `RuntimeMeshPool`, when a device exists. */
         val POOL: PieceMeshUploads = object : PieceMeshUploads {
             override val available: Boolean get() = RhiContext.device != null
             override fun tryUpload(mesh: FractureMesh, material: Material?) =

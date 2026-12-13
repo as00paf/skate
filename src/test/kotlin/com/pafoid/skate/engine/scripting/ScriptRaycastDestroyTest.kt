@@ -34,7 +34,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** SCR-14: a script raycast names the entity it hit, and scripts can destroy entities. */
 class ScriptRaycastDestroyTest {
 
     private class RayQueries(var hit: PhysicsHit?) : ScenePhysicsQueries {
@@ -48,7 +47,6 @@ class ScriptRaycastDestroyTest {
         override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?) = emptyList<GameObject>()
     }
 
-    /** Hands out the Kotlin [Script]s it was built with, by path. */
     private class FakeHost(val scripts: Map<String, () -> Script>) : ScriptHost {
         override val language = ScriptLanguage.LUA
         override val fileExtensions = setOf("fake")

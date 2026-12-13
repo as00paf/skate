@@ -6,11 +6,8 @@ import kotlinx.serialization.Serializable
 enum class SteamPublishIssue { APP_ID_INVALID, DEPOT_ID_INVALID, DEPOT_ID_SAME_AS_APP_ID, DESCRIPTION_EMPTY, EXCLUSION_INVALID }
 
 /**
- * Where a project uploads on Steam (NET-07, docs/design/NET-07.md §0): the user's app, one Windows depot (Q5), the
- * build description template and the depot file exclusions. Stored in the project file; it holds no credentials.
- * A build is only uploaded, never set live (Q3), so there is no branch.
- *
- * [descriptionTemplate] supports `{project}`, `{version}` and `{date}`; see [describe].
+ * Where a project uploads on Steam. Stored in the project file, so it holds no credentials. A build is only
+ * uploaded, never set live, so there is no branch. [descriptionTemplate] supports `{project}`, `{version}`, `{date}`.
  */
 @Serializable
 data class SteamPublishTarget(
@@ -40,7 +37,7 @@ data class SteamPublishTarget(
 
 const val DEFAULT_BUILD_DESCRIPTION = "{project} {version} ({date})"
 
-/** Dev-only files that must never reach a depot (`steam_appid.txt`, §7) and debug symbols. */
+/** Dev-only files that must never reach a depot (`steam_appid.txt`) and debug symbols. */
 val DEFAULT_DEPOT_EXCLUSIONS: List<String> = listOf("steam_appid.txt", "*.pdb")
 
 /** Steam app and depot IDs are unsigned 32-bit and never 0. */

@@ -22,12 +22,8 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * Water bails and respawns of players (GPL-32, GPL-40d). On PHY-16's [WaterEntered], a player whose
- * [PlayerController.waterResponse] is `BAIL` bails (its game state falls, through each [RespawnParticipant]) and counts
- * [PlayerController.respawnIn] down; then the body moves to the first object tagged [PrefabsGenerator.SPAWN_POINT_TAG]
- * (its position and heading), or to where the player was when Play started, stops, and the on-foot and game
- * state reset. A ridden mount follows when [MountSystem] syncs it; a mount left elsewhere (floating where the player
- * fell off) stays there until recalled, and a carried one is dropped at the bail (GPL-71). Runs before the player's movement of the frame.
+ * A mount left elsewhere (floating where the player fell off) stays there until recalled, and a carried one is
+ * dropped at the bail. Runs before the player's movement of the frame.
  */
 class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
@@ -35,29 +31,23 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     private val players = query(PlayerController::class, IPhysicsBody3D::class, topLevelOnly = true)
 
-    /** Where each player was when Play started: the respawn point when the scene has no spawn point. */
     private val startPoses = java.util.WeakHashMap<PlayerController, Pose>()
     private var events: EventSystem? = null
     private val participants = java.util.concurrent.CopyOnWriteArrayList<RespawnParticipant>()
 
-    /** Adds a game system that bails and resets its characters with the respawns (GPL-40e). Adding it again does nothing. */
     fun addParticipant(participant: RespawnParticipant) {
         participants.addIfAbsent(participant)
     }
 
     private class Pose(val position: Vector3f, val rotation: Quaternionf)
 
-    /**
-     * Reacts to PHY-16's [WaterEntered] with each player's [PlayerController.waterResponse]. Call once per engine;
-     * calling again with the same [eventSystem] does nothing (it has no per-listener unsubscribe).
-     */
+    /** Calling again with the same [eventSystem] does nothing (it has no per-listener unsubscribe). */
     fun listenTo(eventSystem: EventSystem) {
         if (events === eventSystem) return
         events = eventSystem
         eventSystem.subscribe<WaterEntered> { onWaterEntered(it) }
     }
 
-    /** Starts [event]'s player's bail when its policy asks for one; the respawn happens in [update]. */
     fun onWaterEntered(event: WaterEntered) {
         if (!scene.isRunning) return
         val character = event.body
@@ -65,10 +55,6 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
         bail(character, controller, force = false)
     }
 
-    /**
-     * Bails [character] whatever its water response, then respawns it (a swimmer out of breath, GPL-68); nothing when
-     * it is bailing already or not a player. True when a respawn is now pending.
-     */
     fun forceBail(character: GameObject): Boolean {
         if (!scene.isRunning) return false
         val controller = character.getComponent<PlayerController>()?.takeIf { it.enabled } ?: return false
@@ -77,7 +63,6 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     private fun bail(character: GameObject, controller: PlayerController, force: Boolean): Boolean =
         WaterRespawns.enter(controller, force) {
-            // GPL-71: a bail drops a carried mount where the player is.
             MountCarry.drop(character)
             participants.fold(0f) { wait, p -> maxOf(wait, p.bail(character)) }
         }

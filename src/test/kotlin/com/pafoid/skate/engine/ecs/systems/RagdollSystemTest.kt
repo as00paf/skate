@@ -36,7 +36,6 @@ class RagdollSystemTest {
 
     @Test
     fun update_RagdollStateIsRagdoll_UpdatesBoneTransformsFromPhysics() {
-        // Arrange
         val ragdollComponent = RagdollComponent().apply { state = RagdollState.RAGDOLL }
         val transform = Transform()
 
@@ -60,22 +59,18 @@ class RagdollSystemTest {
 
         every { scene.children } returns mutableListOf(gameObject)
 
-        // Act
         ragdollSystem.update(0.016f)
 
-        // Assert
         val expectedMatrix = Matrix4f().translationRotateScale(
             1f, 2f, 3f,
             0f, 0f, 0f, 1f,
             1f, 1f, 1f
         )
-        // Matrix4f equals might be strict, but here we expect exact match as we use simple values
         assertEquals(expectedMatrix, pose.globalTransforms[0])
     }
 
     @Test
     fun update_RagdollStateIsAnimated_SynchronizesPhysicsBodiesWithAnimation() {
-        // Arrange
         val ragdollComponent = RagdollComponent().apply { state = RagdollState.ANIMATED }
         val transform = Transform()
 
@@ -84,8 +79,7 @@ class RagdollSystemTest {
         val pose = SkeletonPose(skeleton)
         val skeletonComponent = SkeletonComponent(pose)
 
-        // IMPORTANT: Must set globalTransforms AFTER creating SkeletonComponent 
-        // because SkeletonComponent.init overwrites them with bind pose!
+        // Set after creating SkeletonComponent: its init overwrites globalTransforms with the bind pose.
         pose.globalTransforms[0].translationRotateScale(
             5f, 5f, 5f,
             0f, 0f, 0f, 1f,
@@ -102,10 +96,8 @@ class RagdollSystemTest {
 
         every { scene.children } returns mutableListOf(gameObject)
 
-        // Act
         ragdollSystem.update(0.016f)
 
-        // Assert
         val capturedLoc = io.mockk.slot<Vector3f>()
         verify {
             mockBody.setLocation(capture(capturedLoc))

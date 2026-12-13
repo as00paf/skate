@@ -36,10 +36,8 @@ class ReplicationClient(
     private val unackedInputs = ArrayDeque<InputCommand>()
     private var inputSeq = 0
 
-    /** Prediction for the locally owned object; null when prediction is disabled. */
     val predictor: ClientPredictor? = prediction?.let { ClientPredictor(schema, it, 1f / config.tickRate, maxPending = config.maxPendingInputs) }
 
-    /** Net id of the predicted local object, or 0. */
     var predictedNetId = 0
         private set
 
@@ -58,12 +56,12 @@ class ReplicationClient(
 
     private val eventHandlers = HashMap<Int, (NetReader) -> Unit>()
 
-    /** Handles server events of [type] ([ReplicationServer.sendEvent], NET-15); one handler per type, the last wins. */
+    /** Handles server events of [type] ([ReplicationServer.sendEvent]); one handler per type, the last wins. */
     fun onEvent(type: Int, handler: (NetReader) -> Unit) { eventHandlers[type] = handler }
 
     /**
      * Stops replicating [netId] without calling the despawner and returns its object, now the caller's (a broken prop
-     * the local destruction system removes itself, NET-15). Later snapshots and its despawn message are ignored.
+     * the local destruction system removes itself). Later snapshots and its despawn message are ignored.
      */
     fun release(netId: Int): GameObject? {
         tombstones += netId
@@ -74,7 +72,7 @@ class ReplicationClient(
 
     /**
      * The object the game's spawner gives for an object this client never got a spawn message for (a prop broken
-     * before it joined, NET-15); not replicated. Null when the spawner ignores it.
+     * before it joined); not replicated. Null when the spawner ignores it.
      */
     fun resolve(netId: Int, ownerClientId: Int, prefabId: String): GameObject? =
         if (netId in objects) objects[netId] else spawner(netId, ownerClientId, prefabId)
@@ -95,11 +93,7 @@ class ReplicationClient(
 
     fun poll(nowMs: Long) = transport.poll(this, nowMs)
 
-    /**
-     * Sends this fixed step's game input (at most [InputCodec.MAX_INPUT_PAYLOAD] bytes) and, with prediction, applies
-     * it to the local object at once. Each message repeats the newest [NetConfig.inputRedundancy] inputs.
-     * Returns the input sequence number, or 0 when not connected.
-     */
+    /** Sends at most [InputCodec.MAX_INPUT_PAYLOAD] bytes; returns the input sequence number, or 0 when not connected. */
     fun sendInput(payload: ByteArray): Int {
         if (state != State.CONNECTED) return 0
         require(payload.size <= InputCodec.MAX_INPUT_PAYLOAD) { "Input payload ${payload.size} > ${InputCodec.MAX_INPUT_PAYLOAD}" }

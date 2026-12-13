@@ -12,9 +12,6 @@ import kotlinx.serialization.json.JsonElement
 class PrefabInstance(
     var prefabId: String = "",
     val overrides: MutableMap<String, JsonElement> = mutableMapOf(),
-    /**
-     * [PrefabAsset.hash] of the template [overrides] were last captured against (ECS-23). A scene opening with a
-     * different hash rebuilds the instance from the current prefab; null (saved before ECS-23) means "in sync".
-     */
+    /** A scene opening with a different hash rebuilds the instance from the current prefab; null means "in sync". */
     var templateHash: String? = null,
 ) : Component()

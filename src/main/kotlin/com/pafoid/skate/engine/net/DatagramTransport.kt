@@ -49,7 +49,6 @@ abstract class DatagramTransport(
     protected abstract fun drain(): List<Datagram>
     protected abstract fun closeSocket()
 
-    /** Called after a connection to [remote] is removed (any reason). */
     protected open fun onRemoteDropped(remote: Any) {}
 
     override fun listen(port: Int) {

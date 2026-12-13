@@ -12,11 +12,9 @@ object MainThread {
     private val thread = AtomicReference<Thread?>(null)
     private val reported = Collections.synchronizedSet(HashSet<String>())
 
-    /** Receives the description of each violation (once per distinct description). */
     @Volatile
     var violationHandler: (String) -> Unit = {}
 
-    /** When true a violation throws [IllegalStateException] instead of only being reported. */
     @Volatile
     var strict: Boolean = false
 

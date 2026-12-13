@@ -18,9 +18,9 @@ open class GameObject(
     open var name: String,
 ) {
     /**
-     * Persistent id (EDT-60 §7.1): assigned once when the object is created, saved with the scene and kept on load, so
-     * saving an unchanged scene writes the same bytes and two people's objects never share an id. Copies and prefab
-     * instances get a new one ([generateUid]). Use it for references that are saved (e.g. joint targets).
+     * Assigned once when the object is created, saved with the scene and kept on load, so saving an unchanged scene
+     * writes the same bytes and two people's objects never share an id. Copies and prefab instances get a new one
+     * ([generateUid]). Use it for references that are saved (e.g. joint targets).
      */
     var guid: String = newGuid()
 
@@ -40,10 +40,8 @@ open class GameObject(
     var isVisible = true
     var isLocked = false
 
-    /** Free-form tag for lookup (`Scene.findByTag`); empty means untagged. */
     var tag: String = ""
 
-    /** Layer index in [0, [LAYER_COUNT]); used by layer masks in queries, culling and picking. Default layer is 0. */
     var layer: Int = 0
         set(value) {
             require(value in 0 until LAYER_COUNT) { "layer must be in 0..${LAYER_COUNT - 1}, was $value" }
@@ -68,22 +66,18 @@ open class GameObject(
     val children = mutableListOf<GameObject>()
 
     /**
-     * Owned by a system that spawns it at runtime (ECS-19: terrain prefab scatter): never saved or copied with its
-     * parent, and not shown in the hierarchy. Not serialized itself (a saved object is never runtime-only).
+     * Owned by a system that spawns it at runtime: never saved or copied with its parent, and not shown in the
+     * hierarchy. Not serialized itself (a saved object is never runtime-only).
      */
     @Transient
     var isRuntimeOnly: Boolean = false
 
-    /** [children] without runtime-only objects: what the scene saves and the hierarchy shows. */
     val persistentChildren: List<GameObject> get() = children.filterNot { it.isRuntimeOnly }
 
-    /** The one rule for "top-level": directly under its [Scene]. */
     val isTopLevel: Boolean get() = parent is Scene
 
-    /** Parents from the nearest one up to the top-level object; the [Scene] is not included. */
     fun ancestors(): Sequence<GameObject> = generateSequence(parent) { it.parent }.takeWhile { it !is Scene }
 
-    /** Restores [parent] on every descendant from [children] (after decoding, links are missing). */
     fun linkChildren() {
         children.forEach { child ->
             child.parent = this
@@ -92,7 +86,6 @@ open class GameObject(
         EcsChanges.touch()
     }
 
-    /** Reports (see [MainThread]) a scene mutation attempted off the main thread while attached to a [Scene]. */
     fun assertSceneMutationOnMainThread(what: String) {
         if (MainThread.isMainThread()) return
         var node: GameObject? = this
@@ -106,7 +99,6 @@ open class GameObject(
         }
     }
 
-    /** Moves [child] under this object, at [index] among [children] (appended when out of range). */
     open fun addChild(child: GameObject, index: Int = -1) {
         assertSceneMutationOnMainThread("addChild")
         child.parent?.removeChild(child)
@@ -135,7 +127,6 @@ open class GameObject(
         }
     }
 
-    /** Gives this object a new identity: a new session [uId] and a new persistent [guid] (copies, prefab instances). */
     fun generateUid() {
         uId = ID_COUNTER.getAndIncrement()
         guid = newGuid()
@@ -161,7 +152,6 @@ open class GameObject(
         }
         renew(result)
 
-        // Restore transform reference
         val currentTransform = getComponent<Transform>() ?: return result
         result.getComponent<Transform>()?.let {
             it.scale.set(currentTransform.scale)
@@ -177,7 +167,6 @@ open class GameObject(
     }
 }
 
-/** [GameObject.children] as a plain list, leaving out runtime-only objects (ECS-19). */
 internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObject>> {
     private val delegate by lazy { ListSerializer(GameObject.serializer()) }
     override val descriptor: SerialDescriptor get() = delegate.descriptor
@@ -186,7 +175,7 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
     override fun deserialize(decoder: Decoder): MutableList<GameObject> = delegate.deserialize(decoder).toMutableList()
 }
 
-/** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects (ECS-36). */
+/** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects. */
 private val ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
 
 fun gameObjectIdCounter(): Int = ID_COUNTER.get()
@@ -196,5 +185,4 @@ const val ALL_LAYERS_MASK = -1
 
 fun layerBit(layer: Int): Int = 1 shl layer
 
-/** A new persistent object id: 32 lowercase hex digits, the same format as asset GUIDs. */
 fun newGuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")

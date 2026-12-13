@@ -8,13 +8,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29b: `.skfracture` data from a pre-fractured model, and its file format. */
 class PrefracturedImportTest {
 
-    /**
-     * A box from [min] to [max] as an exporter writes it: 4 vertices per face (split at the seams like UVs split
-     * them), two outward triangles per face; [flip] reverses the winding.
-     */
+    /** Split at the seams like UVs split them; [flip] reverses the winding. */
     private fun box(name: String, min: Vector3f, max: Vector3f, flip: Boolean = false): MeshPart {
         val faces = listOf(
             // Each face: 4 corners counter-clockwise seen from outside

@@ -34,11 +34,6 @@ import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * A character nav agent with real Bullet physics: the Navigation bakes the floor, a 14.5 degree ramp and a platform
- * 1.5 m up at Play, and the walker, driven only by its agent through the AI input, walks the path up the ramp onto
- * the platform, with the engine's ground probe, locomotion and motion systems.
- */
 class NavAgentRampBulletTest {
 
     private var world: IPhysics3D? = null

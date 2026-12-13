@@ -23,19 +23,10 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * Buoyancy and drag in water volumes and the ocean (PHY-16, PHY-58, `docs/design/REN-29.md` §8.2). Driven by [PhysicsSystem] before each
- * physics step, so it is not a scheduled system itself.
- *
- * Each body is approximated by [BuoyancyMath] sample spheres. Per step, a sample at world `p` under the surface
- * `h = WaterWaves.heightAt(p, t)` pushes up with `ρ V f |g|` at its own position, so off-centre samples right boxes
- * and roll logs. Drag acts per sample too, `−linearDrag · ρ · V_s,i · (v + ω × r_i − flow)`, so its sum is the
- * §8.2 linear drag for a translating body and rocking is damped as well; the angular velocity also decays by
- * `angularDrag · f`. Drag scales with the displaced water rather than the body mass (§8.2 says `m · f`): the two agree
- * for a body at rest, but `m · f` leaves light bodies (a quarter under) bobbing for tens of seconds.
- * Only `applyForce`, `applyCentralForce` and the velocity setters are used, so every backend floats the same way.
- *
- * [WaterEntered]/[WaterExited] are published per body and water for [BuoyancyMode.AUTO] and [BuoyancyMode.CONTROLLER]
- * bodies; controller bodies (and AUTO bodies with a [PlayerController]) get no force.
+ * Driven by [PhysicsSystem] before each step. Buoyancy and drag act per [BuoyancyMath] sample, so off-centre samples
+ * right boxes and damp rocking. Drag scales with the displaced water, not the body mass: mass-scaled drag leaves light
+ * bodies bobbing for tens of seconds. Only forces and velocity setters are used, so every backend floats alike.
+ * Controller bodies (and AUTO bodies with a [PlayerController]) only get events, no force.
  */
 class BuoyancySystem(private val eventSystem: EventSystem? = null) {
     private class BodySamples(val samples: List<BuoyancySample>, val scale: Vector3f, val colliderCount: Int) {
@@ -44,7 +35,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
     }
 
     private val cache = IdentityHashMap<RigidBody3D, BodySamples>()
-    /** Waters each body currently touches. */
     private val inside = IdentityHashMap<GameObject, MutableSet<GameObject>>()
 
     private val position = Vector3f()
@@ -64,10 +54,7 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
         inside.clear()
     }
 
-    /**
-     * Applies water forces to [bodies] for one fixed step of [dt] at clock time [time]. [waters] must be refreshed for
-     * this step; [gravity] is the world gravity.
-     */
+    /** [waters] must be refreshed for this step. */
     fun step(bodies: Iterable<GameObject>, waters: WaterQueries, time: Float, dt: Float, gravity: Vector3f) {
         live.clear()
         if (waters.volumes.isEmpty() && inside.isEmpty()) return
@@ -205,7 +192,6 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
         return BodySamples(samples, Vector3f(scale), colliders.size).also { cache[body] = it }
     }
 
-    /** Number of bodies currently in water, for tests and stats. */
     val bodiesInWater: Int get() = inside.size
 }
 

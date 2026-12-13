@@ -5,10 +5,7 @@ import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
-/**
- * One collider made of several convex [hulls] (a concave obstacle decomposed into convex pieces), in the object's local
- * frame and shifted by [offset]. Hulls with fewer than 4 points are ignored; with none left it falls back to a small box.
- */
+/** Hulls with fewer than 4 points are ignored; with none left it falls back to a small box. */
 @Serializable
 data class CompoundHullCollider3D(
     // A mutable list of its own: undo and redo refill it in place (ComponentValues.write)

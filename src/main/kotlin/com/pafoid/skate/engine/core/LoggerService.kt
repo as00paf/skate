@@ -8,7 +8,6 @@ class LoggerService {
     val logs = ConcurrentLinkedQueue<LogEntry>()
     private val lock = Any()
 
-    /** Console output; replaceable (tests, headless tools). Errors are written to stderr. */
     @Volatile
     var consoleSink: (String, LogLevel) -> Unit = { text, level ->
         val stream = if (level == LogLevel.ERROR) System.err else System.out
@@ -31,7 +30,6 @@ class LoggerService {
         }
     }
 
-    /** Logs [message] at ERROR level together with the exception and its stack trace. */
     fun logError(message: String, throwable: Throwable, source: String = "engine") =
         log("$message: ${throwable.message ?: throwable.javaClass.simpleName}", LogLevel.ERROR, source, throwable = throwable)
 

@@ -6,10 +6,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import java.io.File
 
 /**
- * The prefab assets of a project, by id (ECS-28): every `.prefab` under the project's `Assets/` folder. The files
- * are read again only when one of them is added, removed or modified, so a prefab edited on disk is seen on the next
- * lookup. Unreadable files are reported through [onError] once per change and are left out. When two files share an
- * id, the last one in path order wins, for [find] and [fileOf] alike.
+ * The files are read again only when one of them is added, removed or modified, so a prefab edited on disk is seen on
+ * the next lookup. Unreadable files are reported through [onError] once per change and are left out. When two files
+ * share an id, the last one in path order wins, for [find] and [fileOf] alike.
  */
 class PrefabLibrary(
     serializer: Serializer,
@@ -20,13 +19,12 @@ class PrefabLibrary(
     private var stamp: List<Triple<String, Long, Long>> = emptyList()
     private var assets: Map<String, Pair<PrefabAsset, File>> = emptyMap()
 
-    /** The prefab [id] of the project at [projectRoot]; null without a project or when no file has that id. */
     fun find(projectRoot: File?, id: String): PrefabAsset? {
         refresh(projectRoot)
         return assets[id]?.first
     }
 
-    /** The `.prefab` file [find] reads [id] from (ECS-23: where Apply writes); null when no file has that id. */
+    /** Where Apply writes; null when no file has that id. */
     fun fileOf(projectRoot: File?, id: String): File? {
         refresh(projectRoot)
         return assets[id]?.second

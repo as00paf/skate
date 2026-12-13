@@ -4,18 +4,13 @@ import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 
 /**
- * Localized text by key. See `docs/design/string-loading.md` for the whole flow.
- *
  * Sources are layered in the order they were added ([loadStrings] first, then each [addStrings]): for every source its
  * default tables, then its translation for the current locale. Later layers win, so a key missing from a translation
- * shows the default-language text (FR falls back to EN).
+ * shows the default-language text. See `docs/design/string-loading.md`.
  *
- * Threading (GUI-11): reloads ([loadStrings], [addStrings], [setLocale]) may run on any thread and are serialized;
- * each builds a complete new table and publishes it with one atomic swap. Lookups ([getString], [hasString], ...) read
- * the published snapshot without locking, so a reader sees either the old table or the new one, never a mix.
- *
- * The editor and runtime UI use separate managers (`Engine.stringManager`, `Engine.gameStrings`, GUI-10); [logSource]
- * tags their log lines.
+ * Reloads ([loadStrings], [addStrings], [setLocale]) may run on any thread and are serialized; each builds a complete
+ * new table and publishes it with one atomic swap. Lookups read the published snapshot without locking, so a reader
+ * sees either the old table or the new one, never a mix.
  */
 class StringManager(
     private val logger: LoggerService,
@@ -23,13 +18,12 @@ class StringManager(
     private val logSource: String = "editor",
 ) {
     /**
-     * Everything a lookup reads, published as one immutable value (GUI-11). Writers build a new one off to the side
-     * and swap it in with [current]; readers take one volatile read and never lock.
+     * Writers build a new one off to the side and swap it in with [current]; readers take one volatile read and never
+     * lock.
      */
     private class Snapshot(val locale: String, val table: Map<String, String>) {
         /** Placeholders handed out for missing keys; the first miss of a key is logged, later ones reuse the string. */
         val missing = java.util.concurrent.ConcurrentHashMap<String, String>()
-        /** Keys whose format already failed (logged once). */
         val badFormats: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     }
 
@@ -44,14 +38,11 @@ class StringManager(
 
     val locale: String get() = current.get().locale
 
-    /** Notified after [setLocale] changed the active locale, so UI can refresh text and fonts. */
     fun addLocaleListener(listener: (String) -> Unit) {
         localeListeners.add(listener)
     }
 
     /**
-     * Makes [path] (one table, or a directory of per-area tables, see [StringTables]) the base source, layered under
-     * every [addStrings] source and replacing any previous base. Returns whether every default table was read.
      * Reads files on the calling thread (the editor calls it from the IO thread); lookups meanwhile keep the old table.
      */
     @Synchronized
@@ -62,13 +53,9 @@ class StringManager(
         return rebuild(source)
     }
 
-    /** Adds the tables at [path] (e.g. the game's tables on disk) as a source layered over the loaded ones. */
     fun addStrings(path: String): Boolean = addStrings(StringSource.files(path))
 
-    /**
-     * Adds [source] (e.g. game tables read from a pack) layered over the loaded ones; a source with the same label
-     * replaces the earlier one in place. Returns whether every default table of [source] was read.
-     */
+    /** A source with the same label replaces the earlier one in place. */
     @Synchronized
     fun addStrings(source: StringSource): Boolean {
         val index = extras.indexOfFirst { it.label == source.label }
@@ -76,10 +63,7 @@ class StringManager(
         return rebuild(source)
     }
 
-    /**
-     * Switches to [locale] (`fr`; regional forms such as `fr-CA` or `fr_CA` use the `fr` tables). Returns whether any
-     * source has a translation for it; without one, the default-language text shows.
-     */
+    /** Regional forms such as `fr-CA` or `fr_CA` use the `fr` tables. */
     fun setLocale(locale: String): Boolean {
         val translated = synchronized(this) {
             if (targetLocale == locale) return false
@@ -90,7 +74,7 @@ class StringManager(
         return translated
     }
 
-    /** Rebuilds the table and reports whether [added]'s default tables were all read. Caller holds the monitor. */
+    /** Caller holds the monitor. */
     private fun rebuild(added: StringSource): Boolean {
         val result = publish(layer())
         if (added.baseTables().isEmpty()) logger.log("No string tables found at ${added.label}", LogLevel.ERROR, source = logSource)
@@ -112,16 +96,11 @@ class StringManager(
         }
     }
 
-    /** Whether [key] has a value (in the current locale or the default tables), without logging a miss. */
     fun hasString(key: String): Boolean = current.get().table.containsKey(key)
 
-    /**
-     * The text for [key], or `!!key!!` (logged once) when no table defines it. Lock-free and allocation-free for a
-     * defined key (and for a missing key after its first miss).
-     */
+    /** Lock-free and allocation-free for a defined key (and for a missing key after its first miss). */
     fun getString(key: String): String = lookup(current.get(), key)
 
-    /** [getString] formatted with [formatArgs]; a format that does not match its arguments shows unformatted (logged once). */
     fun getString(key: String, vararg formatArgs: Any): String {
         val snap = current.get()
         return format(snap, key, lookup(snap, key), formatArgs)

@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-23: scenes follow their prefabs on open, save their instances' overrides, and edit prefabs in a stage. */
 class SceneManagerPrefabTest {
     @TempDir
     lateinit var project: File
@@ -47,7 +46,6 @@ class SceneManagerPrefabTest {
     private fun GameObject.transform() = getComponent<Transform>()!!
     private fun GameObject.lid() = children.single { it.name == "Lid" }
 
-    /** A scene holding one instance of [asset], moved to x = 5 (captured as an override). */
     private fun sceneWithInstance(asset: PrefabAsset): Pair<Scene, GameObject> {
         val instance = service.instantiate(asset)
         instance.transform().translation.set(5f, 0f, 0f)
@@ -174,7 +172,6 @@ class SceneManagerPrefabTest {
         assertEquals(file, manager.prefabFileOf("crate"))
     }
 
-    /** ECS-37: a runtime-only instance (a terrain scatter entity) belongs to its system, not to prefab saves. */
     @Test
     fun SaveStage_LeavesRuntimeOnlyInstancesAlone(@TempDir scenes: File) {
         val (scene, instance) = sceneWithInstance(saved())

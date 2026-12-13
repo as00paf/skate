@@ -45,8 +45,8 @@ import java.io.FileNotFoundException
 import kotlin.io.path.createTempDirectory
 
 /**
- * AUD-09/AUD-10: the showcase audio demo (the bundled MP3 on a positional emitter) through generate, save, load from
- * disk and Play, on a fake OpenAL device.
+ * The showcase audio demo (the bundled MP3 on a positional emitter) through generate, save, load from disk and Play, on a
+ * fake OpenAL device.
  */
 class AudioSystemShowcaseTest {
 
@@ -77,12 +77,11 @@ class AudioSystemShowcaseTest {
         dir.deleteRecursively()
     }
 
-    /** The engine's music file: the showcase references it as `engine:Sounds/...` (AST-26), resolved from the repo. */
+    /** The showcase references the engine's music as `engine:Sounds/...`, resolved from the repo. */
     private fun copyBundledMusic() {
         assertTrue(File("assets/" + EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC)).isFile)
     }
 
-    /** What a new project does: generate and save the showcase, then load it back from disk. */
     private fun loadShowcaseFromDisk(): Scene {
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
         val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = assetsDir.path + File.separator }
@@ -98,7 +97,7 @@ class AudioSystemShowcaseTest {
     private fun localPath(engineMissing: Boolean = false): (String) -> String =
         AssetPaths().apply { if (engineMissing) engineDefaults = EngineDefaultResolver(File(dir, "no-engine")) }::localPath
 
-    /** The showcase pool's water ambience (AUD-01, TLG-17) is its own voice; these tests are about the song's. */
+    /** The showcase pool's water ambience is its own voice; these tests are about the song's. */
     private companion object {
         val NO_WATER_AUDIO = WaterAudioConfig(enabled = false)
     }
@@ -110,7 +109,7 @@ class AudioSystemShowcaseTest {
         }
 
     private fun frame(system: AudioSystem, scene: Scene) {
-        // The showcase camera object carries the explicit AudioListener (TLG-28): it stands for the moving camera here.
+        // The showcase camera object carries the explicit AudioListener: it stands for the moving camera here.
         scene.children.firstOrNull { it.getComponent<AudioListener>() != null }?.getComponent<Transform>()?.translation?.set(camera.translation)
         scene.children.forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         transforms.updateTransform(camera)
@@ -137,11 +136,9 @@ class AudioSystemShowcaseTest {
         val system = system(scene)
         camera.translation.set(FeatureShowcase.overviewTarget().position)
 
-        // Edit mode: silent.
         frame(system, scene)
         assertTrue(al.playing.isEmpty())
 
-        // Play: one streamed, positional source, attenuated from the overview camera.
         scene.isRunning = true
         frame(system, scene)
         val source = al.playing.single()
@@ -157,7 +154,6 @@ class AudioSystemShowcaseTest {
         )
         assertEquals(expectedFar, far, 1e-5f)
 
-        // Next to the sphere: full volume; the listener follows the camera. Keep streaming for ~3 s.
         camera.translation.set(emitterPos).add(0f, 0f, 0.5f)
         repeat(10) {
             al.playQueued(source.id)
@@ -169,7 +165,6 @@ class AudioSystemShowcaseTest {
         assertTrue(source.isPlaying)
         assertTrue(al.uploads.sumOf { it.samples } / 44100f > 3f)
 
-        // Stop releases the voice; Play starts it again.
         scene.isRunning = false
         frame(system, scene)
         assertTrue(al.sources.isEmpty())
@@ -181,7 +176,6 @@ class AudioSystemShowcaseTest {
         verify(exactly = 0) { logger.log(any(), LogLevel.ERROR, any()) }
     }
 
-    /** GUI-09: the pause menu holds the song where it is; Resume continues the same voice, Stop still releases it. */
     @Test
     fun Showcase_Audio_PauseHoldsTheSongAndResumeContinuesIt() {
         copyBundledMusic()
@@ -224,7 +218,6 @@ class AudioSystemShowcaseTest {
         assertTrue(al.sources.isEmpty())
     }
 
-    /** ECS-13: switching scenes while paused releases the held voice instead of resuming it in the new scene. */
     @Test
     fun Showcase_Audio_SceneSwitchWhilePausedReleasesHeldVoices() {
         copyBundledMusic()
@@ -244,7 +237,6 @@ class AudioSystemShowcaseTest {
         assertTrue(al.sources.isEmpty(), "the old scene's voices must be released")
     }
 
-    /** AUD-11: clicking an area button glides the camera fast; the song must keep its pitch. */
     @Test
     fun Showcase_Audio_FastCameraGlideKeepsTheSongAtPitchOne() {
         copyBundledMusic()
@@ -270,7 +262,6 @@ class AudioSystemShowcaseTest {
         assertEquals(0f, al.openAlDopplerFactor)
     }
 
-    /** EDT-14: mixer edits in the editor reach the song that is already playing, on the next frame. */
     @Test
     fun Showcase_Audio_MusicBusVolumeAndMuteApplyLiveToThePlayingSong() {
         copyBundledMusic()
