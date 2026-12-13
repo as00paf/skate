@@ -1,6 +1,6 @@
 id: TLG-70
 title: TLG-62 s1: operation framework, headless EditorSession, generated MCP tools and CLI op/ops/batch, CliMcpParityGuardTest
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 
