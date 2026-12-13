@@ -9,8 +9,8 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
- * AND-1 placeholder player: an ES 3 surface that logs the driver's GL ES version and clears to a colour. AND-2
- * replaces it with the engine's player (EGL thread, lifecycle, context loss).
+ * Placeholder player: an ES 3 surface that logs the driver's GL ES version and clears to a colour, until the engine's
+ * player (EGL thread, lifecycle, context loss) replaces it.
  */
 class PlayerActivity : Activity() {
     private lateinit var view: GLSurfaceView

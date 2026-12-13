@@ -55,7 +55,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ANI-59 in MainScene: a new project's MainScene, saved and decoded from disk, opened with the real James model, its
+ * Foot IK bone lengths in MainScene: a new project's MainScene, saved and decoded from disk, opened with the real James model, its
  * real clips and skater controller, on real Bullet physics, played through the character, animation and foot IK
  * systems in the engine's order. The skater walks, gets on the board and pushes off; on every frame the thigh, shin
  * and foot keep their bind lengths and IK never pulls a leg straight.

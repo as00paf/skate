@@ -1,6 +1,6 @@
 id: REN-88
 title: Drop the 'impostor bake is GL only' notes after VK-15
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: VK-15

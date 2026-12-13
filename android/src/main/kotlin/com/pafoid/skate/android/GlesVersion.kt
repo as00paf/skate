@@ -7,7 +7,7 @@ data class GlesVersion(val major: Int, val minor: Int) : Comparable<GlesVersion>
     override fun toString(): String = "$major.$minor"
 
     companion object {
-        /** What the engine renders with (TLG-12, human decision 2026-12-07). */
+        /** What the engine renders with (human decision 2026-12-07). */
         val REQUIRED = GlesVersion(3, 2)
 
         private val PATTERN = Regex("""OpenGL ES(?:-(?:CM|CL))? (\d+)\.(\d+)""")

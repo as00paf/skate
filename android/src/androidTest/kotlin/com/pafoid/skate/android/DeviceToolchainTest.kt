@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AND-1 (AND-0 toolchain check) on the emulator or a device: GL ES 3.2 and the physics natives. */
+/** Toolchain check on the emulator or a device: GL ES 3.2 and the physics natives. */
 @RunWith(AndroidJUnit4::class)
 class DeviceToolchainTest {
     @Test
