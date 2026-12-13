@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-71 (AST-17 §3.1): drawing, resizing and moving the area on the map, kept within 4 km². */
 class AreaSelectionTest {
     private val w = 800.0
     private val h = 600.0
@@ -27,7 +26,6 @@ class AreaSelectionTest {
         val b = s.box!!
         assertEquals(100.0 to 100.0, screen(GeoPoint(b.north, b.west)).let { Math.round(it.first).toDouble() to Math.round(it.second).toDouble() })
         assertEquals(300.0 to 250.0, screen(GeoPoint(b.south, b.east)).let { Math.round(it.first).toDouble() to Math.round(it.second).toDouble() })
-        // Drawn up-left: still a proper box
         s.begin(view, w, h, 700.0, 500.0, drawing = true)
         s.drag(view, w, h, 600.0, 450.0)
         s.end()
@@ -68,7 +66,6 @@ class AreaSelectionTest {
         assertEquals(AreaSelection.Handle.INSIDE, s.hit(view, w, h, (x0 + x1) / 2, (y0 + y1) / 2))
         assertNull(s.hit(view, w, h, x1 + 50, y1 + 50))
 
-        // Corner: the NW corner stays
         s.begin(view, w, h, x1, y1, drawing = false)
         s.drag(view, w, h, x1 + 40, y1 + 30)
         s.end()
@@ -76,7 +73,6 @@ class AreaSelectionTest {
         assertEquals(b.north, c.north, 1e-12); assertEquals(b.west, c.west, 1e-12)
         assertTrue(c.east > b.east && c.south < b.south)
 
-        // East edge: only east moves
         val (ex, ey) = screen(GeoPoint((c.north + c.south) / 2, c.east))
         s.begin(view, w, h, ex, ey, drawing = false)
         s.drag(view, w, h, ex - 60, ey + 80)
@@ -85,7 +81,6 @@ class AreaSelectionTest {
         assertEquals(c.north, d.north, 1e-12); assertEquals(c.south, d.south, 1e-12); assertEquals(c.west, d.west, 1e-12)
         assertTrue(d.east < c.east)
 
-        // Inside: moves, same size
         val (mx, my) = screen(d.center)
         s.begin(view, w, h, mx, my, drawing = true) // the area wins over drawing a new one
         s.drag(view, w, h, mx + 100, my + 50)

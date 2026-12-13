@@ -15,9 +15,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * The root path the Animation editor draws while a warp window is selected (ANI-47): where the root goes over the clip
- * in model space ([authored]), the window's [target] (its authored landing point moved by the preview offset), and
- * the path [warped] onto it. [moves] is false when the clip does not move its root (nothing to warp).
+ * The root path the Animation editor draws while a warp window is selected: where the root goes over the clip in model
+ * space ([authored]), the window's [target] (its authored landing point moved by the preview offset), and the path
+ * [warped] onto it.
  */
 data class RootPathPreview(
     val authored: List<WarpPoint>,
@@ -27,12 +27,11 @@ data class RootPathPreview(
 )
 
 object WarpPreviewPath {
-    /** Samples per second of clip. */
     private const val RATE = 30f
 
     /**
      * [clip]'s root path on [skeleton], with [window] warped to its authored end moved by [offset] (metres: x to the
-     * side, y up, z forward, in the direction the root faces there) and turned by [turnDegrees]. Null without a root bone.
+     * side, y up, z forward, in the direction the root faces there) and turned by [turnDegrees].
      */
     fun compute(clip: SkClip, skeleton: Skeleton, window: SkWarpWindow?, offset: Vector3f, turnDegrees: Float): RootPathPreview? {
         val root = RootBone.resolve(skeleton) ?: return null

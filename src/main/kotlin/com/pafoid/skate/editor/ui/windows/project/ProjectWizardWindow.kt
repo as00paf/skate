@@ -61,14 +61,12 @@ class ProjectWizardWindow(
 
     override fun imgui() = modal.render()
 
-    /** EDT-131: closed by any path (a project was perhaps created with the name): re-check the suggestion next time. */
     override fun onClosed() {
         wizard.recheckSuggestion()
     }
 
     /**
-     * A real modal (EDT-51 §3), the template cards, the form, then the standard footer
-     * [Open Project] [Cancel] [Create Project]. Esc = Cancel, Enter = Create. Its open state is the window's.
+     * A real modal, the template cards, the form, then the standard footer [Open Project] [Cancel] [Create Project].
      */
     private val modal = object : EditorModal(stringManager, Icons.PLUS, minWidth = TEMPLATES_WIDTH + SETTINGS_WIDTH + 24f) {
         override val titleKey = "wizard.project.title"
@@ -135,12 +133,12 @@ class ProjectWizardWindow(
         // Default once, then the field is the user's (typing and Browse used to be overwritten every frame).
         if (projectPathInput.get().isBlank()) projectPathInput.set(defaultLocation())
         wizard.setProjectLocation(projectPathInput.get())
-        // EDT-131: the template's name, unique in the location, until the user types their own (not while typing)
+        // The template's name, unique in the location, until the user types their own (not while typing)
         if (!nameFieldActive) wizard.nameSuggestion()?.let { projectNameInput.set(it) }
 
         ImGui.text(stringManager.getString("wizard.project.name"))
         ImGui.pushItemWidth(350f)
-        // EDT-43: the name used to be reset to "test" every frame, so typing had no effect.
+        // The name used to be reset to "test" every frame, so typing had no effect.
         ImGui.inputText("##ProjectName", projectNameInput, ImGuiInputTextFlags.AutoSelectAll)
         nameFieldActive = ImGui.isItemActive()
         Tooltips.text(stringManager.getString("wizard.project.name.tooltip"))
@@ -186,11 +184,11 @@ class ProjectWizardWindow(
     private fun renderSettings() {
         renderTargetFps()
         renderPhysicsBackend()
-        // Graphics backend of exported games (EDT-43); the editor itself stays on OpenGL.
+        // Graphics backend of exported games; the editor itself stays on OpenGL.
         GraphicsBackendField.render(stringManager, wizard.graphicsBackend)?.let { wizard.graphicsBackend = it }
         renderSplash()
 
-        // EDT-70: copy the engine defaults or reference them (AST-26 §4.3); applied once, not stored.
+        // Copy the engine defaults or reference them; applied once, not stored.
         toggleSetting("wizard.project.copy_engine_defaults", wizard.copyEngineDefaults) { wizard.copyEngineDefaults = it }
         toggleSetting("wizard.project.ai_files", wizard.includeAiFiles) { wizard.includeAiFiles = it }
         toggleSetting("wizard.project.version_control", wizard.versionControl) { wizard.versionControl = it }
@@ -275,7 +273,6 @@ class ProjectWizardWindow(
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0.1f, 0.1f, 0.1f, 0.6f)
         ImGui.beginChild("StructurePanel", panelWidth, panelHeight, true, ImGuiWindowFlags.None)
 
-        // Panel header
         ImGui.pushStyleColor(ImGuiCol.Text, 0.85f, 0.85f, 0.85f, 1f)
         ImGui.text("${Icons.FOLDER} ${stringManager.getString("wizard.project.project_structure")}")
         ImGui.popStyleColor()
@@ -285,7 +282,6 @@ class ProjectWizardWindow(
         // Structure items with icons and colored text
         val projectName = wizard.projectName.ifBlank { stringManager.getString("wizard.project.default_project_name") }
 
-        // Root folder
         ImGui.pushStyleColor(ImGuiCol.Text, 0.9f, 0.8f, 0.4f, 1f)
         ImGui.text("  ${Icons.FOLDER_OPEN} $projectName/")
         ImGui.popStyleColor()

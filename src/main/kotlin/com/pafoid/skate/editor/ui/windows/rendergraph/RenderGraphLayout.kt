@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 
-/** Axis-aligned rectangle in graph (world) units. */
 data class GraphRect(val x: Float, val y: Float, val w: Float, val h: Float) {
     val right: Float get() = x + w
     val bottom: Float get() = y + h
@@ -26,16 +25,8 @@ data class GraphLayoutStyle(
     val minNodeWidth: Float = 150f,
 )
 
-/**
- * A resource pin of a node. [x]/[y] is where edges attach. An input with no earlier writer has [hasWriter] false and
- * is drawn dimmed with no edge ("no writer", e.g. Geometry's shadow maps when the device has no shadow maps).
- */
 data class GraphPin(val resource: String, val isInput: Boolean, val x: Float, val y: Float, val labelX: Float, val labelY: Float, val hasWriter: Boolean)
 
-/**
- * One pass box. Rows, top to bottom: header (expand arrow, name, toggle), timing, share bar, one row per pin pair,
- * then one row per stage when expanded.
- */
 data class GraphNode(
     val index: Int,
     val pass: PassInfo,
@@ -50,10 +41,6 @@ data class GraphNode(
     val stageRows: List<GraphRect>,
 )
 
-/**
- * A data edge from the writer's output pin to a reader's input pin. [lane] 0 is a direct link between neighbouring
- * passes; lanes 1.. run around the nodes (above them horizontally, left of them vertically). [points] is the polyline.
- */
 data class GraphEdge(
     val fromNode: Int,
     val toNode: Int,
@@ -73,8 +60,8 @@ data class GraphLayout(
 )
 
 /**
- * Pure layout of the Render Graph window (EDT-54 §4): no ImGui. Text widths come from [measure] (ImGui.calcTextSize
- * in the window, a fixed-width stub in tests) and labels from [label] (translation).
+ * Text widths come from [measure] (ImGui.calcTextSize in the window, a fixed-width stub in tests) and labels from
+ * [label] (translation).
  */
 object RenderGraphLayout {
 
@@ -137,14 +124,13 @@ object RenderGraphLayout {
     }
 
     /**
-     * Horizontal unless the window is clearly taller than wide and too narrow for the horizontal graph
-     * (EDT-54 §4.4: available width under 60 % of the laid-out width).
+     * Horizontal unless the window is clearly taller than wide and too narrow for the horizontal graph (available width
+     * under 60 % of the laid-out width).
      */
     fun chooseOrientation(availableWidth: Float, availableHeight: Float, horizontalWidth: Float): GraphOrientation =
         if (availableHeight > availableWidth && availableWidth < 0.6f * horizontalWidth) GraphOrientation.VERTICAL
         else GraphOrientation.HORIZONTAL
 
-    /** A read of [resource] by pass [to] (its [inputIndex]-th input), written last by pass [from]. */
     internal data class Link(val from: Int, val to: Int, val resource: String, val inputIndex: Int)
 
     /** Each read links to the latest earlier pass that writes the resource; reads with no writer get no link. */
@@ -156,9 +142,8 @@ object RenderGraphLayout {
     }
 
     /**
-     * Lane per link: 0 for neighbouring columns, else the lowest lane whose links do not overlap this one's column
-     * span (greedy interval colouring). Shortest spans are placed first, so they take the inner lanes and long links
-     * run outside them, which keeps crossings down.
+     * Lane per link: 0 for neighbouring columns, else the lowest lane whose links do not overlap this one's column span
+     * (greedy interval colouring).
      */
     internal fun assignLanes(links: List<Link>): List<Int> {
         val lanes = IntArray(links.size)
@@ -222,21 +207,18 @@ object RenderGraphLayout {
         return GraphNode(index, pass, rect, header, toggle, expander, row(1), row(2), inputs, outputs, stages)
     }
 
-    /** Translation key of a resource name (mirrors `RenderResourceIds.labelKey`). */
     fun resourceKey(resource: String): String = RenderResourceIds.labelKey(resource)
 }
 
 /**
- * Caches the Render Graph layouts (EDT-54 §4.6): they are recomputed only when the graph version, the expanded passes
- * or the font size change. Each frame only re-chooses the orientation for the canvas size, from the cached
- * horizontal width; the vertical layout is computed the first time it is needed.
+ * Caches the Render Graph layouts: they are recomputed only when the graph version, the expanded passes or the font
+ * size change.
  */
 class RenderGraphLayoutCache(private val compute: (GraphOrientation) -> GraphLayout) {
     private var key: List<Any>? = null
     private var horizontal: GraphLayout? = null
     private var vertical: GraphLayout? = null
 
-    /** Number of layouts computed so far (tests). */
     var computeCount = 0
         private set
 

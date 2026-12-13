@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
 
-/** A file and its `.meta` sidecar as they were (bytes, or absent), to put back on undo. */
 internal class FileBackup(val file: File) {
     private val sidecar = AssetMeta.sidecarOf(file)
     private val bytes: ByteArray? = file.takeIf { it.isFile }?.readBytes()
@@ -26,12 +25,8 @@ internal class FileBackup(val file: File) {
 }
 
 /**
- * Asset Browser › Copy into Project (EDT-93, AST-26 §4.3, §8): copies the engine default [reference] into the project,
- * where it becomes the override of its `engine:` reference (scenes keep the reference and now use the copy). Undo
- * deletes the copy and its `.meta`, so the engine's file is used again; redo puts back the same copy (same GUID).
- *
- * [copy] makes the copy (`EngineAssetCopier.copy`), null when the project already has one or the engine has no such
- * file. [changed] runs after every change on disk (refresh the `engine:` resolution and the Asset Browser).
+ * Asset Browser › Copy into Project: copies the engine default [reference] into the project, where it becomes the
+ * override of its `engine:` reference (scenes keep the reference and now use the copy).
  */
 class CopyEngineAssetCommand(
     private val reference: String,
@@ -40,7 +35,6 @@ class CopyEngineAssetCommand(
     private val delete: (File) -> Unit = { AssetMeta.sidecarOf(it).delete(); it.delete() },
     private val changed: () -> Unit = {},
 ) : ExecutionTrackedCommand {
-    /** The copy, once made. */
     var file: File? = null
         private set
     private var made: FileBackup? = null
@@ -82,9 +76,8 @@ class CopyEngineAssetCommand(
 }
 
 /**
- * Asset Browser › Replace with Engine Version, and the "Update" of the newer-engine-defaults banner (EDT-93, AST-26
- * §4.5): overwrites each project copy in [files] with the engine's file ([replace], `EngineAssetCopier.replaceWithEngine`).
- * One undo step puts every copy and its `.meta` back, user edits included: nothing is lost by replacing.
+ * Asset Browser › Replace with Engine Version, and the "Update" of the newer-engine-defaults banner: overwrites each
+ * project copy in [files] with the engine's file ([replace], `EngineAssetCopier.replaceWithEngine`).
  */
 class ReplaceWithEngineVersionCommand(
     private val files: List<File>,
@@ -94,7 +87,6 @@ class ReplaceWithEngineVersionCommand(
     private var backups: List<FileBackup> = emptyList()
     private var failure: String? = null
 
-    /** The copies actually replaced by the last [execute]. */
     var replaced: List<File> = emptyList()
         private set
 

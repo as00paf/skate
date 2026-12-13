@@ -8,7 +8,6 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** Bone hierarchy as flat arrays (parent indices, bind locals, names), read once from a [Skeleton]. */
 class ClipRig(skeleton: Skeleton) {
     val boneCount = skeleton.boneCount
     val names = Array(boneCount) { "" }
@@ -30,10 +29,7 @@ class ClipRig(skeleton: Skeleton) {
     fun indexOf(name: String): Int = names.indexOf(name).also { require(it >= 0) { "Bone '$name' is not in the rig" } }
 }
 
-/**
- * Pure clip evaluation on a [ClipRig], matching the runtime `Animation.update` composition:
- * `local = bindLocal * TRS(channels)`, with identity for missing channels.
- */
+/** Matches the runtime `Animation.update`: `local = bindLocal * TRS(channels)`, identity for missing channels. */
 class ClipEvaluator(clip: SkClip, private val rig: ClipRig) {
     private val samplers: Map<Int, Map<AnimationPath, AnimationSampler>> = clip.tracks
         .filter { it.keys.isNotEmpty() && it.bone in rig.names }
@@ -52,7 +48,7 @@ class ClipEvaluator(clip: SkClip, private val rig: ClipRig) {
         }
     }
 
-    /** Channel-space rotation (`bindLocal⁻¹ * local`) of bone [index] for a solved [local] matrix. */
+    /** `bindLocal⁻¹ * local`. */
     fun channelRotation(index: Int, local: Matrix4f): Quaternionf =
         Matrix4f(rig.bindLocals[index]).invert().mul(local).getUnnormalizedRotation(Quaternionf()).normalize()
 }

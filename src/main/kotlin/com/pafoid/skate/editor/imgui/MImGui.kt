@@ -21,25 +21,19 @@ import kotlin.math.max
 import com.pafoid.skate.engine.core.StringManager
 
 object MImGui {
-    /** Confirmation message wrap width, in font heights (keeps the dialog readable at any DPI). */
-
-    /** Editor strings for the few helpers that show their own text; set by [ImGuiLayer] at startup. */
     var strings: StringManager? = null
 
     private fun tr(key: String, fallback: String): String = strings?.getString(key) ?: fallback
 
 
-    /** Kept for callers outside the inspectors; rows now size their label column with [InspectorLayout] (EDT-100). */
+    /** Kept for callers outside the inspectors; rows now size their label column with [InspectorLayout]. */
     const val SENSIBILITY_SCALE = 0.005f
     const val SENSIBILITY_ROTATION = 0.1f
     private const val SENSIBILITY = 0.01f
 
     /**
-     * A labelled value row (EDT-100): label and [control] side by side, the label column sized by [InspectorLayout]
-     * from the width the row has, or stacked (label above, [control] full width) when the window is too narrow.
-     * [control] gets the full width of its side (`pushItemWidth(-1)`). A label longer than its column is shortened with
-     * "..." and shows in full as a tooltip. No table: the last item after the row is still [control]'s, so callers can
-     * check `isItemDeactivatedAfterEdit` or attach a tooltip after it. [labelExtra] draws right after the label.
+     * A labelled value row: label and [control] side by side, the label column sized by [InspectorLayout] from the
+     * width the row has, or stacked (label above, [control] full width) when the window is too narrow.
      */
     fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, control: () -> Unit) {
         ImGui.pushID(id)
@@ -66,8 +60,8 @@ object MImGui {
     }
 
     /**
-     * `sameLine()` when an item [width] pixels wide still fits on the current line, else nothing (the item goes on the
-     * next line). For rows of buttons in a window that can be narrow (EDT-100).
+     * `sameLine` when an item [width] pixels wide still fits on the current line, else nothing (the item goes on the
+     * next line).
      */
     fun sameLineIfFits(width: Float) {
         val spacing = ImGui.getStyle().itemSpacingX
@@ -76,8 +70,8 @@ object MImGui {
     }
 
     /**
-     * A button no wider than the space left on its line (EDT-100): a label too long for a narrow window is cut inside
-     * the button instead of pushing it past the edge. Wrap it in `tipped` as usual so the full text stays readable.
+     * A button no wider than the space left on its line: a label too long for a narrow window is cut inside the button
+     * instead of pushing it past the edge.
      */
     fun fitButton(label: String): Boolean {
         val avail = ImGui.getContentRegionAvailX()
@@ -85,9 +79,8 @@ object MImGui {
     }
 
     /**
-     * A framed tree node whose [label] never widens the window (EDT-100): ImGui sizes a tree node by its label, so a
-     * long one made a narrow inspector wider than itself. The node is drawn with a hidden label and the text painted
-     * into its frame, shortened with "..." (full text as a tooltip). Call `treePop()` when it returns true.
+     * A framed tree node whose [label] never widens the window: ImGui sizes a tree node by its label, so a long one
+     * made a narrow inspector wider than itself.
      */
     fun treeHeader(label: String, id: String, flags: Int = 0): Boolean {
         val open = ImGui.treeNodeEx("##$id", flags or imgui.flag.ImGuiTreeNodeFlags.Framed)
@@ -100,17 +93,14 @@ object MImGui {
         return open
     }
 
-    /** The width of a button labelled [label] (its `##id` part hidden). */
     fun buttonWidth(label: String): Float = ImGui.calcTextSize(label, true).x + ImGui.getStyle().framePaddingX * 2f
 
-    /** Text that wraps at the window's edge (EDT-100), for hints and read-outs in narrow windows. */
     fun wrappedText(text: String) {
         ImGui.pushTextWrapPos(0f)
         ImGui.textUnformatted(text)
         ImGui.popTextWrapPos()
     }
 
-    /** Reports the last item to [InspectorLayout.probe] with the area it had (the guard test's hook). */
     private fun report(id: String) {
         val probe = InspectorLayout.probe ?: return
         val clip = ImGui.getWindowDrawList()
@@ -120,7 +110,7 @@ object MImGui {
 
     /**
      * [count] axis fields (X, Y, Z, W): a coloured reset button and a number field each, on one line when they fit,
-     * else one per line ([InspectorLayout.axes]). [set] gets each changed value; returns true when one changed.
+     * else one per line ([InspectorLayout.axes]).
      */
     private fun axisFields(count: Int, get: (Int) -> Float, set: (Int, Float) -> Unit, reset: (Int) -> Unit, sens: Float): Boolean {
         val height = ImGui.getFrameHeight()
@@ -150,14 +140,12 @@ object MImGui {
 
     private val AXES = arrayOf("X", "Y", "Z", "W")
 
-    /** A label and a [Vector2f] with per-axis reset buttons. */
     fun drawVec2Control(label: String, values: Vector2f, resetValue: Float = 0f, sens: Float = SENSIBILITY) {
         row(label) {
             axisFields(2, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
         }
     }
 
-    /** A label and a [Vector3f] with per-axis reset buttons. */
     fun drawVec3Control(label: String, values: Vector3f, resetValue: Float = 0f, sens: Float = SENSIBILITY) {
         row(label) {
             axisFields(3, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
@@ -166,10 +154,6 @@ object MImGui {
 
     private var uniformScaling: Boolean = true
 
-    /**
-     * A Transform vector (translation, rotation or scale). For [scale], the Uniform toggle next to the label makes
-     * every axis follow the one being edited or reset.
-     */
     fun drawVec3TransformControl(
         label: String,
         values: Vector3f,
@@ -180,7 +164,7 @@ object MImGui {
         val uniform = { uniformScaling && scale }
         row(label, labelExtra = {
             if (scale) {
-                // EDT-100: a small link toggle that fits the label column; its name is the tooltip.
+                // A small link toggle that fits the label column; its name is the tooltip.
                 ImGui.sameLine()
                 val icon = if (uniformScaling) Icons.LINK else Icons.UNLOCK
                 if (ImGui.smallButton("$icon###uniform_scaling")) uniformScaling = !uniformScaling
@@ -208,17 +192,12 @@ object MImGui {
         return valueArr[0]
     }
 
-    /** A labelled checkbox in the shared row (EDT-100): its label sits on the left like every other value. */
     fun checkbox(label: String, value: Boolean, id: String = label): Boolean {
         var clicked = false
         row(label, id) { clicked = ImGui.checkbox("##value", value) }
         return clicked
     }
 
-    /**
-     * Any labelled control in the shared row (EDT-100). [control] draws one widget with a hidden label (`##id`) and
-     * may check `isItemDeactivatedAfterEdit` right after it; returns what [control] returns.
-     */
     fun <T> field(label: String, id: String = label, control: () -> T): T {
         var result: T? = null
         row(label, id) { result = control() }
@@ -226,26 +205,22 @@ object MImGui {
         return result as T
     }
 
-    /** A labelled drag-float. */
     fun dragFloat(label: String, value: Float, range: FieldRange = FieldRange.NONE): Float {
         val valArray = floatArrayOf(value)
         row(label) { dragFloatRanged("##dragFloat", valArray, 0.1f, range) }
         return valArray[0]
     }
 
-    /** A drag-float honouring [range]: bounded and stepped by its metadata (ECS-29). */
     fun dragFloatRanged(id: String, values: FloatArray, defaultSpeed: Float, range: FieldRange): Boolean {
         if (!range.bounded) return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
         return ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed), range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
     }
 
-    /** A drag-int honouring [range]. */
     fun dragIntRanged(id: String, values: IntArray, defaultSpeed: Float, range: FieldRange): Boolean {
         if (!range.bounded) return ImGui.dragInt(id, values, range.floatSpeed(defaultSpeed))
         return ImGui.dragInt(id, values, range.floatSpeed(defaultSpeed), range.clamp(Int.MIN_VALUE), range.clamp(Int.MAX_VALUE))
     }
 
-    /** A labelled drag-int. */
     fun dragInt(label: String, value: Int, range: FieldRange = FieldRange.NONE): Int {
         val valArray = intArrayOf(value)
         row(label) { dragIntRanged("##dragInt", valArray, 1f, range) }
@@ -272,7 +247,7 @@ object MImGui {
         var removed = false
         var result = false
         row(label) {
-            // EDT-86: the combo leaves room for Delete at the current style (it was cut off at the right end).
+            // The combo leaves room for Delete at the current style (it was cut off at the right end).
             val remove = "${Icons.TRASH}##remove"
             val trailing = TrailingButtons.begin(remove)
             result = ImGui.combo("##$label", index, labels.toTypedArray(), labels.size)
@@ -287,7 +262,6 @@ object MImGui {
         }
     }
 
-    /** A labelled RGBA color picker. */
     fun colorPicker4(label: String, color: Vector4f): Boolean {
         var res = false
         row(label) {
@@ -300,7 +274,6 @@ object MImGui {
         return res
     }
 
-    /** A labelled RGB color picker. */
     fun colorPicker3(label: String, color: Vector3f): Boolean {
         var res = false
         row(label) {
@@ -313,43 +286,28 @@ object MImGui {
         return res
     }
 
-    /** Renders text with a custom RGBA color. */
     fun coloredText(text: String, r: Float, g: Float, b: Float, a: Float = 1f) {
         ImGui.pushStyleColor(ImGuiCol.Text, r, g, b, a)
         ImGui.text(text)
         ImGui.popStyleColor()
     }
 
-    /** Renders a warning message in yellow/orange. */
     fun warningText(text: String) {
         coloredText(text, 1f, 0.8f, 0f)
     }
 
-    /** Renders an error message in red. */
     fun errorText(text: String) {
         coloredText(text, 1f, 0.3f, 0.3f)
     }
 
-    /** Renders a success message in green. */
     fun successText(text: String) {
         coloredText(text, 0.3f, 0.9f, 0.3f)
     }
 
-    /** Renders disabled/placeholder text in gray. */
     fun textDisabled(text: String) {
         coloredText(text, 0.5f, 0.5f, 0.5f)
     }
 
-    /**
-     * Renders a square icon button with optional tooltip and active/disabled states.
-     *
-     * @param icon Icon string (e.g. Icons.PLUS)
-     * @param size Button width and height
-     * @param tooltip Tooltip on hover
-     * @param active Highlight green
-     * @param disabled Gray out and prevent click
-     * @return true if clicked
-     */
     fun iconButton(
         icon: String,
         size: Float = 30f,
@@ -377,25 +335,15 @@ object MImGui {
         return clicked && !disabled
     }
 
-    /** Renders a labeled separator via ImGui.separatorText. */
     fun labeledSeparator(label: String) {
         ImGui.separatorText(label)
     }
 
-    /** Renders a simple separator with optional leading spacing. */
     fun separator(spacing: Float = 4f) {
         if (spacing > 0) ImGui.dummy(0f, spacing)
         ImGui.separator()
     }
 
-    /**
-     * Renders a collapsible tree-node section.
-     *
-     * @param title Section header (shown)
-     * @param id Stable ImGui ID for the open state; pass the string key when [title] is translated
-     * @param defaultOpen Whether open by default
-     * @param content Lambda rendered when section is open
-     */
     fun section(
         title: String,
         defaultOpen: Boolean = true,
@@ -418,7 +366,6 @@ object MImGui {
         }
     }
 
-    /** Renders a toolbar group — tight spacing followed by a separator. */
     fun toolbarGroup(content: () -> Unit) {
         ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, 2f, 2f)
         content()
@@ -428,14 +375,12 @@ object MImGui {
         ImGui.sameLine()
     }
 
-    /** A labelled drag-float3 for Vector3 data (e.g. gravity). */
     fun dragFloat3(label: String, values: FloatArray, speed: Float = 0.01f): Boolean {
         var changed = false
         row(label) { changed = ImGui.dragFloat3("##dragFloat3", values, speed) }
         return changed
     }
 
-    /** A labelled color-edit-3 for RGB colors. */
     fun colorEdit3(label: String, color: FloatArray): Boolean {
         var changed = false
         row(label) { changed = ImGui.colorEdit3("##colorEdit3", color) }
@@ -444,7 +389,6 @@ object MImGui {
 
 
 
-    /** Push 3 style colors for a given axis index: 0=X red, 1=Y green, 2=Z blue. */
     private fun pushAxisColors(axis: Int) {
         when (axis) {
             0 -> {
@@ -465,7 +409,6 @@ object MImGui {
         }
     }
 
-    /** A settings row: [label] (its [helpTooltip] on hover), the [widget], and an optional reset button. */
     fun propertyRow(
         label: String,
         helpTooltip: String? = null,
@@ -474,7 +417,7 @@ object MImGui {
     ) {
         val resetLabel = "↺##reset_$label"
         row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }) {
-            // EDT-86: a reset button gets its room first; the widget takes the rest instead of pushing it out.
+            // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }
             trailing?.let { ImGui.pushItemWidth(it.layout.fieldWidth) }
             widget()
@@ -486,7 +429,6 @@ object MImGui {
         }
     }
 
-    /** Read-only settings row: [label] and its [value] as text. */
     fun propertyRowReadOnly(label: String, value: String, helpTooltip: String? = null) {
         row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }) {
             ImGui.pushTextWrapPos(0f)

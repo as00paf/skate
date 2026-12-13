@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.data.EditorInputMappings
 
-/** The viewport tools the toolbar and the tool keys pick (`GizmoSystem.usingGizmo`). */
 object GizmoTool {
     const val NONE = -1
     const val TRANSLATE_GIZMO = 0

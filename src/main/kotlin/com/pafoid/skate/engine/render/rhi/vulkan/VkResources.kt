@@ -37,10 +37,8 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 /**
- * Everything the Vulkan backend allocates: the VMA allocator ([VkAllocator]), shared samplers and descriptor
- * set layouts, per-frame-in-flight transient resources ([frames]), the dummies standing in for unbound inputs, and the
- * `create*` bodies of [VulkanDevice]. Uploads go through host staging buffers and one-shot copies, so they belong at
- * load time or between frames (a one-shot runs before the commands already recorded in an open frame).
+ * Uploads go through host staging buffers and one-shot copies, so they belong at load time or between frames: a
+ * one-shot runs before the commands already recorded in an open frame.
  */
 internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : AutoCloseable {
     val allocator = VkAllocator(core)
@@ -77,7 +75,7 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
 
     fun createShader(desc: ShaderDesc) = VkRhiShader(core, layouts, desc)
 
-    /** Texture bound where a sampler's unit holds nothing usable: opaque black (GL's unbound result), or far depth. */
+    /** Opaque black (GL's unbound result), or far depth. */
     fun dummyFor(d: SpirvReflection.Descriptor): VkRhiTexture {
         val index = d.dim!!.ordinal * 2 + if (d.depth) 1 else 0
         return dummies[index] ?: createDummy(d).also { dummies[index] = it }
@@ -100,7 +98,6 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
         }
     }
 
-    /** Filter for mip-generation blits of [format]: linear when the format supports it, else nearest. */
     fun blitFilter(format: Int): Int = blitFilters.getOrPut(format) {
         stackPush().use { s ->
             val props = VkFormatProperties.malloc(s)
@@ -113,12 +110,11 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
         }
     }
 
-    /** A mapped host buffer holding [bytes], for one upload; closed by the caller after the copy. */
     fun staging(bytes: ByteBuffer): VkAllocBuffer {
         val n = bytes.remaining()
         val b = allocator.buffer(n.toLong(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryKind.HOST)
         MemoryUtil.memCopy(MemoryUtil.memAddress(bytes), b.address, n.toLong())
-        // REN-74 (BUG-028): the copy reads through the address only; keep the caller's buffer alive until it is done
+        // The copy reads through the address only: keep the caller's buffer alive until it is done
         Reference.reachabilityFence(bytes)
         return b
     }
@@ -136,11 +132,8 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
 }
 
 /**
- * An RHI buffer on Vulkan, by [usage] and [update]:
- * - uniform: a CPU copy only; each draw snapshots it into the frame's uniform ring.
- * - static vertex/index: device-local memory, filled through staging copies.
- * - dynamic/stream vertex/index/instance: a CPU shadow, versioned per write. The first draw after a write pushes it into
- *   the current frame's vertex ring ([binding]), so writes between draws and frames in flight never race the GPU.
+ * Uniform: a CPU copy, snapshotted into the frame's uniform ring by each draw. Dynamic/stream: a CPU shadow, versioned
+ * per write and pushed into the frame's vertex ring by the first draw after a write, so writes never race the GPU.
  */
 internal class VkRhiBuffer(
     private val factory: VkResourceFactory,
@@ -159,7 +152,6 @@ internal class VkRhiBuffer(
 
     private enum class Mode { UNIFORM, DEVICE, VERSIONED }
 
-    /** CPU contents of a uniform buffer. */
     var contents: ByteBuffer = ByteBuffer.allocate(if (mode == Mode.UNIFORM) size.toInt().coerceAtLeast(16) else 0).order(ByteOrder.LITTLE_ENDIAN)
         private set
 
@@ -171,7 +163,6 @@ internal class VkRhiBuffer(
         factory.core.track(this)
     }
 
-    /** GPU copies pushed so far (a dynamic buffer's versions; tests and stats). */
     val versionPushes: Int get() = versions.pushes
 
     private fun deviceBuffer(size: Long) = factory.allocator.buffer(
@@ -180,11 +171,9 @@ internal class VkRhiBuffer(
         MemoryKind.DEVICE,
     )
 
-    /** VkBuffer and offset to bind for a draw recorded now, set by [resolve] (no allocation per draw). */
     val boundBuffer: Long get() = if (mode == Mode.DEVICE) device!!.buffer else versions.buffer
     val boundOffset: Long get() = if (mode == Mode.DEVICE) 0L else versions.offset
 
-    /** Makes [boundBuffer]/[boundOffset] valid for a draw recorded now: a dynamic buffer pushes its current version. */
     fun resolve(frames: VkFrameResources) {
         when (mode) {
             Mode.DEVICE -> {}
@@ -223,7 +212,6 @@ internal class VkRhiBuffer(
         }
     }
 
-    /** Fills a temporary native buffer of [n] bytes with [fill] and writes it at [offset]. */
     private inline fun writeVia(offset: Long, n: Int, fill: (ByteBuffer) -> Unit) {
         val b = MemoryUtil.memAlloc(maxOf(n, 1)).order(ByteOrder.nativeOrder())
         try {
@@ -240,7 +228,7 @@ internal class VkRhiBuffer(
 
     override fun update(offset: Long, data: FloatBuffer) {
         val n = data.remaining() * 4
-        // The memByteBuffer view does not keep [data] alive: fence it until the copy is done (REN-74, BUG-028)
+        // The memByteBuffer view does not keep [data] alive: fence it until the copy is done
         if (data.isDirect) write(offset, MemoryUtil.memByteBuffer(MemoryUtil.memAddress(data), n))
         else writeVia(offset, n) { it.asFloatBuffer().put(data.duplicate()); it.position(n) }
         Reference.reachabilityFence(data)
@@ -289,23 +277,19 @@ internal class VkRhiBuffer(
 }
 
 /**
- * Version bookkeeping of a dynamic buffer (pure, unit-tested): the GPU copy pushed for the current frame stays valid
- * until the buffer is written again or a new frame starts (its ring slot may be reused), and only the bytes written
- * since the last resize are pushed.
+ * The pushed copy stays valid until the buffer is written again or a new frame starts (its ring slot may be reused);
+ * only the bytes written since the last resize are pushed.
  */
 class BufferVersions {
-    /** Bytes written since the last resize. */
     var extent = 0L
         private set
     private var pushedSerial = -1L
 
-    /** The pushed copy's VkBuffer and offset. */
     var buffer = 0L
         private set
     var offset = 0L
         private set
 
-    /** Pushes counted so far (tests and stats). */
     var pushes = 0
         private set
 
@@ -319,10 +303,6 @@ class BufferVersions {
         pushedSerial = -1
     }
 
-    /**
-     * Makes [buffer]/[offset] valid for a draw in frame [serial]: when the copy is stale, [push] copies the first n
-     * bytes and calls [record].
-     */
     inline fun resolve(serial: Long, push: (Long) -> Unit) {
         if (!isCurrent(serial)) push(maxOf(extent, 4L))
     }
@@ -350,9 +330,7 @@ internal class VkRhiVertexInput(
 }
 
 /**
- * A sampled image: 2D, 2D array or cube, colour or depth (depth-compare samplers for shadow maps). Rests in the layout
- * shaders read it in ([sampledLayout]); uploads, mip generation, render passes and readback transition away and back.
- * Its sampler comes from the shared [VkSamplerCache].
+ * Rests in [sampledLayout]; uploads, mip generation, render passes and readback transition away and back.
  */
 internal class VkRhiTexture(
     private val factory: VkResourceFactory,
@@ -380,7 +358,6 @@ internal class VkRhiTexture(
     override var sampler: SamplerDesc = desc.sampler
         private set
 
-    /** The shared `VkSampler` for [sampler]. */
     var vkSampler: Long = factory.samplers.sampler(desc.sampler)
         private set
 
@@ -389,8 +366,8 @@ internal class VkRhiTexture(
     init {
         allocation = stackPush().use { s ->
             var usage = VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-            // A depth image rests in DEPTH_STENCIL_READ_ONLY_OPTIMAL ([sampledLayout]), which needs the depth attachment
-            // usage even when it is only uploaded and sampled (VK-07, VUID-VkImageMemoryBarrier-oldLayout-01210)
+            // A depth image rests in DEPTH_STENCIL_READ_ONLY_OPTIMAL, which needs the depth attachment usage even when
+            // it is only uploaded and sampled (VUID-VkImageMemoryBarrier-oldLayout-01210)
             if (attachment || isDepth) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
             val info = VkImageCreateInfo.calloc(s).`sType$Default`()
                 .imageType(VK_IMAGE_TYPE_2D).format(format)
@@ -416,7 +393,6 @@ internal class VkRhiTexture(
         p[0]
     }
 
-    /** Single-layer, single-level 2D view for rendering into [layer] of a layered target. */
     fun layerView(layer: Int): Long = if (desc.layers == 1 && desc.type == TextureType.TEXTURE_2D && desc.mipLevels == 1) view
         else layerViews.getOrPut(layer) { createView(VK_IMAGE_VIEW_TYPE_2D, layer, 1, 1) }
 
@@ -435,7 +411,7 @@ internal class VkRhiTexture(
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, barrier)
     }
 
-    /** Texel bytes of [level] of [layer] as the image stores them (three-channel formats widened to four). */
+    /** Three-channel formats are widened to four. */
     private fun imageBytes(data: ByteBuffer): ByteBuffer = when (desc.format) {
         PixelFormat.RGB8, PixelFormat.RGB32F -> {
             val bytes = ByteArray(data.remaining()).also { data.duplicate().get(it) }
@@ -448,14 +424,14 @@ internal class VkRhiTexture(
 
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
         require(level in 0 until desc.mipLevels && layer in 0 until desc.layers) { "Level $level / layer $layer outside $desc" }
-        if (data == null) return // contents undefined: nothing to copy
+        if (data == null) return
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
         val bytes = if (isBlockCompressed) compressedBytes(level, w, h, data) else imageBytes(data)
         val expected = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
         copyToImage(level, layer, w, h, bytes)
-        // [bytes] may be [data] itself: both stay alive until the staging copy is done (REN-74, BUG-028)
+        // [bytes] may be [data] itself: both stay alive until the staging copy is done
         Reference.reachabilityFence(bytes)
         Reference.reachabilityFence(data)
     }
@@ -468,7 +444,6 @@ internal class VkRhiTexture(
         Reference.reachabilityFence(data)
     }
 
-    /** RGBA8 [data] of [level] encoded to BC3; level 0 is kept for [generateMips]. */
     private fun compressedBytes(level: Int, w: Int, h: Int, data: ByteBuffer): ByteBuffer {
         val rgba = ByteArray(w * h * 4).also { data.duplicate().get(it) }
         if (level == 0) level0 = rgba
@@ -496,10 +471,7 @@ internal class VkRhiTexture(
         }
     }
 
-    /**
-     * Builds levels 1.. from level 0 of every layer (2D arrays and cube faces included) with blits; block compressed
-     * images cannot be blitted, so their chain is downsampled and encoded on the CPU.
-     */
+    /** Block-compressed images cannot be blitted, so their chain is downsampled and encoded on the CPU. */
     override fun generateMips() {
         if (desc.mipLevels <= 1) return
         if (isBlockCompressed) return generateCompressedMips()
@@ -537,7 +509,7 @@ internal class VkRhiTexture(
         }
     }
 
-    /** Reads [level] of [layer] back as the image stores it (BC3 blocks when compressed), rows top-down (tests). */
+    /** Rows top-down; BC3 blocks when compressed. */
     fun read(level: Int, layer: Int): ByteArray {
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
@@ -579,7 +551,6 @@ private fun imageViewType(type: TextureType) = when (type) {
     TextureType.CUBE -> VK_IMAGE_VIEW_TYPE_CUBE
 }
 
-/** Colour attachments plus optional depth; framebuffers are created per render pass and layer on first use. */
 internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: RenderTargetDesc) : RhiRenderTarget {
     private val core = factory.core
     override var desc: RenderTargetDesc = desc
@@ -605,7 +576,6 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
 
     override fun colorTexture(index: Int): RhiTexture = colors[index]
 
-    /** Whether [texture] is one of this target's attachments (no allocation: a draw-time check). */
     fun attaches(texture: VkRhiTexture): Boolean {
         if (texture === depth) return true
         for (i in colors.indices) if (colors[i] === texture) return true
@@ -613,7 +583,6 @@ internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: R
     }
     override fun depthTexture(): RhiTexture? = depth
 
-    /** Framebuffer of [renderPass] for [layer]. */
     fun framebuffer(renderPass: Long, layer: Int): Long = framebuffers.getOrPut(renderPass to layer) {
         stackPush().use { s ->
             val views = colors.map { it.layerView(layer) } + listOfNotNull(depth?.layerView(layer))

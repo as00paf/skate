@@ -17,7 +17,7 @@ class WindowManager(
 ) {
     fun init() {
         eventSystem.subscribe<WindowAction.Show> { event ->
-            // Key Bindings › Test has its own target (Test Input, EDT-51 §3.1).
+            // Key Bindings › Test has its own target (Test Input).
             if (event.name == KeyBindingsWindow.TEST_TAB) {
                 windowRegistry.windows.filterIsInstance<KeyBindingsWindow>().firstOrNull()?.openTestTab()
             } else {
@@ -48,16 +48,14 @@ class WindowManager(
 
     private val closeTracker = WindowCloseTracker()
 
-    /** Failed user actions (EDT-10); drawn last so it sits above every window. */
+    /** Failed user actions; drawn last so it sits above every window. */
     private val errorDialog = ErrorDialog(eventSystem, stringManager)
 
-    /** Long operations (EDT-56); before the error dialog, so an error from a failed load shows on top. */
+    /** Long operations; before the error dialog, so an error from a failed load shows on top. */
     private val loadingScreen = LoadingScreen(eventSystem, stringManager)
 
-    /** Asks before deleting objects, from any path (EDT-62). */
     private val deleteDialog = DeleteObjectsDialog(eventSystem, stringManager)
 
-    /** Asset Browser › Generate Fracture… (PHY-53). */
     private val fractureGenerator = FractureGeneratorModal(eventSystem, stringManager)
 
     fun update() {
@@ -66,7 +64,7 @@ class WindowManager(
             if (!window.isOpen.get()) return@forEach
             if (!MaximizeSession.drawsWhileMaximized(window, full)) return@forEach
             window.imgui()
-            // EDT-101: a docked window's corner buttons are painted over its content.
+            // A docked window's corner buttons are painted over its content.
             WindowHeader.drawCornerOverlay(window)
         }
         if (activateDefaultTabs) {
@@ -81,7 +79,7 @@ class WindowManager(
         windowRegistry.statusBar.render()
         deleteDialog.render()
         fractureGenerator.render()
-        loadingScreen.render()
+        loadingScreen.draw()
         errorDialog.render()
         EditorFocus.endFrame()
         ToolWindowStates.endFrame()

@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-28 slice b: IK chains as data, resolved by humanoid slot, bound to an IkRig with targets, goals and ramps. */
 class IkSetupTest {
     private val skeleton = TestHumanoid.skeleton()
     private val leftLeg = IkChainDef(
@@ -125,7 +124,7 @@ class IkSetupTest {
         assertEquals(1, rig.lookAt.size)
         assertEquals(Vector3f(0f, 2f, 5f), rig.lookAt.single().target)
 
-        // Editing one chain rebuilds the setup's constraints; the ramped weight of the others carries over.
+        // The ramped weight of the other chains carries over.
         setup.chains[1] = look.copy(maxAngleDegrees = 30f)
         binder.update(setup, skeleton, rig, 0f) { targets[it] }
         assertEquals(30f, rig.lookAt.single().maxAngleDegrees)
@@ -161,7 +160,7 @@ class IkSetupTest {
     private fun model(locals: Array<Matrix4f>, bone: String) =
         IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone)!!.index).getTranslation(Vector3f())
 
-    /** ANI-46: a HIPS chain moves the hips (and everything under them) to its goal, no further than its reach. */
+    /** No further than its reach. */
     @Test
     fun Hips_BindsAndMovesTheHipsToTheGoal_WithinReach() {
         val hips = IkChainDef("Hips", IkChainKind.HIPS, listOf(HumanoidBone.HIPS), goal = "wall", rampSeconds = 0f, maxReach = 0.3f)
@@ -184,7 +183,6 @@ class IkSetupTest {
         assertTrue(IkChains.resolve(hips.copy(slots = listOf(HumanoidBone.HIPS, HumanoidBone.SPINE)), skeleton) is ResolvedChain.Problem)
     }
 
-    /** ANI-46: a CHAIN fills in the bones between its ends and bends so its end leans toward the goal. */
     @Test
     fun Chain_FillsInTheSpineAndLeansTowardTheGoal() {
         val spine = IkChainDef("Spine", IkChainKind.CHAIN, listOf(HumanoidBone.SPINE, HumanoidBone.NECK), goal = "lean", rampSeconds = 0f, maxBendDegrees = 30f)
@@ -209,7 +207,6 @@ class IkSetupTest {
         assertTrue(reason(spine.copy(slots = listOf(HumanoidBone.SPINE))).contains("needs 2 or more"))
     }
 
-    /** ANI-46: on the bundled James rig, the Parkour preset (and so the showcase's hips and spine chains) all set up. */
     @Test
     fun RealRig_ParkourPresetSetsUp_TheSpineChainFillsIn() {
         val james = com.pafoid.skate.engine.assets.loaders.AssimpLoader(io.mockk.mockk(relaxed = true), io.mockk.mockk(relaxed = true))
@@ -221,7 +218,6 @@ class IkSetupTest {
         assertTrue(spine.names.size >= 3, "spine to neck with the bones between: ${spine.names}")
     }
 
-    /** ANI-46: removing the chains takes their constraints out of the rig. */
     @Test
     fun HipsAndChain_DetachCleanly() {
         val setup = IkSetup(IkPreset.PARKOUR.chains.toMutableList())

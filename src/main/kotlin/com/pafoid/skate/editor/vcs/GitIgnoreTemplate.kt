@@ -1,10 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-/**
- * EDT-60 §4 and §6: the `.gitignore` and `.gitattributes` text that Initialize writes. The Skate lines sit in a marked
- * block, so [mergeInto] can add them to a user's existing file exactly once and keep the user's own lines.
- * `.meta`, `.scene` and `.skateproject` files are never ignored: losing a `.meta` breaks every reference to its asset.
- */
 object GitIgnoreTemplate {
     const val BEGIN = "# --- Skate (managed by the editor; edit outside this block) ---"
     const val END = "# --- end Skate ---"
@@ -31,12 +26,12 @@ object GitIgnoreTemplate {
         END,
     ).joinToString("\n", postfix = "\n")
 
-    /** Binary asset types: never diffed or merged as text (and the later LFS candidates, §6). */
+    /** Binary asset types: never diffed or merged as text (and the later LFS candidates). */
     val binaryTypes = listOf("png", "jpg", "jpeg", "tga", "hdr", "wav", "ogg", "mp3", "fbx", "glb", "gltf", "obj", "blend")
 
     val gitattributes: String get() = gitattributes(GitLineEndings.AUTO)
 
-    /** EDT-105: [lineEndings] picks the rule for every text file; Skate's own text formats are always LF. */
+    /** [lineEndings] picks the rule for every text file; Skate's own text formats are always LF. */
     fun gitattributes(lineEndings: GitLineEndings): String = buildString {
         append(BEGIN).append('\n')
         append(if (lineEndings == GitLineEndings.LF) "* text=auto eol=lf\n" else "* text=auto\n")

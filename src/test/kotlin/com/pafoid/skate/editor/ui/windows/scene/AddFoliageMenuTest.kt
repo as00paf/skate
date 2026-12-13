@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-43: Add Component lists Foliage under Rendering, by its translated name, and adds a FoliageComponent. */
 class AddFoliageMenuTest {
     private val strings = StringManager(LoggerService().apply { consoleSink = { _, _ -> } }, "en")
         .apply { assertTrue(loadStrings(Assets.Strings.EDITOR_STRINGS)) }

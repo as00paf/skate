@@ -18,10 +18,9 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** GPL-53 (ANI-33 slice i4): the traversal sensor over a fake physics world of axis-aligned boxes. */
 class TraversalSensorTest {
 
-    /** Static boxes answering rays and box overlaps (what IkProbes' ground and ledge probes use). */
+    /** Answers rays and box overlaps, what IkProbes' ground and ledge probes use. */
     private class FakeWorld : ScenePhysicsQueries {
         class Box(val go: GameObject, val min: Vector3f, val max: Vector3f)
 
@@ -83,14 +82,12 @@ class TraversalSensorTest {
     private val origin = Vector3f()
     private val north = Vector3f(0f, 0f, 1f)
 
-    /** A wide obstacle across the path, from [near] to [far] along +Z and [height] tall. */
+    /** Across the path, from [near] to [far] along +Z. */
     private fun obstacle(name: String, near: Float, far: Float, height: Float) =
         world.box(name, Vector3f(-2f, 0f, near), Vector3f(2f, height, far))
 
     private fun assertVec(expected: Vector3f, actual: Vector3f?, message: String = "") =
         assertTrue(actual != null && expected.distance(actual) < 1e-3f, "$message expected $expected, got $actual")
-
-    // --- Height bands -----------------------------------------------------------------------------------------------
 
     @Test
     fun `flat ground ahead is nothing`() {
@@ -144,8 +141,6 @@ class TraversalSensorTest {
         assertNull(sensor.sense(origin, north))
     }
 
-    // --- Out-of-band targets ----------------------------------------------------------------------------------------
-
     @Test
     fun `a vault too near or too far from the clip's contact is refused`() {
         obstacle("Near Box", 0.4f, 0.8f, 1f) // 0.4 m: under 0.8 - 30 %
@@ -185,8 +180,6 @@ class TraversalSensorTest {
         assertEquals(TraversalRefusal.NO_LANDING, sensor.classify(origin, north).refusal)
     }
 
-    // --- Hold -------------------------------------------------------------------------------------------------------
-
     @Test
     fun `a short flicker keeps the last result, a longer loss clears it`() {
         val box = obstacle("Box", 0.8f, 1.2f, 1f)
@@ -214,8 +207,6 @@ class TraversalSensorTest {
         assertSame(found, sensor.sense(origin, Vector3f(sin(a).toFloat(), 0f, cos(a).toFloat())))
         assertEquals(TraversalRefusal.YAW, sensor.lastReading.refusal)
     }
-
-    // --- Bands and debug --------------------------------------------------------------------------------------------
 
     @Test
     fun `bands must rise`() {

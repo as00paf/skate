@@ -13,7 +13,6 @@ import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 
-/** The Windows export's launcher (AST-31): `<name>.exe` through a [LauncherBuilder], or `run-game.bat` without jpackage. */
 class ExportLauncherTest {
     @TempDir
     lateinit var dir: File

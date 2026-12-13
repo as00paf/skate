@@ -50,12 +50,6 @@ private const val F9 = 298
 private const val DT = 1f / 60f
 private const val MAX_SETTLE_FRAMES = 600
 
-/**
- * TLG-20 slice 2: the generated *Big Island* project, loaded from disk, plays its stateful props round trip the way the
- * human does in Play. Terrain building, streaming and scatter spawning run the engine's systems (chunks built inline),
- * and the project's real `bigisland.kts` breaks and throws crates from the camera and saves and loads the game.
- * Taking a crate calls `ScatterItem.detach()` directly: scripts have no facade for it yet.
- */
 class BigIslandSampleTest {
 
     private class FakeInput : ScriptInput {
@@ -76,7 +70,6 @@ class BigIslandSampleTest {
         }
     }
 
-    /** One run of the game: the project's scene with its terrain systems and script runtime. */
     private inner class Session {
         val scene: Scene = loadScene()
         val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
@@ -136,7 +129,6 @@ class BigIslandSampleTest {
 
         fun spawnedKeys() = crates.mapNotNull { it.getComponent<ScatterItem>()?.key }.toSet()
 
-        /** Puts the camera 8 m behind and 6 m above [crate], looking at its centre. */
         fun lookAt(crate: GameObject) {
             val target = Vector3f(crate.getComponent<Transform>()!!.translation).add(0f, BigIslandTemplate.CRATE_SIZE / 2f, 0f)
             camera.translation.set(target).add(0f, 6f, 8f)
@@ -216,7 +208,6 @@ class BigIslandSampleTest {
         val takenKey = play.keyOf(taken)
         val store = play.terrain.runtime.scatterState
 
-        // Break: aim and press B
         play.lookAt(broken)
         play.frame()
         val status = play.text(BigIslandTemplate.STATUS_TEXT).getComponent<UITextComponent>()!!
@@ -227,7 +218,6 @@ class BigIslandSampleTest {
         assertEquals("bigisland.broken", play.text(BigIslandTemplate.MESSAGE_TEXT).getComponent<UITextComponent>()!!.key)
         assertTrue(play.text(BigIslandTemplate.MESSAGE_TEXT).getComponent<UIElementComponent>()!!.visible)
 
-        // Throw: aim, press T, let it fly and land
         val start = Vector3f(thrown.getComponent<Transform>()!!.translation)
         play.lookAt(thrown)
         play.frame(T)
@@ -237,28 +227,24 @@ class BigIslandSampleTest {
         val ground = play.terrain.runtime.heightField!!.heightAt(landed.x, landed.z)
         assertEquals(ground, landed.y, 0.3f, "the thrown crate rests on the ground")
 
-        // Take: no script facade yet, so the engine call a pick-up would make
+        // Scripts have no facade for taking an item yet: this is the engine call a pick-up would make
         assertTrue(taken.getComponent<ScatterItem>()!!.detach())
         assertEquals(ScatterRecordKind.TAKEN, store.record(takenKey)?.kind)
 
-        // Fly 2 km away: the plateau's chunks unload, its crates despawn and the thrown one's move is recorded
         val plateauView = Vector3f(play.camera.translation)
         play.camera.translation.set(BigIslandTemplate.PLATEAU_X, 80f, BigIslandTemplate.PLATEAU_Z - 2000f)
         play.until("the plateau unloads") { play.plateauCrates().isEmpty() }
         assertTrue(store.record(thrownKey) != null, "the throw was recorded when its chunk unloaded")
-        // ... and back: the others respawn, the broken and taken ones do not, the thrown one lies where it landed
         play.camera.translation.set(plateauView)
         play.until("the plateau's crates respawn") { play.plateauCrates().size >= 3 && play.crates.any { it.near(landed) } }
         assertTrue(brokenKey !in play.spawnedKeys(), "the broken crate stays gone")
         assertTrue(takenKey !in play.spawnedKeys(), "the taken crate is not respawned")
         assertTrue(taken.parent === play.scene, "the taken crate is a scene object")
 
-        // Save (F6), quit
         play.frame(F6)
         assertTrue(saves.store.slots().contains(BigIslandTemplate.SAVE_SLOT), "F6 saved slot ${BigIslandTemplate.SAVE_SLOT}")
         play.stop()
 
-        // A new run from the project on disk: before loading, every crate is back
         val next = Session()
         next.until("crates spawn on the plateau") { next.plateauCrates().size >= 3 && brokenKey in next.spawnedKeys() && takenKey in next.spawnedKeys() }
         next.frame(F9)

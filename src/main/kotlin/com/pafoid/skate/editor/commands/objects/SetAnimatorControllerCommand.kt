@@ -5,11 +5,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/**
- * Assigns (or with null, removes) the Animator's controller asset and rebuilds its state machine. A controller that
- * fails to load (missing file, no skeleton, clips that do not match) is reported in the error dialog; the Animator
- * keeps its previous controller and nothing is added to the history (EDT-10).
- */
 class SetAnimatorControllerCommand(
     private val animator: Animator,
     private val path: String?,

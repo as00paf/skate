@@ -14,7 +14,6 @@ class TransformEditTrackerTest {
     private fun obj(name: String) = GameObject(name).also { go -> Transform().also { go.components.add(it); it.init(go) } }
     private fun GameObject.t() = components.filterIsInstance<Transform>().first()
 
-    /** One inspector frame: widgets apply [edit] while [interacting]. */
     private fun frame(go: GameObject, interacting: Boolean, edit: (Transform) -> Unit = {}) =
         tracker.beforeDraw(go.t()).let { edit(go.t()); tracker.afterDraw(go, go.t(), interacting) }
 

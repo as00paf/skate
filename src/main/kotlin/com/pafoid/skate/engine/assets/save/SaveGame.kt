@@ -7,9 +7,8 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 
 /**
- * A save game (REN-28 §15.10.5): named sections of opaque bytes, each owned by the system that writes it (scene
- * state, terrain state, game data). Sections the reader does not know are kept as they are and written back on save.
- * Saves are tied to the engine version that wrote them, with no migration (AST-18 decision 2).
+ * Named sections of opaque bytes, each owned by the system that writes it. Unknown sections are kept and written
+ * back. Saves are tied to the engine version that wrote them, with no migration.
  */
 class SaveGame(sections: Map<String, ByteArray> = emptyMap()) {
     private val sections = sortedMapOf<String, ByteArray>()
@@ -31,7 +30,7 @@ class SaveGame(sections: Map<String, ByteArray> = emptyMap()) {
 
     fun remove(name: String): ByteArray? = sections.remove(name)
 
-    /** Deterministic: sections are written sorted by name, so equal saves encode to equal bytes. */
+    /** Sections are written sorted by name, so equal saves encode to equal bytes. */
     fun encode(engineVersion: String = BuildConfig.ENGINE_VERSION): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->

@@ -17,7 +17,6 @@ class ProjectActions(
     var current: ProjectActionSet = ProjectActionSet()
         private set
 
-    /** Entries of [current] that were skipped by the last [apply]. */
     var issues: List<ProjectActionIssue> = emptyList()
         private set
 
@@ -25,7 +24,6 @@ class ProjectActions(
     private var validContexts: List<ProjectContext> = emptyList()
     private var startHandles: List<ContextHandle> = emptyList()
 
-    /** Ids of the actions defined by code (engine, presets, game), which project actions may not reuse. */
     fun codeIds(): Set<String> = map.definitions().filter { it.origin != ActionOrigin.PROJECT }.mapTo(HashSet()) { it.id }
 
     /**
@@ -35,7 +33,7 @@ class ProjectActions(
     var loadPending: Boolean = false
         private set
 
-    /** Reads [path] (null or missing: no project actions) and applies it. A file that does not parse is reported. */
+    /** Null or missing [path]: no project actions. A file that does not parse is reported. */
     fun load(path: String?) {
         val text = path?.let(readText)
         val set = text?.let {
@@ -70,10 +68,9 @@ class ProjectActions(
         validContexts = validation.valid.contexts
     }
 
-    /** The project context [id] (for pushing it by id with its own priority and blocking), or null. */
     fun context(id: String): ProjectContext? = validContexts.firstOrNull { it.id == id }
 
-    /** Pushes the contexts marked "active at start"; does nothing if they are already held. */
+    /** Does nothing if they are already held. */
     fun pushStartContexts(stack: InputContextStack) {
         if (startHandles.isNotEmpty()) return
         startHandles = validContexts.filter { it.activeAtStart }.map {

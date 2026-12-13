@@ -6,10 +6,10 @@ import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.procedural.PropShapes
 import org.joml.Vector3f
 
-/** Sections of the editor's prefab picker, in display order. */
+/** In display order. */
 enum class PrefabCategory { PLAYER, STREET, TRANSITION, GENERIC }
 
-/** Every prefab the editor can spawn (see docs/obstacles.md). Display names are `prefab.<lowercase name>` strings. */
+/** Display names are `prefab.<lowercase name>` strings. */
 enum class PrefabType {
     SKATEBOARD, SKATER,
     LEDGE, HUBBA, MANUAL_PAD, GRIND_BOX, FUNBOX, RAIL, HANDRAIL, KINKED_RAIL, STAIRS_3, STAIRS_5, EURO_GAP,
@@ -20,11 +20,8 @@ enum class PrefabType {
 }
 
 /**
- * One picker entry.
- *
- * @param modelPath engine-relative model used for the picker thumbnail (and the spawned mesh, bundled as
- *   [bundledModelPath] in projects)
- * @param materials surface choices; the first is the default, empty means the prefab has no surface material
+ * @param modelPath engine-relative model for the picker thumbnail and the spawned mesh
+ * @param materials surface choices; the first is the default, empty means no surface material
  * @param generatedMesh builds the OBJ written to [modelPath] (null for hand-authored models)
  */
 class PrefabEntry(
@@ -84,7 +81,6 @@ object PrefabCatalog {
 
     fun inCategory(category: PrefabCategory): List<PrefabEntry> = entries.filter { it.category == category }
 
-    /** Generated obstacle geometry and collision for [type], or null for hand-authored or non-obstacle prefabs. */
     fun shape(type: PrefabType): ObstacleShape? = when (type) {
         PrefabType.HUBBA -> SkateparkShapes.hubba()
         PrefabType.GRIND_BOX -> SkateparkShapes.grindBox()
@@ -102,13 +98,13 @@ object PrefabCatalog {
         else -> null
     }
 
-    /** Picks [requested] when the prefab offers it, else the prefab's default surface (null when it has none). */
+    /** Else the prefab's default surface (null when it has none). */
     fun materialFor(type: PrefabType, requested: MaterialType?): MaterialType? {
         val options = entry(type).materials
         return requested?.takeIf { it in options } ?: options.firstOrNull()
     }
 
-    /** Offset from the ground point a prefab is spawned on (most stand on it; lights and centred props are raised). */
+    /** Most stand on the ground point; lights and centred props are raised. */
     fun defaultPosition(type: PrefabType): Vector3f = when (type) {
         PrefabType.POINT_LIGHT, PrefabType.SPOT_LIGHT -> Vector3f(0f, 3f, 0f)
         PrefabType.CRATE -> Vector3f(0f, 0.4f, 0f)

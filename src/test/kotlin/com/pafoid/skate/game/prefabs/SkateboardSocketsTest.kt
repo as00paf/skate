@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-39 (ANI-28 slice f): the board carries its IK sockets as `IkTarget` children. */
 class SkateboardSocketsTest {
 
     private val board = Skateboard(`3dModel`("board.glb"))

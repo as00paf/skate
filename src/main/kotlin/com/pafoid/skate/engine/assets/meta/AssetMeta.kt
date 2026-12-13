@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import java.io.File
 
-/** Contents of the `<file>.meta` sidecar. Bump [CURRENT_SCHEMA] and add a migration when the format changes. */
+/** Bump [CURRENT_SCHEMA] and add a migration when the format changes. */
 @Serializable
 data class AssetMeta(
     val schema: Int = CURRENT_SCHEMA,

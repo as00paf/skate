@@ -9,11 +9,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-83: Merge into current on real repositories. Each case of the design's work-loss table (R1-R10) that the service
- * guards: the preview changes nothing, a refused merge changes nothing, conflicts keep structured files loadable, and
- * Abort puts everything back as it was.
- */
 class JGitMergeTest {
     @TempDir
     lateinit var dir: File
@@ -22,7 +17,6 @@ class JGitMergeTest {
     private val vcs by lazy { JGitVcsService(dir) }
 
     private fun write(path: String, text: String) = File(dir, path).apply { parentFile.mkdirs(); writeText(text) }
-    /** The file's text with LF line ends (checkout writes the platform's). */
     private fun read(path: String) = File(dir, path).readText().replace("\r\n", "\n")
     private fun commit(message: String, vararg paths: String) = vcs.commit(message, paths.toList(), author)
 
@@ -33,7 +27,6 @@ class JGitMergeTest {
         vcs.init(author, "Initial commit")
     }
 
-    /** `feature` adds a texture and edits the script; `main` edits the scene ([conflicting]: both edit the scene). */
     private fun branches(conflicting: Boolean) {
         project()
         vcs.createBranch("feature")
@@ -46,7 +39,6 @@ class JGitMergeTest {
         commit("main work", "Scenes/MainScene.scene")
     }
 
-    /** Everything a merge could touch: HEAD, the status and every file's content. */
     private fun snapshot(): Triple<String?, List<FileChange>, Map<String, String>> = Triple(
         vcs.branches().head,
         vcs.status(),
@@ -105,7 +97,6 @@ class JGitMergeTest {
         assertEquals(VcsMerge("feature", "Merge branch 'feature' into main"), vcs.mergeInProgress()?.let { it.copy(message = it.message.lineSequence().first()) })
         assertEquals("two\n", read("Scripts/spin.kts"), "the clean part is merged")
 
-        // R9: nothing else starts on top of it
         assertEquals("vcs.error.merge_in_progress", assertThrows<VcsException> { vcs.merge("feature", author) }.messageKey)
         assertEquals("vcs.error.merge_in_progress", assertThrows<VcsException> { vcs.pull(null, author) }.messageKey)
 
@@ -134,14 +125,12 @@ class JGitMergeTest {
     @Test
     fun refusals_ChangeNothing() {
         branches(conflicting = false)
-        // R1: uncommitted tracked changes
         write("Scripts/spin.kts", "local edit\n")
         val dirty = snapshot()
         assertEquals("vcs.error.uncommitted_changes_merge", assertThrows<VcsException> { vcs.merge("feature", author) }.messageKey)
         assertEquals(dirty, snapshot())
         vcs.discard(listOf("Scripts/spin.kts"))
 
-        // R3: an untracked file where the other branch adds one
         write("Assets/rail.png", "my own rail")
         val blocked = assertThrows<VcsException> { vcs.merge("feature", author) }
         assertEquals("vcs.error.merge_blocked", blocked.messageKey)
@@ -154,7 +143,6 @@ class JGitMergeTest {
         assertEquals("vcs.error.unknown_branch", assertThrows<VcsException> { vcs.merge("nope", author) }.messageKey)
         assertEquals("vcs.error.unknown_branch", assertThrows<VcsException> { vcs.mergePreview("nope") }.messageKey)
 
-        // R10: detached HEAD
         org.eclipse.jgit.api.Git.open(dir).use { it.checkout().setName(vcs.log(1).single().id).call() }
         assertTrue(vcs.branches().detached)
         assertEquals("vcs.error.detached", assertThrows<VcsException> { vcs.merge("feature", author) }.messageKey)

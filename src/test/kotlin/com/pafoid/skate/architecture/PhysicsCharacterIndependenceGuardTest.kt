@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Paths
 import kotlin.io.path.readText
 
-/** GPL-40a: ground probing belongs to `GroundProbeSystem`; the physics system knows nothing about characters. */
+/** Ground probing belongs to `GroundProbeSystem`; the physics system knows nothing about characters. */
 class PhysicsCharacterIndependenceGuardTest {
     private val systems = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
         .resolve("src/main/kotlin/com/pafoid/skate/engine/ecs/systems")

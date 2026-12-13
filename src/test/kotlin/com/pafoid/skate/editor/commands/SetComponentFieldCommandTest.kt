@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-36: String fields edited in the generic inspector go through an undoable command. */
 class SetComponentFieldCommandTest {
 
     private val targetField = FollowCameraComponent::class.java.getDeclaredField("targetName")

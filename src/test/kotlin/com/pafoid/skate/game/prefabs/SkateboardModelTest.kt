@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-16: the game-ready board mesh (SkateboardShape) against the prefab's collider, orientation and ride height. */
 class SkateboardModelTest {
 
     private val mesh = SkateboardShape.mesh()
@@ -62,7 +61,6 @@ class SkateboardModelTest {
             kotlin.math.abs(c.z) < 0.2f && kotlin.math.abs(c.x) < 0.05f && c.y > SkateboardShape.DECK_TOP - 1e-3f
         }
         assertTrue(topFaces.isNotEmpty() && topFaces.all { (n, _) -> n.y > 0.95f })
-        // Kicktails: the tips are higher than the middle of the deck, nose (+Z) and tail alike.
         assertTrue(SkateboardShape.kick(0f) == 0f && SkateboardShape.kick(0.4f) > 0.03f && SkateboardShape.kick(-0.4f) > 0.03f)
     }
 
@@ -79,10 +77,9 @@ class SkateboardModelTest {
         assertEquals(1f, visual.scale.x, 0f)
         assertTrue(lo.x >= min.x - tol && lo.y >= min.y - tol && lo.z >= min.z - tol, "collider $lo below mesh $min")
         assertTrue(hi.x <= max.x + tol && hi.y <= max.y + tol && hi.z <= max.z + tol, "collider $hi above mesh $max")
-        // Box bottom on the wheels' ground contact, box top at the grip tape.
         assertEquals(min.y, lo.y, 1e-4f)
         assertEquals(SkateboardShape.DECK_TOP + visual.translation.y, hi.y, tol)
-        // GPL-15: riding holds the feet rideHeight above the ground, which is the deck top.
+        // Riding holds the feet rideHeight above the ground, which is the deck top.
         assertEquals(MountTuning().rideHeight, SkateboardShape.DECK_TOP, tol)
     }
 }

@@ -4,12 +4,12 @@ import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.assets.serialization.writeAtomically
 import java.io.File
 
-/** Save slots as `<slot>.sksave` files in [directory], a user data folder, never the pack. Writes are atomic. */
+/** [directory] is a user data folder, never the pack. Writes are atomic. */
 class SaveGameStore(val directory: File, private val engineVersion: String = BuildConfig.ENGINE_VERSION) {
 
     fun save(slot: String, game: SaveGame) = writeAtomically(fileOf(slot), game.encode(engineVersion))
 
-    /** The slot's save, or null when there is none; throws [SaveVersionMismatchException] for another engine's save. */
+    /** Throws [SaveVersionMismatchException] for another engine's save. */
     fun load(slot: String): SaveGame? = fileOf(slot).takeIf { it.isFile }?.let { SaveGame.decode(it.readBytes(), engineVersion) }
 
     fun slots(): List<String> =

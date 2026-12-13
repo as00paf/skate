@@ -56,11 +56,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GPL-06 on the human's path: the default project is generated and saved, MainScene is decoded from disk and opened
- * with real Bullet physics, then played. The skater's ground probe reports the grindable ledge, and its behavior
- * (from the saved PlayerController) drives the skater controller (rebuilt on a humanoid test rig) into a grind.
- */
+/** The default project generated, saved, decoded from disk and played with real Bullet physics. */
 class SkateAnimationFromDiskTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("gpl06").toFile()
@@ -110,7 +106,6 @@ class SkateAnimationFromDiskTest {
         val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
         scene.start()
 
-        // On the floor at the spawn: nothing grindable underfoot.
         repeat(5) { physics.fixedUpdate(1f / 60f); probe.fixedUpdate(1f / 60f) }
         assertNull(ground.groundTag)
 
@@ -122,11 +117,9 @@ class SkateAnimationFromDiskTest {
         probe.fixedUpdate(1f / 60f)
         assertEquals(PrefabsGenerator.GRINDABLE_TAG, ground.groundTag)
 
-        // The saved skater's behavior and controller, driven with that probe result.
         val behavior = skater.skater
         val loadedAnimator = skater.getComponent<Animator>()!!
         assertEquals(Skater.CONTROLLER_PATH, loadedAnimator.controllerPath)
-        // GPL-40f: the saved skater keeps its blend times on its animation component.
         val animation = skater.getComponent<CharacterAnimationComponent>()!!
         assertEquals(SkateControllerConfig().blendTimes, animation.blendTimes)
         val animator = SkateAnimationPipelineTest.animator()
@@ -143,11 +136,6 @@ class SkateAnimationFromDiskTest {
         assertTrue(animator.parameters!!.getFloat("speed") > 3f)
     }
 
-    /**
-     * GPL-40f on the human's path: MainScene as a new project saves it, then Play. The saved Skater walks and rides
-     * through the real systems (skate intent and state, locomotion, motion, `CharacterAnimationSystem`), and its
-     * animation component, saved with the prefab, drives the skater controller (on a humanoid test rig).
-     */
     @Test
     fun DefaultScene_FromDisk_SkaterWalksAndRidesThroughTheAnimationSystems() {
         SkateGameplay.register()
@@ -183,7 +171,7 @@ class SkateAnimationFromDiskTest {
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
         skater.skater.mounted = true
         frames(60)
-        // Still rolling from the walk: the riding state's clip from the saved riding map reaches the controller.
+        // Still rolling from the walk: the riding state's clip reaches the controller.
         val riding = skater.getComponent<SkateStateComponent>()!!
         assertEquals(riding.state.name, animation.state)
         assertTrue(riding.state == SkateState.RIDE || riding.state == SkateState.IDLE, "a riding state: ${riding.state}")
@@ -191,11 +179,6 @@ class SkateAnimationFromDiskTest {
         assertEquals(SkateStateComponent.ANIMATION_PARAMETERS.map { it.name }.toSet(), animation.floats.keys, "every published parameter written")
         assertEquals(animation.floats["speed"], animator.parameters!!.getFloat("speed"))
     }
-    /**
-     * GPL-40g (ANI-34) on the human's path: the Skater of a new project's MainScene carries its FootIkComponent, saved
-     * and reloaded with its tuning. Played on the scene's real floor, the feet are planted while it stands, and they
-     * stay on the floor while it walks (ANI-50: foot IK fades out only when running).
-     */
     @Test
     fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored() {
         SkateGameplay.register()
@@ -208,7 +191,7 @@ class SkateAnimationFromDiskTest {
         assertEquals(FootIkComponent().activeBelowSpeed, footIk.activeBelowSpeed)
         assertEquals(LegIk.humanoid(), footIk.legs)
 
-        // A tuned value survives saving the scene (the inspector edits the saved fields).
+        // The inspector edits the saved fields, so a tuned value must survive saving the scene.
         footIk.hipDrop = 0.4f
         val reloaded = Serializer().let { it.decodeFile<Scene?>(FileKind.SCENE, it.encodeFile(FileKind.SCENE, scene))!! }
         assertEquals(0.4f, reloaded.children.single { it.name == "Skater" }.getComponent<FootIkComponent>()!!.hipDrop)
@@ -223,7 +206,6 @@ class SkateAnimationFromDiskTest {
         val transforms = TransformSystem().also { it.init(scene) }
         val animation = AnimationSystem().also { it.init(scene) }
         val feet = FootIkSystem(physics.groundQueries).also { it.init(scene) }
-        // Copies the settled bodies into their Transforms each frame, as in the engine.
         val physicsFrame = PhysicsFrameSystem(physics).also { it.init(scene) }
         scene.start()
         scene.isRunning = true
@@ -247,7 +229,7 @@ class SkateAnimationFromDiskTest {
 
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.6f)
         frames(60)
-        // ANI-50: foot IK stays on while walking (stairs need the GPL-54 lookahead); only running fades it out.
+        // Foot IK stays on while walking; only running fades it out.
         assertTrue(footIk.speed > 1f && footIk.speed < footIk.activeBelowSpeed, "walking at ${footIk.speed} m/s")
         assertFalse(footIk.frozen, "walking: the targets follow the ground")
         assertEquals(1f, footIk.appliedWeight, "walking: full foot IK")

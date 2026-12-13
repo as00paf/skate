@@ -2,11 +2,7 @@ package com.pafoid.skate.engine.assets.decode
 
 import java.util.ServiceLoader
 
-/**
- * The platform's [ImageDecoder], [AudioDecoder] and [FontSource] (TLG-12 §6 slice 4). Each is the first one registered
- * as a `java.util.ServiceLoader` service; the desktop registers STB, `javax.sound` and Java2D ones. Tests may set
- * their own and [reset].
- */
+/** Each decoder is the first `java.util.ServiceLoader` service registered for it. Tests may set their own and [reset]. */
 object PlatformDecoders {
     private val services by lazy { Services() }
 
@@ -32,7 +28,6 @@ object PlatformDecoders {
         get() = fontsOverride ?: services.fonts
         set(value) { fontsOverride = value }
 
-    /** Back to the registered services. */
     fun reset() {
         imageOverride = null
         audioOverride = null

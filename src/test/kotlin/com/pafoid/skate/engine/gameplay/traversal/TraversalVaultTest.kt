@@ -12,12 +12,11 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** GPL-55 (ANI-33 slice i5): the vault, over a fake world of boxes. */
 class TraversalVaultTest {
 
     private val dt = 1f / 60f
     private val world = BoxWorld().apply { box("Floor", Vector3f(-10f, -1f, -10f), Vector3f(10f, 0f, 10f)) }
-    /** A box across the path: near face at z = 3, 1 m high, 0.4 m deep. */
+    /** Near face at z = 3, 1 m high, 0.4 m deep. */
     private val box = world.box("Box", Vector3f(-2f, 0f, 3f), Vector3f(2f, 1f, 3.4f))
     private val step = TraversalStep(world)
     private val north = Vector3f(0f, 0f, 1f)
@@ -26,13 +25,13 @@ class TraversalVaultTest {
         val events = ArrayList<TraversalEvent>()
         var startedAt = Float.NaN
         var maxY = 0f
-        /** Lowest feet height seen while the feet were over the box's top (z between its faces). */
+        /** Only while the feet were over the box's top. */
         var lowestOverTop = Float.MAX_VALUE
         var midMoveKinematic = false
         val started: Boolean get() = TraversalEvent.STARTED in events
     }
 
-    /** Runs toward +Z at [speed] from z = 0 until the move ends, or until just short of the box when nothing started. */
+    /** Until the move ends, or just short of the box when nothing started. */
     private fun run(c: TraversalComponent = TraversalComponent(), speed: Float, jump: (Float) -> Boolean = { false }): Run {
         val r = Run(SlidingBody(Vector3f(), Vector3f(0f, 0f, speed)))
         repeat(600) {
@@ -51,8 +50,6 @@ class TraversalVaultTest {
         }
         return r
     }
-
-    // --- Acceptance (GPL-55) ------------------------------------------------------------------------------------------
 
     @Test
     fun `jump near a box vaults`() {
@@ -112,8 +109,6 @@ class TraversalVaultTest {
         world.boxes.removeLast()
         assertTrue(run(speed = 6f).started, "the same run vaults once the post is gone")
     }
-
-    // --- The rest of the slice ------------------------------------------------------------------------------------------
 
     @Test
     fun `a faster run plays the vault faster, within the rates`() {

@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.pack.PackedStrings
+import com.pafoid.skate.engine.ui.ProjectStrings
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.SurfaceAsset
@@ -59,23 +60,15 @@ data class AssetInfo(
 )
 private val serializer: Serializer = Serializer()
 
-/**
- * The icon and splash an export ships (AST-29, `docs/design/AST-15.md` §4.1), as pack paths: an `engine:` reference or
- * a project-relative path. [iconPath] is blank only when even the engine icon cannot be read (a broken install);
- * [splashPath] is blank when the game shows no splash. [notices] say which fallbacks were used.
- */
+/** Pack paths. [iconPath] is blank only when even the engine icon is unreadable; [splashPath] is blank for no splash. */
 data class ExportArt(val iconPath: String, val splashPath: String, val splashSeconds: Float, val notices: List<ExportNotice>)
 
-/** How many files an export would pack and their size on disk, before compression (AST-29 summary). */
+/** Size on disk, before compression. */
 data class PackEstimate(val assetCount: Int, val bytes: Long)
 
 /**
- * Packs a project into `builds/game.bin` + `manifest.json`. Besides the project's files, the engine's game string
- * tables ([gameStringsDir]) are always shipped under [PackedStrings.PACK_DIR] so the exported game shows its UI text.
- *
- * Engine defaults the project references (`engine:` references, AST-26 §4.6) are packed under the reference itself,
- * read from the project's override when it has one, else from the engine under [engineRoot]. Shaders are always
- * packed. Identical files are stored once ([PackBuilder]).
+ * The engine's game string tables are always shipped so the exported game shows its UI text. Engine defaults are
+ * packed under their `engine:` reference, read from the project's override when it has one.
  */
 class AssetsPacker(
     private val logger: LoggerService,
@@ -86,25 +79,21 @@ class AssetsPacker(
     var lastManifest: PackManifest? = null
         private set
 
-    /** GUIDs (from `.meta` sidecars) of the project files in the last pack: what export credits are matched against. */
+    /** What export credits are matched against. */
     var lastPackedIds: Set<String> = emptySet()
         private set
 
-    /** Types that are always packed; everything else is packed only when referenced from scenes, prefabs or the project. */
+    /** Everything else is packed only when referenced from scenes, prefabs or the project. */
     private val alwaysPacked = setOf(FileType.PROJECT_FILE, FileType.SCENE, FileType.SCRIPT_KOTLIN, FileType.SCRIPT_JAVA, FileType.CONFIG, FileType.SHADER)
     private val packable = alwaysPacked + setOf(
         FileType.TEXTURE, FileType.MODEL_3D, FileType.ANIMATION, FileType.SOUND, FileType.PREFAB, FileType.JSON,
         FileType.SHADER, FileType.MATERIAL, FileType.FONT, FileType.TEXT
     )
 
-    /** Scene files of [project] that an export can include or leave out (output and hidden folders skipped). */
     fun sceneFiles(project: Project, outputDir: File = defaultOutputDir(project)): List<File> =
         projectFiles(project, outputDir).filter { FileTypes.resolve(it) == FileType.SCENE }.sortedBy { it.path }
 
-    /**
-     * Returns the files that [pack] would include, without writing anything. Scenes in [excludedScenes] (absolute
-     * paths) are left out, except the project's default scene.
-     */
+    /** [excludedScenes] are absolute paths; the default scene is never left out. */
     fun selectFiles(
         project: Project,
         onlyReferenced: Boolean = true,
@@ -112,7 +101,6 @@ class AssetsPacker(
         excludedScenes: Set<String> = emptySet(),
     ): List<File> = select(project, onlyReferenced, outputDir, excludedScenes).files
 
-    /** The project files and the `engine:` references a pack would hold. */
     class Selection(val files: List<File>, val engineReferences: List<String>)
 
     fun select(
@@ -126,19 +114,19 @@ class AssetsPacker(
         val all = projectFiles(project, outputDir).filter { it.canonicalFile !in excluded }
 
         val roots = (if (onlyReferenced) all.filter { FileTypes.resolve(it) in alwaysPacked || isScriptSource(it) } else all).toMutableList()
-        // The icon and splash ship even with "only referenced" (AST-29); engine ones are packed under their reference.
+        // The icon and splash ship even with "only referenced".
         val art = art(project)
         val artPaths = listOf(art.iconPath, art.splashPath).filter { it.isNotBlank() }
         artPaths.filterNot(EngineDefaults::isReference).forEach { roots += File(projectDir, it) }
-        // The project's input actions are named by the project file, not by a scene, so they are roots too (INP-11).
+        // Input actions are named by the project file, not by a scene.
         project.gameplaySettings.inputMappings.actionsPath?.takeIf { it.isNotBlank() }
             ?.let { File(projectDir, it) }?.takeIf { it.isFile }?.let { roots += it }
-        // Item files are found by folder at run time, never named by a scene, so they are roots too (AST-42).
+        // Item files are found by folder at run time, never named by a scene.
         val itemsDir = ProjectLayout.typeDir(projectDir, AssetFolder.ITEMS).canonicalPath + File.separator
         all.filter { it.name.endsWith(ItemDatabase.EXTENSION) && it.canonicalPath.startsWith(itemsDir) }.forEach { roots += it }
-        // Project surfaces are named by id, never by path, so every one ships (AST-57).
+        // Surfaces are named by id, never by path.
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
-        // AI profiles are often named only by scripts (an arena spawning enemies), so they all ship (AST-74).
+        // AI profiles are often named only by scripts.
         all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         val registry = AssetRegistry(projectDir).also { it.scan() }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -155,12 +143,7 @@ class AssetsPacker(
         return Selection(files, engineRefs.filter { resolver.resolve(it) != null }.sorted())
     }
 
-    /**
-     * Resolves [Project.iconPath] and [Project.splashPath] for an export (AST-29). The icon is mandatory: a blank or
-     * unreadable one falls back to [EngineDefaults.Textures.APP_ICON]. A blank splash is the engine's
-     * [EngineDefaults.Textures.SPLASH_SCREEN]; an unreadable one falls back to it too; [Project.splashSeconds] 0 means
-     * none.
-     */
+    /** A blank or unreadable icon falls back to the engine's; so does an unreadable splash. [Project.splashSeconds] 0 means none. */
     fun art(project: Project): ExportArt {
         val projectDir = File(project.projectPath).parentFile.canonicalFile
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
@@ -186,7 +169,6 @@ class AssetsPacker(
         return ExportArt(icon, splash, if (splash.isBlank()) 0f else seconds, notices)
     }
 
-    /** The file on disk behind [packPath], a path [art] returned (`engine:` or project-relative), or null when none. */
     fun artFile(project: Project, packPath: String): File? {
         if (packPath.isBlank()) return null
         val projectDir = File(project.projectPath).parentFile.canonicalFile
@@ -194,21 +176,13 @@ class AssetsPacker(
         return File(projectDir, packPath).takeIf { it.isFile }
     }
 
-    /**
-     * The pack path of [path] (absolute, project-relative or `engine:`), or null when it is not a readable file the
-     * pack can hold. A project copy of an engine default keeps its `engine:` reference, as saved projects do.
-     */
-    /**
-     * Engine formats beside the files they come from, so the game needs no Assimp, image codec or font rasterizer
-     * (TLG-12 §6): models and animations to `.skmodel` (AST-72); images to ASTC `.ktx2` when [cookTextures], fonts to
-     * baked `.sdffont` atlases, plus the default UI font's (AST-73). A file that fails to cook is logged and skipped.
-     */
+    /** So the game needs no Assimp, image codec or font rasterizer. A file that fails to cook is logged and skipped. */
     private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
+        val textures = if (!cookTextures) emptyList() else inputs.filter { TextureCooker.isCookable(File(it.path).name) }.flatMap(::cookedTextures)
         val cooked = inputs.mapNotNull { input ->
             val file = File(input.path)
             val (path, cook) = when {
                 ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to { ModelCooker.cook(file) }
-                cookTextures && TextureCooker.isCookable(file.name) -> TextureCooker.cookedPath(input.relativePath) to { TextureCooker.cook(file) }
                 isFontFile(file) -> CookedFontFormat.cookedPath(input.relativePath) to {
                     CookedFontFormat.encode(SdfFont.generate(file, readFontImportSettings(file)))
                 }
@@ -219,7 +193,15 @@ class AssetsPacker(
         val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
             CookedFontFormat.encode(SdfFont.generate(null))
         }
-        return cooked + listOfNotNull(defaultFont)
+        return textures + cooked + listOfNotNull(defaultFont)
+    }
+
+    /** One decode and mip chain for every format. */
+    private fun cookedTextures(input: PackInput): List<PackInput> {
+        val cooked = runCatching { TextureCooker.cookAll(File(input.path)) ?: error("not a decodable image") }
+            .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
+            .getOrNull() ?: return emptyList()
+        return cooked.map { (format, bytes) -> PackInput(input.path, TextureCooker.cookedPath(input.relativePath, format), input.type, bytes) }
     }
 
     private fun cook(source: String, path: String, from: String, type: String, cook: () -> ByteArray?): PackInput? {
@@ -237,7 +219,6 @@ class AssetsPacker(
         return file.takeIf { it.startsWith(projectDir) }?.relativeTo(projectDir)?.invariantSeparatorsPath
     }
 
-    /** The files [pack] would hold and their size on disk, for the export summary; reads no file contents. */
     fun estimate(
         project: Project,
         onlyReferenced: Boolean = true,
@@ -254,7 +235,7 @@ class AssetsPacker(
     private fun projectFiles(project: Project, outputDir: File): List<File> {
         val projectDir = File(project.projectPath).parentFile
         val skipped = outputDir.canonicalFile
-        // The project folder itself is never hidden, even when its path ends in `..` (QA-15).
+        // The project folder itself is never hidden, even when its path ends in `..`.
         return projectDir.walkTopDown()
             .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
@@ -262,24 +243,18 @@ class AssetsPacker(
             .toList()
     }
 
-    /** A source file of a script host (Kotlin, Lua, TypeScript/JavaScript): always packed, like `.kts` scripts. */
     private fun isScriptSource(file: File): Boolean = file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
-    /** `.mtl` / glTF `.bin` files load with their model; they have no [FileType] of their own. */
     private fun isModelCompanion(file: File): Boolean =
         file.extension.lowercase() in MODEL_COMPANIONS && file.name != BIN_FILE
 
-    /** Engine data packed by extension (`.skfracture` AST-61, `.sksurface` AST-57, `.skfoliage` AST-65, `.nav` and `.aiprofile` AST-74), whatever its editor file type. */
+    /** Whatever its editor file type. */
     private fun isEngineData(file: File): Boolean = file.extension.lowercase() in ENGINE_DATA
 
     /**
-     * Writes [BIN_FILE], [MANIFEST_FILE] and, when [writeReport] (debug builds, AST-29), [REPORT_FILE] to [writeDir]
-     * ([outputDir] unless the export builds the pack aside to put it in the game jar, AST-43; [outputDir] is still the
-     * folder the project scan skips);
-     * the report always goes to the log. [onProgress] gets the current step, its completed fraction (0..1) and the
-     * file being read, if any. The packed project file carries the export's resolved icon, splash and frame cap
-     * ([art], [packedProject]), so the game needs no fallback logic of its own.
-     * [cookTextures] adds each image's ASTC `.ktx2` (AST-73).
+     * [writeDir] differs from [outputDir] when the pack goes into the game jar; [outputDir] is still the folder the
+     * project scan skips. The packed project carries the export's resolved icon, splash and frame cap, so the game needs
+     * no fallback logic.
      */
     fun pack(
         project: Project,
@@ -293,8 +268,8 @@ class AssetsPacker(
         onProgress: (ExportStep, Float, String) -> Unit = { _, _, _ -> },
     ): Boolean {
         atlas = Atlas()
-        // Both sides canonical: a project path in another form than the files (an 8.3 short name such as RUNNER~1 on
-        // CI, a `..` segment, a junction) otherwise turns every pack entry into a `../../..` path (QA-15).
+        // Both sides canonical: otherwise a project path in another form (an 8.3 short name, a `..`, a junction) turns every
+        // pack entry into a `../../..` path.
         val projectDir = File(project.projectPath).parentFile.canonicalFile
         onProgress(ExportStep.COLLECTING, 0f, "")
         val selection = select(project, onlyReferenced, outputDir, excludedScenes)
@@ -312,23 +287,23 @@ class AssetsPacker(
         val engineInputs = selection.engineReferences.mapIndexedNotNull { index, reference ->
             val file = resolver.resolve(reference) ?: return@mapIndexedNotNull null
             onProgress(ExportStep.PACKING, (files.size + index).toFloat() / total, reference)
-            // Stored under the reference itself, so the game's readBytes / localPath find `engine:` paths as saved.
+            // Stored under the reference itself, so the game finds `engine:` paths as saved.
             PackInput(file.absolutePath, reference, FileTypes.resolve(file).name, file.readBytes())
         }
-        // AST-35: GUIDs saved in scenes (MeshCollider3D.meshRef) resolve in the game through this table.
+        // Saved GUIDs resolve in the game through this table.
         val guids = files.mapNotNull { file ->
             AssetMeta.read(file)?.guid?.let { it.value to file.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath }
         }.toMap() + folderAssetGuids(files, projectDir)
         lastPackedIds = guids.keys
-        // AST-52 / AST-45: sounds and textures keep their import settings through a packed sidecar.
+        // Import settings ship through a packed sidecar.
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
         val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
-        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectInputs) + PackedGuids.input(guids) +
+        val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectDir, projectInputs) + PackedGuids.input(guids) +
             cookedScripts(projectDir, projectInputs)
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
-            // Entries are addressed by their project-relative path, like the references in saved scenes (AST-09).
+            // Addressed by project-relative path, like the references in saved scenes.
             val extension = File(input.relativePath).extension
             val info = AssetInfo(type, input.relativePath, entry.position, entry.storedSize, entry.rawSize, entry.compressed, entry.sha256)
             atlas[extension] = atlas[extension].orEmpty() + info
@@ -357,11 +332,7 @@ class AssetsPacker(
         return true
     }
 
-    /**
-     * SCR-19: the packed `.kts` scripts compiled to classes ([PrecompiledScripts]), so the game runs them without the
-     * Kotlin compiler (Android has none). A script that does not compile is reported and left to the game's runtime
-     * compiler, which reports the same errors on desktop.
-     */
+    /** So the game needs no Kotlin compiler (Android has none). A script that does not compile is left to the runtime compiler, which reports the same errors. */
     private fun cookedScripts(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
         val result = KotlinScriptCooker(File(projectDir, SCRIPT_CACHE_DIR)).cook(projectInputs.associate { it.relativePath to it.bytes })
         result.errors.forEach { e ->
@@ -370,16 +341,19 @@ class AssetsPacker(
         return result.inputs
     }
 
-    /** GUIDs of folder assets (`.skterrain`, AST-36) whose files are packed: GUID → the folder's pack path. */
+    /** GUID to the folder's pack path. */
     private fun folderAssetGuids(files: List<File>, projectDir: File): Map<String, String> =
         files.mapNotNull { f -> generateSequence(f.canonicalFile.parentFile) { it.parentFile }.takeWhile { it != projectDir }.firstOrNull(AssetRegistry::isFolderAsset) }
             .distinct()
             .mapNotNull { dir -> AssetMeta.read(dir)?.guid?.let { it.value to dir.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath } }
             .toMap()
 
-    /** The engine's game string tables; a project file at the same pack path wins. */
-    private fun gameStringInputs(projectInputs: List<PackInput>): List<PackInput> {
-        val strings = PackedStrings.inputs(gameStringsDir)
+    /**
+     * The engine's game string tables, then the project's own (`Assets/strings.properties`, [ProjectStrings]); a
+     * project file at the same pack path wins.
+     */
+    private fun gameStringInputs(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
+        val strings = PackedStrings.inputs(gameStringsDir) + ProjectStrings.packInputs(projectDir)
         if (strings.isEmpty()) {
             logger.logEngine("No game string tables in ${gameStringsDir.absolutePath}; the exported game will show raw keys", LoggerService.LogLevel.WARN)
         }
@@ -396,17 +370,14 @@ class AssetsPacker(
         private const val DEFAULT_FONT_SOURCE = "default UI font"
         private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
 
-        /** Raw OpenStreetMap snapshots stay in the project (ODbL, AST-17 §7): never packed, referenced or not. */
+        /** ODbL: never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"
 
         fun isRawOsmSnapshot(file: File): Boolean = file.name.lowercase().endsWith(OSM_SNAPSHOT_SUFFIX)
 
         private val projectJson = Json { prettyPrint = true }
 
-        /**
-         * The saved project file [bytes] with the export's resolved [art] and normalized frame cap (AST-29). A file
-         * that is not a JSON object is packed unchanged.
-         */
+        /** A file that is not a JSON object is packed unchanged. */
         fun packedProject(bytes: ByteArray, project: Project, art: ExportArt): ByteArray {
             val root = runCatching { Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject }.getOrNull() ?: return bytes
             val patched = JsonObject(root + mapOf(
@@ -418,7 +389,6 @@ class AssetsPacker(
             return projectJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
         }
 
-        /** `<project folder>/builds`. */
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)
     }
 }

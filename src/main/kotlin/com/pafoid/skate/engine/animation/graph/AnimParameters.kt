@@ -1,6 +1,6 @@
 package com.pafoid.skate.engine.animation.graph
 
-/** Named float/bool/trigger parameters driving transitions and blend trees. Gameplay writes, animation reads. */
+/** Gameplay writes, animation reads. */
 class AnimParameters {
     private val floats = mutableMapOf<String, Float>()
     private val bools = mutableMapOf<String, Boolean>()

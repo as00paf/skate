@@ -6,9 +6,8 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * ECS-48 (docs/design/TLG-12.md §6, slice 1): the runtime (`engine/` and `game/`, what the exported game and later the
- * Android player run) uses no editor class, neither by import nor by a fully qualified name in code. Comments and
- * strings may mention editor classes. The editor, the templates and `Main.kt` (the editor's entry point) are not runtime.
+ * The runtime (`engine/` and `game/`, what exported games run) uses no editor class, by import or by a fully qualified
+ * name in code. Comments and strings may mention editor classes.
  */
 class RuntimeEditorIndependenceGuardTest {
     private val root = File("src/main/kotlin/com/pafoid/skate")
@@ -38,7 +37,6 @@ class RuntimeEditorIndependenceGuardTest {
         assertEquals(listOf(3, 7), editorReferences(source))
     }
 
-    /** Lines (1-based) whose code, outside comments and strings, names the editor package. */
     private fun editorReferences(text: String): List<Int> =
         scanKotlinSource(text).code.lines().withIndex().filter { EDITOR.containsMatchIn(it.value) }.map { it.index + 1 }
 

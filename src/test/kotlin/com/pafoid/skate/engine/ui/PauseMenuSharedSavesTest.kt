@@ -30,8 +30,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 /**
- * GUI-28: the pause menu's Save and Load use the engine's shared `gameSaves` (EDT-148), the one scripts reach through
- * `ctx.saves` (SCR-17): a quick save a script writes is the one the menu loads, and the other way round.
+ * The pause menu's Save and Load use the engine's shared `gameSaves`, the one scripts reach through `ctx.saves`: a
+ * quick save a script writes is the one the menu loads, and the other way round.
  */
 class PauseMenuSharedSavesTest {
 

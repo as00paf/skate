@@ -42,7 +42,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/** AST-36 (REN-28 §10, §15.6): `.skterrain` save, reload, hot reload and export. */
 class TerrainAssetTest {
     @TempDir
     lateinit var dir: File
@@ -72,11 +71,10 @@ class TerrainAssetTest {
     private fun system(vararg terrains: TerrainComponent): TerrainSystem {
         val scene = Scene("S")
         terrains.forEachIndexed { i, t -> scene.addChild(GameObject("T$i").addComponent(t)) }
-        // No rebuild debounce: these tests step with dt = 0 (REN-42 debounces inspector drags by 0.25 s)
+        // No rebuild debounce: these tests step with dt = 0.
         return TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
     }
 
-    /** Raises chunk ([cx], [cz]) by [dy] m everywhere (apron included), like a sculpt brush would. */
     private fun sculpt(t: TerrainComponent, cx: Int, cz: Int, dy: Float) {
         val c = t.runtime.chunk(cx, cz)!!
         for (k in c.heights.indices) c.heights[k] += dy
@@ -89,8 +87,6 @@ class TerrainAssetTest {
     }
 
     private fun registrySource(): TerrainAssetSource = TerrainAssetSource.forRegistry(AssetRegistry(projectDir).also { it.scan() })
-
-    // --- Format ------------------------------------------------------------------------------------------------
 
     @Test
     fun Region_RoundTripsRecordsWithTheIndexAndChecksTheirCrc() {
@@ -125,8 +121,6 @@ class TerrainAssetTest {
         assertEquals(t.layers, copy.layers)
         assertThrows<IllegalArgumentException> { TerrainDocument.decode("""{"schema":99}""") }
     }
-
-    // --- Save and reload ---------------------------------------------------------------------------------------
 
     @Test
     fun Save_ProceduralStoresOnlySculptedChunks_AndDropsThemWhenUnsculpted() {
@@ -195,8 +189,6 @@ class TerrainAssetTest {
         assertClose(t.runtime.chunk(2, 3)!!.heights, loaded.runtime.chunk(2, 3)!!.heights)
     }
 
-    // --- Hot reload --------------------------------------------------------------------------------------------
-
     @Test
     fun HotReload_DocumentAndRegionChangesReachTheLiveTerrain() {
         val author = terrain()
@@ -251,8 +243,6 @@ class TerrainAssetTest {
         now += 1000; sys.update(0f)
         assertTrue(saved.contentEquals(t.runtime.chunk(0, 1)!!.heights), "own save does not reload quantised heights over the live ones")
     }
-
-    // --- Registry, packing, export -----------------------------------------------------------------------------
 
     @Test
     fun Registry_RegistersTheFolderAsOneAsset() {

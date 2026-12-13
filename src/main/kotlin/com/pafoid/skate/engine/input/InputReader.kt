@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.input
 
 /**
- * Raw device state as the running game sees it, identical in the editor's game view and a standalone build
- * (contract: docs/design/INP-09.md). Implementations must not depend on the editor.
+ * Raw device state as the running game sees it, identical in the editor's game view and a standalone build.
+ * Implementations must not depend on the editor.
  */
 interface RawInput {
     fun isKeyDown(key: Int): Boolean
@@ -26,9 +26,8 @@ interface RawInput {
     fun isCursorCaptured(): Boolean = false
 }
 
-/** Read-only input API for scripts and runtime code: raw keys plus named actions. */
 interface InputReader : RawInput {
-    /** Analog value of the action, 0 when unknown or inactive. */
+    /** 0 when unknown or inactive. */
     fun actionValue(name: String): Float
     fun isActionDown(name: String): Boolean
     /**
@@ -40,7 +39,6 @@ interface InputReader : RawInput {
     fun isContextActive(context: InputContext): Boolean
 }
 
-/** GLFW key codes, exposed so callers need no LWJGL import. */
 object Keys {
     const val SPACE = 32
     const val A = 65; const val D = 68; const val S = 83; const val W = 87
@@ -58,7 +56,6 @@ object Keys {
     }
 }
 
-/** GLFW mouse button numbers, exposed so callers need no LWJGL import. */
 object MouseButtons {
     const val LEFT = 0; const val RIGHT = 1; const val MIDDLE = 2
 }
@@ -68,9 +65,8 @@ class ActionInputReader(
     val actions: ActionMap = ActionMap(),
     private val pressThreshold: Float = 0.5f,
     private val deadZones: () -> DeadZoneSettings = { DeadZoneSettings() },
-    /** Which contexts are read and which sources each one sees (INP-10). */
     val contexts: InputContextStack = InputContextStack.withDefaults(),
-    /** When set (INP-20), only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
+    /** When set, only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
     val schemes: InputSchemeTracker? = null,
 ) : InputReader, RawInput by raw {
 
@@ -91,8 +87,8 @@ class ActionInputReader(
      * Only actions already queried through [wasActionPressed] are sampled, so unused actions cost nothing.
      * When the context stack or the bindings changed since the last call, an action that is already held does not
      * report a press: a press that carries over stays held, but a new press is needed for [wasActionPressed].
-     * A device switch (INP-20) is not a binding change: each action's held state is tracked per scheme, so the press
-     * that switches device counts (INP-21), and a key held through the other device's turn is not a new press.
+     * A device switch is not a binding change: each action's held state is tracked per scheme, so the press that
+     * switches device counts, and a key held through the other device's turn is not a new press.
      */
     fun update() {
         schemes?.update(raw)
@@ -186,7 +182,6 @@ class ActionInputReader(
         is ActionBinding.GamepadAxis -> processedAxis(b.axis) * b.scale
     }
 
-    /** Raw axis passed through the dead zone of the stick/trigger that owns it. */
     private fun processedAxis(axis: Int): Float {
         val zones = deadZones()
         return when (axis) {

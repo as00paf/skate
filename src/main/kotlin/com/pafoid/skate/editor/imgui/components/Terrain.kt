@@ -33,11 +33,9 @@ import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 
 /**
- * Terrain inspector (EDT-92): the terrain's settings (reflected, undone by the inspector tracker), a note when the
- * sample spacing is capped, presets and reroll, then the recipe, material layers, biomes and climate
- * ([TerrainSettingsInspector], REN-51), the terrain asset, the sculpt / paint / stamp tools and the stamp list.
- * Stamp edits and asset creation go through [TerrainAction] to undoable commands; the rest is written into the
- * component and undone by the inspector edit tracker.
+ * Terrain inspector: the terrain's settings (reflected, undone by the inspector tracker), a note when the sample
+ * spacing is capped, presets and reroll, then the recipe, material layers, biomes and climate
+ * ([TerrainSettingsInspector]), the terrain asset, the sculpt / paint / stamp tools and the stamp list.
  */
 fun TerrainComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -53,13 +51,13 @@ fun TerrainComponent.imgui(engine: Engine) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.spacingCapped", effectiveSpacing()))
         Tooltips.show(strings, "component.TerrainComponent.spacingCapped.tooltip")
     }
-    // EDT-163 (REN-29 §15.2): a streamed terrain wants a 4 km draw distance, as the ocean does
+    // A streamed terrain wants a 4 km draw distance, as the ocean does
     if (isStreamed()) drawDistanceNote(engine, engine.sceneManager.currentScene)
     memoryNote(engine)
     presetRow(engine)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.reroll")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) {
-        // EDT-95 (REN-28 §5.1): edited chunks keep their heights on the new ground, so warn and offer to discard them
+        // Edited chunks keep their heights on the new ground, so warn and offer to discard them
         if (runtime.hasEdits) TerrainRerollModal.of(engine).ask(this) else reroll()
     }
     TerrainRerollModal.of(engine).render()
@@ -78,8 +76,8 @@ fun TerrainComponent.imgui(engine: Engine) {
 }
 
 /**
- * EDT-95 (REN-28 §15.4, §15.7): on a streamed terrain, says when the detail radius was reduced to fit the memory
- * budget and how many edited chunks are kept loaded until the terrain is saved, with a Save button.
+ * On a streamed terrain, says when the detail radius was reduced to fit the memory budget and how many edited chunks
+ * are kept loaded until the terrain is saved, with a Save button.
  */
 private fun TerrainComponent.memoryNote(engine: Engine) {
     val strings = engine.stringManager
@@ -104,13 +102,8 @@ private fun TerrainComponent.memoryNote(engine: Engine) {
 
 private const val MB = 1024L * 1024L
 
-/** TerrainStreamingSystem's default CPU budget, when the system is not running. */
 private const val DEFAULT_TERRAIN_BUDGET = 256L * 1024L * 1024L
 
-/**
- * EDT-95: the warning before rerolling a terrain with sculpted or painted chunks (REN-28 §5.1). Keep rerolls and keeps
- * the edits (seams at their borders); Discard drops them, saved records included, and regenerates everything.
- */
 internal class TerrainRerollModal(private val engine: Engine) : EditorModal(engine.stringManager) {
     override val titleKey = "dialog.terrain_reroll.title"
     var terrain: TerrainComponent? = null
@@ -152,10 +145,8 @@ private fun sectionHeader(strings: StringManager, labelKey: String): Boolean {
     return open
 }
 
-/** Fields the terrain inspector draws itself (the reflected inspector has no widget for them). */
 private val SKIPPED_FIELDS = setOf("asset", "biomeSource", "recipe", "stamps", "layers", "biomes", "climate")
 
-/** Preset combo selection, per editor session (not saved). */
 private val presetIndex = ImInt(TerrainPreset.ISLAND.ordinal)
 
 private fun TerrainComponent.presetRow(engine: Engine) {
@@ -165,7 +156,7 @@ private fun TerrainComponent.presetRow(engine: Engine) {
         ImGui.combo("##preset", presetIndex, names, names.size)
     }
     Tooltips.show(strings, "component.TerrainComponent.preset.tooltip")
-    // Apply goes under the dropdown: side by side they overflowed a narrow dock (EDT-92 review)
+    // Apply goes under the dropdown: side by side they overflowed a narrow dock
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.applyPreset")), "component.TerrainComponent.applyPreset")) {
         engine.eventSystem.publish(TerrainAction.ApplyPreset(this, TerrainPreset.entries[presetIndex.get()]))
     }
@@ -192,7 +183,7 @@ private val TOOLS = listOf(TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWE
 fun toolKey(tool: TerrainTool): String = "component.TerrainComponent.tool.${tool.name.lowercase()}"
 
 private fun TerrainComponent.toolsSection(strings: StringManager, state: TerrainToolState) {
-    // Radio buttons flow onto as many lines as the dock needs (EDT-92 review: four per line overflowed)
+    // Radio buttons flow onto as many lines as the dock needs (four per line overflowed)
     TOOLS.forEachIndexed { index, tool ->
         val label = strings.label(toolKey(tool))
         if (index > 0) MImGui.sameLineIfFits(radioWidth(label))
@@ -245,8 +236,8 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
 }
 
 /**
- * Trails (EDT-150, REN-44 §8): the deformation overlay toggle, how many trail tiles the terrain holds, and Clear Trails
- * (undoable, through [TerrainAction.ClearTrails]).
+ * Trails: the deformation overlay toggle, how many trail tiles the terrain holds, and Clear Trails (undoable, through
+ * [TerrainAction.ClearTrails]).
  */
 private fun TerrainComponent.trailsRows(engine: Engine) {
     val strings = engine.stringManager
@@ -278,11 +269,9 @@ private fun toolRadio(strings: StringManager, label: String, key: String, active
     return clicked
 }
 
-/** Width of a radio button labelled [label]: the circle, the inner spacing and the visible text. */
 private fun radioWidth(label: String): Float =
     ImGui.getFrameHeight() + ImGui.getStyle().itemInnerSpacingX + ImGui.calcTextSize(label, true).x
 
-/** A stamp being edited in the inspector: committed as one command when its widget is released (EDT-92 §4). */
 internal object TerrainStampDraft {
     var terrain: TerrainComponent? = null
     var index = -1

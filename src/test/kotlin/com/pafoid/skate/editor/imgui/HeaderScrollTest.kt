@@ -13,11 +13,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-85 guard: a small real ImGui window whose whole body (header included) scrolls. The header's clip clearance
- * (EDT-72) pushed the row back below the window top on every frame, so the content never moved and the scroll
- * snapped back. Scrolling must move the header and the content together and keep the scroll position.
- */
 class HeaderScrollTest {
 
     private val strings: StringManager = mockk(relaxed = true)
@@ -32,8 +27,8 @@ class HeaderScrollTest {
 
         override fun imgui() {
             windowPaddingY?.let { ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, ImGui.getStyle().windowPaddingX, it) }
-            // No title bar: stands for a docked window, whose `?` is on the tools row (EDT-101); a floating window's is in
-            // its title bar and does not scroll.
+            // No title bar: stands for a docked window, whose `?` is on the tools row; a floating window's is in its
+            // title bar and does not scroll.
             if (beginWindow(strings, imgui.flag.ImGuiWindowFlags.NoTitleBar)) {
                 requestScroll?.let { ImGui.setScrollY(it); requestScroll = null }
                 header(strings) { ImGui.text("tools") }
@@ -98,7 +93,6 @@ class HeaderScrollTest {
             val buttonMoved = button0.minY - WindowHeader.lastDrawn!!.button.minY
             if (kotlin.math.abs(buttonMoved - 80f) > 1f) failures += "$case: header moved $buttonMoved px, not 80"
 
-            // Back at the top, the `?` is clear of the clip top again (EDT-72).
             probe.requestScroll = 0f
             frames(probe, 3)
             val (button, clip) = WindowHeader.lastDrawn!!

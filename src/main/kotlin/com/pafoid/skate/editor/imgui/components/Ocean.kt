@@ -22,7 +22,7 @@ import imgui.flag.ImGuiCol
 import kotlin.math.roundToInt
 
 private const val KEY = "component.OceanComponent"
-/** The wave rows and material names are the Water inspector's (EDT-90): same words, one translation. */
+/** The wave rows and material names are the Water inspector's: same words, one translation. */
 private const val WATER = "component.WaterComponent"
 private val SEA_FIELDS = setOf("seaLevel", "shoreMask", "shoalingDepth", "quadSize", "receiveShadows")
 private val WAVE_FIELDS = setOf("windDrivenWaves")
@@ -30,10 +30,8 @@ private val FLOW_FIELDS = setOf("current")
 private val BUOYANCY_FIELDS = setOf("density", "linearDrag", "angularDrag")
 
 /**
- * Ocean inspector (EDT-163, REN-29 §9 and task 21): the draw distance note, the sea fields with a preview of the shore
- * mask, the wave editor (as on Water), the current and a material picker, and buoyancy. Everything is written into
- * the component and recorded by the inspector edit tracker ([InspectorEditTracker.STRUCTURED]), so a wave drag, an
- * added or removed wave and a material pick are each one undo step. Only "Set 4 km" is an event.
+ * Ocean inspector: the draw distance note, the sea fields with a preview of the shore mask, the wave editor (as on
+ * Water), the current and a material picker, and buoyancy.
  */
 fun OceanComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -59,9 +57,7 @@ fun OceanComponent.imgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** The ocean's wave list, edited in place (EDT-163): at most [WaterWaves.MAX_WAVES], each a [GerstnerWave]. */
 internal object OceanWaveEdits {
-    /** A new ocean wave: a moderate swell, larger than the Water inspector's ripple. */
     fun newWave() = GerstnerWave(directionDeg = 30f, wavelength = 24f, amplitude = 0.25f, steepness = 0.3f)
 
     fun canAdd(waves: List<GerstnerWave>): Boolean = waves.size < WaterWaves.MAX_WAVES
@@ -74,7 +70,6 @@ internal object OceanWaveEdits {
         if (index in waves.indices) waves.removeAt(index)
     }
 
-    /** Edits for tests: called once per drawn wave with its index; it may change the wave in place. */
     internal var probe: ((Int, GerstnerWave) -> Unit)? = null
 
     fun render(engine: Engine, waves: MutableList<GerstnerWave>) {
@@ -111,10 +106,8 @@ internal object OceanWaveEdits {
     const val MAX_AMPLITUDE = 10f
 }
 
-/** Material picks for tests: given the current material, returns the one to pick, or null to leave it. */
 internal var oceanMaterialProbe: ((String) -> String?)? = null
 
-/** The bundled water materials, or a water `.skmat` dropped from the Asset Browser (a pick writes [OceanComponent.material]). */
 internal fun OceanComponent.oceanMaterialPicker(engine: Engine) {
     val strings = engine.stringManager
     val bundled = WaterMaterials.ALL
@@ -137,17 +130,12 @@ internal fun OceanComponent.oceanMaterialPicker(engine: Engine) {
     wrappedHint(strings.getString("$WATER.material.drop"))
 }
 
-/** Uses [reference] when it is a `.skmat` and differs; true when the material changed. */
 internal fun OceanComponent.pickMaterial(reference: String): Boolean {
     if (!isWaterMaterialPath(reference) || reference == material) return false
     material = reference
     return true
 }
 
-/**
- * The draw distance (EDT-163, REN-29 §15.2): the scene camera's far plane, which ends the sea. At 4 km or more a
- * note; below, a warning and "Set 4 km"; without a camera, a hint. Shown on the ocean and on a streamed terrain.
- */
 internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
     val strings = engine.stringManager
     val camera = DrawDistance.sceneCamera(scene)
@@ -169,9 +157,8 @@ internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
 }
 
 /**
- * The shore mask preview (EDT-163, REN-29 §6.7): where the sea is, seen from above (X to the right, Z down), sea cells
- * shaded by depth, land and the inland basins the sea does not reach in sand. Shows why there is none when the mask is
- * off, there is no terrain, or it is still being built.
+ * The shore mask preview: where the sea is, seen from above (X to the right, Z down), sea cells shaded by depth, land
+ * and the inland basins the sea does not reach in sand.
  */
 internal object OceanMaskPreview {
     /** Cells per side, at most: the mask (8 m cells) is sampled down to this. */
@@ -201,7 +188,6 @@ internal object OceanMaskPreview {
         return out
     }
 
-    /** The share of sea cells in the mask, 0..1. */
     fun seaFraction(mask: OceanMask): Float {
         var sea = 0
         for (j in 0 until mask.side) for (i in 0 until mask.side) if (mask.isSeaCell(i, j)) sea++
@@ -249,7 +235,6 @@ internal object OceanMaskPreview {
         wrappedHint(engine.stringManager.getString("$KEY.maskPreview.caption", mask.size.roundToInt(), (cachedSea * 100f).roundToInt()))
     }
 
-    /** Sand for land; shallow turquoise to deep blue for the sea. */
     private fun colour(value: Float): Int {
         if (value == LAND) return ImGui.colorConvertFloat4ToU32(0.76f, 0.70f, 0.50f, 1f)
         val t = value.coerceIn(0f, 1f)

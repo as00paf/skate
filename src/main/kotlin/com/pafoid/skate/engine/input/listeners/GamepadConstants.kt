@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.input.listeners
 
 object GamepadConstants {
-    // Standard Gamepad Mapping (Xbox/PS)
     const val AXIS_LEFT_X = 0
     const val AXIS_LEFT_Y = 1
     const val AXIS_RIGHT_X = 2

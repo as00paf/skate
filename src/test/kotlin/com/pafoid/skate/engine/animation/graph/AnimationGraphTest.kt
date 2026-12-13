@@ -92,7 +92,6 @@ class AnimationGraphTest {
         assertTrue(m.isTransitioning)
         assertEquals("ride", m.nextState)
         m.update(0.25f)
-        // fade is 0.25/0.5 through: halfway between push(0) and ride(10)
         assertEquals(5f, m.pose.translations[0], 1e-3f)
         m.update(0.3f)
         assertFalse(m.isTransitioning)

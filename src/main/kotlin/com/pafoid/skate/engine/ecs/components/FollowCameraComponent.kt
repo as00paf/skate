@@ -31,6 +31,11 @@ class FollowCameraComponent(
     @Range(min = 0.0) var autoAlignSharpness: Float = 2.5f,
     /** Target speed (m/s) below which the camera does not swing behind it. */
     @Range(min = 0.0) var autoAlignMinSpeed: Float = 0.5f,
+    /**
+     * The camera swings behind the target only while the target faces within this many degrees of the camera's view:
+     * running sideways or toward the camera leaves it where it is.
+     */
+    @Range(min = 0.0, max = 180.0) var autoAlignMaxAngle: Float = 40f,
     var collision: Boolean = true,
     @Range(min = 0.0, max = 2.0) var probeRadius: Float = 0.25f,
     @Range(min = 0.0) var minDistance: Float = 0.6f,

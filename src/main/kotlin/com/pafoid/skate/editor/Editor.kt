@@ -52,17 +52,16 @@ class Editor(
         EditorSettingsManager(engine.serializer, engine.eventSystem, engine.logger, engine.stringManager)
     val clipboardService = ClipboardService(engine.serializer)
     val editorInputState = EditorInputState()
-    /** Game Viewport focus/hover, reported by its window and read by the camera input (EDT-73). */
     val viewportFocus = ViewportFocusReport()
 
     init {
         engine.uiAuthoring = true
-        // EDT-57: Show tooltips and UI scale come from the editor settings, read live.
+        // Show tooltips and UI scale come from the editor settings, read live.
         Tooltips.enabled = { settingsManager.editorSettings.showTooltips }
         ImGuiStyleManager.uiScale = { settingsManager.editorSettings.fontSize }
         ImGuiStyleManager.appearance = { settingsManager.editorSettings.appearance }
         EditorPauseActions.install(engine.pauseActions, engine.eventSystem)
-        // The game's language lives in the project's game settings, never in the editor's (GUI-10, EDT-39).
+        // The game's language lives in the project's game settings, never in the editor's.
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
         // One pointer for picking, gizmos and runtime UI: ImGui's mouse is in the same desktop space as the
         // viewport image rect (also with multi-viewports); the GLFW cursor is relative to the main window.
@@ -74,7 +73,6 @@ class Editor(
 
     val undoRedoManager = UndoRedoManager(engine.eventSystem, engine.logger)
 
-    /** Documents with unsaved changes, by back end (EDT-82); the close prompt reads it. */
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })
         registry.register(
@@ -87,10 +85,9 @@ class Editor(
         )
     }
 
-    /** Asks before the project or the editor closes with unsaved assets (EDT-82). */
     val closeGuard = CloseGuard(unsavedAssets)
 
-    /** Play/Pause/Stop/Reset (EDT-45); subscribed before any window so project close always stops Play first. */
+    /** Play/Pause/Stop/Reset; subscribed before any window so project close always stops Play first. */
     val playModeHandler = PlayModeHandler(engine, undoRedoManager).also { it.init() }
 
     val editorInputHandler =
@@ -111,12 +108,11 @@ class Editor(
             closeGuard,
         )
 
-    /** The project's local Git repository (EDT-60), shared by the branch button, the VCS dialogs and the Git log (EDT-79). */
     val vcsSession = VcsSession(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         runner = VcsRunner.Jobs(engine.jobSystem),
         factory = { JGitVcsService(it) { settingsManager.editorSettings.vcs } },
-        // EDT-60 §5: Windows Credential Manager; memory only (with a notice) when it cannot be reached.
+        // Windows Credential Manager; memory only (with a notice) when it cannot be reached.
         credentials = GitCredentials(CredentialStores.platformDefault()),
         settings = { settingsManager.editorSettings.vcs },
     )
@@ -134,14 +130,13 @@ class Editor(
 
     val gizmoSystem = GizmoSystem(engine, settingsManager, undoRedoManager, editorCamera, editorInputState)
 
-    /** Imports `.blend` files under the project's Assets and re-imports them when saved (AST-19). */
     val blenderSync = BlenderSync(engine, projectManager, { settingsManager.editorSettings })
 
     val imGuiLayer = ImGuiLayer(engine, this, projectManager)
     val editorEventHandler = EditorEventHandler(engine.eventSystem, imGuiLayer.fullScreen)
 
     fun init(window: Window) {
-        // Menus, tooltips and the Key Bindings window show the live bindings (EDT-10).
+        // Menus, tooltips and the Key Bindings window show the live bindings.
         EditorShortcuts.mappings = { settingsManager.editorSettings.editorInputMappings }
         engine.cameraManager.camera = editorCamera.camera
         engine.cameraManager.transform = editorCamera.transform
@@ -154,7 +149,7 @@ class Editor(
                 engine.renderer.resizeFrameBufferWithMsaa(engine.renderer.frameBuffer.width, engine.renderer.frameBuffer.height, samples)
             }
             engine.stringManager.loadStrings(EditorResources.path("strings")) // jar or src/main/resources (AST-26 NQ1)
-            // Runtime UI in the viewport (HUD, showcase, pause menu) has its own strings and locale (GUI-10).
+            // Runtime UI in the viewport (HUD, showcase, pause menu) has its own strings and locale.
             engine.gameStrings.addStrings(GAME_STRINGS)
             engine.stringManager.setLocale(settingsManager.editorSettings.language)
         }
@@ -164,16 +159,16 @@ class Editor(
 
     fun update(dt: Float) {
         editorInputHandler.updateAlways()
-        // EDT-160: the foliage system reads the open scene's density masks and placement caches beside its file.
+        // The foliage system reads the open scene's density masks and placement caches beside its file.
         foliageScenes.sync()
-        // Play/Stop/Reset run here, before any window draws (EDT-45 review N5).
+        // Play/Stop/Reset run here, before any window draws.
         playModeHandler.update()
         if (engine.sceneManager.currentScene?.isRunning == false) {
             editorInputHandler.update()
             editorCamera.update(dt)
             gizmoSystem.update(dt)
         }
-        // EDT-167: bakes run while the editor draws; the overlays (navigation, deformation) show in edit mode and Play.
+        // Bakes run while the editor draws; the overlays (navigation, deformation) show in edit mode and Play.
         navBakes.update(engine.sceneManager.currentScene)
         gizmoSystem.drawOverlays()
         blenderSync.update()
@@ -183,7 +178,7 @@ class Editor(
         imGuiLayer.update(dt)
     }
 
-    /** EDT-167: the Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */
+    /** The Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */
     val navBakes = NavBakes(
         queries = { engine.systemManager.getSystem<PhysicsSystem>()?.queries },
         paths = { engine.assetsManager.paths },
@@ -193,7 +188,6 @@ class Editor(
         },
     ).also { NavBakes.shared = it }
 
-    /** EDT-160: keeps FoliageSystem.scenePath on the current scene's file; a mask paint stroke calls its invalidateMasks(). */
     val foliageScenes = FoliageSceneSync(
         foliage = { engine.systemManager.getSystem<FoliageSystem>() },
         currentScene = { engine.sceneManager.currentScene },
@@ -202,7 +196,7 @@ class Editor(
 
     fun destroy() {
         playModeHandler.shutdown()
-        // Keep the current scene's editor camera for the next session (EDT-58).
+        // Keep the current scene's editor camera for the next session.
         editorActionHandler.sceneActionHandler.cameraMemory.flush()
         imGuiLayer.destroy()
     }

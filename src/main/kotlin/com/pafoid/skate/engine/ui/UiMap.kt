@@ -37,7 +37,6 @@ class MapTransform(val bounds: MapBounds, val mapWidth: Float, val mapHeight: Fl
     val offsetX: Float = (mapWidth - bounds.width * scale) / 2f
     val offsetY: Float = (mapHeight - bounds.depth * scale) / 2f
 
-    /** The part of the map that shows [bounds]. */
     val area: UiRectF get() = UiRectF(offsetX, offsetY, bounds.width * scale, bounds.depth * scale)
 
     fun toMapX(worldX: Float): Float = offsetX + (worldX - bounds.minX) * scale

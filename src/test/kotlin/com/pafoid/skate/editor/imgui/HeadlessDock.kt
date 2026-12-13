@@ -9,14 +9,8 @@ import imgui.internal.ImGui as Internal
 import imgui.internal.ImGuiDockNode
 import imgui.type.ImInt
 
-/**
- * A headless ImGui context with docking and a dock space split like the editor's default layout (left / centre /
- * right / bottom). No GPU and no fonts beyond ImGui's default: frames are built and rendered to draw lists only.
- */
 class HeadlessDock(
-    /** Window name (ImGui ID string) -> zone. */
     private val zones: Map<String, DefaultDockLayout.Zone>,
-    /** Flags the layout gives the central node when it is built. */
     private val centralFlags: (ImGuiDockNode) -> Unit = {},
 ) {
     var dockspaceId = 0
@@ -24,13 +18,10 @@ class HeadlessDock(
     var centralId = 0
         private set
 
-    /** Each window's dock id after the last frame. */
     val dockIds = HashMap<String, Int>()
 
-    /** Windows that are skipped (closed) this frame. */
     val hidden = HashSet<String>()
 
-    /** Called inside the host window, after the dock space, each frame. */
     var extra: () -> Unit = {}
 
     private var built = false
@@ -48,17 +39,12 @@ class HeadlessDock(
 
     fun destroy() = ImGui.destroyContext()
 
-    /**
-     * One frame, in `ImGuiLayer`'s order: the host, [beforeDockSpace] (cursor at the dock space's corner), the dock
-     * space with [dockSpaceFlags], [afterDockSpace] with the central node, the [windows], then [afterWindows].
-     */
     fun frame(
         dockSpaceFlags: Int = 0,
         beforeDockSpace: () -> Unit = {},
         afterDockSpace: (ImGuiDockNode) -> Unit = {},
         windows: () -> Unit = { drawWindows() },
         afterWindows: () -> Unit = {},
-        /** The dock space's size (0 fills the rest of the host from the cursor). */
         dockSpaceSize: () -> Pair<Float, Float> = { 0f to 0f },
     ) {
         ImGui.newFrame()
@@ -83,7 +69,6 @@ class HeadlessDock(
         ImGui.render()
     }
 
-    /** The central (Game Viewport) node now. */
     fun central(): ImGuiDockNode = Internal.dockBuilderGetCentralNode(dockspaceId)
 
     fun drawWindows() {

@@ -48,7 +48,6 @@ class GitHubDeviceFlowTest {
             mapOf("client_id" to "client-123", "device_code" to "dev-1", "grant_type" to GitHubDeviceFlow.GRANT_TYPE),
             requests.last().second,
         )
-        // Once signed in, polling again does not call GitHub.
         val count = requests.size
         flow.poll()
         assertEquals(count, requests.size)

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** A Mixamo-style T-pose rig in meters, facing +Z with its left side at +X. Leg length 0.9 m. */
+/** Mixamo-style T-pose in meters, facing +Z with its left side at +X. Leg length 0.9 m. */
 object TestHumanoid {
     fun skeleton(): Skeleton {
         var next = 0
@@ -32,7 +32,6 @@ object TestHumanoid {
         return Skeleton(root, next)
     }
 
-    /** Model-space positions of every bone for [pose]. */
     fun positions(skeleton: Skeleton, pose: Pose): Map<String, Vector3f> {
         val out = mutableMapOf<String, Vector3f>()
         fun walk(bone: Bone, parent: Matrix4f) {
@@ -58,7 +57,7 @@ class HumanoidPoseTest {
         val p = posed(HumanoidPoseDef(hipDrop = 0.1f, frontFoot = FootTarget(along = 0.3f), backFoot = FootTarget(along = -0.3f)))
 
         assertEquals(1f - 0.1f * legLength, p.getValue("Hips").y, 1e-3f)
-        // Regular stance: left foot toward the nose (+Z), right foot toward the tail, both on the deck line (x = 0).
+        // Regular stance: left foot toward the nose (+Z), both on the deck line (x = 0).
         assertEquals(0.3f * legLength, p.getValue("LeftFoot").z, 1e-3f)
         assertEquals(-0.3f * legLength, p.getValue("RightFoot").z, 1e-3f)
         assertEquals(0f, p.getValue("LeftFoot").x, 1e-3f)
@@ -73,7 +72,6 @@ class HumanoidPoseTest {
         assertTrue(hipLine.z < -0.99f, "left hip should lead along +Z, hip line $hipLine")
         // Regular riders face their right (-X): knees bend that way.
         assertTrue(p.getValue("LeftLeg").x < -0.05f, "knee ${p.getValue("LeftLeg")}")
-        // Toes point across the deck, toward the chest side.
         val toes = Vector3f(p.getValue("LeftToeBase")).sub(p.getValue("LeftFoot"))
         assertTrue(toes.x < -0.1f && kotlin.math.abs(toes.z) < 0.02f, "toes $toes")
     }
@@ -84,7 +82,6 @@ class HumanoidPoseTest {
 
         assertTrue(p.getValue("LeftForeArm").y < p.getValue("LeftArm").y - 0.15f)
         assertTrue(p.getValue("RightForeArm").y < p.getValue("RightArm").y - 0.15f)
-        // The front (left) arm reaches toward the nose, the back arm toward the tail.
         assertTrue(p.getValue("LeftHand").z > p.getValue("RightHand").z + 0.3f)
     }
 

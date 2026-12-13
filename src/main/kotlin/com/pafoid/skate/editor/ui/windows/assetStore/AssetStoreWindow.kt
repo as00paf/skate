@@ -37,14 +37,13 @@ import java.net.URI
 import kotlin.math.max
 
 /**
- * Window > Asset Store (AST-16): search free asset libraries, preview, read the license, import into
- * the project's type folders (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`; AST-28). Imports are published as events and run as undoable commands.
+ * Window > Asset Store: search free asset libraries, preview, read the license, import into the project's type folders
+ * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`).
  */
 class AssetStoreWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
     private val picker: PackFilePicker = TinyPackFilePicker(engine.stringManager),
-    /** Editor Settings Blender path (AST-19), used to convert SimReady USD; null or blank: automatic search. */
     private val blenderPath: () -> String? = { null },
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
@@ -139,7 +138,7 @@ class AssetStoreWindow(
                 ImGui.endTabItem()
             }
             if (ImGui.beginTabItem(strings.label("assetstore.tab.attribution"))) {
-                // Reload on opening the tab: deletes and their undo (AST-25) change the ledger without an event.
+                // Reload on opening the tab: deletes and their undo change the ledger without an event.
                 if (!attributionShown) service.refreshLedger()
                 attributionShown = true
                 attribution()

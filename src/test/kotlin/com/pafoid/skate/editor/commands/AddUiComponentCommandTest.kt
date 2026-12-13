@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** Inspector Add Component on a plain GameObject brings in what the UI component needs, and undo takes it back. */
 class AddUiComponentCommandTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
 

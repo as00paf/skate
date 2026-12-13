@@ -12,14 +12,9 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import org.joml.Vector3f
 import kotlin.reflect.KClass
 
-/** Keeps a skater's [SkateStateComponent.groundSurface] (GPL-49). Pure: the hit under it in, the surface out. */
 object SkateGroundSurface {
 
-    /**
-     * Feeds the [hit] under [skate] (null: nothing under it, the last surface is kept for the landing) through its
-     * border hysteresis; [surfaceOf] names the hit's surface (terrain layer, mesh material or water). Out of the air the
-     * new surface counts at once, so a landing on sand is soft at touchdown.
-     */
+    /** A null [hit] keeps the last surface for the landing. Out of the air the new surface counts at once, so a landing on sand is soft. */
     fun update(skate: SkateStateComponent, hit: PhysicsHit?, surfaceOf: (PhysicsHit) -> SurfaceType) {
         hit ?: return
         val sampled = surfaceOf(hit)
@@ -28,11 +23,7 @@ object SkateGroundSurface {
     }
 }
 
-/**
- * Finds the surface under each skater every frame, before [SkateStateSystem] uses it (GPL-49): under its board while
- * riding, under its feet while walking. The surface is the hit mesh's material surface, or the terrain's dominant layer
- * (or water) from the physics system's [SurfaceQueries].
- */
+/** Under the board while riding, under the feet while walking. */
 class SkateSurfaceSystem(
     private val ground: GroundQueries,
     private val surfaces: SurfaceQueries,
@@ -60,7 +51,7 @@ class SkateSurfaceSystem(
     }
 
     private companion object {
-        /** The probe starts this far above the board or feet and ends this far below them (m). */
+        /** Metres above and below the board or feet. */
         const val PROBE_UP = 0.3f
         const val PROBE_DOWN = 0.6f
     }

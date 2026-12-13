@@ -58,15 +58,12 @@ class ProjectSettingsWindow(
     private val gameLocale = engine.gameLocale
     private val customFps = ImInt(60)
 
-    /** Dead-zone tuning, moved here from Input Testing (EDT-52I). Edits the open project's settings. */
     private val deadZonePanel = DeadZonePanel(stringManager, eventSystem, engine.inputProvider) {
         projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
     }
 
-    /** Collision layer names and matrix (PHY-30). */
     private val collisionLayersPanel = CollisionLayersPanel(stringManager, eventSystem) { projectManager.currentProject?.collisionLayers }
 
-    /** Which game options the pause menu shows (GUI-24), saved in the project's game.settings.json. */
     private val pauseMenuOptionsPanel = PauseMenuOptionsPanel(stringManager, gameLocale.strings, engine.gameOptions) { gameLocale.store }
 
     private val networkPanel = NetworkSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.network }
@@ -93,10 +90,6 @@ class ProjectSettingsWindow(
         )
     }
 
-    /**
-     * Standard footer (EDT-51 §2.6): [Cancel] [Apply] [OK]. Each change is already an undoable command; OK and Apply
-     * save the project. Without a project there is nothing to save, so only Close.
-     */
     override fun footerButtons(): List<FooterButton> =
         if (!projectManager.hasProject()) {
             listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
@@ -110,7 +103,7 @@ class ProjectSettingsWindow(
 
     override fun content() {
         if (!projectManager.hasProject()) {
-            // The shared empty state (EDT-51 §2.5), sized to end above the footer.
+            // The shared empty state, sized to end above the footer.
             ImGui.beginChild("##no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
             EmptyState.noProject(stringManager, eventSystem)
             ImGui.endChild()
@@ -119,13 +112,8 @@ class ProjectSettingsWindow(
         panes.render(DialogFooter.height())
     }
 
-    /**
-     * Project Settings › Input (EDT-51 §3.1): gamepad dead zones and trigger threshold with the live stick view.
-     * Each slider gesture is one undoable command, and the project is saved after it.
-     */
     private fun renderInput() = deadZonePanel.render()
 
-    /** The scene the project opens with (EDT-57), among the project's scenes; an undoable command. */
     private fun renderDefaultScene() {
         val project = projectManager.currentProject ?: return
         val scenes = project.scenesPath
@@ -142,7 +130,6 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** The language the game starts in (EDT-57), saved in the project's game.settings.json; an undoable command. */
     private fun renderGame() {
         val labels = ProjectSettingsChoices.LANGUAGES.map { stringManager.getString(it.second) }.toTypedArray()
         val current = ImInt(ProjectSettingsChoices.languageIndex(gameLocale.strings.locale))
@@ -208,7 +195,6 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** Physics steps per second (EDT-57), applied to the engine right away and saved with the project. */
     private fun renderPhysics() {
         val project = projectManager.currentProject ?: return
         val rates = PhysicsRates.CHOICES
@@ -239,11 +225,10 @@ class ProjectSettingsWindow(
         renderSolverIterations(project)
     }
 
-    /** Edited value of the solver iterations slider; follows the project while the slider is not held (PHY-40). */
+    /** Edited value of the solver iterations slider; follows the project while the slider is not held. */
     private val solverIterations = IntArray(1)
     private var editingSolverIterations = false
 
-    /** Solver iterations (PHY-40): one undoable command when the slider is released, applied to the running world. */
     private fun renderSolverIterations(project: Project) {
         if (!editingSolverIterations) solverIterations[0] = project.physicsSolverIterations
         MImGui.propertyRow(
@@ -264,7 +249,6 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** The backend exported games start with (EDT-43); each change is an undoable command, saved with OK/Apply. */
     private fun renderGraphics() {
         val project = projectManager.currentProject ?: return
         MImGui.textDisabled(stringManager.getString("settings.project.graphics.description"))
@@ -277,7 +261,6 @@ class ProjectSettingsWindow(
         ImGui.separator()
         ImGui.spacing()
 
-        // Overall quality preset
         val presetLabels = GraphicsQuality.entries.map {
             stringManager.getString("settings.graphics.quality.${it.name.lowercase()}")
         }.toTypedArray()
@@ -293,7 +276,6 @@ class ProjectSettingsWindow(
             }
         }
 
-        // MSAA samples
         val msaaOptions = intArrayOf(1, 2, 4, 8)
         val msaaLabels = msaaOptions.map { if (it == 1) stringManager.getString("settings.graphics.msaa.off") else "$it×" }.toTypedArray()
         val msaaIdx = msaaOptions.indexOf(project.msaaSamples).coerceAtLeast(0)
@@ -308,7 +290,6 @@ class ProjectSettingsWindow(
             }
         }
 
-        // Texture quality
         val texLabels = TextureQuality.entries.map {
             stringManager.getString("settings.graphics.texture_quality.${it.name.lowercase()}")
         }.toTypedArray()
@@ -324,7 +305,6 @@ class ProjectSettingsWindow(
             }
         }
 
-        // Shadow quality
         val shadowLabels = ShadowQuality.entries.map { stringManager.getString("settings.graphics.shadow_quality.${it.name.lowercase()}") }.toTypedArray()
         val shadowSel = ImInt(project.shadowQuality.ordinal)
         MImGui.propertyRow(
@@ -343,7 +323,6 @@ class ProjectSettingsWindow(
         ImGui.separator()
         ImGui.spacing()
 
-                // Fullscreen
         val fullscreenLabels = arrayOf("Off", "On")
         val fullscreenIdx = if (project.fullscreen) 1 else 0
         val fullscreenSel = ImInt(fullscreenIdx)
@@ -358,7 +337,6 @@ class ProjectSettingsWindow(
 
         ImGui.spacing()
 
-        // VSync
         val vsyncLabels = arrayOf("Off", "On")
         val vsyncIdx = if (project.vsync) 1 else 0
         val vsyncSel = ImInt(vsyncIdx)
@@ -372,14 +350,10 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** REN-53: the LOD values being dragged, published once on release (one undo step per drag). */
+    /** The LOD values being dragged, published once on release (one undo step per drag). */
     private val lodScaleDrag = floatArrayOf(1f)
     private val lodBiasDrag = intArrayOf(0)
 
-    /**
-     * REN-53: terrain and water LOD, error scale and level bias. Each shows the graphics quality's value until the user
-     * changes it; the reset button goes back to following the quality. A drag is published once, on release.
-     */
     private fun renderLod(project: Project) {
         val tier = GraphicsSettings.lodDefaults(project.graphicsQuality)
         val fromQuality = stringManager.getString("settings.project.graphics.lod.from_quality")
@@ -412,17 +386,16 @@ class ProjectSettingsWindow(
 
     private val seedBuffer = ImString("", 32)
 
-    /** The project's random seed (ECS-14): typed (decimal or 0x hex) or randomized; each change is undoable. */
     private fun renderRandom() {
         val project = projectManager.currentProject ?: return
-        // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog (EDT-77).
+        // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog.
         ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(stringManager.getString("settings.project.random.description"))
         ImGui.popTextWrapPos()
         ImGui.spacing()
         val shown = project.randomSeed.toString()
         if (!ImGui.isAnyItemActive() && seedBuffer.get() != shown) seedBuffer.set(shown)
-        // Same label/control row as the other settings; the field fills what Randomize leaves (EDT-77).
+        // Same label/control row as the other settings; the field fills what Randomize leaves.
         MImGui.propertyRow(
             label = stringManager.getString("settings.project.random.seed"),
             helpTooltip = stringManager.getString("settings.project.random.seed.tooltip"),

@@ -81,7 +81,6 @@ class PrefabStoreTest {
         assertEquals(listOf("bad.prefab"), bad)
     }
 
-    /** EDT-60 §7.2: a prefab left mid-merge is refused with a clear error, not a JSON parse error. */
     @Test
     fun PrefabStore_RefusesFilesWithGitConflictMarkers() {
         val file = File(dir, "rail.prefab")

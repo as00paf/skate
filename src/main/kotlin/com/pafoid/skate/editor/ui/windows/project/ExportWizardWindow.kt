@@ -44,11 +44,9 @@ import javax.swing.UIManager
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 
 /**
- * File > Export Project (EDT-09, EDT-91): Target, Game (icon, splash, graphics and physics backends, frame cap: the
- * project's own settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a
- * Summary (asset count, estimated size, warnings such as a missing icon or splash), then the export's progress. Build
- * choices are remembered per project in the editor settings. The export itself runs in [ProjectActionHandler] on an IO thread;
- * progress comes back as [ProjectEvent.ExportProgressed] / [ProjectEvent.ExportFinished].
+ * File > Export Project: Target, Game (icon, splash, graphics and physics backends, frame cap: the project's own
+ * settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a Summary (asset
+ * count, estimated size, warnings such as a missing icon or splash), then the export's progress.
  */
 class ExportWizardWindow(
     engine: Engine,
@@ -82,10 +80,6 @@ class ExportWizardWindow(
         eventSystem.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
     }
 
-    /**
-     * Standard footer (EDT-51 §2.6). Editing: [Cancel] [Start export]. Running: [Close] (the export goes on).
-     * Finished: [Open folder] [Back] [Close].
-     */
     override fun footerButtons(): List<FooterButton> {
         val project = projectManager.currentProject ?: return footer(FooterState.NO_PROJECT)
         val state = when {
@@ -120,10 +114,9 @@ class ExportWizardWindow(
         lastFrame = frame
 
         if (wizard.phase == Phase.EDITING) options(project) else status()
-        wizard.remember() // saves the build choices only when they changed (EDT-91)
+        wizard.remember() // saves the build choices only when they changed
     }
 
-    /** The dialog was just opened: rescan scenes and look for the game jar again. */
     private fun onOpened(project: Project) {
         wizard.load(project, ProjectExporter(logger).sceneFiles(project, wizard.options(project)))
         outputInput.set(wizard.outputDir.ifBlank { AssetsPacker.defaultOutputDir(project).path })
@@ -184,10 +177,6 @@ class ExportWizardWindow(
         if (ExportWizard.Issue.ICON_UNREADABLE in issues) MImGui.errorText(strings.getString("lbl.export.issue.icon_unreadable"))
     }
 
-    /**
-     * The project settings the exported game uses (EDT-91, AST-15 §3). Each change publishes a request the service
-     * turns into an undoable command; the export saves the project before packing, so the export and the project agree.
-     */
     private fun gameSection(project: Project) {
         MImGui.labeledSeparator(strings.getString("lbl.export.section.game"))
         ImGui.pushTextWrapPos(0f)
@@ -299,7 +288,6 @@ class ExportWizardWindow(
         }
     }
 
-    /** Asset count, estimated size and warnings, recomputed on a worker when an input changes (EDT-91). */
     private fun summarySection(project: Project) {
         MImGui.labeledSeparator(strings.getString("lbl.export.section.summary"))
         summary.refresh(project, wizard.options(project), gameJar?.takeIf { jarSearch.stale && wizard.target == ExportTarget.WINDOWS })
@@ -316,7 +304,6 @@ class ExportWizardWindow(
         warningList(snap.warnings, "lbl.export.summary.no_warnings")
     }
 
-    /** Translated warnings (`lbl.export.warning.*`), one per line, or [emptyKey] when there are none. */
     private fun warningList(warnings: List<ExportNotice>, emptyKey: String?) {
         if (warnings.isEmpty()) {
             emptyKey?.let { MImGui.textDisabled(strings.getString(it)) }
@@ -327,7 +314,6 @@ class ExportWizardWindow(
         ImGui.popTextWrapPos()
     }
 
-    /** A read-only path field (the row's width is set by [TrailingButtons.begin]). */
     private fun pathField(id: String, text: String, tooltipKey: String) {
         pathBuffer.set(text)
         ImGui.inputText(id, pathBuffer, imgui.flag.ImGuiInputTextFlags.ReadOnly)
@@ -335,11 +321,9 @@ class ExportWizardWindow(
         Tooltips.show(strings, tooltipKey)
     }
 
-    /** A combo wide enough for its longest [labels] (text, frame padding and the arrow button), from the font. */
     private fun comboWidth(labels: List<String>): Float =
         (labels.maxOfOrNull { ImGui.calcTextSize(it).x } ?: 0f) + ImGui.getStyle().framePaddingX * 2f + ImGui.getFrameHeight()
 
-    /** [width], but never past what is left on the line. */
     private fun fit(width: Float): Float = width.coerceAtMost(ImGui.getContentRegionAvailX()).coerceAtLeast(1f)
 
     /** Reports the last item's right edge against the clip rectangle (render tests: nothing is cut). */
@@ -350,7 +334,6 @@ class ExportWizardWindow(
     private fun fpsLabel(fps: Int): String =
         if (fps <= 0) strings.getString("lbl.export.target_fps.uncapped") else strings.getString("lbl.export.target_fps.value", fps)
 
-    /** [path] for display: project-relative, an `engine:` reference as is, or [defaultKey]'s text when blank. */
     private fun displayPath(project: Project, path: String, defaultKey: String): String = when {
         path.isBlank() -> strings.getString(defaultKey)
         EngineDefaults.isReference(path) -> path
@@ -371,8 +354,6 @@ class ExportWizardWindow(
         null
     }
 
-    /** Where the game jar was found (or every place searched), a stale-jar warning and the optional override (AST-11). */
-    /** The Windows build's launcher and whether the pack goes inside the game jar (AST-43). */
     private fun launcherSection() {
         MImGui.propertyRow(strings.getString("lbl.export.launcher"), strings.getString("lbl.export.launcher.tooltip")) {
             GameLauncher.entries.forEachIndexed { i, launcher ->
@@ -503,16 +484,13 @@ class ExportWizardWindow(
         }
     }
 
-    /** What the footer offers (EDT-51 §2.6). */
     enum class FooterState { NO_PROJECT, EDITING, RUNNING, FINISHED }
 
     companion object {
         const val NAME = "window.export_wizard"
 
-        /** Where "Custom" starts in the frame cap combo. */
         const val CUSTOM_FPS_START = 90
 
-        /** Field widths in multiples of the font size (EDT-91 review: no fixed pixels). */
         const val SLIDER_EMS = 8f
         const val CUSTOM_FPS_EMS = 6f
 
@@ -521,11 +499,9 @@ class ExportWizardWindow(
 
         fun physicsKey(backend: PhysicsBackend): String = "lbl.export.physics.${backend.name.lowercase()}"
 
-        /** An export warning in the editor language, its args filling the key's placeholders. */
         fun warningText(strings: StringManager, notice: ExportNotice): String =
             strings.getString(notice.warning.key, *notice.args.toTypedArray())
 
-        /** No project or running: [Close]. Editing: [Cancel] [Export]. Finished: [Open folder] [Back] [Close]. */
         internal fun footer(
             state: FooterState,
             canStart: Boolean = false,

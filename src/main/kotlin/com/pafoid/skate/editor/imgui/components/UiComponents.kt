@@ -24,13 +24,11 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
 import com.pafoid.skate.engine.ui.UICanvasComponent
 
-/** Package prefix of the engine's runtime UI components, by class name. */
 internal val UI_COMPONENT_PACKAGE = UICanvasComponent::class.java.packageName + "."
 
 /** True for the runtime UI components, which the generic reflective inspector cannot edit (strings, lists, nested data). */
 fun Component.isUiComponent() = javaClass.name.startsWith(UI_COMPONENT_PACKAGE)
 
-/** Inspector for every `engine.ui` component: field-by-field via reflection, labels from `ui.inspector.<field>`. */
 fun Component.uiImgui(engine: Engine) {
     ImGui.pushID(javaClass.simpleName)
     requirementHint(engine)
@@ -40,7 +38,6 @@ fun Component.uiImgui(engine: Engine) {
     ImGui.popID()
 }
 
-/** Explains why this object's UI cannot show yet, with a button that adds the missing component (undoable). */
 private fun Component.requirementHint(engine: Engine) {
     val go = gameObject ?: return
     val problem = UiRequirements.problem(go) ?: return
@@ -50,7 +47,7 @@ private fun Component.requirementHint(engine: Engine) {
         UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { UICanvasComponent() }
     }
     val (message, fix) = hint
-    ImGui.pushTextWrapPos(0f) // EDT-100: wraps in a narrow inspector
+    ImGui.pushTextWrapPos(0f) // Wraps in a narrow inspector
     ImGui.textColored(1f, 0.75f, 0.2f, 1f, message)
     ImGui.popTextWrapPos()
     if (strings.tipped(MImGui.fitButton(strings.getString("ui.hint.fix")), "ui.hint.fix")) engine.eventSystem.publish(ViewportAction.AddComponent(go, fix))
@@ -87,7 +84,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
     val type = field.type
     val value = field.get(target)
     val tooltipKey = "ui.inspector.${field.name}${Tooltips.SUFFIX}"
-    // EDT-100: each value in the shared row, its label on the left, so a narrow inspector stacks instead of clipping.
+    // Each value in the shared row, its label on the left, so a narrow inspector stacks instead of clipping.
     fun row(control: () -> Unit) = MImGui.row(label, field.name) {
         control()
         Tooltips.showIfPresent(engine.stringManager, tooltipKey)
@@ -106,7 +103,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
         type == Boolean::class.javaPrimitiveType -> row {
             if (ImGui.checkbox("##value", value as Boolean)) field.set(target, !(value))
         }
-        // GUI-23: an object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
+        // An object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
         type == String::class.java && target === owner && StringFields.isGameObjectRef(field) -> {
             StringFields.imgui(engine, owner, field, label)
             Tooltips.showIfPresent(engine.stringManager, tooltipKey)

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.util.UUID
 
-/** EDT-60 §5: a real round trip through Windows Credential Manager, under a throwaway entry it deletes again. */
 @EnabledOnOs(OS.WINDOWS)
 class WindowsCredentialStoreTest {
     @Test
@@ -29,7 +28,6 @@ class WindowsCredentialStoreTest {
             store.delete(key)
         }
         assertNull(store.get(key))
-        // Deleting a missing entry is harmless.
         store.delete(key)
     }
 

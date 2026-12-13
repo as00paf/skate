@@ -50,6 +50,7 @@ class GameViewWindow(
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
+        isFullScreen = { editor.imGuiLayer.fullScreen.on },
     )
 
     override val icon: String = Icons.CUBE
@@ -79,12 +80,12 @@ class GameViewWindow(
     }
 
     override fun imgui() {
-        // No title bar: the `?` is the toolbar's last button (EDT-51 §2.2). Docked, its node shows the tab only when
-        // another window is tabbed over it (EDT-88).
+        // No title bar: the `?` is the toolbar's last button. Docked, its node shows the tab only when another window
+        // is tabbed over it.
         val visible = beginWindow(stringManager, ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse or ImGuiWindowFlags.NoTitleBar, closable = false)
         if (!visible) {
-            // Hidden behind another tab (EDT-88 §1, §7): no focus report (the camera stops), no pointer view rect
-            // from a hidden image, and no framebuffer resize to a hidden size.
+            // Hidden behind another tab: no focus report (the camera stops), no pointer view rect from a hidden image,
+            // and no framebuffer resize to a hidden size.
             ImGui.end()
             return
         }
@@ -147,17 +148,12 @@ class GameViewWindow(
         ImGui.end()
     }
 
-    /**
-     * Tells the camera input whether this window is focused / hovered (EDT-73). ImGui focuses a window on left and
-     * right click only, so a middle click (orbit) focuses the viewport too.
-     */
     private fun reportFocus() {
         val hovered = ImGui.isWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
         if (hovered && ImGui.isMouseClicked(ImGuiMouseButton.Middle)) ImGui.setWindowFocus()
         editor.viewportFocus.report(ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), hovered)
     }
 
-    /** Over the blank viewport when no scene is open (EDT-10). */
     private fun renderEmptyState(windowPos: ImVec2) {
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
         if (ImGui.beginChild("##viewport_empty", 0f, 0f, false, ImGuiWindowFlags.NoBackground)) {

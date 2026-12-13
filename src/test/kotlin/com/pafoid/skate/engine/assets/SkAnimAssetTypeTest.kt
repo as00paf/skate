@@ -21,7 +21,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-21: `.skanim` clips are animation assets in the editor, the registry and exported packs. */
 class SkAnimAssetTypeTest {
     @TempDir
     lateinit var dir: File

@@ -88,7 +88,6 @@ class SkateCliServiceTest {
         }
     }
 
-    /** TLG-40: `skate pack <project> --stats` packs a sample, then prints its pack index stats (AST-32). */
     @Test
     fun CliService_PackStats_PrintsTheIndexStatsOfAPackedSample() {
         val dir = Files.createTempDirectory("skate-cli").toFile()

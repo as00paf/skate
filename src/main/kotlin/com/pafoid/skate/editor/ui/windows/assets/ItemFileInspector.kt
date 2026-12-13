@@ -33,12 +33,9 @@ private const val ITEM = "item.file"
 /** An [EquipDef] with its own vectors, so editing one copy never changes another. */
 internal fun EquipDef.deepCopy(): EquipDef = copy(offset = Vector3f(offset), rotationDeg = Vector3f(rotationDeg), scale = Vector3f(scale))
 
-/** An [ItemDef] with its own equip vectors. */
 internal fun ItemDef.deepCopy(): ItemDef = copy(equip = equip?.deepCopy())
 
-/** Edits of an [ItemDef] (GPL-36) that are more than a field copy. Pure, so they are tested. */
 object ItemEdits {
-    /** Adds a stat named `stat`, `stat2`, ... (the first free name) at 0. */
     fun addStat(item: ItemDef): ItemDef {
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) "stat" else "stat$it" }.first { it !in item.stats }
         return item.copy(stats = item.stats + (name to 0f))
@@ -54,36 +51,30 @@ object ItemEdits {
 
     fun removeStat(item: ItemDef, key: String): ItemDef = item.copy(stats = item.stats - key)
 
-    /** Adds the `resist.<type>` stat at 0 (GPL-45); unchanged when the item already has it or [type] is blank. */
     fun addResistance(item: ItemDef, type: String): ItemDef {
         val key = DamageMath.RESIST_PREFIX + type
         return if (type.isBlank() || key in item.stats) item else item.copy(stats = item.stats + (key to 0f))
     }
 
-    /** Damage types of [types] the item has no `resist.<type>` stat for yet, to offer in Add Resistance. */
     fun missingResistances(item: ItemDef, types: List<String>): List<String> =
         types.filter { DamageMath.RESIST_PREFIX + it !in item.stats }
 
-    /** Makes the item equippable (on [slot], the first default slot) or not. */
     fun equippable(item: ItemDef, on: Boolean, slot: String = SkeletonConfig.HUMANOID.slotIds.firstOrNull().orEmpty()): ItemDef = when {
         on && item.equip == null -> item.copy(equip = EquipDef(slot))
         !on -> item.copy(equip = null)
         else -> item
     }
 
-    /** Whether the item wears out (starting at [durability] uses) or never does. */
     fun wearsOut(item: ItemDef, on: Boolean, durability: Int = DEFAULT_DURABILITY): ItemDef =
         item.copy(maxDurability = if (on) item.maxDurability ?: durability else null)
 
     const val DEFAULT_DURABILITY = 100
 
-    /** Adds an override of material `material`, `material2`, ... (the first free name) that changes nothing yet (GPL-28). */
     fun addMaterialOverride(equip: EquipDef): EquipDef {
         val name = generateSequence(1) { it + 1 }.map { if (it == 1) "material" else "material$it" }.first { it !in equip.materialOverrides }
         return equip.copy(materialOverrides = equip.materialOverrides + (name to MaterialOverride()))
     }
 
-    /** Renames the override of material [from] to [to], keeping its place; ignored when [to] is blank or taken. */
     fun renameMaterialOverride(equip: EquipDef, from: String, to: String): EquipDef {
         val overrides = equip.materialOverrides
         if (from == to || to.isBlank() || to in overrides || from !in overrides) return equip
@@ -96,10 +87,6 @@ object ItemEdits {
     fun removeMaterialOverride(equip: EquipDef, name: String): EquipDef = equip.copy(materialOverrides = equip.materialOverrides - name)
 }
 
-/**
- * Edits of one `*.item.json` until Apply or Revert (GPL-36). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
- */
 class ItemFileDraft {
     var file: File? = null
         private set
@@ -109,7 +96,6 @@ class ItemFileDraft {
     var item: ItemDef = ItemDef("")
         private set
 
-    /** The file is not a readable item: nothing to edit. */
     var error: String? = null
         private set
 
@@ -136,7 +122,6 @@ class ItemFileDraft {
         saved = item.deepCopy()
     }
 
-    /** String keys of what stops the item from being saved (blank id, a blank stat name, an equip without slot). */
     fun problems(): List<String> = buildList {
         if (item.id.isBlank()) add("$ITEM.problem.id")
         if (item.maxStack < 1) add("$ITEM.problem.maxStack")
@@ -166,13 +151,11 @@ class ItemFileDraft {
 }
 
 /**
- * The Properties window section for a `*.item.json` selected in the Project window (GPL-36): id, display name key,
- * icon, stacking, durability, tags, stats and how the item is worn, then Revert and Apply. Apply is a
- * [SaveConfigFileCommand]: undoable, and a failed write keeps the edits in the draft. Items load when the game starts.
+ * The Properties window section for a `*.item.json` selected in the Project window: id, display name key, icon,
+ * stacking, durability, tags, stats and how the item is worn, then Revert and Apply.
  */
 class ItemFileInspector(
     private val engine: Engine,
-    /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
 ) : FileInspector {
     internal val draft = ItemFileDraft()
@@ -180,7 +163,6 @@ class ItemFileInspector(
 
     override fun handles(file: File): Boolean = ItemFileDraft.handles(file)
 
-    /** Loads [file] into the draft when it is new or changed on disk. */
     internal fun refresh(file: File) {
         val key = file to file.lastModified()
         if (key == loadedFor && file == draft.file) return
@@ -188,7 +170,6 @@ class ItemFileInspector(
         runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
     }
 
-    /** Saves the draft to [file]; false when the item has problems or the write failed. */
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
         val command = SaveConfigFileCommand(file, draft.text(engine.assetsManager.paths::relativize))
@@ -262,7 +243,7 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
-        // GPL-45: a resistance to one of the project's damage types (read when the list opens)
+        // A resistance to one of the project's damage types (read when the list opens)
         ImGui.sameLine()
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
         if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
@@ -311,7 +292,6 @@ class ItemFileInspector(
         materialOverrides(strings, equip, ::set)
     }
 
-    /** GPL-28: per material name, a colour, roughness, metallic and texture, each set only when ticked. */
     private fun materialOverrides(strings: StringManager, equip: EquipDef, set: (EquipDef) -> Unit) {
         val key = "$ITEM.materialOverrides"
         ImGui.spacing()
@@ -349,7 +329,6 @@ class ItemFileInspector(
         next?.let(set)
     }
 
-    /** A row with a tick box ([on]: the value is set) and, when ticked, its [widget]. */
     private inline fun optional(strings: StringManager, field: String, on: Boolean, crossinline toggle: (Boolean) -> Unit, crossinline widget: () -> Unit) =
         row(strings, "materialOverrides.$field") {
             val b = ImBoolean(on)
@@ -381,7 +360,6 @@ class ItemFileInspector(
         if (MImGui.dragIntRanged(id, v, 1f, MIN_ONE)) set(MIN_ONE.clamp(v[0]))
     }
 
-    /** A path field with a picker of [kind] files and a drop target; [set] gets the new path ("" clears it). */
     private fun assetField(id: String, value: String, kind: AssetFolder, set: (String) -> Unit) {
         text("##$id", value, set)
         AssetRefPicker.dropTarget(kind) { set(it) }

@@ -22,7 +22,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** INP-18, the docs/testing steps on the real Key Bindings › Game actions panel (headless ImGui frames, real presets). */
 class ActionPresetPanelRenderTest {
     private val events = EventSystem()
     private val applied = ArrayList<BindingOperation>()
@@ -44,7 +43,6 @@ class ActionPresetPanelRenderTest {
         every { strings.getString(any()) } answers { firstArg() }
         every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
         events.subscribe<KeyBindingsAction.Apply> { applied += it.operation }
-        // The engine registers the interaction preset at startup (EngineWiring); apply what is registered, as the engine does.
         ActionPresets.register(Interaction.PRESET, Interaction::bindDefaults)
         ActionPresets.applyTo(map)
         panel = ActionBindingsPanel(strings, events, { map }, mockk<RawInput>(relaxed = true), { null })

@@ -21,10 +21,7 @@ import java.nio.ByteBuffer
 
 typealias AssimpDecodedModel = DecodedModelData
 
-/**
- * Loads source model files (OBJ, FBX, glTF, DAE) with Assimp: [AssimpModelReader] reads the scene into [ModelData] and
- * [ModelBuilder] builds it, as it builds a cooked `.skmodel` in an exported game (AST-72).
- */
+/** Builds source models the same way as a cooked `.skmodel` in an exported game, through [ModelBuilder]. */
 class AssimpLoader(
     private val textureLoader: TextureLoader,
     private val vaoLoader: VAOLoader,
@@ -32,31 +29,28 @@ class AssimpLoader(
     private val builder = ModelBuilder(textureLoader, vaoLoader)
 
     companion object {
-        /**
-         * Every import path uses these. AST-24: GenSmoothNormals was missing from the file paths, so an OBJ without
-         * normals loaded with none (lit with a NaN normal) and got no tangents.
-         */
+        /** GenSmoothNormals on every path: without it an OBJ without normals renders with a NaN normal and gets no tangents. */
         const val IMPORT_FLAGS = aiProcess_GenSmoothNormals or aiProcess_Triangulate or aiProcess_FlipUVs or
             aiProcess_JoinIdenticalVertices or aiProcess_CalcTangentSpace or aiProcess_LimitBoneWeights
 
         /**
-         * The format hint Assimp needs for an in-memory import: [path]'s extension, lowercased (`engine:Models/rail.obj`
-         * → `obj`). AST-39: with an empty hint Assimp only sniffs the first bytes, so an OBJ that starts with 200+ bytes
-         * of comments (the engine's `rail.obj`) failed with "No suitable reader found … $$$___magic___$$$." and an
-         * exported game crashed at start-up.
+         * With an empty hint Assimp only sniffs the first bytes, so an OBJ starting with 200+ bytes of comments fails with
+         * "No suitable reader found".
          */
         fun formatHint(path: String): String =
             path.substringAfterLast('/').substringAfterLast('\\').substringAfterLast('.', "").lowercase()
 
-        /** Whether [path] is glTF (`.gltf`, `.glb`), whose materials' colour factors are applied (AST-67). */
         fun isGltf(path: String): Boolean = formatHint(path) in setOf("gltf", "glb")
 
-        /** Imports a model or animation file held in memory, using [path] only for its format hint; null on failure. */
         fun importFromMemory(buffer: ByteBuffer, path: String, flags: Int = IMPORT_FLAGS): AIScene? =
             aiImportFileFromMemory(buffer, flags, formatHint(path))
 
-        /** [filePath] imported and read into [ModelData]; the scene is released. Thread-safe, CPU only. */
+        /** Thread-safe, CPU only; the scene is released. */
         fun readFile(filePath: String): ModelData = read(importFile(filePath), filePath)
+
+        /** CPU only; [buffer] stays the caller's to free. */
+        fun readMemory(buffer: ByteBuffer, path: String): ModelData =
+            read(importFromMemory(buffer, path) ?: throw RuntimeException("Error loading model $path: " + aiGetErrorString()), path)
 
         private fun importFile(filePath: String): AIScene =
             aiImportFile(filePath, IMPORT_FLAGS) ?: throw RuntimeException("Error loading model: " + aiGetErrorString())
@@ -84,28 +78,24 @@ class AssimpLoader(
         return loadModel(buffer, filePath)
     }
 
-    /** Thread-safe, CPU only: the heavy file import. Pass the result to [buildModel] on the GL thread. */
+    /** Thread-safe, CPU only. Pass the result to [buildModel] on the GL thread. */
     fun importScene(filePath: String): AIScene = importFile(filePath)
 
-    /**
-     * Thread-safe, CPU only (AST-47): imports [filePath] and decodes every material texture it uses (embedded or next
-     * to the model). Pass the result to [buildModel] on the GL thread, or to [releaseDecoded].
-     */
+    /** Thread-safe, CPU only. Pass the result to [buildModel] on the GL thread, or to [releaseDecoded]. */
     fun decodeModel(filePath: String): AssimpDecodedModel = builder.decode(readFile(filePath), filePath)
 
-    /** Must be called on the GL thread: uploads the [decodeModel] result. Releases it, also on failure. */
+    /** GL thread. Releases [decoded], also on failure. */
     fun buildModel(decoded: AssimpDecodedModel, filePath: String = decoded.path): `3dModel` = builder.build(decoded, filePath)
 
-    /** Frees a [decodeModel] result that will not be built. */
     fun releaseDecoded(decoded: AssimpDecodedModel) = builder.discard(decoded)
 
-    /** Must be called on the GL thread (creates VAOs and textures). Releases the imported scene once. */
+    /** GL thread. Releases the imported scene once. */
     fun buildModel(scene: AIScene, filePath: String): `3dModel` = loadModel(scene, filePath)
 
     fun releaseScene(scene: AIScene) = aiReleaseImport(scene)
 
     fun loadModel(filePath: String): `3dModel` = builder.build(builder.decode(readFile(filePath), filePath))
 
-    /** Builds the model on the GL thread and releases [scene] (also on failure). */
+    /** GL thread. Releases [scene], also on failure. */
     fun loadModel(scene: AIScene, filePath: String = "*packed"): `3dModel` = builder.build(builder.decode(read(scene, filePath), filePath))
 }

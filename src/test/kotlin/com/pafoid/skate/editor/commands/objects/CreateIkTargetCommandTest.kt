@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-31: "Create target here" adds a selected child target at the end bone and points the chain at it; undo reverts both. */
 class CreateIkTargetCommandTest {
     private val setup = IkSetup(IkPreset.HUMANOID_WALKER.chains.toMutableList())
     private val hero = GameObject("Hero").addComponent(Transform()).addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))

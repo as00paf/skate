@@ -7,12 +7,8 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
- * One path search on a [NavGrid], advanced a bounded number of node expansions at a time so that many
- * searches share a per-frame budget: A* over the spans (8 neighbours, octile heuristic, climbing costs its height),
- * then string pulling so the path keeps only the corners where the straight walk would leave the floor.
- *
- * The start and the goal snap to the walkable floor within [snapDistance]. With no walkable start the search fails;
- * with an unreachable goal (or none near [to]) it returns the path to the reachable span nearest the goal, PARTIAL.
+ * Advanced a bounded number of expansions at a time so many searches share a per-frame budget: A* over spans, then
+ * string pulling. An unreachable goal returns the path to the nearest reachable span, PARTIAL.
  */
 class NavPathQuery(
     private val grid: NavGrid,
@@ -34,15 +30,12 @@ class NavPathQuery(
     private var closestH = Float.POSITIVE_INFINITY
     private val scratch = Vector3f()
 
-    /** Node expansions so far. */
     var expansions: Int = 0
         private set
 
-    /** The search has ended; [result] holds the path. */
     var done: Boolean = false
         private set
 
-    /** The path once [done]; [NO_PATH] before. */
     var result: NavPath = NO_PATH
         private set
 
@@ -56,7 +49,7 @@ class NavPathQuery(
         }
     }
 
-    /** Expands at most [budget] nodes; returns how many it used (0 once [done]). */
+    /** Returns how many it used (0 once [done]). */
     fun step(budget: Int): Int {
         if (done) return 0
         var used = 0
@@ -125,12 +118,12 @@ class NavPathQuery(
         result = NavPath(pull(spans, points), status)
     }
 
-    /** [p] on [span]'s floor when [p] is over its cell, else the cell's centre. */
+    /** The cell's centre when [p] is not over the cell. */
     private fun onFloor(span: Int, p: Vector3f): Vector3f =
         if (grid.cellX(p.x) == grid.spanX(span) && grid.cellZ(p.z) == grid.spanZ(span)) Vector3f(p.x, grid.spanHeight(span), p.z)
         else grid.center(span)
 
-    /** String pulling: keeps a point only where the straight walk from the last kept one to the next would fail. */
+    /** Keeps a point only where the straight walk from the last kept one to the next would fail. */
     private fun pull(spans: List<Int>, points: List<Vector3f>): List<Vector3f> {
         if (points.size <= 2) return points
         val out = arrayListOf(points[0])
@@ -148,7 +141,7 @@ class NavPathQuery(
     }
 }
 
-/** How far a path's start and goal may be from the walkable floor (m). */
+/** Metres. */
 const val DEFAULT_SNAP_DISTANCE = 2f
 
 private val DIAGONAL = sqrt(2f)

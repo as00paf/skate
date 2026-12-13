@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-75: rect maths behind the viewport UI gizmo (move/resize with snapping, pivot and anchor editing). */
+/** Rect maths behind the viewport UI gizmo (move/resize with snapping, pivot and anchor editing). */
 class UiRectGizmoMathTest {
     private val parent = UiRectF(100f, 50f, 800f, 400f)
     private val eps = 1e-3f

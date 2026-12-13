@@ -9,7 +9,7 @@ import org.joml.Vector3f
 import kotlin.math.PI
 import org.joml.Vector3fc
 
-/** Applies an [IkRig] to a local pose. Pure: no scene or GL access. */
+/** Pure: no scene or GL access. */
 object IkPass {
     private val parentCache = java.util.WeakHashMap<Skeleton, IntArray>()
 
@@ -28,8 +28,8 @@ object IkPass {
     }
 
     /**
-     * Frame entry point. When [sourceFresh] is false the locals still hold last frame's IK result, so the
-     * saved pre-IK pose is restored first; this keeps partial weights from compounding on a static pose.
+     * When [sourceFresh] is false the locals still hold last frame's IK result, so the saved pre-IK pose is restored
+     * first; this keeps partial weights from compounding on a static pose.
      */
     fun run(rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f?, sourceFresh: Boolean): Int {
         val saved = rig.basePose
@@ -46,11 +46,7 @@ object IkPass {
         return apply(rig, skeleton, locals, worldToModel)
     }
 
-    /**
-     * Solves every active constraint in [rig], modifying [locals] in place.
-     * [worldToModel] converts WORLD-space targets into the skeleton's model space (null = identity).
-     * Returns the number of constraints that were solved.
-     */
+    /** [worldToModel] null is identity. Returns the number of constraints solved. */
     fun apply(rig: IkRig, skeleton: Skeleton, locals: Array<Matrix4f>, worldToModel: Matrix4f? = null): Int {
         if (!rig.isActive) return 0
         val parents = parentsOf(skeleton)
@@ -90,7 +86,7 @@ object IkPass {
             else toModel(c.target, c.space, worldToModel)
             val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
             val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
-            if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight)) solved++
+            if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight, c.softness)) solved++
             c.endNormal?.let { n ->
                 val up = toModelDirection(WORLD_UP, c.space, worldToModel)
                 val normal = toModelDirection(n, c.space, worldToModel)

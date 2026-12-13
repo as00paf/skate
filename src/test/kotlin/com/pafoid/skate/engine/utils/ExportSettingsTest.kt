@@ -20,7 +20,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-29 (`docs/design/AST-15.md` rev 2 §2, §4, §7): export settings reach the exported game. */
 class ExportSettingsTest {
     @TempDir
     lateinit var dir: File

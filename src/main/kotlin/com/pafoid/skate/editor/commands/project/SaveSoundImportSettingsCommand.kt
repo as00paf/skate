@@ -7,10 +7,8 @@ import com.pafoid.skate.engine.audio.SoundImportSettings
 import java.io.File
 
 /**
- * Applies the sound section of the Properties window (AUD-14, made undoable by AUD-16): writes [value] into [sound]'s
- * `.meta` sidecar, registered with a GUID first when it has none. The settings apply from the sound's next play
- * (`AudioSystem` reads the sidecar again when it changes). Undo puts the previous sidecar back; the GUID created for a
- * sound without a sidecar stays, so references to it keep working. A failed write opens the error dialog.
+ * Applies the sound section of the Properties window, undoably: writes [value] into [sound]'s `.meta` sidecar,
+ * registered with a GUID first when it has none.
  */
 class SaveSoundImportSettingsCommand(
     private val sound: File,

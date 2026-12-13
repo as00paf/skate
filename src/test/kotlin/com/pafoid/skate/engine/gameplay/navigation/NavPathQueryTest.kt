@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Paths on baked fake worlds: straight, around a wall, up a ramp and a step, unreachable goals, the budget. */
 class NavPathQueryTest {
 
     private val world = FakeNavWorld()

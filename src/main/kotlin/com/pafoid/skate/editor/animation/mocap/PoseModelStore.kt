@@ -11,31 +11,21 @@ import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** Downloads [url] into [target], reporting 0..1 progress; throws on failure or when [cancel] is set. */
 fun interface ModelFetcher {
     fun fetch(url: String, target: File, cancel: AtomicBoolean, onProgress: (Float) -> Unit)
 }
 
-/**
- * The MediaPipe pose landmarker model used by the Tasks API (ANI-18). Newer MediaPipe releases have no built-in pose
- * model (the legacy `mp.solutions` API is gone), so the editor downloads Google's `pose_landmarker_heavy.task` once
- * into the per-user data folder and reuses it. A model path set in Setup always wins and is never downloaded over.
- *
- * The download happens here, in the editor, not in the Python adapter: the editor reports progress and errors in its
- * own UI, and the adapter stays a local-files-only tool.
- */
 class PoseModelStore(
     private val dir: () -> File,
     private val fetcher: ModelFetcher = HTTP,
     private val url: String = DEFAULT_URL,
     private val minBytes: Long = MIN_BYTES,
 ) {
-    /** Where the downloaded model lives (it may not exist yet). */
     val defaultFile: File get() = File(dir(), FILE_NAME)
 
     /**
      * The model to pass to the adapter: [override] when set (it must exist), else [defaultFile], downloaded first if
-     * missing. Throws [MocapException] with a message for the UI when the model cannot be had.
+     * missing.
      */
     fun resolve(override: String?, cancel: AtomicBoolean = AtomicBoolean(false), onProgress: (Float) -> Unit = {}): File {
         if (!override.isNullOrBlank()) {

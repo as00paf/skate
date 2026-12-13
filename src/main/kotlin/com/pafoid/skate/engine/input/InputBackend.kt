@@ -5,9 +5,9 @@ import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
 
 /**
- * The platform input seam (TLG-12 §6, slice 4): what the engine asks of the device layer. Desktop is
- * [com.pafoid.skate.engine.input.glfw.GlfwInputBackend]; Android brings its own (AND-4). Nothing above it imports a
- * platform API.
+ * The platform input seam: what the engine asks of the device layer. Desktop is
+ * [com.pafoid.skate.engine.input.glfw.GlfwInputBackend]; Android brings its own. Nothing above it imports a platform
+ * API.
  *
  * Key, text and pointer **events** go the other way: the backend pushes them into [KeyListener] and [MouseListener]
  * from [attach], in the engine's codes: GLFW key and mouse-button numbers ([Keys]) and [KeyAction] values. Gamepads
@@ -15,10 +15,9 @@ import com.pafoid.skate.engine.input.listeners.MouseListener
  */
 interface InputBackend {
 
-    /** Starts delivering the platform's key, text and pointer events to [keys] and [mouse]. */
     fun attach(keys: KeyListener, mouse: MouseListener)
 
-    /** Number of joystick slots; joystick ids run 0 until this. */
+    /** Joystick ids run 0 until this. */
     val joystickSlots: Int
 
     /** [callback] (joystick id, connected) is called when a pad is plugged in or out. */
@@ -26,7 +25,6 @@ interface InputBackend {
 
     fun isJoystickPresent(jid: Int): Boolean
 
-    /** Device name, or null when unknown. */
     fun joystickName(jid: Int): String?
 
     /**
@@ -45,7 +43,7 @@ interface InputBackend {
     /** The cursor's mode; [CursorMode.NORMAL] when there is no window or cursor. */
     fun cursorMode(): CursorMode
 
-    /** Sets the cursor's mode. False when there is no window to apply it to. */
+    /** False when there is no window to apply it to. */
     fun setCursorMode(mode: CursorMode): Boolean
 }
 

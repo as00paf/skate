@@ -8,9 +8,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** ANI-32: a clip's IK weight curves multiply the controller state's IK weight (ANI-28 §4.2). */
 class ClipIkWeightCurvesTest {
-    /** "feet" goes 0 → 1 linearly over the clip's 1 s. */
+    /** 0 → 1 linearly over the clip's 1 s. */
     private val ramp: AnimationSampler = SkIkCurve("feet", keys = listOf(SkWeightKey(0f, 0f), SkWeightKey(1f, 1f))).toSampler()!!
     private fun curved() = ClipMotion("curved", 1f, mapOf("feet" to ramp)) { _, _ -> }
     private fun plain() = ClipMotion("plain", 1f) { _, _ -> }

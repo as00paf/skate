@@ -26,17 +26,13 @@ import org.junit.jupiter.api.Test
 
 private const val DT = 1f / 60f
 private const val FLIGHT_METRES = 2000f
-/** Frames a single step may need to empty the queue (chunks are built inline, a few per frame). */
+/** Chunks are built inline, a few per frame. */
 private const val DRAIN_FRAMES = 300
 private const val MB = 1024L * 1024L
 
 /**
- * TLG-20 (REN-28 task 22): the *Big Island* sample streams within its budgets. The template's scene is flown over in
- * steps of the camera's fast free-fly speed (60 m/s at 60 fps) for 2 km out and back. Chunks are built inline and the
- * queue is drained after each step, so the result is the same on any machine: no wall-clock or frame-time assertion
- * (those are the human's check on the overlay, REN-67). After each step the resident detail chunks fit the CPU budget
- * and the detail ring, and the ground under the camera is detailed; the start's chunks unload 2 km away and the same
- * ground comes back on return.
+ * Chunks are built inline and the queue is drained after each step, so the result is the same on any machine: no
+ * wall-clock or frame-time assertion (the human checks those on the overlay).
  */
 class BigIslandStreamingTest {
 
@@ -76,7 +72,7 @@ class BigIslandStreamingTest {
         val camera = Vector3f(scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<Transform>()!!.translation)
         val build = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         val rings = StreamingRings()
-        // Chunks are built inline, on the frame that dispatches them: the result does not depend on the machine's speed
+        // Built inline, on the frame that dispatches them: the result does not depend on the machine's speed
         val stream = TerrainStreamingSystem(cameraPosition = { camera }, executor = Executor { it.run() }, rings = rings).apply { init(scene) }
         val budget = stream.cpuBudgetBytes
 
@@ -90,7 +86,6 @@ class BigIslandStreamingTest {
         val maxResident = StreamingBudget.chunksWithin(rings.detail * rings.unloadFactor, chunkSize)
         val field = { terrain.runtime.heightField!! }
 
-        /** Runs frames until nothing is queued or loading; returns how many it took. */
         fun drain(where: String): Int {
             var frames = 0
             while (streamer.queued > 0 || streamer.loading > 0) {
@@ -100,7 +95,6 @@ class BigIslandStreamingTest {
             return frames
         }
 
-        /** After each step of the flight the queue drains: the budgets hold and the ground under the camera is detailed. */
         fun fly(step: Float, frames: Int, leg: String): Int {
             var worstDrain = 0
             var worstResident = 0
@@ -119,7 +113,6 @@ class BigIslandStreamingTest {
         }
 
         drain("at the start")
-        // Heights along the path before the flight, from the detailed ground near the start
         val start = Vector3f(camera)
         val probes = (0..8).map { Vector3f(start.x - 40f + it * 10f, 0f, start.z - 40f + (it % 3) * 30f) }
         val before = probes.map { field().heightAt(it.x, it.z) }

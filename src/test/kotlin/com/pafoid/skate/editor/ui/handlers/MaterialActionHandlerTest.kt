@@ -177,7 +177,6 @@ class MaterialActionHandlerTest {
         assertEquals("x.skmat", rc.materialPath)
     }
 
-    /** Real path: save as asset, edit, save, write the scene, reopen it from disk. The .skmat wins over the scene copy. */
     @Test
     fun SavedAsset_SceneSavedAndReopened_LoadsTheMaterialFromTheSkmat() {
         val rc = renderObject().apply { material = Material() }
@@ -193,7 +192,6 @@ class MaterialActionHandlerTest {
 
         val serializer = Serializer()
         val sceneFile = File(dir, "Mat.scene").apply { writeText(serializer.encodeFile(FileKind.SCENE, scene)) }
-        // Changed outside the scene (e.g. by another scene using the same asset): reopening picks it up
         val asset = MaterialAsset.load(skmat)
         asset.copy(params = asset.params + ("baseColor" to listOf(0.2f, 0.4f, 0.6f, 1f))).save(skmat)
 

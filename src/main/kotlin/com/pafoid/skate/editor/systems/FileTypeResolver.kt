@@ -5,13 +5,9 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.FileTypes
 import java.io.File
 
-/** Resolves a File to its [FileType] ([FileTypes], shared with the export) and gives each type its editor icon. */
 object FileTypeResolver {
     fun resolve(file: File): FileType = FileTypes.resolve(file)
 
-    /**
-     * Get the appropriate icon character for a file type.
-     */
     fun getIcon(type: FileType): String = when (type) {
         FileType.FOLDER -> Icons.FOLDER
         FileType.PROJECT_FILE -> Icons.CUBE

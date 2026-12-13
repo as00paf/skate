@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-75: assets free sound buffers through the [AudioDevice] seam (AUD-25), never OpenAL directly. */
 class AssetsAudioDeviceTest {
     private val device = mockk<AudioDevice>(relaxed = true)
 

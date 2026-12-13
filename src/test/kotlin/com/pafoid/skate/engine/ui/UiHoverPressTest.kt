@@ -18,7 +18,7 @@ class UiHoverPressTest {
     private val layout = UiLayoutSystem(screen = { screen })
     private val input = UiInputSystem { UiInputFrame() }
 
-    /** Canvas + button on one object, as built by hand in GUI-05: a 300x80 button centered at (350, 210). */
+    /** Canvas + button on one object, built by hand: a 300x80 button centered at (350, 210). */
     private fun handBuilt(mode: UiScaleMode = UiScaleMode.CONSTANT_PIXEL): Pair<GameObject, UIButtonComponent> {
         val go = GameObject("UI")
         val button = UIButtonComponent()

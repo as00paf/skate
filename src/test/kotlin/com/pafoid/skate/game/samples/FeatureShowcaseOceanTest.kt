@@ -28,10 +28,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * TLG-53 (REN-39): the Feature Showcase's sea, `[Terrain] Sea`, surrounds the 96 m island with an Auto shore: the
- * island's edge is flooded and its pad stays dry, and even the storm's waves stay under the floor's top.
- */
 class FeatureShowcaseOceanTest {
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
@@ -46,7 +42,6 @@ class FeatureShowcaseOceanTest {
     private val islandObject get() = scene.findFirstByName(FeatureShowcase.ISLAND)!!
     private val island get() = islandObject.getComponent<TerrainComponent>()!!
 
-    /** The island built and placed, and the sea's mask built from it as in Play. */
     private val mask: OceanMask by lazy {
         island.runtime.ensureBuilt(island.key(1L), parallel = true)
         assertNotNull(island.runtime.heightField, "the island is built")
@@ -57,7 +52,6 @@ class FeatureShowcaseOceanTest {
         ocean.runtime.awaitMask() ?: error("no shore mask: the sea would cover the island")
     }
 
-    /** Island-local ground height. */
     private fun ground(x: Float, z: Float) = island.runtime.heightField!!.heightAt(x, z)
     private fun isSea(localX: Float, localZ: Float) =
         mask.isSea(FeatureShowcase.ISLAND_CENTER.x + localX, FeatureShowcase.ISLAND_CENTER.z + localZ)

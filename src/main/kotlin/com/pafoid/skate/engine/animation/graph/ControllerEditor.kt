@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.animation.graph
 
 /**
- * Editing facade over an immutable [AnimationControllerAsset], meant to sit behind editor commands.
- * Every operation validates by rebuilding the asset: on failure it throws [IllegalArgumentException] and
- * [asset] is left unchanged. Take `editor.asset` before/after an edit for undo/redo snapshots.
+ * Every operation validates by rebuilding the asset: on failure it throws [IllegalArgumentException] and [asset] is
+ * left unchanged. Take `editor.asset` before and after an edit for undo snapshots.
  */
 class ControllerEditor(asset: AnimationControllerAsset) {
     var asset: AnimationControllerAsset = asset
@@ -21,7 +20,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         copy(states = states.map { if (it.name == name) change(it) else it })
     }
 
-    /** Removes the state and every transition touching it; the default moves to the first remaining state. */
+    /** The default moves to the first remaining state. */
     fun removeState(name: String) = edit {
         require(states.any { it.name == name }) { "Unknown state '$name'" }
         val remaining = states.filter { it.name != name }
@@ -59,18 +58,13 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         copy(name = name)
     }
 
-    /** Adds a state named [base] (or "[base] 2", ...) at [pos]; returns its name. */
     fun addState(base: String, motion: String, pos: NodePos?): String {
         val name = freeStateName(base)
         edit { copy(states = states + StateDef(name, motion), layout = if (pos != null) layout + (name to pos) else layout) }
         return name
     }
 
-    /**
-     * Copies [name] (motion, speed, loop, events) to a free name, [offset] away in the graph. With [withTransitions]
-     * the copy also gets every transition into and out of the original, Any State ones included, retargeted to it
-     * (ANI-21 Q3). Returns the copy's name.
-     */
+    /** With [withTransitions] the copy also gets every transition into and out of the original, Any State included. */
     fun duplicateState(name: String, withTransitions: Boolean, offset: NodePos = NodePos(30f, 30f)): String {
         val original = asset.states.firstOrNull { it.name == name } ?: throw IllegalArgumentException("Unknown state '$name'")
         val copyName = freeStateName(name)
@@ -93,7 +87,6 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         return copyName
     }
 
-    /** [base], or "[base] 2", "[base] 3", ... when a state already has that name. */
     fun freeStateName(base: String): String {
         val clean = base.trim().ifEmpty { "New State" }
         val taken = asset.states.map { it.name }.toSet()
@@ -104,13 +97,9 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         return "$stem $n"
     }
 
-    /** Sets graph positions (merged into the layout). */
     fun setPositions(positions: Map<String, NodePos>) = edit { copy(layout = layout + positions) }
 
-    /**
-     * Pastes [states] (copied from this or another controller) with the [transitions] between them and their
-     * [positions] moved by [offset]. Names that are taken get a free name; returns the old -> new names.
-     */
+    /** Names that are taken get a free name; returns the old -> new names. */
     fun pasteStates(states: List<StateDef>, transitions: List<TransitionDef>, positions: Map<String, NodePos>, offset: NodePos): Map<String, String> {
         val renames = LinkedHashMap<String, String>()
         for (s in states) {
@@ -129,16 +118,13 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         return renames
     }
 
-    // ---- parameters (ANI-21 §4.1) --------------------------------------------------------------------------------
-
-    /** Declares a parameter. Declaring an inferred (used but undeclared) name keeps its uses. */
+    /** Declaring an inferred (used but undeclared) name keeps its uses. */
     fun addParameter(def: ParameterDef) = edit {
         require(def.name.isNotBlank()) { "A parameter needs a name" }
         require(parameters.none { it.name == def.name }) { "Parameter '${def.name}' already exists" }
         copy(parameters = parameters + def)
     }
 
-    /** Changes type or default of a declared parameter (declaring it first when it was only inferred). */
     fun updateParameter(name: String, change: (ParameterDef) -> ParameterDef) = edit {
         val current = parameters.firstOrNull { it.name == name }
             ?: ControllerParameters.effective(this).firstOrNull { it.name == name }
@@ -148,7 +134,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         copy(parameters = if (parameters.any { it.name == name }) parameters.map { if (it.name == name) next else it } else parameters + next)
     }
 
-    /** Renames a parameter everywhere: its declaration, every condition and every blend tree axis. */
+    /** Also every condition and every blend tree axis. */
     fun renameParameter(old: String, new: String) = edit {
         require(new.isNotBlank()) { "A parameter needs a name" }
         val known = ControllerParameters.effective(this).map { it.name }
@@ -165,7 +151,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         )
     }
 
-    /** Removes a declared parameter; refused while a condition or blend tree reads it. */
+    /** Refused while a condition or blend tree reads it. */
     fun removeParameter(name: String) = edit {
         val used = ControllerParameters.usages(this, name)
         require(used.isEmpty()) { "Parameter '$name' is used by: ${used.joinToString()}" }
@@ -174,8 +160,8 @@ class ControllerEditor(asset: AnimationControllerAsset) {
     }
 
     /**
-     * The skater convention (ANI-21 §3.4): a transition [from] -> [to] that fires when the bool parameter named
-     * after [to] is on (`Animator.play("to")`), declaring that bool when missing. Returns the transition's index.
+     * The skater convention: fires when the bool named after [to] is on (`Animator.play("to")`), declaring that bool
+     * when missing. Returns the transition's index.
      */
     fun addRequestTransition(from: String?, to: String): Int {
         edit {
@@ -187,8 +173,6 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         }
         return asset.transitions.lastIndex
     }
-
-    // ---- clip files (ANI-21 §4.3) --------------------------------------------------------------------------------
 
     fun addClipFile(path: String) = edit { if (path in clips) this else copy(clips = clips + path) }
 
@@ -206,7 +190,7 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         copy(transitions = transitions.filterIndexed { i, _ -> i != index })
     }
 
-    /** Moves a transition; evaluation order is list order, so this sets priority. */
+    /** Evaluation order is list order, so this sets priority. */
     fun moveTransition(from: Int, to: Int) = edit {
         require(from in transitions.indices && to in transitions.indices) { "Transition index out of range" }
         copy(transitions = transitions.toMutableList().also { it.add(to, it.removeAt(from)) })
@@ -219,13 +203,11 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         it.copy(events = it.events.filterIndexed { i, _ -> i != index })
     }
 
-    /** Sets the IK weight of [chain] in [state] (ANI-30), clamped to 0..1. */
     fun setIkWeight(state: String, chain: String, weight: Float) = updateState(state) {
         require(chain.isNotBlank()) { "An IK weight needs a chain name" }
         it.copy(ik = it.ik + (chain to weight.coerceIn(0f, 1f)))
     }
 
-    /** Renames the IK weight entry [old] of [state] to [new], keeping its weight and order. */
     fun renameIkWeight(state: String, old: String, new: String) = updateState(state) {
         require(old in it.ik) { "No IK weight '$old' in '$state'" }
         require(new.isNotBlank()) { "An IK weight needs a chain name" }
@@ -233,22 +215,20 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         it.copy(ik = it.ik.entries.associate { (k, v) -> (if (k == old) new else k) to v })
     }
 
-    /** Removes the IK weight of [chain] from [state]: the chain goes back to weight 1 there. */
+    /** The chain goes back to weight 1 there. */
     fun removeIkWeight(state: String, chain: String) = updateState(state) {
         require(chain in it.ik) { "No IK weight '$chain' in '$state'" }
         it.copy(ik = it.ik - chain)
     }
 
-    /** Defines or replaces the named motion (clip ref or blend tree) that states can reference by key. */
     fun setMotion(key: String, def: MotionDef) = edit { copy(motions = motions + (key to def)) }
 
-    /** Removes a named motion; refuses while a state still points at it. */
+    /** Refuses while a state still points at it. */
     fun removeMotion(key: String) = edit {
         require(states.none { it.motion == key }) { "Motion '$key' is used by state '${states.first { s -> s.motion == key }.name}'" }
         copy(motions = motions - key)
     }
 
-    /** Renames a named motion; the states that play it follow. */
     fun renameMotion(old: String, new: String) = edit {
         require(old in motions) { "Unknown motion '$old'" }
         require(new.isNotBlank()) { "A blend tree needs a name" }

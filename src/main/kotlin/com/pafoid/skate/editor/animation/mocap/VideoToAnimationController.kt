@@ -10,16 +10,12 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 
-/** Which rig the clip is made for. */
 enum class TargetRig { SKATER, SELECTED }
 
-/** Failure key: there is no rig to retarget onto (no skater, or the selection has no skeleton). */
 const val NO_RIG = "lbl.mocap.no_rig"
 
-/** [DOWNLOADING_MODEL]: the pose model is fetched once before the first detection (ANI-18). */
 enum class MocapPhase { IDLE, PROBING, READY, DOWNLOADING_MODEL, EXTRACTING, SOLVING, DONE, FAILED }
 
-/** Settings the window edits; defaults give a usable clip with one click. */
 data class VideoMocapOptions(
     val smoothing: Smoothing = Smoothing.MEDIUM,
     val rootMotion: Boolean = false,
@@ -28,10 +24,8 @@ data class VideoMocapOptions(
 )
 
 /**
- * State and actions of the Video to Animation window (ANI-17): pick a video -> probe (thumbnail, length) -> Create:
- * extract landmarks, solve, retarget, save a `.skanim` under `Assets/Animations` and reveal it. Also imports mocap
- * files (BVH/FBX/glTF) made by other tools. Work runs on [background]; results are applied on [main].
- * No ImGui here, so the flow is unit-tested with a fake process runner.
+ * State and actions of the Video to Animation window: pick a video -> probe (thumbnail, length) -> Create: extract
+ * landmarks, solve, retarget, save a `.skanim` under `Assets/Animations` and reveal it.
  */
 class VideoToAnimationController(
     private val backend: MediaPipeBackend,
@@ -58,16 +52,12 @@ class VideoToAnimationController(
     @Volatile var coverage = 0f; private set
     @Volatile var setup: SetupCheck? = null; private set
     @Volatile var checkingSetup = false; private set
-    /** Model download progress (0..1) while Check setup fetches it, else null. */
     @Volatile var setupDownload: Float? = null; private set
 
     var options = VideoMocapOptions()
 
-    /** Playback and trim range of the chosen video (ANI-20); null until the probe read its frame rate. */
     @Volatile var player: VideoPlayer? = null; private set
-    /** Preview images for playback; null while they are being made (or when Python is not set up). */
     @Volatile var preview: PreviewFrames? = null; private set
-    /** Progress (0..1) of making the preview images, null when not running. */
     @Volatile var previewProgress: Float? = null; private set
     /** First source frame of the range [landmarks] were extracted from (their frame 0). */
     @Volatile var landmarksStart = 0; private set
@@ -89,7 +79,6 @@ class VideoToAnimationController(
         }
     }
 
-    /** Picks [file] and probes it for the preview. A failed probe (no Python yet) still lets the user try Create. */
     fun selectVideo(file: File) {
         if (busy) return
         video = file; info = null; landmarks = null; result = null; error = null; progress = 0f
@@ -105,7 +94,6 @@ class VideoToAnimationController(
         }
     }
 
-    /** Makes the playback images in the background; they are cached per video file and its last change. */
     private fun loadPreview(file: File) {
         val token = AtomicBoolean(false).also { previewCancel = it }
         previewProgress = 0f
@@ -121,17 +109,14 @@ class VideoToAnimationController(
         }
     }
 
-    /** Advances playback by [dt] seconds (called every frame by the window). */
     fun tick(dt: Float) { player?.tick(dt) }
 
-    /** The preview image for the player's current frame, when extracted. */
     fun previewImage(): File? {
         val p = preview ?: return null
         val frame = player?.previewFrameFor(p.frames) ?: return null
         return p.file(frame)
     }
 
-    /** Index into [landmarks] for source video [frame], or null when that frame is outside the detected range. */
     fun landmarkIndexFor(frame: Int): Int? {
         val seq = landmarks ?: return null
         val i = frame - landmarksStart
@@ -147,7 +132,7 @@ class VideoToAnimationController(
         // Rig lookups may load a model (GL), so they run here on the main thread.
         val target = targetSkeleton(opts.target) ?: return fail(MocapException(NO_RIG), null)
         val token = AtomicBoolean(false).also { cancel = it }
-        // Only the marked range becomes the clip (ANI-20); the whole video when nothing is marked.
+        // Only the marked range becomes the clip; the whole video when nothing is marked.
         val range = player?.takeIf { it.trimmed }?.let { it.inFrame..it.outFrame }
         player?.pause()
         phase = MocapPhase.EXTRACTING
@@ -174,7 +159,6 @@ class VideoToAnimationController(
         }
     }
 
-    /** Imports a BVH, FBX or glTF made by another tool onto the target rig. */
     fun importFile(file: File) {
         val dir = animationsDir() ?: return
         if (busy) return

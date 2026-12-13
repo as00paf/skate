@@ -8,10 +8,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.floor
 
-/** GPL-54 (ANI-33 §4.5): the swinging foot lands on the next tread, and the pelvis does not bob down stairs. */
 class StairsFootIkTest {
 
-    /** Stairs rising along +Z: tread i spans z in [i * TREAD, (i + 1) * TREAD) with its top at i * RISER. */
+    /** Tread i spans z in [i * TREAD, (i + 1) * TREAD) with its top at i * RISER. */
     private val stairs: (Vector3f, Vector3f) -> PhysicsHit? = { from, _ ->
         val i = floor(from.z / TREAD).coerceAtLeast(0f)
         PhysicsHit(null, Vector3f(from.x, i * RISER, from.z), Vector3f(0f, 1f, 0f), 0.5f)
@@ -26,7 +25,7 @@ class StairsFootIkTest {
 
     @Test
     fun `a swinging foot going up targets the next tread before it gets there`() {
-        // Over the first tread, 0.1 m short of the second, swinging forward at 2 m/s.
+        // 0.1 m short of the second tread, swinging forward at 2 m/s.
         val leg = place(Vector3f(0f, 0.05f, 0.2f), Vector3f(0f, 0f, 2f))
         assertTrue(leg.swinging && leg.valid)
         assertEquals(0.5f, leg.landing.z, 1e-4f, "0.15 s ahead at 2 m/s, capped at 0.3 m")
@@ -47,7 +46,6 @@ class StairsFootIkTest {
 
     @Test
     fun `a swinging foot going down keeps its tread until it passes the edge`() {
-        // Over the second tread, swinging back toward the first.
         val leg = place(Vector3f(0f, 0.2f, 0.4f), Vector3f(0f, 0f, -2f))
         assertTrue(leg.swinging)
         assertEquals(RISER, leg.targetOffset, 1e-4f, "never pushed down into the tread it is over")
@@ -56,7 +54,7 @@ class StairsFootIkTest {
         assertEquals(0f, past.targetOffset, 1e-4f, "past the edge, the lower tread")
     }
 
-    /** ANI-50: walking at 2.5 m/s with a slower clip stride, the planted foot drifts forward at 1.2 m/s: not a swing. */
+    /** Walking at 2.5 m/s with a slower clip stride, the planted foot drifts forward at 1.2 m/s: not a swing. */
     @Test
     fun `while the body moves only a foot faster than the body swings`() {
         val threshold = FootPlacement.swingThreshold(SWING_SPEED, 2.5f)
@@ -80,7 +78,7 @@ class StairsFootIkTest {
             var lowest = 0f
             var highest = -1f
             val dt = 1f / 60f
-            // Each foot lands a riser lower than the other in turn (0.25 s a step), with the floor between them.
+            // Each foot lands a riser lower than the other in turn (0.25 s a step).
             repeat(240) { frame ->
                 val t = frame * dt
                 val lower = if ((t / 0.25f).toInt() % 2 == 0) 0 else 1

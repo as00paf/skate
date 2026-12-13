@@ -40,11 +40,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-154: Asset Browser › Create Fracture Data on a pre-fractured model. A real OBJ with one object per piece is read
- * by the engine's model loader; the `.skfracture` is written beside it, names the model by GUID, loads through
- * `FractureAssets` from the project's registry (AST-61), and is one undo step.
- */
 class FractureActionHandlerTest {
     @TempDir
     lateinit var project: File
@@ -52,7 +47,6 @@ class FractureActionHandlerTest {
     private val events = EventSystem()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
 
-    /** What the console shows: every entry logged so far, with its level. */
     private val printed get() = logger.logs.map { it.message to it.level }
     private val undo = UndoRedoManager(events, logger)
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
@@ -74,7 +68,6 @@ class FractureActionHandlerTest {
         readMesh = readMesh,
     )
 
-    /** The engine's model loader without a GPU: each part keeps its positions and triangles, as VAOLoader's do. */
     private fun loadObj(file: File): AssetResult<`3dModel`> {
         val vao = mockk<VAOLoader>()
         every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
@@ -83,7 +76,6 @@ class FractureActionHandlerTest {
         return AssetResult.attempt(file.path) { AssimpLoader(mockk(relaxed = true), vao).loadModel(file.path) }
     }
 
-    /** A cube as OBJ lines: 8 corners after [base] vertices, 12 outward triangles. */
     private fun cube(name: String, x0: Float, x1: Float, y0: Float, y1: Float, base: Int): String {
         val v = listOf(
             "$x0 $y0 0", "$x1 $y0 0", "$x1 $y1 0", "$x0 $y1 0",
@@ -96,7 +88,6 @@ class FractureActionHandlerTest {
         return "o $name\n$v\n$faces\n"
     }
 
-    /** A statue cut in two: the top piece and the base, which is anchored by its name. */
     private fun model(): File = File(project, "Assets/Models/Statue.obj").apply {
         parentFile.mkdirs()
         writeText(cube("Top", 0f, 1f, 1f, 2f, 0) + cube("Base_anchor", 0f, 1f, 0f, 1f, 8))
@@ -118,7 +109,6 @@ class FractureActionHandlerTest {
         data.pieces.forEach { assertEquals(1f, it.volume, 1e-3f, it.meshPart) }
         assertTrue(printed.any { it.first == "Saved Statue.skfracture: 2 pieces (1 anchored)." }, "$printed")
 
-        // AST-61 wiring as ProjectManager sets it: the editor reads the new file through the registry by its GUID
         val guid = AssetMeta.read(file)!!.guid.value
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
         assertEquals(2, FractureAssets.get(guid)?.pieces?.size)
@@ -169,7 +159,6 @@ class FractureActionHandlerTest {
         assertEquals(0, undo.getUndoCount())
     }
 
-    /** A closed 1 m crate as an OBJ, the generator's input. */
     private fun crate(): File = File(project, "Assets/Models/Crate.obj").apply {
         parentFile.mkdirs()
         writeText(cube("Crate", 0f, 1f, 0f, 1f, 0))
@@ -189,12 +178,10 @@ class FractureActionHandlerTest {
         assertEquals(1, data.pieces.count { it.anchored })
         assertTrue(printed.any { it.first == "Saved Crate_fractured.obj and Crate_fractured.skfracture: ${data.pieces.size} pieces (1 anchored)." }, "$printed")
 
-        // The engine's model loader reads the OBJ: every piece finds the parts that draw it
         val model = (loadObj(obj) as AssetResult.Success).value
         data.pieces.forEach { piece ->
             val parts = DebrisSystem.partsOf(model, piece.meshPart, piece.partIndex)
             assertTrue(parts.isNotEmpty(), piece.meshPart)
-            // Each piece's triangles stay where the .skfracture says the piece is
             val xs = parts.flatMap { p -> p.vertices.toList().chunked(3).map { it[0] } }
             assertTrue(piece.center.x in xs.min()..xs.max(), piece.meshPart)
         }
