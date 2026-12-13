@@ -48,7 +48,7 @@ class SceneSaveFailedDialogTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        SceneActionHandler(engine, projectManager, UndoRedoManager(events, LoggerService()), editorCamera, LoadingRunner(events, inline))
+        UndoRedoManager(events, LoggerService()).let { undo -> SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo)) }
         val shown = mutableListOf<EditorError>()
         events.subscribe<EditorError> { shown += it }
         val notAFolder = File(projectDir, "Scenes").also { it.writeText("a file where the folder should be") }
