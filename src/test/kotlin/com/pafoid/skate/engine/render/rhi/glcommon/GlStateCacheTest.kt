@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 import com.pafoid.skate.engine.render.rhi.BlendFactor
 import com.pafoid.skate.engine.render.rhi.CompareFunc

@@ -1,21 +1,26 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenu
 import imgui.ImGui
 
 /**
- * Project Settings › Game › Pause menu options: one checkbox per registered [GameOption]; unticked options are left out
- * of the pause menu, in editor Play and in the exported game.
+ * Project Settings › Game › Pause menu options: one checkbox per built-in row ([PauseMenu.HIDEABLE_ENTRIES], through an
+ * undoable command) and per registered [GameOption]; unticked ones are left out of the pause menu, in editor Play and in
+ * the exported game.
  */
 class PauseMenuOptionsPanel(
     private val strings: StringManager,
     private val gameStrings: StringManager,
     private val options: GameOptions,
+    private val eventSystem: EventSystem,
     private val store: () -> GameSettingsStore?,
 ) {
     fun render() {
@@ -24,6 +29,7 @@ class PauseMenuOptionsPanel(
         ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(strings.getString("settings.project.game.pause_options.desc"))
         ImGui.popTextWrapPos()
+        renderEntries(settings)
         val all = options.all
         if (all.isEmpty()) {
             MImGui.textDisabled(strings.getString("settings.project.game.pause_options.none"))
@@ -36,9 +42,27 @@ class PauseMenuOptionsPanel(
         }
     }
 
+    private fun renderEntries(settings: GameSettingsStore) {
+        ENTRY_LABEL_KEYS.forEach { (entry, key) ->
+            val shown = entry !in settings.settings.hiddenEntries
+            if (MImGui.checkbox(strings.getString(key), shown, "entry.$entry")) {
+                eventSystem.publish(ProjectEvent.SetPauseMenuEntryShownRequested(entry, !shown))
+            }
+            Tooltips.show(strings, "settings.project.game.pause_entries.tooltip")
+        }
+    }
+
     private fun label(option: GameOption): String = gameStrings.getString(option.labelKey(option.default))
 
     companion object {
+        /** Label key of each hideable built-in row, in pause menu order. */
+        val ENTRY_LABEL_KEYS: List<Pair<String, String>> = listOf(
+            PauseMenu.RESTART to "settings.project.game.pause_entries.restart",
+            PauseMenu.SAVE_ROW to "settings.project.game.pause_entries.save_load",
+            PauseMenu.LANGUAGE to "settings.project.game.pause_entries.language",
+            PauseMenu.VOLUME to "settings.project.game.pause_entries.volume",
+        )
+
         fun setShown(store: GameSettingsStore, id: String, shown: Boolean) = store.update { it.withOptionShown(id, shown) }
     }
 }

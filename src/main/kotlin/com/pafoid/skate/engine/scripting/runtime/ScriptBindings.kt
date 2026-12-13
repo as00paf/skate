@@ -112,7 +112,7 @@ object ScriptFacades {
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
             go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
-                // A walking character's body (GPL-80) moves and teleports like a rigid body.
+                // A walking character's body moves and teleports like a rigid body.
                 ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)

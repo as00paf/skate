@@ -22,6 +22,7 @@ import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
+import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.CreateFileCommand
 import com.pafoid.skate.editor.commands.project.CreateProjectCommand
@@ -172,6 +173,10 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             SetSteamSettingsCommand(project, event.settings).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
+        }
+        eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> { event ->
+            val store = engine.gameLocale.store ?: return@subscribe
+            SetPauseMenuEntryShownCommand(store, event.entry, event.shown).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
         }
         eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
