@@ -11,7 +11,6 @@ import org.lwjgl.opengl.GL15.glGetQueryObjecti
 import org.lwjgl.opengl.GL33.GL_TIME_ELAPSED
 import org.lwjgl.opengl.GL33.glGetQueryObjectui64
 
-/** GL 3.3 `GL_TIME_ELAPSED` queries (REN-22). */
 internal object GlTimerQueries : GpuQueryApi {
     override fun create() = glGenQueries()
     override fun begin(query: Int) = glBeginQuery(GL_TIME_ELAPSED, query)

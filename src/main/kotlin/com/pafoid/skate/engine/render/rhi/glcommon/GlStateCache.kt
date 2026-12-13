@@ -23,7 +23,7 @@ internal interface GlStateOps {
 }
 
 /**
- * The context's fixed-function state as last set through it (docs/design/REN-12.md §4, formerly GLStateTracker).
+ * The context's fixed-function state as last set through it.
  * [apply] issues only the calls that change something; [invalidate] forgets everything after code outside the RHI
  * (ImGui) may have changed state, so the next [apply] sets it all again. Every issued call counts as one
  * [EngineStats.stateChanges].

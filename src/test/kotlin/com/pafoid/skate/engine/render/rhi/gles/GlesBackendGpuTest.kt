@@ -28,13 +28,13 @@ import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -45,17 +45,23 @@ class GlesBackendGpuTest {
 
     private fun window(): Long = GlesTestContext.createWindow().also { windows += it }
 
+    @BeforeEach
+    fun setUp() {
+        assumeTrue(GlesTestContext.available, "no OpenGL ES 3.2 context")
+        GlesTestContext.errors.clear()
+    }
+
     @AfterEach
     fun tearDown() {
         RhiContext.device = null
         windows.forEach { glfwDestroyWindow(it) }
         windows.clear()
         GlesTestContext.unloadFunctions()
+        assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
 
     @Test
     fun GlesDevice_ReportsAnEs32Context() {
-        assumeTrue(glfwInit(), "no GLFW")
         window()
         val device = GlesDevice.create(LwjglGlesApi)
         println("AND-2 GL ES device: ${device.caps}, ${device.features}")
@@ -66,7 +72,6 @@ class GlesBackendGpuTest {
 
     @Test
     fun ContextLoss_RebuildsBuffersTexturesShadersAndTargets_AndRendersTheSameFrame() {
-        assumeTrue(glfwInit(), "no GLFW")
         val first = window()
         val device = GlesDevice.create(LwjglGlesApi)
         val scene = TestScene(device)
@@ -91,7 +96,6 @@ class GlesBackendGpuTest {
 
     @Test
     fun DepthClamp_KeepsGeometryBeyondTheNearPlane_WithAndWithoutTheExtension() {
-        assumeTrue(glfwInit(), "no GLFW")
         window()
         for (without in listOf(emptySet(), setOf(GlesFeatures.DEPTH_CLAMP))) {
             val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = without)
@@ -109,7 +113,6 @@ class GlesBackendGpuTest {
 
     @Test
     fun EveryEngineShader_CompilesAndLinksOnGlEs() {
-        assumeTrue(glfwInit(), "no GLFW")
         window()
         val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = setOf(GlesFeatures.DEPTH_CLAMP))
         val loader = ShaderLoader(device = { device })
@@ -171,7 +174,8 @@ class GlesBackendGpuTest {
         private val glyphs = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 8, 8, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST)),
         ).also { t ->
-            t.upload(0, 0, null)
+            // Storage-only texels are undefined, and the frame before the loss would sample them
+            t.upload(0, 0, bytes(64) { 0 })
             t.uploadRegion(2, 3, 3, 2, bytes(6) { i -> (60 + 30 * i).toByte() })
         }
         private val block = device.createBuffer(BufferDesc(BufferUsage.UNIFORM, 16, BufferUpdate.DYNAMIC)).also {

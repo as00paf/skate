@@ -10,11 +10,14 @@ internal interface GpuQueryApi {
     fun isAvailable(query: Int): Boolean
     fun resultNs(query: Int): Long
     fun delete(query: Int)
+
+    /** Reads and clears a disjoint event (EXT_disjoint_timer_query): results in flight are then undefined. */
+    fun disjoint(): Boolean = false
 }
 
 /**
  * GPU time of a span of commands, measured with a ring of [depth] timer queries so results are read a few frames
- * later without stalling the pipeline (REN-22). [latestNs] is -1 until the first result arrives.
+ * later without stalling the pipeline. [latestNs] is -1 until the first result arrives.
  */
 internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int = 3) {
     private val queries = IntArray(depth)
@@ -41,6 +44,10 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
 
     /** Reads every finished query (never blocks) and keeps the newest frame's time in [latestNs]. */
     fun collect() {
+        if (api.disjoint()) {
+            pending.fill(false)
+            return
+        }
         for (slot in 0 until depth) {
             if (!pending[slot] || !api.isAvailable(queries[slot])) continue
             pending[slot] = false

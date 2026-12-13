@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.RhiTimer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlTimer
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuQueryApi
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuTimerRing
 
@@ -15,26 +16,22 @@ internal class GlesTimerQueries(private val api: GlesApi) : GpuQueryApi {
     override fun isAvailable(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT_AVAILABLE) != 0
     override fun resultNs(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT).toLong() and 0xFFFF_FFFFL
     override fun delete(query: Int) = api.deleteQuery(query)
+    override fun disjoint() = api.getInteger(Gles.GPU_DISJOINT_EXT) != 0
 }
 
 /** A context loss drops the pending queries. */
 internal class GlesTimer(private val device: GlesDevice) : RhiTimer, GlesObject {
-    private var ring = GpuTimerRing(GlesTimerQueries(device.api))
-    private var sample = 0L
+    private var timer = newTimer()
     private var closed = false
 
-    override val latestNs: Long
-        get() {
-            ring.collect()
-            return ring.latestNs
-        }
+    override val latestNs: Long get() = timer.latestNs
 
-    fun begin() = ring.begin(sample)
+    fun begin() = timer.begin()
 
-    fun end() = ring.end(sample++)
+    fun end() = timer.end()
 
     override fun lose() {
-        ring = GpuTimerRing(GlesTimerQueries(device.api))
+        timer = newTimer()
     }
 
     override fun restore() {}
@@ -43,6 +40,8 @@ internal class GlesTimer(private val device: GlesDevice) : RhiTimer, GlesObject 
         if (closed) return
         closed = true
         device.unregister(this)
-        if (!device.isContextLost) ring.destroy()
+        if (!device.isContextLost) timer.close()
     }
+
+    private fun newTimer() = GlTimer(GpuTimerRing(GlesTimerQueries(device.api)))
 }

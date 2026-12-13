@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.render.rhi.glcommon
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-22: per-pass GPU timings come from timer queries read later, never by waiting on the GPU. */
 class GpuTimerRingTest {
 
     /** Fake GL: query results become available [latency] frames after they end. */
@@ -23,6 +22,8 @@ class GpuTimerRingTest {
             return value.getValue(query)
         }
         override fun delete(query: Int) {}
+        var disjointNext = false
+        override fun disjoint() = disjointNext.also { disjointNext = false }
     }
 
     @Test
@@ -51,5 +52,22 @@ class GpuTimerRingTest {
         timer.begin(); timer.end()
         assertEquals(900_000L, timer.latestNs)
         timer.close(); timer.close()
+    }
+
+    @Test
+    fun GpuTimerRing_DropsResultsInFlightAtADisjointEvent() {
+        val api = FakeQueries(latency = 1)
+        val ring = GpuTimerRing(api)
+        api.nextResult = 500L
+        ring.begin(0); ring.end(0)
+        api.frame = 1
+        api.disjointNext = true
+        ring.collect()
+        assertEquals(-1L, ring.latestNs, "a result across a disjoint event is undefined")
+        api.nextResult = 800L
+        ring.begin(1); ring.end(1)
+        api.frame = 2
+        ring.collect()
+        assertEquals(800L, ring.latestNs)
     }
 }

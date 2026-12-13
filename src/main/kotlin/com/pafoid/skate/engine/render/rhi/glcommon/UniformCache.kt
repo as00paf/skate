@@ -1,9 +1,8 @@
 package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
- * Location and last uploaded value of each named uniform of one program, so [GlShaderParams] uploads only values that
- * changed (docs/design/REN-12.md §3). Values compare bit for bit (so -0 differs from 0). GL-free for unit tests:
- * [locate] resolves each name once.
+ * Location and last value of each named uniform of one program, so only changed values are uploaded. Values compare
+ * bit for bit (so -0 differs from 0). [locate] resolves each name once.
  */
 internal class UniformCache(private val locate: (String) -> Int) {
 
@@ -37,11 +36,10 @@ internal class UniformCache(private val locate: (String) -> Int) {
     class UniformValue(val isFloat: Boolean, val count: Int, val bits: IntArray)
 
     /**
-     * True when the uniform exists and was not last set to the first [count] of [a]..[d]; records the value.
-     * A uniform the program lacks (location -1) never needs an upload.
+     * True when the uniform exists and was not last set to the first [count] of [a]..[d]. The value is recorded even at
+     * location -1: a name resolved while the program was missing (a lost context) still gets it from [relocate].
      */
     fun changed(slot: Slot, count: Int, a: Float, b: Float = 0f, c: Float = 0f, d: Float = 0f): Boolean {
-        if (slot.location < 0) return false
         val bits = slot.bits
         var same = slot.kind == FLOATS && slot.count == count
         same = put(bits, 0, a.toRawBits(), same)
@@ -52,13 +50,11 @@ internal class UniformCache(private val locate: (String) -> Int) {
     }
 
     fun changed(slot: Slot, value: Int): Boolean {
-        if (slot.location < 0) return false
         val same = put(slot.bits, 0, value, slot.kind == INTS && slot.count == 1)
         return record(slot, INTS, 1, same)
     }
 
     fun changed(slot: Slot, values: FloatArray): Boolean {
-        if (slot.location < 0) return false
         if (slot.bits.size < values.size) slot.bits = IntArray(values.size).also { slot.kind = UNSET }
         var same = slot.kind == FLOATS && slot.count == values.size
         for (i in values.indices) same = put(slot.bits, i, values[i].toRawBits(), same)
@@ -66,7 +62,6 @@ internal class UniformCache(private val locate: (String) -> Int) {
     }
 
     fun changed(slot: Slot, values: IntArray): Boolean {
-        if (slot.location < 0) return false
         if (slot.bits.size < values.size) slot.bits = IntArray(values.size).also { slot.kind = UNSET }
         var same = slot.kind == INTS && slot.count == values.size
         for (i in values.indices) same = put(slot.bits, i, values[i], same)
@@ -83,7 +78,7 @@ internal class UniformCache(private val locate: (String) -> Int) {
     private fun record(slot: Slot, kind: Int, count: Int, same: Boolean): Boolean {
         slot.kind = kind
         slot.count = count
-        return !same
+        return !same && slot.location >= 0
     }
 }
 

@@ -22,20 +22,24 @@ the OpenGL 3.3 backend.
 
 4. Open `build/and2/report.txt` in the worktree.
    Expected: the title reads `OpenGL ES vs OpenGL`, followed by one line per showcase view (the same views as
-   QA-16). Almost every line ends with `max 0`, and none is above `max 41`.
+   QA-16), none marked `FAIL`.
+   - Views without the "Compressed" colour chart end with `max 0`.
+   - Views that show that chart can differ on its cube only, on less than 0.5% of the pixels. Desktop GL compresses
+     that texture to S3TC, and GL ES has no S3TC, so it keeps the uncompressed texels.
 5. Compare `build/and2/<view>-gl.png` with `build/and2/<view>-opengl-es.png` for `main-scene`, `main-post-all` and
-   `showcase-ocean`.
+   `showcase-materials`.
    Expected:
    - the two images look the same;
-   - `<view>-diff.png` is black, or shows a few isolated dots.
+   - `<view>-diff.png` is black, except in `showcase-materials`, where only the third chart cube shows grey dots.
 6. Open `build/and2-loss/report.txt`.
    This test renders `main-scene`, `main-post-all` and `showcase-ui-overview` twice on GL ES:
    - in the first run, the context is never lost;
    - in the second run, the GL ES context is destroyed and rebuilt before the views are drawn.
 
-   The report compares the two runs. The `gl` images are the never-lost run, and the `opengl-es` images are the
-   restored run.
-   Expected: `max 0` or `max 1` on each line, and the two images of each view look the same.
+   Expected:
+   - the title reads `GL ES restored vs GL ES never lost`;
+   - each line shows `max 0` or `max 1`;
+   - `<view>-gl-es-never-lost.png` and `<view>-gl-es-restored.png` look the same.
 
 ## What is not tested here
 
