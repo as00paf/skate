@@ -1,6 +1,6 @@
 id: SCR-22
 title: Cut the first Kotlin script compile cost in test JVMs
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: QA-38

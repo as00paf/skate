@@ -1,6 +1,6 @@
 id: REN-87
 title: Prefab scatter caps prefer items near the camera
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 

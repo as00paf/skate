@@ -43,7 +43,7 @@ class PauseMenuSystemTest {
         defer = { deferred.addLast(it) },
         inputContexts = { contexts },
     )
-    private val input = UiInputSystem { frame }.also { it.onUnhandledCancel = pause::open }
+    private val input = UiInputSystem { frame }.also { it.onPause = pause::open }
     private val scene = Scene("Level")
 
     init {
@@ -59,7 +59,7 @@ class PauseMenuSystemTest {
         while (deferred.isNotEmpty()) deferred.removeFirst().invoke()
     }
 
-    private fun esc() = step(UiInputFrame(cancel = true))
+    private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
         val go = PauseMenu.find(pause.menu, name)!!
