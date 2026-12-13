@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Starts the Skate agent herd as herdr-core terminals (hc, https://github.com/herdrdev/herdr-core).
-# Each agent is a named, kept terminal (skate-<domain>) that the herdr phone app and `hc attach` can open.
+# Starts the Skate agent herd inside herdr (https://herdr.dev).
 #
 #   tools/herdr/herd.sh [options] [domain ...]
 #
@@ -8,20 +7,27 @@
 #          scripting online editor tooling qa vulkan android integrator   (default: all)
 #
 # Options:
-#   --kind claude|copilot|opencode|kiro|agy  Agent CLI to run (default: claude)
-#   --worktrees              One git worktree per domain agent (branch agents/<domain>, in ../skate-worktrees/<domain>)
+#   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run (default: copilot)
+#   --worktrees              One git worktree + herdr workspace per domain agent
+#                            (branch agents/<domain>) instead of tabs in one workspace
 #   --no-lead                Don't start the skate-lead orchestrator
-#   --no-builder             Don't start the skate-builder build queue (tools/herdr/builder.sh)
+#   --no-builder             Don't start the skate-builder build queue (TLG-33; tools/herdr/builder.sh)
 #   --no-auto                Copilot: don't add --autopilot --allow-all; agy: don't add --mode auto
+#                            (the defaults keep agents from blocking on approval dialogs)
+#   --no-start               Create the layout only; don't launch agents
+#   --workspace LABEL        herdr workspace label to use/create (default: skate)
 #   -- ARGS...               Extra arguments passed to every agent CLI
+#                            (e.g. -- --allow-all-tools)
 set -euo pipefail
 
 ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling qa vulkan android integrator)
-kind=claude
+kind=copilot
 worktrees=0
 lead=1
 builder=1
+start=1
 auto=1
+ws_label=skate
 domains=()
 extra=()
 
@@ -31,8 +37,10 @@ while (($#)); do
     --worktrees) worktrees=1; shift ;;
     --no-lead) lead=0; shift ;;
     --no-builder) builder=0; shift ;;
+    --no-start) start=0; shift ;;
     --no-auto) auto=0; shift ;;
-    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --workspace) ws_label="$2"; shift 2 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --) shift; extra=("$@"); break ;;
     all) domains=("${ALL_DOMAINS[@]}"); shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
@@ -44,22 +52,26 @@ while (($#)); do
   esac
 done
 ((${#domains[@]})) || domains=("${ALL_DOMAINS[@]}")
+[[ "$kind" == copilot || "$kind" == opencode || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]] || { echo "--kind must be copilot, opencode, claude, kiro or agy" >&2; exit 2; }
+
+# Map kind to the actual CLI binary name.
 case "$kind" in
-  claude|copilot|opencode|agy) cli="$kind" ;;
   kiro) cli=kiro-cli ;;
-  *) echo "--kind must be claude, copilot, opencode, kiro or agy" >&2; exit 2 ;;
+  *)    cli="$kind" ;;
 esac
 
-repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-for bin in hc jq git issues python3 "$cli"; do
-  command -v "$bin" >/dev/null || { echo "missing: $bin" >&2; exit 1; }
+for bin in herdr jq git issues python3 "$cli"; do
+  command -v "$bin" >/dev/null || { echo "missing required command: $bin" >&2; exit 1; }
 done
-hc server start >/dev/null 2>&1 || true
+herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
 
+repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 [[ "$kind" != copilot ]] && "$repo/tools/herdr/sync-agents.sh"
+# Rule 13 pre-commit hook (comment patterns) for the main checkout and every worktree.
 "$repo/tools/herdr/install-hooks.sh" "$repo"
 
 if ((worktrees)); then
+  # Worktrees only contain committed files, so the agent definitions must be committed.
   case "$kind" in
     opencode) agent_dir=".opencode/agents" ;;
     claude) agent_dir=".claude/agents" ;;
@@ -73,43 +85,86 @@ if ((worktrees)); then
   fi
 fi
 
-running() { [[ "$(hc get "$1" --json 2>/dev/null | jq -r '.state // empty')" == live ]]; }
+agent_running() { herdr agent get "$1" >/dev/null 2>&1; }
 
-worktree_path() { # domain -> path, creating the worktree on agents/<domain> if needed
-  local d="$1"
-  # Same (Windows) drive as the repo: cmd.exe/gradlew.bat can't run from \\wsl$ paths.
+ws_id="$(herdr workspace list | jq -r --arg l "$ws_label" '[.result.workspaces[] | select(.label == $l)][0].workspace_id // empty')"
+fresh_root=""
+fresh_tab=""
+if [[ -z "$ws_id" ]]; then
+  created="$(herdr workspace create --cwd "$repo" --label "$ws_label" --no-focus)"
+  ws_id="$(jq -r '.result.workspace.workspace_id' <<<"$created")"
+  fresh_root="$(jq -r '.result.root_pane.pane_id' <<<"$created")"
+  fresh_tab="$(jq -r '.result.tab.tab_id' <<<"$created")"
+  echo "created workspace $ws_label ($ws_id)"
+fi
+
+new_tab_pane() { # label cwd -> pane id
+  herdr tab create --workspace "$ws_id" --cwd "$2" --label "$1" --no-focus | jq -r '.result.root_pane.pane_id'
+}
+
+worktree_pane() { # domain -> pane id (root pane of the worktree workspace)
+  local d="$1" out wsid
+  # Keep worktrees on the same (Windows) drive as the repo: cmd.exe/gradlew.bat can't run from \\wsl$ paths.
   local path="${repo%/*}/$(basename "$repo")-worktrees/$d"
-  if [[ ! -e "$path/.git" ]]; then
-    if git -C "$repo" show-ref --verify --quiet "refs/heads/agents/$d"; then
-      git -C "$repo" worktree add "$path" "agents/$d" >/dev/null
-    else
-      git -C "$repo" worktree add -b "agents/$d" "$path" >/dev/null
-    fi
+  if ! out="$(herdr worktree create --cwd "$repo" --branch "agents/$d" --path "$path" --label "skate-$d" --no-focus 2>/dev/null)"; then
+    out="$(herdr worktree open --cwd "$repo" --branch "agents/$d" --label "skate-$d" --no-focus)"
   fi
-  echo "$path"
+  wsid="$(jq -r '.result.workspace.workspace_id' <<<"$out")"
+  # Copilot shows a blocking "trust this folder" prompt for unknown directories.
+  if [[ "$kind" == copilot ]] && ! grep -qF "\"$path\"" "$HOME/.copilot/config.json" 2>/dev/null; then
+    echo "  warning: $path is not in ~/.copilot/config.json trustedFolders; the agent may block on a trust prompt" >&2
+  fi
+  if [[ "$kind" == agy ]] && ! grep -qF "\"$path\"" "$HOME/.gemini/antigravity-cli/settings.json" 2>/dev/null; then
+    echo "  warning: $path is not in ~/.gemini/antigravity-cli/settings.json trustedWorkspaces; agy may ask to trust it" >&2
+  fi
+  herdr pane list --workspace "$wsid" | jq -r '.result.panes[0].pane_id'
 }
 
-launch() { # name cwd argv...
-  local name="$1" cwd="$2"; shift 2
-  # --no-parent: the herd must outlive whichever terminal ran this script.
-  # env -u: a core started from a shell pointed at a local model server would leak it into Claude Code.
-  hc run --bg --keep --no-parent --no-notify --name "$name" --cwd "$cwd" --label herd=skate -- \
-    env -u ANTHROPIC_BASE_URL -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_API_KEY -u ANTHROPIC_MODEL \
-    HERDR_ENV=1 ISSUES_DIR="$repo" "$@" >/dev/null
-}
-
-start_agent() { # name cwd
-  local name="$1" cwd="$2" args=("$cli")
-  case "$kind" in
-    claude|copilot|kiro|agy) args+=(--agent "$name") ;;
-    opencode) args=(env "OPENCODE_CONFIG_CONTENT={\"default_agent\":\"$name\"}" "$cli") ;;
-  esac
-  [[ "$kind" == copilot ]] && ((auto)) && args+=(--autopilot --allow-all --max-autopilot-continues 50)
-  [[ "$kind" == agy ]] && ((auto)) && args+=(--mode auto)
+start_agent() { # name pane
+  local name="$1" pane="$2" i
+  ((start)) || { echo "  $name -> $pane (layout only)"; return; }
+  local args=(agent start "$name" --kind "$cli" --pane "$pane" --timeout 120000 --)
+  if [[ "$kind" == claude ]]; then
+    # Panes inherit the herdr server's environment; if it was started from a shell pointed at a
+    # local model server (e.g. LM Studio), Claude Code would send its requests there instead.
+    herdr pane run "$pane" "unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY ANTHROPIC_MODEL" >/dev/null
+  fi
+  # Agents in worktrees must read the lead's live task tracker, not their branch's copy of .issues/.
+  herdr pane run "$pane" "export ISSUES_DIR='$repo'" >/dev/null
+  if [[ "$kind" == copilot || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]]; then
+    args+=(--agent "$name")
+  else
+    # OpenCode's TUI has no --agent flag: select the primary agent through inline config,
+    # and use a private server so the shared background service doesn't ignore that env.
+    args+=(--standalone)
+    herdr pane run "$pane" "export OPENCODE_CONFIG_CONTENT='{\"default_agent\":\"$name\"}'" >/dev/null
+  fi
+  if [[ "$kind" == copilot ]] && ((auto)); then
+    args+=(--autopilot --allow-all --max-autopilot-continues 50)
+  fi
+  if [[ "$kind" == agy ]] && ((auto)); then
+    args+=(--mode auto)
+  fi
   args+=("${extra[@]}")
-  if launch "$name" "$cwd" "${args[@]}"; then echo "  $name ($kind) in $cwd"; else echo "  $name -> FAILED" >&2; fi
+  for i in 1 2 3 4 5 6 7 8 9 10; do # a fresh shell is busy until its first prompt
+    if herdr "${args[@]}" >/dev/null 2>/tmp/herd-$name.err; then
+      echo "  $name -> $pane ($kind)"; return
+    fi
+    grep -q agent_pane_busy /tmp/herd-$name.err || break # only retry while the shell starts
+    sleep 2
+  done
+  echo "  $name -> FAILED: $(cat /tmp/herd-$name.err)" >&2
+  if grep -q agent_pane_busy /tmp/herd-$name.err; then
+    local fg
+    fg="$(herdr pane process-info --pane "$pane" | jq -r '[.result.process_info.foreground_processes[].cmdline] | join(" | ")')"
+    echo "    pane $pane is running: $fg" >&2
+    echo "    Your shell startup may be waiting for input; guard it with [[ \$HERDR_ENV == 1 ]] or answer it in the pane, then re-run." >&2
+  fi
 }
 
+echo "workspace $ws_label ($ws_id), kind=$kind, worktrees=$worktrees"
+
+# Shared code graph (graphify): agents read it before grepping; worktrees link to the main checkout's copy.
 if ! command -v graphify >/dev/null; then
   echo "  warning: graphify is not installed (uv tool install graphifyy); agents fall back to grep" >&2
 elif [[ ! -f "$repo/graphify-out/graph.json" ]]; then
@@ -117,30 +172,54 @@ elif [[ ! -f "$repo/graphify-out/graph.json" ]]; then
 fi
 
 if ((lead)); then
-  if running skate-lead; then echo "  skate-lead already running"; else start_agent skate-lead "$repo"; fi
+  if agent_running skate-lead; then
+    echo "  skate-lead already running"
+  else
+    if [[ -n "$fresh_root" ]]; then
+      pane="$fresh_root"; fresh_root=""; herdr tab rename "$fresh_tab" lead >/dev/null
+    else
+      pane="$(new_tab_pane lead "$repo")"
+    fi
+    herdr pane rename "$pane" lead >/dev/null 2>&1 || true
+    start_agent skate-lead "$pane"
+  fi
 fi
 
-if ((builder)); then
+# Every agent builds through this one queue (TLG-33): tools/herdr/build.sh never runs Gradle itself.
+if ((builder && start)); then
   if "$repo/tools/herdr/build.sh" ping >/dev/null 2>&1; then
     echo "  skate-builder already running"
   else
-    launch skate-builder "$repo" "$repo/tools/herdr/builder.sh" serve && echo "  skate-builder"
+    if [[ -n "$fresh_root" ]]; then
+      pane="$fresh_root"; fresh_root=""; herdr tab rename "$fresh_tab" builder >/dev/null
+    else
+      pane="$(new_tab_pane builder "$repo")"
+    fi
+    herdr pane rename "$pane" builder >/dev/null 2>&1 || true
+    herdr pane run "$pane" "'$repo/tools/herdr/builder.sh' serve" >/dev/null
+    echo "  skate-builder -> $pane"
   fi
 fi
 
 for d in "${domains[@]}"; do
   name="skate-$d"
-  if running "$name"; then echo "  $name already running"; continue; fi
-  if ((worktrees)); then cwd="$(worktree_path "$d")"; else cwd="$repo"; fi
-  start_agent "$name" "$cwd"
+  if agent_running "$name"; then echo "  $name already running"; continue; fi
+  if ((worktrees)); then
+    pane="$(worktree_pane "$d")"
+  elif [[ -n "$fresh_root" ]]; then
+    pane="$fresh_root"; fresh_root=""; herdr tab rename "$fresh_tab" "$d" >/dev/null
+  else
+    pane="$(new_tab_pane "$d" "$repo")"
+  fi
+  herdr pane rename "$pane" "$d" >/dev/null 2>&1 || true
+  start_agent "$name" "$pane"
 done
 if ((worktrees)) && command -v graphify >/dev/null; then "$repo/tools/herdr/graph.sh" link; fi
 
 cat <<MSG
 
 Dispatch work through the lead, or directly:
-  hc send skate-render "Work on REN-01 (issues show REN-01)."
-  hc wait skate-render --timeout 3600
-  hc read skate-render --lines 200
-Watch: hc ls, hc attach skate-render (ctrl+\\ detaches), or the herdr phone app.
+  herdr agent prompt skate-lead "Plan the next round from issues ready and dispatch ready P0 tasks."
+  herdr agent prompt skate-render "Work on REN-01 (issues show REN-01)." --wait
+  herdr agent read skate-render --source recent-unwrapped --lines 120
 MSG
