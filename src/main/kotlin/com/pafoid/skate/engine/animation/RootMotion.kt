@@ -18,31 +18,26 @@ import kotlin.math.floor
 import kotlin.math.sin
 
 /**
- * Runtime root motion (ANI-45, ANI-33 §4.1). Off by default: clips then play exactly as authored. When [enabled], the
- * root bone's movement on the chosen axes leaves the pose (the pose plays in place, the root pinned where the rest
- * pose has it) and goes to gameplay through `Animator.consumeRootMotion()`.
+ * Off by default: clips then play exactly as authored. When [enabled], the root's movement on the chosen axes leaves
+ * the pose (pinned where the rest pose has it) and goes to gameplay through `Animator.consumeRootMotion()`.
  */
 @Serializable
 data class RootMotionSettings(
     val enabled: Boolean = false,
-    /** The bone whose movement is extracted; blank means the humanoid hips. */
+    /** Blank means the humanoid hips. */
     val rootBone: String = "",
-    /** Movement along the ground (X and Z). */
+    /** X and Z. */
     val horizontal: Boolean = true,
-    /** Movement up and down (Y): climbs. Off for locomotion, so the hips keep their bob. */
+    /** Y: climbs. Off for locomotion, so the hips keep their bob. */
     val vertical: Boolean = false,
-    /** Turning about the up axis. */
     val yaw: Boolean = true,
-    /**
-     * The animation system moves the object's Transform itself (for an object without a gameplay controller, such as
-     * a showcase character). Off: the movement waits in `Animator.consumeRootMotion()` for gameplay.
-     */
+    /** For an object without a gameplay controller, such as a showcase character. */
     val applyToObject: Boolean = false,
 )
 
 /**
- * The root's movement over a span of time. [translation] is in model units, in the character's frame at the start of
- * the span (so gameplay applies it relative to where the character faces); [yaw] is in radians about +Y.
+ * [translation] is in model units, in the character's frame at the start of the span, so gameplay applies it
+ * relative to where the character faces; [yaw] is radians about +Y.
  */
 class RootDelta {
     val translation = Vector3f()
@@ -53,14 +48,14 @@ class RootDelta {
     fun clear(): RootDelta { translation.zero(); yaw = 0f; return this }
     fun set(other: RootDelta): RootDelta { translation.set(other.translation); yaw = other.yaw; return this }
 
-    /** Adds [w] × [other] (blending deltas that cover the same span). */
+    /** For blending deltas that cover the same span. */
     fun addScaled(other: RootDelta, w: Float): RootDelta {
         translation.fma(w, other.translation)
         yaw += w * other.yaw
         return this
     }
 
-    /** Appends [next], a span that starts where this one ends: its translation is turned by this span's yaw. */
+    /** [next] starts where this span ends: its translation is turned by this span's yaw. */
     fun append(next: RootDelta): RootDelta {
         val c = cos(yaw)
         val s = sin(yaw)
@@ -74,7 +69,6 @@ class RootDelta {
     override fun toString() = "RootDelta(translation=$translation, yaw=$yaw)"
 }
 
-/** The resolved root bone: its index, bind local matrix and its parent's bind matrix in model space. */
 class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentModel: Matrix4f) {
     val bindLocal = Matrix4f(bindLocal)
     val parentModel = Matrix4f(parentModel)
@@ -83,10 +77,7 @@ class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentMode
     internal val restRotation: Quaternionf = restModel.getNormalizedRotation(Quaternionf())
 
     companion object {
-        /**
-         * [name] when given (exact, then ignoring case), else the first bone that maps to the humanoid hips. Null when
-         * nothing matches.
-         */
+        /** [name] exact, then ignoring case; blank: the first bone that maps to the humanoid hips. */
         fun resolve(skeleton: Skeleton, name: String = ""): RootBone? {
             var found: RootBone? = null
             fun matches(bone: Bone, exact: Boolean) = when {
@@ -111,9 +102,8 @@ class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentMode
 }
 
 /**
- * One clip's channels for the root bone, sampled without a skeleton. The local matrix is built like
- * `Animation.update` builds it (the bind local times the sampled TRS); a missing channel means no change. [offsets]
- * (`Animation.rootOffsets`, the authored movement of a clip loaded in place) moves the bone in model space, metres.
+ * Built like `Animation.update` builds the local matrix; a missing channel means no change. [offsets] (the authored
+ * movement of a clip loaded in place) moves the bone in model space, metres.
  */
 class RootTrack(
     private val translation: AnimationSampler?,
@@ -129,7 +119,7 @@ class RootTrack(
     private val scl = Vector3f()
     private val anim = Matrix4f()
 
-    /** The root's local matrix at [time] seconds, clamped to the clip. */
+    /** [time] is clamped to the clip. */
     fun local(root: RootBone, time: Float, out: Matrix4f): Matrix4f {
         val t = time.coerceIn(0f, duration.coerceAtLeast(0f))
         pos.zero(); rot.identity(); scl.set(1f)
@@ -145,7 +135,6 @@ class RootTrack(
     }
 
     companion object {
-        /** [clip]'s track for the bone [boneName], or null when the clip does not animate it. */
         fun of(clip: Animation, boneName: String): RootTrack? {
             val channels = clip.channels.filter { it.targetNodeName == boneName }
             val offsets = clip.rootOffsets?.takeIf { clip.rootOffsetsBone == boneName }
@@ -156,17 +145,13 @@ class RootTrack(
     }
 }
 
-/** Pure root-motion maths: extraction over a time span, and pinning the root in place. */
 object RootMotion {
     private val tmpLocal = ThreadLocal.withInitial { Matrix4f() }
     private val tmpModel = ThreadLocal.withInitial { Matrix4f() }
     private val tmpRot = ThreadLocal.withInitial { Quaternionf() }
     private val tmpVec = ThreadLocal.withInitial { Vector3f() }
 
-    /**
-     * The root's model-space position for the [local] matrix in [outPos], and its heading: radians about +Y, relative
-     * to the rest pose's heading (the turn of the rest forward axis, projected on the ground).
-     */
+    /** Heading is radians about +Y relative to the rest pose's forward axis, projected on the ground. */
     fun heading(root: RootBone, local: Matrix4f, outPos: Vector3f): Float {
         val model = tmpModel.get().set(root.parentModel).mul(local)
         model.getTranslation(outPos)
@@ -176,9 +161,8 @@ object RootMotion {
     }
 
     /**
-     * The movement of [track]'s root from [from] to [to] seconds into [out]. With [loop], times are unrolled (1.5 s in a
-     * 1 s clip is half way through the second cycle) and each cycle's movement adds up, so a walk keeps going forward
-     * across the loop instead of jumping back. Without it both times are clamped to the clip. Zero when [to] ≤ [from].
+     * With [loop], times are unrolled and each cycle's movement adds up, so a walk keeps going forward across the loop
+     * instead of jumping back. Without it both times are clamped to the clip.
      */
     fun extract(track: RootTrack, root: RootBone, settings: RootMotionSettings, from: Float, to: Float, loop: Boolean, out: RootDelta): RootDelta {
         out.clear()
@@ -214,11 +198,7 @@ object RootMotion {
         return out
     }
 
-    /**
-     * Pins the root's [local] matrix in place on [settings]' axes: its model-space position goes back to the rest
-     * pose's on those axes, and its heading is turned back to the rest heading when yaw is extracted. Pitch and roll
-     * (a vault's lean) stay.
-     */
+    /** Position and (when yaw is extracted) heading go back to the rest pose's; pitch and roll (a vault's lean) stay. */
     fun pin(local: Matrix4f, root: RootBone, settings: RootMotionSettings): Matrix4f {
         val pos = Vector3f()
         val h = if (settings.yaw) heading(root, local, pos) else 0f
@@ -232,7 +212,6 @@ object RootMotion {
         return local.set(root.parentInverse).mul(pinned)
     }
 
-    /** [pin] on bone [RootBone.index] of [pose]. */
     fun pin(pose: Pose, root: RootBone, settings: RootMotionSettings) {
         if (root.index !in 0 until pose.boneCount) return
         val m = pose.toMatrix(root.index, Matrix4f())

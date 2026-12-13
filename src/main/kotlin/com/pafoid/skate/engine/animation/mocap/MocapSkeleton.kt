@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
-/** Body measurements in metres, taken from the landmarks (medians over the clip). */
+/** Metres, medians over the clip. */
 data class BodyProportions(
     val hipHalfWidth: Float = 0.1f,
     val thigh: Float = 0.42f,
@@ -18,11 +18,10 @@ data class BodyProportions(
     val upperArm: Float = 0.28f,
     val forearm: Float = 0.26f,
 ) {
-    /** Rest height of the hips above the ground. */
     val hipsHeight: Float get() = thigh + shin + ankleHeight
 
     companion object {
-        /** Medians over detected frames; falls back to the defaults for lengths that cannot be measured. */
+        /** Falls back to the defaults for lengths that cannot be measured. */
         fun measure(seq: LandmarkSequence): BodyProportions {
             val frames = seq.frames.filter { it.detected }
             if (frames.isEmpty()) return BodyProportions()
@@ -53,9 +52,8 @@ data class BodyProportions(
 }
 
 /**
- * The reference rig mocap is solved onto: a T-pose humanoid with Mixamo bone names (so `HumanoidBone` maps it to any
- * rig) and identity bind rotations, facing +Z with its left on +X, feet on the ground. Retargeting (ANI-16) then
- * carries the motion onto the project's rig.
+ * T-pose with Mixamo bone names (so `HumanoidBone` maps it to any rig) and identity bind rotations, facing +Z with its
+ * left on +X; retargeting then carries the motion onto the project's rig.
  */
 object MocapSkeleton {
     const val HIPS = "Hips"
@@ -96,7 +94,6 @@ object MocapSkeleton {
         return Skeleton(root, next)
     }
 
-    /** Rest-pose model-space position of every bone, by name. */
     fun restPositions(skeleton: Skeleton): Map<String, Vector3f> {
         val out = HashMap<String, Vector3f>()
         fun walk(b: Bone, parent: Matrix4f) {

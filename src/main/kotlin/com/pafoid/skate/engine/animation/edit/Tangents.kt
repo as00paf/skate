@@ -2,13 +2,12 @@ package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 
-/** Resolved tangents of one key, in value units per second. */
+/** Value units per second. */
 class KeyTangents(val inTangent: FloatArray, val outTangent: FloatArray)
 
-/** Derives cubic-spline tangents from each key's [TangentMode]. Pure. */
 object Tangents {
 
-    /** Tangents for every key of [track]. Rotation values are made hemisphere-continuous first. */
+    /** Rotation values are made hemisphere-continuous first. */
     fun resolve(track: SkTrack): List<KeyTangents> {
         val n = track.keys.size
         val c = track.components
@@ -35,7 +34,7 @@ object Tangents {
         }
     }
 
-    /** Key values as rows; rotations are flipped where needed so neighbouring quaternions share a hemisphere. */
+    /** Rotations are flipped where needed so neighbouring quaternions share a hemisphere. */
     fun values(track: SkTrack): Array<FloatArray> {
         val rows = Array(track.keys.size) { track.keys[it].value.toFloatArray() }
         if (track.path == AnimationPath.ROTATION) QuatMath.makeContinuous(rows)

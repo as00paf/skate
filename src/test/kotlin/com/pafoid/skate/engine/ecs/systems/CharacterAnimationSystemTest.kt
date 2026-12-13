@@ -32,10 +32,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * GPL-40f: [CharacterAnimationComponent] carries a character's state, clip and parameters to its [Animator], and
- * [CharacterAnimationSystem] alone applies them ([CharacterAnimationDriver.apply]) with the old driver's rules.
- */
 class CharacterAnimationSystemTest {
 
     private fun animator() = Animator(
@@ -76,7 +72,7 @@ class CharacterAnimationSystemTest {
         assertFalse(animation.remount)
     }
 
-    /** An animator running a two-state controller (states `a` and `b`, fade 1 s). */
+    /** States `a` and `b`, fade 1 s. */
     private fun controlled(): Animator {
         val pose = mapOf("x" to ProceduralClipDef(listOf(PoseKeyDef(0f, HumanoidPoseDef()))))
         val asset = AnimationControllerAsset(
