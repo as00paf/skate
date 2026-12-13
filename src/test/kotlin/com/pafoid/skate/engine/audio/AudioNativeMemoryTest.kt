@@ -7,7 +7,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 
-/** AUD-24 (TLG-12 §6 slice 3): the audio runtime allocates through NativeMemory, not org.lwjgl.system. */
+/** The audio runtime allocates through NativeMemory, not org.lwjgl.system. */
 class AudioNativeMemoryTest {
     private val root = File("src/main/kotlin/com/pafoid/skate/engine")
 

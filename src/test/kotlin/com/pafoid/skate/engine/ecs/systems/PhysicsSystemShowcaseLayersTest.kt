@@ -25,10 +25,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/**
- * PHY-30 manual test (docs/testing/PHY-30.md) on the Feature Showcase's own Floor and `[Physics] Ball`: the ball on a
- * named layer lands while the matrix lets it collide with Default, and falls through once the pair is unticked.
- */
+/** The showcase ball on a named layer lands while the matrix lets it hit Default, and falls through once unticked. */
 class PhysicsSystemShowcaseLayersTest {
     private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
         every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))

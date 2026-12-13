@@ -18,7 +18,6 @@ import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** ECS-25: saving encodes on the caller's (main) thread and writes the scene file on the scene writer's thread. */
 class SceneManagerBackgroundSaveTest {
     @TempDir
     lateinit var dir: File

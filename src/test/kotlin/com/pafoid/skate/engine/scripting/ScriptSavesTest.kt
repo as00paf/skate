@@ -30,7 +30,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** SCR-15: scripts save and load game slots through `ctx.saves` (AST-60 GameSaves). */
 class ScriptSavesTest {
     @TempDir
     lateinit var dir: File

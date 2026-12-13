@@ -30,7 +30,6 @@ class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
         bindWindCycleButton()
     }
 
-    /** Binds the button named by [EnvironmentComponent.windCycleButton] (if unbound) to [WindCycle.next] (REN-29 §11). */
     private fun bindWindCycleButton() {
         val env = getEnvironmentComponent() ?: return
         val name = env.windCycleButton.takeIf { it.isNotEmpty() } ?: return
@@ -41,7 +40,6 @@ class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
         }
     }
 
-    /** Binds the button named by [EnvironmentComponent.fogCycleButton] (if unbound) to [FogCycle.next] (REN-09). */
     private fun bindFogCycleButton() {
         val env = getEnvironmentComponent() ?: return
         val name = env.fogCycleButton.takeIf { it.isNotEmpty() } ?: return

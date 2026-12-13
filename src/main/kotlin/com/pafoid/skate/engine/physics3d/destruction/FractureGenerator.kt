@@ -6,15 +6,8 @@ import org.joml.Vector3f
 import java.util.Locale
 
 /**
- * The editor's fracture generator (PHY-29 §6.2, slice 29h): runs [RuntimeFracture], the same code as a runtime break,
- * offline on a model's mesh and turns its pieces into a model file (Wavefront OBJ, one object per piece) and the
- * [FractureData] of a `.skfracture`. Pure: the editor reads the mesh, writes the files and fills in [FractureData.model]
- * once the OBJ has its GUID.
- *
- * Each piece is an OBJ object named `<name>_piece_<i>`; its faces are grouped by material (`usemtl` with the source
- * model's material names, and [Settings.interiorMaterial] for the cut faces), so an importer that splits meshes by
- * material gives a piece several mesh parts of that name (`DebrisSystem` draws them all). Positions stay in the
- * model's frame, as the `.skfracture` hulls and centres are.
+ * Runs [RuntimeFracture] offline and writes the pieces as an OBJ, one object `<name>_piece_<i>` per piece, faces
+ * grouped by material ([Settings.interiorMaterial] for cuts). Pure: the editor does the file I/O.
  */
 object FractureGenerator {
     const val DEFAULT_PIECES = 12
@@ -29,7 +22,7 @@ object FractureGenerator {
         val impact: Vector3f? = null,
         /** Material name of the cut faces; blank for each cell's first triangle's material. */
         val interiorMaterial: String = "",
-        /** Keep a base piece at the bottom, anchored (it stays as the remains, §6.4.5). */
+        /** Keep a base piece at the bottom, anchored (it stays as the remains). */
         val keepBase: Boolean = false,
     )
 
@@ -37,7 +30,6 @@ object FractureGenerator {
         class Generated(
             /** The pieces; [FractureData.model] is blank until the caller knows the OBJ's reference. */
             val data: FractureData,
-            /** The pieces as an OBJ file. */
             val obj: String,
             /** Cells dropped as dust (too small) and their volume share. */
             val dustPieces: Int,

@@ -8,45 +8,30 @@ import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 
 /**
- * [SIMPLE] is the PHY-05 spike backend (bounding spheres only, no joints); see docs/design/PHY-05.md.
- * [JOLT] is Jolt Physics through jolt-jni (PHY-17, in progress: no contact events, joints or debug draw yet);
- * see docs/design/PHY-17.md.
+ * [SIMPLE] is a dependency-free backend (bounding spheres only, no joints). [JOLT] is Jolt Physics through jolt-jni.
  */
 enum class PhysicsBackend { BULLET, SIMPLE, JOLT }
 
 /** Single entry point for creating [IPhysics3D] backends. */
 object Physics3DFactory {
-    /**
-     * Backend used when none is given: the project's backend, set when it opens and from Project Settings. The engine's
-     * `PhysicsSystem` rebuilds its world on it at the next scene load or edit-mode frame (PHY-40).
-     */
+    /** `PhysicsSystem` rebuilds its world on it at the next scene load or edit-mode frame. */
     @Volatile
     var defaultBackend: PhysicsBackend = PhysicsBackend.BULLET
 
-    /**
-     * Solver iterations of new worlds and of the running `PhysicsSystem` world (PHY-40), set from the project when it
-     * opens and from Project Settings; clamped to [SolverIterations.MIN]..[SolverIterations.MAX].
-     */
+    /** Clamped to [SolverIterations.MIN]..[SolverIterations.MAX]. */
     @Volatile
     var solverIterations: Int = SolverIterations.DEFAULT
         set(value) {
             field = SolverIterations.clamp(value)
         }
 
-    /**
-     * The project's collision layer names and matrix (PHY-30), set when it opens and from Project Settings. Bodies
-     * read it when they are added; the running `PhysicsSystem` re-applies every body's mask when it is replaced.
-     */
+    /** Bodies read it when added; the running `PhysicsSystem` re-applies every mask when it is replaced. */
     @Volatile
     var collisionLayers: CollisionLayerTable = CollisionLayerTable()
 
     /** Loads Jolt; returns null when ready, otherwise why it is unavailable. Replaced in tests to force a fallback. */
     internal var loadJolt: () -> String? = { if (JoltRuntime.ensureLoaded()) null else JoltRuntime.failure ?: "unknown error" }
 
-    /**
-     * Creates a world on [backend]. When Jolt's native library cannot be loaded, returns a Bullet world instead and
-     * tells [onFallback] why.
-     */
     fun create(
         debugRenderer: DebugRenderer,
         backend: PhysicsBackend = defaultBackend,
@@ -73,5 +58,4 @@ object Physics3DFactory {
         }
 }
 
-/** A world was created on [used] because [requested] was unavailable, for [reason]. */
 data class PhysicsBackendFallback(val requested: PhysicsBackend, val used: PhysicsBackend, val reason: String)

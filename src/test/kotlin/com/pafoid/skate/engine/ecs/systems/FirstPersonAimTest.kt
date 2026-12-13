@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-73: the active first-person camera turns its target's look input into the target's aim, no GL. */
 class FirstPersonAimTest {
 
     private val dt = 1f / 60f

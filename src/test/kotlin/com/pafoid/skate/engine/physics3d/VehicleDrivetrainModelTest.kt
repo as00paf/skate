@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-19c: the drivetrain pieces of the engine's vehicle model, against the values Jolt's code gives. */
 class VehicleDrivetrainModelTest {
 
     @Test

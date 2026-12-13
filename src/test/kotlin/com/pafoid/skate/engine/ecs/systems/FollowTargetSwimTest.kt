@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-70: what the follow camera learns of a swimming target. */
 class FollowTargetSwimTest {
 
     private val go = GameObject("Skater").addComponent(Transform()).addComponent(SwimComponent())

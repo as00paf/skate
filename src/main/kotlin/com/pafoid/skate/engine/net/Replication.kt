@@ -15,7 +15,6 @@ import kotlinx.serialization.Transient
 @Serializable
 class NetworkIdentity(
     @Transient @Readout var netId: Int = 0,
-    /** Owning client id, [SERVER_OWNER] for server-owned objects. */
     @Transient @Readout var ownerClientId: Int = SERVER_OWNER,
     /** Key the client's spawner uses to instantiate the matching prefab. */
     var prefabId: String = "",

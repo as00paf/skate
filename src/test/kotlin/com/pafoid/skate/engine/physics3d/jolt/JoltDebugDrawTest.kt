@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** PHY-17e: Jolt collider wireframes. */
 class JoltDebugDrawTest {
     private val renderer = mockk<DebugRenderer>(relaxed = true)
     private val lines = mutableListOf<Pair<Vector3f, Vector3f>>()

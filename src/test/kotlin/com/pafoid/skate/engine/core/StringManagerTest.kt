@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.createTempDirectory
 
-/** GUI-08: layering, fallback, missing keys and reload behaviour of [StringManager]. */
 class StringManagerTest {
     private val logger = mockk<LoggerService>(relaxed = true)
     private val dir: File = createTempDirectory("gui08").toFile()

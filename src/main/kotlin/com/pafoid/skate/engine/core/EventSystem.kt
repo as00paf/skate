@@ -67,7 +67,6 @@ class EventSystem(private val logger: LoggerService = LoggerService()) {
         clearAllListeners()
     }
 
-    // Reified helpers
     inline fun <reified T : Event> subscribe(noinline listener: (T) -> Unit) {
         subscribe(T::class, listener)
     }

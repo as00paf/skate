@@ -34,7 +34,7 @@ class ScriptingSystem(
     compileExecutor: Executor = compileThread,
     /**
      * Bytes of a script path or a pack path: `AssetPaths.readBytes` in the engine, so an exported game reads its
-     * scripts and their precompiled classes (SCR-19) from the pack; plain files by default.
+     * scripts and their precompiled classes from the pack; plain files by default.
      */
     private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
     hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
@@ -80,7 +80,6 @@ class ScriptingSystem(
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
-        // GPL-74: AI events reach the scripts' handlers (ScriptAiEvents) during Play.
         eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
     }

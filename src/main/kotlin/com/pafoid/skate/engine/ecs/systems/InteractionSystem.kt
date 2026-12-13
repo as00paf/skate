@@ -23,18 +23,10 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Interaction and pickup (GPL-24 §5.2). Interactors are objects with a [PlayerController]; each frame of play:
- * 1. [PickupComponent.autoPickup] items within reach are taken.
- * 2. The focus is chosen by [InteractionFocus]; a change publishes [InteractionFocusChanged] for the HUD prompt.
- *    Only the character under control ([controlled], GPL-65) has a focus: another one has none, so it shows no prompt.
- * 3. When [pressed] says the interactor pressed `interact`, [InteractEvent] is published; a `pickup` becomes an
- *    [InventoryRequest.Add]; an `open` on an object with an inventory publishes [ContainerOpened] (GPL-64). Other
- *    action ids are left to game code and scripts. With two characters, F acts only for the controlled one.
- *
- * A pickup is removed (through [remove]) only when all of it went into the inventory; the rest stays, and the
- * inventory publishes `InventoryFull`. A pickup spawned by a terrain scatter rule is detached first
- * ([ScatterItem.detach]), so the terrain records it `TAKEN` and it never comes back when its chunk reloads (GPL-57).
- * Positions are last frame's world matrices.
+ * Only the character under control has a focus, so another one shows no prompt. A pickup is removed only when all of
+ * it went into the inventory. A pickup spawned by a terrain scatter rule is detached first ([ScatterItem.detach]), so
+ * the terrain records it `TAKEN` and it never comes back when its chunk reloads. Positions are last frame's world
+ * matrices.
  */
 class InteractionSystem(
     private val events: EventSystem,
@@ -99,7 +91,6 @@ class InteractionSystem(
         }
     }
 
-    /** An interactable needing an item is offered only while the interactor carries it. */
     private fun offered(target: GameObject, interactor: GameObject): Boolean {
         val required = target.getComponent<InteractableComponent>()?.requiresItem.orEmpty()
         return required.isEmpty() || interactor.getComponent<InventoryComponent>()?.inventory?.contains(required) == true

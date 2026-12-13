@@ -50,38 +50,11 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Damage and breaking of [DestructibleComponent] props (PHY-29 slice 29a, `docs/design/PHY-29.md` §5). Runs in the
- * fixed step right after [PhysicsSystem]:
- *
- * 1. `Collision` events from that step become impact damage, `max(0, J − impactThreshold) × impactDamagePerNs`, using
- *    only the largest impulse each prop got this step. Both sides of a contact can be destructible.
- * 2. Damage lowers `integrity` and publishes [DestructibleDamaged]; at 0 the prop is queued to break. Calls to
- *    [damage] and [breakNow] (scripts, weapons) do the same at once.
- * 3. At most [MAX_BREAKS_PER_STEP] queued props break per step, oldest first, so a chain reaction never spikes a frame.
- *    A queued prop can't be damaged or queued again.
- *
- * Breaking sets `broken`, publishes [Fractured] while the prop is still in the scene, then [DestructionMode.REMOVE]
- * destroys it and [DestructionMode.SWAP] puts [prefabs]`(brokenPrefab)` in its place (same parent, sibling index and
- * Transform, or the body's current pose for a simulated prop); the broken version gets the original body's velocities once its own body exists. [DestructionMode.SHATTER]
- * (slice 29c) hands the prop's `.skfracture` pieces to [debris] (`DebrisSystem`). A swap whose prefab is missing, and a
- * shatter without debris system, fracture data or mesh parts (or with runtime fracture, slice 29o), break like a
- * removal, and [Fractured.mode] says so.
- *
- * A destructible with a `HealthComponent` (§5.3, slice 29g) leaves `integrity` alone: its impact, explosion and script
- * damage are published as [HitEvent]s (attacker: the other body's object for impacts), `HealthSystem` applies them
- * with resistances, and the prop breaks on its [DiedEvent]; each [DamagedEvent] is reported as [DestructibleDamaged]
- * too, for crack sounds. A [HitEvent] from a weapon or script on a destructible without health lowers its integrity.
- *
- * [explode] (slice 29d) finds bodies through [queries] (`PhysicsSystem.queries`), damages destructibles and pushes
- * dynamic bodies and characters. A prop with an explosion (`explosionRadius` and damage or impulse, PHY-56) calls it
- * from its centre as it breaks; [showBroken] and loads never do.
- *
- * Broken state (§9, PHY-55): a destructible that is `broken` but was not broken by this system (a loaded scene or
- * save, a scatter item streamed back in with its recorded state, [showBroken]) is shown broken at the next running
- * step, without debris or events: SHATTER remains, the SWAP prefab, or nothing. A broken prop's marker takes its
- * remains (and a scatter item's swapped-in prefab) with it when it leaves the scene. As a [SaveParticipant] it saves
- * the broken and damaged props of its scene by GUID; scatter items are saved by their terrain instead (they keep a
- * marker, so their chunk records them as `CHANGED`).
+ * Damage and breaking of [DestructibleComponent] props, in the fixed step right after [PhysicsSystem]. Only the largest
+ * impact impulse per prop and step counts, and at most [MAX_BREAKS_PER_STEP] queued props break per step, so a chain
+ * reaction never spikes a frame. A prop with a `HealthComponent` takes damage through `HealthSystem` and breaks on its
+ * [DiedEvent]. A prop that is `broken` but was not broken here (a loaded scene or save, a streamed-in scatter item) is
+ * shown broken without debris or events. Scatter items are saved by their terrain, not here.
  */
 class DestructionSystem(
     private val eventSystem: EventSystem? = null,
@@ -90,22 +63,17 @@ class DestructionSystem(
     private val queries: () -> ScenePhysicsQueries? = { null },
     /** Spawns SHATTER pieces (the scene's `DebrisSystem`); null breaks SHATTER props like REMOVE. */
     private val debris: DebrisSpawner? = null,
-    /** `.skfracture` data by reference. */
     private val fractures: (String) -> FractureData? = { FractureAssets.get(it) },
     /** Models by GUID or path, for a fractured model the prop doesn't render itself. */
     private val models: (String) -> `3dModel`? = { null },
-    /** Limits of runtime breaks and re-fracture (§6.4.6). */
     private val settings: () -> DestructionSettings = { DestructionSettings() },
-    /** Runs runtime fractures on workers and caches them (§6.4.3). */
     fractureService: RuntimeFractureService = RuntimeFractureService(settings),
-    /** Models' CPU meshes by reference, for runtime fracture (AST-63). */
     cpuMeshes: (String) -> CpuMesh? = { ModelCpuMeshes.get(it) },
 ) : System(priority = ExecutionPriority.EARLY), DestructionService, SaveParticipant {
 
     override val phase = SystemPhase.FIXED_UPDATE
     override val runsAfter = listOf(PhysicsSystem::class)
 
-    /** The largest impact a prop got during the current physics step ([DestructionRuntime] in §4.2). */
     private class Impact(var impulse: Float, val point: Vector3f, var attacker: GameObject?)
 
     /** The last hit on a health prop: where its break or crack happens, and the impulse its `Fractured` reports. */
@@ -121,18 +89,17 @@ class DestructionSystem(
     private val queued = IdentityHashMap<GameObject, Unit>()
     private val inherited = IdentityHashMap<GameObject, Inherited>()
     private val lastHits = IdentityHashMap<GameObject, LastHit>()
-    /** Each destructible's integrity when first seen: its maximum, for piece counts and piece toughness (§6.4.3). */
+    /** Each destructible's integrity when first seen: its maximum, for piece counts and piece toughness. */
     private val maxIntegrity = IdentityHashMap<DestructibleComponent, Float>()
     /** Broken destructibles this system has shown broken, with their object (a marker, or gone). */
     private val shown = IdentityHashMap<DestructibleComponent, GameObject>()
-    /** A scatter item's marker → the broken prefab swapped in beside it (PHY-55). */
+    /** A scatter item's marker → the broken prefab swapped in beside it. */
     private val companions = IdentityHashMap<GameObject, GameObject>()
     /** Broken props saved by GUID ([write]); their components keep the break state after the object is gone. */
     private val brokenProps = LinkedHashMap<String, DestructibleComponent>()
     private val destructibles = query(DestructibleComponent::class)
     private var scannedVersion = -1L
     private var initialized = false
-    /** A save read by [read], applied at the next running step. */
     private var pendingSave: SaveGame? = null
 
     private val breaker = RuntimeBreaker(
@@ -148,7 +115,6 @@ class DestructionSystem(
         fractureService, settings, cpuMeshes,
     )
 
-    /** Runtime breaks waiting for their pieces (tests, stats). */
     val runtimeBreaksWaiting: Int get() = breaker.waitingCount
 
     /** The prop whose [HitEvent] this system is publishing (its [LastHit] is already recorded). */
@@ -157,7 +123,6 @@ class DestructionSystem(
     private val rotation = Quaternionf()
     private val euler = Vector3f()
 
-    /** Props waiting to break (tests, stats). */
     val queuedBreaks: Int get() = queue.size
 
     init {
@@ -237,7 +202,7 @@ class DestructionSystem(
         target.destroy()
     }
 
-    /** Shows broken destructibles nobody showed yet (§9): checked again whenever the ECS structure changes. */
+    /** Shows broken destructibles nobody showed yet: checked again whenever the ECS structure changes. */
     private fun showUnshownBroken() {
         if (scannedVersion == EcsChanges.version) return
         val found = ArrayList<GameObject>()
@@ -276,7 +241,9 @@ class DestructionSystem(
         return true
     }
 
-    /** Shows [target] broken without debris, events or inherited velocities (§9): its remains, its broken prefab or nothing. */
+    /**
+     * Shows [target] broken without debris, events or inherited velocities: its remains, its broken prefab or nothing.
+     */
     private fun restore(target: GameObject, d: DestructibleComponent) {
         maxIntegrityOf(d)
         d.broken = true
@@ -311,10 +278,7 @@ class DestructionSystem(
 
     private fun isScatterItem(go: GameObject): Boolean = go.getComponent<ScatterItem>()?.isRecording == true
 
-    /**
-     * Puts [replacement] at [target]'s place (Transform, or [body]'s current pose for a simulated top-level prop) and
-     * takes [target] out; a scatter item stays as a marker instead, so its chunk records it `CHANGED` (PHY-55).
-     */
+    /** A scatter item stays as a marker instead, so its chunk records it `CHANGED`. */
     private fun swapIn(target: GameObject, parent: GameObject, replacement: GameObject, index: Int, body: RigidBody3D?) {
         val from = target.getComponent<Transform>()
         val to = replacement.getComponent<Transform>()
@@ -494,7 +458,6 @@ class DestructionSystem(
         if (queued.put(target, Unit) == null) queue.addLast(PendingBreak(target, Vector3f(point), impulse, excess, seed))
     }
 
-    /** A live, unbroken, enabled destructible in this scene, or null. */
     private fun destructibleOf(go: GameObject): DestructibleComponent? {
         if (go.isDead) return null
         val destructible = go.getComponent<DestructibleComponent>() ?: return null
@@ -519,22 +482,18 @@ class DestructionSystem(
         destructible.broken = true
         shown[destructible] = target
         remember(target, destructible)
-        // An explosive prop goes off from where it was, whatever is left of it (PHY-56)
+        // An explosive prop goes off from where it was, whatever is left of it
         val center = if (destructible.explodes) originOf(target, target.getComponent<RigidBody3D>(), Vector3f()) else null
         breakApart(pending, target, destructible, parent)
         center?.let { explodeOnBreak(it, destructible) }
         return true
     }
 
-    /**
-     * The explosion of an explosive prop that just broke (PHY-56): [explode] at its [center]. Neighbours it breaks
-     * are queued like any break, so a chain of barrels goes off a few per step.
-     */
+    /** Neighbours it breaks are queued like any break, so a chain of barrels goes off a few per step. */
     private fun explodeOnBreak(center: Vector3f, d: DestructibleComponent) {
         explode(center, d.explosionRadius, d.explosionDamage.coerceAtLeast(0f), d.explosionImpulse.coerceAtLeast(0f), DAMAGE_TYPE_EXPLOSION)
     }
 
-    /** Removes, swaps or shatters [target], which has just been marked broken. */
     private fun breakApart(pending: PendingBreak, target: GameObject, destructible: DestructibleComponent, parent: GameObject) {
         if (breaker.handles(target, destructible)) {
             breaker.start(target, parent, destructible, pending.point, pending.impulse, pending.excess, maxIntegrityOf(destructible), pending.seed)
@@ -573,7 +532,7 @@ class DestructionSystem(
             }
             return
         }
-        // A shatter with remains keeps the prop as a marker of its saved break state (§9); the rest go
+        // A shatter with remains keeps the prop as a marker of its saved break state; the rest go
         if (shatter != null && shatter.fracture.pieces.any { it.anchored }) RuntimeBreaker.makeMarker(target) else removeTarget(target)
         if (shatter != null) debris?.shatter(shatter)
     }
@@ -588,10 +547,7 @@ class DestructionSystem(
         return result
     }
 
-    /**
-     * The pieces [target] shatters into (§5.4), or null to remove it instead: no debris system, runtime fracture (slice
-     * 29o), or a `.skfracture` that is missing, empty or whose mesh parts its model lacks.
-     */
+    /** Null removes the prop instead: no debris system, runtime fracture, or unusable `.skfracture` data. */
     private fun shatterRequest(
         target: GameObject, parent: GameObject, destructible: DestructibleComponent, point: Vector3f, anchoredOnly: Boolean = false,
     ): ShatterRequest? {
@@ -661,10 +617,7 @@ class DestructionSystem(
         done.forEach { inherited.remove(it) }
     }
 
-    /**
-     * Saves the scene's broken props and damaged ones (`integrity` below what it was when first seen) by GUID, in
-     * section [destructionSaveSection] of the scene's GUID. Debris and scatter items are never saved here (§9).
-     */
+    /** Damaged means `integrity` below its first-seen value; debris and scatter items are never saved here. */
     override fun write(save: SaveGame) {
         if (!initialized) return
         val props = LinkedHashMap<String, SavedDestructible>()
@@ -683,11 +636,7 @@ class DestructionSystem(
         pendingSave = save
     }
 
-    /**
-     * Applies [save] to the scene: saved broken props are shown broken ([showBroken]), saved damage is restored, and a
-     * prop the save does not list gets its first-seen integrity back. A prop broken since the save can't be mended
-     * (load the scene again first); that is warned once.
-     */
+    /** A prop broken since the save can't be mended (load the scene again first); that is warned once. */
     private fun applySave(save: SaveGame) {
         val bytes = save[destructionSaveSection(scene.guid)]
         val saved = bytes?.let { runCatching { SAVE_JSON.decodeFromString(DestructionSave.serializer(), it.decodeToString()) }.getOrNull() }
@@ -712,7 +661,7 @@ class DestructionSystem(
     }
 }
 
-/** One prop's saved destruction state (PHY-55): `broken`, `integrity`, the runtime cut and its depth. */
+/** One prop's saved destruction state: `broken`, `integrity`, the runtime cut and its depth. */
 @Serializable
 internal data class SavedDestructible(
     val guid: String,
@@ -734,13 +683,12 @@ internal data class DestructionSave(val version: Int = 1, val props: List<SavedD
 
 private val SAVE_JSON = Json { ignoreUnknownKeys = true }
 
-/** Save-game section of the destruction state of the scene with GUID [sceneGuid] (PHY-55). */
 fun destructionSaveSection(sceneGuid: String): String = "destruction/$sceneGuid"
 
 /** Damage type reported for a health prop's damage when the hit that caused it was not seen. */
 private const val DEFAULT_HIT_TYPE = "physical"
 
-/** Breaks run per fixed step (§5.4, §12); the rest wait. */
+/** Breaks run per fixed step; the rest wait. */
 const val MAX_BREAKS_PER_STEP = 4
 
 /** A capsule with no straight part is a sphere (every backend accepts it); its axis does not matter. */

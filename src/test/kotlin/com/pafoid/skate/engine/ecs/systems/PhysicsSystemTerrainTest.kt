@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-26: PhysicsSystem keeps chunk colliders for scene terrains, in edit mode and in Play. */
 class PhysicsSystemTerrainTest {
 
     @Test
@@ -100,7 +99,7 @@ class PhysicsSystemTerrainTest {
         }
     }
 
-    /** REN-38 task 18: in edit mode static and kinematic colliders answer raycasts (vegetation placement), nothing steps. */
+    /** In edit mode static and kinematic colliders answer raycasts (vegetation placement), nothing steps. */
     @Test
     fun editMode_StaticAndKinematicCollidersAnswerRaycasts_WithoutStepping() {
         NativeLibraryLoader().loadNativeLibrary()

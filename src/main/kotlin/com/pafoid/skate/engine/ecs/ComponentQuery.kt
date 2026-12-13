@@ -7,7 +7,7 @@ import kotlin.reflect.KClass
  * Queries compare against it, so no system needs its own dirty flag.
  */
 object EcsChanges {
-    /** Atomic: a scene prepared on a loader thread bumps it too (ECS-36); a lost bump could leave a query stale. */
+    /** Atomic: a scene prepared on a loader thread bumps it too; a lost bump could leave a query stale. */
     private val counter = java.util.concurrent.atomic.AtomicLong(0L)
 
     val version: Long get() = counter.get()

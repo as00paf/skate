@@ -9,22 +9,12 @@ import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
 
 /**
- * The physics side of one terrain: one static [ColliderShape.Heightfield] body per resident
- * chunk, built from the chunk's full-resolution samples ([TerrainChunkData.colliderHeights]) so bodies touch exactly
- * the LOD-0 surface. Each body sits at the terrain's world position plus the chunk corner; the terrain's rotation is
- * ignored (terrain is axis-aligned). Neighbouring chunks share their edge samples, so there is no seam.
- *
- * Streamed terrains: only chunks in the physics ring ([TerrainRuntime.isPhysicsChunk]) get a
- * body. With `async`, heights are copied on the calling thread and the backend shape is built on [executor]
- * ([IPhysics3D.prepareShape]); `maxChanges` caps the bodies added or removed per [sync], `urgent` chunks (bodies
- * frozen over them) first. Which chunks have a body is published in [TerrainRuntime.colliderPresent].
- *
- * Not a serialized component: `PhysicsSystem` keeps one per terrain entity and calls [sync]. [TerrainComponent.collider]
- * turns it off.
+ * One static heightfield body per resident chunk, from the full-resolution samples, so bodies touch exactly the LOD-0
+ * surface. Rotation is ignored (terrain is axis-aligned); neighbouring chunks share edge samples, so there is no seam.
+ * On a streamed terrain only physics-ring chunks get a body.
  */
 class HeightfieldCollider3D(
     private val physics: IPhysics3D,
-    /** Where `async` shape builds run. */
     private val executor: Executor = ForkJoinPool.commonPool(),
 ) {
     private class ChunkBody(val chunk: TerrainChunkData, val shape: ColliderShape.Heightfield, val handle: IRigidBodyHandle)
@@ -50,31 +40,21 @@ class HeightfieldCollider3D(
     private var publishedPresence: BooleanArray? = null
     private var presenceChanged = false
 
-    /** Chunk bodies currently in the world. */
     val bodyCount: Int get() = bodies.size
 
-    /** Shapes still being built. */
     val pendingCount: Int get() = pending.size
 
-    /** Chunks (re)built by the last [sync] (tests, stats). */
     var lastRebuilt = 0
         private set
 
-    /** Chunk bodies removed by the last [sync] (tests, stats). */
     var lastRemoved = 0
         private set
 
-    /** True when chunk [index] has a body in the world. */
     fun hasCollider(index: Int): Boolean = index in bodies
 
     /**
-     * Brings the chunk bodies in line with [terrain] at world [position]. New, replaced and edited chunks (collider
-     * heights differ) get a new body, chunks that left the grid or the physics ring lose theirs; every body moves when
-     * the terrain moved. With [waitForStableEdits] (edit mode), a version that is still changing (a brush stroke in
-     * progress) is applied only once it holds for one call, so colliders are rebuilt at brush release.
-     *
-     * [async] builds shapes on the executor (results are added on a later call), [maxChanges] caps adds plus removes,
-     * and [urgent] chunk indices are added first.
+     * With [waitForStableEdits], a version still changing (a brush stroke) applies only once it holds for one call, so
+     * colliders are rebuilt at brush release.
      */
     fun sync(
         terrain: TerrainComponent,
@@ -156,11 +136,11 @@ class HeightfieldCollider3D(
             bodies.remove(index)?.let { physics.removeRigidBody(it.handle) }
             val handle = physics.createRigidBody(prepared, 0f).apply {
                 friction = TERRAIN_FRICTION
-                // Per-contact friction and rolling resistance from the splat under the contact (PHY-46)
+                // Per-contact friction and rolling resistance from the splat under the contact
                 usesContactSurfaces = true
                 setLocation(corner(p.chunk, origin))
                 // Terrain is on the Default layer and accepts every layer: the body's own mask (narrowed by the
-                // project's layer matrix, PHY-30) decides. Bullet's default would accept the Default layer only.
+                // project's layer matrix) decides. Bullet's default would accept the Default layer only.
                 collisionLayer = DEFAULT_LAYER_BIT
                 collisionMask = ALL_LAYERS
             }

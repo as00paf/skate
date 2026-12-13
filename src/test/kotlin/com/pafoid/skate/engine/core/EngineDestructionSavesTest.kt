@@ -25,17 +25,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * ECS-42: the engine registers its destruction system as a save participant of every [Engine.gameSaves] it opens, so
- * the pause menu's Save and Load (which use that instance) keep broken props.
- */
 class EngineDestructionSavesTest {
     @TempDir
     lateinit var saveDir: File
 
     private val dt = 1f / 60f
 
-    /** A played scene (same GUIDs every session) with the destruction system as [Engine] wires it. */
     private inner class Session {
         val scene = Scene().apply { guid = "scene-guid" }
         val manager = SystemManager()

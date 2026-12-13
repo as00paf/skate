@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-29c: a SHATTER prop breaks into its `.skfracture` pieces, or is removed when it can't. */
 class DestructionShatterTest {
     private val events = EventSystem()
     private val scene = Scene()
@@ -122,7 +121,7 @@ class DestructionShatterTest {
         destruction.breakNow(crate, Vector3f(0f, 1f, 0f))
         manager.update(1f / 60f)
 
-        // The prop stays as an invisible, bodiless marker of its break (§9), beside its remains
+        // The prop stays as an invisible, bodiless marker of its break, beside its remains
         assertEquals(listOf("Crate", "Crate (remains)", "Crate piece 1"), scene.children.map { it.name }.filter { it.startsWith("Crate") })
         assertFalse(crate.isVisible)
         assertEquals(null, crate.getComponent<RigidBody3D>())

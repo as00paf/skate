@@ -12,9 +12,8 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Places a ridden mount's transform under its rider after physics has written the rider's interpolated pose for
- * this frame, so the drawn board never trails the rider by a physics step. Runs before world matrices are built.
- * A carried mount (GPL-29 §6B) is placed in the rider's hand ([MountCarry.handPose]) from this frame's pose.
+ * Runs after physics has written the rider's interpolated pose for this frame, so the drawn board never trails the
+ * rider by a physics step.
  */
 class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
 
@@ -43,11 +42,7 @@ class MountFollowSystem : System(priority = ExecutionPriority.LATE) {
         }
     }
 
-    /**
-     * Sets [mount] to the pose under [rider] given the mount [offset] (see [MountMath.mountPosition]), turned by
-     * [spin] in the mount's own frame when given ([MountRiderComponent.mountSpin]). A flick ([flickOffset] in the
-     * heading frame, [flickRotation] in the mount's frame, [MountRiderComponent.mountFlickOffset]) sits under the spin.
-     */
+    /** A flick ([flickOffset] in the heading frame, [flickRotation] in the mount's frame) sits under the spin. */
     fun follow(
         rider: Transform,
         mount: Transform,

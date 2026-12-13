@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.SourceApi
 import java.nio.ByteBuffer
 import java.nio.ShortBuffer
 
-/** The listener and global distance/doppler calls of an [AudioDevice]. */
 interface ListenerApi {
     fun setPosition(x: Float, y: Float, z: Float)
     fun setVelocity(x: Float, y: Float, z: Float)
@@ -16,10 +15,8 @@ interface ListenerApi {
     fun setSpeedOfSound(speed: Float)
 }
 
-/** Sample rate and length of a loaded buffer. */
 data class BufferInfo(val sampleRate: Int, val frames: Long)
 
-/** The static buffer calls of an [AudioDevice]: loop points (AUD-14) and uploads. */
 interface BufferApi {
     /** Null when the buffer holds no data. */
     fun info(buffer: Int): BufferInfo?
@@ -33,7 +30,6 @@ interface BufferApi {
     /** Fills a static buffer (`alBufferData`); [format] is one of [Al]'s `FORMAT_*`. */
     fun bufferData(buffer: Int, format: Int, data: ByteBuffer, sampleRate: Int)
 
-    /** Fills a static buffer with 16-bit samples (`alBufferData`). */
     fun bufferData(buffer: Int, format: Int, data: ShortBuffer, sampleRate: Int)
 }
 

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-34: the ragdoll layout is a [RagdollProfile] the builder reads, saved inline and as a `.ragdoll.json` asset. */
 class RagdollProfileTest {
     private var physics: IPhysics3D? = null
 
@@ -97,11 +96,7 @@ class RagdollProfileTest {
         assertEquals(listOf("root" to "spine", "spine" to "neck"), generic.joints.map { it.parent to it.child })
     }
 
-    /**
-     * `docs/testing/PHY-34.md` on the showcase's `[Physics] Ragdoll` (james.glb, Mixamo bones without a prefix): "Start
-     * from Skeleton" gives the 13-body humanoid; with the arm bodies and joints deleted, the profile saved and read
-     * back builds 9 bodies, the 70 kg shared between them.
-     */
+    /** "Start from Skeleton" gives 13 bodies; without the arms, the saved profile builds 9 sharing the 70 kg. */
     @Test
     fun theShowcaseCharacter_StartsFromTheHumanoid_AndBuildsAnEditedProfileReadBackFromItsAsset() {
         val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!

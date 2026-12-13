@@ -10,10 +10,8 @@ class InMemoryNetwork {
     private var nextPort = 40000
     private var order = 0L
 
-    /** Fixed one-way latency applied to every datagram. */
     var latencyMs = 0L
 
-    /** Return true to drop a datagram (simulated loss). */
     var dropFilter: (from: Any, to: Any, data: ByteArray) -> Boolean = { _, _, _ -> false }
 
     /** Clock used to stamp delivery times; tests advance it. */

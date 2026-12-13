@@ -14,10 +14,8 @@ import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
 import org.lwjgl.assimp.Assimp.aiReleaseImport
 
 /**
- * Reads a model file's triangles for collision, on the CPU only (no GL, any thread). Node transforms and the `.meta`
- * import transform (scale, up axis) are baked into the positions exactly like the render path (`AssimpModelReader`), so
- * the collider lines up with the rendered mesh and with the cooked model an exported game reads (PHY-63). Normals, UVs,
- * materials and bones are not imported. Editor only: an exported game reads [CookedCollisionMeshReader].
+ * CPU only, any thread. Transforms are baked in exactly like the render path, so the collider lines up with the
+ * rendered and cooked mesh. Editor only: an exported game reads [CookedCollisionMeshReader].
  */
 object AssimpCollisionMeshReader {
     private const val FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices

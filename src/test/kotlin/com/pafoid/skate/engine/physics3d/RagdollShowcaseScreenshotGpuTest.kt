@@ -24,10 +24,7 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * PHY-43 visual check: the Feature Showcase's `[Physics] Ragdoll` (the real james.glb rig) after 3.5 s of Play, rendered
- * with OpenGL to `build/phy43/showcase-ragdoll-gl.png`. The ragdoll must lie as one body, skin unstretched. GPU-only.
- */
+/** The real james.glb ragdoll after 3.5 s of Play must lie as one body, skin unstretched. GPU-only. */
 class RagdollShowcaseScreenshotGpuTest {
 
     @Test
