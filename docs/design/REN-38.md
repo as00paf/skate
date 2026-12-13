@@ -133,7 +133,7 @@ maps onto the design. It asks the human nothing new.
     `impostor_bake.glsl`: once for albedo and alpha, once for object-space normals.
   - It reads the tiles back and saves one PNG: 8 views across, albedo on the top row and normals on the bottom row.
     Transparent texels take the colour of their covered neighbours (4 passes), so filtering doesn't pull black in.
-  - GL only for now: an offscreen pass like `ThumbnailRenderer`.
+  - An offscreen pass like `ThumbnailRenderer`.
 - **`ImpostorFrame`** (pure) is shared by the baker and the shader.
   - From the last LOD's vertices: a square tile on the model's Y axis, as wide or tall as the model, with a 4 %
     margin.
@@ -159,6 +159,5 @@ maps onto the design. It asks the human nothing new.
   so the editor and the game must set `scenePath` when they load a scene: NEEDS EDT (editor) and GPL or ECS (game
   runtime).
 - **Not in 38d:**
-  - Vulkan: the impostor bake and the IMPOSTOR variant are GL only (VK-15, parked).
   - Bundled trees render white: `AssimpLoader` does not read glTF `baseColorFactor` (its base-colour read is
     commented out), so the `Bark` and `Leaves` colours never reach the material: NEEDS AST.
