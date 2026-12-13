@@ -1,6 +1,6 @@
 id: AND-10
 title: GL ES 3.0 fallbacks in the GL ES backend
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: AND-2, AST-76

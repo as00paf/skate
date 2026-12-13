@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
  * Skips redundant VAO and per-unit texture binds; GL calls are injected for tests. Call [invalidate] whenever code
