@@ -70,12 +70,15 @@ class PrefabFileResolver(
 }
 
 /**
- * Runtime-only entities. Each rule keeps the `maxEntities` items with the lowest random value, so they spread evenly
- * whatever the chunk order; gameplay changes go to [ScatterStateStore].
+ * Runtime-only entities. Each rule keeps the `maxEntities` items nearest the camera, so loading a far chunk never
+ * evicts one next to the player; without a camera, the items with the lowest random value. Gameplay changes go to
+ * [ScatterStateStore].
+ * @param cameraPosition world position; null on a headless server
  */
 class TerrainScatterEntitySystem(
     private val resolver: ScatterPrefabResolver,
     private val spawnsPerFrame: Int = DEFAULT_SCATTER_SPAWNS_PER_FRAME,
+    private val cameraPosition: () -> Vector3f? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsAfter = listOf(TerrainSystem::class)
     override val runsWhilePaused: Boolean get() = true
@@ -194,10 +197,18 @@ class TerrainScatterEntitySystem(
             }
         }
         val out = LinkedHashMap<ItemKey, ScatterInstance>()
+        val camera = cameraPosition()?.let { world ->
+            val origin = terrain.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
+            floatArrayOf(world.x - origin.x, world.z - origin.z)
+        }
+        val order = compareBy<Triple<Int, Int, ScatterInstance>>(
+            { t -> camera?.let { c -> (t.third.x - c[0]).let { it * it } + (t.third.z - c[1]).let { it * it } } ?: 0f },
+            { it.third.random }, { it.second }, { it.first }, { it.third.key },
+        )
         byEntry.keys.sorted().forEach { index ->
             val rule = entries[index].rule
             byEntry.getValue(index)
-                .sortedWith(compareBy({ it.third.random }, { it.second }, { it.first }, { it.third.key }))
+                .sortedWith(order)
                 .take(rule.maxEntities)
                 .forEach { (cx, cz, item) -> out[ItemKey(index, rule.prefab, cx, cz, item.key)] = item }
         }
