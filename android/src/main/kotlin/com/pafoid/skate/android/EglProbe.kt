@@ -5,17 +5,13 @@ import android.opengl.EGLConfig
 import android.opengl.EGLExt
 import android.opengl.GLES20
 
-/** What the device's GL ES driver reports: the `GL_VERSION`, `GL_RENDERER` and `GL_VENDOR` strings. */
 data class GlesInfo(val version: String, val renderer: String, val vendor: String) {
     val parsed: GlesVersion? get() = GlesVersion.parse(version)
 
     override fun toString(): String = "$version | $renderer | $vendor"
 }
 
-/**
- * Creates a throwaway ES 3 context on a 1x1 pbuffer, reads the driver strings and tears it down. The driver returns
- * the highest version it supports for an ES 3 context, so this is the device's GL ES version.
- */
+/** The driver returns its highest version for an ES 3 context, so this reads the device's GL ES version. */
 object EglProbe {
     fun probe(): GlesInfo {
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)

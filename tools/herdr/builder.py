@@ -28,9 +28,10 @@ so validation stays on. The result's "test environment" line shows the variable 
 
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
-ANDROID_HOME. `device` runs through `builder.py device-run`, which boots the AVD headless when no emulator is up (the
-builder owns that process; it stays up for the next device job), reports the device's GL ES version, runs the
-connected tests and keeps logcat and a screenshot in the job directory. Environment:
+ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
+an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
+for the next device job). It reports the device's GL ES version, runs the connected tests and keeps logcat and a
+screenshot in the job directory. adb always comes from the SDK (never from PATH). Environment:
   SKATE_BUILDER_ANDROID_SDK      Windows path of the SDK (default %LOCALAPPDATA%/Android/Sdk)
   SKATE_BUILDER_ADB              adb command, split on spaces (default <SDK>/platform-tools/adb.exe); tests use a fake
   SKATE_BUILDER_EMULATOR         command that starts the emulator detached, given the AVD name (default: PowerShell
@@ -150,10 +151,12 @@ def requester_for(worktree: Path) -> str:
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
-                  android: str = "") -> dict:
+                  android: str = "", serial: str = "") -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if verb == "android":
-        return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile))
+        return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
+    if serial:
+        raise ValueError("--serial applies to android device only")
     if module not in MODULES:
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
     prefix = MODULES[module]
@@ -197,7 +200,8 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
 
 
-def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool) -> dict:
+def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
+                    serial: str = "") -> dict:
     """`build.sh android <sub>` (AND-1): the :android module's tasks on the android, apk or device lane."""
     if sub not in ANDROID_VERBS:
         raise ValueError(f"unknown android command '{sub}' (allowed: {', '.join(ANDROID_VERBS)})")
@@ -212,10 +216,13 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
         pattern = r"[A-Za-z0-9_.$#]+" if sub == "device" else r"[A-Za-z0-9_.*$ -]+"
         if not re.fullmatch(pattern, t):
             raise ValueError(f"bad --tests pattern '{t}'" + (" (device: a class or class#method)" if sub == "device" else ""))
+    if serial and (sub != "device" or not re.fullmatch(r"[A-Za-z0-9._:-]+", serial)):
+        raise ValueError("--serial takes one adb serial and applies to android device only")
     lane, tasks = ANDROID_VERBS[sub]
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
-            "tests": tests, "rerun": rerun and sub == "test", "env": {}, "profile": False,
+            "tests": tests, "rerun": rerun and sub == "test", "env": {"ANDROID_SERIAL": serial} if serial else {},
+            "profile": False,
             "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
 
 
@@ -872,7 +879,8 @@ def android_outputs(job: dict, job_dir: Path, since: float | None) -> dict:
 
 def describe_device(dev: dict) -> str:
     gles = dev.get("gles") or "unknown"
-    parts = [dev.get("serial", "?"), f"API {dev.get('sdk', '?')}", dev.get("abi", "?"), f"GL ES {gles}"]
+    who = dev.get("serial", "?") + (f" ({dev['model']})" if dev.get("model") else "")
+    parts = [who, f"API {dev.get('sdk', '?')}", dev.get("abi", "?"), f"GL ES {gles}"]
     text = ", ".join(parts)
     if dev.get("gles_renderer"):
         text += f" ({dev['gles_renderer']})"
@@ -1014,10 +1022,17 @@ class Adb:
     def text(self, *args: str, serial: str = "", timeout: float = 60) -> str:
         return self.run(*args, serial=serial, timeout=timeout).stdout.decode("utf-8", "replace").replace("\r", "")
 
+    def online(self) -> list[str]:
+        """Serials adb sees as online ("device" state; unauthorized or offline ones are left out)."""
+        return [ln.split()[0] for ln in self.text("devices").splitlines()[1:]
+                if len(ln.split()) > 1 and ln.split()[1] == "device"]
+
     def emulators(self) -> list[str]:
-        """Serials of the emulators adb sees as online ("device" state)."""
-        return [ln.split()[0] for ln in self.text("devices").splitlines()
-                if ln.startswith("emulator-") and len(ln.split()) > 1 and ln.split()[1] == "device"]
+        return [s for s in self.online() if s.startswith("emulator-")]
+
+    def phones(self) -> list[str]:
+        """Physical devices (USB or Wi-Fi adb): every online serial that is not an emulator."""
+        return sorted(s for s in self.online() if not s.startswith("emulator-"))
 
     def booted(self, serial: str) -> bool:
         return self.text("shell", "getprop", "sys.boot_completed", serial=serial).strip() == "1"
@@ -1041,12 +1056,31 @@ def ensure_emulator(adb: Adb, sdk: str, avd: str, say) -> tuple[str, bool]:
     return "", True
 
 
+def choose_target(adb: Adb, sdk: str, avd: str, wanted: str, say) -> tuple[str, bool, str]:
+    """(serial, booted by this job, error) of the device lane's target: [wanted] (ANDROID_SERIAL, e.g. a USB phone)
+    when set, else a booted emulator, booting [avd] when none is up. A connected phone is never picked unasked (the
+    human, 2026-12-09: the emulator is the default target)."""
+    if wanted:
+        if wanted in adb.online():
+            return wanted, False, ""
+        if wanted.startswith("emulator-") and not adb.emulators():
+            serial, booted = ensure_emulator(adb, sdk, avd, say)
+            if serial == wanted:
+                return serial, booted, ""
+            return "", booted, f"emulator did not boot as {wanted} ({avd})" if not serial else \
+                f"the emulator came up as {serial}, not {wanted}"
+        return "", False, f"device {wanted} is not connected (online: {', '.join(adb.online()) or 'none'})"
+    serial, booted = ensure_emulator(adb, sdk, avd, say)
+    return serial, booted, "" if serial else f"emulator did not boot ({avd}) within the boot timeout"
+
+
 def probe_device(adb: Adb, serial: str) -> dict:
     """The device facts a report needs: API level, ABI and GL ES version (the property and the driver's own line)."""
     prop = lambda name: adb.text("shell", "getprop", name, serial=serial).strip()
     line = gles_line(adb.text("shell", "dumpsys", "SurfaceFlinger", serial=serial, timeout=120))
     m = re.search(r"OpenGL ES (\d+\.\d+)", line)
-    dev = {"serial": serial, "sdk": prop("ro.build.version.sdk"), "abi": prop("ro.product.cpu.abi"),
+    dev = {"serial": serial, "kind": "emulator" if serial.startswith("emulator-") else "phone",
+           "model": prop("ro.product.model"), "sdk": prop("ro.build.version.sdk"), "abi": prop("ro.product.cpu.abi"),
            "gles_prop": gles_version(prop("ro.opengles.version")), "gles_driver": m.group(1) if m else "",
            "gles_renderer": line}
     dev["gles"] = dev["gles_driver"] or dev["gles_prop"]
@@ -1054,22 +1088,25 @@ def probe_device(adb: Adb, serial: str) -> dict:
 
 
 def device_run(job_dir: Path, gradle: list[str], say=None) -> int:
-    """Device lane step (AND-1): a booted emulator, its GL ES report, the connected tests, then logcat and a screenshot."""
+    """Device lane step (AND-1): a target (choose_target), its GL ES report, the connected tests, then logcat and a
+    screenshot."""
     say = say or (lambda m: print(f"{DEVICE_TAG} {m}", flush=True))
     sdk = os.environ.get("ANDROID_HOME") or android_sdk()
     avd = os.environ.get("SKATE_BUILDER_AVD", DEFAULT_AVD)
     adb = Adb(adb_cmd(sdk))
     try:
-        serial, booted = ensure_emulator(adb, sdk, avd, say)
+        serial, booted, error = choose_target(adb, sdk, avd, os.environ.get("ANDROID_SERIAL", "").strip(), say)
     except (OSError, subprocess.SubprocessError) as e:
         say(f"adb failed: {e}")
         write_json(job_dir / "device.json", {"error": f"adb failed: {e}"})
         return EXIT_FAILED
     if not serial:
-        say(f"emulator did not boot ({avd}) within the boot timeout")
-        write_json(job_dir / "device.json", {"error": f"emulator {avd} did not boot", "booted": booted})
+        say(error)  # "emulator did not boot" is a host failure (INFRA_SIGNATURES); a missing phone is not
+        write_json(job_dir / "device.json", {"error": error, "booted": booted})
         return EXIT_FAILED
-    dev = {**probe_device(adb, serial), "avd": avd, "booted": booted}
+    dev = {**probe_device(adb, serial), "booted": booted}
+    if dev["kind"] == "emulator":
+        dev["avd"] = avd
     write_json(job_dir / "device.json", dev)
     say(describe_device(dev))
     adb.run("logcat", "-c", serial=serial)
@@ -1095,8 +1132,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|device|clean [--tests P]...             the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
-      device = boots the emulator if needed, reports its GL ES version, runs the connected tests
-      (--tests a.Class or a.Class#method), keeps logcat and a screenshot; serial, never beside gpu
+      device = runs on the emulator (booted if needed), or on --serial S (ANDROID_SERIAL, e.g. a phone); reports its GL ES version, runs the connected tests (--tests a.Class or
+      a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -1112,13 +1149,15 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile = "", False, False
+    rhi, ci, profile, serial = "", False, False, ""
     i = 0
     while i < len(rest):
         a = rest[i]
-        if a in ("--module", "--tests", "--wait-max", "--rhi") and i + 1 < len(rest):
+        if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial") and i + 1 < len(rest):
             v = rest[i + 1]
-            if a == "--rhi":
+            if a == "--serial":
+                serial = v
+            elif a == "--rhi":
                 rhi = v
             elif a == "--module":
                 module = "" if v in ("root", ":") else v.lstrip(":")
@@ -1186,7 +1225,7 @@ def client(argv: list[str], out=print) -> int:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
     try:
-        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android)
+        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks (no run/runGame: never launch the editor or the game).")
         return EXIT_USAGE

@@ -269,3 +269,5 @@ Order and parallelism:
 | Q3 | Kotlin scripts precompiled at export, plus Lua; no TypeScript on Android |
 | Q4 | The Android SDK from Android Studio is used as is: found, with what is missing reported in §3 (not installed). skate-builder gets a dedicated Android lane (§5) |
 | Q5 | Gamepad first; touch for the UI only |
+| Q2 revised 2026-12-09 | The GL ES backend also supports GL ES 3.0, with fallbacks for the 3.1/3.2 features it uses (AND-10, after AND-2; ETC2 texture cooking in AST-76). The emulators on the build host offer only 3.0, so GPU tests run there without a phone. 3.2 devices (Pixel 8 Pro) run the full renderer. The device lane targets the emulator by default; a phone only through `ANDROID_SERIAL` (`build.sh android device --serial`) |
+| Q6 | (2026-12-08) The oldest supported Android is Android 16, API 36: `minSdk = 36`, no compatibility code for older versions (no `SDK_INT` checks) |
