@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.utils
 
 import java.io.File
 
-/** [LauncherBuilder]s for export tests, so no test starts `jpackage` (AST-31). */
+/** So no test starts `jpackage`. */
 object TestLaunchers {
     /** No JDK `jpackage`: the export falls back to the game jar and `run-game.bat`. */
     val unavailable = LauncherBuilder { _, _ -> LauncherResult.Unavailable(listOf(File("nowhere/bin/jpackage.exe"))) }

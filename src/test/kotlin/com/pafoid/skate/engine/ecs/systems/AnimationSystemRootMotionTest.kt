@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-45: the animation system plays root motion in place and hands the movement to gameplay. */
 class AnimationSystemRootMotionTest {
     private val clip = RootMotionTest.walk()
     private val skeleton = SkeletonComponent(SkeletonPose(RootMotionTest.skeleton()))
@@ -30,7 +29,7 @@ class AnimationSystemRootMotionTest {
         loadScene(scene)
     }
 
-    /** Ten frames of 1/20 s: half a second of the 1 s walk (2 m per cycle). */
+    /** Half a second of the 1 s walk (2 m per cycle). */
     private fun playHalfASecond() = repeat(10) { systems.update(1f / 20f) }
 
     private fun hipsLocal() = skeleton.pose.localTransforms[1].getTranslation(Vector3f())

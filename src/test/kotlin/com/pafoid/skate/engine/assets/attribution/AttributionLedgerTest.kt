@@ -37,7 +37,7 @@ class AttributionLedgerTest {
             "sourceUrl":"u","license":{"spdx":"CC0-1.0","extra":1},"retrievedAt":"r","unknown":"x"}]}"""
         assertEquals("s", AttributionLedger.decode(text).entries.single().sourceId)
         assertThrows<IllegalArgumentException> { AttributionLedger.decode("""{"schema":99,"entries":[]}""") }
-        // AST-28: schema 1 (imports under Assets/Store) is reported, not converted (AST-26 decision 7).
+        // Schema 1 (imports under Assets/Store) is reported, not converted.
         assertEquals(1, assertThrows<UnsupportedLedgerException> { AttributionLedger.decode("""{"schema":1,"entries":[]}""") }.schema)
     }
 

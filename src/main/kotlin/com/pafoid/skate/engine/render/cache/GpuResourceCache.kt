@@ -1,12 +1,8 @@
 package com.pafoid.skate.engine.render.cache
 
 /**
- * Ref-counted cache of GPU resources keyed by asset identity.
- *
- * GL-free: creation and destruction are injected, so it is unit-testable without a context.
- * Entries whose ref count drops to zero stay cached ("idle") so a later [acquire] is a hit;
- * once more than [maxIdle] entries are idle the least recently released ones are evicted and disposed.
- * Must be used from the GL thread.
+ * Ref-counted, GL-free (creation and destruction are injected). Released entries stay cached ("idle") so a later
+ * [acquire] is a hit; past [maxIdle] idle entries the least recently released are disposed. GL thread only.
  */
 class GpuResourceCache<K : Any, V : Any>(
     val name: String,
@@ -17,7 +13,7 @@ class GpuResourceCache<K : Any, V : Any>(
 
     private val entries = HashMap<K, Entry<V>>()
 
-    // Insertion-ordered: first element is the least recently released idle key.
+    // First element is the least recently released.
     private val idle = LinkedHashSet<K>()
 
     var hits = 0L
@@ -28,7 +24,6 @@ class GpuResourceCache<K : Any, V : Any>(
     val size: Int get() = entries.size
     val idleCount: Int get() = idle.size
 
-    /** Returns the cached resource (hit) or creates it (miss); increments the ref count. */
     fun acquire(key: K, create: () -> V): V {
         val existing = entries[key]
         if (existing != null) {
@@ -47,7 +42,7 @@ class GpuResourceCache<K : Any, V : Any>(
 
     fun refCount(key: K): Int = entries[key]?.refCount ?: 0
 
-    /** Drops one reference. Returns false when the key is unknown or already fully released. */
+    /** False when the key is unknown or already fully released. */
     fun release(key: K): Boolean {
         val entry = entries[key] ?: return false
         if (entry.refCount == 0) return false
@@ -59,7 +54,7 @@ class GpuResourceCache<K : Any, V : Any>(
         return true
     }
 
-    /** Disposes idle entries until at most [keep] remain idle. Returns the number evicted. */
+    /** Returns the number evicted. */
     fun evictIdle(keep: Int = 0): Int {
         var evicted = 0
         while (idle.size > keep) {
@@ -71,7 +66,7 @@ class GpuResourceCache<K : Any, V : Any>(
         return evicted
     }
 
-    /** Disposes every resource regardless of ref counts. */
+    /** Regardless of ref counts. */
     fun disposeAll() {
         val all = entries.values.map { it.value }
         entries.clear()

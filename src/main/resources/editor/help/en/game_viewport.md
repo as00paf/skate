@@ -6,7 +6,7 @@ The Game Viewport is the main 3D view of the editor. This is where your scene be
 
 The viewport draws the current scene through the editor camera. It is not the game camera: you can fly anywhere without moving the player. Above the 3D image is a toolbar with the tools you need to select, move, rotate, scale and measure objects.
 
-The bar also has Play controls. **Play** starts the scene, **Pause** freezes it while keeping its state, **Stop** ends Play and restores the scene as it was before Play, and **Reset** puts every open scene back to its pre-Play state while keeping Play running. A physics-debug button draws colliders as wireframes, and a camera button takes a screenshot.
+The bar also has Play controls. **Play** starts the scene, **Pause** freezes it while keeping its state, **Stop** ends Play and restores the scene as it was before Play, and **Reset** puts every open scene back to its pre-Play state while keeping Play running. A physics-debug button draws colliders as wireframes, and a camera button takes a screenshot. The full-screen button (or **F12**) fills the editor window with the viewport; the same button in its top-right corner, or **F12** again, brings the editor back.
 
 The tabs above the 3D view are the open scenes. Each scene remembers the editor camera position and mode, so switching back to a scene puts you where you left it.
 

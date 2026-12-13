@@ -20,10 +20,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.abs
 
-/**
- * ANI-53 (GPL-29 a2): the swim states of the skater and humanoid controllers, built from the shipped Mixamo swim clips
- * on James. The state names are the swim requests (`SwimComponent.DEFAULT_ANIMATIONS`).
- */
+/** Built from the shipped Mixamo swim clips on James; state names are the swim requests. */
 class SwimControllerTest {
     private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
     private val clips = HashMap<String, Animation>()
@@ -78,10 +75,7 @@ class SwimControllerTest {
         }
     }
 
-    /**
-     * ANI-55: DIVE_IN starts on the apex of the jump: the first pose the state shows is the clip's first frame, the
-     * highest point of its hips path (the run-up was cut, `MixamoSwimClips`).
-     */
+    /** The first pose of DIVE_IN is the clip's first frame, the highest point of its hips path. */
     @ParameterizedTest
     @ValueSource(strings = [EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER])
     fun DiveIn_FirstPose_IsTheApexFrame(controller: String) {
@@ -99,7 +93,6 @@ class SwimControllerTest {
         for (i in 1..10) assertTrue(y(clip.duration * i / 10f) <= start + 1e-4f, "the hips never rise above the first frame")
     }
 
-    /** Treading and swimming blend by swimSpeed: halfway, the pose sits between the two clips. */
     @Test
     fun SwimSpeed_BlendsTreadingIntoSwimming() {
         val (animator, machine) = machine(HUMANOID_CONTROLLER)
@@ -115,7 +108,6 @@ class SwimControllerTest {
         assertEquals(whole / 2f, Quaternionf(tread).difference(now, Quaternionf()).angle(), whole * 0.1f + 1e-3f)
     }
 
-    /** The underwater idle is the treading clip played slower; foot IK chains are off in every swim state. */
     @ParameterizedTest
     @ValueSource(strings = [EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER])
     fun SwimStates_TurnTheFootChainsOff_UnderwaterIdleIsSlower(controller: String) {
@@ -127,7 +119,7 @@ class SwimControllerTest {
         assertEquals(emptyList<String>(), asset.issues(asset.motions.values.flatMap { it.clipNames() }.toSet() + asset.states.map { it.motion }))
     }
 
-    /** One `swim_stroke` per pull: two per loop of the stroke clip, while the hands sweep back; none while treading. */
+    /** Two per loop of the stroke clip, while the hands sweep back; none while treading. */
     @Test
     fun StrokeMarkers_FireOncePerStroke_DuringThePull() {
         val (animator, machine) = machine(EngineDefaults.Animations.SKATER_CONTROLLER)
@@ -155,7 +147,7 @@ class SwimControllerTest {
         repeat((loop / dt).toInt()) { machine.update(dt); assertTrue(machine.firedEvents.none { it.name == "swim_stroke" }) }
     }
 
-    /** How far forward of the hips the hands are (m, average of both) in the stroke clip at [normalizedTime]. */
+    /** Metres, average of both hands. */
     private fun handReach(normalizedTime: Float): Float {
         val pose = clipPose("swim_surface", normalizedTime)
         val locals = Array(james.boneCount) { Matrix4f() }
@@ -166,7 +158,7 @@ class SwimControllerTest {
         return (z("LeftHand") + z("RightHand")) / 2f - z("Hips")
     }
 
-    /** Without a clip loader yet (a skater spawned before its scene opens), the controller still runs: swim states play the rest pose. */
+    /** A skater spawned before its scene opens: swim states play the rest pose. */
     @Test
     fun NoClipLoader_TheControllerRuns_SwimStatesPlayTheRestPose() {
         val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
@@ -178,7 +170,6 @@ class SwimControllerTest {
         assertSamePose(rest, machine.pose, "rest pose")
     }
 
-    /** The swimPitch tilt applies in the four loops (not the authored dive-in) and fades with the state crossfade. */
     @Test
     fun SwimPitch_AppliesInTheSwimLoops_FadingWithTheirStates() {
         val (animator, machine) = machine(EngineDefaults.Animations.SKATER_CONTROLLER)

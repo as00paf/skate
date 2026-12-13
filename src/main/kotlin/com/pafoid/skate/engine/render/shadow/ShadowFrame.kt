@@ -6,10 +6,7 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.math.abs
 
-/**
- * Shadow data produced by the shadow pass and consumed by the geometry pass in the same frame.
- * [consume] hands it over once, so a disabled shadow pass leaves the next geometry pass without stale shadows.
- */
+/** [consume] hands it over once, so a disabled shadow pass leaves the next geometry pass without stale shadows. */
 class ShadowFrame {
     var valid = false
         private set
@@ -18,7 +15,7 @@ class ShadowFrame {
     var cascadeCount = 0
     val cascades = Array(CascadeSplits.MAX_CASCADES) { CascadeFit() }
 
-    /** Far distance (view depth) of each cascade; `splits[0]` is the camera near plane. */
+    /** `splits[0]` is the camera near plane. */
     val splits = FloatArray(CascadeSplits.MAX_CASCADES + 1)
     var cascadeTexture: RhiTexture? = null
     var cascadeResolution = 0
@@ -28,7 +25,7 @@ class ShadowFrame {
     var localTexture: RhiTexture? = null
     var localResolution = 0
 
-    /** Extra receiver biases from the directional light component (metres). */
+    /** Metres. */
     var extraDepthBias = 0f
     var extraNormalOffset = 0f
 
@@ -40,7 +37,6 @@ class ShadowFrame {
         localSlots.clear()
     }
 
-    /** Returns true once per published frame. */
     fun consume(): Boolean {
         val was = valid
         valid = false
@@ -48,13 +44,12 @@ class ShadowFrame {
     }
 }
 
-/** Bounding-sphere tests used to skip shadow casters that cannot touch a given map. */
 object ShadowCulling {
     private val tmp = Vector4f() // render thread only
 
     /**
-     * True if the sphere overlaps the cascade's light-space box. Casters nearer to the light than the box are kept:
-     * the shadow pass renders with depth clamping, so they still cast ("pancaking").
+     * Casters nearer to the light than the box are kept: depth clamping flattens them onto the near plane
+     * ("pancaking").
      */
     fun intersectsCascade(fit: CascadeFit, center: Vector3f, radius: Float): Boolean {
         if (fit.radius <= 0f) return false
@@ -64,7 +59,6 @@ object ShadowCulling {
         return abs(tmp.x) <= 1f + rxy && abs(tmp.y) <= 1f + rxy && tmp.z <= 1f + rz
     }
 
-    /** True if the caster sphere overlaps the light's sphere of influence. */
     fun intersectsLight(lightPosition: Vector3f, range: Float, center: Vector3f, radius: Float): Boolean {
         val r = range + radius
         return lightPosition.distanceSquared(center) <= r * r

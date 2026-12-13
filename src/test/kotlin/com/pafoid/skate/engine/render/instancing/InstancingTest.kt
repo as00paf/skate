@@ -27,7 +27,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** REN-29 task 2: instanced mesh draws (packing, batches, instanced inputs, the INSTANCED shader path). */
 class InstancingTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }
@@ -105,7 +104,6 @@ class InstancingTest {
         assertEquals(5, EngineStats.instances.get())
         batch.clear()
         assertFalse(renderer.drawInstanced(batch, mockk(relaxed = true)), "empty batches draw nothing")
-        // Closing the batch drops the loader's instanced input over its buffer
         batch.add(Matrix4f()); renderer.drawInstanced(batch, mockk(relaxed = true))
         val input = device.inputs.last()
         batch.close()

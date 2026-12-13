@@ -2,7 +2,7 @@ package com.pafoid.skate.engine.render.rhi.glcommon
 
 import com.pafoid.skate.engine.render.rhi.RhiTimer
 
-/** The timer-query calls [GpuTimerRing] needs; injectable so the ring is testable without a context. */
+/** Injectable so the ring is testable without a context. */
 internal interface GpuQueryApi {
     fun create(): Int
     fun begin(query: Int)
@@ -16,8 +16,8 @@ internal interface GpuQueryApi {
 }
 
 /**
- * GPU time of a span of commands, measured with a ring of [depth] timer queries so results are read a few frames
- * later without stalling the pipeline. [latestNs] is -1 until the first result arrives.
+ * A ring of [depth] queries, read a few frames later without stalling the pipeline. [latestNs] is -1 until the first
+ * result.
  */
 internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int = 3) {
     private val queries = IntArray(depth)
@@ -31,7 +31,7 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
     fun begin(frame: Long) {
         val slot = (frame % depth).toInt()
         if (queries[slot] == 0) queries[slot] = api.create()
-        // A still-pending slot is overwritten: its result is dropped rather than waited for
+        // A pending slot's result is dropped rather than waited for
         pending[slot] = false
         issuedFrame[slot] = frame
         api.begin(queries[slot])
@@ -42,7 +42,7 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
         pending[(frame % depth).toInt()] = true
     }
 
-    /** Reads every finished query (never blocks) and keeps the newest frame's time in [latestNs]. */
+    /** Never blocks. */
     fun collect() {
         if (api.disjoint()) {
             pending.fill(false)
@@ -66,9 +66,8 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
 }
 
 /**
- * [RhiTimer] over a [GpuTimerRing]: each begin/end pair is one sample. Finished samples are read when [latestNs] is
- * asked for, so a frame checks availability once after its commands (checking right after each span flushes the
- * driver early and shifts frame timings).
+ * Finished samples are read when [latestNs] is asked for, so a frame checks availability once after its commands:
+ * checking right after each span flushes the driver early and shifts frame timings.
  */
 internal class GlTimer(private val ring: GpuTimerRing) : RhiTimer {
     private var sample = 0L
@@ -91,7 +90,6 @@ internal class GlTimer(private val ring: GpuTimerRing) : RhiTimer {
     }
 }
 
-/** Timer of a context without timer queries: never reports a time. */
 internal object NoTimer : RhiTimer {
     override val latestNs: Long = -1
     override fun close() {}

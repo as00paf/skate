@@ -4,29 +4,27 @@ import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.ecs.GameObject
 import org.joml.Vector3f
 
-/** An enemy AI's working memory during Play, kept by `AiSystem` on the AI component; never saved. */
+/** Never saved. */
 class AiBrain {
-    /** The tuning in use (profile and component merged), and the profile version it was merged from. */
+    /** Profile and component merged, and the profile version it was merged from. */
     var tuning: AiProfile = AiProfile()
     var tuningFrom: String? = null
     var tuningVersion = -1L
 
-    /** Where the target was last seen or reported. */
     val lastKnown = Vector3f()
     var hasLastKnown = false
     var lostFor = Float.POSITIVE_INFINITY
 
-    /** A target handed over without being seen (a hit felt from it, an ally's alert), taken on the next update. */
+    /** Taken on the next update. */
     var given: GameObject? = null
 
-    /** A state asked for from outside the brain (a script), entered on the next update. */
+    /** Set from outside (a script), entered on the next update. */
     var forced: AiState? = null
 
-    /** The noise being investigated. */
     val noise = Vector3f()
     var hasNoise = false
 
-    /** Seconds until the next sight check; NaN until the first update staggers it. */
+    /** NaN until the first update staggers it. */
     var sightIn = Float.NaN
 
     var shotsLeft = 0
@@ -35,7 +33,7 @@ class AiBrain {
     var strafeIn = 0f
     var strafeSide = 1
 
-    /** The patrol route object (its children are the points), found by name once. */
+    /** Its children are the points; found by name once. */
     var routeName: String? = null
     var route: GameObject? = null
     val patrolPoint = Vector3f()

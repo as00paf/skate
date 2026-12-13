@@ -43,19 +43,6 @@ import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * NVIDIA SimReady assets on the Hugging Face Hub (AST-16 §5.6), converted from OpenUSD to glTF by [converter] at import
- * (§8). No login: public datasets through the standard Hub endpoints.
- *
- * Layout (checked on the live `nvidia/simready-assets` on 2026-11-25): one top-level folder per package, holding
- * `.metadata/com.nvidia.simready.root_usds.json` (the root USD files), `com.nvidia.simready.packaging.json` (with the
- * package `license`), `simready_usd/<root>.usd`, its `payloads/` layers and `Textures/`, and Omniverse `.thumbs/`.
- * Packages are self-contained, so the whole folder is downloaded, minus thumbnails, metadata and the duplicate
- * `source_assets/` images (materials reference `Textures/`). Datasets with another layout are not supported in v1.
- *
- * Search filters the cached package list of each repo (one Hub tree listing at the pinned commit). The commit SHA is
- * the item [StoreAssetRef.revision], so downloads are reproducible.
- */
 class SimReadyProvider(
     private val http: StoreHttp,
     private val converter: UsdConverter?,
@@ -68,10 +55,8 @@ class SimReadyProvider(
     override val kinds = setOf(StoreAssetKind.MODEL)
     override val poweredByKey = "assetstore.provider.simready.powered_by"
 
-    /** A dataset at the commit we read it at, with its card license. */
     data class Repo(val name: String, val sha: String, val license: LicenseInfo)
 
-    /** One file of a Hub tree listing. */
     data class HubFile(val path: String, val size: Long)
 
     private val repoInfo = ConcurrentHashMap<String, Repo>()
@@ -152,7 +137,7 @@ class SimReadyProvider(
         }
     }
 
-    /** The converter output (glTF, `.bin`, textures) keeps its layout, so relative URIs resolve (AST-22). */
+    /** The converter output (glTF, `.bin`, textures) keeps its layout, so relative URIs resolve. */
     override fun importPlan(details: StoreAssetDetails, variant: StoreVariant, staged: List<String>): ImportPlan =
         ImportPlan(staged.filter { it.startsWith("$OUT_DIR/") && StoreFormats.isImportable(it) }
             .map { ImportEntry(it, it.removePrefix("$OUT_DIR/")) })
@@ -163,7 +148,6 @@ class SimReadyProvider(
         Repo(name, sha, datasetLicense(info))
     }
 
-    /** Top-level package folders of [repo], at its commit; fetched once per session. */
     private fun packages(repo: Repo): List<String> = packages.getOrPut("${repo.name}@${repo.sha}") {
         pages("$hub/api/datasets/${repo.name}/tree/${repo.sha}")
             .filter { it.string("type") == "directory" }
@@ -177,7 +161,6 @@ class SimReadyProvider(
             .mapNotNull { entry -> entry.string("path")?.let { HubFile(it, entry.long("size") ?: 0L) } }
             .filter { it.path.startsWith("$pkg/") }
 
-    /** Follows the Hub's `Link: <…>; rel="next"` pagination (1000 entries per page). */
     private fun pages(first: String): List<JsonObject> {
         val out = ArrayList<JsonObject>()
         var url: String? = first
@@ -206,12 +189,10 @@ class SimReadyProvider(
             ?: usd.minWithOrNull(compareBy<String> { it.count { c -> c == '/' } }.thenBy { it.length })
     }
 
-    /** `license` of `com.nvidia.simready.packaging.json`, or null when absent or unknown. */
     private fun packageLicense(text: String): LicenseInfo? = runCatching {
         json.parseToJsonElement(text).jsonObject.string("license")
     }.getOrNull()?.let(LicenseCatalog::lookup)?.takeIf { it.isKnown }
 
-    /** Body of a small optional file, or null when it is missing. */
     private fun fetchText(url: String): String? = http.get(url).takeIf { it.isSuccess }?.text
 
     private fun summary(repo: Repo, pkg: String, license: LicenseInfo) = StoreAssetSummary(
@@ -233,7 +214,6 @@ class SimReadyProvider(
         const val VARIANT_ID = "usd"
         const val ROOT_USDS = ".metadata/com.nvidia.simready.root_usds.json"
         const val PACKAGING = "com.nvidia.simready.packaging.json"
-        /** Converter output folder inside staging. */
         const val OUT_DIR = "skate_gltf"
         private const val MAX_PAGES = 50
         /** `expand[]=…` (brackets encoded for `java.net.URI`): only these fields, not the 10 MB `siblings` list. */
@@ -247,7 +227,6 @@ class SimReadyProvider(
             return sourceId.substring(0, cut) to sourceId.substring(cut + 1)
         }
 
-        /** `IV_pole_a01` → `IV pole a01`. */
         fun title(pkg: String): String = pkg.replace('_', ' ').trim()
 
         private fun searchText(pkg: String) = pkg.lowercase().replace('_', ' ')
@@ -264,21 +243,18 @@ class SimReadyProvider(
             return true
         }
 
-        /** Omniverse thumbnail of [root] (`<dir>/.thumbs/256x256/<file>.png`) when the package has one. */
         fun thumbnail(root: String, files: List<String>): String? {
             val dir = root.substringBeforeLast('/', "")
             val path = listOf(dir, ".thumbs/256x256/${root.substringAfterLast('/')}.png").filter { it.isNotEmpty() }.joinToString("/")
             return path.takeIf { it in files }
         }
 
-        /** Dataset card `license` (`cc-by-4.0`), else a `license:` tag; unknown blocks import (AST-16 §6.1). */
         fun datasetLicense(info: JsonObject): LicenseInfo {
             val card = info.obj("cardData")?.string("license")
             val tag = info.strings("tags").firstOrNull { it.startsWith("license:") }?.removePrefix("license:")
             return LicenseCatalog.lookup(card ?: tag)
         }
 
-        /** The `rel="next"` URL of a `Link` header, or null. */
         fun nextLink(headers: Map<String, List<String>>): String? =
             headers.entries.filter { it.key.equals("link", ignoreCase = true) }.flatMap { it.value }
                 .flatMap { it.split(',') }

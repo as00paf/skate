@@ -40,14 +40,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-124: the Add Component menu lists the game's registered components by translated name and adds them with undo. */
 class AddComponentMenuTest {
 
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private val strings = StringManager(logger, "en").apply { assertTrue(loadStrings(Assets.Strings.EDITOR_STRINGS)) }
 
     init {
-        // As the skate game does at startup (GPL-40e).
         SkateGameplay.register()
     }
 
@@ -56,7 +54,6 @@ class AddComponentMenuTest {
         MImGui.strings = null
     }
 
-    // --- the menu's list ---
 
     @Test
     fun EveryEntry_HasAnEnglishAndFrenchName() {
@@ -92,7 +89,6 @@ class AddComponentMenuTest {
 
     @Test
     fun Menu_DoesNotOfferCodeOnlyComponents() {
-        // ECS-24 (EDT-106 Q2): a native script's callbacks are code and the input state is written by the input system.
         val obj = GameObject("Box").addComponent(Transform())
         val offered = AddableComponents.menu(obj, "", strings::getString).map { it.first.type } +
             AddableComponents.menu(Scene("s"), "", strings::getString).map { it.first.type }
@@ -117,7 +113,6 @@ class AddComponentMenuTest {
         strings.setLocale("en")
     }
 
-    // --- EDT-109: groups and search in both languages ---
 
     private fun targetFor(entry: AddableComponent): GameObject = if (AddableComponents.fits(entry.type, Scene("s"))) Scene("s") else GameObject("o")
 
@@ -154,7 +149,6 @@ class AddComponentMenuTest {
             "only registered game components are in Game")
     }
 
-    /** EDT-155: the GPL-50 merge's types: vault and climb and trail stamps are gameplay, a warp target is animation. */
     @Test
     fun TraversalWarpTargetAndTrailWriter_AreInTheirGroups_AndOffered() {
         val expected = mapOf(
@@ -193,7 +187,6 @@ class AddComponentMenuTest {
         }
     }
 
-    // --- the human's path: select the skater, open Add Component, click Skate State, undo ---
 
     @Test
     fun AddingSkateStateFromTheMenu_AddsIt_AndUndoRemovesIt() {
@@ -249,7 +242,6 @@ class AddComponentMenuTest {
             assertNotNull(add, "the Add Component button is drawn")
             click(add!!)
             frame()
-            // EDT-109: the components are in group submenus; the skater's state is under Game.
             val game = window.lastAddGroups["Game"]
             assertNotNull(game, "the open menu lists its groups: ${window.lastAddGroups.keys}")
             io.addMousePosEvent((game!!.rect[0] + game.rect[2]) / 2f, (game.rect[1] + game.rect[3]) / 2f)

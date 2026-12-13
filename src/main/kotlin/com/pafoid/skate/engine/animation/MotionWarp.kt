@@ -6,10 +6,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * A clip's warp window (ANI-47, ANI-33 §4.2), in clip seconds: inside it the root motion is bent so that the root at
- * [end] lands on the warp target named [name] (set by gameplay, `Animator.setWarpTarget`). Only the chosen axes bend.
- */
+/** Clip seconds. Inside the window the root motion is bent so that the root at [end] lands on the target [name]. */
 data class WarpWindow(
     val name: String,
     val start: Float,
@@ -20,36 +17,27 @@ data class WarpWindow(
 )
 
 /**
- * How far a warp may bend a clip: the position error at most [stretch] times the window's authored movement (at least
- * [minDistance] metres of it), and the turn at most [maxYawDegrees]. A target further away is reached only up to the
- * limit, and the warp reports it ([WarpError.clamped]) so gameplay can refuse the move instead.
+ * A target further away is reached only up to the limit, and [WarpError.clamped] reports it so gameplay can refuse the
+ * move instead. [minDistance] is metres.
  */
 data class WarpLimits(val stretch: Float = 0.3f, val maxYawDegrees: Float = 45f, val minDistance: Float = 0.25f)
 
-/** A point of a root path: [position] in metres and [yaw] in radians about +Y, at [time] seconds. */
+/** Metres, radians about +Y, seconds. */
 data class WarpPoint(val time: Float, val position: Vector3f, val yaw: Float = 0f) {
     fun copy(): WarpPoint = WarpPoint(time, Vector3f(position), yaw)
 }
 
-/** The correction a warp spreads over its window, and whether [WarpLimits] cut it short. */
 data class WarpError(val translation: Vector3f, val yaw: Float, val clamped: Boolean)
 
-/** Pure motion warping maths (ANI-47). */
 object MotionWarp {
-    /** Smoothstep easing of the correction over the window. */
     fun ease(u: Float): Float {
         val x = u.coerceIn(0f, 1f)
         return x * x * (3f - 2f * x)
     }
 
-    /** Share of the correction applied at [time] of a window warped from [from] to [end]. */
     fun progress(from: Float, end: Float, time: Float): Float = if (end <= from) (if (time >= end) 1f else 0f) else ease((time - from) / (end - from))
 
-    /**
-     * The correction that moves [authoredEnd] (where the root would be at the window's end) onto [target], on
-     * [window]'s axes, within [limits]. [authoredFrom] is where the root is when the warp starts (for the authored
-     * distance the limit scales with).
-     */
+    /** [authoredFrom] is where the root is when the warp starts: the limit scales with the authored distance. */
     fun error(window: WarpWindow, authoredFrom: WarpPoint, authoredEnd: WarpPoint, target: WarpPoint, limits: WarpLimits = WarpLimits()): WarpError {
         val e = Vector3f(target.position).sub(authoredEnd.position)
         if (!window.horizontal) { e.x = 0f; e.z = 0f }
@@ -66,7 +54,7 @@ object MotionWarp {
         return WarpError(e, yaw, clamped)
     }
 
-    /** [path] (sorted by time) at [time], linearly interpolated and held at its ends. */
+    /** Linear, held at the ends. [path] is sorted by time. */
     fun sample(path: List<WarpPoint>, time: Float): WarpPoint {
         require(path.isNotEmpty()) { "empty path" }
         if (time <= path.first().time) return path.first().copy()
@@ -79,10 +67,8 @@ object MotionWarp {
     }
 
     /**
-     * Path in, path out: each window with a target in [targets] (in start order, so chained windows start where the
-     * previous one landed) bends [path] so that its end lands on the target. Inside the window the correction eases in
-     * (smoothstep); after it, the rest of the path is carried along: moved by the error and turned by the yaw error
-     * about the landing point. A window without a target leaves the path as it is.
+     * Windows apply in start order, so chained windows start where the previous one landed. After a window the rest of
+     * the path is carried along: moved by the error and turned by the yaw error about the landing point.
      */
     fun solve(path: List<WarpPoint>, windows: List<WarpWindow>, targets: Map<String, WarpPoint>, limits: WarpLimits = WarpLimits()): List<WarpPoint> {
         var result = path.map { it.copy() }
@@ -122,10 +108,8 @@ object MotionWarp {
 }
 
 /**
- * One warp in progress at runtime (ANI-47): a window instance from [from] to [end] (unrolled clip seconds), its
- * correction [error] in the frame the character had at [origin], and the authored path [authored] from [origin]
- * (`(origin, t)` → movement in that frame). [step] gives the warped movement of a frame, so the root lands on the
- * target exactly when the window ends.
+ * [from] and [end] are unrolled clip seconds; [error] is in the frame the character had at [origin]. The root lands
+ * on the target exactly when the window ends.
  */
 class WarpRun(
     val window: WarpWindow,
@@ -138,7 +122,7 @@ class WarpRun(
     private val a = RootDelta()
     private val b = RootDelta()
 
-    /** The warped movement from [t0] to [t1] (both inside [origin], [end]) into [out], in the frame at [t0]. */
+    /** In the frame at [t0]. */
     fun step(t0: Float, t1: Float, out: RootDelta): RootDelta {
         point(t0, a)
         point(t1, b)
@@ -150,7 +134,7 @@ class WarpRun(
         return out
     }
 
-    /** Warped position and yaw at [t], in the origin frame. */
+    /** In the origin frame. */
     fun point(t: Float, out: RootDelta): RootDelta {
         if (t <= origin) return out.clear()
         authored(origin, t, out)

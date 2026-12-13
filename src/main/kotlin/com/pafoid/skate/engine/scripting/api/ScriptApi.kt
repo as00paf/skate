@@ -4,7 +4,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.reflect.KClass
 
-/** Language-agnostic script lifecycle. Every host adapts its scripts to this interface. */
 interface Script {
     fun onCreate(ctx: ScriptContext) {}
     fun onUpdate(ctx: ScriptContext, dt: Float) {}
@@ -22,7 +21,6 @@ interface ScriptContext {
     val time: ScriptTime
     val log: ScriptLog
 
-    /** Seeded random numbers: this script's own stream, plus named streams and the game seed. */
     val random: ScriptRandom
 
     /** Inspector-exposed values stored on the script component. */
@@ -34,10 +32,8 @@ interface ScriptContext {
     /** Number of times this script was hot reloaded; 0 on first creation. Check it in `onCreate`. */
     val reloadCount: Int
 
-    /** Save slots of the running game. */
     val saves: ScriptSaves get() = NoScriptSaves
 
-    /** Paths over the scene's baked navigation (GPL-74). */
     val navigation: ScriptNavigation get() = NoScriptNavigation
 }
 
@@ -102,7 +98,6 @@ interface ScriptVehicle {
     /** The chassis forward direction in world space (a copy). */
     val forward: Vector3f
 
-    /** Wheels touching the ground at the last physics step. */
     val groundedWheels: Int
 
     /** Each wheel's state after the last physics step, in the vehicle's wheel order (a new snapshot on each read). */
@@ -111,7 +106,6 @@ interface ScriptVehicle {
 
 /** What one wheel of a [ScriptVehicle] did during the last physics step (read only; zero before the first step). */
 interface ScriptWheel {
-    /** True when the wheel touches the ground. */
     val grounded: Boolean
 
     /** How far the suspension is compressed from full extension, in metres. */
@@ -140,7 +134,6 @@ interface ScriptScene {
     fun find(name: String): ScriptEntity?
     fun findAll(name: String): List<ScriptEntity>
 
-    /** Name of the scene currently running. */
     val name: String
 
     /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
@@ -153,7 +146,7 @@ interface ScriptScene {
     fun destroy(entity: ScriptEntity): Boolean = false
 }
 
-/** Facade of an entity's audio source (`entity.getComponent<ScriptAudioSource>()`, name "AudioSource"). */
+/** Component name "AudioSource". */
 interface ScriptAudioSource {
     var volume: Float
     var loops: Boolean
@@ -164,7 +157,7 @@ interface ScriptAudioSource {
 }
 
 /**
- * Facade of a prefab scatter item (name "ScatterItem", REN-68): an entity the terrain spawned from a scatter rule and
+ * Facade of a prefab scatter item (name "ScatterItem"): an entity the terrain spawned from a scatter rule and
  * remembers. Destroying it records it as destroyed; [detach] it before moving or keeping it (picked up, carried).
  */
 interface ScriptScatterItem {
@@ -180,7 +173,7 @@ interface ScriptScatterItem {
 }
 
 /**
- * Facade of a Nav Agent (name "NavAgent", GPL-74): walks its entity over the scene's navigation to a [destination] or
+ * Facade of a Nav Agent (name "NavAgent"): walks its entity over the scene's navigation to a [destination] or
  * after a [target], steering round other agents.
  */
 interface ScriptNavAgent {
@@ -188,7 +181,6 @@ interface ScriptNavAgent {
     var destination: Vector3f?
     /** The entity it follows (re-planning as it moves); null with none. Setting it replaces [destination]. */
     var target: ScriptEntity?
-    /** Runs instead of walking (a character agent). */
     var run: Boolean
     /** Walking speed (m/s) of a kinematic agent. */
     var speed: Float
@@ -196,7 +188,6 @@ interface ScriptNavAgent {
     val remainingDistance: Float
     /** `IDLE`, `PLANNING`, `MOVING`, `ARRIVED`, `UNREACHABLE` or `NO_NAVIGATION` (no baked floor under it). */
     val status: String
-    /** True once it stands at its destination. */
     val arrived: Boolean
     /** Sends it to [position], running when [run]; stops following [target]. False for a NaN or infinite position. */
     fun setDestination(position: Vector3f, run: Boolean = false): Boolean
@@ -205,19 +196,15 @@ interface ScriptNavAgent {
 }
 
 /**
- * Facade of an enemy AI (name "Ai", GPL-74): its brain sees and hears, picks a target of another faction and patrols,
+ * Facade of an enemy AI (name "Ai"): its brain sees and hears, picks a target of another faction and patrols,
  * chases, attacks or flees. States: `IDLE`, `PATROL`, `ALERT`, `INVESTIGATE`, `CHASE`, `ATTACK`, `FLEE`, `DEAD`.
  */
 interface ScriptAi {
-    /** What it is doing now (a state name). */
     val state: String
     /** Seconds in [state]. */
     val stateTime: Float
-    /** The entity it is after; null with none. */
     val target: ScriptEntity?
-    /** True while it sees its target. */
     val seesTarget: Boolean
-    /** Where it last knew its target to be. */
     val lastKnownPosition: Vector3f
     /** Its side; it fights entities of other factions (the player's is `player`). */
     var faction: String
@@ -307,7 +294,6 @@ interface ScriptRaycastHit {
     /** World-space surface normal at [point]. */
     val normal: Vector3f
 
-    /** Distance from the ray start to [point]. */
     val distance: Float
 }
 
@@ -322,7 +308,6 @@ interface ScriptSaves {
     /** Loads [slot] into the running scene now. False when the slot is empty, from another engine version, or unreadable. */
     fun load(slot: String): Boolean
 
-    /** True when [slot] holds a save. */
     fun exists(slot: String): Boolean
 
     /** Names of the slots that hold a save, sorted. */
@@ -332,7 +317,6 @@ interface ScriptSaves {
     fun delete(slot: String): Boolean
 }
 
-/** Saves when the engine provides none: every call fails quietly. */
 object NoScriptSaves : ScriptSaves {
     override fun save(slot: String) = false
     override fun load(slot: String) = false
@@ -353,7 +337,7 @@ interface ScriptEvents {
     fun publishNoise(position: Vector3f, loudness: Float) {}
 }
 
-/** Engine events scripts receive through [ScriptEvents.on] (GPL-74), sent before the scripts' next update. */
+/** Engine events scripts receive through [ScriptEvents.on], sent before the scripts' next update. */
 object ScriptAiEvents {
     /** An AI changed state; the payload is a [ScriptAiStateChange]. */
     const val STATE_CHANGED = "ai.state_changed"
@@ -361,26 +345,23 @@ object ScriptAiEvents {
     const val TARGET_SPOTTED = "ai.target_spotted"
 }
 
-/** Payload of [ScriptAiEvents.STATE_CHANGED]. */
 interface ScriptAiStateChange {
     val entity: ScriptEntity
     val from: String
     val to: String
 }
 
-/** Payload of [ScriptAiEvents.TARGET_SPOTTED]. */
 interface ScriptAiTargetSpotted {
     val entity: ScriptEntity
     val target: ScriptEntity
 }
 
-/** The scene's baked navigation (GPL-74): the floor characters can walk on. */
+/** The scene's baked navigation: the floor characters can walk on. */
 interface ScriptNavigation {
     /** The path from [from] to [to] (searched now); no points when either end is off the walkable floor. */
     fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath
     /** The walkable point nearest [position] within [maxDistance] m; null when none. */
     fun nearestWalkable(position: Vector3f, maxDistance: Float = 2f): Vector3f?
-    /** True when [position] stands on walkable floor. */
     fun isWalkable(position: Vector3f): Boolean
 }
 
@@ -389,13 +370,11 @@ interface ScriptNavPath {
     val points: List<Vector3f>
     /** `COMPLETE`; `PARTIAL` (the goal is unreachable: it ends at the nearest reachable point); `FAILED` (no points). */
     val status: String
-    /** True when the path reaches its goal. */
     val complete: Boolean
     /** Walking length along [points] (m). */
     val length: Float
 }
 
-/** Navigation when the scene has none: no path, nothing walkable. */
 object NoScriptNavigation : ScriptNavigation {
     override fun findPath(from: Vector3f, to: Vector3f): ScriptNavPath = NoScriptNavPath
     override fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f? = null
@@ -429,7 +408,6 @@ interface ScriptRandomStream {
     /** Uniform in [[min], [max]). */
     fun range(min: Float, max: Float): Float
 
-    /** True with probability [p]. */
     fun chance(p: Float): Boolean
 }
 

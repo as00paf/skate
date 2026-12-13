@@ -46,11 +46,6 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateComponent
 
-/**
- * ANI-21c: renders the real Animator window (real ImGui frames, no GPU) through every inspector branch, the read-only
- * banner and the live (play mode) view. ImGui aborts on unbalanced scopes (disabled blocks, popups, IDs), so a
- * finished frame means the window's layout code is sound.
- */
 class AnimatorWindowRenderTest {
 
     @TempDir
@@ -127,7 +122,6 @@ class AnimatorWindowRenderTest {
         controller.selectTransition(3); frames(window) // Any State, except-from list
         controller.transitions.startConnect("idle"); frames(window); controller.transitions.cancelConnect()
 
-        // Play mode: the preview runs this controller.
         val character = Animator(animations = mutableListOf(Animation("idle", emptyList(), 1f, "idle.glb")))
         character.controllerPath = file.absolutePath
         assertTrue(character.resolveController(LoggerService(), Skeleton(Bone(0, "root", Matrix4f()), 1)))
@@ -138,7 +132,6 @@ class AnimatorWindowRenderTest {
         frames(window, 3)
         assertEquals("run", controller.liveMachine!!.nextState ?: controller.liveMachine!!.currentState)
 
-        // A built-in controller: read-only banner.
         assertTrue(controller.open(Assets.Configs.SKATER_CONTROLLER))
         controller.select("idle")
         frames(window)
@@ -146,7 +139,6 @@ class AnimatorWindowRenderTest {
     }
 }
 
-/** ANI-23: the blend tree inspector (1D and 2D, editing and play mode) renders with balanced ImGui scopes. */
 class AnimatorWindowBlendTreeRenderTest {
     @TempDir
     lateinit var dir: File
@@ -205,7 +197,6 @@ class AnimatorWindowBlendTreeRenderTest {
         controller.select("strafe"); frames(window)
         val before = undo.getUndoCount()
 
-        // Play mode: the marker shows the character's live values.
         assertTrue(controller.save())
         val character = controller.preview!!
         character.controllerPath = file.absolutePath
@@ -216,7 +207,6 @@ class AnimatorWindowBlendTreeRenderTest {
         assertEquals(before, undo.getUndoCount(), "drawing alone never edits")
     }
 
-    /** ANI-30: the state inspector's IK weights (chain picker, unknown chain warning, live weight in play mode). */
     @Test
     fun IkWeights_Render() {
         val strings = mockk<StringManager>(relaxed = true)
@@ -253,7 +243,6 @@ class AnimatorWindowBlendTreeRenderTest {
     }
 }
 
-/** ANI-26: the "Written by the character" list renders for a skater preview and empties once declared. */
 class AnimatorWindowWrittenParametersRenderTest {
     @TempDir
     lateinit var dir: File
@@ -317,7 +306,6 @@ class AnimatorWindowWrittenParametersRenderTest {
     }
 }
 
-/** ANI-24: icon buttons in the Animator window use the header button size, never the clipped `smallButton`. */
 class AnimatorWindowIconButtonsTest {
     @Test
     fun NoIconInASmallButton() {

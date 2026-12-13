@@ -13,14 +13,12 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 
-/** A new clip was written (video to animation, mocap import). The animation editor (ANI-14) opens it from here. */
 data class AnimationClipCreated(val path: String) : Event("animation.clip_created")
 
-/** Builds the controller of the Video to Animation window with the editor's services (ANI-17). */
 object VideoToAnimationWiring {
     fun create(engine: Engine, editor: Editor, projectManager: ProjectManager): VideoToAnimationController {
         val settings = editor.settingsManager
-        // The downloaded pose model is per user, shared by all projects (ANI-18).
+        // The downloaded pose model is per user, shared by all projects.
         val models = PoseModelStore({ File(EditorPaths.dir, "mocap") })
         val backend = MediaPipeBackend(MocapProcessRunner(), { settings.editorSettings.mocap }, models)
         return VideoToAnimationController(
@@ -45,7 +43,6 @@ object VideoToAnimationWiring {
         )
     }
 
-    /** The rig for [rig]: the skater model, or the selected object's skeleton. Shared with the animation editor (ANI-14). */
     internal fun skeletonFor(engine: Engine, rig: TargetRig) = when (rig) {
         TargetRig.SKATER -> (engine.assetsManager.getModel(Assets.Models.JAMES) ?: engine.assetsManager.loadModel(Assets.Models.JAMES)).skeleton
         TargetRig.SELECTED -> engine.sceneManager.currentScene?.selectedGameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton

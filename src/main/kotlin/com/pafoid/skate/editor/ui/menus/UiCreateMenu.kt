@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ui.UiKind
 import imgui.ImGui
 
-/** The "UI" create submenu shared by the viewport and hierarchy context menus. */
 object UiCreateMenu {
     fun render(stringManager: StringManager, eventSystem: EventSystem, parent: GameObject?) {
         if (!ImGui.beginMenu(stringManager.label("context.create_ui"))) return

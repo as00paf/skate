@@ -2,10 +2,7 @@ package com.pafoid.skate.editor.vcs.auth
 
 import java.net.URLDecoder
 
-/**
- * EDT-60 §5: remote URLs are stored without credentials. [strip] takes `https://user:token@host/…` apart so the
- * editor can store the URL clean and offer to keep the credentials in the OS store instead.
- */
+/** Remote URLs are stored without credentials. */
 object RemoteUrls {
     data class Parsed(val url: String, val username: String?, val secret: String?) {
         val hadCredentials: Boolean get() = username != null || secret != null

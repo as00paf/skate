@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24d §5.3: focus events, the item requirement and pickups through the inventory, with a real [EventSystem]. */
 class InteractionSystemTest {
     private val events = EventSystem()
     private val items = ItemDatabase().apply {

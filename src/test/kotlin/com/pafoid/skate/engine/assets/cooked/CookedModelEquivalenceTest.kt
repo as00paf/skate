@@ -20,7 +20,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-72: a model or clip read from its cooked `.skmodel` is the one Assimp reads from the source file. */
 class CookedModelEquivalenceTest {
     private var previous: RhiDevice? = null
 

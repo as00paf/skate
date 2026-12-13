@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** VK-05 texture-orientation convention: GL-ordered targets, top-first back buffer. */
 class VkOrientationTest {
     @Test
     fun Viewport_TargetsAreNotFlipped() {
@@ -18,7 +17,6 @@ class VkOrientationTest {
 
     @Test
     fun Viewport_BackBufferIsFlipped() {
-        // Same as the REN-13 flipped viewport: origin at the GL top edge, negative height
         assertArrayEquals(ClipSpace.flippedViewport(10, 20, 300, 200, 720), VkOrientation.viewport(10, 20, 300, 200, 720, topFirst = true))
         assertArrayEquals(floatArrayOf(10f, 700f, 300f, -200f), VkOrientation.viewport(10, 20, 300, 200, 720, topFirst = true))
     }
@@ -27,7 +25,6 @@ class VkOrientationTest {
     fun RectOffset_ScissorAndReadback() {
         assertArrayEquals(intArrayOf(5, 40), VkOrientation.rectOffset(5, 40, 100, 720, topFirst = false))
         assertArrayEquals(intArrayOf(5, 580), VkOrientation.rectOffset(5, 40, 100, 720, topFirst = true))
-        // Matches the REN-13 scissor conversion for the back buffer
         assertEquals(ClipSpace.scissor(5, 40, 50, 100, 720)[1], VkOrientation.rectOffset(5, 40, 100, 720, topFirst = true)[1])
     }
 
@@ -40,14 +37,12 @@ class VkOrientationTest {
     @Test
     fun BlitOffsets_TargetToTargetCopiesRowsAsTheyAre() {
         val o = VkOrientation.blitOffsets(0, 0, 640, 360, 360, false, 0, 0, 640, 360, 360, false)
-        // GL top row y=360 maps to y=360, bottom row 0 to 0: no mirror
         assertArrayEquals(intArrayOf(0, 360, 640, 0, 0, 360, 640, 0), o)
     }
 
     @Test
     fun BlitOffsets_TargetToBackBufferMirrorsRows() {
         val o = VkOrientation.blitOffsets(0, 0, 640, 360, 360, false, 0, 0, 1280, 720, 720, true)
-        // GL top row of the target (y=360) lands on the back buffer's first row (0)
         assertArrayEquals(intArrayOf(0, 360, 640, 0, 0, 0, 1280, 720), o)
     }
 
@@ -91,11 +86,9 @@ class VkOrientationTest {
 
     @Test
     fun ClipBlit_PastTheDestination_DropsTheMatchingSource() {
-        // VK-07: a 1280 x 720 rect onto a 960 x 540 swapchain keeps GL's mapping: the source's left 3/4 lands
         val out = IntArray(8)
         assertTrue(VkOrientation.clipBlit(0, 0, 1280, 720, 0, 0, 1280, 720, 960, 540, out))
         assertArrayEquals(intArrayOf(0, 0, 960, 540, 0, 0, 960, 540), out)
-        // Scaled 2x and off the left/bottom edges
         assertTrue(VkOrientation.clipBlit(0, 0, 100, 100, -50, -20, 200, 200, 400, 400, out))
         assertArrayEquals(intArrayOf(25, 10, 75, 90, 0, 0, 150, 180), out)
     }

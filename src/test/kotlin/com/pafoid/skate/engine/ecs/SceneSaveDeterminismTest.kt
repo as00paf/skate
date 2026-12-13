@@ -28,10 +28,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-60 §7.1: saving an unchanged scene gives the same bytes, also after a restart. Each "session" below loads the
- * file the way the editor does, after creating unrelated objects first, so session counters differ between saves.
- */
+/** Sessions create unrelated objects before loading, so session counters differ between saves. */
 class SceneSaveDeterminismTest {
 
     private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
@@ -43,7 +40,6 @@ class SceneSaveDeterminismTest {
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val serializer = Serializer()
 
-    /** MainScene as [PrefabsGenerator.createDefaultScenes] builds it. */
     private fun mainScene(): Scene = Scene(PrefabsGenerator.DEFAULT_SCENE).apply {
         addComponent(ScenePhysicsComponent())
         addComponent(GridLines())
@@ -57,7 +53,6 @@ class SceneSaveDeterminismTest {
 
     private fun save(scene: Scene): String = serializer.encodeFile(FileKind.SCENE, scene)
 
-    /** A new editor session: other objects were created before the scene is opened, then it is loaded as the editor does. */
     private fun loadInNewSession(text: String, unrelatedObjects: Int): Scene {
         repeat(unrelatedObjects) { GameObject("Unrelated$it").addComponent(Transform()) }
         return serializer.decodeFile<Scene>(FileKind.SCENE, text).also { scene ->
@@ -80,7 +75,6 @@ class SceneSaveDeterminismTest {
         assertEquals(second, third, "load -> save -> load -> save changed the file:\n" + diff(second, third))
     }
 
-    /** The first differing lines, so a failure says which field is unstable. */
     private fun diff(a: String, b: String): String {
         val x = a.lines()
         val y = b.lines()

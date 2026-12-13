@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-57: the new editor settings persist with safe defaults and drive tooltips, UI scale, snapping and the camera. */
 class EditorSettingsEdt57Test {
     private val serializer = Serializer()
 
@@ -77,7 +76,6 @@ class EditorSettingsEdt57Test {
         assertEquals(2f, gizmos.translateSnap)
         assertEquals(30f, gizmos.rotateSnapDegrees)
         assertEquals(0.2f, gizmos.scaleSnap)
-        // A change in Editor Settings applies while snapping stays on.
         settings = settings.copy(gizmoSnap = GizmoSnapSettings(translate = 1f))
         assertEquals(1f, gizmos.translateSnap)
         gizmos.toggleSnap()

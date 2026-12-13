@@ -10,9 +10,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-56: steps run in order on the thread they ask for, and the loading screen hears about it. */
 class LoadingRunnerTest {
-    /** Queues work like the editor does: [frame] runs the main-thread queue, [drainBackground] the worker. */
     private class QueuedExecutor : StepExecutor {
         val backgroundQueue = ArrayDeque<() -> Unit>()
         val mainQueue = ArrayDeque<() -> Unit>()

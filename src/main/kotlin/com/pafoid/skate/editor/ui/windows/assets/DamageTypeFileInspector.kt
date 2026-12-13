@@ -17,10 +17,6 @@ import java.io.File
 
 private const val DAMAGE = "damage.file"
 
-/**
- * Edits of one `*.damage.json` until Apply or Revert (GPL-45). Reloads when another file is shown, or when the file
- * changes on disk while nothing is being edited. Pure.
- */
 class DamageTypeFileDraft {
     var file: File? = null
         private set
@@ -29,7 +25,6 @@ class DamageTypeFileDraft {
     var set: DamageTypeSet = DamageTypeSet()
         private set
 
-    /** The file is not a readable damage-type set: nothing to edit. */
     var error: String? = null
         private set
 
@@ -56,20 +51,18 @@ class DamageTypeFileDraft {
         saved = set
     }
 
-    /** String keys of what stops the set from being saved, one per problem kind. */
     fun problems(): List<String> = set.problems().map { (problem, _) -> "$DAMAGE.problem.${problem.name.lowercase()}" }.distinct()
 
     fun text(): String = set.toJson()
 }
 
 /**
- * The Properties window section for a `*.damage.json` (GPL-45): the engine's built-in types (read-only), then the
- * file's types, each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
- * [SaveConfigFileCommand]). The types are offered wherever the editor picks a damage type (item resistances).
+ * The Properties window section for a `*.damage.json`: the engine's built-in types (read-only), then the file's types,
+ * each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
+ * [SaveConfigFileCommand]).
  */
 class DamageTypeFileInspector(
     private val strings: StringManager,
-    /** Runs the save as an undoable command; the editor's undo manager reports a failure in the error dialog. */
     private val execute: (Command) -> Unit = { it.execute() },
 ) : FileInspector {
     internal val draft = DamageTypeFileDraft()
@@ -84,7 +77,6 @@ class DamageTypeFileInspector(
         runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
     }
 
-    /** Saves the draft to [file]; false when it has problems or the write failed. */
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
         val command = SaveConfigFileCommand(file, draft.text())
@@ -147,5 +139,4 @@ class DamageTypeFileInspector(
     }
 }
 
-/** A starter damage-type set for New Damage Types (GPL-45): one type to rename. */
 internal fun starterDamageTypes(): DamageTypeSet = DamageTypeSet(listOf(DamageTypeDef("fire", "damage.fire")))

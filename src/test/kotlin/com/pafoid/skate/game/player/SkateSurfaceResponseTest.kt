@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** GPL-49 (REN-44 §5 and §10): sand, snow and ice change how the skater rides, lands and walks. */
 class SkateSurfaceResponseTest {
     private val cfg = SkateControllerConfig()
     private val dt = 1f / 60f
@@ -53,7 +52,7 @@ class SkateSurfaceResponseTest {
         horizontalSpeed = speed, velocityYaw = velocityYaw, yaw = yaw, verticalSpeed = vertical,
     )
 
-    /** What the body does in this closed loop: the step's velocity and heading become the next frame's input. */
+    /** A closed loop: the step's velocity and heading become the next frame's input. */
     private class Ride(var speed: Float, var yaw: Float = 0f, var travelYaw: Float = 0f, var mount: MountRequest = MountRequest.NONE)
 
     private fun SkateCharacter.ride(start: Float, seconds: Float, push: Boolean = false, stick: Vector2f = Vector2f()): Ride {
@@ -70,8 +69,6 @@ class SkateSurfaceResponseTest {
         }
         return r
     }
-
-    // --- REN-44 §10 ---------------------------------------------------------------------------------------------------
 
     @Test
     fun `board speed decays on sand`() {
@@ -107,8 +104,6 @@ class SkateSurfaceResponseTest {
         assertFalse(SkateSurfaceResponse.canPush(SurfaceTypes.SNOW))
         assertTrue(SkateSurfaceResponse.canPush(SurfaceTypes.ICE), "ice is pushable, only slippery")
     }
-
-    // --- The rest of §5 -----------------------------------------------------------------------------------------------
 
     @Test
     fun `below walking speed on sand the skater steps off without a bail`() {
@@ -211,8 +206,6 @@ class SkateSurfaceResponseTest {
         assertEquals(MountRequest.NONE, off.mount)
         assertEquals(5f - cfg.ride.rollingDrag, unknown, 0.05f, "only the ride's own rolling drag")
     }
-
-    // --- Sampling -----------------------------------------------------------------------------------------------------
 
     @Test
     fun `the surface under the skater changes after a short travel, at once out of the air`() {

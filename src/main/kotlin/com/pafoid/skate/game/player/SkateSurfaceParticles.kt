@@ -18,20 +18,15 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.reflect.KClass
 
-/** The skater's surface particle rules (GPL-66, REN-64), pure. */
 object SkateSurfaceParticles {
 
-    /** What raised a burst. */
     enum class Kind { LANDING, TURN, BAIL }
 
-    /** The burst amount of a landing at [impact] m/s (a multiple of the preset's); 0 below the tuning's threshold. */
+    /** A multiple of the preset's amount; 0 below the tuning's threshold. */
     fun landingScale(impact: Float, t: SurfaceResponseTuning): Float =
         if (impact < t.landingParticleImpact) 0f else (impact * t.particleScalePerImpact).coerceIn(MIN_SCALE, t.maxParticleScale)
 
-    /**
-     * Sideways acceleration (m/s²) of a travel going from horizontal velocity [before] to [now] in [dt]: the speed times
-     * the turn rate of its direction. 0 when either is too slow to have a direction.
-     */
+    /** m/s²: the speed times the turn rate of its direction. 0 when either is too slow to have a direction. */
     fun lateralAccel(before: Vector3f, now: Vector3f, dt: Float): Float {
         if (dt <= 0f) return 0f
         val a = Vector3f(before.x, 0f, before.z)
@@ -40,13 +35,9 @@ object SkateSurfaceParticles {
         return b.length() * a.angle(b) / dt
     }
 
-    /** True when a rolling board turns hard enough for a burst ([lateral] m/s²). */
     fun sharpTurn(lateral: Float, t: SurfaceResponseTuning): Boolean = lateral >= t.turnParticleAccel
 
-    /**
-     * The terrain's macro colour under [hit] (REN-44 §7: pale beach sand, red desert sand), or null when the hit is not
-     * a terrain with a macro map. Writes [out].
-     */
+    /** The terrain's macro colour (pale beach sand, red desert sand); null when the hit is not a terrain with a macro map. */
     fun groundColor(hit: PhysicsHit, out: Vector3f): Vector3f? {
         val go = hit.gameObject ?: return null
         val runtime = go.getComponent<TerrainComponent>()?.runtime ?: return null
@@ -58,20 +49,16 @@ object SkateSurfaceParticles {
         return SurfaceParticles.macroColorAt(macro, layout, x, z, out)
     }
 
-    /** Smallest burst a landing raises, as a multiple of the preset's amount. */
+    /** Multiple of the preset's amount. */
     const val MIN_SCALE = 0.25f
 
-    /** Slower than this (m/s), the travel has no direction to turn. */
+    /** m/s: slower, the travel has no direction to turn. */
     const val STILL = 0.5f
 }
 
 /**
- * Surface particles under the skater (GPL-66, REN-64): a burst of the surface's preset ([SurfaceParticles]) where the
- * board touches down from the air, where it carves a sharp turn, and where the skater bails, tinted by the terrain's
- * ground colour. Amounts and thresholds are the skater's [SurfaceResponseTuning]. The ground is probed only on those
- * frames. Bursts are runtime-only objects (never saved), pooled, at most [maxLive] at once.
- *
- * @param surfaceOf the surface a hit touched (the physics system's `SurfaceQueries.surfaceOf`)
+ * The ground is probed only on landing, sharp turn and bail frames. Bursts are runtime-only (never saved), pooled, at
+ * most [maxLive] at once.
  */
 class SkateSurfaceParticlesSystem(
     private val ground: GroundQueries,
@@ -81,7 +68,7 @@ class SkateSurfaceParticlesSystem(
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 
-    /** A burst started this frame (tests, debugging). */
+    /** Tests, debugging. */
     data class Burst(val kind: SkateSurfaceParticles.Kind, val surface: String, val point: Vector3f, val scale: Float, val emitter: ParticleEmitter)
 
     private class Track(var state: SkateState?, val position: Vector3f = Vector3f(), val velocity: Vector3f = Vector3f(), var moved: Int = 0, var cooldown: Float = 0f)
@@ -94,10 +81,8 @@ class SkateSurfaceParticlesSystem(
     private var owner: Scene? = null
     private var seed = 0
 
-    /** The bursts started by the last [update]. */
     val started = ArrayList<Burst>()
 
-    /** Bursts playing now. */
     val liveCount: Int get() = live.size
 
     override fun init(scene: Scene) {
@@ -140,7 +125,7 @@ class SkateSurfaceParticlesSystem(
         }
     }
 
-    /** A burst of the surface under [go]'s board (riding) or body; false when nothing is under it or it raises nothing. */
+    /** False when nothing is under it or it raises nothing. */
     private fun burst(go: GameObject, skater: SkateCharacter, kind: SkateSurfaceParticles.Kind, scale: Float): Boolean {
         if (live.size >= maxLive) return false
         val anchor = (if (skater.mounted && kind != SkateSurfaceParticles.Kind.BAIL) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go
@@ -201,7 +186,7 @@ class SkateSurfaceParticlesSystem(
     companion object {
         const val MAX_LIVE = 12
 
-        /** The probe starts this far above the board or body and ends this far below it (m). */
+        /** Metres above and below the board or body. */
         private const val PROBE_UP = 0.3f
         private const val PROBE_DOWN = 1.2f
         private const val MIN_AGE = 0.1f

@@ -3,26 +3,21 @@ package com.pafoid.skate.engine.assets.simplify
 import java.util.PriorityQueue
 import kotlin.math.sqrt
 
-/** [indices] reference the input vertices; [relativeError] is the largest collapse error over the mesh's extent. */
+/** [relativeError] is the largest collapse error over the mesh's extent. */
 class SimplifiedMesh(val indices: IntArray, val relativeError: Float) {
     val triangleCount: Int get() = indices.size / 3
 }
 
 /**
- * Triangle mesh decimation by quadric-error edge collapse (AST-44). Each collapse moves one position onto a
- * neighbouring one that already exists, so every kept vertex keeps its exact attributes (UVs, normals, colours,
- * skin weights) and the result only needs new indices. Vertices that share a position but differ in attributes (UV or
- * normal seams) only collapse along their seam, open borders only along the border, and non-manifold edges never
- * collapse, so seams, silhouettes and holes keep their shape. Collapses that flip a triangle are refused.
+ * Quadric-error edge collapse that moves a position onto an existing neighbour, so kept vertices keep their exact
+ * attributes and only indices change. Seams collapse only along the seam, borders only along the border, non-manifold
+ * edges never; collapses that flip a triangle are refused.
  */
 object MeshSimplifier {
     private const val BORDER_WEIGHT = 10.0
     private const val MIN_NORMAL_DOT = 0.2
 
-    /**
-     * Collapses until at most [targetTriangles] remain, no valid collapse is left, or the next one would exceed
-     * [maxRelativeError] (an error distance as a fraction of the mesh's bounding-box diagonal).
-     */
+    /** [maxRelativeError] is a fraction of the bounding-box diagonal. */
     fun simplify(
         positions: FloatArray,
         indices: IntArray,
@@ -30,7 +25,7 @@ object MeshSimplifier {
         maxRelativeError: Float = Float.MAX_VALUE,
     ): SimplifiedMesh = Collapser(positions, indices).run(targetTriangles.coerceAtLeast(0), maxRelativeError)
 
-    /** Triangle count for [ratio] (0..1] of [triangles], at least one triangle. */
+    /** At least one triangle. */
     fun targetFor(triangles: Int, ratio: Float): Int {
         require(ratio > 0f && ratio <= 1f) { "Ratio must be in (0, 1], got $ratio" }
         return (triangles * ratio.toDouble()).toInt().coerceIn(1, triangles.coerceAtLeast(1))
@@ -140,7 +135,7 @@ object MeshSimplifier {
 
         private fun cost(from: Int, to: Int) = quadrics[from].errorSum(quadrics[to], px[to], py[to], pz[to])
 
-        /** Queues the cheapest allowed collapse of [p], if any; one live entry per position keeps the queue small. */
+        /** One live entry per position keeps the queue small. */
         private fun queueBest(p: Int) {
             stamp[p]++
             if (!posAlive[p]) return
@@ -175,7 +170,7 @@ object MeshSimplifier {
             return SimplifiedMesh(out, (sqrt(worst) / extent).toFloat())
         }
 
-        /** The vertex each vertex at [from] becomes at [to], or null when the collapse is not allowed. */
+        /** Null when the collapse is not allowed. */
         private fun validCollapse(from: Int, to: Int): Map<Int, Int>? {
             val shared = edgeTriangles(from, to)
             if (shared !in 1..2) return null
@@ -194,8 +189,7 @@ object MeshSimplifier {
             }
             val remap = HashMap<Int, Int>()
             for ((a, set) in partners) {
-                // A vertex whose triangles never reach [to], or reach two different vertices there, would lose its
-                // attributes (a seam that does not run along this edge).
+                // A vertex whose triangles never reach [to], or reach two vertices there, would lose its attributes.
                 if (set.size != 1) return null
                 remap[a] = set.first()
             }

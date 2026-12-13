@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.audio
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
-/** Subset of the OpenAL EFX standard reverb parameters. */
 data class ReverbParams(
     val density: Float = 1f,
     val diffusion: Float = 1f,
@@ -24,7 +23,6 @@ enum class ReverbPreset(val params: ReverbParams) {
     OUTDOORS(ReverbParams(decayTime = 1.2f, gain = 0.1f, gainHF = 0.4f, reflectionsGain = 0.02f, lateReverbGain = 0.3f))
 }
 
-/** A spherical reverb zone as seen by the resolver (decoupled from the ECS component). */
 data class ZoneShape(
     val id: Int,
     val center: Vector3f,
@@ -131,7 +129,6 @@ class EffectsManager(private val api: EffectsApi) : AutoCloseable {
         fx.lastSend = send
     }
 
-    /** Frees the filters of a source that is going away. */
     fun release(sourceId: Int) {
         val fx = sources.remove(sourceId) ?: return
         if (fx.directFilter != 0) api.deleteFilter(fx.directFilter)

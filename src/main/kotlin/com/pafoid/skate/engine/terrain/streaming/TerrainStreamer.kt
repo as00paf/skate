@@ -12,19 +12,14 @@ import kotlin.math.PI
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainLayout
 
-/** Builds one chunk on a worker: the stored record if any, else the recipe (REN-28 §15.2). */
+/** The stored record if any, else the recipe. */
 fun interface ChunkSource {
     fun load(generator: TerrainGenerator, cx: Int, cz: Int): TerrainChunkData
 }
 
 /**
- * Streams one terrain's chunks (REN-28 §15.3) into its [TerrainRuntime], which every consumer (renderer, colliders,
- * assets) already follows through `runtime.chunks` and `runtime.version`.
- *
- * Chunk states: `UNLOADED → LOADING` (worker, through [executor]) `→ RESIDENT` (in the runtime) `→ UNLOADED`. A
- * chunk that leaves every keep radius while loading is cancelled. Evicted chunks stay in a CPU **LRU cache** up to
- * [cacheBytes], so turning around doesn't regenerate them. At most [maxInFlight] loads run at once and
- * [maxEvictionsPerUpdate] chunks leave per update. Pure (no GL): the headless server streams physics with it too.
+ * A chunk leaving every keep radius while loading is cancelled. Evicted chunks stay in an LRU cache up to [cacheBytes],
+ * so turning around doesn't regenerate them. No GL: the headless server streams physics with it.
  */
 class TerrainStreamer(
     val runtime: TerrainRuntime,
@@ -48,7 +43,6 @@ class TerrainStreamer(
 
     private class Prefetch(val focus: Focus, val rings: StreamingRings, val future: CompletableFuture<Unit>)
 
-    /** Stats of the last [update]. */
     var queued = 0
         private set
     var loading = 0
@@ -62,10 +56,7 @@ class TerrainStreamer(
 
     val residentBytes: Long get() = runtime.chunks.sumOf { it.approxBytes() }
 
-    /**
-     * Advances streaming: takes finished loads, plans with [focuses] (the first [focusCount], plus pending prefetches)
-     * and [rings], starts loads, cancels loads that left every keep radius, evicts into the cache.
-     */
+    /** [focuses] (the first [focusCount], plus pending prefetches). */
     fun update(focuses: List<Focus>, focusCount: Int, rings: StreamingRings) {
         val layout = runtime.layout ?: return
         val generator = runtime.generator ?: return
@@ -84,23 +75,21 @@ class TerrainStreamer(
             if (plan.keep[index] || !plan.wanted.any()) put(chunk) else remember(chunk)
         }
 
-        // Plan with the focuses and prefetch points
         focusScratch.clear()
         for (i in 0 until focusCount) focusScratch += focuses[i]
         for (p in prefetches) focusScratch += p.focus
         for (k in pinnedFlags.indices) pinnedFlags[k] = k in runtime.pinned
         plan.plan(focusScratch, focusScratch.size, rings, resident, inFlight, pinnedFlags)
-        // Colliders and scatter entities follow the physics ring (REN-28 §15.1, PHY-28)
+        // Colliders and scatter entities follow the physics ring
         runtime.physicsRing = plan.physicsWanted
 
-        // Cancel loads nobody wants any more
         val it = futures.entries.iterator()
         while (it.hasNext()) {
             val (index, future) = it.next()
             if (!plan.keep[index]) { future.cancel(true); inFlight[index] = false; it.remove(); cancelled++ }
         }
 
-        // Start loads, best first; cache hits are instant
+        // Best first; cache hits are instant
         var started = futures.size
         for (i in 0 until plan.loadCount) {
             val index = plan.loads[i]
@@ -116,7 +105,7 @@ class TerrainStreamer(
             started++
         }
 
-        // Evict the farthest chunks outside every keep radius
+        // Farthest first, outside every keep radius
         for (i in 0 until minOf(plan.evictionCount, maxEvictionsPerUpdate)) {
             val index = plan.evictions[i]
             runtime.removeChunk(index % n, index / n)?.let(::remember)
@@ -129,10 +118,7 @@ class TerrainStreamer(
         residentCount = resident.count { it }
     }
 
-    /**
-     * Completes when every chunk within [rings] (detail, or physics with [physicsOnly]) of local ([x], [z]) is
-     * resident (REN-28 §15.3: spawns, respawns, teleports, the editor's "Focus on selected").
-     */
+    /** Spawns, respawns, teleports, the editor's "Focus on selected". */
     fun prefetch(x: Float, z: Float, rings: StreamingRings, physicsOnly: Boolean = false): CompletableFuture<Unit> {
         val r = if (physicsOnly) rings.copy(detail = rings.physics) else rings
         val f = CompletableFuture<Unit>()
@@ -170,7 +156,7 @@ class TerrainStreamer(
 
     val cacheSize: Int get() = cache.size
 
-    /** A new key (rebuild, reroll) or layout: drop everything streamed for the old one. */
+    /** Drops everything streamed for the old one. */
     private fun reset(newKey: TerrainKey, layout: TerrainLayout) {
         futures.values.forEach { it.cancel(true) }
         futures.clear()
@@ -184,7 +170,7 @@ class TerrainStreamer(
         for (c in runtime.chunks) resident[c.cz * layout.chunksPerSide + c.cx] = true
     }
 
-    /** Cancels every load (terrain removed or disabled). */
+    /** Terrain removed or disabled. */
     fun close() {
         futures.values.forEach { it.cancel(true) }
         futures.clear(); done.clear(); cache.clear(); cachedBytes = 0
@@ -200,8 +186,8 @@ class TerrainStreamer(
 }
 
 /**
- * Memory budget of the detail ring (REN-28 §15.4): the largest detail radius (down to [StreamingRings.MIN_DETAIL])
- * whose chunks fit [budgetBytes] at [bytesPerChunk]; the physics ring never shrinks.
+ * The largest detail radius (down to [StreamingRings.MIN_DETAIL]) whose chunks fit [budgetBytes]; the physics ring
+ * never shrinks.
  */
 object StreamingBudget {
     fun chunksWithin(radius: Float, chunkSize: Float): Long {

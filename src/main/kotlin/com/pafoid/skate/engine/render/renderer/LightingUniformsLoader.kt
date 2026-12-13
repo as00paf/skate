@@ -14,26 +14,17 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * Uploads the global (non point/spot) lighting uniforms: sun, ambient, shadow and fog.
- * Point and spot lights go through [com.pafoid.skate.engine.render.lighting.LightBuffer].
+ * Sun, ambient, shadow and fog; point and spot lights go through [com.pafoid.skate.engine.render.lighting.LightBuffer].
  */
 class LightingUniformsLoader {
 
-    /**
-     * Uploads all lighting uniforms to the specified shader.
-     *
-     * @param shader The shader to upload uniforms to
-     * @param directionalLight The scene's sun ([com.pafoid.skate.engine.ecs.SceneSun]), or null
-     * @param environmentComponent Ambient light and fog settings (optional; none means no ambient light)
-     * @param shadows This frame's shadow maps from the shadow pass, or null to disable shadows
-     */
+    /** Null [environmentComponent] means no ambient light; null [shadows] disables shadows. */
     fun loadLightingUniforms(
         shader: Shader,
         directionalLight: DirectionalLightComponent?,
         environmentComponent: EnvironmentComponent? = null,
         shadows: ShadowFrame? = null,
     ) {
-        // Directional light (sun) - single unified light source
         if (directionalLight != null) {
             shader.uploadVec3f(Uniforms.SUN_DIRECTION, directionalLight.direction)
             sunColor.set(directionalLight.color).mul(directionalLight.intensity)
@@ -43,20 +34,17 @@ class LightingUniformsLoader {
             shader.uploadVec3f(Uniforms.SUN_COLOR, ZERO)
         }
 
-        // Ambient light: an environment setting (REN-26)
         if (environmentComponent?.enabled == true) environmentComponent.ambient(ambient) else ambient.zero()
         shader.uploadVec3f(Uniforms.AMBIENT_LIGHT, ambient)
 
         loadShadowUniforms(shader, shadows)
 
-        // Fog (fog.glsl), shared with the sky dome and particles
         FogUniforms.upload(shader, environmentComponent)
     }
 
     /**
-     * Uploads cascaded and local shadow uniforms from [frame] and binds both shadow arrays. A null [frame] (shadow pass
-     * disabled or nothing to shadow) turns shadows off. The sampler units are always set so the shadow samplers never
-     * alias the material samplers on unit 0.
+     * Null [frame] turns shadows off. The sampler units are always set so the shadow samplers never alias the material
+     * samplers on unit 0.
      */
     fun loadShadowUniforms(shader: Shader, frame: ShadowFrame?) {
         shader.uploadInt(Uniforms.CASCADE_SHADOW_MAP, Uniforms.SHADOW_TEXTURE_UNIT)
@@ -104,12 +92,6 @@ class LightingUniformsLoader {
         }
     }
 
-    /**
-     * Uploads only the camera position uniform to the shader.
-     *
-     * @param shader The shader to upload the uniform to
-     * @param cameraPosition The camera position
-     */
     fun loadCameraPosition(shader: Shader, cameraPosition: Vector3f) {
         shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
     }
@@ -134,7 +116,7 @@ class LightingUniformsLoader {
         private val LOCAL_MATRIX_NAMES = Array(LocalShadows.MAX_LAYERS) { "${Uniforms.LOCAL_SHADOW_MATRICES}[$it]" }
         private val LIGHT_TEXEL_NAMES = Array(LocalShadows.MAX_SHADOWED_LIGHTS) { "${Uniforms.SHADOW_LIGHT_TEXEL}[$it]" }
 
-        /** Turns shadows off for draws that reuse the default shader outside the scene (thumbnails). */
+        /** For draws that reuse the default shader outside the scene (thumbnails). */
         fun disableShadows(shader: Shader) {
             shader.uploadInt(Uniforms.CASCADE_SHADOW_MAP, Uniforms.SHADOW_TEXTURE_UNIT)
             shader.uploadInt(Uniforms.LOCAL_SHADOW_MAP, Uniforms.LOCAL_SHADOW_TEXTURE_UNIT)

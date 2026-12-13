@@ -11,18 +11,20 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.joml.Vector2i
 import java.io.File
 
 class ProjectCreationException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
- * The one way a project is created (EDT-59 §3.3): the editor, `skate create`/`skate sample` and the MCP server all go
- * through [prepare] then [finish], so they cannot drift. [prepare] only writes files and is safe on a background
- * thread; [finish] builds the scenes (main thread in the editor) and writes the `.skateproject`.
+ * The editor, the CLI and the MCP server all go through [prepare] then [finish], so they cannot drift. [prepare] only
+ * writes files and is safe on a background thread; [finish] builds the scenes (main thread in the editor).
  */
 class ProjectCreator(
     private val serializer: Serializer,
@@ -37,9 +39,8 @@ class ProjectCreator(
         fun projectFile(projectDir: File, name: String): File = File(projectDir, "$name.skateproject")
 
         /**
-         * EDT-112 (INP-11): every new project has an input actions asset, so Key Bindings edits a file from the start
-         * and the game loads it. A template that set [InputMappings.actionsPath] (the Feature Showcase) keeps its path
-         * and its file; otherwise the project points at [ProjectActionSet.DEFAULT_PATH], written empty if missing.
+         * A template that set [InputMappings.actionsPath] keeps its path and its file; otherwise the project points at
+         * [ProjectActionSet.DEFAULT_PATH], written empty if missing, so Key Bindings always has a file to edit.
          */
         fun ensureInputActions(projectDir: File, project: Project) {
             val mappings = project.gameplaySettings.inputMappings
@@ -52,14 +53,14 @@ class ProjectCreator(
             }
         }
 
-        /** The OS user, like the VCS panel's fallback when Git has no `user.name` (EDT-60). */
+        /** The OS user, like the VCS panel's fallback when Git has no `user.name`. */
         fun defaultAuthor(): VcsAuthor {
             val user = System.getProperty("user.name")?.takeIf { it.isNotBlank() } ?: "Skate"
             return VcsAuthor(user, "$user@users.noreply.skate")
         }
     }
 
-    /** Why [name] in [parent] with [settings] cannot be created; empty when it can. */
+    /** Empty when the project can be created. */
     fun problems(name: String, parent: File, settings: NewProjectSettings): List<String> = buildList {
         val wizard = ProjectWizard().apply {
             setProjectName(name)
@@ -73,10 +74,7 @@ class ProjectCreator(
         addAll(settings.problems())
     }
 
-    /**
-     * Background-safe step: the project folder and its typed folders, the strings file, the engine defaults (copy
-     * or reference mode), the template's own files, the splash image and the AI files. Returns the project folder.
-     */
+    /** Background-safe: file I/O only. */
     fun prepare(name: String, parent: File, settings: NewProjectSettings): Result<File> = runCatching {
         val problems = problems(name, parent, settings)
         if (problems.isNotEmpty()) throw ProjectCreationException(problems.joinToString("; "))
@@ -92,16 +90,13 @@ class ProjectCreator(
             )
         }
         template.writeFiles(TemplateContext(projectDir, projectName, settings))
+        writePauseMenu(projectDir, template.pauseMenu)
         settings.splashImage?.let { copySplash(projectDir, it) }
         if (settings.includeAiFiles) AiFiles.write(projectDir, projectName, template.id)
         projectDir
     }
 
-    /**
-     * Builds the template's scenes into `Scenes/`, then writes `<name>.skateproject`, and runs `git init` when
-     * [NewProjectSettings.versionControl]. The returned [Project] holds absolute paths; the file holds them
-     * project-relative.
-     */
+    /** The returned [Project] holds absolute paths; the written file holds them project-relative. */
     fun finish(projectDir: File, name: String, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         runCatching {
             val projectName = name.trim()
@@ -137,17 +132,22 @@ class ProjectCreator(
             project
         }
 
-    /** [prepare] then [finish]: for callers that do both on one thread (CLI, MCP, tests). */
     fun create(name: String, parent: File, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         prepare(name, parent, settings).mapCatching { dir -> finish(dir, name, settings, prefabs).getOrThrow() }
+
+    private fun writePauseMenu(projectDir: File, menu: TemplatePauseMenu) {
+        GameSettingsStore(gameSettingsFileIn(projectDir), LoggerService()).update {
+            it.copy(hiddenEntries = menu.hiddenEntries, hiddenOptions = menu.hiddenOptions)
+        }
+    }
 
     /** Copies [source] to [splashTarget] unless an identical copy is already there. */
     private fun copySplash(projectDir: File, source: File): File =
         splashTarget(projectDir, source).also { if (!it.exists()) source.copyTo(it) }
 
     /**
-     * Where [source] goes: `Assets/Textures/splash.<ext>`, or `splash_2`, `_3`... when a different file holds the name
-     * (AST-26 §3.1). An identical file is reused, so [finish] finds the copy [prepare] made.
+     * `splash_2`, `_3`... when a different file holds the name. An identical file is reused, so [finish] finds the copy
+     * [prepare] made.
      */
     private fun splashTarget(projectDir: File, source: File): File {
         val dir = ProjectLayout.typeDir(projectDir, AssetFolder.TEXTURES).also { it.mkdirs() }

@@ -44,10 +44,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** SCR-20: the navigation, Nav Agent and AI facades, engine AI events and script noises, on their own. */
 class ScriptAiFacadesTest {
 
-    /** Serves each path's script object. */
     private class Host(val scripts: Map<String, Script>) : ScriptHost {
         override val language = ScriptLanguage.LUA
         override val fileExtensions = setOf("fake")

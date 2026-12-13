@@ -27,13 +27,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/**
- * TLG-57 (TLG-13b): `skate sample racing` makes a valid project that loads and runs headless, with its race script
- * and input actions. Its race script maps the drive and steer actions to the car, counts the gates only in order,
- * times three laps from the first crossing of the start line (lap, last-lap and best-lap times), puts a flipped or
- * fallen car back on the last gate, and restarts on the reset action. The car is moved by hand here;
- * `RacingTemplateTest` drives it with physics.
- */
 class RacingSampleTest {
 
     private class FakeInput : ScriptInput {
@@ -91,7 +84,6 @@ class RacingSampleTest {
     private fun banner(gate: Int) = scene.children.single { it.name == "${RacingTemplate.GATE_PREFIX}$gate" }.children
         .single { it.name.endsWith("_Banner") }.getComponent<RenderComponent>()!!.material!!.baseColor
 
-    /** Drives the car across gate [gate]'s line by hand: one frame just before it, one just past it. */
     private fun through(gate: Int) {
         val g = RacingTemplate.GATES[gate]
         val (dx, dz) = g.direction
@@ -192,7 +184,6 @@ class RacingSampleTest {
     fun RaceScript_PutsAFlippedOrFallenCarBackOnTheLastGate() {
         val start = Vector3f(position)
         frame()
-        // Fallen before the start: back at the start.
         position.set(0f, -6f, 0f)
         frame()
         assertTrue(position.distance(start) < 1e-3f, "a fall before the start puts the car back at the start: $position")

@@ -11,11 +11,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * One triangle list for [GlbWriter]: 3 floats per vertex in [positions] and [normals], 2 in [uvs] (may be empty),
- * 3 [indices] per triangle. [baseColor] is the glTF material's factor (RGBA); the `.skmat` that uses the file binds
- * the textures.
- */
+/** [uvs] may be empty. [baseColor] is the glTF material factor; the `.skmat` using the file binds textures. */
 class GlbMesh(
     val name: String,
     val positions: FloatArray,
@@ -35,11 +31,7 @@ class GlbMesh(
     }
 }
 
-/**
- * Writes binary glTF 2.0 (`.glb`, AST-17 §4.7): one node and mesh per file, one primitive per [GlbMesh] (positions,
- * normals, optional UVs, 32-bit indices), each with a material named after its mesh. No textures, skins or animations.
- * Empty meshes are skipped. Loaders (Assimp) read it back with the same vertex and index counts.
- */
+/** One node and mesh, one primitive per [GlbMesh] with 32-bit indices; no textures, skins or animations. Empty meshes are skipped. */
 object GlbWriter {
     private const val MAGIC = 0x46546C67 // "glTF"
     private const val JSON_CHUNK = 0x4E4F534A

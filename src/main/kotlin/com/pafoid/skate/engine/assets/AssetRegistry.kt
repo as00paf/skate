@@ -7,9 +7,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Maps [AssetId]s to the current project-relative path of their source file (always `/`-separated).
- * The `.meta` sidecar is the source of truth: moving or renaming a file together with its sidecar keeps the GUID.
- * Engine defaults (`engine:` references, AST-26 §4.2) have a GUID derived from the reference, copied or not.
+ * Maps [AssetId]s to project-relative paths (`/`-separated). The `.meta` sidecar is the source of truth: moving a file
+ * with its sidecar keeps the GUID. Engine defaults have a GUID derived from their `engine:` reference.
  */
 class AssetRegistry(val root: File) {
     private val pathById = ConcurrentHashMap<AssetId, String>()
@@ -25,7 +24,7 @@ class AssetRegistry(val root: File) {
 
     fun fileOf(id: AssetId): File? = pathById[id]?.let { File(root, it) }
 
-    /** Accepts either a GUID string or a (possibly stale) path and returns the current path. */
+    /** Accepts a GUID or a (possibly stale) path. */
     fun resolve(reference: String): String? {
         AssetId.parseOrNull(reference)?.let { return pathOf(it) }
         if (EngineDefaults.isReference(reference)) return EngineDefaults.logicalPath(reference)?.let { reference }
@@ -33,7 +32,6 @@ class AssetRegistry(val root: File) {
         return normalized.takeIf { idByPath.containsKey(it) }
     }
 
-    /** Converts a path reference to a GUID reference, for migrating old scenes and prefabs. */
     fun toReference(path: String): String? = idOf(path)?.value
 
     /** Rescans [root]: creates missing sidecars, regenerates duplicated GUIDs, drops stale entries. */
@@ -41,7 +39,7 @@ class AssetRegistry(val root: File) {
         pathById.clear()
         idByPath.clear()
         val walk = root.walkTopDown()
-            // A `.skterrain` folder is one asset (AST-36): registered itself, its inner files are not.
+            // A `.skterrain` folder is one asset: registered itself, its inner files are not.
             .onEnter { (it == root || !isFolderAsset(it)) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
         val folders = root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
             .filter { it != root && isFolderAsset(it) }
@@ -51,7 +49,6 @@ class AssetRegistry(val root: File) {
             .forEach { register(it) }
     }
 
-    /** Ensures [file] has a sidecar and is registered. Returns its id. */
     fun register(file: File): AssetId {
         val path = relativePath(file)
         var meta = AssetMeta.read(file)
@@ -68,7 +65,6 @@ class AssetRegistry(val root: File) {
         return meta.guid
     }
 
-    /** Moves or renames a file (or directory) together with its sidecars, keeping GUIDs. */
     fun move(from: File, to: File): Boolean {
         if (!from.exists() || to.exists()) return false
         to.parentFile?.mkdirs()
@@ -89,7 +85,6 @@ class AssetRegistry(val root: File) {
         return true
     }
 
-    /** Deletes a file and its sidecar. */
     fun delete(file: File): Boolean {
         if (!file.isFile) return false
         idByPath.remove(relativePath(file))?.let { pathById.remove(it) }
@@ -98,9 +93,8 @@ class AssetRegistry(val root: File) {
     }
 
     /**
-     * [file]'s path relative to [root]. Falls back to canonical forms when the plain absolute paths disagree on the
-     * spelling of the root (an 8.3 short name like `RUNNER~1`, a symlink or junction): callers that resolved [file]
-     * canonically must still land inside the project instead of at `../../long-name/...`.
+     * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like
+     * `RUNNER~1`, a symlink or junction), so a canonically resolved [file] still lands inside the project.
      */
     private fun relativePath(file: File): String {
         val plain = runCatching { file.absoluteFile.relativeTo(root.absoluteFile).path }.getOrNull()
@@ -117,7 +111,6 @@ class AssetRegistry(val root: File) {
         /** Blender backups (`x.blend1`), its in-progress save (`x.blend@`) and our `.part` temp files: never assets. */
         fun isToolSideFile(file: File): Boolean = TOOL_SIDE_FILE.containsMatchIn(file.name)
 
-        /** Folders that are a single asset with one GUID (`.skterrain`, AST-36). */
         val FOLDER_ASSET_EXTENSIONS = setOf("skterrain")
 
         fun isFolderAsset(file: File): Boolean = file.isDirectory && file.extension.lowercase() in FOLDER_ASSET_EXTENSIONS
@@ -126,7 +119,6 @@ class AssetRegistry(val root: File) {
     private fun normalize(path: String): String = path.replace('\\', '/').removePrefix("./").trimStart('/')
 }
 
-/** Serialisable reference to an asset by GUID; resolve the current path through [AssetRegistry]. */
 @kotlinx.serialization.Serializable
 @JvmInline
 value class AssetHandle(val id: AssetId) {

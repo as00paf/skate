@@ -52,10 +52,7 @@ data class Animator(
     @Transient var previousAnimation: Animation? = null,
     @Transient
     var currentTime: Float = 0f,
-    /**
-     * Whether the selected clip plays. Saved on purpose: it is the authored "plays on load" flag of objects
-     * such as the default animated characters; the inspector shows it read-only.
-     */
+    /** Saved on purpose: the authored "plays on load" flag of the default animated characters. */
     var isPlaying: Boolean = false,
     @Transient
     var blendTime: Float = 0f,
@@ -65,23 +62,20 @@ data class Animator(
     var previousTime: Float = 0f
 ) : Component() {
 
-    /** Optional state machine; when set, it drives the pose instead of the single-clip playback. */
     @Transient
     var stateMachine: AnimationStateMachine? = null
 
-    /** Path to an [AnimationControllerAsset] JSON file. Saved with the scene; the state machine is rebuilt from it on load. */
+    /** Saved with the scene; the state machine is rebuilt from it on load. */
     var controllerPath: String? = null
 
-    /** Bones the controller drives; the rest keep the base pose (see [AnimatorMaskDef]). Saved with the scene. */
+    /** Bones the controller drives; the rest keep the base pose. */
     var mask: AnimatorMaskDef = AnimatorMaskDef()
 
-    /** How often this object animates by camera distance and visibility. Saved with the scene. */
     var lod: AnimationLodSettings = AnimationLodSettings()
 
     /**
-     * Root motion (ANI-45). Off by default, so clips play as authored. When on, the root bone's movement on the chosen
-     * axes leaves the pose (the character plays in place) and waits in [consumeRootMotion] for gameplay to move the
-     * object. Saved with the scene. Traversal turns it on only while a move plays (ANI-33 §9 Q2).
+     * Off by default, so clips play as authored. When on, the root bone's movement leaves the pose and waits in
+     * [consumeRootMotion] for gameplay to move the object.
      */
     var rootMotion: RootMotionSettings = RootMotionSettings()
 
@@ -97,7 +91,7 @@ data class Animator(
     @Transient
     private val rootPart = RootDelta()
 
-    /** [rootMotion]'s root bone on [skeleton] (cached): the named bone, else the humanoid hips; null when not found. */
+    /** Cached; falls back to the humanoid hips. */
     fun rootBone(skeleton: Skeleton): RootBone? {
         rootCache?.let { (name, sk, bone) -> if (name == rootMotion.rootBone && sk === skeleton) return bone }
         rootTracks.clear()
@@ -105,9 +99,8 @@ data class Animator(
     }
 
     /**
-     * The root movement gathered since the last call, into [out], and starts a new one. Translation is in model units
-     * in the frame the object faced when the movement started; yaw is radians about +Y (`rotateY(yaw)`). Zero while
-     * [rootMotion] is off.
+     * Movement gathered since the last call; starts a new one. Translation is in model units in the frame the object
+     * faced when the movement started; yaw is radians about +Y.
      */
     fun consumeRootMotion(out: RootDelta = RootDelta()): RootDelta {
         out.set(pendingRoot)
@@ -115,18 +108,15 @@ data class Animator(
         return out
     }
 
-    /** Adds the movement of the next span (from the animation system). */
     fun addRootMotion(delta: RootDelta) {
         pendingRoot.append(delta)
     }
 
-    /** The selected clip's root movement from [from] to [to] seconds (the clip loops), into [out]. */
+    /** From [from] to [to] seconds; the clip loops. */
     fun clipRootMotion(clip: Animation, root: RootBone, from: Float, to: Float, out: RootDelta): RootDelta {
         val track = rootTracks.getOrPut(clip) { RootTrack.of(clip, root.name) } ?: return out.clear()
         return RootMotion.extract(track, root, rootMotion, from, to, loop = true, out)
     }
-
-    // ---- motion warping (ANI-47) ------------------------------------------------------------------------------
 
     @Transient
     private val warpTargets = HashMap<String, WarpPoint>()
@@ -137,23 +127,21 @@ data class Animator(
     @Transient
     private var warpSource: Any? = null
 
-    /** How far a warp may bend a clip (not saved). */
     @Transient
     var warpLimits: WarpLimits = WarpLimits()
 
-    /** True when the last warp that started could not reach its target within [warpLimits] (it went as far as allowed). */
+    /** True when the last warp could not reach its target within [warpLimits]. */
     @Transient
     var lastWarpClamped: Boolean = false
         private set
 
-    /** Windows that landed on their target since the object loaded (a scene `WarpTarget` is used once per window). */
+    /** A scene `WarpTarget` is used once per window. */
     @Transient
     val landedWarps: MutableSet<String> = HashSet()
 
     /**
-     * Where the window [name] of the playing clip must land: the object at world [position], facing [yaw] radians about
-     * +Y, when the window ends. Needs [rootMotion] on. The target is used up when its window lands; a window that starts
-     * without one plays as authored.
+     * The object must stand at world [position], facing [yaw] radians about +Y, when window [name] ends. Needs
+     * [rootMotion] on. A window that starts without a target plays as authored.
      */
     fun setWarpTarget(name: String, position: Vector3f, yaw: Float = 0f) {
         warpTargets[name] = WarpPoint(0f, Vector3f(position), yaw)
@@ -163,14 +151,11 @@ data class Animator(
     fun clearWarpTargets() { warpTargets.clear(); warpRuns.clear() }
     fun warpTarget(name: String): WarpPoint? = warpTargets[name]
 
-    /** Whether a warp is bending the root motion now. */
     val isWarping: Boolean get() = warpRuns.isNotEmpty()
 
     /**
-     * Root motion of a clip [source] with [windows] over [from]..[to] (clip seconds, unrolled when [loop]; [duration]
-     * is one cycle), bent by the warp targets, into [out]. [authored] gives the clip's own movement between two times.
-     * The object is at world [objectPosition], facing [objectYaw] radians, scaled by [objectScale] at [from]. Null when
-     * no warp acts on the span: the caller keeps its own movement.
+     * Times are clip seconds, unrolled when [loop]. Null when no warp acts on the span: the caller keeps its own
+     * movement.
      */
     fun warpedRootMotion(
         source: Any, windows: List<WarpWindow>, duration: Float, loop: Boolean, from: Float, to: Float,
@@ -197,7 +182,6 @@ data class Animator(
             if (cursor >= to || cursor >= e) continue
             val key = w.name to k
             val run = warpRuns[key] ?: warpTargets[w.name]?.let { target ->
-                // The object where it stands at the cursor: its pose at [from] plus the movement so far.
                 val c = cos(objectYaw)
                 val sn = sin(objectYaw)
                 val moved = Vector3f(out.translation).mul(objectScale)
@@ -230,10 +214,7 @@ data class Animator(
         return if (warped) out else null
     }
 
-    /**
-     * Root movement of single-clip playback over the last step: the selected clip from [currentTime] − [dt], blended
-     * with the previous clip by [blendAlpha] while a [play] crossfade runs. Added to the pending movement.
-     */
+    /** Blended with the previous clip by [blendAlpha] while a [play] crossfade runs. */
     fun gatherClipRootMotion(root: RootBone, dt: Float, blendAlpha: Float, objectPosition: Vector3f = Vector3f(), objectYaw: Float = 0f, objectScale: Vector3f = Vector3f(1f)) {
         val clip = currentAnimation ?: return
         val warped = warpedRootMotion(clip, clip.warpWindows, clip.duration, true, currentTime - dt, currentTime,
@@ -249,16 +230,13 @@ data class Animator(
     @Transient
     private var maskCache: Triple<AnimatorMaskDef, Skeleton, BoneMask?>? = null
 
-    /** The resolved [mask] for [skeleton] (cached), or null when the controller drives every bone. */
+    /** Null when the controller drives every bone. */
     fun boneMask(skeleton: Skeleton): BoneMask? {
         maskCache?.let { (def, sk, m) -> if (def == mask && sk === skeleton) return m }
         return mask.build(skeleton).also { maskCache = Triple(mask, skeleton, it) }
     }
 
-    /**
-     * Base pose under a partial mask: the selected clip advanced by [dt] while [isPlaying], else the bind pose.
-     * Pure apart from advancing [currentTime].
-     */
+    /** Pure apart from advancing [currentTime]. */
     fun evaluateBasePose(skeleton: Skeleton, dt: Float, out: Pose) {
         val clip = currentAnimation
         if (clip != null && isPlaying) {
@@ -270,33 +248,26 @@ data class Animator(
         }
     }
 
-    /**
-     * Inspector Play while the game is not running: the AnimationSystem animates this Animator in the scene
-     * view (its controller, else the selected clip). Not saved.
-     */
+    /** Inspector Play outside play mode: the scene view animates this Animator. */
     @Transient
     var editPreview: Boolean = false
 
     /**
-     * A clip the inspector plays in place of the controller. While set it drives the pose; the controller
-     * is not advanced, so what gameplay writes meanwhile (parameters, `play(state)` requests) only waits in it, and
-     * it takes over again when this is cleared (inspector Stop or Reset). Not saved.
+     * While set, the controller is not advanced: what gameplay writes meanwhile only waits in it, and it takes over
+     * again when this is cleared.
      */
     @Transient
     var inspectorClip: Animation? = null
 
-    /** Playback time of [inspectorClip], in seconds. */
     @Transient
     var inspectorTime: Float = 0f
 
-    /** Inspector Pause while the game runs: the controller holds its pose. Not saved. */
     @Transient
     var controllerPaused: Boolean = false
 
     /**
-     * Animation's IK weight for [chain] (multiplied into the chain's `IkSetup` weight): what [applyPose] shows decides,
-     * the inspector's clip's IK curve at [inspectorTime], else the controller's ([AnimationStateMachine.ikWeight]: state
-     * weight times its clip's curve), else the selected clip's curve at [currentTime]. 1 when nothing has a say (ANI-32).
+     * Multiplied into the chain's `IkSetup` weight. Whatever [applyPose] shows decides: the inspector clip, else the
+     * controller, else the selected clip. 1 when nothing has a say.
      */
     fun ikWeight(chain: String): Float {
         inspectorClip?.let { return it.ikWeight(chain, inspectorTime) ?: 1f }
@@ -304,10 +275,7 @@ data class Animator(
         return currentAnimation?.ikWeight(chain, currentTime) ?: 1f
     }
 
-    /**
-     * Writes the current pose into [skeleton] and rebuilds its skin matrices, so the view updates at once (scrub,
-     * reset): the inspector's clip ([inspectorClip]), else the controller's pose, else the selected clip at [currentTime], else the bind pose.
-     */
+    /** Rebuilds the skin matrices too, so the view updates at once (scrub, reset). */
     fun applyPose(skeleton: SkeletonComponent) {
         val pose = skeleton.pose
         val machine = stateMachine
@@ -332,43 +300,33 @@ data class Animator(
         skeleton.markPaletteDirty()
     }
 
-    /** Parameters of the active state machine (gameplay writes floats/bools/triggers here), or null without a controller. */
     val parameters: AnimParameters?
         get() = stateMachine?.parameters
 
-    /** Foot/hand/look-at IK applied after the pose is evaluated. */
     @Transient
     val ik: IkRig = IkRig()
 
-    /**
-     * Clips loaded from the controller's own `clips` list. Not saved with the scene: the controller
-     * file lists them and [resolveController] reloads them.
-     */
+    /** Not saved: the controller file lists them and [resolveController] reloads them. */
     @Transient
     var controllerClips: List<Animation> = emptyList()
         private set
 
-    /** Loads a clip by asset path; remembered by [resolveAnimationsFromPaths] for the controller's own clips. */
     @Transient
     private var clipLoader: ((String) -> Animation?)? = null
 
-    /** How much the carry arm ([CarryArm], ANI-54) holds a carried mount now, 0..1; faded by `AnimationSystem`. */
+    /** 0..1, faded by `AnimationSystem`. */
     @Transient
     var carryWeight: Float = 0f
 
-    /** The arm holding the carried mount (kept while [carryWeight] fades out). */
+    /** Kept while [carryWeight] fades out. */
     @Transient
     var carrySide: CarrySide = CarrySide.RIGHT
 
-    /** The bool parameter set by the last [play] while a controller is active. */
     @Transient
     var requestedState: String? = null
         private set
 
-    /**
-     * Builds a runtime state machine from [asset], resolving motions by name from [animations] (clips),
-     * [extraMotions] and the asset's procedural [AnimationControllerAsset.poses] (a real clip with the same name wins).
-     */
+    /** A real clip wins over a procedural pose of the same name. */
     fun useController(
         asset: AnimationControllerAsset,
         skeleton: Skeleton,
@@ -392,11 +350,8 @@ data class Animator(
     }
 
     /**
-     * Loads [controllerPath] and builds the state machine from the clips in [animations]. Problems are logged and
-     * leave no state machine (so the legacy single-clip playback still works). Returns true when a controller is active.
-     * [read] loads project-relative or packed controllers (`AssetsManager.readText`); the file system and
-     * bundled resources are tried after it. [loadClip] loads the clip files the controller lists; by
-     * default the loader of the last [resolveAnimationsFromPaths].
+     * Problems are logged and leave no state machine, so single-clip playback still works. The file system and
+     * bundled resources are tried after [read].
      */
     fun resolveController(
         logger: LoggerService,
@@ -416,8 +371,7 @@ data class Animator(
             val asset = animationControllerFromJson(text)
             controllerClips = loadControllerClips(asset, path, logger, loadClip)
             val have = (animations + controllerClips).map { it.name }.toSet()
-            // No clip loader yet (an object built before its scene opens): the listed clips, named after their files,
-            // play the rest pose until the scene's resolve loads them (ANI-53). A clip the loader cannot find still fails.
+            // Before the scene's resolve loads them, the listed clips play the rest pose. A clip the loader cannot find still fails.
             val unloaded = if (loadClip != null) emptyList() else asset.clips.map { File(it).nameWithoutExtension }.filter { it !in have && it !in asset.poses }
             val problems = asset.issues(have + unloaded)
             if (problems.isNotEmpty()) {
@@ -449,11 +403,7 @@ data class Animator(
         }
     }
 
-    /**
-     * A project file at [path], else a bundled classpath resource. An `engine:` reference
-     * (`engine:Animations/skater.controller.json`) reads the engine's own file; its project override is read through
-     * the `read` of [resolveController] (the scene's asset paths).
-     */
+    /** An `engine:` reference reads the engine's own file; its project override goes through [resolveController]'s `read`. */
     private fun readController(path: String): String? {
         if (EngineDefaults.isReference(path)) return engineDefaults.resolve(path)?.takeIf { it.isFile }?.readText()
         val file = File(path)
@@ -462,13 +412,11 @@ data class Animator(
             ?.use { it.readBytes().toString(Charsets.UTF_8) }
     }
 
-    /** Points this animator at a controller file and builds it now. */
     fun loadController(path: String, logger: LoggerService): Boolean {
         controllerPath = path
         return resolveController(logger)
     }
 
-    /** Drops the controller; single-clip playback takes over again. */
     fun clearController() {
         controllerPath = null
         stateMachine = null
@@ -491,10 +439,7 @@ data class Animator(
         return true
     }
 
-    /**
-     * Rebuilds the animations list from serialized file paths, read from disk or from the exported game's pack.
-     * Called by SceneSerializer after scene deserialization.
-     */
+    /** Called by SceneSerializer after deserialization. */
     fun resolveAnimationsFromPaths(assetsManager: AssetsManager, logger: LoggerService) {
         clipLoader = { assetsManager.loadAnimationSync(it) }
         val animationPaths = animations.map { it.path }
@@ -502,8 +447,7 @@ data class Animator(
         currentAnimation = null
 
         for (path in animationPaths) {
-            // AssetPaths.localPath covers every form: absolute (editor), project-relative and packed clips of
-            // an exported game (extracted from the pack). A clip found nowhere is dropped with a warning.
+            // A clip found nowhere is dropped with a warning.
             if (!File(path).isFile && !File(assetsManager.paths.localPath(path)).isFile) {
                 logger.log("Animation clip not found, dropped: $path", LogLevel.WARN)
                 continue
@@ -520,12 +464,7 @@ data class Animator(
         }
     }
 
-    /**
-     * Starts playing a new animation with an optional [blend] time for smooth transitions.
-     *
-     * @param animation The animation to play.
-     * @param blend Transition duration in seconds.
-     */
+    /** [blend] is the crossfade in seconds. */
     fun play(animation: Animation, blend: Float = 0.2f) {
         if (currentAnimation == animation) return
 
@@ -540,8 +479,8 @@ data class Animator(
     }
 
     /**
-     * Plays the clip whose name contains [name]. With a controller active, [name] is a request instead: its bool
-     * parameter is set (and the previous request's cleared) so the controller's transitions decide how to get there.
+     * With a controller active, [name] is a request instead: its bool parameter is set (and the previous one cleared)
+     * so the controller's transitions decide how to get there.
      */
     fun play(name: String, blend: Float = 1f) {
         val machine = stateMachine
@@ -561,7 +500,6 @@ data class Animator(
 
     fun validateSkeletonCompatibility(skeleton: Skeleton?, animation: Animation): Boolean {
         skeleton ?: return false
-        // Check if all animation channels target bones that exist in the skeleton
         val missingBones = mutableListOf<String>()
         for (channel in animation.channels) {
             val boneName = BoneNameMapper.map(channel.targetNodeName)
@@ -572,7 +510,6 @@ data class Animator(
         }
 
         if (missingBones.isNotEmpty()) {
-            // Check if the missing bones are critical or just extra detail bones
             val criticalBones = missingBones.filter { isCriticalBone(it) }
 
             if (criticalBones.isNotEmpty()) {
@@ -580,21 +517,10 @@ data class Animator(
             }
         }
 
-        // Check if the skeleton has significantly more bones than the animation targets
-        //val skeletonBoneNames = skeleton.getAllBones().map { it.name }.toSet()
-        //val animationBoneNames = animation.channels.map { BoneNameMapper.map(it.targetNodeName) }.toSet()
-        //val extraSkeletonBones = skeletonBoneNames - animationBoneNames
-
-        // Only warn if there are many extra bones (indicating a major topology mismatch)
-        //if (extraSkeletonBones.size > skeletonBoneNames.size * 0.5) { // More than 50% of bones unused
-        //Skeleton has many bones not targeted by animation. This may indicate a topology mismatch.
-        //}
-
         return true
     }
 
     private fun isCriticalBone(boneName: String): Boolean {
-        // Define critical bones that are essential for basic animation
         val criticalBonePatterns = listOf(
             "hip", "hips", "pelvis", "spine", "chest", "neck", "head",
             "leftupperarm", "rightupperarm", "leftlowerarm", "rightlowerarm",
@@ -607,10 +533,8 @@ data class Animator(
     }
 
     companion object {
-        /** Seconds the carry arm takes to reach or leave the grip. */
         const val CARRY_FADE_SECONDS = 0.25f
     }
 }
 
-/** Resolves `engine:` controller references outside a project. */
 private val engineDefaults by lazy { EngineDefaultResolver() }

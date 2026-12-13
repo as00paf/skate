@@ -14,7 +14,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** GUI-20: the export carries the editor's game language and pause menu options into the game's settings. */
 class ExportEditorChoicesTest {
     @TempDir
     lateinit var dir: File

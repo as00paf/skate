@@ -29,10 +29,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * GPL-20: the collision Bullet actually builds for each library prefab (transform scale applied) fills the prefab's
- * visible mesh, so props neither sink into the ground nor float, and a dropped barrel settles upright on the floor.
- */
+/** Props neither sink into the ground nor float: the collision Bullet builds fills the visible mesh. */
 class PrefabColliderBoundsTest {
 
     private val debug = mockk<DebugRenderer>(relaxed = true)
@@ -52,7 +49,7 @@ class PrefabColliderBoundsTest {
     @AfterEach
     fun tearDown() = world.destroy()
 
-    /** Library prefabs that show a mesh and collide (players have their own rigs, see PrefabGeometryTest). */
+    /** Players have their own rigs, see PrefabGeometryTest. */
     private val solidProps = PrefabCatalog.entries
         .filter { it.category != PrefabCategory.PLAYER }
         .map { it.type }
@@ -61,7 +58,6 @@ class PrefabColliderBoundsTest {
             go.getComponent<RenderComponent>() != null && go.getComponent<RigidBody3D>()?.isTrigger == false
         }
 
-    /** Mesh bounds of the prefab's model file (the engine copy of the bundled OBJ) in world space. */
     private fun meshBounds(type: PrefabType, go: GameObject): Pair<Vector3f, Vector3f> {
         val vertices = File(PrefabCatalog.entry(type).modelPath).readLines()
             .filter { it.startsWith("v ") }
@@ -73,10 +69,7 @@ class PrefabColliderBoundsTest {
             Vector3f(world.maxOf { it.x }, world.maxOf { it.y }, world.maxOf { it.z })
     }
 
-    /**
-     * World AABB of the body Bullet built (transform scale applied) and how far it may exceed the true collider: a lone
-     * box or cylinder reports exact bounds; hulls and compounds are padded by their collision margins (3 x 0.04 m).
-     */
+    /** Hulls and compounds are padded by their collision margins (3 x 0.04 m); a lone box or cylinder is exact. */
     private fun colliderBounds(go: GameObject): Triple<Vector3f, Vector3f, Float> {
         world.add(go)
         val body = (go.getComponent<RigidBody3D>()!!.rawBody as BulletRigidBodyHandle).body
@@ -118,7 +111,7 @@ class PrefabColliderBoundsTest {
 
         val position = body.getLocation(Vector3f())
         val up = body.getRotation(org.joml.Quaternionf()).transform(Vector3f(0f, 1f, 0f))
-        // Mesh bottom on the floor (y = 0): the body sits where it spawned, give or take the settle.
+        // The body sits where it spawned, give or take the settle.
         assertEquals(0f, meshBottom + (position.y - barrel.getComponent<Transform>()!!.translation.y), 0.02f, "sank or floats")
         assertEquals(1f, position.x, 0.01f, "rolled along x")
         assertEquals(2f, position.z, 0.01f, "rolled along z")

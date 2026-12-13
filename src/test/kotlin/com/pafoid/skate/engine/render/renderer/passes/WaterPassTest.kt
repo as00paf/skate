@@ -29,7 +29,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 
-/** REN-29 §6.2: the water pass copies the scene, then draws the surfaces; without water it costs nothing. */
 class WaterPassTest {
     private val device = FakeRhiDevice()
     private val camera = CameraComponent().apply {
@@ -89,7 +88,7 @@ class WaterPassTest {
 
     @Test
     fun Water_WithoutFbo_DrawsIntoTheBackBuffer_OverAClearedFallbackCopy() {
-        // REN-41: the scene is in the back buffer; the frame buffer is never used (here not even initialized)
+        // The scene is in the back buffer; the frame buffer is never used (here not even initialized)
         val unused = FrameBuffer(800, 450, msaaSamples = 0) { device }
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), unused, frame, cameraManager, ssrSteps = { 16 }, useFbo = false)
         val scene = sceneWithWater()
@@ -125,7 +124,7 @@ class WaterPassTest {
 
     @Test
     fun Ocean_Alone_RunsThePass_WithTheOceanShader() {
-        // REN-39: no bounded water, only an ocean
+        // No bounded water, only an ocean
         val oceanShader = mockk<Shader>(relaxed = true)
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
         val scene = Scene("Sea")

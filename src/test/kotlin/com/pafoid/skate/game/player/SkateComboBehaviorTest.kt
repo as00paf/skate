@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
 
-/** GPL-23: the skate behavior feeds the combo chain, names spins, grinds and manuals, and lands 180s fakie. */
 class SkateComboBehaviorTest {
     private val cfg = SkateControllerConfig()
     private val dt = 0.016f
@@ -87,12 +86,11 @@ class SkateComboBehaviorTest {
         assertEquals(BodySpin(SpinSide.BACKSIDE, 180), b.airSpin)
         air(10)
 
-        // Still travelling the old way (velocity yaw 0) but facing backward: not a bail, it rides fakie.
+        // Still travelling the old way but facing backward: not a bail, it rides fakie.
         val landing = step(velocityYaw = 0f)
         assertEquals("RIDE", landing.state)
         assertTrue(b.fakie)
         assertEquals(ComboMove.Air(TrickType.OLLIE, BodySpin(SpinSide.BACKSIDE, 180)), b.lastLanded)
-        // The board keeps rolling the old way although the rider faces back.
         val v = step(velocityYaw = 0f).horizontalVelocity!!
         val forward = MotionMath.directionOfYaw(0f)
         assertTrue(v.dot(forward) > 0f, "rolls backward along its travel, got $v")
@@ -133,7 +131,6 @@ class SkateComboBehaviorTest {
         air(20)
         step()
         assertEquals(listOf<ComboMove>(ComboMove.Air(TrickType.OLLIE)), b.combo.moves)
-        // Into a manual inside the link window, then it tips over.
         step(manual = true)
         var t = 0
         while (b.state == "MANUAL" && t++ < 1000) step(manual = true)

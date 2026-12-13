@@ -22,7 +22,6 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiMouseButton
 import kotlin.math.abs
 
-/** Width of the curve editor's value labels. */
 private const val AXIS_W = 48f
 /** Shown length of a tangent handle, in pixels along time. */
 private const val HANDLE_PX = 40f
@@ -40,7 +39,6 @@ private val TANGENT_KEYS = linkedMapOf(
     CurveTangent.STEP to "btn.animation_editor.tangent_step",
 )
 
-/** The Animation editor's curve editor with tangent modes (ANI-15). */
 class AnimationCurveEditor(
     private val controller: AnimationEditorController,
     private val strings: StringManager,
@@ -51,7 +49,6 @@ class AnimationCurveEditor(
     private val showComponent = booleanArrayOf(true, true, true)
     private var curveCache: Pair<List<Any>, TrackCurveView>? = null
     private var curveDragStart: FloatArray? = null
-    /** Key time and shown value of the key whose handle is dragged. */
     private var handleAnchor: FloatArray? = null
     private var curveBox: FloatArray? = null
 

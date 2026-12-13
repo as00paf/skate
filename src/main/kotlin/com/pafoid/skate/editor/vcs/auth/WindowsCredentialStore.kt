@@ -16,9 +16,8 @@ import org.lwjgl.system.SharedLibrary
 import org.lwjgl.system.windows.WindowsLibrary
 
 /**
- * EDT-60 §5: Windows Credential Manager (`advapi32` `CredReadW` / `CredWriteW` / `CredDeleteW`), called through
- * LWJGL's dynamic function calls so the editor needs no JNA. Generic credentials, persisted for the local machine;
- * the secret is stored as UTF-8 bytes. [createOrNull] returns null off Windows or on a 32-bit JVM.
+ * Windows Credential Manager (`advapi32` `CredReadW` / `CredWriteW` / `CredDeleteW`), called through LWJGL's dynamic
+ * function calls so the editor needs no JNA.
  */
 class WindowsCredentialStore private constructor(lib: SharedLibrary) : CredentialStore {
     private val credRead = lib.getFunctionAddress("CredReadW")
@@ -92,7 +91,6 @@ class WindowsCredentialStore private constructor(lib: SharedLibrary) : Credentia
         @Volatile
         private var cached: WindowsCredentialStore? = null
 
-        /** The store, or null when Credential Manager cannot be reached. */
         fun createOrNull(): WindowsCredentialStore? {
             cached?.let { return it }
             if (Platform.get() != Platform.WINDOWS || Pointer.POINTER_SIZE != 8) return null

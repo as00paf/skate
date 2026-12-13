@@ -109,7 +109,6 @@ class FeatureShowcaseTest {
         assertEquals(emptyList<String>(), unlabelled)
     }
 
-    /** An 8 m streamed mound in 4 m chunks, one biome, rocks with the engine's grey rock material. */
     @Test
     fun `terrain area has a small streamed terrain with grey rock scatter and a streaming focus ball`() {
         val go = scene.children.single { it.name == FeatureShowcase.TERRAIN }
@@ -120,7 +119,7 @@ class FeatureShowcaseTest {
         assertEquals(EngineDefaults.Materials.ROCK, rule.material)
         assertEquals(BiomePresets.ROCK_MODEL, rule.model)
 
-        // Built in one go (not streamed) to check the ground and the scatter headless.
+        // Built in one go, not streamed, to check the ground and the scatter headless.
         val copy = FeatureShowcase.terrain().apply { streaming = TerrainStreaming.OFF }
         copy.runtime.ensureBuilt(copy.key(42L), parallel = false)
         assertEquals(4, copy.runtime.chunks.size)
@@ -137,7 +136,6 @@ class FeatureShowcaseTest {
         assertEquals(pad.z, go.getComponent<Transform>()!!.translation.z, 1e-4f)
     }
 
-    /** A secondary first-person camera on the walking character, not the default camera. */
     @Test
     fun `first person camera follows the animated character and is not the default camera`() {
         val go = scene.children.single { it.name == FeatureShowcase.FIRST_PERSON_CAMERA }
@@ -183,7 +181,7 @@ class FeatureShowcaseTest {
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
         val character = scene.children.single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
-        // GPL-37: generated as a path reference; the skeleton is built when the scene opens and loads the model.
+        // Generated as a path reference; the skeleton is built when the scene opens and loads the model.
         assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
         assertNull(character.getComponent<SkeletonComponent>())
     }
@@ -221,7 +219,7 @@ class FeatureShowcaseTest {
         val boxTransform = boxObject.getComponent<Transform>()!!
         val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
 
-        // The scene's static boxes (unit colliders scaled by their transforms) on a floor at y = 0.
+        // Unit colliders scaled by their transforms, on a floor at y = 0.
         val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
         world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
         scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.getComponent<com.pafoid.skate.engine.ecs.components.BoxCollider3D>() != null }
@@ -267,7 +265,6 @@ class FeatureShowcaseTest {
 
         val step = com.pafoid.skate.engine.gameplay.traversal.TraversalStep(world)
         val dt = 1f / 60f
-        // Turned left toward the wall and walked up to it, 0.4 m from its face.
         val body = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(face + 0.4f, 0f, start.z), Vector3f())
         val toward = Vector3f(-1f, 0f, 0f)
         fun frame(jump: Boolean = false, move: Vector3f = Vector3f()) = step.update(
@@ -278,7 +275,7 @@ class FeatureShowcaseTest {
         repeat(60) { frame() }
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.HANG, traversal.state)
 
-        // Facing -X, the right is -Z: shimmy right to the wall's end.
+        // Facing -X, the right is -Z.
         repeat(400) { frame(move = Vector3f(0f, 0f, -1f)) }
         val end = wallTransform.translation.z - wallTransform.scale.z
         assertEquals(end + traversal.ledgeTuning.handSpread, body.position.z, 0.06f, "stops at the wall's end")
@@ -292,8 +289,7 @@ class FeatureShowcaseTest {
         assertFalse(body.kinematic)
         traversal.reset()
 
-        // docs/testing/GPL-56.md step 9: the vault box moved onto the top (X 9.9, Y 2.55, the Walker's Z) leaves the
-        // edge free to grab but no room to stand: the climb is refused.
+        // The vault box moved onto the top leaves the edge free to grab but no room to stand: the climb is refused.
         assertEquals(10.8f, face, 1e-4f)
         assertEquals(17f, start.z, 1e-4f)
         val vaultBox = scene.children.single { it.name == FeatureShowcase.VAULT_BOX }
@@ -308,10 +304,6 @@ class FeatureShowcaseTest {
         traversal.reset()
     }
 
-    /**
-     * GPL-62 (docs/testing/GPL-62.md): T near the Walker takes control (Local source, its follow camera, the free
-     * camera held); T again gives the free camera back. The Surfaces skater takes control with its own camera.
-     */
     @Test
     fun `take control of the walker and the surfaces skater, then give the free camera back`() {
         val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
@@ -319,7 +311,6 @@ class FeatureShowcaseTest {
         val free = scene.findFirstByName("Camera")!!
         val walkerCamera = scene.findFirstByName(FeatureShowcase.WALKER_CAMERA)!!
         assertEquals(FeatureShowcase.WALKER, walkerCamera.getComponent<com.pafoid.skate.engine.ecs.components.FollowCameraComponent>()!!.targetName)
-        // The overview camera looks at the Animation area from in front of the Walker.
         free.getComponent<Transform>()!!.translation.set(walker.getComponent<Transform>()!!.translation).add(0f, 2f, 5f)
         var active = free.getComponent<CameraComponent>()
         var pressed = false
@@ -352,11 +343,7 @@ class FeatureShowcaseTest {
         assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(skater), "Stop gives it back")
     }
 
-    /**
-     * GPL-61 (docs/testing/GPL-61.md): behind the Walker, the course's step is stepped up onto, the climbing wall climbed
-     * onto its top, the ladder climbed onto its platform; and running at the ledge wall runs up it. Built-in paths (no
-     * clips load in this test).
-     */
+    /** Built-in paths: no clips load in this test. */
     @Test
     fun `the walker steps up the course's step, climbs its wall and ladder, and runs up the ledge wall`() {
         val walker = scene.children.single { it.name == FeatureShowcase.WALKER }
@@ -373,7 +360,6 @@ class FeatureShowcaseTest {
         fun face(name: String) = box(name).let { it.translation.z - it.scale.z }
         val north = Vector3f(0f, 0f, 1f)
 
-        /** Walks [body] north (or runs at [speed]) with the stick held, jumping on the first frame if [jump], until the move ends. */
         fun run(body: com.pafoid.skate.engine.gameplay.traversal.SlidingBody, jump: Boolean, speed: Float, facing: Vector3f = north): List<com.pafoid.skate.engine.gameplay.traversal.TraversalState> {
             val states = ArrayList<com.pafoid.skate.engine.gameplay.traversal.TraversalState>()
             var first = true
@@ -388,14 +374,12 @@ class FeatureShowcaseTest {
             return states
         }
 
-        // The step, 0.35 m, straight ahead of the Walker.
         assertEquals(start.x, box(FeatureShowcase.STEP_BOX).translation.x, 1e-4f, "on the Walker's line")
         val walkerBody = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(start.x, 0f, face(FeatureShowcase.STEP_BOX) - 0.4f), Vector3f(0f, 0f, 1.5f))
         assertTrue(com.pafoid.skate.engine.gameplay.traversal.TraversalState.STEP_UP in run(walkerBody, jump = false, speed = 1.5f), "steps up (${traversal.lastReading})")
         assertEquals(top(FeatureShowcase.STEP_BOX), walkerBody.position.y, 1e-4f)
         assertEquals(0.35f, top(FeatureShowcase.STEP_BOX), 1e-4f)
 
-        // The climbing wall: jump at it, climb to the top and onto it.
         val wall = scene.children.single { it.name == FeatureShowcase.CLIMB_WALL }
         assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.WALL, wall.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
         val climber = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.CLIMB_WALL).translation.x, 0f, face(FeatureShowcase.CLIMB_WALL) - 0.5f), Vector3f())
@@ -404,7 +388,6 @@ class FeatureShowcaseTest {
         assertEquals(top(FeatureShowcase.CLIMB_WALL), climber.position.y, 1e-4f, "on the top")
         assertTrue(top(FeatureShowcase.CLIMB_WALL) > traversal.bands.ledgeMaxHeight, "too high to grab: climbed")
 
-        // The ladder: walk into it, climb onto the platform.
         assertEquals(com.pafoid.skate.engine.ecs.components.ClimbKind.LADDER,
             scene.children.single { it.name == FeatureShowcase.LADDER }.getComponent<com.pafoid.skate.engine.ecs.components.ClimbableComponent>()?.kind)
         val ladderer = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(box(FeatureShowcase.LADDER).translation.x, 0f, face(FeatureShowcase.LADDER) - 0.5f), Vector3f())
@@ -413,7 +396,6 @@ class FeatureShowcaseTest {
         assertEquals(top(FeatureShowcase.LADDER_PLATFORM), ladderer.position.y, 1e-4f, "on the platform")
         assertTrue(ladderer.position.z > face(FeatureShowcase.LADDER_PLATFORM))
 
-        // The ledge wall (its face toward +X): run at it from 2.5 m and jump.
         val ledge = box(FeatureShowcase.LEDGE_WALL)
         val ledgeFace = ledge.translation.x + ledge.scale.x
         val runner = com.pafoid.skate.engine.gameplay.traversal.SlidingBody(Vector3f(ledgeFace + 2.5f, 0f, start.z), Vector3f(-6f, 0f, 0f))
@@ -487,14 +469,13 @@ class FeatureShowcaseTest {
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
     }
 
-    /** Grouping only re-parents the items: on screen they stay where the flat overlay put them (canvas-anchored). */
+    /** Grouping only re-parents the items: on screen they stay where the flat overlay put them. */
     @Test
     fun `grouped UI items keep their screen positions`() {
         val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
         val (w, h) = 1920f to 1080f
         val rects = UiLayout.resolve(UiTree.spec(canvas), w, h)
         fun rect(name: String) = rects.getValue(canvas.getAllChildren().single { it.name == name }.uId)
-        // A flat item placed with placed(anchorX, anchorY, x, y, width, height) directly on the canvas.
         fun flat(ax: Float, ay: Float, x: Float, y: Float, rw: Float, rh: Float) = UiRectF(ax * w + x - ax * rw, ay * h + y - ay * rh, rw, rh)
         assertEquals(flat(0f, 0f, 40f, 150f, 520f, 44f), rect("LegendTitle"))
         val keys = listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }
@@ -529,7 +510,7 @@ class FeatureShowcaseTest {
         focus.targets.forEach { assertTrue(it.buttonName in canvasButtons, "no button ${it.buttonName}") }
     }
 
-    /** Projects [point] with the engine camera at [pose] (16:9, default fov); x and y in -1..1 means on screen. */
+    /** 16:9, default fov; x and y in -1..1 means on screen. */
     private fun ndc(pose: CameraFocusTarget, point: Vector3f): Vector3f {
         val manager = CameraManager(EventSystem())
         manager.camera = CameraComponent().apply { viewportWidth = 1920; viewportHeight = 1080 }
@@ -619,7 +600,6 @@ class FeatureShowcaseTest {
             val t = wall.getComponent<Transform>()!!
             assertTrue(t.translation.y + t.scale.y > surface.y, "${wall.name} top is below the water")
             assertEquals(BodyType.Static, wall.getComponent<RigidBody3D>()!!.bodyType)
-            // The wall's inner face lines up with the water's edge.
             val inner = listOf(
                 kotlin.math.abs(t.translation.x - surface.x) - t.scale.x to water.sizeX / 2f,
                 kotlin.math.abs(t.translation.z - surface.z) - t.scale.z to water.sizeZ / 2f,
@@ -642,7 +622,6 @@ class FeatureShowcaseTest {
         val pad = FeatureShowcase.AREAS.single { it.key == "nature" }
         assertTrue(minX >= pad.center.x - pad.size.x && maxX <= pad.center.x + pad.size.x &&
             minZ >= pad.center.z - pad.size.z && maxZ <= pad.center.z + pad.size.z, "inside the Nature pad")
-        // No plant grows inside a static box (the pool walls and steps) or the water.
         scene.children.filter { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static && it.name != "Floor" }.forEach { box ->
             val t = box.getComponent<Transform>()!!
             val overlaps = t.translation.x + t.scale.x > minX && t.translation.x - t.scale.x < maxX &&
@@ -669,7 +648,6 @@ class FeatureShowcaseTest {
         assertEquals(listOf(0.4f, 0.8f, 1.2f), inside.map { it.first }.map { Math.round(it * 10f) / 10f })
         assertTrue(inside.all { it.first < surface.y && it.second >= westEdge - 1e-4f }, "inner steps must be under water, in the pool")
         assertTrue(outside.all { it.third <= westEdge + 1e-4f }, "outer steps must be outside the pool")
-        // Higher steps are shorter, so they climb towards the wall.
         assertTrue(inside.zipWithNext().all { (low, high) -> high.third < low.third })
         assertTrue(outside.zipWithNext().all { (low, high) -> high.second > low.second })
     }
@@ -711,7 +689,6 @@ class FeatureShowcaseTest {
         assertEquals("showcase.wind_toggle", button.getComponent<UIButtonComponent>()!!.labelKey)
     }
 
-    /** The widget samples (Victor Mono line included) never overlap each other, stay inside their panel, and the panel clears the rest of the overlay. */
     @Test
     fun `widget panel items do not overlap at the reference resolution and others`() {
         val canvasGo = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }

@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Nav agents on a baked fake world: round a wall, through a doorway past each other, statuses, the AI input. */
 class NavAgentSystemTest {
 
     private val dt = 1f / 30f
@@ -52,7 +51,6 @@ class NavAgentSystemTest {
         agents.update(dt)
     }
 
-    /** Runs until every one of [movers] has arrived or [seconds] pass; the closest any two came, and checks the floor. */
     private fun run(seconds: Float, vararg movers: GameObject): Float {
         var closest = Float.MAX_VALUE
         repeat((seconds / dt).toInt()) {

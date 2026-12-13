@@ -37,13 +37,11 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import java.util.Properties
 
-/** EDT-54 step 2a: the render graph's read-only description, timings and toggles for the Render Graph window. */
 class RenderGraphInfoTest {
 
     private fun postProcess(useFbo: Boolean = true, config: PostProcessConfig = PostProcessConfig()) =
         PostProcessPass(mockk(relaxed = true), useFbo, mockk(), mockk(), mockk(), mockk(), mockk(), mockk(relaxed = true), PostProcessSettings(), config)
 
-    /** The real passes, in the order of `RenderResources.inExecutionOrder`, with mocked GPU dependencies. */
     private fun realPasses(shadow: RenderPass = ShadowPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), ShadowFrame())): List<RenderPass> = listOf(
         shadow,
         PickingPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
@@ -88,7 +86,6 @@ class RenderGraphInfoTest {
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SelectionOutlinePass"])
         assertEquals(listOf(SCENE_DEPTH) to listOf(SCENE_COLOR), io["DebugPass"])
         assertEquals(emptyList<String>() to listOf(SCENE_COLOR), io["UiPass"])
-        // Only resources the renderer really has (no FinalColor).
         info.passes.flatMap { it.reads + it.writes }.forEach { assertTrue(it in RenderResourceIds.ALL, it) }
     }
 
@@ -122,7 +119,6 @@ class RenderGraphInfoTest {
         assertTrue(stages.none { it.enabled })
         assertTrue(stages.all { it.canToggle && it.active })
 
-        // A disabled effect can be switched back on, and setStageEnabled sets (it does not toggle).
         assertTrue(graph.setStageEnabled("PostProcessPass", "FXAA", true))
         assertTrue(graph.setStageEnabled("PostProcessPass", "FXAA", true))
         assertTrue(config.projectDefaults.fxaaEnabled, "REN-45: stage toggles edit the saved profile")
@@ -157,7 +153,6 @@ class RenderGraphInfoTest {
             last = now
         }
 
-        // Direct `isEnabled` writes, as the GPU parity harness does.
         passes.first { it.name == "DebugPass" }.isEnabled = false
         assertNewVersion("isEnabled set directly")
         assertFalse(last.passes.first { it.id == "DebugPass" }.enabled)
@@ -176,7 +171,6 @@ class RenderGraphInfoTest {
         assertNewVersion("pass added")
         assertEquals(12, last.passes.size)
 
-        // Setting a flag to its current value changes nothing.
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())
     }
@@ -225,7 +219,6 @@ class RenderGraphInfoTest {
         graph.readTimings(timings)
         assertEquals(42_000L, timings.lastMeasuredNs[1])
 
-        // Structure change: the next read follows the new info.
         graph.addPass(Pass("B"))
         graph.readTimings(timings)
         assertEquals(graph.info().version, timings.version)
@@ -277,7 +270,7 @@ class RenderGraphInfoTest {
 
 /**
  * Prints the bytes 10 000 unchanged `info()` + `readTimings()` calls allocate after warm-up; -1 when the JVM cannot
- * count them. Runs in a fresh JVM (no mockk instrumentation), with plain passes and a staged pass.
+ * count them. Runs in a fresh JVM, without mockk instrumentation.
  */
 object RenderGraphInfoAllocationProbe {
     private class Plain(override val name: String) : BaseRenderPass()
@@ -297,7 +290,7 @@ object RenderGraphInfoAllocationProbe {
         val bean = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean
         if (bean == null || !bean.isThreadAllocatedMemorySupported) { println(-1); return }
         val graph = RenderGraph { null }
-        // 70 passes + 5 stages: more than 64 bits, so the multi-word signature path is measured too.
+        // More than 64 bits, so the multi-word signature path is measured too
         repeat(70) { graph.addPass(Plain("P$it")) }
         graph.addPass(Staged())
         val timings = PassTimings()

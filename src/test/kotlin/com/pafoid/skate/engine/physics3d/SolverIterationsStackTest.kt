@@ -12,10 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/**
- * PHY-40: solver iterations change the simulation. The Feature Showcase's ten-box solver tower (same boxes and gaps)
- * stands at the default iterations and collapses at 1, on every backend with a solver.
- */
+/** The showcase's ten-box tower stands at the default iterations and collapses at 1, on every backend with a solver. */
 class SolverIterationsStackTest {
 
     private val worlds = mutableListOf<IPhysics3D>()

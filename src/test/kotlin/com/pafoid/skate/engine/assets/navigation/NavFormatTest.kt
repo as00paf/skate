@@ -12,7 +12,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 
-/** AST-74: the baked `.nav` format round-trips a grid and refuses what it cannot read. */
 class NavFormatTest {
     @TempDir
     lateinit var dir: File

@@ -9,13 +9,10 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 
 /**
- * Builds a [FractureData] from a pre-fractured model (PHY-29 §6.2, slice 29b): a model whose mesh parts are the pieces,
- * as Blender's Cell Fracture add-on exports them. Each part with enough points becomes a piece with its convex hull,
- * volume and centre of mass. Pure: the editor calls it on a loaded model and saves the result as the `.skfracture`.
+ * Parts with enough points become pieces (as Blender's Cell Fracture exports them). Pure: the editor saves the result.
  */
 object PrefracturedImport {
 
-    /** The fracture data, and what could not be imported exactly. */
     class Result(
         val data: FractureData,
         /** Parts left out: too few distinct points for a hull (a stray edge or point), by name or `#index`. */
@@ -58,10 +55,7 @@ object PrefracturedImport {
         return Result(FractureData(model = modelReference, interiorMaterial = interiorMaterial, pieces = pieces), skipped, approximated)
     }
 
-    /**
-     * Volume and centre of mass of a closed triangle surface, summed over the tetrahedra from the origin to each
-     * triangle (the winding's sign cancels out); null when the surface is open or encloses nothing.
-     */
+    /** Summed over origin tetrahedra (the winding's sign cancels out); null when open or empty. */
     internal fun solidProperties(part: MeshPart, points: List<Vector3f>): Pair<Float, Vector3f>? {
         val indices = part.indices.takeIf { it.isNotEmpty() } ?: IntArray(points.size) { it }
         if (indices.size < 12 || indices.size % 3 != 0 || !isClosed(indices, points)) return null
@@ -86,10 +80,7 @@ object PrefracturedImport {
         return (abs(volume) / 6.0).toFloat() to center
     }
 
-    /**
-     * True when every edge, after welding vertices at the same position (UV and normal seams split them), is shared by
-     * exactly two triangles.
-     */
+    /** After welding positions (seams split vertices), every edge is shared by exactly two triangles. */
     internal fun isClosed(indices: IntArray, points: List<Vector3f>): Boolean {
         val welded = HashMap<Triple<Long, Long, Long>, Int>()
         val id = IntArray(points.size) { i ->

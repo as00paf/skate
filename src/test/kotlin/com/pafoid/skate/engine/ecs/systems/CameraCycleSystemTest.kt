@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-22: the camera cycle (action and HUD button) and the first-person camera, without GL or a window. */
 class CameraCycleSystemTest {
 
     private val dt = 1f / 60f
@@ -112,7 +111,6 @@ class CameraCycleSystemTest {
         press()
         assertEquals("FirstPersonCamera", activeName)
 
-        // A camera that is not in the list (e.g. the editor camera) goes to the first one.
         active = CameraComponent()
         press()
         assertEquals("Camera", activeName)

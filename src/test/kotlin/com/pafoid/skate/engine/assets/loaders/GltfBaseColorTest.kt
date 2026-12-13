@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-67: a glTF material's baseColorFactor becomes the material colour (the bundled trees are not white). */
 class GltfBaseColorTest {
     @TempDir
     lateinit var dir: File

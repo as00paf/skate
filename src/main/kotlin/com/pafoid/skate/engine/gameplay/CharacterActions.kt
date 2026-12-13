@@ -6,11 +6,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 
-/**
- * Opt-in action preset for a generic character controller (INP-10): walk, look, jump, sprint, crouch and the
- * interact/mount toggle, in [InputContext.GAMEPLAY]. Ids are stable so saved binding profiles keep loading.
- * Read by `InputSampleSystem` (engine/ecs/systems).
- */
+/** Ids are stable so saved binding profiles keep loading. */
 object CharacterActions {
     const val MOVE_X = "moveX"
     const val MOVE_Y = "moveY"
@@ -20,19 +16,17 @@ object CharacterActions {
     const val SPRINT = "sprint"
     const val CROUCH = "crouch"
 
-    /** Interact / mount or dismount what the character can ride (default: E, gamepad Y). */
     const val TOGGLE_MOUNT = "toggle_mount"
 
     /**
-     * Brings the mount, wherever it is, into the character's hand (GPL-29 §6B; default: R, gamepad Y). Gamepad Y is
-     * shared with [TOGGLE_MOUNT] on purpose: the toggle acts only when riding, carrying or in range of the mount, and
-     * the recall only otherwise, so one press does one thing.
+     * Gamepad Y is shared with [TOGGLE_MOUNT] on purpose: the toggle acts only when riding, carrying or in range of the
+     * mount, the recall only otherwise.
      */
     const val RECALL_MOUNT = "mount.recall"
 
     val ids: List<String> = listOf(MOVE_X, MOVE_Y, LOOK_X, LOOK_Y, JUMP, SPRINT, CROUCH, TOGGLE_MOUNT, RECALL_MOUNT)
 
-    /** Defines the actions that [map] does not have yet; existing definitions (and their bindings) are kept. */
+    /** Existing definitions and their bindings are kept. */
     fun register(map: ActionMap): ActionMap {
         val g = InputContext.GAMEPLAY
         fun def(id: String, category: String, vararg defaults: ActionBinding) {

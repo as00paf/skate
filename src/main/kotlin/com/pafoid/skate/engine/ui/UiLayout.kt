@@ -97,7 +97,6 @@ object UiLayout {
         return out
     }
 
-    /** Rect of a node placed by anchors inside [parent]. */
     fun anchored(node: UiNodeSpec, parent: UiRectF): UiRectF {
         val ax0 = parent.x + node.anchorMinX * parent.w
         val ax1 = parent.x + node.anchorMaxX * parent.w

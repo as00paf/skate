@@ -7,7 +7,6 @@ private val KEYBOARD_KEY_RANGE = 32..348
 /** The device family that drives gameplay: only one at a time, so keyboard and pad never mix. */
 enum class InputScheme { KEYBOARD_MOUSE, GAMEPAD }
 
-/** How the active [InputScheme] is chosen: follow the last used device, or pinned by a setting. */
 enum class InputSchemeMode(val id: String) {
     AUTO("auto"), KEYBOARD_MOUSE("keyboard"), GAMEPAD("gamepad");
 

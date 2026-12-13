@@ -9,7 +9,6 @@ import kotlin.math.atan2
 import kotlin.math.floor
 import kotlin.math.sqrt
 
-/** What to generate (the dialog's Include, Simplify and Colliders choices, AST-17 §3). */
 @kotlinx.serialization.Serializable
 data class CityOptions(
     val buildings: Boolean = true,
@@ -21,23 +20,20 @@ data class CityOptions(
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
     /**
-     * EDT-161: the height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1,
-     * path 2, road 3), against z-fighting. A city scaled down in the scene needs a bigger step: at scale `s` the gap
-     * in the world is `layerStep × s`, so a 1/40 city keeps a 2 cm world gap with `0.8`. Defaults to 2 cm.
+     * The height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1, path 2, road
+     * 3), against z-fighting.
      */
     val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
 ) {
-    /** [layerStep] as the builder uses it: finite and not negative, else the default. */
     val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP
 }
 
 /**
- * A static box collider for the Simple physics backend (AST-17 §4.6, answer 4): [center] and [halfExtents] in local
- * metres, rotated by [yawDegrees] about +Y (local +X along `(cos θ, 0, −sin θ)`).
+ * A static box collider for the Simple physics backend: [center] and [halfExtents] in local metres, rotated
+ * by [yawDegrees] about +Y (local +X along `(cos θ, 0, −sin θ)`).
  */
 data class CityBox(val name: String, val center: DoubleArray, val halfExtents: DoubleArray, val yawDegrees: Double)
 
-/** One chunk: render parts per material, the collision triangles, and the Simple-backend boxes. */
 class CityChunk(
     val x: Int,
     val z: Int,
@@ -51,15 +47,9 @@ class CityChunk(
     val triangleCount: Int get() = parts.values.sumOf { it.triangleCount }
 }
 
-/** Counts shown before generating (§4.5): computed on the snapshot, no files written. */
 data class CityStats(val buildings: Int, val roads: Int, val surfaces: Int, val chunks: Int, val triangles: Int, val boxes: Int)
 
-/**
- * Builds the chunks of a city from [data] inside [box] (AST-17 §4.3–4.6). The origin is [box]'s centre. A building
- * belongs to the chunk holding its centroid (kept whole); roads, surfaces and the ground are clipped at chunk
- * borders, so each chunk is self-contained. The collision mesh uses Medium simplification at least and no layer
- * offsets. Pure: no files, no GL.
- */
+/** Builds the chunks of a city from [data] inside [box]. The origin is [box]'s centre. */
 class CityBuilder(private val data: OsmData, private val box: GeoBox, private val options: CityOptions = CityOptions()) {
     val projection = LocalProjection(box.center)
     private val extent: Envelope = run {
@@ -82,7 +72,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         }
     }
 
-    /** Ribbons per material, unioned (junctions without overlapping triangles) and clipped to the city box. */
     private fun roads(level: SimplifyLevel): Map<CityMaterial, Geometry> {
         if (!options.roads) return emptyMap()
         val clip = CityGeometry.square(extent)
@@ -106,7 +95,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         }.groupBy({ it.first }, { it.second }).mapValues { (_, g) -> CityGeometry.union(g).intersection(clip) }
     }
 
-    /** Chunk grid cells overlapping the city box. */
     private fun cells(): List<Pair<Int, Int>> {
         val s = options.chunkSize
         val x0 = floor(extent.minX / s).toInt(); val x1 = floor((extent.maxX - 1e-9) / s).toInt()
@@ -124,7 +112,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         return floor(c.x / options.chunkSize).toInt() to floor(c.y / options.chunkSize).toInt()
     }
 
-    /** The generated chunks, empty ones dropped. */
     fun build(): List<CityChunk> {
         val level = options.simplify
         val collisionLevel = if (level.ordinal < SimplifyLevel.MEDIUM.ordinal) SimplifyLevel.MEDIUM else level
@@ -160,7 +147,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     }
 
     private class Layers(val buildings: List<Building>, val roads: Map<CityMaterial, Geometry>, val surfaces: Map<CityMaterial, Geometry>) {
-        /** EDT-162: the flat layers cut so that none overlaps another (see [CityGeometry.stack]), and what they cover. */
         val stacked: CityGeometry.Stack by lazy { CityGeometry.stack(surfaces + roads) }
     }
 
@@ -172,8 +158,8 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             CityGeometry.walls(it.polygon, it.base, it.top, b(CityMaterial.WALL))
             CityGeometry.cap(it.polygon, it.top, b(CityMaterial.ROOF))
         }
-        // EDT-162: each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no
-        // two flat surfaces overlap (the layer step still separates their edges).
+        // Each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no two flat
+        // surfaces overlap (the layer step still separates their edges).
         val stack = layers.stacked
         stack.layers.forEach { (m, g) ->
             CityGeometry.polygonsOf(CityGeometry.intersection(g, clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
@@ -244,7 +230,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             CityMaterial.GROUND to floatArrayOf(0.50f, 0.50f, 0.48f, 1f),
         )
 
-        /** The minimum-area oriented rectangle of [polygon] as a box from [base] to [top]. */
         fun orientedBox(name: String, polygon: Polygon, base: Double, top: Double): CityBox? {
             val rect = MinimumDiameter.getMinimumRectangle(polygon) as? Polygon ?: return null
             val c = rect.exteriorRing.coordinates
@@ -259,7 +244,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             return CityBox(name, doubleArrayOf(centre.x, base + h, centre.y), doubleArrayOf(la / 2, h, lb / 2), yaw)
         }
 
-        /** A flat box along the segment (x0,z0)→(x1,z1), [halfWidth] across, centred just below the ground. */
         fun segmentBox(name: String, x0: Double, z0: Double, x1: Double, z1: Double, halfWidth: Double): CityBox? {
             val dx = x1 - x0; val dz = z1 - z0
             val len = sqrt(dx * dx + dz * dz)
@@ -270,5 +254,5 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     }
 }
 
-/** 256 m: a multiple of the REN-28 terrain chunk (64 quads × 1 m) so both grids line up (§4.4). */
+/** 256 m: a multiple of the terrain chunk (64 quads × 1 m) so both grids line up. */
 private const val DEFAULT_CHUNK_SIZE = 256.0

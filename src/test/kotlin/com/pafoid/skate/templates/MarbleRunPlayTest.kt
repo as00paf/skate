@@ -55,11 +55,7 @@ private const val D = 68
 private const val SPACE = 32
 private const val R = 82
 
-/**
- * TLG-29: a new Marble Run project is played the way a player does, with real Bullet physics and the real
- * [ScriptingSystem] running the project's `marble.kts`. A keyboard-only bot rolls, steers into lanes, waits for the
- * crusher and the pusher and jumps the gaps; it only reads what the player sees (the marble, the hazards, the texts).
- */
+/** The bot only reads what the player sees: the marble, the hazards, the texts. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MarbleRunPlayTest {
 
@@ -155,7 +151,6 @@ class MarbleRunPlayTest {
         step(scene)
     }
 
-    // --- What the player sees ---
 
     private fun named(name: String): GameObject = scene.children.single { it.name == name }
     private val marble get() = named(MarbleRunTemplate.MARBLE).getComponent<Transform>()!!.translation
@@ -168,19 +163,18 @@ class MarbleRunPlayTest {
     private fun lives() = args("LivesText")[0].toInt()
     private fun gems() = args("GemsText")[0].toInt()
 
-    /** Local course coordinates of the marble: x across the path from the level's centre line, z along it. */
+    /** x across the path from the level's centre line, z along it. */
     private fun local(levelNumber: Int) = Vector3f(marble).sub((levelNumber - 1) * MarbleRunTemplate.LEVEL_SPACING, 0f, 0f)
 
-    // --- The bot ---
 
-    /** Where to jump (z along the path, just before each gap's edge). */
+    /** z along the path, just before each gap's edge. */
     private val jumps = mapOf(
         1 to listOf(-17.4f, -35.4f),
         2 to listOf(-39.4f),
         3 to listOf(-7.4f, -15.4f, -23.4f, -31.4f),
     )
 
-    /** Which line across the path to follow at [z] on level [n]: the gems' and the safe side of the spikes. */
+    /** The gems' line and the safe side of the spikes. */
     private fun lane(n: Int, z: Float): Float = when {
         n == 2 && z < -12.5f && z > -18.5f -> 0.65f
         n == 2 && z < -18.5f && z > -27.5f -> -0.65f
@@ -190,7 +184,6 @@ class MarbleRunPlayTest {
 
     private var lastHazard = 0f
 
-    /** True while the bot must wait for a hazard ahead (the crusher going up, the pusher moving away). */
     private fun waiting(n: Int, z: Float): Boolean {
         val zone = when (n) {
             2 -> z < -27.5f && z > -30.5f
@@ -205,7 +198,6 @@ class MarbleRunPlayTest {
         return !clear
     }
 
-    /** Plays level [n] until the level changes or the game ends; returns the frames it took. */
     private fun playLevel(n: Int, maxSeconds: Float = 40f): Int {
         val pending = jumps.getValue(n).toMutableList()
         var frames = 0
@@ -252,7 +244,6 @@ class MarbleRunPlayTest {
         assertEquals(MarbleRunTemplate.LIVES, lives(), "the bot lost no life")
         assertEquals(9, gems(), "every gem collected")
         assertEquals(listOf("9", "9"), args("DetailText").drop(1))
-        // Nothing moves on the win screen (after the frame it arrived in); R starts again from level 1
         repeat(30) { frame() }
         val p = Vector3f(marble)
         repeat(60) { frame(W) }
@@ -269,13 +260,11 @@ class MarbleRunPlayTest {
     fun MarbleRun_FallingAndSpikesCostLives_ThenGameOver_AndRRestarts() {
         scene
         restart()
-        // Roll off the left edge of the first platform: a life lost, back at the start
         var frames = 0
         while (lives() == MarbleRunTemplate.LIVES) { check(frames++ < 600) { "never fell: ${local(1)}" }; frame(A) }
         assertEquals(MarbleRunTemplate.LIVES - 1, lives())
         frame()
         assertTrue(local(1).length() < 1.5f, "back at level 1's start: ${local(1)}")
-        // Play level 1, then steer level 2 into the first spikes
         playLevel(1)
         assertEquals(2, level())
         frames = 0
@@ -288,7 +277,6 @@ class MarbleRunPlayTest {
         assertEquals(2, level(), "a lost life keeps the level")
         frame()
         assertTrue(local(2).length() < 1.5f, "back at level 2's start: ${local(2)}")
-        // Off the edge again: no lives left, game over
         frames = 0
         while (!(shown("BannerText") && key("BannerText") == "marble.over")) { check(frames++ < 600) { "no game over: ${local(2)}" }; frame(D) }
         assertEquals(0, lives())

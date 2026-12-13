@@ -110,7 +110,6 @@ class ExportWizardTest {
         assertEquals("", w.outputDir)
     }
 
-    /** [EditorSettings] kept in memory, as `EditorSettingsManager.update` keeps (and saves) them. */
     private class FakeSettings {
         var settings = EditorSettings()
         var saves = 0
@@ -135,7 +134,6 @@ class ExportWizardTest {
         first.start()
         assertEquals(1, store.saves)
 
-        // A new editor session (new wizard) on the same settings.
         val next = ExportWizard(store.memory).also { it.load(p, scenes(p)) }
         assertEquals(ExportTarget.PACK_ONLY, next.target)
         assertEquals(BuildMode.DEBUG, next.options().mode)

@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.glcommon
 
-/**
- * Location and last value of each named uniform of one program, so only changed values are uploaded. Values compare
- * bit for bit (so -0 differs from 0). [locate] resolves each name once.
- */
+/** Values compare bit for bit (so -0 differs from 0). GL-free: [locate] resolves each name once. */
 internal class UniformCache(private val locate: (String) -> Int) {
 
     class Slot(location: Int) {
@@ -68,7 +65,6 @@ internal class UniformCache(private val locate: (String) -> Int) {
         return record(slot, INTS, values.size, same)
     }
 
-    /** Stores [value] at [i]; returns whether everything matched so far. */
     private fun put(bits: IntArray, i: Int, value: Int, same: Boolean): Boolean {
         if (bits[i] == value) return same
         bits[i] = value

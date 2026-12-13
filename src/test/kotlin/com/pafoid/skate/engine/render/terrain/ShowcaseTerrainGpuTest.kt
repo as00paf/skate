@@ -25,10 +25,9 @@ import org.lwjgl.opengl.GL20.glValidateProgram
 import java.io.File
 
 /**
- * REN-55 on OpenGL: the fresh Feature Showcase's Terrain area. The terrain colour program validates with the state the
- * frame left (uMacro and uSplat0 shared unit 0: "Samplers of different types point to the same texture unit", and
- * strict drivers then dropped every chunk draw while the shadow still drew), and the mound changes the image. Writes
- * `build/ren55/showcase-{gl,vulkan,diff}.png` ("gl" with the terrain disabled, "vulkan" with it).
+ * The terrain colour program validates with the state the frame left: uMacro and uSplat0 on one unit made strict
+ * drivers drop every chunk draw while the shadow still drew. Writes `build/ren55/showcase-{gl,vulkan,diff}.png` ("gl"
+ * with the terrain disabled, "vulkan" with it).
  */
 @GpuTest
 class ShowcaseTerrainGpuTest {
@@ -42,7 +41,7 @@ class ShowcaseTerrainGpuTest {
         // Build the chunks and let the streamed uploads settle
         repeat(30) { update(1f / 60f); renderer.render(sceneManager.currentScene!!) }
         if (!enabled) return
-        // A fresh showcase keeps the code's values (the 1.4 m / 8.6 m in the report were inspector edits)
+        // A fresh showcase keeps the code's values
         assertEquals(0.5f, terrain.sampleSpacing)
         assertEquals(FeatureShowcase.TERRAIN_HEIGHT, terrain.heightScaleMetres)
         val program = (assetsManager.getShader(EngineDefaults.Shaders.TERRAIN).rhi as GlShader).program

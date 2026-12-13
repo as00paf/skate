@@ -27,57 +27,48 @@ import java.util.IdentityHashMap
 import kotlin.math.sqrt
 
 /**
- * Draws [FoliageComponent] patches instanced (REN-29 §4.2). Per patch and layer:
- * - **Grass**: one static [InstanceBatch] per cell, uploaded once when the cell is placed; one draw per visible cell.
- *   Thinning with distance happens in the vertex shader (`uFoliageFade`), and cells beyond the fade end are skipped.
- * - **Meshes** (trees, bushes): every frame [update] picks each instance's LOD by projected size ([VegetationLod],
- *   with hysteresis) and buckets the visible ones into one stream batch per LOD and mesh part, so one draw per part ×
- *   LOD. A LOD change cross-fades over [FADE_SECONDS] with a screen-door dither (`lodFade`), drawing the instance in
- *   both LODs meanwhile. Shadow casters use a LOD one coarser; instances at LOD ≥ 2 and grass never cast.
- *
- * Types, models and grass meshes are cached; [destroy] frees every GPU resource.
+ * Grass is one static [InstanceBatch] per cell, thinned in the vertex shader; mesh LODs are picked per frame and
+ * cross-faded over [FADE_SECONDS]. LOD ≥ 2 and grass never cast.
  */
 class VegetationRenderer(
     private val modelRenderer: ModelRenderer,
     private val vaoLoader: () -> VAOLoader?,
-    /** A `.skfoliage` by path (null: missing; the layer draws nothing). */
+    /** Null: missing; the layer draws nothing. */
     private val loadType: (String) -> FoliageType? = { null },
     private val loadModel: (String) -> `3dModel`? = { null },
     private val loadMaterial: (String) -> Material? = { null },
     private val loadTexture: (String) -> Texture? = { null },
-    /** Bumped when a `.skfoliage` changes (hot reload): its type is prepared again and its patches rebuilt. */
+    /** Bumped on hot reload: the type is prepared again and its patches rebuilt. */
     private val typeVersion: (String) -> Long = { 0L },
 ) {
-    /** A type ready to draw: per LOD, its parts with their materials; bounds for LOD selection and the wind bend. */
+    /** Per LOD, its parts with their materials. */
     class Prepared(
         val type: FoliageType,
         val lods: List<List<Pair<MeshPart, Material>>>,
         val minScreen: FloatArray,
-        /** Bounding sphere radius at scale 1. */
+        /** At scale 1. */
         val radius: Float,
-        /** Model-space root height and height (`uWindHeight`). */
+        /** Model space (`uWindHeight`). */
         val rootY: Float,
         val height: Float,
-        /** The far LOD (REN-29 §4.3): when set, it is the last entry of [lods], after the mesh LODs. */
+        /** When set, it is the last entry of [lods], after the mesh LODs. */
         val impostor: ImpostorFrame? = null,
     ) {
         val isGrass: Boolean get() = type.kind == FoliageKind.GRASS
 
-        /** Mesh LODs in [lods] (all of them but the impostor). */
         val meshLods: Int get() = if (impostor != null) lods.size - 1 else lods.size
     }
 
     /**
-     * A patch being drawn this frame: a [FoliageComponent]'s cells, or one terrain chunk's foliage scatter. [key]
-     * identifies its cached batches, [go] is what a click selects, [layerTypes] holds the cell layers' `.skfoliage`
-     * (null: the layer is not vegetation), and a new [version] rebuilds the batches.
+     * A [FoliageComponent]'s cells, or one terrain chunk's foliage scatter. [go] is what a click selects; [layerTypes]
+     * null means the layer is not vegetation; a new [version] rebuilds the batches.
      */
     class Draw(val key: Any, val go: GameObject, val cells: List<FoliageCell>, val layerTypes: List<String?>, val version: Int)
 
     private class CellState(val cell: FoliageCell, layerCount: Int) {
-        /** Grass layers: static batches, one per part. */
+        /** One batch per part. */
         val grass = arrayOfNulls<List<InstanceBatch>>(layerCount)
-        /** Mesh layers: per instance, current LOD, previous LOD and cross-fade progress (0..1). */
+        /** Per instance: current LOD, previous LOD and cross-fade progress (0..1). */
         val lod = arrayOfNulls<IntArray>(layerCount)
         val previous = arrayOfNulls<IntArray>(layerCount)
         val fade = arrayOfNulls<FloatArray>(layerCount)
@@ -92,7 +83,7 @@ class VegetationRenderer(
         val prepared: List<Prepared?>,
         val cells: List<CellState>,
     ) {
-        /** Mesh layers: per LOD, one batch per part (colour pass) ... */
+        /** Per LOD, one batch per part (colour pass) ... */
         val colour = arrayOfNulls<List<List<InstanceBatch>>>(prepared.size)
         /** ... and for the shadow casters. */
         val shadow = arrayOfNulls<List<List<InstanceBatch>>>(prepared.size)
@@ -113,7 +104,7 @@ class VegetationRenderer(
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val position = Vector3f()
 
-    /** Foliage scatter rules of terrains, as one patch per resident chunk (REN-29 §4.5). */
+    /** One patch per resident chunk. */
     val terrainFoliage = TerrainFoliage()
     private class TypeEntry(val version: Long, val prepared: Prepared?)
     private val types = HashMap<String, TypeEntry>()
@@ -126,19 +117,18 @@ class VegetationRenderer(
     private val centre = Vector3f()
     private var lastTime = Float.NaN
 
-    /** Patches collected by the last [collect]. */
     val draws = ArrayList<Draw>()
 
-    /** Grass is drawn up to this distance, thinning out from half of it (m, quality-scaled by the pass). */
+    /** Metres, thinning out from half of it. */
     var grassFadeEnd = DEFAULT_GRASS_DISTANCE
 
-    /** Instances and draws of the last colour pass (stats, tests). */
+    /** Stats, tests. */
     var instancesDrawn = 0
         private set
     var drawsIssued = 0
         private set
 
-    /** Every rendered, enabled patch under [root] with placed cells, and the foliage of every terrain's resident chunks. */
+    /** Plus the foliage of every terrain's resident chunks. */
     fun collect(root: GameObject): List<Draw> {
         draws.clear()
         terrainFoliage.beginCollect()
@@ -153,7 +143,6 @@ class VegetationRenderer(
             }
         }
         terrainFoliage.endCollect()
-        // Patches gone or emptied free their batches
         seen.clear()
         for (d in draws) seen += d.key
         val it = patches.entries.iterator()
@@ -166,7 +155,7 @@ class VegetationRenderer(
         return draws
     }
 
-    /** The type of a layer: the built-in grass for a blank id, otherwise loaded and cached (null when missing or no type). */
+    /** The built-in grass for a blank id; null when missing. */
     fun prepared(id: String?): Prepared? {
         if (id == null) return null
         val key = id.ifBlank { FoliageType.DEFAULT_GRASS_ID }
@@ -204,14 +193,15 @@ class VegetationRenderer(
                 if (minY > maxY) { minY = 0f; maxY = 1f }
                 val impostor = impostorOf(type, models.last()!!)
                 val allParts = if (impostor != null) parts + listOf(listOf(impostor.second)) else parts
-                // With an impostor the last mesh LOD ends at its own minScreenSize and the impostor lasts to the cull size
+                // With an impostor the last mesh LOD ends at its own minScreenSize and the impostor lasts to the cull
+                // size
                 val minScreen = FloatArray(allParts.size) { lods.getOrNull(it)?.minScreenSize ?: 0f }
                 Prepared(type, allParts, minScreen, sqrt(r2).coerceAtLeast(0.1f), minY, maxY - minY, impostor?.first)
             }
         }
     }
 
-    /** The impostor of [type] (its atlas and frame, from the last LOD [last]), or null without a baked atlas. */
+    /** Null without a baked atlas. */
     private fun impostorOf(type: FoliageType, last: `3dModel`): Pair<ImpostorFrame, Pair<MeshPart, Material>>? {
         val atlas = type.impostor.takeIf { it.isNotBlank() }?.let { runCatching { loadTexture(it) }.getOrNull() } ?: return null
         val quad = impostorQuad() ?: return null
@@ -222,7 +212,7 @@ class VegetationRenderer(
         return ImpostorFrame.of(last.mesh.map { it.vertices }) to (quad to material)
     }
 
-    /** The far LOD's quad: x −0.5..0.5, y 0..1; the IMPOSTOR shader turns it towards the camera. */
+    /** x −0.5..0.5, y 0..1; the IMPOSTOR shader turns it towards the camera. */
     private fun impostorQuad(): MeshPart? = quad ?: run {
         val loader = vaoLoader() ?: return null
         val positions = floatArrayOf(-0.5f, 0f, 0f, 0.5f, 0f, 0f, 0.5f, 1f, 0f, -0.5f, 1f, 0f)
@@ -248,7 +238,7 @@ class VegetationRenderer(
         ).also { grassMeshes[params] = it }
     }
 
-    /** [draw]'s batches, rebuilt when its cells or layer types changed. */
+    /** Rebuilt when its cells or layer types changed. */
     private fun sync(draw: Draw): PatchState {
         val ids = draw.layerTypes
         val existing = patches[draw.key]
@@ -262,7 +252,7 @@ class VegetationRenderer(
             state.colour[i] = p.lods.map { parts -> parts.map { (part, material) -> InstanceBatch(part, material) } }
             if (p.type.casts) state.shadow[i] = p.lods.take(p.meshLods).map { parts -> parts.map { (part, material) -> InstanceBatch(part, material) } }
         }
-        // Patch bounds (light selection for mesh buckets)
+        // Light selection for mesh buckets
         val min = Vector3f(Float.MAX_VALUE); val max = Vector3f(-Float.MAX_VALUE)
         for (c in cells) { min.min(c.min); max.max(c.max) }
         if (cells.isNotEmpty()) { state.centre.set(min).add(max).mul(0.5f); state.radius = state.centre.distance(max) }
@@ -302,10 +292,7 @@ class VegetationRenderer(
         return state
     }
 
-    /**
-     * Once per frame, before any vegetation draw: frustum-culls cells for [viewProjection] and fills the mesh LOD
-     * buckets for a camera at [camera] with vertical [fovY] (radians), at time [now] (seconds, for the cross-fades).
-     */
+    /** Once per frame, before any vegetation draw. [fovY] in radians, [now] in seconds. */
     fun update(viewProjection: Matrix4f, camera: Vector3f, fovY: Float, now: Float) {
         frustum.set(this.viewProjection.set(viewProjection))
         val dt = if (lastTime.isNaN()) 0f else (now - lastTime).coerceIn(0f, 0.25f)
@@ -345,7 +332,7 @@ class VegetationRenderer(
                             // The outgoing LOD keeps the pixels the incoming one drops (shader: -1 - f)
                             if (f < 1f && previous[k] != VegetationLod.CULLED) for (b in colour[previous[k]]) b.addRecord(layer.data, offset, outgoingFade(f))
                         }
-                        // Shadows: one LOD coarser; far instances (LOD >= 2) don't cast
+                        // Shadows: one LOD coarser; far instances don't cast
                         if (shadow != null && lod[k] in 0 until minOf(MAX_SHADOW_LOD, p.meshLods)) {
                             val s = minOf(lod[k] + 1, last)
                             for (b in shadow[s]) b.addRecord(layer.data, offset, 1f)
@@ -360,8 +347,8 @@ class VegetationRenderer(
     }
 
     /**
-     * Colour pass: every visible grass cell within [grassFadeEnd] of [camera] and every mesh LOD bucket, with [program]
-     * (the INSTANCED + WIND mesh shader, frame uniforms uploaded). [selectLights] picks the lights of a sphere.
+     * [program] is the INSTANCED + WIND mesh shader with frame uniforms uploaded. [selectLights] picks the lights of a
+     * sphere.
      */
     fun drawColour(program: Shader, camera: Vector3f, selectLights: (Vector3f, Float) -> Unit) {
         instancesDrawn = 0; drawsIssued = 0
@@ -389,12 +376,10 @@ class VegetationRenderer(
         EngineStats.foliageDraws.addAndGet(drawsIssued)
     }
 
-    /** Whether any collected patch has impostors to draw ([drawImpostors]). */
     fun hasImpostors(): Boolean = draws.any { d -> patches[d.key]?.prepared?.any { it?.impostor != null } == true }
 
     /**
-     * The far LOD: every impostor bucket with [program] (the INSTANCED + IMPOSTOR mesh shader, frame uniforms
-     * uploaded). Counted with the colour pass's stats; call after [drawColour].
+     * [program] is the INSTANCED + IMPOSTOR mesh shader. Counted with the colour pass's stats; call after [drawColour].
      */
     fun drawImpostors(program: Shader, selectLights: (Vector3f, Float) -> Unit) {
         val instances = instancesDrawn; val issued = drawsIssued
@@ -413,7 +398,7 @@ class VegetationRenderer(
         EngineStats.foliageDraws.addAndGet(drawsIssued - issued)
     }
 
-    /** Picking: the instances of every patch [include] accepts, after [entityId] uploads its id (a click selects the patch). */
+    /** [entityId] uploads each patch's id: a click selects the patch. */
     fun drawPicking(program: Shader, camera: Vector3f, include: (GameObject) -> Boolean = { true }, entityId: (GameObject) -> Unit) {
         for (draw in draws) {
             if (!include(draw.go)) continue
@@ -433,7 +418,7 @@ class VegetationRenderer(
         }
     }
 
-    /** Shadow casters into the bound layer with [program] (INSTANCED shadow shader, light matrix uploaded). */
+    /** Light matrix already uploaded. */
     fun drawShadow(program: Shader, wind: Boolean) {
         for (draw in draws) {
             val state = patches[draw.key] ?: continue
@@ -446,7 +431,7 @@ class VegetationRenderer(
         }
     }
 
-    /** What the shadow casters draw: patches, their placement and the instances' shadow LODs. */
+    /** Patches, their placement and the instances' shadow LODs. */
     fun shadowSignature(seed: Long): Long {
         var h = seed
         for (draw in draws) {
@@ -458,7 +443,6 @@ class VegetationRenderer(
         return h
     }
 
-    /** Whether any collected patch has shadow casters. */
     fun hasShadowCasters(): Boolean = draws.any { d -> patches[d.key]?.shadow?.any { it != null } == true }
 
     private fun draw(batch: InstanceBatch, program: Shader, simple: Boolean) {
@@ -502,7 +486,7 @@ class VegetationRenderer(
         /** Instances at this LOD or coarser cast no shadow. */
         const val MAX_SHADOW_LOD = 2
 
-        /** The `lodFade` of an outgoing LOD at cross-fade progress [f]: below 0, so the shader keeps the other pixels. */
+        /** Below 0, so the shader keeps the other pixels. */
         fun outgoingFade(f: Float): Float = -1f - f
 
         fun distanceToBox(p: Vector3f, min: Vector3f, max: Vector3f): Float {

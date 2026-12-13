@@ -14,10 +14,6 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/**
- * Loads whole sound files into static buffers of [device] (AUD-25); the platform's [AudioDecoder] decodes them
- * (TLG-12 §6).
- */
 class SoundLoader(
     private val logger: LoggerService,
     private val device: AudioDevice = AudioDevices.default,
@@ -53,7 +49,7 @@ class SoundLoader(
         }
     }
 
-    /** [path] decoded without touching OpenAL; an [IOException] for a format the platform cannot read. */
+    /** An [IOException] for a format the platform cannot read. */
     fun decode(path: String): DecodedAudio {
         val decoder = decoder()
         val extension = File(path).extension.lowercase()
@@ -64,12 +60,11 @@ class SoundLoader(
         return decoder.decode(path)
     }
 
-    /** A WAV file decoded without touching OpenAL (24/32-bit input is converted to 16-bit). */
     fun decodeWav(file: File): DecodedAudio = decode(file.path)
 
     fun delete(sound: SoundBuffer) = sound.delete(device)
 
-    /** Frees buffer [id] (-1: none), e.g. the one a hot reload replaced. */
+    /** -1 is none. */
     fun deleteBuffer(id: Int) {
         if (id != -1) device.deleteBuffer(id)
     }

@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** AST-22: a glTF whose textures sit in a `textures/` subfolder loads them from next to the model, not the cwd. */
+/** Textures in a `textures/` subfolder load from next to the model, not the working directory. */
 class AssimpLoaderGltfTexturesTest {
     @TempDir
     lateinit var dir: File
@@ -55,7 +55,7 @@ class AssimpLoaderGltfTexturesTest {
         val texturePath = File(gltf.parentFile, "textures/crate_diff.png").path
         assertEquals(setOf(texturePath), decoded.textureKeys)
 
-        // The file no longer decodes: building can only use the pixels decoded on the worker (AST-47).
+        // The file no longer decodes: building can only use the pixels decoded on the worker.
         File(texturePath).writeText("not an image")
         val texture = loader.buildModel(decoded).mesh.single().material.baseColorTexture!!
 

@@ -29,10 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-141: the scene tab's Rename asks for a name and renames the scene to it. Before, it sent the current name, which
- * the rename handler ignores.
- */
 class SceneTabRenameTest {
     @TempDir
     lateinit var projectDir: File
@@ -51,11 +47,6 @@ class SceneTabRenameTest {
     private val tabBar = EditorScenesTabBar(events, mockk(relaxed = true))
     private val main = Scene("Main")
 
-    /**
-     * The rename and its undo save the scene into the temp project, and ECS-25 writes scene files on a background
-     * thread: wait for those writes before JUnit deletes the temp folder (a file still being written cannot be
-     * deleted on Windows).
-     */
     @AfterEach
     fun waitForSceneWrites() {
         sceneManager.flushSaves()
@@ -64,7 +55,6 @@ class SceneTabRenameTest {
     private fun setUp() {
         val projectManager = mockk<ProjectManager>(relaxed = true).also {
             every { it.getProjectDirectory() } returns projectDir
-            // The rename saves under the project path: keep it inside the temp dir.
             every { it.currentProject } returns mockk<Project>(relaxed = true).also { p ->
                 every { p.projectPath } returns File(projectDir, "Game.skate").path
             }
@@ -85,7 +75,6 @@ class SceneTabRenameTest {
     fun tabMenuRename_RenamesTheSceneToTheEnteredName_AndUndoRestoresIt() {
         setUp()
 
-        // What the tab's Rename menu item publishes, then what the prompt's Rename button runs.
         events.publish(EditorEvent.RenameScenePrompt(main))
         assertSame(main, tabBar.renameModal.target, "the prompt opens for the tab's scene")
         assertTrue(tabBar.renameModal.submit("  Level  "))

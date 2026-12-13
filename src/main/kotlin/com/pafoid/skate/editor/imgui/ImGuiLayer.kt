@@ -63,7 +63,6 @@ class ImGuiLayer(
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
 
-    /** The editor-wide unsaved-assets prompt (EDT-82), drawn after the windows. */
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
@@ -76,7 +75,6 @@ class ImGuiLayer(
 
     private val tempVec2 = ImVec2()
 
-    /** F12 full screen (EDT-89: view state, not an undoable command). */
     val fullScreen = ViewportFullScreen()
     var isViewportMaximized: Boolean
         get() = fullScreen.on
@@ -95,7 +93,7 @@ class ImGuiLayer(
     private val windowRegistry = WindowRegistry(engine, editor, projectManager)
     private val windowManager = WindowManager(stringManager, windowRegistry, engine.eventSystem)
 
-    // EDT-88: maximize; its layout changes run at safe points of the frame.
+    // Maximize; its layout changes run at safe points of the frame.
     private val maximize = MaximizeDriver(
         windowOf = { windowRegistry.getWindow(it) },
         titleOf = { window, id -> window.title(stringManager, id = id) },
@@ -103,7 +101,7 @@ class ImGuiLayer(
         setAutosave = { on -> getIO().iniFilename = if (on) layoutStore.iniFile.path else null },
     )
 
-    // EDT-84: the tool window bars on the left and right.
+    // The tool window bars on the left and right.
     private val toolBars = ToolWindowBarsController(
         windowOf = { windowRegistry.getWindow(it) },
         load = { layoutStore.loadToolBars() },
@@ -115,7 +113,7 @@ class ImGuiLayer(
 
     fun init(windowController: WindowController) {
         createContext()
-        // Only the editor has an ImGui context; engine input asks through these hooks (GUI-14).
+        // Only the editor has an ImGui context; engine input asks through these hooks.
         ImGuiCaptureHooks.install(inputProvider, { getIO().wantCaptureKeyboard }, { getIO().wantCaptureMouse })
 
         with(getIO()) {
@@ -139,7 +137,7 @@ class ImGuiLayer(
         MaximizeSession.model = maximize.model
         MaximizeSession.defaultMode = { settingsManager.editorSettings.maximizeMode }
         eventSystem.subscribe<WindowAction.ToggleMaximizeFocused> { toggleMaximizeFocused() }
-        // EDT-101: F1 opens the focused window's article, or the Help window's start page when none had focus.
+        // F1 opens the focused window's article, or the Help window's start page when none had focus.
         eventSystem.subscribe<WindowAction.HelpForFocused> {
             EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
                 ?: windowRegistry.helpWindow.isOpen.set(true)
@@ -150,7 +148,7 @@ class ImGuiLayer(
             if (windowRegistry.getWindow(event.name)?.isDialog == false) maximize.model.onWindowShown(event.name)
         }
         windowController.onToggleMaximize = { maximized -> windowRegistry.menuBar.setMaximized(maximized) }
-        // EDT-82: File > Quit, the title bar's close button and the OS close (Alt+F4) ask about unsaved assets first.
+        // File > Quit, the title bar's close button and the OS close (Alt+F4) ask about unsaved assets first.
         eventSystem.subscribe<EditorEvent.Exit> { closeGuard.request(CloseTarget.EDITOR) { windowController.close() } }
         GLFW.glfwSetWindowCloseCallback(windowController.glfwWindow) { handle ->
             if (closeGuard.unsaved().isNotEmpty()) {
@@ -162,14 +160,12 @@ class ImGuiLayer(
         eventSystem.subscribe<EditorEvent.ToggleMaximize> { windowController.toggleMaximize() }
     }
 
-    /** Reopens the windows that were open when the layout was last saved. Returns false if none were saved. */
     fun restoreWindowState(): Boolean {
         val open = layoutStore.loadOpenWindows() ?: return false
         windowRegistry.windows.forEach { it.isOpen.set(it !is EditorDialog && it.name in open) }
         return true
     }
 
-    /** Writes the layout on screen, or [ini] (EDT-88: the layout from before maximizing), and the open windows. */
     private fun saveLayout(ini: String? = null) {
         if (ini == null) ImGui.saveIniSettingsToDisk(layoutStore.iniFile.path) else layoutStore.iniFile.writeText(ini)
         layoutStore.saveOpenWindows(windowRegistry.dockableWindows.filter { it.isOpen.get() }.map { it.name })
@@ -177,10 +173,10 @@ class ImGuiLayer(
     }
 
     private fun resetLayout() {
-        // EDT-88 §8: the maximize state is dropped, not restored: the layout is replaced anyway.
+        // The maximize state is dropped, not restored: the layout is replaced anyway.
         maximize.onResetLayout()
         layoutStore.clear()
-        toolBars.reset() // EDT-84: buttons back to their default sections
+        toolBars.reset() // Buttons back to their default sections
         windowRegistry.showDefaultWindows()
         forceLayoutRebuild = true
         layoutInitialized = false
@@ -202,7 +198,7 @@ class ImGuiLayer(
         val rightId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Right, DefaultDockLayout.RIGHT_RATIO, null, mainBodyId)
         val bottomId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, mainBodyId)
 
-        // EDT-88: the viewport's node shows a tab bar only when another window is docked over it.
+        // The viewport's node shows a tab bar only when another window is docked over it.
         DockLayoutFlags.applyCentral(ImGui.dockBuilderGetNode(mainBodyId.get()))
 
         windowManager.dockWindows(mainBodyId, leftId, rightId, bottomId)
@@ -231,17 +227,21 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
 
+            val size = UiConstants.TOOLBAR_BUTTON_HEIGHT
+            val margin = UiConstants.TOOLBAR_BUTTON_SPACING
+            ImGui.setCursorPos(ImGui.getWindowContentRegionMaxX() - size - margin, ImGui.getWindowContentRegionMinY() + margin)
+            FullScreenButton.render(stringManager, eventSystem, on = true, size)
+
             end()
         } else {
             setupDockSpace()
         }
-        // EDT-82: at the frame's root, so the unsaved-assets prompt also shows over F12 viewport full screen.
+        // At the frame's root, so the unsaved-assets prompt also shows over F12 viewport full screen.
         unsavedAssetsModal.render()
 
         endFrame()
     }
 
-    /** EDT-07: reads the theme files and shows the saved theme. */
     private fun loadThemes() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(EditorResources.path("themes")))
         ImGuiStyleManager.invalidate()
@@ -293,8 +293,8 @@ class ImGuiLayer(
 
         popStyleVar(4)
 
-        // EDT-84: the tool window bars on the left and right, the dock space between them. EDT-88 §3: the full-editor
-        // host covers the dock space's area.
+        // The tool window bars on the left and right, the dock space between them. The full-editor host
+        // covers the dock space's area.
         val frame = ToolWindowBarView.frame(
             ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), ImGui.getContentRegionAvailX(), ImGui.getContentRegionAvailY(),
             barWidth = if (settingsManager.editorSettings.showToolWindowBars) ToolWindowBarView.width() else 0f,
@@ -316,7 +316,6 @@ class ImGuiLayer(
         end()
     }
 
-    /** EDT-88: the maximize shortcut acts on the last focused tool window; it turns F12 full screen off first. */
     private fun toggleMaximizeFocused() {
         val target = maximize.model.window ?: MaximizeSession.focused ?: return
         if (isViewportMaximized) eventSystem.publish(ViewportAction.ToggleFullScreen)
@@ -324,13 +323,13 @@ class ImGuiLayer(
     }
 
     fun destroy() {
-        // EDT-88: save the layout from before maximizing, never the temporary one.
+        // Save the layout from before maximizing, never the temporary one.
         val held = maximize.onExit()
         if (held == null) saveLayout() else saveLayout(held)
         MaximizeSession.reset()
         imGuiGl3.shutdown()
         imGuiGlfw.shutdown()
-        // Input read after this point must not touch the destroyed context (GUI-16).
+        // Input read after this point must not touch the destroyed context.
         ImGuiCaptureHooks.reset(inputProvider)
         destroyContext()
     }

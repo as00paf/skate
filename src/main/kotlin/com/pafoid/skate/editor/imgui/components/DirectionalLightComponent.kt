@@ -13,8 +13,8 @@ internal const val DISABLE_CYCLE_KEY = "inspector.sun.disable_cycle"
 
 fun DirectionalLightComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    // EDT-139: the Day/Night cycle rewrites the sun's colour, intensity and direction every frame, so an edit there
-    // would snap back. Show them greyed with a way out instead.
+    // The Day/Night cycle rewrites the sun's colour, intensity and direction every frame, so an edit there would snap
+    // back. Show them greyed with a way out instead.
     val cycle = drivingDayNightCycle()
     if (cycle != null) {
         wrappedHint(strings.getString(SUN_DRIVEN_KEY))

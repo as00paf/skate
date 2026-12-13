@@ -4,10 +4,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-54 §3: the Render Graph window reads the graph only through `engine.render.graph` (RenderGraphInfo,
- * PassTimings, setEnabled): no pass classes, no RHI, so renderer internals can change without touching the editor.
- */
+/** The Render Graph window reads the graph only through `engine.render.graph`, so renderer internals can change. */
 class RenderGraphWindowIsolationGuardTest {
     private val dir = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/rendergraph")
     private val forbidden = listOf("com.pafoid.skate.engine.render.renderer.passes", "com.pafoid.skate.engine.render.rhi")

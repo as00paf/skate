@@ -1,6 +1,6 @@
 id: TLG-68
 title: Parkour template: bigger arena with every supported parkour obstacle
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: 

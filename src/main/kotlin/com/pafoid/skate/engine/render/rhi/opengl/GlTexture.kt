@@ -39,14 +39,8 @@ import org.lwjgl.opengl.GL30.glGenerateMipmap
 import java.nio.ByteBuffer
 
 /**
- * A GL texture. Every call binds it on the active unit with raw GL, then invalidates [GLBindings] so the binding
- * cache never skips a later bind of what was there before.
- *
- * A 2D texture in a COMPRESSED format is stored as BC3 blocks encoded on the CPU ([BlockCompression]) when
- * [blockCompression] is available, with its mip chain built on the CPU too; otherwise the driver picks the storage.
- *
- * @param anisotropyAvailable Whether the context has anisotropic filtering (otherwise anisotropy is ignored)
- * @param blockCompression Whether the context has S3TC with its sRGB variants (REN-56)
+ * Every call binds with raw GL, then invalidates [GLBindings] so the cache never skips a later bind. With
+ * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks.
  */
 internal class GlTexture(
     override val desc: TextureDesc,
@@ -55,7 +49,7 @@ internal class GlTexture(
 ) : RhiTexture {
     override val isBlockCompressed: Boolean = blockCompression && desc.format.isCompressed && desc.type == TextureType.TEXTURE_2D
 
-    /** Level 0 as uploaded (RGBA8), kept to build the compressed mip chain in [generateMips]. */
+    /** Kept to build the compressed mip chain. */
     private var level0: ByteArray? = null
     val id: Int = glGenTextures()
     private val target = GlFormats.textureTarget(desc.type)
@@ -69,8 +63,7 @@ internal class GlTexture(
 
     init {
         withBound {
-            // Only the declared levels exist: a shorter chain than the full one is otherwise mipmap-incomplete and
-            // samples black (REN-27's 6-level prefiltered sky); Vulkan gets the same count from the image's levels
+            // A chain shorter than the full one is otherwise mipmap-incomplete and samples black
             glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
             applySampler(desc.sampler, previous = null)
         }
@@ -102,8 +95,8 @@ internal class GlTexture(
                 }
             }
         }
-        // QA-28: LWJGL passes only the address, so a caller that drops its last reference (SdfFont's atlas) let a GC
-        // free the pixels while the driver was still about to copy them (access violation in glTexImage2D)
+        // LWJGL passes only the address: a caller dropping its last reference let a GC free the pixels before the
+        // driver copied them (access violation in glTexImage2D)
         Reference.reachabilityFence(data)
     }
 
@@ -154,7 +147,7 @@ internal class GlTexture(
         withBound { applySampler(sampler, previous) }
     }
 
-    /** Sets the parameters that differ from [previous] (all of them, except a default anisotropy, when null). */
+    /** All of them, except a default anisotropy, when [previous] is null. */
     private fun applySampler(s: SamplerDesc, previous: SamplerDesc?) {
         if (previous?.wrap != s.wrap) {
             val wrap = GlFormats.wrap(s.wrap)

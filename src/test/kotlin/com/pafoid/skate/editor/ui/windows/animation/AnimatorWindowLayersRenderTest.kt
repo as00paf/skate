@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-168: the Layers section of the Animator window renders every layer kind with balanced scopes and only keys. */
 class AnimatorWindowLayersRenderTest {
     @TempDir lateinit var dir: File
 
@@ -84,7 +83,6 @@ class AnimatorWindowLayersRenderTest {
             ImGui.render()
         }
 
-        // The icon buttons' tooltips are read on hover only; EditorStringKeysTest checks that they exist
         val expected = listOf(
             "lbl.animator_window.layers", "btn.animator_window.add_layer", "lbl.animator_window.layer_name.tooltip",
             "lbl.animator_window.layer_blend.override", "lbl.animator_window.layer_blend.additive", "lbl.animator_window.layer_blend.tooltip",
@@ -93,10 +91,8 @@ class AnimatorWindowLayersRenderTest {
             "lbl.animator_window.layer_off", "lbl.animator_window.layer_states.tooltip",
         )
         assertEquals(emptyList<String>(), expected.filter { it !in requested }, "keys the layers section should draw")
-        // Sideways fit with the real strings, at every density and scale: AnimatorWindowLayoutTest (its controller has layers)
         assertEquals(0, undo.getUndoCount(), "drawing alone never edits")
 
-        // EDT-169: a layer's graph, with one of its states selected, then the base states again
         requested.clear()
         controller.showGraph("Aim")
         controller.select("Aiming")
@@ -109,7 +105,6 @@ class AnimatorWindowLayersRenderTest {
         repeat(2) { ImGui.newFrame(); window.imgui(); ImGui.render() }
         assertEquals(0, undo.getUndoCount(), "switching graphs never edits")
 
-        // Without layers it says so
         controller.layers.remove("Aim"); controller.layers.remove("Flinch")
         requested.clear()
         ImGui.newFrame(); window.imgui(); ImGui.render()

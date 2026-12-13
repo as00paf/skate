@@ -12,36 +12,27 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
 /**
- * The CC0 parkour clips (ANI-48): Quaternius' Universal Animation Library 1 and 2, free editions, trimmed into
- * [SOURCE] by `tools/scripts/quaternius_parkour.py` (credits in THIRD_PARTY_NOTICES.md). [build] retargets them onto a
- * humanoid rig and authors their warp windows and IK weight curves, as editable `.skanim` clips.
- *
- * The free editions have a climb-up, jumps and a roll, but no vault, hang, shimmy or drop: those moves keep their
- * procedural placeholders (ANI-33 §9.1).
+ * Trimmed into [SOURCE] by `tools/scripts/quaternius_parkour.py` (credits in THIRD_PARTY_NOTICES.md). The free
+ * editions have no vault, hang, shimmy or drop: those moves keep their procedural placeholders.
  */
 object ParkourClips {
-    /** Where the source file and the authored clips are (engine files, kept current by `ShowcaseClipsGoldenTest`). */
+    /** Kept current by `ShowcaseClipsGoldenTest`. */
     const val DIR = "engine:Animations/Parkour/"
 
     const val SOURCE = DIR + "QuaterniusParkour.glb"
 
-    /** The engine reference of [spec]'s authored clip. */
     fun reference(spec: Spec) = DIR + spec.file
 
-    /**
-     * One authored clip: [source] in [SOURCE] ([seconds] long), saved as [file]. Its warp windows' start and end and
-     * its IK weight keys' times are fractions of the clip's length.
-     */
+    /** Warp window start and end and IK weight key times are fractions of the clip's length. */
     data class Spec(
         val source: String,
         val seconds: Float,
         val file: String,
         val windows: List<SkWarpWindow> = emptyList(),
-        /** IK chain name (the Parkour preset's) to its weight keys (fraction of the clip, weight). */
+        /** Weight keys are (fraction of the clip, weight). */
         val curves: Map<String, List<SkWeightKey>> = emptyMap(),
     )
 
-    /** Window names gameplay sets targets for. */
     const val LEDGE = "ledge"
     const val TOP = "top"
     const val LAND = "land"
@@ -65,10 +56,8 @@ object ParkourClips {
     )
 
     /**
-     * The [SPECS] clips from [animations] (loaded from [SOURCE], on [source]'s rig), retargeted onto [target], with
-     * their root movement in the hips track (root motion and warping need it) and their windows and curves. The loader
-     * names every clip after the file, so they are matched by position: [SPECS] lists them in the file's order (the
-     * script's CLIPS).
+     * The loader names every clip after the file, so clips are matched by position: [SPECS] lists them in the file's
+     * order. Root movement goes into the hips track because root motion and warping need it.
      */
     fun build(animations: List<Animation>, source: Skeleton, target: Skeleton): List<SkClip> =
         SPECS.zip(animations).map { (spec, clip) -> author(spec, clip, source, target) }

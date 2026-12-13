@@ -12,55 +12,40 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
 /**
- * The Mixamo parkour clips (ANI-51): vaults, the free-hang ledge set (grab, hang, shimmy, climb up), drops and a
- * landing roll, authored as `.skanim` clips with warp windows and IK weight curves. They fill the traversal states the
- * free Quaternius editions could not (ANI-48).
- *
  * The raw FBX files are never committed (Mixamo terms): `tools/scripts/mixamo_parkour.sh` copies them from the
  * human's download folder into [BUILD_DIR] and runs `MixamoParkourBuildTest`, which writes the clips. Only the
- * authored clips ship.
- *
- * The clips are on the Mixamo rig James uses, so they play on him as they are (like the engine's walk). Their
- * authored hips movement is baked into the hips track (root motion, warping); the clip names hold the traversal
- * state names the Animator matches (`TraversalComponent.DEFAULT_ANIMATIONS`).
+ * authored clips ship. They are on James's Mixamo rig, so they play on him without retargeting.
  */
 object MixamoParkourClips {
-    /** Where the authored clips are (engine files). */
     const val DIR = "engine:Animations/Parkour/Mixamo/"
 
-    /** Where the build script copies the FBX downloads, relative to the project (git-ignored). */
+    /** Relative to the project, git-ignored. */
     const val BUILD_DIR = "build/mixamo/parkour"
 
-    /** Where the skate clips are (engine files): the skater's controller lists them. */
+    /** The skater's controller lists these clips. */
     const val SKATE_DIR = "engine:Animations/Skate/"
 
-    /** The engine reference of [spec]'s authored clip. */
     fun reference(spec: Spec) = spec.dir + spec.file
 
-    /**
-     * One authored clip: [source] (the downloaded FBX file name), saved as [file]. [state] is the traversal state it
-     * plays for (null: a move no state uses yet). Warp window ends and IK weight key times are fractions of the clip.
-     */
+    /** [state] null: a move no state uses yet. Warp window ends and IK weight key times are fractions of the clip. */
     data class Spec(
         val source: String,
         val file: String,
         val state: String? = null,
         val loop: Boolean = false,
-        /** The clip's name (what controllers and requests match); blank: the file name without extension. */
+        /** Blank: the file name without extension. */
         val name: String = "",
-        /** Bake the authored hips movement into the hips track; off, the clip plays in place (hips height kept). */
+        /** Off, the clip plays in place (hips height kept). */
         val rootMotion: Boolean = true,
         val dir: String = DIR,
-        /** The part of the source clip kept (fractions of it): cuts a lead-in or tail. */
+        /** Fractions of the source clip: cuts a lead-in or tail. */
         val keep: ClosedFloatingPointRange<Float> = 0f..1f,
-        /** Start at the highest point of the source's hips path instead of [keep]'s start (a dive from its apex, ANI-55). */
         val fromApex: Boolean = false,
         val windows: List<SkWarpWindow> = emptyList(),
-        /** IK chain name (the Parkour preset's) to its weight keys (fraction of the clip, weight). */
+        /** Weight keys are (fraction of the clip, weight). */
         val curves: Map<String, List<SkWeightKey>> = emptyMap(),
     )
 
-    /** Window names gameplay sets targets for. */
     const val PLANT = "plant"
     const val LAND = "land"
     const val LEDGE = "ledge"
@@ -79,10 +64,9 @@ object MixamoParkourClips {
     private val VAULT_HANDS = keys(0f to 0f, 0.2f to 1f, 0.4f to 1f, 0.5f to 0f)
     private val GRABBING = keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 1f to 1f)
 
-    /** Hands and feet on the wall (wall climbing, ladders). */
     private val ON_WALL = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to HOLDING, RIGHT_FOOT to HOLDING)
 
-    /** Both hands on the ledge, the legs free (a free hang: the feet are off the wall). */
+    /** A free hang: the feet are off the wall. */
     private val HANGING = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to FREE, RIGHT_FOOT to FREE)
 
     val SPECS = listOf(
@@ -134,8 +118,6 @@ object MixamoParkourClips {
         // Swinging on a rope or bar: no traversal state yet.
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
-        // Added 2026-12-07 (ANI-51), played by the GPL-61 states STEP_UP, WALL_CLIMB (and its WALL_CLIMB_DOWN variant),
-        // LADDER and WALL_RUN, which follow the clips' root movement.
         // A step onto a 0.56 m ledge (1.4 s): up from 40 to 80 %, 1.06 m forward; "top" lands the feet on it.
         Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
         // Free climbing a wall up or down, 1.15 m per 2 s cycle; hands and feet on the wall all along.
@@ -152,10 +134,7 @@ object MixamoParkourClips {
         ),
     )
 
-    /**
-     * The skater's clips (ANI-51), in place: their names are the skater controller's motion names, so the clips replace
-     * the procedural `ollie` and `push` poses (a clip wins over a pose of the same name) and `skate riding`.
-     */
+    /** Played in place. Their names are the skater controller's motion names: a clip wins over a pose of the same name. */
     val SKATE_SPECS = listOf(
         // The pop to touchdown only (30 to 65 % of the 2.2 s source): gameplay pops on the button, so the source's
         // crouch lead-in would lag it, and the controller's "land" takes over at touchdown.
@@ -164,13 +143,11 @@ object MixamoParkourClips {
         Spec("Skateboarding_pushing.fbx", "skate_push.skanim", name = "push", loop = true, rootMotion = false, dir = SKATE_DIR),
     )
 
-    /** Every clip the build writes. */
     val ALL = SPECS + SKATE_SPECS
 
-    /** The traversal state name to the clip name it plays (what `TraversalComponent.animations` should hold). */
     val STATE_CLIPS: Map<String, String> = SPECS.filter { it.state != null }.associate { it.state!! to clipName(it) }
 
-    /** When [clip]'s authored hips path is highest (s), sampled every 1/120 s; 0 without a path. */
+    /** Seconds, sampled every 1/120 s; 0 without a path. */
     fun apexTime(clip: Animation): Float {
         val offsets = clip.rootOffsets ?: return 0f
         val v = org.joml.Vector3f()
@@ -187,7 +164,6 @@ object MixamoParkourClips {
 
     fun clipName(spec: Spec) = spec.name.ifBlank { spec.file.substringBeforeLast('.') }
 
-    /** [clip] (loaded from [spec]'s FBX) as an authored clip for [target]: root movement baked, reduced, windows and curves added. */
     fun author(spec: Spec, clip: Animation, target: Skeleton): SkClip {
         val editable = SkAnimFormat.fromAnimation(clip)
         val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable

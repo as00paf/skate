@@ -8,10 +8,8 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
 /**
- * The loading screen (EDT-56): a modal with the operation, a progress bar and the current step, fed by
- * [LoadingEvent]s while a project is created or opened, a scene opens, or the project exports. It blocks the editor
- * but not the UI thread: the work runs in steps (see `LoadingRunner`), so the screen keeps drawing. It has no
- * buttons and closes itself when the operation finishes.
+ * The loading screen: a modal with the operation, a progress bar and the current step, fed by [LoadingEvent]s while a
+ * project is created or opened, a scene opens, or the project exports.
  */
 class LoadingScreen(
     eventSystem: EventSystem,
@@ -38,6 +36,13 @@ class LoadingScreen(
     override val titleKey: String get() = shownTitleKey
 
     override val wantsOpen: Boolean get() = state.isVisible(clock())
+
+    /** Draws the screen, holding [ModalPriority] while it shows so no other modal closes it. */
+    fun draw() {
+        val visible = wantsOpen
+        if (visible) ModalPriority.holder = this else if (ModalPriority.holder === this) ModalPriority.holder = null
+        render()
+    }
 
     override fun content() {
         if (!state.isActive) {

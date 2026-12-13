@@ -26,11 +26,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-70: New Project's "Copy engine default assets" reaches the copier through the editor's create flow (event,
- * loading steps, command), in both modes, and is not stored in the project (EDT-59 Q2). That both kinds of project
- * open, play and export is `ProjectLifecycleEndToEndTest` (steps 1-8 copy, step 9 references).
- */
 class EngineDefaultsChoiceTest {
     // Not @TempDir: copied assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-defaults-choice").toFile()
@@ -106,7 +101,6 @@ class EngineDefaultsChoiceTest {
 
     @Test
     fun TheCommand_HonoursTheChoice_WhenItPreparesTheFolderItself() {
-        // A failed background step leaves no folder; the command then prepares it (EDT-56 retry).
         val command = CreateProjectCommand(ProjectEvent.CreateProjectRequested("Retry", dir.absolutePath, NewProjectSettings(copyEngineDefaults = false)), projects)
         command.execute()
         assertTrue(command.wasSuccessful(), command.getFailureReason())

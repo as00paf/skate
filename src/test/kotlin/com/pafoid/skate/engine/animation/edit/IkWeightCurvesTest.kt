@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** ANI-32: IK weight curves in `.skanim` clips: sampling, the file format, the runtime clip and the pure edits. */
 class IkWeightCurvesTest {
     private val rise = SkIkCurve("Left foot", keys = listOf(SkWeightKey(0.5f, 0f), SkWeightKey(1f, 1f), SkWeightKey(1.5f, 0f)))
     private val clip = SkClip(name = "c", duration = 2f, ikCurves = listOf(rise))

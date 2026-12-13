@@ -27,10 +27,9 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**
- * Draws every live [ParticleEmitter] as camera-facing quads with one instanced draw per emitter, on top of the
- * geometry pass output (depth-tested against it, without writing depth). Runs before post-processing.
+ * One instanced draw per emitter, depth-tested against the geometry without writing depth, before post-processing.
  *
- * @param texture resolves an emitter's `texturePath` to its texture (results are cached per path)
+ * @param texture Results are cached per path.
  */
 class ParticlePass(
     private val shader: Shader,
@@ -113,7 +112,6 @@ class ParticlePass(
         cmd.draw(4, 0, instances = count)
     }
 
-    /** Grows the CPU staging buffer and the GPU instance buffer to hold at least [count] instances. */
     private fun instanceBuffer(count: Int): FloatBuffer {
         val current = instanceData
         if (current != null && count <= instanceCapacity) return current
@@ -131,7 +129,7 @@ class ParticlePass(
         val quad = device.createBuffer(
             BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f),
         )
-        // Sized by the first draw (instanceBuffer); the vertex input only needs the buffer object
+        // Sized by the first draw; the vertex input only needs the buffer object
         val instances = device.createBuffer(BufferUsage.INSTANCE, BufferUpdate.STREAM, FloatArray(0))
         quadVbo = quad
         instanceVbo = instances

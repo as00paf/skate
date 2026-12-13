@@ -35,7 +35,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/** A camera and environment setup in [scene], rendered with the passes [passes] accepts (VK-03, VK-05). */
 class ParityView(val name: String, val scene: String, val passes: (String) -> Boolean, val setup: (Engine) -> Unit)
 
 /**
@@ -54,11 +53,11 @@ class BackendParityHarness(
         out.mkdirs()
     }
 
-    /**
-     * Renders every view with one backend; returns RGBA8 frames in GL row order, by view name. [contextHints] replaces
-     * the OpenGL 3.3 / no-API window hints.
-     */
-    fun renderAll(createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, contextHints: (() -> Unit)? = null): Map<String, ByteArray> {
+    /** [contextHints] replaces the OpenGL 3.3 / no-API window hints. */
+    fun renderAll(
+        createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, contextHints: (() -> Unit)? = null,
+        prepare: (Engine) -> Unit = {},
+    ): Map<String, ByteArray> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         if (contextHints != null) {
@@ -81,9 +80,9 @@ class BackendParityHarness(
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Parity", dir).isSuccess)
-            // QA-25: every new project gets a random seed (ProjectCreator), so pin it: procedural content (the showcase
-            // terrain's rocks and grass) must come out the same on both backends.
+            // Every new project gets a random seed: procedural content must come out the same on both backends
             engine.random.reseed(SEED)
+            prepare(engine)
             for (view in views) {
                 val scene = engine.sceneManager.openScenes.first { if (view.scene == MAIN) it.name != SHOWCASE else it.name == view.scene }
                 if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
@@ -103,10 +102,7 @@ class BackendParityHarness(
         }
     }
 
-    /**
-     * Compares the frames of every view against its [tolerance]; writes the images and the report titled [title]. Returns
-     * the report and the names of the views outside tolerance (or with a flat [candidate] frame).
-     */
+    /** A flat [candidate] frame fails too: two flat frames would otherwise match. */
     fun compare(
         title: String, views: List<ParityView>, expected: Map<String, ByteArray>, actual: Map<String, ByteArray>,
         tolerance: (ParityView) -> FrameDiff.Tolerance,
@@ -136,8 +132,7 @@ class BackendParityHarness(
     /** "OpenGL" keeps its historical `gl` image suffix. */
     private fun tag(label: String): String = if (label == "OpenGL") "gl" else label.lowercase().replace(Regex("[^a-z0-9]+"), "-")
 
-    /** Saves GL-order rows (bottom first) as an upright PNG. */
-    private fun png(name: String, rgba: ByteArray) {
+    fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until height) flipped.put((height - 1 - row) * width * 4, rgba, row * width * 4, width * 4)
         stbi_write_png(File(out, "$name.png").absolutePath, width, height, 4, flipped, width * 4)
@@ -160,10 +155,7 @@ fun Engine.focus(target: com.pafoid.skate.engine.ecs.components.CameraFocusTarge
     cameraManager.transform.rotation.set(target.rotation)
 }
 
-/**
- * Poses the skinned characters away from their bind pose: steps only the animation system, with the scene marked
- * running just for it (no cameras, physics or scripts), so both backends get the same pose.
- */
+/** Steps only the animation system, no cameras, physics or scripts, so both backends get the same pose. */
 fun Engine.animate() {
     val scene = checkNotNull(sceneManager.currentScene)
     val animation = checkNotNull(systemManager.getSystem<AnimationSystem>()) { "no animation system" }
@@ -188,7 +180,6 @@ fun Engine.objectPosition(name: String): Vector3f = find(name).getComponent<Tran
 
 fun Engine.material(name: String): Material = checkNotNull(find(name).getComponent<RenderComponent>()?.material) { "$name has no material" }
 
-/** A base colour texture of some mesh in the current scene. */
 fun Engine.anyTexture(): Texture {
     val scene = checkNotNull(sceneManager.currentScene)
     var found: Texture? = null

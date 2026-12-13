@@ -22,7 +22,6 @@ data class LedgeEdge(
     val point: Vector3f,
     /** The wall face's normal, pointing back at the character. */
     val wallNormal: Vector3f,
-    /** The top surface's normal. */
     val topNormal: Vector3f,
     /** Unit direction along the edge (up × [wallNormal]). */
     val along: Vector3f,
@@ -31,9 +30,7 @@ data class LedgeEdge(
     val gameObject: GameObject?,
 )
 
-/** Where a hand lands, from [IkProbes.handPlant]. */
 data class HandPlant(
-    /** The contact point on the surface. */
     val point: Vector3f,
     /** The centre of the swept sphere at contact: where the palm sits, one radius off the surface. */
     val palm: Vector3f,
@@ -49,7 +46,6 @@ data class LedgeSearch(
     val reach: Float = 1f,
     /** Lowest edge height above the origin (below it is a step, for the ground probe). */
     val minHeight: Float = 0.5f,
-    /** Highest edge height above the origin. */
     val maxHeight: Float = 2.2f,
     /** Width of the searched volume across the forward direction. */
     val width: Float = 0.6f,
@@ -67,19 +63,15 @@ data class LedgeSearch(
 }
 
 /**
- * World probes for IK targets (ANI-28 §6 slice g): the ground under a foot and its normal, the nearest ledge edge in
- * front of a character, and where a reaching hand lands. They only read the scene through [ScenePhysicsQueries], so
- * they work on every backend and on a fake in tests. A probe that finds nothing returns null: the caller sets that
- * goal's weight to 0, or keeps the last good target for a few frames with [ProbeHold].
- *
- * Every probe takes a layer mask and a body to skip (usually the character's own).
+ * World probes for IK targets, through [ScenePhysicsQueries] only, so they work on every backend and on a fake. A probe
+ * that finds nothing returns null: the caller zeroes that goal or holds the last target with [ProbeHold].
  */
 class IkProbes(private val queries: ScenePhysicsQueries) {
     constructor(world: IPhysics3D) : this(ScenePhysicsQueries.of(world))
 
     /**
-     * The ground under [point]: a ray from [above] metres over it to [below] metres under it, along [up]. Null when
-     * nothing is hit or the ground is steeper than [maxSlopeDegrees].
+     * A ray from [above] over [point] to [below] under it; null when nothing is hit or it is steeper than
+     * [maxSlopeDegrees].
      */
     fun groundNormal(
         point: Vector3f,
@@ -100,12 +92,8 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
     }
 
     /**
-     * The nearest ledge edge in front of [origin] along [forward] (flattened against [up]), between
-     * [LedgeSearch.minHeight] and [LedgeSearch.maxHeight] above it and within [LedgeSearch.reach].
-     *
-     * An overlap of the searched volume skips the rays when nothing is there. Downward rays stepping forward find the
-     * top surface, a forward ray just under it finds the wall face, and the edge is where they meet. An overlap above
-     * the edge rejects ledges with no room for a hand.
+     * Downward rays find the top surface, a forward ray just under it the wall face; the edge is where they meet. An
+     * overlap first skips the rays over empty space, and one above the edge rejects ledges with no room for a hand.
      */
     fun findLedge(
         origin: Vector3f,
@@ -143,10 +131,7 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
         return LedgeEdge(edge, wallNormal, Vector3f(top.normal).normalize(), along, topHeight, top.gameObject)
     }
 
-    /**
-     * Where a hand of [radius] reaching from [from] along [direction] lands within [reach]: a sphere sweep, so it
-     * finds walls, ground and rails the hand would touch rather than what a thin ray would. Null when nothing is in reach.
-     */
+    /** A sphere sweep, so it finds walls, ground and rails the hand would touch rather than what a thin ray would. */
     fun handPlant(
         from: Vector3f,
         direction: Vector3f,
@@ -212,10 +197,7 @@ class IkProbes(private val queries: ScenePhysicsQueries) {
     }
 }
 
-/**
- * Keeps the last good probe result for [frames] calls after the probe stops finding one (ANI-28 §7), so a target
- * that flickers out for a frame does not pop the limb.
- */
+/** Holds the last good result for [frames] calls, so a target that flickers out for a frame does not pop the limb. */
 class ProbeHold<T : Any>(private val frames: Int = 3) {
     private var last: T? = null
     private var missed = 0

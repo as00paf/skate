@@ -10,9 +10,8 @@ import org.lwjgl.opengl.GL13.glActiveTexture
 import org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY
 import org.lwjgl.opengl.GL30.glBindVertexArray
 
-/** VAO/texture binding cache of the GL context. */
 internal object GLBindings {
-    /** [BindingCache] kinds, indexed like [targets]. */
+    /** Indexed like [targets]. */
     const val KIND_2D = 0
     const val KIND_2D_ARRAY = 1
     const val KIND_CUBE = 2

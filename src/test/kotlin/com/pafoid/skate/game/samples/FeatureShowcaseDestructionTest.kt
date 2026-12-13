@@ -34,10 +34,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.math.abs
 
-/**
- * TLG-46 (PHY-29 slice 29k): the Destruction corner's props, and the models it writes into the project, which runtime
- * fracture can cut (closed meshes). `FeatureShowcaseSmokeTest` breaks each prop in a played project.
- */
+/** `FeatureShowcaseSmokeTest` breaks each prop in a played project. */
 class FeatureShowcaseDestructionTest {
     @TempDir
     lateinit var dir: File
@@ -94,7 +91,7 @@ class FeatureShowcaseDestructionTest {
         val crates = FeatureShowcase.DESTRUCTION_CRATE_STRENGTHS.map { obj(it.first) }
         val strengths = crates.map { it.destructible() }
         assertTrue(strengths.zipWithNext().all { (a, b) -> a.integrity < b.integrity && a.impactThreshold < b.impactThreshold }, "weak < medium < strong")
-        // Landing from the drop height: J = m * v (static floor), v = sqrt(2 g h).
+        // Impulse is mass times landing speed against a static floor, the speed being sqrt(2 g h).
         val impulse = FeatureShowcase.DESTRUCTION_CRATE_MASS * kotlin.math.sqrt(2f * 9.81f * FeatureShowcase.CRATE_DROP_HEIGHT)
         val damage = strengths.map { it.impactDamage(impulse) }
         assertTrue(damage[0] >= strengths[0].integrity * 1.5f, "the weak crate breaks on landing, with margin: ${damage[0]}")

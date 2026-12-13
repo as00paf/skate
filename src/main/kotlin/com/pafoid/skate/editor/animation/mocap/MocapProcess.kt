@@ -10,11 +10,9 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** A started external process (real or faked in tests). */
 interface MocapProcess {
     val stdout: BufferedReader
     val stderr: BufferedReader
-    /** Exit code, or null if it did not exit within [timeoutMs]. */
     fun waitFor(timeoutMs: Long): Int?
     fun destroy()
 }
@@ -24,11 +22,9 @@ fun interface ProcessLauncher {
     fun launch(argv: List<String>, workDir: File?): MocapProcess
 }
 
-/** Result of one run: [messages] are the JSON objects the script printed (progress lines excluded). */
 class RunResult(val exitCode: Int?, val messages: List<JsonObject>, val stderrTail: List<String>, val cancelled: Boolean, val timedOut: Boolean) {
     val ok: Boolean get() = exitCode == 0 && !cancelled && !timedOut
 
-    /** One line for the UI: the script's own error message, else the last stderr line. */
     fun errorSummary(): String = messages.lastOrNull { "error" in it }?.get("error")?.jsonPrimitive?.content
         ?: stderrTail.lastOrNull { it.isNotBlank() }
         ?: when { cancelled -> "cancelled"; timedOut -> "timed out"; else -> "exit code $exitCode" }
@@ -36,7 +32,7 @@ class RunResult(val exitCode: Int?, val messages: List<JsonObject>, val stderrTa
 
 /**
  * Runs a mocap tool and follows its protocol: one JSON object per stdout line, `{"progress": 0..1}` for progress,
- * anything else kept as a message (`{"error": "..."}` for failures). Non-JSON lines are ignored. Call from a worker.
+ * anything else kept as a message (`{"error": "..."}` for failures).
  */
 class MocapProcessRunner(private val launcher: ProcessLauncher = SYSTEM, private val timeoutMs: Long = 60 * 60 * 1000L) {
     private val json = Json { ignoreUnknownKeys = true }

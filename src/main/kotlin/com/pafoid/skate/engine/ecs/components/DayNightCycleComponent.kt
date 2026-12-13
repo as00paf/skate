@@ -24,8 +24,8 @@ data class DayNightCycleComponent(
     var isDaytime: Boolean = true
 
     /**
-     * Play-mode simulation speed set from the viewport toolbar (REN-23). Never saved, and reset to 1 when Play stops,
-     * so it never overwrites the scene's saved [timeScale].
+     * Play-mode speed from the viewport toolbar. Never saved, and reset to 1 when Play stops, so it never overwrites
+     * [timeScale].
      */
     @Transient
     var playTimeScale: Float = 1.0f

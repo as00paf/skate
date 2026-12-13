@@ -9,15 +9,13 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** A chain's bones on one rig, or why it cannot be set up there. */
 sealed interface ResolvedChain {
     data class Bones(val names: List<String>) : ResolvedChain
     data class Problem(val reason: String) : ResolvedChain
 }
 
-/** Finds the bones of [IkChainDef]s on a skeleton by humanoid slot, with a bone-name override. Pure. */
 object IkChains {
-    /** Bones the kind needs: LIMB exactly 3, HIPS exactly 1, CHAIN at least 2 (start and end), LOOK at least 1. */
+    /** LIMB exactly 3, HIPS exactly 1, CHAIN at least 2 (start and end), LOOK at least 1. */
     fun bonesNeeded(kind: IkChainKind) = when (kind) {
         IkChainKind.LIMB -> 3
         IkChainKind.CHAIN -> 2
@@ -46,7 +44,7 @@ object IkChains {
         return ResolvedChain.Bones(names)
     }
 
-    /** [names] with the bones between each pair added, root first; a problem when one is not under the one before. */
+    /** Root first; a problem when a bone is not under the one before. */
     private fun fillChain(def: IkChainDef, names: List<String>, skeleton: Skeleton): ResolvedChain {
         val parents = IkPass.parentsOf(skeleton)
         val indices = names.map { skeleton.getBoneByName(it)!!.index }
@@ -62,11 +60,7 @@ object IkChains {
     }
 }
 
-/**
- * Keeps the constraints of one character's [IkSetup] in its [IkRig]: builds them when the chains or
- * the rig change (leaving constraints added by code alone), then every frame picks each chain's goal or target, and
- * ramps its weight. Pure: the caller resolves target names to world matrices.
- */
+/** Leaves constraints added by code alone. Pure: the caller resolves target names to world matrices. */
 class IkSetupBinder {
     private class Bound(
         val def: IkChainDef,
@@ -83,10 +77,8 @@ class IkSetupBinder {
     private val bound = ArrayList<Bound>()
 
     /**
-     * Updates [rig] from [setup] on [skeleton]. [targets] gives the world matrix of an object by name (null when there
-     * is none). [stateWeight] gives the animation's IK weight of a chain by name: state weight times clip curve (ANI-32), ramped over the
-     * controller's transitions, so it multiplies after this chain's own ramp. Returns the chains' problems (also
-     * stored in [IkSetup.problems]).
+     * [targets] gives an object's world matrix by name. [stateWeight] (state weight times clip curve) multiplies after
+     * this chain's own ramp.
      */
     fun update(
         setup: IkSetup,
@@ -135,7 +127,6 @@ class IkSetupBinder {
         return setup.problems
     }
 
-    /** Removes this binder's constraints from [rig] (the setup was removed). */
     fun detach(rig: IkRig) {
         bound.forEach { b ->
             b.limb?.let(rig.twoBone::remove)
@@ -168,7 +159,6 @@ class IkSetupBinder {
     }
 }
 
-/** Moves [current] toward [wanted] at a rate that crosses 0..1 in [seconds]. */
 private fun ramp(current: Float, wanted: Float, dt: Float, seconds: Float): Float {
     if (seconds <= 0f) return wanted
     val step = dt / seconds

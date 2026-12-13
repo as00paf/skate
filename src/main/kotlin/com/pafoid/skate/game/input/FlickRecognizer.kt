@@ -9,49 +9,36 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** Path of a stick gesture, by how far it turned around the centre. */
+/** By how far the stick turned around the centre. */
 enum class FlickShape { LINE, QUARTER_CIRCLE, HALF_CIRCLE }
 
 /**
- * A recognized stick gesture.
- *
- * @param sector where the stick ended, 0 = up (+Y) then clockwise, of [FlickSettings.sectors]
- * @param direction unit vector toward where the stick ended
- * @param speed travel of the stick over the gesture divided by its duration (stick units per second)
- * @param sweepDeg signed turn around the centre in degrees, + counter-clockwise
+ * @param sector where the stick ended, 0 = up (+Y) then clockwise
+ * @param speed stick units per second over the gesture
+ * @param sweepDeg signed turn around the centre, + counter-clockwise
  */
 data class Flick(val sector: Int, val direction: Vector2f, val speed: Float, val shape: FlickShape, val sweepDeg: Float)
 
-/** Tuning of [FlickRecognizer]; serializable so control schemes (GPL-21) can keep it in their config. */
 @Serializable
 data class FlickSettings(
-    /** Seconds of history a gesture may span. */
     val windowSec: Float = 0.25f,
-    /** The stick must end at least this far from the centre (0..1). */
+    /** 0..1 from the centre. */
     val endRadius: Float = 0.8f,
-    /** Samples closer to the centre than this do not count toward the turn (their angle is noise) and break it. */
+    /** Closer samples do not count toward the turn (their angle is noise) and break it. */
     val deadZone: Float = 0.25f,
-    /** Minimum path length (stick units) over the window. */
+    /** Stick units over the window. */
     val minTravel: Float = 0.6f,
-    /** Minimum path length per second. */
     val minSpeed: Float = 3f,
     val sectors: Int = 8,
-    /** Turns of at least this many degrees are a quarter circle. */
     val quarterCircleDeg: Float = 60f,
-    /** Turns of at least this many degrees are a half circle. */
     val halfCircleDeg: Float = 135f,
-    /**
-     * A turn of more than this between two samples is a move straight across (keys jumping from K to I+J, or a stick
-     * snapped over), not a circle: the turn starts over there.
-     */
+    /** Degrees between two samples above which it is a move straight across (keys jumping from K to I+J), not a circle. */
     val maxStepDeg: Float = 100f,
 )
 
 /**
- * Turns the recent samples of a 2D source (a stick tracked in [InputHistory]) into a [Flick] (INP-10 §7, for the
- * flick-it control scheme of GPL-21). A flick is a fast stick move that ends near the edge; its shape is how far the
- * stick turned around the centre on the way. Pure; keeps its sample buffers between calls (no per-call allocation
- * once they are large enough). Not thread safe.
+ * A flick is a fast stick move that ends near the edge; its shape is how far it turned around the centre. Keeps its
+ * sample buffers between calls to avoid allocation. Not thread safe.
  */
 class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
 
@@ -60,14 +47,14 @@ class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
     private var y = FloatArray(64)
     private var count = 0
 
-    /** The gesture of [source] over the last [FlickSettings.windowSec], or null when there is none. */
+    /** Null when there is none. */
     fun recognize(history: InputHistory, source: String): Flick? {
         count = 0
         history.forEachSample(source, settings.windowSec) { time, sx, sy -> add(time, sx, sy) }
         return recognizeBuffered()
     }
 
-    /** Same as [recognize] for explicit samples (oldest first): [times] in seconds, [points] as (x, y). */
+    /** Samples oldest first. */
     fun recognize(times: List<Float>, points: List<Vector2f>): Flick? {
         require(times.size == points.size) { "one time per point" }
         count = 0
@@ -122,7 +109,7 @@ class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
         return Flick(sector(x[last], y[last]), Vector2f(x[last], y[last]).div(endRadius), speed, shape, sweepDeg)
     }
 
-    /** Sector of a direction: 0 = +Y (up), counted clockwise. */
+    /** 0 = +Y (up), counted clockwise. */
     fun sector(dx: Float, dy: Float): Int {
         val n = settings.sectors.coerceAtLeast(1)
         val clockwiseFromUp = atan2(dx.toDouble(), dy.toDouble())

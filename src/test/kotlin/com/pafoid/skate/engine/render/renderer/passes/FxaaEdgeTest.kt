@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * REN-24: the FXAA effect blurred the whole frame because its shader blended every pixel with its four diagonal
- * neighbours (a box blur at 90% strength). FXAA now only touches pixels on a contrast edge.
+ * Blending every pixel with its diagonal neighbours blurred the whole frame: FXAA only touches pixels on a contrast
+ * edge.
  */
 class FxaaEdgeTest {
     private fun flat(luma: Float) = FloatArray(9) { luma }

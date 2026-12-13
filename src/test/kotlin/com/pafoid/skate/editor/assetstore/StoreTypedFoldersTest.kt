@@ -33,11 +33,6 @@ import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
-/**
- * AST-28: each provider's import lands in the project's type folders (AST-26 §6) and still loads textured; re-import
- * overwrites in place and undo cleans up, from small real fixtures (a glTF with a `.bin` and a texture, an OBJ with
- * its `.mtl` and map, a texture set, an HDRI).
- */
 class StoreTypedFoldersTest {
     @TempDir
     lateinit var tmp: File
@@ -53,7 +48,6 @@ class StoreTypedFoldersTest {
         importer = StoreImporter(project, registry) { Instant.parse("2026-12-07T12:00:00Z") }
     }
 
-    // --- Poly Haven ---
 
     @Test
     fun PolyHaven_Model_GoesToModelsWithItsLayout_AndLoadsTextured() {
@@ -93,7 +87,6 @@ class StoreTypedFoldersTest {
         val diff = File(project, "Assets/Textures/rock_wall_08/rock_wall_08_diff_1k.jpg")
         val diffId = AssetMeta.read(diff)!!.guid
 
-        // Re-import without the ARM map: same files and GUIDs, the dropped map is removed.
         val fewer = maps.take(2)
         val second = importer.import(StoreImportRequest(details, variant.copy(id = "jpg-2k"), stage("polyhaven", "rock_wall_08", "jpg-2k", fewer.associateWith { png() }), provider.importPlan(details, variant, fewer)))
         assertEquals(skmatId, AssetMeta.read(skmat)!!.guid)
@@ -147,7 +140,6 @@ class StoreTypedFoldersTest {
         assertMaterialFindsItsMaps(File(project, "Assets/Materials/rock_wall_08_2.skmat"), "Assets/Textures/rock_wall_08_2/")
     }
 
-    // --- Kenney / Quaternius packs (downloaded zips) ---
 
     private val kenney = CatalogPackProvider.load("/assetstore/kenney.catalog.json", "assetstore.provider.kenney", "assetstore.provider.kenney.powered_by")
     private val quaternius = CatalogPackProvider.load("/assetstore/quaternius.catalog.json", "assetstore.provider.quaternius", null)
@@ -191,13 +183,10 @@ class StoreTypedFoldersTest {
         assertLoadsTextured(model, File(project, "Assets/Models/downtowncitymegakit/Car.png"))
     }
 
-    // --- helpers ---
 
-    // --- SimReady (AST-16e) ---
 
     @Test
     fun SimReady_ConvertedModel_GoesToModelsUnderThePackageName_AndLoadsTextured() {
-        // Stands in for Blender: writes the glTF, its .bin and a texture the way skate_usd_to_gltf.py lays them out
         val converter = object : UsdConverter {
             override val id = "Blender"
             override fun isAvailable() = true
@@ -252,7 +241,6 @@ class StoreTypedFoldersTest {
         return f
     }
 
-    /** Loads [model] with the engine's model loader: its base colour texture must be [texture], which exists. */
     private fun assertLoadsTextured(model: File, texture: File) {
         val decoded = mutableListOf<String>()
         val textures = mockk<TextureLoader>(relaxed = true)
@@ -265,7 +253,6 @@ class StoreTypedFoldersTest {
         assertTrue(path.isFile)
     }
 
-    /** Every texture of the generated material is a project file under [prefix]. */
     private fun assertMaterialFindsItsMaps(skmat: File, prefix: String) {
         val textures = MaterialAsset.load(skmat).textures.values
         assertTrue(textures.isNotEmpty())
@@ -277,7 +264,6 @@ class StoreTypedFoldersTest {
 
     private fun png(): ByteArray = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "png", it) }.toByteArray()
 
-    /** One triangle: three positions then three UVs, little-endian floats (60 bytes). */
     private fun triangleBin(): ByteArray {
         val buffer = ByteBuffer.allocate(60).order(ByteOrder.LITTLE_ENDIAN)
         floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 1f).forEach { buffer.putFloat(it) }

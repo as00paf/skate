@@ -16,8 +16,7 @@ import com.pafoid.skate.engine.core.JobSystem
 import java.io.File
 
 /**
- * Runs asset store imports as undoable async commands (AST-16): copies on an IO worker, registry and ledger on the
- * main thread. Publishes file-system, ledger and result events after every import, failure, undo and redo.
+ * Runs asset store imports as undoable async commands: copies on an IO worker, registry and ledger on the main thread.
  */
 class AssetStoreActionHandler(
     private val eventSystem: EventSystem,
@@ -70,7 +69,7 @@ class AssetStoreActionHandler(
             Change.IMPORTED -> eventSystem.publish(AssetStoreEvent.ImportFinished(command.title, true, null))
             Change.FAILED -> {
                 eventSystem.publish(AssetStoreEvent.ImportFinished(command.title, false, command.getFailureReason()))
-                // Async commands skip UndoRedoManager's failure dialog, so report it here (EDT-10).
+                // Async commands skip UndoRedoManager's failure dialog, so report it here.
                 eventSystem.publish(EditorError(command.errorTitleKey, command.getFailureReason()))
             }
             Change.UNDONE -> Unit

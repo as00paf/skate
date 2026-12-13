@@ -7,10 +7,8 @@ import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
 /**
- * Plays a [FlickProfile] on this object while a character is in one of [states] (GPL-46): a step bob of a camera
- * while its character walks, a held item's jolt on a jump. The flick moves this object's transform away from the pose
- * the other systems gave it this frame and back, so it fits objects placed by code (cameras, ridden mounts, attached
- * items); a physics body is left alone. `FlickSystem` plays it, `FlickRestoreSystem` takes it off before the next frame.
+ * Moves this object's transform away from the pose the other systems gave it this frame and back, so it fits objects
+ * placed by code (cameras, ridden mounts, attached items); a physics body is left alone.
  */
 @Serializable
 class FlickComponent(
@@ -37,11 +35,9 @@ class FlickComponent(
     @Transient
     internal val flickedRotation = Vector3f()
 
-    /** A flick pose is on the transform now. */
     @Transient
     internal var applied: Boolean = false
 
-    /** The character was in one of [states] last frame. */
     @Transient
     internal var wasActive: Boolean = false
 
@@ -52,5 +48,4 @@ class FlickComponent(
     }
 }
 
-/** A step: a small rise and sway, again and again while walking or running. */
 val DEFAULT_FLICK_STEP = FlickProfile(durationSec = 0.45f, peak = 0.5f, lift = 0.04f, rollDeg = 1.5f, repeat = true)

@@ -39,12 +39,10 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 
 /**
- * Animation editor (ANI-14, ANI-12 §2.1): opens a `.skanim` clip; timeline with scrubbing and playback, dope sheet
- * (select, box-select, drag, copy/paste, delete, key selected bones), curve editor with tangent modes (ANI-15), events
- * track, key and clip inspector (value, time, retime, trim, fps, loop), cleanup tools for mocap (resample, reduce,
- * smooth, foot lock, mirror, trim to range, loop seam; ANI-15) and a skeleton preview on the skater or the selected
- * rig. Every edit is undoable.
- * All state and actions live in [AnimationEditorController].
+ * Animation editor: opens a `.skanim` clip; timeline with scrubbing and playback, dope sheet (select, box-select, drag,
+ * copy/paste, delete, key selected bones), curve editor with tangent modes, events track, key and clip inspector
+ * (value, time, retime, trim, fps, loop), cleanup tools for mocap (resample, reduce, smooth, foot lock, mirror, trim to
+ * range, loop seam) and a skeleton preview on the skater or the selected rig.
  */
 class AnimationEditorWindow(
     private val engine: Engine,
@@ -82,13 +80,10 @@ class AnimationEditorWindow(
 
     private enum class SheetTab { DOPE, CURVES, IK }
 
-    /** Tab to bring to front on the next frame. */
     private var requestedTab: SheetTab? = null
 
-    /** Brings the Curves tab (or the dope sheet) to front. */
     fun showCurves(curves: Boolean = true) { requestedTab = if (curves) SheetTab.CURVES else SheetTab.DOPE }
 
-    /** Brings the IK weights tab to front (ANI-32). */
     fun showIkWeights() { requestedTab = SheetTab.IK }
 
     override fun imgui() {
@@ -188,7 +183,6 @@ class AnimationEditorWindow(
     private var frameLabelWidth = 0f
     private var frameLabelFor: Any? = null
 
-    /** "Frame n / last" in a fixed-width slot sized for the clip's largest frame number (ANI-27). */
     private fun frameIndicator() {
         val last = controller.lastFrame
         val key = controller.document to last
@@ -237,7 +231,6 @@ class AnimationEditorWindow(
         clipTimeline.ruler(clip, keysX, y0, keysW)
         val endX = clipTimeline.timeline.timeToX(clip.duration, keysX)
 
-        // Events row.
         val evY = y0 + RULER_H
         draw.addRectFilled(x0, evY, x0 + width, evY + ROW_H, ImGui.getColorU32(0.13f, 0.13f, 0.15f, 1f))
         draw.addText(x0 + 4f, evY + 2f, ImGui.getColorU32(0.85f, 0.85f, 0.6f, 1f), strings.getString("lbl.animation_editor.events"))
@@ -319,10 +312,6 @@ class AnimationEditorWindow(
     }
 
 
-    /**
-     * Warp row (ANI-47): each warp window is a bar. Drag along empty space to add one, drag a bar to move it, drag
-     * one of its edges to resize it; click selects it for the inspector.
-     */
     private fun warpRow(clip: SkClip, x0: Float, y: Float, width: Float, keysX: Float, keysW: Float, mouseX: Float) {
         val draw = ImGui.getWindowDrawList()
         val timeline = clipTimeline.timeline
@@ -510,7 +499,6 @@ class AnimationEditorWindow(
         }
     }
 
-    /** The selected warp window (ANI-47): name, frames, axes, delete, and the preview target the preview bends to. */
     private fun warpInspector(clip: SkClip) {
         val w = controller.selectedWarpWindow()
         if (w == null) {

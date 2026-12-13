@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
@@ -51,26 +53,19 @@ class ScriptServices(
     val input: ScriptInput = NoOpScriptInput,
     val physics: ScriptPhysics = NoOpScriptPhysics,
     val scenes: ScriptSceneSwitcher = NoOpScriptSceneSwitcher,
-    /** The engine's seeded streams; a private one with the default seed when the runtime runs alone. */
     val random: RandomService = RandomService(),
-    /** Stack that scripts push their input contexts on; null when contexts are unsupported. */
     val inputContexts: InputContextStack? = null,
     /** The game's save slots (`ctx.saves`), read at each call; null when saving is unavailable (no project open). */
     val saves: () -> GameSaves? = { null },
-    /** Moves an object's body to its Transform and stops it (`PhysicsSystem.teleport`); `ScriptRigidBody.teleport` uses it. */
     val teleport: (GameObject) -> Unit = {},
     /** The project's input context by id (priority, blocking) for `pushContext(id)`; null when the project has none. */
     val projectContext: (String) -> ProjectContext? = { null },
-    /** The scene's baked navigation (`ctx.navigation`, GPL-74). */
     val navigation: ScriptNavigation = NoScriptNavigation,
-    /** Publishes a noise AIs hear (`ctx.events.publishNoise`); a no-op without an engine. */
     val noise: (NoiseEvent) -> Unit = {},
 ) {
-    /** What component facades get from the engine. */
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
 
-/** Engine hooks a component facade needs beyond its GameObject. */
 class ScriptFacadeEnv(
     /** Moves the object's body to its Transform pose and clears its motion; a no-op without a physics system. */
     val teleport: (GameObject) -> Unit = {},
@@ -116,7 +111,9 @@ object ScriptFacades {
 
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
-            go.getComponent<RigidBody3D>()?.let { RigidBodyFacade(it, go, env) }
+            go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
+                // A walking character's body moves and teleports like a rigid body.
+                ?: go.getComponent<CharacterBody3D>()?.let { body -> RigidBodyFacade(body, { body.mass }, { body.mass = it }, go, env) }
         }
         registerName("RigidBody", ScriptRigidBody::class)
 
@@ -152,7 +149,6 @@ object ScriptFacades {
         factories[type] = { go, _ -> factory(go) }
     }
 
-    /** Like [register], for facades that call into the engine through [ScriptFacadeEnv]. */
     fun <T : Any> registerWithEnv(type: KClass<T>, factory: (GameObject, ScriptFacadeEnv) -> T?) {
         factories[type] = factory
     }
@@ -168,13 +164,15 @@ object ScriptFacades {
 }
 
 private class RigidBodyFacade(
-    private val body: RigidBody3D,
+    private val body: IPhysicsBody3D,
+    private val getMass: () -> Float,
+    private val setMass: (Float) -> Unit,
     private val go: GameObject,
     private val env: ScriptFacadeEnv,
 ) : ScriptRigidBody {
     override var mass: Float
-        get() = body.mass
-        set(value) { body.mass = value }
+        get() = getMass()
+        set(value) = setMass(value)
     override var linearVelocity: Vector3f
         get() = Vector3f(body.linearVelocity)
         set(value) { body.linearVelocity = Vector3f(value) }
@@ -231,7 +229,7 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
 }
 
-/** The same call gameplay code makes (REN-68): `TAKEN` is recorded by [ScatterItem.detach] itself. */
+/** `TAKEN` is recorded by [ScatterItem.detach] itself. */
 private class ScatterItemFacade(private val item: ScatterItem) : ScriptScatterItem {
     override val ruleId: String get() = item.key?.ruleId.orEmpty()
     override val isRecording: Boolean get() = item.isRecording
@@ -292,7 +290,6 @@ class ScriptEventBus {
         handlers.add(Handler(owner, name, callback))
     }
 
-    /** [onError] gets the failing handler's owner. */
     fun emit(name: String, payload: Any?, onError: (owner: Any, Throwable) -> Unit) {
         handlers.filter { it.name == name }.forEach {
             try {

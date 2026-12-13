@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
-/** Where and how the FPS panel is drawn: inside the game image, whatever its size or position. */
 object FpsOverlayLayout {
     const val INNER_PADDING_X = 8f
     const val INNER_PADDING_Y = 4f
@@ -9,7 +8,6 @@ object FpsOverlayLayout {
     /** Panel fill, RGBA: near-black at 75% so white text stays readable over a white sky. */
     val PANEL_COLOR = floatArrayOf(0.06f, 0.06f, 0.07f, 0.75f)
 
-    /** Text colour, RGBA. */
     val TEXT_COLOR = floatArrayOf(1f, 1f, 1f, 1f)
 
     /**
@@ -23,7 +21,6 @@ object FpsOverlayLayout {
         else -> null
     }
 
-    /** Frame time in milliseconds for [fps]; 0 when the framerate is not known yet. */
     fun frameMs(fps: Float): Float = if (fps > 0f) 1000f / fps else 0f
 
     /**

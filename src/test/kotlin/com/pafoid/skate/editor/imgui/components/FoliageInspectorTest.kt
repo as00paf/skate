@@ -28,10 +28,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-158 (REN-38 task 10b): the Foliage inspector's layers list (add up to 8, move, remove, the `.skfoliage` picker)
- * and the terrain scatter rule's Foliage Type row. Every edit is one undoable edit. Headless ImGui frames.
- */
 class FoliageInspectorTest {
     @TempDir
     lateinit var dir: File
@@ -69,7 +65,6 @@ class FoliageInspectorTest {
 
     private fun foliage() = FoliageComponent().also { GameObject("Meadow").addComponent(Transform()).addComponent(it) }
 
-    /** Frames of [body] in a [width]-pixel window, every tree node open; returns the sideways overflow of the last. */
     private fun frames(width: Float = 600f, count: Int = 1, body: () -> Unit): Float {
         var scroll = 0f
         repeat(count) {

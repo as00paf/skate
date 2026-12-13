@@ -42,16 +42,13 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.util.concurrent.Executor
 
-/** PHY-29o: SHATTER props with no `.skfracture` are cut at runtime on workers; bases, rebuilds and re-fracture limits. */
 class RuntimeBreakTest {
-    /** Runs fracture jobs only when the test says so ([sync]: at once). */
     private class Jobs(var sync: Boolean = true) : Executor {
         val waiting = ArrayList<Runnable>()
         override fun execute(command: Runnable) { if (sync) command.run() else waiting += command }
         fun runAll() { val now = waiting.toList(); waiting.clear(); now.forEach { it.run() } }
     }
 
-    /** Counts uploads instead of using a GPU. */
     private class Uploads : PieceMeshUploads {
         var uploaded = 0
         var released = 0
@@ -202,15 +199,14 @@ class RuntimeBreakTest {
     fun StaticCrateOnTheFloor_KeepsABaseAwayFromTheHit(backend: PhysicsBackend) {
         floor()
         val crate = crate(at = Vector3f(0f, 0.5f, 0f), type = BodyType.Static)
-        // A fixed guid gives a fixed seed (round 55 CI flake): the anchor site is raised, so with some random seeds another
-        // site lies nearer the floor corner and the base cell stops a few cm above the floor
+        // A fixed guid gives a fixed seed: the anchor site is raised, so with some random seeds another site lies
+        // nearer the floor corner and the base cell stops a few cm above the floor.
         crate.guid = "static-crate-guid"
         start(backend)
 
         destruction.breakNow(crate, Vector3f(0.5f, 0.6f, 0f))
         repeat(2) { manager.update(dt) }
 
-        // The crate stays as an invisible, bodiless marker of its break
         assertSame(scene, crate.parent)
         assertFalse(crate.isVisible)
         assertNull(crate.getComponent<RigidBody3D>())
@@ -235,7 +231,6 @@ class RuntimeBreakTest {
         val first = scene.children.single { it.name == "Crate (remains)" }.getComponent<CompoundHullCollider3D>()!!.hulls
         val saved = crate.getComponent<DestructibleComponent>()!!
 
-        // A load: a fresh scene with the prop saved broken, its body and look as in the scene file
         val loaded = Scene().apply { addComponent(ScenePhysicsComponent().apply { gravity.set(0f, 0f, 0f) }) }
         val again = GameObject("Crate").apply {
             addComponent(Transform(Vector3f(0f, 0.5f, 0f)))
@@ -264,7 +259,7 @@ class RuntimeBreakTest {
     fun CrateUnderAStaticParent_KeepsTheParentSide() {
         val fence = GameObject("Fence").apply { addComponent(Transform(Vector3f(-3f, 5f, 0f))) }.also { scene.addChild(it) }
         val post = crate(name = "Post", at = Vector3f(3f, 0f, 0f), type = BodyType.Static, parent = fence)
-        // The seed comes from the guid's stream: a fixed guid cuts the same pieces every run (PHY-59)
+        // The seed comes from the guid's stream: a fixed guid cuts the same pieces every run.
         post.guid = "post-guid"
         start()
 
@@ -373,7 +368,6 @@ class RuntimeBreakTest {
 
     companion object {
 
-        /** Bullet, Jolt and Simple: a runtime break works on every backend. */
         @JvmStatic
         fun allBackends(): List<PhysicsBackend> = PhysicsBackend.entries
     }

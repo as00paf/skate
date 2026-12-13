@@ -99,12 +99,9 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 
-/**
- * JSON for scenes, prefabs and projects. [assetPaths] makes asset references in versioned files project-relative
- * on save and absolute again on load while a project is open (AST-09).
- */
+/** [assetPaths] makes asset references project-relative on save and absolute on load while a project is open. */
 class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
-    /** The polymorphic module; rebuilt when a game registers more components ([GameComponents]). */
+    /** Rebuilt when a game registers more components. */
     val engineModule: SerializersModule get() = current().first
 
     private fun buildModule() = SerializersModule {
@@ -116,7 +113,6 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
         contextual(Matrix4fSerializer)
 
         polymorphic(Component::class) {
-            // Core components
             subclass(Transform::class)
             subclass(RenderComponent::class)
             subclass(AudioComponent::class)
@@ -137,7 +133,6 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(InteractableComponent::class)
             subclass(PickupComponent::class)
 
-            // Physics components
             subclass(RigidBody3D::class)
             subclass(CharacterBody3D::class)
             subclass(BoxCollider3D::class)
@@ -149,7 +144,6 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(JointComponent::class)
             subclass(DestructibleComponent::class)
 
-            // Animation components
             subclass(IkSetup::class)
             subclass(GroundStateComponent::class)
             subclass(LocomotionComponent::class)
@@ -185,26 +179,21 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(VehicleWheelComponent::class)
             subclass(LoopbackPredictionComponent::class)
 
-            // Light components
             subclass(DirectionalLightComponent::class)
             subclass(PointLightComponent::class)
             subclass(SpotLightComponent::class)
 
-            // Scripting
             subclass(NativeScriptComponent::class)
             subclass(ScriptComponent::class)
 
-            // Debug/Editor components
             subclass(NonPickable::class)
 
-            // Scene components
             subclass(GridLines::class)
             subclass(ScenePhysicsComponent::class)
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
-            subclass(PostProcessComponent::class) // REN-45 per-scene override (AST-51)
+            subclass(PostProcessComponent::class) // per-scene override
 
-            // Runtime UI
             subclass(UICanvasComponent::class)
             subclass(UIElementComponent::class)
             subclass(UITextComponent::class)
@@ -216,13 +205,11 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(UIMapComponent::class)
             subclass(UIMapMarkerComponent::class)
 
-            // Custom
             subclass(PlayerController::class)
             subclass(InputStateComponent::class)
             subclass(InputContextComponent::class)
             subclass(PrefabInstance::class)
 
-            // Game components (GPL-40e), registered by the game at startup
             GameComponents.all.forEach { it.addTo(this) }
         }
     }
@@ -255,14 +242,13 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
 
     val migrations = SchemaMigrations()
 
-    /** Encodes a scene/prefab/project file with its `schema` version stamped at the root and project-relative paths. */
     inline fun <reified T> encodeFile(kind: FileKind, value: T): String {
         val root = json.encodeToJsonElement(kotlinx.serialization.serializer<T>(), value) as JsonObject
         val relative = assetPaths.relativizeJson(root) as JsonObject
         return json.encodeToString(JsonObject.serializer(), migrations.stamp(kind, relative))
     }
 
-    /** Decodes a versioned file, running migrations on old (or unversioned) files first. */
+    /** Runs migrations on old or unversioned files first. */
     inline fun <reified T> decodeFile(kind: FileKind, text: String): T {
         val element = json.parseToJsonElement(text)
         val upgraded = if (element is JsonObject) migrations.upgrade(kind, element) else element

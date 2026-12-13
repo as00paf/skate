@@ -9,7 +9,6 @@ import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
 import org.joml.Vector3f
 
-/** Spawns a catalog prefab at [position] (null: its default spot) with [material]; undo removes it. */
 class SpawnPrefabCommand(
     private val prefabType: PrefabType,
     private val position: Vector3f?,

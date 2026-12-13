@@ -10,19 +10,15 @@ import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RebindResult
 import com.pafoid.skate.editor.commands.CommandNames
 
-/** One user edit of an [ActionMap]. Operations are applied to a scratch copy first, so they can be validated and undone. */
 sealed class BindingOperation {
-    /** String key of the name shown in Command History, formatted with [labelArgs]. */
     abstract val labelKey: String
     open val labelArgs: List<Any> get() = emptyList()
     abstract fun apply(map: ActionMap): RebindResult
 
-    /** Name of the active profile after the operation. */
     open fun profileName(current: String): String = current
 
     data class Rebind(
         val id: String,
-        /** Slot to replace, or null to append a new binding. */
         val index: Int?,
         val binding: ActionBinding,
         val resolution: ConflictResolution = ConflictResolution.REJECT,
@@ -49,7 +45,6 @@ sealed class BindingOperation {
         }
     }
 
-    /** Resets a single action, a category or (with every id) the whole map. */
     data class Reset(
         val ids: List<String>,
         override val labelKey: String = "command.bindings.reset",
@@ -72,15 +67,14 @@ sealed class BindingOperation {
     }
 }
 
-/** Independent copy of [this] (definitions and customizations). */
 fun ActionMap.copy(): ActionMap = ActionMap().also { copy ->
     definitions().forEach { copy.define(it) }
     copy.loadProfile(toProfile())
 }
 
 /**
- * Applies a [BindingOperation] to the live action map and mirrors the result into the project's [InputMappings],
- * so it persists. Undo restores the previous profile. Persistence to disk is done by the caller.
+ * Applies a [BindingOperation] to the live action map and mirrors the result into the project's [InputMappings], so it
+ * persists.
  */
 class EditBindingsCommand(
     private val map: ActionMap,
@@ -99,7 +93,6 @@ class EditBindingsCommand(
         after = scratch.toProfile(operation.profileName(before.name))
     }
 
-    /** True when executing would change nothing (or the operation was rejected). */
     fun isNoOp(): Boolean = result !is RebindResult.Success || after == before
 
     override fun execute() = restore(after)
@@ -116,6 +109,5 @@ class EditBindingsCommand(
 
     override fun getDisplayName(): String = operation.labelKey
 
-    /** String key, translated by [CommandNames.targetName]. */
     override fun getTargetName(): String = "window.keybindings"
 }

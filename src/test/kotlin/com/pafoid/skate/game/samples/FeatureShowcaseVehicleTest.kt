@@ -27,7 +27,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** SCR-12: the showcase's vehicle script drives `[Vehicle] Car` from project actions and brakes on an overlap hit. */
 class FeatureShowcaseVehicleTest {
 
     private val source = FeatureShowcase::class.java.getResourceAsStream("/samples/showcase/${FeatureShowcase.VEHICLE_SCRIPT}")!!

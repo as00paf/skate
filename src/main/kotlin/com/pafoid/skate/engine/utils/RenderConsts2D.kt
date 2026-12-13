@@ -1,11 +1,7 @@
 package com.pafoid.skate.engine.utils
 
 object RenderConsts2D {
-    /**
-     * Vertex attribute locations of the batched quad layout, shared by RenderBatch2D, RenderBatch3D and
-     * UiBatchRenderer. Every batch shader (`shader_2d_batch`, `picking`, `shader_3d_texture`) declares the same
-     * `layout(location = N)`; `BatchShaderLayoutTest` guards that.
-     */
+    /** Every batch shader declares the same `layout(location = N)`; `BatchShaderLayoutTest` guards that. */
     const val POS_LOCATION = 0
     const val COLOR_LOCATION = 1
     const val TEX_COORDS_LOCATION = 2
@@ -26,7 +22,6 @@ object RenderConsts2D {
 
     const val VERTEX_SIZE = 10
 
-    /** Size of the `uTextures` sampler array in the batch shaders. */
     const val MAX_BATCH_TEXTURES = 8
     val SAMPLER_INDICES = IntArray(MAX_BATCH_TEXTURES) { it }
     const val VERTEX_SIZE_BYTES = VERTEX_SIZE * Float.SIZE_BYTES

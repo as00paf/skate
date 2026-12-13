@@ -10,14 +10,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-54 §5: readable timings for the Render Graph window. */
 class PassTimingStatsTest {
     private class Pass(override val name: String, private val cpuNs: Long, override val onDemand: Boolean = false) : BaseRenderPass() {
         override fun execute(scene: Scene) {}
         fun setTimes(gpu: Long) { gpuTimeNs = gpu; executionTimeNs = cpuNs }
     }
 
-    /** Graph with fake GPU times: A 4 ms, B 12 ms, on-demand picking 3 ms, disabled C. */
     private fun frame(): Triple<RenderGraphInfo, PassTimings, List<Pass>> {
         val passes = listOf(Pass("A", 1_000_000), Pass("B", 2_000_000), Pass("Picking", 500_000, onDemand = true), Pass("C", 1))
         val graph = RenderGraph { null }.apply { passes.forEach { addPass(it) } }

@@ -7,10 +7,9 @@ import com.pafoid.skate.engine.render.rhi.CullMode
 import com.pafoid.skate.engine.render.rhi.PipelineState
 import com.pafoid.skate.engine.render.rhi.Topology
 
-/** Fixed-function switches the cache tracks. */
 internal enum class GlCap { DEPTH_TEST, DEPTH_CLAMP, BLEND, CULL_FACE, POLYGON_OFFSET_FILL, SCISSOR_TEST }
 
-/** The GL calls behind [GlStateCache]; injected so the diffing is unit-tested without a context. */
+/** Injected so the diffing is unit-tested without a context. */
 internal interface GlStateOps {
     fun enable(cap: GlCap, on: Boolean)
     fun depthFunc(func: CompareFunc)
@@ -23,10 +22,8 @@ internal interface GlStateOps {
 }
 
 /**
- * The context's fixed-function state as last set through it.
- * [apply] issues only the calls that change something; [invalidate] forgets everything after code outside the RHI
- * (ImGui) may have changed state, so the next [apply] sets it all again. Every issued call counts as one
- * [EngineStats.stateChanges].
+ * [apply] issues only the calls that change something; [invalidate] after code outside the RHI (ImGui) may have changed
+ * state. Every issued call counts as one [EngineStats.stateChanges].
  */
 internal class GlStateCache(private val gl: GlStateOps) {
     private val caps = IntArray(GlCap.entries.size) { UNKNOWN }
@@ -51,7 +48,7 @@ internal class GlStateCache(private val gl: GlStateOps) {
         scissor.fill(UNKNOWN)
     }
 
-    /** Sets everything [state] specifies. Blend factors are left alone while blending is off (they have no effect). */
+    /** Blend factors are left alone while blending is off. */
     fun apply(state: PipelineState) {
         val d = state.depth
         enable(GlCap.DEPTH_TEST, d.test)

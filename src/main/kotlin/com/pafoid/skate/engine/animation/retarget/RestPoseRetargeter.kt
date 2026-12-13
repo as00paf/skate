@@ -14,18 +14,10 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * Retargeting with rest-pose compensation (ANI-16, ANI-12 §3.4). Unlike [Retargeter.retarget], which only renames
- * channels, this re-solves every mapped bone so it points the way the source bone points, whatever the two rigs' rest
- * poses (T-pose vs A-pose) and bone axis conventions are.
- *
- * Per mapped bone, in model space: `G_target(t) = G_source(t) * A_source⁻¹ * R_target_rest`, where `A_source` is the
- * source rest pose with each segment swung (parents first) to point like the matching target segment. So the source
- * playing its own rest pose drives the target into the *source's* rest shape, and the source posed like the target's
- * rest drives the target into its rest. Twist around a segment is carried over as is.
- *
- * Root motion: the hips' model-space displacement from rest, scaled by the hips-height ratio (or [translationScale]).
- * Output channels are LINEAR, keyed at every source key time, in the runtime channel space (`local = bind * TRS`).
- * Pure: no GL, no skeleton mutation.
+ * Re-solves every mapped bone so it points the way the source bone points, whatever the rigs' rest poses and bone
+ * axes: `G_target(t) = G_source(t) * A_source⁻¹ * R_target_rest`, where `A_source` is the source rest pose with each
+ * segment swung to point like the matching target segment. Twist is carried over as is. Root motion is scaled by
+ * the hips-height ratio (or [translationScale]).
  */
 object RestPoseRetargeter {
 
@@ -36,7 +28,7 @@ object RestPoseRetargeter {
         val dstToSrc = HashMap<Int, Int>()
         for ((s, t) in srcToDst) dstToSrc.putIfAbsent(dst.indexOf(t), src.indexOf(s))
 
-        // Clip channels may use another naming than the source skeleton (e.g. "Hips" vs "mixamorig:Hips").
+        // Clip channels may use another naming than the source skeleton ("Hips" vs "mixamorig:Hips").
         val channelToSource = Retargeter.buildMap(animation.channels.map { it.targetNodeName }.toSet(), source)
         val clip = SkAnimFormat.fromAnimation(animation).let { c ->
             c.copy(tracks = c.tracks.mapNotNull { tr -> channelToSource[tr.bone]?.let { tr.copy(bone = it) } })
@@ -92,14 +84,13 @@ object RestPoseRetargeter {
             listOf(
                 AnimationChannel(AnimationSampler(times, pos.getValue(t), InterpolationType.LINEAR, 3), name, AnimationPath.TRANSLATION),
                 AnimationChannel(AnimationSampler(times, continuous(rot.getValue(t)), InterpolationType.LINEAR, 4), name, AnimationPath.ROTATION),
-                // Explicit unit scale: the runtime keeps the previous frame's value for missing channels (ANI-01 A2).
+                // Explicit unit scale: the runtime keeps the previous frame's value for missing channels.
                 AnimationChannel(AnimationSampler(floatArrayOf(0f), floatArrayOf(1f, 1f, 1f), InterpolationType.LINEAR, 3), name, AnimationPath.SCALE),
             )
         }
         return Animation(animation.name, channels, animation.duration, animation.path, animation.ikWeights, warpWindows = animation.warpWindows)
     }
 
-    /** Source rest rotations (model space) with each mapped segment swung to point like its target segment. */
     private fun alignedSourceRest(
         src: ClipRig, dst: ClipRig, srcRest: Array<Matrix4f>, dstRest: Array<Matrix4f>, dstToSrc: Map<Int, Int>,
     ): Array<Quaternionf> {
@@ -125,7 +116,7 @@ object RestPoseRetargeter {
         return out
     }
 
-    /** A target child of [t] whose mapped source bone descends from [s]: the segment that defines the bone's direction. */
+    /** The segment that defines the bone's direction. */
     private fun segmentPair(src: ClipRig, dst: ClipRig, s: Int, t: Int, srcToDst: Map<Int, Int>): Pair<Int, Int>? {
         val dstToSrc = srcToDst.entries.associate { (a, b) -> b to a }
         for (ct in dst.names.indices) {

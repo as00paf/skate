@@ -47,10 +47,7 @@ class FastNoiseLiteTest {
         }
     }
 
-    /**
-     * Checksums of 171,520 samples over every noise type, fractal, 3D rotation, cellular mode and warp, recorded from
-     * the upstream Java FastNoiseLite 1.1.1 when this port replaced it (the port matched it on every sample).
-     */
+    /** Recorded from the upstream Java FastNoiseLite 1.1.1 when this port replaced it. */
     @Test
     fun everyMode_MatchesUpstreamJavaOutput() {
         val sums = sortedMapOf<String, Long>()

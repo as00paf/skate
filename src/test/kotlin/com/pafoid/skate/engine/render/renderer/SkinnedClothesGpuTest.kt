@@ -36,12 +36,9 @@ import java.nio.ByteOrder
 import kotlin.math.abs
 
 /**
- * REN-32 (GPL-24 §6.3–6.4) on the main scene's animated skater, geometry pass only:
- * - hiding every part of the skater removes it;
- * - a red jacket child (the skater's own mesh, no skeleton of its own) follows the skater's pose: its silhouette
- *   matches the skater's, while the same mesh outside the skater stays in its bind pose (the control);
- * - a tattoo composited over a white skin texture shows on the skater.
- * Writes `build/ren32/<view>.png`.
+ * On the main scene's animated skater, geometry pass only: hiding every part removes it; a red jacket child (the
+ * skater's mesh, no skeleton of its own) follows the pose while the same mesh outside the skater stays in bind pose; a
+ * tattoo composited over a white skin shows. Writes `build/ren32/<view>.png`.
  */
 @GpuTest
 class SkinnedClothesGpuTest {

@@ -12,7 +12,6 @@ class EditorInputState {
     var orbitHeld = false
     var resetPressed = false
     var isInsideViewport = false
-    /** The [GizmoTool] whose key is down this frame, or [GizmoTool.NONE]. */
     var toolKey = GizmoTool.NONE
 
     fun reset() {

@@ -43,13 +43,9 @@ import java.io.File
 import java.nio.ByteBuffer
 
 /**
- * AST-39 regression (P0, human round 35): a NEW default-template project exported with the default options must
- * start. The exported game resolves every top-level RenderComponent model (and Animator clip) of the default scene
- * from game.bin and imports it with Assimp from memory, as `ProjectManager.openProject` does in `GameMain`. With an
- * empty format hint the engine's `rail.obj` (200+ bytes of comments first) failed with
- * "No suitable reader found … $$$___magic___$$$." and the game crashed at start-up.
- *
- * The other lifecycle tests stub `AssetsManager.resolveModel`, so no packed model was ever parsed before.
+ * A new default-template project exported with the default options must start: every top-level model and clip of the
+ * default scene is imported from game.bin with Assimp from memory. With an empty format hint `rail.obj` (comments
+ * first) failed with "No suitable reader found". The other lifecycle tests stub `AssetsManager.resolveModel`.
  */
 class ExportedGameModelsTest {
     @TempDir
@@ -61,7 +57,7 @@ class ExportedGameModelsTest {
         val serializer = Serializer()
         val events = EventSystem(logger)
         val systems = SystemManager()
-        // No GL: the editor side never builds meshes or textures here (as in ProjectLifecycleEndToEndTest).
+        // No GL: the editor side never builds meshes or textures here.
         val assets = spyk(AssetsManager(serializer, logger)).also { a ->
             every { a.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton()) }
             every { a.getTexture(any()) } answers { Texture(filePath = firstArg()) }
@@ -80,7 +76,6 @@ class ExportedGameModelsTest {
         }
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
 
-        // File > New Project (default template, defaults copied), then File > Export with the default options.
         val projects = ProjectManager(engine)
         val created = projects.createProject("Repro", File(dir, "Workspace").also { it.mkdirs() }, NewProjectSettings(template = "feature-showcase"))
         assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
@@ -90,7 +85,6 @@ class ExportedGameModelsTest {
         assertTrue(result.success, "$result")
         projects.closeProject()
 
-        // GameMain: read game.bin, then the default scene from the pack.
         val bin = File(out, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(bin)
         val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
@@ -119,7 +113,7 @@ class ExportedGameModelsTest {
                 if (imported == null) "$path: ${Assimp.aiGetErrorString()}" else null.also { Assimp.aiReleaseImport(imported) }
             }
         }
-        // Clips load as the game loads them (AssetsManager.resolveAnimation): Assimp files and .skanim JSON (ANI-49)
+        // Clips load as the game loads them: Assimp files and .skanim JSON.
         val clipFailures = clips.mapNotNull { path ->
             packed(path) { buffer -> null.also { AnimationLoader().loadAnimations(buffer, path).single() } }
         }

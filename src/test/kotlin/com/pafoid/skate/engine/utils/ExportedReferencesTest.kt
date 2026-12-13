@@ -25,11 +25,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * AST-08/AST-09: a project saved by the editor (project-relative references) is exported, the project folder is
- * deleted, and the game resolves controllers, `.skmat` materials with their textures, sounds and models from the
- * pack alone.
- */
+/** The project folder is deleted after export: everything must resolve from the pack alone. */
 class ExportedReferencesTest {
     @TempDir
     lateinit var dir: File
@@ -39,7 +35,6 @@ class ExportedReferencesTest {
 
     private fun write(rel: String, bytes: ByteArray) = File(project, rel).also { it.parentFile.mkdirs(); it.writeBytes(bytes) }
 
-    /** Creates the project files and saves the scene the way the editor does (references made project-relative). */
     private fun saveProject(): Project {
         val albedo = write("Textures/rock.png", byteArrayOf(1, 2, 3))
         write("Textures/rock_n.png", byteArrayOf(4, 5, 6))

@@ -11,7 +11,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** AST-34 (AST-17 §4.3–4.6, §9): repair, triangulation, extrusion, ribbons, chunks, simplify and box fallback. */
 class CityGeometryTest {
     private val f = CityGeometry.factory
 
@@ -20,7 +19,6 @@ class CityGeometryTest {
         return f.createPolygon(ring(xz), holes.map(::ring).toTypedArray())
     }
 
-    /** Area of the triangles' projection on the ground, and the smallest signed up-normal. */
     private fun capStats(mesh: GlbMesh): Pair<Double, Double> {
         var area = 0.0; var minUp = Double.MAX_VALUE
         for (t in 0 until mesh.triangleCount) {
@@ -110,7 +108,6 @@ class CityGeometryTest {
             }
             assertTrue(CityMaterial.GROUND in chunk.parts, chunk.name)
         }
-        // The east-west road crosses the z = 0 chunks, the north-south one the x = -1 chunks: clipped into three.
         assertEquals(setOf(-1 to -1, -1 to 0, 0 to 0), chunks.filter { CityMaterial.ROAD in it.parts }.map { it.x to it.z }.toSet())
         val tall = chunks.single { it.x == 0 && it.z == 0 }.parts.getValue(CityMaterial.ROOF)
         assertTrue((0 until tall.vertexCount).any { tall.positions[it * 3 + 1] == 12f }, "building 1 extruded to its height tag")
@@ -118,7 +115,6 @@ class CityGeometryTest {
         assertTrue(road.all { m -> (0 until m.vertexCount).all { m.positions[it * 3 + 1] == CityGeometry.layerOffset(CityMaterial.ROAD).toFloat() } })
     }
 
-    /** The heights of [material]'s render vertices over every chunk. */
     private fun heights(chunks: List<CityChunk>, material: CityMaterial): Set<Float> =
         chunks.mapNotNull { it.parts[material] }.flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 1] } }.toSet()
 
@@ -140,7 +136,7 @@ class CityGeometryTest {
 
     @Test
     fun CustomLayerStep_MovesEveryLayer_AndNotBuildingsOrColliders() {
-        // EDT-161 / TLG-50: a city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
+        // A city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
         val default = build()
         val scaled = build(CityOptions(layerStep = 0.8))
         assertEquals(setOf(2.4f), heights(scaled, CityMaterial.ROAD))
@@ -169,7 +165,6 @@ class CityGeometryTest {
 
     private val flatMaterials = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS, CityMaterial.GROUND)
 
-    /** Area on the ground plane (X/Z) of [mesh]'s triangles. */
     private fun xzArea(mesh: GlbMesh): Double {
         var area = 0.0
         val p = mesh.positions
@@ -201,7 +196,6 @@ class CityGeometryTest {
 
     @Test
     fun Builder_NoTwoFlatSurfacesOverlap_TheyTileEachChunk() {
-        // EDT-162: flat layers and the ground tile each chunk exactly: overlapping layers would add up to more.
         for (options in listOf(CityOptions(), CityOptions(simplify = SimplifyLevel.NONE), CityOptions(layerStep = 0.8))) {
             val chunks = build(options)
             assertTrue(chunks.any { c -> listOf(CityMaterial.ROAD, CityMaterial.GRASS, CityMaterial.WATER).count { it in c.parts } >= 2 }, "the tile stacks layers")
@@ -211,7 +205,6 @@ class CityGeometryTest {
                 assertEquals(area, flat, area * 1e-4, "${chunk.name} (${options.simplify}, step ${options.layerStep}): flat area ${flat} vs chunk ${area}")
             }
         }
-        // The layer step from EDT-161 still lifts each layer.
         assertEquals(setOf(0.06f), heights(build(), CityMaterial.ROAD))
     }
 

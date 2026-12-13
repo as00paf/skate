@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-15 acceptance: the cleanup tools on a real Mixamo mocap clip (walking.fbx) on the skater rig (james.glb). */
+/** A real Mixamo mocap clip (walking.fbx) on the skater rig (james.glb). */
 class CleanupSkaterTest {
     private val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
     private val rig = ClipRig(skeleton)
@@ -22,7 +22,7 @@ class CleanupSkaterTest {
         return (0 until rig.boneCount).map { IkSolvers.globalOf(rig.parents, locals, it).getTranslation(Vector3f()) }
     }
 
-    /** Size of the rig, so tolerances hold whatever unit the file uses. */
+    /** So tolerances hold whatever unit the file uses. */
     private val height: Float = globals(walk, 0f).let { p -> p.maxOf { it.y } - p.minOf { it.y } }
 
     @Test
@@ -32,9 +32,8 @@ class CleanupSkaterTest {
         assertTrue(twin.withIndex().count { (i, m) -> i != m } >= 10, "the rig has left/right pairs")
         // James has left fingertip end bones with no right twin; they follow their mirrored parent instead.
         val unpaired = (0 until rig.boneCount).filter { twin[it] == it && BoneMirrorUtil.getMirroredBoneName(rig.names[it]) != rig.names[it] }.toSet()
-        // The rig itself is a few millimetres asymmetric at rest (the mirror keeps its rest pose). Each joint lands on
-        // its twin's reflection up to the asymmetry of its chain: an ancestor's offset turns with the motion. A wrong
-        // mirror would be off by tens of centimetres.
+        // The rig is a few millimetres asymmetric at rest, so each joint lands on its twin's reflection up to its chain's
+        // asymmetry. A wrong mirror would be off by tens of centimetres.
         val rest = (0 until rig.boneCount).map { IkSolvers.globalOf(rig.parents, rig.bindLocals, it).getTranslation(Vector3f()) }
         fun own(b: Int) = rest[b].distance(Vector3f(rest[twin[b]]).mul(-1f, 1f, 1f))
         fun restAsymmetry(b: Int): Float = generateSequence(b) { rig.parents[it].takeIf { p -> p >= 0 } }.sumOf { own(it).toDouble() }.toFloat() * 2f

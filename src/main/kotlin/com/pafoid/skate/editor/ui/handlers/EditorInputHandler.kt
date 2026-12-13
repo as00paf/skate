@@ -28,20 +28,14 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
 
-/**
- * The editor's global keyboard shortcuts (EDT-10). Combos come from [EditorShortcuts], so menus, tooltips and the
- * Key Bindings window show what this handler does. Modifiers must match exactly, and a combo the focused window
- * claimed ([EditorFocus]) is left to that window.
- */
 class EditorInputHandler(
     private val clipboardService: ClipboardService,
     private val undoRedoManager: UndoRedoManager,
     private val editorInputState: EditorInputState,
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
-    /** Game Viewport focus/hover from its window (EDT-73); the camera moves only while the viewport is focused. */
+    /** Game Viewport focus/hover from its window; the camera moves only while the viewport is focused. */
     private val viewportFocus: ViewportFocusReport = ViewportFocusReport(),
-    /** True while an ImGui text field takes keyboard input. */
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
@@ -81,7 +75,6 @@ class EditorInputHandler(
         handleClipboardAndUndo(scene)
     }
 
-    /** The Game Viewport's focus this frame, read once by [pollEditorInput]. */
     private var viewportFocused = false
 
     private fun pollEditorInput() {
@@ -132,9 +125,9 @@ class EditorInputHandler(
         if (ViewportCameraGate.maximizeShortcutAllowed(viewportFocused, textInputActive()) &&
             pressed(EditorShortcuts.MAXIMIZE_WINDOW)
         ) eventSystem.publish(WindowAction.ToggleMaximizeFocused)
-        // EDT-101: F1 opens the focused window's help; not while typing (a text field may use the key).
+        // F1 opens the focused window's help; not while typing (a text field may use the key).
         if (!textInputActive() && pressed(EditorShortcuts.HELP)) eventSystem.publish(WindowAction.HelpForFocused)
-        // EDT-84: Alt+<key> opens, focuses or closes a tool window, like its side-bar button; not while typing.
+        // Alt+<key> opens, focuses or closes a tool window, like its side-bar button; not while typing.
         if (!textInputActive()) {
             EditorShortcuts.TOOL_WINDOWS.firstOrNull { pressed(it) }?.let { shortcut ->
                 eventSystem.publish(WindowAction.ToggleToolWindow((shortcut.binding as ToolWindowBinding).window))
@@ -164,14 +157,13 @@ class EditorInputHandler(
         }
     }
 
-    /** The game's UI cancel bindings (Esc / gamepad B by default), which open the pause menu in Play. */
     private fun cancelBindings(): List<ActionBinding> =
         engine.systemManager.getSystem<InputSystem>()?.actionMap?.bindings(UiNavigationActions.CANCEL).orEmpty()
 
     private fun handleClipboardAndUndo(scene: Scene) {
         val selected = scene.selectedGameObject
         when {
-            // Copy and Cut take the whole selection (EDT-74, ViewportActionHandler).
+            // Copy and Cut take the whole selection (ViewportActionHandler).
             pressed(EditorShortcuts.COPY) -> selected?.let { eventSystem.publish(ViewportAction.CopyClipboard(it)) }
             pressed(EditorShortcuts.CUT) -> selected?.let { eventSystem.publish(ViewportAction.CutClipboard(it)) }
             pressed(EditorShortcuts.PASTE) -> eventSystem.publish(ViewportAction.PasteClipboard())

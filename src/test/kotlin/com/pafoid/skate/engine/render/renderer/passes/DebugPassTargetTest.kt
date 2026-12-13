@@ -9,10 +9,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * Regression test for PHY-10: post-processing leaves framebuffer 0 bound, so DebugPass must bind the
- * presented target itself before drawing, or debug lines never reach the editor viewport.
- * REN-18: the draw must also run inside the debug draw state (depth-tested, no culling, no blending) instead of
- * inheriting the previous pass's state.
+ * Post-processing leaves framebuffer 0 bound, so DebugPass binds the presented target itself, and draws in its own
+ * state (depth-tested, no culling, no blending) instead of inheriting the previous pass's.
  */
 class DebugPassTargetTest {
 

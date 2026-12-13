@@ -2,13 +2,6 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import java.util.concurrent.ConcurrentLinkedQueue
 
-/**
- * Per-tab cache for Asset Browser previews (AST-23). [get] never blocks: the first call schedules [decode] on an IO
- * worker and returns null (the tab draws a placeholder); [pump], called once per frame on the main thread, uploads at
- * most [uploadsPerFrame] decoded results, so opening a tab with hundreds of files never stalls a frame.
- *
- * Main thread: [get], [pump], [state], [clear]. Worker: [decode] only.
- */
 class AsyncAssetCache<K : Any, D : Any, T : Any>(
     private val io: (() -> Unit) -> Unit,
     private val decode: (K) -> D,
@@ -31,7 +24,6 @@ class AsyncAssetCache<K : Any, D : Any, T : Any>(
     @Volatile
     private var generation = 0
 
-    /** Number of results waiting for [pump]. */
     val pending: Int get() = decoded.size
 
     /** The uploaded value of [key], or null while it loads (scheduling the load on first use) or after it failed. */
@@ -56,7 +48,6 @@ class AsyncAssetCache<K : Any, D : Any, T : Any>(
 
     fun state(key: K): State<T>? = states[key]
 
-    /** Uploads up to [uploadsPerFrame] decoded results (failures don't count). Returns how many it uploaded. */
     fun pump(): Int {
         var uploaded = 0
         while (uploaded < uploadsPerFrame) {

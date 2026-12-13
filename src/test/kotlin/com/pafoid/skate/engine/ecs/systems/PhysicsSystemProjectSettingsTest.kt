@@ -31,10 +31,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * PHY-40: the engine's physics world follows the project's backend and solver iterations, which the editor and the
- * exported game set on [Physics3DFactory] when the project opens or a setting changes.
- */
+/** The editor and the exported game set them on [Physics3DFactory] when the project opens or a setting changes. */
 class PhysicsSystemProjectSettingsTest {
 
     private lateinit var physics: PhysicsSystem
@@ -201,7 +198,7 @@ class PhysicsSystemProjectSettingsTest {
 
     @Test
     fun collisionLayers_ANewTableReachesEveryBodyOnTheNextFrame() {
-        // PHY-30: Project Settings replaces the table while the scene is loaded
+        // Project Settings replaces the table while the scene is loaded
         val scene = scene()
         scene.children.first { it.name == "Crate" }.getComponent<RigidBody3D>()!!.collisionLayer = 0b10
         manager.loadScene(scene)

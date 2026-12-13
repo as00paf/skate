@@ -3,11 +3,6 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.ComponentType as T
 
-/**
- * The Add Component menu's groups (EDT-109), in menu order. The translated name is `lbl.component_category.<id>`
- * (not under `component.`, whose keys are inspector fields that need tooltips). The engine's types are sorted by an
- * exhaustive `when`, so a new [ComponentType] does not compile until it has a group; game components go in [GAME].
- */
 enum class ComponentCategory(val id: String) {
     GENERAL("general"),
     RENDERING("rendering"),

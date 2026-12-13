@@ -23,9 +23,8 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * REN-63 (REN-44 §4.3, §10 GPU): deep snow ruts on the Showcase Hills, seen low and close. With real trail geometry
- * (the 25 cm trail patch under the camera) the tracks sink into the ground; shading-only depth leaves the surface flat,
- * so the two frames differ along the ruts and their silhouettes.
+ * Deep snow ruts on the Showcase Hills, low and close: with the trail patch the tracks sink, shading-only depth leaves
+ * the surface flat, so the frames differ along the ruts and their silhouettes.
  */
 @GpuTest
 class TrailPatchGpuTest {
@@ -38,7 +37,6 @@ class TrailPatchGpuTest {
 
     private fun Engine.hills() = checkNotNull(sceneManager.currentScene?.findFirstByName(FeatureShowcase.TERRAIN)) { "no Hills" }
 
-    /** Low over the mound's centre, looking along the ruts. */
     private fun Engine.closeUp() {
         val go = hills()
         val t = go.getComponent<TerrainComponent>()!!
@@ -53,7 +51,7 @@ class TrailPatchGpuTest {
     private val views = listOf(
         ParityView("snow", SHOWCASE, all) { e ->
             val hills = e.hills().getComponent<TerrainComponent>()!!
-            // Let the showcase build first, then switch to snow: the rebuild that follows (debounced) must finish too
+            // Let the showcase build first, then switch to snow: the debounced rebuild must finish too
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
             hills.layers.replaceAll { it.copy(surface = "snow") }
@@ -75,7 +73,7 @@ class TrailPatchGpuTest {
         },
         ParityView("geometry", SHOWCASE, all) { e ->
             e.closeUp()
-            // REN-44 §9 budget: the TerrainPass GPU time with and without real depth, medians over many frames
+            // The TerrainPass GPU time with and without real depth, medians over many frames
             val pass = e.renderer.renderGraph.getAllPasses().first { it.name == "TerrainPass" }
             fun medianNs(geometry: Boolean): Long {
                 TerrainDebug.trailGeometry = geometry

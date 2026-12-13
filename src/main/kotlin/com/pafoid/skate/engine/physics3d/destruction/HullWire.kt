@@ -5,9 +5,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * The wireframe of a convex hull given by its points (a `.skfracture` piece's `hull`, ≤ 64 points): the edges of its
- * faces, with coplanar triangles merged so a box shows 12 edges, not its diagonals. Pure; runs once per piece (cubic in
- * the point count), so callers cache the result ([of]).
+ * Coplanar triangles are merged, so a box shows 12 edges. Cubic in the point count: callers cache the result ([of]).
  */
 object HullWire {
     /** Edges as pairs of indices into [points], smaller index first, each once. Fewer than 4 points give none. */

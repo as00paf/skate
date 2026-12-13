@@ -23,7 +23,6 @@ import org.joml.Vector2f
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** ANI-51: the shipped Mixamo parkour clips (built from downloads that are not in the repo) and their wiring. */
 class MixamoParkourClipsTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
 
@@ -88,7 +87,7 @@ class MixamoParkourClipsTest {
         assertEquals(0f, weight("Freehang Climb.fbx", "Left hand", 0.9f), 1e-4f, "pushed off")
     }
 
-    /** The skate clips play in place (the board carries the body); the ollie keeps only its pop to touchdown. */
+    /** The board carries the body. */
     @Test
     fun SkateClips_PlayInPlace_TheOllieIsTrimmedToThePop() {
         for (spec in MixamoParkourClips.SKATE_SPECS) {
@@ -98,7 +97,6 @@ class MixamoParkourClipsTest {
         assertEquals(0.35f * 2.167f, shipped(MixamoParkourClips.SKATE_SPECS.first { it.name == "ollie" }).duration, 0.05f)
     }
 
-    /** ANI-51: the skater's controller brings the push and ollie clips, which win over its procedural poses of the same name. */
     @Test
     fun SkaterController_PlaysTheShippedPushAndOllieClips_InsteadOfThePoses() {
         val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
@@ -121,26 +119,19 @@ class MixamoParkourClipsTest {
         }
     }
 
-    /**
-     * The Animator plays the first clip whose name holds the request: listed in [MixamoParkourClips.SPECS] order (the
-     * Walker's order), each state's request finds its own clip first.
-     */
+    /** The Animator plays the first clip whose name holds the request, so each state's request must find its own clip first. */
     @Test
     fun EachTraversalState_FindsItsOwnClipByName() {
         assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, MixamoParkourClips.STATE_CLIPS.keys)
         val names = MixamoParkourClips.SPECS.map(MixamoParkourClips::clipName) + ParkourClips.SPECS.map { it.file.substringBeforeLast('.') } +
             listOf("walking", "idle_0", "running", "jump", "falling idle")
-        // GPL-61's STEP_UP asks for "step_up".
         assertEquals("parkour_step_up", names.single { it.contains("step_up") })
         for ((state, request) in TraversalComponent.DEFAULT_ANIMATIONS) {
             assertEquals(MixamoParkourClips.STATE_CLIPS.getValue(state), names.first { it.contains(request, ignoreCase = true) }, "$state asks for \"$request\"")
         }
     }
 
-    /**
-     * GPL-61: the new traversal moves follow these clips' root movement (read as the Walker's Animator would give it),
-     * and their built-in paths, used when a clip is missing, carry the clips' measurements.
-     */
+    /** Built-in paths, used when a clip is missing, must carry the clips' measurements. */
     @Test
     fun TraversalMoves_ReadTheShippedClips_AndTheBuiltInPathsMatchThem() {
         val clips = MixamoParkourClips.SPECS.map { SkAnimFormat.toAnimation(shipped(it), it.file) }

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
-/** ECS-19: runtime-only children are left out of every serialized copy, at any depth. */
 class RuntimeOnlyChildrenTest {
     private val serializer = Serializer()
 

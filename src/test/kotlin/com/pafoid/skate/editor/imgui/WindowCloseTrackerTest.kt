@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** EDT-40: windows learn they were closed by any path (X, View menu, Hide All), exactly once. */
 class WindowCloseTrackerTest {
     private class Probe(name: String) : EditorWindow(name) {
         var closed = 0

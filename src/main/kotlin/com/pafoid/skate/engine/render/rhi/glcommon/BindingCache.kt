@@ -1,11 +1,8 @@
 package com.pafoid.skate.engine.render.rhi.glcommon
 
 /**
- * Tracks the bound VAO and the texture bound to each unit per target kind (2D, 2D array, cube), so redundant binds
- * are skipped. GL calls are injected to keep the logic testable without a context. Call [invalidate] whenever code
- * outside this cache may have changed bindings (ImGui, a new frame).
- *
- * @param glBindTexture Binds texture `id` to the active unit's target of `kind` (an index below [kinds])
+ * Skips redundant VAO and per-unit texture binds; GL calls are injected for tests. Call [invalidate] whenever code
+ * outside it may have changed bindings (ImGui, a new frame).
  */
 internal class BindingCache(
     private val glBindVao: (Int) -> Unit,
@@ -19,7 +16,6 @@ internal class BindingCache(
     private var activeUnit = UNKNOWN
     private val textures = Array(kinds) { IntArray(textureUnits) { UNKNOWN } }
 
-    /** Returns true when the VAO actually changed. */
     fun bindVao(id: Int): Boolean {
         if (vao == id) return false
         glBindVao(id)
@@ -28,7 +24,7 @@ internal class BindingCache(
         return true
     }
 
-    /** Binds texture [id] (0: none) to [unit] as [kind]; returns true when a GL bind was issued. */
+    /** Returns true when a GL bind was issued. */
     fun bindTexture(unit: Int, id: Int, kind: Int = 0): Boolean {
         val bound = textures[kind]
         val tracked = unit in bound.indices
@@ -43,14 +39,12 @@ internal class BindingCache(
         return true
     }
 
-    /** Forget everything: the next bind of any kind is issued. */
     fun invalidate() {
         vao = UNKNOWN
         activeUnit = UNKNOWN
         textures.forEach { it.fill(UNKNOWN) }
     }
 
-    /** Unbinds the VAO if this cache bound one, then invalidates. */
     fun reset() {
         if (vao > 0) glBindVao(0)
         invalidate()

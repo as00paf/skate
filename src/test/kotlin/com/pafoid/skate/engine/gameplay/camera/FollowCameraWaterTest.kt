@@ -8,13 +8,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-70 (GPL-29 g4): the follow camera around water, with a fake water surface. */
 class FollowCameraWaterTest {
 
     private val dt = 1f / 60f
     private val out = Transform()
 
-    /** Flat water with its surface at y = 0 for x in -50..50, none outside. */
+    /** Surface at y = 0 for x in -50..50, none outside. */
     private val pool = WaterSurface { x, _ -> if (x in -50f..50f) 0f else null }
 
     private fun camera(block: FollowCameraComponent.() -> Unit = {}) = FollowCameraComponent(

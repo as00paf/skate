@@ -1,5 +1,5 @@
 ---
-description: "Skate engine lead/orchestrator. Owns GameEngine.md and the issues task tracker, picks ready tasks, dispatches them to the domain agents (skate-render, skate-physics, ...) through herdr, reviews results, merges worktree branches and keeps the backlog up to date."
+description: "Skate engine lead/orchestrator. Owns GameEngine.md and the issues task tracker, picks ready tasks, dispatches them to the domain agents (skate-render, skate-physics, ...) through herdr-core (hc), reviews results, merges worktree branches and keeps the backlog up to date."
 mode: all
 ---
 <!-- Generated from .github/agents/skate-lead.agent.md by tools/herdr/sync-agents.sh. Do not edit. -->
@@ -37,25 +37,25 @@ A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only,
 | `VK` | `skate-vulkan` | `AND` | `skate-android` |
 | (none) | `skate-integrator`: integration only, no tasks | | |
 
-They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in its own tab or its own git worktree (branch `agents/<domain>`).
+They are started by `tools/herdr/herd.sh` as named herdr-core (`hc`) terminals `skate-<domain>`, each in its own git worktree (branch `agents/<domain>`). The human can watch and attach to them from the herdr phone app or `hc attach`.
 
-## herdr commands you use
+## hc commands you use
 
 ```bash
-herdr agent list                                             # who is running, and status
-herdr agent get skate-render                                 # one agent's status
-herdr agent prompt skate-render "<prompt>"                   # dispatch (non-blocking)
-herdr agent prompt skate-render "<prompt>" --wait --timeout 3600000   # dispatch and wait
-herdr agent wait skate-render --until idle --until done --until blocked --timeout 3600000
-herdr agent read skate-render --source recent-unwrapped --lines 200   # read the result
-herdr agent send-keys skate-render esc                       # dismiss a stuck dialog (inspect first!)
+hc ls                                                  # live terminals and their status
+hc get skate-render --json | jq .status                # one agent: state working/idle/done/blocked, msg
+hc send skate-render "<prompt>"                        # dispatch (non-blocking; waits for a human's unfinished draft)
+hc send skate-render "<prompt>" --wait --timeout 3600  # dispatch and wait for that turn
+hc wait skate-render --timeout 3600                    # until it stops working (done, idle, blocked, error, exit)
+hc read skate-render --lines 200                       # screen plus history: find the DONE/BLOCKED/NEEDS lines
+hc keys skate-render esc                               # dismiss a stuck dialog (read it first!)
 ```
 
-- If an agent is `blocked`, read its screen before you act. Never approve a tool/permission dialog blindly; if in doubt, ask the human.
-- `agent prompt` returns `agent_blocked` if the agent is already blocked. Resolve that first.
-- After a timeout or `agent_prompt_stalled`, **read before re-sending** so you don't submit a prompt twice.
+- Status comes from the agent itself (Claude Code reports it); `hc wait` checks in after its timeout with the agent still running, so loop on it for long tasks.
+- `hc send` refuses a `blocked` agent: read its screen and resolve the dialog first. Never approve a tool/permission dialog blindly; if in doubt, ask the human. Never use `--force`.
+- After a timeout, **read before re-sending** so you don't submit a prompt twice.
 - If a long reply is unreadable, ask the agent to write it to `/tmp/<agent>-<task>.md` and reply with the path.
-- If an agent isn't running, ask the human to start it (`tools/herdr/herd.sh <domain>`) or start it yourself with that script.
+- If an agent isn't running, start it with `tools/herdr/herd.sh --worktrees --no-lead <domain>` (idempotent).
 
 ## Loop
 
@@ -71,7 +71,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - A review finding framed as compatibility ("regression for existing games", "older projects"): grep for a live user of that path before relaying it. With none, rule 8 applies: ask for deletion, not preservation.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `herdr agent prompt skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `hc send skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `hc wait skate-integrator` (repeat until it is done or blocked) and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
    Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full suite once for the round with `tools/herdr/build.sh full` from the integration worktree, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 

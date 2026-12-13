@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-29c: `DebrisSystem` spawns, budgets, freezes, culls and recycles the pieces of shattered props. */
 class DebrisSystemTest {
     private val events = EventSystem()
     private val scene = Scene()
@@ -115,7 +114,6 @@ class DebrisSystemTest {
         val velocity = body.linearVelocity
         assertEquals(1f, velocity.x, 0.05f)
         assertEquals(-3f, velocity.z, 0.05f)
-        // The look: one mesh part, the piece's own, centred on the body
         val render = root.children.single().getComponent<RenderComponent>()!!
         assertEquals(listOf("part0"), render.model!!.mesh.map { it.name })
         assertEquals(false, render.castShadow)

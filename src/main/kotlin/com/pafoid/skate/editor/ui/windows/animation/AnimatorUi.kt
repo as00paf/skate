@@ -19,8 +19,8 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Layout helpers of the Animator window panels (ANI-25: sized from the style, rows wrap instead of running off the
- * panel), its commit-on-release fields and the wording of parameter types, operators and transitions.
+ * Layout helpers of the Animator window panels (sized from the style, rows wrap instead of running off the panel), its
+ * commit-on-release fields and the wording of parameter types, operators and transitions.
  */
 class AnimatorUi(private val strings: StringManager) {
 
@@ -32,7 +32,6 @@ class AnimatorUi(private val strings: StringManager) {
     fun typeName(t: ParameterType) = strings.getString("lbl.animator_window.type.${t.name.lowercase()}")
     fun opName(op: ConditionOp) = strings.getString("lbl.animator_window.op.${op.name.lowercase()}")
 
-    /** "walking → running when speed is greater than 2 (blend 0.20 s)" (ANI-21 §3.3). */
     fun sentence(t: TransitionDef): String {
         val from = t.from ?: strings.getString("lbl.animator_window.any_state")
         val parts = t.conditions.map { c ->
@@ -47,12 +46,11 @@ class AnimatorUi(private val strings: StringManager) {
 
     fun em(n: Float) = ImGui.getFontSize() * n
 
-    /** The right edge of the current panel's content, in screen pixels. */
     fun rowRight() = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX()
 
     /**
      * Before an item [width] pixels wide that follows another one: on the same line when it fits, else on the next
-     * (EDT-86's rule, [TrailingButtons.fitsOnLine]).
+     * ([TrailingButtons.fitsOnLine]).
      */
     fun flow(width: Float) {
         if (TrailingButtons.fitsOnLine(ImGui.getItemRectMaxX(), width, ImGui.getStyle().itemSpacingX, rowRight())) ImGui.sameLine()
@@ -61,8 +59,8 @@ class AnimatorUi(private val strings: StringManager) {
     fun buttonWidth(label: String) = TrailingButtons.buttonWidth(ImGui.calcTextSize(label, true).x, ImGui.getStyle().framePaddingX)
 
     /**
-     * EDT-86's [TrailingButtons] for buttons of known [widths] (our icon buttons are wider than their glyph): sets the
-     * next field's width so they fit after it, or they wrap to the next line. [fieldLabel] is the field's visible label.
+     * [TrailingButtons] for buttons of known [widths] (our icon buttons are wider than their glyph): sets the next
+     * field's width so they fit after it, or they wrap to the next line.
      */
     fun trailing(widths: List<Float>, fieldLabel: String? = null, maxField: Float = Float.MAX_VALUE): TrailingButtons.Row {
         val st = ImGui.getStyle()
@@ -77,7 +75,7 @@ class AnimatorUi(private val strings: StringManager) {
 
     /**
      * The label to give the next field for the string [key]: beside the field when both fit, else on its own (wrapped)
-     * line above and the field takes the whole width. The ID stays `###key` either way.
+     * line above and the field takes the whole width.
      */
     fun labeled(key: String): String {
         val text = strings.getString(key)
@@ -93,7 +91,6 @@ class AnimatorUi(private val strings: StringManager) {
         }
     }
 
-    /** [labeled] with buttons of [widths] after the field: returns their row and the field's label. */
     fun labeledWithButtons(key: String, widths: List<Float>): Pair<TrailingButtons.Row, String> {
         val text = strings.getString(key)
         val st = ImGui.getStyle()
@@ -107,10 +104,8 @@ class AnimatorUi(private val strings: StringManager) {
         }
     }
 
-    /** A checkbox whose label (the string [key]) wraps next to the box; its tooltip is `[key].tooltip`. */
     fun labeledCheckbox(key: String, value: Boolean): Boolean = dataCheckbox(key, strings.getString(key), value, "$key.tooltip")
 
-    /** A checkbox with the label [text] (data or translated) wrapping next to the box. */
     fun dataCheckbox(id: String, text: String, value: Boolean, tooltipKey: String): Boolean {
         val clicked = ImGui.checkbox("###$id", value)
         Tooltips.always(strings.getString(tooltipKey))
@@ -121,17 +116,12 @@ class AnimatorUi(private val strings: StringManager) {
         return clicked
     }
 
-    /** A section title: EDT's separator with text when it fits, else the wrapped text over a plain separator. */
     fun section(title: String) {
         val needed = ImGui.calcTextSize(title).x + ImGui.getStyle().separatorTextPaddingX * 2f + em(1f)
         if (needed <= ImGui.getContentRegionAvailX()) MImGui.labeledSeparator(title)
         else { textWrapped(title); ImGui.separator() }
     }
 
-    /**
-     * Text items in [block] (coloured or not) wrap at the panel's edge. One pixel short of it: ImGui rounds a text's
-     * width up, so a line wrapped exactly at the edge can end a pixel past it.
-     */
     inline fun wrapped(block: () -> Unit) {
         ImGui.pushTextWrapPos(ImGui.getWindowContentRegionMaxX() - 1f)
         block()
@@ -140,7 +130,6 @@ class AnimatorUi(private val strings: StringManager) {
 
     fun textWrapped(text: String) = wrapped { ImGui.textUnformatted(text) }
 
-    /** A full-width selectable row showing [text] wrapped onto as many lines as it needs. */
     fun wrappedSelectable(id: String, text: String, selected: Boolean): Boolean {
         val width = floor(ImGui.getContentRegionAvailX()).coerceAtLeast(1f)
         val x = ImGui.getCursorPosX()
@@ -156,7 +145,6 @@ class AnimatorUi(private val strings: StringManager) {
         return clicked
     }
 
-    /** Translated buttons that wrap as a row; each is `strings.tipped` with its key. */
     fun buttonRow(vararg buttons: Pair<String, () -> Unit>) {
         buttons.forEachIndexed { i, (key, action) ->
             val label = fit(strings.getString(key))
@@ -166,8 +154,8 @@ class AnimatorUi(private val strings: StringManager) {
     }
 
     /**
-     * An icon-only button sized like the header's `?` (EDT-67/76): at least square and tall enough for the icon glyph
-     * at any font scale or frame padding. `smallButton` has no vertical padding and cut the icon off (ANI-24).
+     * An icon-only button sized like the header's `?`: at least square and tall enough for the icon glyph at any font
+     * scale or frame padding.
      */
     fun iconButton(icon: String): Boolean {
         val size = WindowHeader.buttonSize()
@@ -186,14 +174,11 @@ class AnimatorUi(private val strings: StringManager) {
         return ImGui.button(text, 0f, height)
     }
 
-    /** The panel's content width (a full line). */
     fun fullWidth() = ImGui.getWindowContentRegionMaxX() - ImGui.getWindowContentRegionMinX()
 
-    /** [label] broken onto several lines when the button would be wider than the panel ([AnimatorLayout.wrapWords]). */
     fun fit(label: String): String =
         AnimatorLayout.wrapWords(label, fullWidth() - ImGui.getStyle().framePaddingX * 2f) { ImGui.calcTextSize(it, true).x }
 
-    /** A text field showing [current] (its width set before); returns the new text once, when the edit is confirmed. */
     fun textCommit(key: String, label: String, current: String): String? {
         val buf = texts.getOrPut(key) { ImString(current, 256) }
         if (activeEdit != key && buf.get() != current) buf.set(current)
@@ -204,7 +189,6 @@ class AnimatorUi(private val strings: StringManager) {
         return if (done && buf.get() != current) buf.get() else null
     }
 
-    /** A drag field showing [current] (its width set before); returns the value once, on release or Enter. */
     fun floatCommit(key: String, label: String, current: Float, speed: Float, min: Float, max: Float, format: String): Float? {
         val buf = numbers.getOrPut(key) { floatArrayOf(current) }
         if (activeEdit != key) buf[0] = current

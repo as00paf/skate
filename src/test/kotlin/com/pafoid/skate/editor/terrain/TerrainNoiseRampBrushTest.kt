@@ -12,10 +12,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
-/** EDT-97: the Noise and Ramp sculpt brushes, their seams and their undo. */
 class TerrainNoiseRampBrushTest {
 
-    /** 32 m terrain, 1 m spacing, 8-quad chunks: samples -16..16 on each axis. */
     private fun built(preset: TerrainPreset = TerrainPreset.FLAT): TerrainComponent =
         TerrainComponent(sizeMetres = 32f, sampleSpacing = 1f, chunkQuads = 8, heightScaleMetres = 10f, recipe = preset.recipe(),
             streaming = TerrainStreaming.OFF, seedName = "terrain/noise-ramp-test").also {
@@ -43,7 +41,6 @@ class TerrainNoiseRampBrushTest {
         assertTrue(values.all { it in -1f..1f }, "within [-1, 1]")
         assertTrue(values.any { it > 0.1f } && values.any { it < -0.1f }, "both signs: $values")
         assertEquals(TerrainBrush.noise(3.3f, -7.1f, 4f), TerrainBrush.noise(3.3f, -7.1f, 4f), "a pure function of the position")
-        // Continuous: a small step moves the value a little
         assertTrue(abs(TerrainBrush.noise(5f, 5f, 8f) - TerrainBrush.noise(5.01f, 5f, 8f)) < 0.02f)
         // A bigger scale gives smoother ground: neighbouring metres differ less on average
         fun roughness(scale: Float) = (0 until 200).sumOf { i -> abs(TerrainBrush.noise(i.toFloat(), 0.5f, scale) - TerrainBrush.noise(i + 1f, 0.5f, scale)).toDouble() }
@@ -54,7 +51,6 @@ class TerrainNoiseRampBrushTest {
     fun NoiseBrush_RaisesAndLowers_WithinStrength_InsideTheRadiusOnly_SeamsClosed() {
         val t = built()
         val r = TerrainEditRecorder()
-        // (0, 0) is a corner shared by four chunks
         val changed = TerrainBrush.sculpt(t.runtime, TerrainTool.NOISE, 0f, 0f, 6f, 2f, 0.5f, 0f, r, noiseScale = 2f)
         assertTrue(changed > 0)
         val inside = (-5..5).flatMap { x -> (-5..5).map { z -> h(t, x.toFloat(), z.toFloat()) } }
@@ -69,7 +65,6 @@ class TerrainNoiseRampBrushTest {
     fun RampBrush_BuildsAStraightSlope_FromTheStrokeStartToTheBrush() {
         val t = built()
         val r = TerrainEditRecorder()
-        // From (-8, 0) at 0 m to (8, 0) at 4 m, applied until it settles
         repeat(20) {
             TerrainBrush.sculpt(t.runtime, TerrainTool.RAMP, 8f, 0f, 4f, 50f, 1f, 0f, r, rampFrom = Vector3f(-8f, 0f, 0f), rampTo = 4f)
         }
@@ -78,7 +73,6 @@ class TerrainNoiseRampBrushTest {
             assertEquals(expected, h(t, x.toFloat(), 0f), 1e-3f, "on the line at x = $x")
             assertEquals(expected, h(t, x.toFloat(), 1.5f), 1e-3f, "level across the flat core at x = $x")
         }
-        // Past the ends the height stays at the end heights; far to the side the ground is untouched
         assertEquals(0f, h(t, -9f, 0f), 1e-3f)
         assertEquals(4f, h(t, 9f, 0f), 1e-3f)
         assertEquals(0f, h(t, 0f, 5f), 0f)

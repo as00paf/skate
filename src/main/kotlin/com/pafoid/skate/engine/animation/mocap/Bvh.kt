@@ -14,19 +14,11 @@ import org.joml.Vector3f
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** A skeleton and its motion, as read from (or written to) a BVH file. */
 class BvhMotion(val skeleton: Skeleton, val clip: SkClip)
 
-/**
- * BVH (Biovision hierarchy) reading and writing, pure Kotlin. In the engine's channel space a joint's rest is
- * `bind = translation(OFFSET)` with no rotation, its rotation channels are the channel rotation, and position
- * channels are the channel translation (`local = bind * T(position) * R`).
- */
+/** A joint's rest is `bind = translation(OFFSET)` with no rotation; `local = bind * T(position) * R`. */
 object Bvh {
-    /**
-     * Writes [clip] sampled every frame at [SkClip.fps]. Joints: every bone of [skeleton]; the root gets position and
-     * rotation channels, the others rotation only, in `Zrotation Xrotation Yrotation` order (degrees).
-     */
+    /** The root gets position and rotation channels, the others rotation only, `Zrotation Xrotation Yrotation`. */
     fun write(skeleton: Skeleton, clip: SkClip): String {
         val sb = StringBuilder("HIERARCHY\n")
         val order = ArrayList<Bone>()
@@ -71,10 +63,7 @@ object Bvh {
         return sb.toString()
     }
 
-    /**
-     * Reads a BVH file. [unitScale] converts its lengths to metres; null guesses: files whose rest skeleton is taller
-     * than 10 units are taken to be in centimetres (×0.01), others in metres. That guess is a heuristic.
-     */
+    /** [unitScale] converts lengths to metres; null guesses centimetres for a rest skeleton taller than 10 units. */
     fun read(text: String, name: String, unitScale: Float? = null): BvhMotion {
         val tokens = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
         var i = 0

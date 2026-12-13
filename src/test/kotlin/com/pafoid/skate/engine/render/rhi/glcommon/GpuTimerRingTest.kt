@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test
 
 class GpuTimerRingTest {
 
-    /** Fake GL: query results become available [latency] frames after they end. */
+    /** Query results become available [latency] frames after they end. */
     private class FakeQueries(private val latency: Int) : GpuQueryApi {
         var next = 1
         var frame = 0

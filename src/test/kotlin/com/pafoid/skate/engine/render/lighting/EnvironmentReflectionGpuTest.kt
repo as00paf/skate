@@ -23,10 +23,8 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-27: the showcase's chrome sphere ("[Materials] Mirror") reflects the sky. Renders the Materials area (OpenGL)
- * with image-based lighting off (reflection and sky light 0) and on, and checks the mirror's screen area: dark and
- * flat without IBL, bright, sky-coloured and detailed with it. Writes `build/ren27/<view>-{gl,vulkan,diff}.png`,
- * "gl" without IBL and "vulkan" with it.
+ * The showcase's chrome sphere is dark and flat without IBL, bright, sky-coloured and detailed with it. Writes
+ * `build/ren27/<view>-{gl,vulkan,diff}.png`, "gl" without IBL and "vulkan" with it.
  */
 @GpuTest
 class EnvironmentReflectionGpuTest {
@@ -75,7 +73,6 @@ class EnvironmentReflectionGpuTest {
         assertTrue(b[1] > 10, "the reflection has detail (sky, horizon, ground), not a flat colour")
     }
 
-    /** Mean luma, luma standard deviation and mean (blue - red) in a 41x41 box around [p] (inside the mirror). */
     private fun stats(rgba: ByteArray, p: IntArray): DoubleArray {
         val lumas = ArrayList<Double>()
         var blueMinusRed = 0.0

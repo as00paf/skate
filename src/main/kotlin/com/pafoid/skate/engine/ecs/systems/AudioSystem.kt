@@ -66,31 +66,19 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.atan2
 
 /**
- * Plays [AudioComponent]s. Sources with `playOnAwake` start when the scene starts running (Play) and every voice is
- * released when it stops, which also re-arms `playOnAwake` for the next Play. Explicit `play()` works in both modes
- * (the inspector previews sounds while editing). All OpenAL access goes through [audioEngine]'s `AudioDevice`.
- *
- * In Play it also plays the water sounds ([waterAudio]): a splash on every [WaterEntered] from [eventSystem]
- * and a looping ambience from the nearest edge of each `WaterComponent` within reach of the listener; and the surface
- * sounds ([surfaceAudio], AUD-19): footsteps on [AnimationEvent] `footstep` markers, landings on [SurfaceLanded], and a
- * roll and a slide loop per body from [SurfaceContact], each from the sound set of the surface under it
- * ([surfaceQueries]); and the destruction sounds ([destructionAudio], AUD-21): a break on [Fractured] and a crack on a
- * [DestructibleDamaged] that does not break the prop, from the set of the prop's surface; and the swim sounds
- * ([swimAudio], AUD-23): strokes on `swim_stroke` markers, an underwater ambience while the listener is under water,
- * a gasp on [SwimSurfaced] after a [BreathChanged] warning, and a heartbeat on a swimmer below its breath warning.
+ * Sources with `playOnAwake` start when the scene starts running and every voice is released when it stops, which
+ * re-arms `playOnAwake` for the next Play. Explicit `play()` also works while editing, for inspector previews.
  */
 class AudioSystem(
     val audioEngine: AudioEngine,
     private val logger: LoggerService,
     private val assetsManager: AssetsManager,
     private val cameraManager: CameraManager,
-    /** Maps a saved sound reference to a file to play: project-relative or packed sounds. */
     private val localPath: (String) -> String = { it },
-    /** Source of [WaterEntered] for splashes; null leaves splashes off (ambience still plays). */
+    /** Null turns splashes off; the ambience still plays. */
     eventSystem: EventSystem? = null,
-    /** A sound's import settings by local file path: stream mode and loop points. */
     private val soundSettings: (String) -> SoundImportSettings = SoundImportSettingsCache()::get,
-    /** Which surface is where (PhysicsSystem's, refreshed every fixed step); null hears every surface as concrete. */
+    /** Refreshed every fixed step; null hears every surface as concrete. */
     var surfaceQueries: SurfaceQueries? = null,
 ) : System(priority = ExecutionPriority.LATE) {
     override val runsAfter = listOf(CameraManager::class)
@@ -118,19 +106,17 @@ class AudioSystem(
     private val failedClips = mutableSetOf<String>()
     private val missingClips = mutableSetOf<String>()
 
-    /** Loop points set on a buffer, by buffer id (absent = never changed, so the whole buffer loops). */
+    /** By buffer id; absent means never changed, so the whole buffer loops. */
     private val bufferLoops = mutableMapOf<Int, Pair<Long, Long>>()
     private val loopPointWarnings = mutableSetOf<String>()
     private var wasRunning = false
 
-    /** Voices held by the runtime pause ([Scene.isPaused]); see [pauseAll]. */
     private var wasPaused = false
     private val heldByPause = mutableSetOf<Int>()
 
-    /** Water splash and ambience settings; applied from the next frame. */
     var waterAudio = WaterAudioConfig()
 
-    /** Engine-owned water voices by voice key (never an entity id: see [ambienceKey], [nextSplashKey]). */
+    /** Keys are negative, never an entity id (see [ambienceKey], [nextSplashKey]). */
     private val engineSounds = mutableMapOf<Int, EngineSound>()
     private val pendingSplashes = ConcurrentLinkedQueue<WaterEntered>()
     private val splashCooldown = SplashCooldown()
@@ -139,13 +125,11 @@ class AudioSystem(
     private var clock = 0f
     private val heldEngine = mutableSetOf<Int>()
 
-    /** Footstep, landing and wheel sounds by surface; applied from the next frame. */
     var surfaceAudio = SurfaceAudioConfig()
 
-    /** A footstep or landing waiting for the next frame: where, which surface (null: look it up), how loud. */
+    /** A null surface is looked up at the position. */
     private class SurfaceHit(val position: Vector3f, val surface: String?, val kind: SurfaceSoundKind, val volume: Float)
 
-    /** One body's roll and slide loops, from its latest [SurfaceContact]. */
     private class SurfaceBody {
         val roll = SurfaceLoopMix()
         val slide = SurfaceLoopMix()
@@ -164,10 +148,8 @@ class AudioSystem(
     private val surfaceBlend = SurfaceBlend()
     private var nextSurfaceKey = -2
 
-    /** Break and crack sounds of destructible props; applied from the next frame. */
     var destructionAudio = DestructionAudioConfig()
 
-    /** A break or crack waiting for the next frame: where, the prop's surface key, how hard, which prop. */
     private class DestructionHit(
         val position: Vector3f, val surface: String, val kind: DestructionSoundKind, val strength: Float, val target: Int,
     )
@@ -175,10 +157,8 @@ class AudioSystem(
     private val pendingDestruction = ConcurrentLinkedQueue<DestructionHit>()
     private val crackCooldown = SplashCooldown()
 
-    /** Strokes, the underwater ambience, gasps and heartbeats of swimmers; applied from the next frame. */
     var swimAudio = SwimAudioConfig()
 
-    /** A swim event waiting for the next frame, in the order it came. */
     private sealed class SwimEvent {
         class Stroke(val position: Vector3f) : SwimEvent()
         class Breath(val body: GameObject, val fraction: Float, val warning: Boolean) : SwimEvent()
@@ -189,7 +169,6 @@ class AudioSystem(
     private val swimBreaths = mutableMapOf<Int, SwimBreath>()
     private val swimBodies = mutableMapOf<Int, GameObject>()
 
-    /** Heartbeat voice keys by swimmer id. */
     private val heartbeats = mutableMapOf<Int, Int>()
     private var underwaterAmbienceKey = 0
     private val swimPicker = ClipPicker()
@@ -222,7 +201,7 @@ class AudioSystem(
         }
     }
 
-    /** Runs while paused to hold and later continue the playing voices. */
+    /** Holds the playing voices across the pause and continues them on resume. */
     override val runsWhilePaused get() = true
 
     /**
@@ -273,7 +252,7 @@ class AudioSystem(
         updateEngineSounds(running)
     }
 
-    /** Pause menu opened: holds every playing voice where it is (not released, so Resume continues it). */
+    /** Held, not released, so Resume continues each voice where it was. */
     private fun pauseAll() {
         heldByPause.clear()
         scene.children.forEach { go ->
@@ -292,7 +271,7 @@ class AudioSystem(
         }
     }
 
-    /** Resume: continues only the voices [pauseAll] held; sounds paused by gameplay stay paused. */
+    /** Sounds paused by gameplay stay paused. */
     private fun resumeAll() {
         heldByPause.forEach { id ->
             playbacks[id]?.let {
@@ -305,7 +284,6 @@ class AudioSystem(
         heldEngine.clear()
     }
 
-    /** End of Play: silence every source and re-arm playOnAwake. */
     private fun stopAll() {
         heldByPause.clear()
         wasPaused = false
@@ -355,7 +333,6 @@ class AudioSystem(
         audioEngine.setListenerVelocity(velocity.x, velocity.y, velocity.z)
     }
 
-    /** Physics velocity when the entity has a body, otherwise finite difference of its position. */
     private fun motionVelocity(key: Int, pos: Vector3f, body: RigidBody3D?): Vector3f {
         val previous = previousPositions.put(key, Vector3f(pos))
         if (body != null && body.rawBody != null) return Vector3f(body.linearVelocity)
@@ -374,17 +351,15 @@ class AudioSystem(
         val active = ReverbZoneResolver.resolve(listenerPos, zones)
         zoneSend = active?.sendLevel ?: 0f
         zoneLowPass = active?.lowPassGainHF ?: 1f
-        // Under water without a zone: the underwater reverb, for the buses' underwater send
         audioEngine.effects.setReverb(active?.params ?: UnderwaterFilter.REVERB.takeIf { audioEngine.mixer.underwater > 0f })
     }
 
     private val underwaterProbe = UnderwaterProbe()
 
-    /** Whether the listener was under water at the last frame (AUD-22). */
     var listenerUnderwater = false
         private set
 
-    /** Fades every bus but UI to the underwater low-pass while the listener is under water (GPL-29 §7.1). */
+    /** Every bus but UI fades to the underwater low-pass. */
     private fun updateUnderwater(dt: Float) {
         val environment = scene.getComponent<EnvironmentComponent>()
         val t = environment?.runtime?.renderTime() ?: 0f
@@ -557,7 +532,6 @@ class AudioSystem(
         val source = audioEngine.createSource(!stream && ac.loops, !ac.is3D)
         try {
             if (stream) {
-                // The platform's decoder (TLG-12 §6): stb_vorbis and JavaMP3 on the desktop
                 val decoder = PlatformDecoders.audio.openStream(clip, mono = ac.is3D)
                 val region = settings.loopFrames(decoder.sampleRate, null)
                 val player = StreamingPlayer(decoder, source.asStreamSink(), ac.loops, loopRegion = region)
@@ -575,9 +549,7 @@ class AudioSystem(
     }
 
     /**
-     * Sets [settings]' loop region on a loaded buffer before a source takes it, or puts back the whole
-     * buffer when the region was removed. OpenAL refuses while another source holds the buffer: it is tried again on
-     * the next play.
+     * OpenAL refuses to change a buffer's loop points while another source holds it; it is tried again on the next play.
      */
     private fun applyLoopPoints(clip: String, bufferId: Int, settings: SoundImportSettings) {
         val applied = bufferLoops[bufferId]
@@ -604,11 +576,7 @@ class AudioSystem(
         val swim: Boolean get() = this == SWIM || this == SWIM_LOOP
     }
 
-    /**
-     * An engine-owned voice: a splash, footstep or landing at a fixed point, a water ambience that follows the nearest
-     * edge, or a surface loop that follows its body. [clip] is the reference it was started with, so an ambience
-     * restarts when its water's clip is edited.
-     */
+    /** [clip] is the reference it was started with, so an ambience restarts when its water's clip is edited. */
     private class EngineSound(
         val playback: Playback,
         val position: Vector3f,
@@ -679,10 +647,7 @@ class AudioSystem(
         }
     }
 
-    /**
-     * One ambience per enabled water within reach. Its settings are read every frame, so an inspector edit
-     * of the volume or distances is heard at once, and an edited clip restarts the loop.
-     */
+    /** Settings are read every frame, so an inspector edit is heard at once and an edited clip restarts the loop. */
     private fun updateAmbience(defaults: WaterAudioConfig) {
         val seen = mutableSetOf<Int>()
         scene.children.forEach { go ->
@@ -725,7 +690,6 @@ class AudioSystem(
         engineSounds.filter { it.value.kind == EngineSoundKind.AMBIENCE && it.key !in seen }.keys.forEach { releaseEngineSound(it) }
     }
 
-    /** The defaults with [water]'s own audio fields over them; the defaults alone without a water. */
     private fun WaterAudioConfig.forWater(water: WaterComponent?): WaterAudioConfig = if (water == null) this else withOverrides(
         ambienceClip = water.ambienceClip,
         ambienceVolume = water.ambienceVolume,
@@ -746,7 +710,7 @@ class AudioSystem(
         audioEngine.voices.updateAudibility(key, gain)
     }
 
-    /** A loaded, positioned (not yet playing) source for an engine water clip, or null (missing, failed, no voice). */
+    /** Not yet playing; null when the clip is missing, fails to load or no voice is free. */
     private fun startEngineSound(key: Int, reference: String, looping: Boolean, priority: Int, gain: Float): Playback? {
         val clip = localPath(reference)
         if (clip.isBlank() || clip in failedClips) return null
@@ -775,7 +739,6 @@ class AudioSystem(
         }
     }
 
-    /** The surface [id] names, else the one at world ([x], [z]). */
     private fun surfaceFor(id: String?, x: Float, z: Float): SurfaceType =
         id?.let { SurfaceTypes[it] } ?: surfaceQueries?.surfaceAt(x, z) ?: SurfaceTypes.DEFAULT
 
@@ -810,7 +773,6 @@ class AudioSystem(
         }
     }
 
-    /** Footsteps and landings queued since the last frame, from the set of the surface under each. */
     private fun startSurfaceHits(config: SurfaceAudioConfig) {
         var started = 0
         while (true) {
@@ -839,7 +801,6 @@ class AudioSystem(
         }
     }
 
-    /** Sets the targets of [body]'s roll and slide mixes, fades them, and starts, moves or releases their voices. */
     private fun updateSurfaceBody(body: SurfaceBody, config: SurfaceAudioConfig) {
         val p = body.position
         val heard = body.grounded && clock - body.lastSeen <= config.contactTimeout
@@ -900,7 +861,7 @@ class AudioSystem(
         }
     }
 
-    /** Breaks and cracks queued since the last frame, capped per frame; cracks also once per prop per cooldown. */
+    /** Capped per frame; cracks also once per prop per cooldown. */
     private fun updateDestruction(running: Boolean) {
         val config = destructionAudio
         if (!running || !config.enabled) {
@@ -939,7 +900,6 @@ class AudioSystem(
         }
     }
 
-    /** Swim events queued since the last frame, then the underwater ambience and the heartbeats. */
     private fun updateSwim(running: Boolean) {
         val config = swimAudio
         if (!running || !config.enabled) {
@@ -979,7 +939,6 @@ class AudioSystem(
         sound.source.play()
     }
 
-    /** A heartbeat loop on each swimmer whose breath is below its warning, following it; released when it is not. */
     private fun updateHeartbeats(config: SwimAudioConfig) {
         val gone = swimBodies.filterValues { it.parent == null && it !is Scene }.keys
         gone.forEach { swimBodies.remove(it); swimBreaths.remove(it) }
@@ -1008,7 +967,7 @@ class AudioSystem(
         heartbeats.keys.filter { it !in swimBreaths }.forEach { id -> heartbeats.remove(id)?.let { releaseEngineSound(it) } }
     }
 
-    /** At the listener, as loud as the underwater filter has faded in (AUD-22); released once it has faded out. */
+    /** As loud as the underwater filter has faded in; released once it has faded out. */
     private fun updateUnderwaterAmbience(config: SwimAudioConfig) {
         val mixer = audioEngine.mixer
         val amount = if (mixer.underwaterEnabled) mixer.underwater else if (listenerUnderwater) 1f else 0f
@@ -1046,7 +1005,6 @@ class AudioSystem(
         crackCooldown.clear()
     }
 
-    /** Every surface voice and body; queued footsteps and contacts too. */
     private fun releaseSurfaces() {
         engineSounds.filterValues { it.kind.surface }.keys.forEach { releaseEngineSound(it) }
         surfaceBodies.clear()
@@ -1063,14 +1021,13 @@ class AudioSystem(
         audioEngine.voices.release(key)
     }
 
-    /** Water's own voices and queued splashes; surface sounds keep playing. */
+    /** Surface sounds keep playing. */
     private fun releaseWater() {
         engineSounds.filterValues { it.kind.water }.keys.forEach { releaseEngineSound(it) }
         pendingSplashes.clear()
         splashCooldown.clear()
     }
 
-    /** Every engine-owned voice (water and surfaces) and their queued events. */
     private fun releaseEngineSounds() {
         engineSounds.keys.toList().forEach { releaseEngineSound(it) }
         heldEngine.clear()

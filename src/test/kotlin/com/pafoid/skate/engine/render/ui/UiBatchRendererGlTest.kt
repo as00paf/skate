@@ -53,10 +53,7 @@ import org.lwjgl.opengl.GL30.glFramebufferTexture2D
 import org.lwjgl.opengl.GL30.glGenFramebuffers
 import org.lwjgl.system.MemoryUtil.NULL
 
-/**
- * Offscreen render of UI quads with the real `shader_2d_batch.glsl` and [UiBatchRenderer] (GUI-07).
- * A stray texture is left on unit 0 on purpose, as other passes do: untextured backgrounds must ignore it.
- */
+/** A stray texture is left on unit 0 on purpose, as other passes do: untextured backgrounds must ignore it. */
 @GpuTest
 class UiBatchRendererGlTest {
 
@@ -152,7 +149,7 @@ class UiBatchRendererGlTest {
         t.texId = rhi.nativeHandle.toInt()
     }
 
-    /** RGB of the pixel at top-left-origin (x, y), 0..255. */
+    /** Top-left origin, 0..255. */
     private fun pixel(x: Int, y: Int): List<Int> {
         val buf = BufferUtils.createByteBuffer(4)
         glBindFramebuffer(GL_FRAMEBUFFER, fbo)

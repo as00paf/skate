@@ -9,7 +9,7 @@ class SetComponentEnabledCommand(
     private val enabled: Boolean,
 ) : Command {
     private val componentRef = ComponentRef(component)
-    /** ECS-34: found again by guid after a prefab instance rebuild. */
+    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     private val previousValue = component.enabled
 

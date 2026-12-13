@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** REN-50: light, environment, render and sprite inspector gaps (QA-20). */
 class RenderInspectorGapsTest {
 
     @TempDir

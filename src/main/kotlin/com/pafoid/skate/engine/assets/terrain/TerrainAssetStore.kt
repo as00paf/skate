@@ -10,20 +10,15 @@ import com.pafoid.skate.engine.terrain.TerrainChunkData
 import java.io.File
 import kotlin.math.abs
 
-/** What [TerrainAssetStore.save] wrote. */
 data class TerrainSaveResult(val chunksWritten: Int, val chunksRemoved: Int, val regionsWritten: Int, val regionsDeleted: Int)
 
 /**
- * Reads and writes one `.skterrain` folder (REN-28 §10, §15.6):
- *
  * ```
  * <name>.skterrain/            the asset (GUID in the folder's own `<name>.skterrain.meta`)
  *   terrain.json               TerrainDocument
  *   regions/r_<rx>_<rz>.bin    TerrainRegionFile: every chunk of a DATA terrain, edited chunks of a procedural one
  * ```
- *
- * Every write goes to a temp file renamed over the target, so a crash never leaves a half-written file. The far-field
- * `overview.r16` and `macro.png` belong to the streaming phase (REN-28 phase D) and are not written yet.
+ * Every write goes to a temp file renamed over the target, so a crash never leaves a half-written file.
  */
 class TerrainAssetStore(val folder: File) {
     val documentFile: File get() = File(folder, DOCUMENT)
@@ -35,7 +30,7 @@ class TerrainAssetStore(val folder: File) {
 
     fun saveDocument(document: TerrainDocument) = writeAtomically(documentFile, document.encode().toByteArray(Charsets.UTF_8))
 
-    /** Chunk ([cx], [cz]) from its region record, or null (no region, no record, other grid settings). */
+    /** Null for no region, no record, or other grid settings. */
     fun readChunk(cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
         val f = regionFile(TerrainRegionFile.regionOf(cx), TerrainRegionFile.regionOf(cz))
         if (!f.isFile) return null
@@ -43,10 +38,8 @@ class TerrainAssetStore(val folder: File) {
     }
 
     /**
-     * Saves [terrain]'s document and chunk data. A `DATA` terrain stores every resident chunk; a procedural one only
-     * chunks whose heights differ from what its recipe and stamps generate (sculpted) or that carry painted biome ids
-     * (AST-38), and drops records of chunks that match again. Only regions that change are rewritten; regions left empty are deleted. The terrain's
-     * runtime must be built ([TerrainComponent.runtime]).
+     * A procedural terrain stores only sculpted or biome-painted chunks and drops records that match the generator again.
+     * Only changed regions are rewritten; empty ones are deleted. The terrain's runtime must be built.
      */
     fun save(terrain: TerrainComponent): TerrainSaveResult {
         folder.mkdirs()
@@ -64,7 +57,7 @@ class TerrainAssetStore(val folder: File) {
         return writeChunks(keep.values, drop, layout.chunkQuads, layout.spacing)
     }
 
-    /** Writes [chunks] and removes the records of [remove], region by region (merging with what is on disk). */
+    /** Merges with what is on disk, region by region. */
     fun writeChunks(chunks: Collection<TerrainChunkData>, remove: Set<Pair<Int, Int>>, chunkQuads: Int, sampleSpacing: Float): TerrainSaveResult {
         val byRegion = chunks.groupBy { TerrainRegionFile.regionOf(it.cx) to TerrainRegionFile.regionOf(it.cz) }
         val removeByRegion = remove.groupBy { (cx, cz) -> TerrainRegionFile.regionOf(cx) to TerrainRegionFile.regionOf(cz) }
@@ -94,7 +87,6 @@ class TerrainAssetStore(val folder: File) {
         return TerrainSaveResult(written, removed, regionsWritten, regionsDeleted)
     }
 
-    /** The folder's GUID, creating its `.meta` sidecar on first use. */
     fun ensureGuid(): AssetId {
         AssetMeta.read(folder)?.let { return it.guid }
         val id = AssetId.generate()
@@ -108,18 +100,17 @@ class TerrainAssetStore(val folder: File) {
         const val REGIONS_DIR = "regions"
         const val IMPORTER = "terrain"
 
-        /** Height difference (m) under which a procedural chunk counts as unedited (region quantisation is coarser). */
+        /** Metres; region quantisation is coarser. */
         const val EDIT_EPSILON = 1e-4f
 
         fun regionName(rx: Int, rz: Int): String = "r_${rx}_${rz}.bin"
 
-        /** `regions/r_<rx>_<rz>.bin` for chunk ([cx], [cz]), relative to the asset folder. */
         fun regionPath(cx: Int, cz: Int): String =
             "$REGIONS_DIR/" + regionName(TerrainRegionFile.regionOf(cx), TerrainRegionFile.regionOf(cz))
 
         fun isAssetFolder(file: File): Boolean = file.isDirectory && file.name.endsWith(".$EXTENSION")
 
-        /** The chunk's data in region [bytes], or null when absent or saved with other grid settings. */
+        /** Null when absent or saved with other grid settings. */
         fun chunkFrom(bytes: ByteArray, cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
             val header = TerrainRegionFile.readHeader(bytes)
             if (header.chunkQuads != chunkQuads || header.sampleSpacing != sampleSpacing) return null
@@ -128,10 +119,6 @@ class TerrainAssetStore(val folder: File) {
             return TerrainRegionFile.decodeChunk(TerrainRegionFile.Record(raw, header.entries[slot].flags), chunkQuads)
         }
 
-        /**
-         * Creates `<dir>/<name>.skterrain` from [terrain] (document, chunk data, GUID) and points [terrain] at it.
-         * Returns the folder.
-         */
         fun create(dir: File, name: String, terrain: TerrainComponent): File {
             val folder = File(dir, "$name.$EXTENSION")
             val store = TerrainAssetStore(folder)

@@ -35,7 +35,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** The showcase's imported bank, loaded from disk like a drop from the Assets panel, gets its mesh collider. */
 class FeatureShowcaseImportedModelTest {
 
     @TempDir

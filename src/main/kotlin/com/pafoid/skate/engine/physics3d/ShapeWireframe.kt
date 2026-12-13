@@ -16,10 +16,6 @@ internal object ShapeWireframe {
     /** Vertices closer than this (in shape units) are welded when matching edges. */
     private const val WELD = 1e-3f
 
-    /**
-     * Returns the feature edges of [triangles] (9 floats per triangle) as 6 floats per segment: boundary edges and
-     * creases between non-coplanar faces. Diagonals splitting flat faces and duplicate edges are left out.
-     */
     /** The grid lines of a heightfield (rows along X, then columns along Z), without the quad diagonals. */
     fun heightfieldEdges(field: ColliderShape.Heightfield): FloatArray {
         val n = field.samplesPerSide
@@ -61,10 +57,7 @@ internal object ShapeWireframe {
     /** Above this many points, [hullEdges] is too slow (it tests every point triple) and callers should not use it. */
     const val MAX_HULL_POINTS = 64
 
-    /**
-     * Returns the edges of the convex hull of [points] (3 floats per point) as 6 floats per segment: the outline of
-     * every hull face, with no diagonals. Brute force over point triples, meant for hulls of at most [MAX_HULL_POINTS].
-     */
+    /** 6 floats per segment, no diagonals. Brute force: meant for at most [MAX_HULL_POINTS] points. */
     fun hullEdges(points: FloatArray): FloatArray {
         val pts = List(points.size / 3) { Vector3f(points[it * 3], points[it * 3 + 1], points[it * 3 + 2]) }
         if (pts.size < 3) return FloatArray(0)

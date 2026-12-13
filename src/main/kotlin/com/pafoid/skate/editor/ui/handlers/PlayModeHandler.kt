@@ -12,13 +12,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.events.EngineAction
 
-/**
- * Runs [PlayModeAction]s through the [PlayModeController] against the engine (EDT-45).
- *
- * Actions are queued and run by [update] at the start of the next frame, outside ImGui drawing, so no window draws a
- * scene that was just replaced. Closing a project is the exception: it stops Play right away and restores the scenes,
- * so runtime state is never saved and the next project opens in Edit.
- */
 class PlayModeHandler(
     private val engine: Engine,
     private val undoRedoManager: UndoRedoManager,
@@ -27,7 +20,6 @@ class PlayModeHandler(
     private val sceneManager = engine.sceneManager
     private val pending = ArrayDeque<PlayModeAction>()
 
-    /** Steam (or the no-op fallback) for each Play session, from the project's Steam settings (NET-13). */
     private val platform = PlatformRuntime(
         addSystem = { engine.systemManager.addSystem(it) },
         removeSystem = { engine.systemManager.removeSystem(it) },
@@ -73,7 +65,7 @@ class PlayModeHandler(
     fun shutdown() {
         pending.clear()
         controller.stop(restore = false)
-        // NET-14: Steam stays up between Plays; it is shut down once, here.
+        // Steam stays up between Plays; it is shut down once, here.
         platform.shutdown()
     }
 
@@ -91,7 +83,7 @@ class PlayModeHandler(
 
         override fun capture(): PlayModeController.Snapshot? {
             val active = sceneManager.currentScene ?: return null
-            // A prefab stage is not a level (ECS-23): Play does nothing until a scene is active.
+            // A prefab stage is not a level: Play does nothing until a scene is active.
             if (active.prefabSource != null) {
                 engine.logger.logEditor("Play is not available while editing a prefab", LogLevel.WARN)
                 return null
@@ -102,8 +94,7 @@ class PlayModeHandler(
 
         /**
          * Every scene open at Play may have run (a tab switch, a script's scene switch): each one still open goes back
-         * to its saved state, then the scene that was active at Play becomes active again. Scenes closed during Play
-         * are skipped; scenes opened during Play are left as they are.
+         * to its saved state, then the scene that was active at Play becomes active again.
          */
         private fun restore(saved: List<SavedScene>, activeAtPlay: Scene) {
             val activeEntry = saved.firstOrNull { it.live === activeAtPlay }

@@ -16,9 +16,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
- * [IRigidBodyHandle] over one Jolt body. Positions are the body **origin** (not its centre of mass), so Transform sync
- * matches Bullet; impulse and force offsets are relative to the centre of mass, as in Bullet. Only touched from the
- * thread that steps the world.
+ * Positions are the body **origin**, not its centre of mass, so Transform sync matches Bullet. Stepping thread only.
  */
 internal class JoltRigidBodyHandle(
     private val bodies: BodyInterface,
@@ -41,7 +39,7 @@ internal class JoltRigidBodyHandle(
     /** Debug wireframe edges per part index, built on first draw. */
     internal val debugEdges = HashMap<Int, FloatArray>()
 
-    /** The collider shapes for debug drawing; a character's inner body swaps them when it crouches (PHY-19e). */
+    /** The collider shapes for debug drawing; a character's inner body swaps them when it crouches. */
     var parts: List<ShapePart> = parts
         set(value) {
             field = value
@@ -49,8 +47,8 @@ internal class JoltRigidBodyHandle(
         }
 
     /**
-     * True for a Jolt character's inner body (PHY-19e): Jolt creates and destroys it with the character, and the
-     * character reports its own trigger overlaps, so the contact listener skips this body's trigger pairs.
+     * Jolt owns this body and the character reports its own trigger overlaps, so the contact listener skips its
+     * triggers.
      */
     var isCharacterInner = false
 
@@ -78,7 +76,7 @@ internal class JoltRigidBodyHandle(
             if (motionType == BodyType.Dynamic) bodies.activateBody(id)
         }
 
-    /** Read by the contact listener on Jolt's worker threads (PHY-46). */
+    /** Read by the contact listener on Jolt's worker threads. */
     @Volatile
     override var usesContactSurfaces: Boolean = false
 

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ANI-42: the push cycle's phases, the foot's deck-to-ground blend and step arc, the plant side and the ground hold. */
 class PushStrideTest {
     private val timing = PushStride.Timing(lift = 0.2f, plant = 0.55f, back = 0.8f)
 

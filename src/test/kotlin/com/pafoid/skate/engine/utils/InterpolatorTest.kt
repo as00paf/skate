@@ -54,15 +54,13 @@ class InterpolatorTest {
         val m1 = Vector3f(1f, 0f, 0f) // Tangent at p1
         val dest = Vector3f()
         
-        // With t=0, should be p0
         Interpolator.cubicSpline(p0, m0, p1, m1, 0f, 1f, dest)
         assertEquals(0f, dest.x)
         
-        // With t=1, should be p1
         Interpolator.cubicSpline(p0, m0, p1, m1, 1f, 1f, dest)
         assertEquals(1f, dest.x)
         
-        // With t=0.5 and constant velocity (tangents match distance), should be 0.5
+        // Tangents match the distance: constant velocity.
         Interpolator.cubicSpline(p0, m0, p1, m1, 0.5f, 1f, dest)
         assertEquals(0.5f, dest.x, 1e-6f)
     }

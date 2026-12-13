@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** INP-15: an [InputContextComponent] holds its context while its object is enabled and the scene plays. */
 class InputContextSystemTest {
     private val stack = InputContextStack()
     private val project = ProjectContext("menu", priority = 250, blocking = ContextBlocking.ALL)

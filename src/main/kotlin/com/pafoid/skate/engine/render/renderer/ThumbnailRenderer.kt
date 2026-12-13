@@ -28,22 +28,9 @@ import kotlin.math.max
 
 private const val THUMBNAIL_SIZE = 256
 
-/** Grey background, far depth. */
 private val CLEAR = ClearValues(floatArrayOf(0.5f, 0.5f, 0.5f, 1f), 1f)
 
-/**
- * Renders 3D model thumbnails to off-screen textures.
- *
- * Encapsulates all OpenGL calls for thumbnail generation:
- * - FBO lifecycle management
- * - Viewport save/restore
- * - Camera auto-framing based on model bounds
- * - Texture creation and copying from FBO
- *
- * Each call to [renderThumbnail] returns a NEW OpenGL texture ID
- * containing the rendered thumbnail. The caller is responsible for
- * caching and eventually deleting the texture.
- */
+/** Each [renderThumbnail] returns a NEW texture; the caller caches and closes it. */
 class ThumbnailRenderer(
     private val assetsManager: AssetsManager,
     private val modelRenderer: ModelRenderer,
@@ -51,7 +38,6 @@ class ThumbnailRenderer(
     private var shader: Shader = assetsManager.getShader(Assets.Shaders.SHADER_3D_DEFAULT)
     private var fbo: FrameBuffer = FrameBuffer(THUMBNAIL_SIZE, THUMBNAIL_SIZE)
 
-    // Reusable temp buffers
     private val cameraTransform = Transform()
     private val transform = Transform()
 
@@ -59,29 +45,21 @@ class ThumbnailRenderer(
         fbo.initialize()
     }
 
-    /**
-     * Renders a thumbnail for the given model.
-     * @return A NEW texture holding the thumbnail; the caller owns it and closes it when done.
-     */
     fun renderThumbnail(model: `3dModel`): RhiTexture {
-        // Off-screen pass on a grey background. Called from the editor UI, possibly after ImGui drew: start from a
-        // clean slate like a frame does.
+        // Called from the editor UI, possibly after ImGui drew: start from a clean slate like a frame does.
         val device = RhiContext.require()
         device.beginFrame()
         val cmd = device.commandList()
         cmd.beginPass(fbo.target, clear = CLEAR)
 
-        // Auto-frame camera based on model bounds
         val (cameraPos, lookAt) = computeCameraTransform(model)
         cameraTransform.translation.set(cameraPos)
         cameraTransform.lookAt(lookAt)
 
-        // Create temporary GameObject (not added to any Scene)
         transform.translation.set(0f, 0f, 0f)
         transform.rotation.set(0f, 0f, 0f)
         transform.scale.set(1f, 1f, 1f)
 
-        // Upload view/projection matrices
         val projectionMatrix = Matrix4f().perspective(Math.toRadians(45.0).toFloat(), 1.0f, 0.1f, 100f)
         val viewMatrix = Matrix4f()
             .rotate(cameraTransform.rotation.x.toRadiansF(), Vector3f(1f, 0f, 0f))
@@ -92,15 +70,13 @@ class ThumbnailRenderer(
         shader.uploadMat4f(ShaderConst.Uniforms.VIEW_MATRIX, viewMatrix)
         shader.uploadMat4f(ShaderConst.Uniforms.TRANSFORMATION_MATRIX, transform.worldMatrix)
 
-        // Upload basic lighting for thumbnails
         shader.uploadVec3f(ShaderConst.Uniforms.LIGHT_POSITION, Vector3f(5f, 5f, 5f))
         shader.uploadVec3f(ShaderConst.Uniforms.LIGHT_COLOR, Vector3f(2.0f, 2.0f, 2.0f))
         shader.uploadVec3f(ShaderConst.Uniforms.AMBIENT_LIGHT, Vector3f(0.8f, 0.8f, 0.8f))
         LightingUniformsLoader.disableShadows(shader)
-        // Shared program with the geometry pass: switch off its sky lighting (REN-27), whose textures are not bound here
+        // Shared program with the geometry pass: switch off its sky lighting, whose textures are not bound here
         shader.uploadInt(ShaderConst.Uniforms.ENV_ENABLED, 0)
 
-        // Delegate actual model rendering to ModelRenderer
         modelRenderer.render(
             transform = transform,
             renderComponent = RenderComponent(model = model, castShadow = false, receiveShadow = false),
@@ -109,15 +85,12 @@ class ThumbnailRenderer(
         )
         cmd.endPass()
 
-        // Create a NEW texture and copy the target's content into it
         return createTextureFromFbo(device, fbo)
     }
 
-    /**
-     * Creates a new texture and copies the target's color attachment into it through a synchronous readback.
-     */
+    /** Synchronous readback. */
     private fun createTextureFromFbo(device: RhiDevice, fbo: FrameBuffer): RhiTexture {
-        // Read pixels from the target into CPU memory (bottom-up rows, as the texture expects)
+        // Bottom-up rows, as the texture expects
         val pixelBuffer = ByteBuffer.allocateDirect(THUMBNAIL_SIZE * THUMBNAIL_SIZE * 4)
         device.readPixels(fbo.target, 0, IntRect(0, 0, THUMBNAIL_SIZE, THUMBNAIL_SIZE), PixelFormat.RGBA8, pixelBuffer)
         pixelBuffer.rewind()
@@ -130,10 +103,6 @@ class ThumbnailRenderer(
         return texture
     }
 
-    /**
-     * Computes camera position and look-at target based on model bounding box.
-     * Auto-frames the model for optimal thumbnail framing.
-     */
     private fun computeCameraTransform(model: `3dModel`): Pair<Vector3f, Vector3f> {
         var minX = Float.MAX_VALUE
         var minY = Float.MAX_VALUE
@@ -159,37 +128,30 @@ class ThumbnailRenderer(
             }
         }
 
-        // Handle edge case: empty or single-point model
         if (minX > maxX) {
             minX = -0.5f; maxX = 0.5f
             minY = -0.5f; maxY = 0.5f
             minZ = -0.5f; maxZ = 0.5f
         }
 
-        // Center of bounds
         val center = Vector3f(
             (minX + maxX) / 2f,
             (minY + maxY) / 2f,
             (minZ + maxZ) / 2f
         )
 
-        // Size of bounding box
         val size = Vector3f(maxX - minX, maxY - minY, maxZ - minZ)
         val maxDimension = max(size.x, max(size.y, size.z))
 
-        // Camera distance: 2.5x the max dimension (provides good framing with 45° FOV)
+        // 2.5x the max dimension frames the model with a 45° FOV
         val distance = max(maxDimension * 2.5f, 2.0f)
 
-        // Camera position at 45-degree angle
         val cameraPos = Vector3f(center).add(Vector3f(distance * 0.5f, distance * 0.5f, distance * 0.5f))
 
         return Pair(cameraPos, center)
     }
 
-    /**
-     * Cleans up the FBO resource.
-     * Note: Thumbnail textures are owned by ThumbnailCache and deleted there.
-     */
+    /** Thumbnail textures are owned and deleted by ThumbnailCache. */
     fun destroy() {
         fbo.destroy()
     }

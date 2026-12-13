@@ -22,10 +22,8 @@ data class ActionRow(
 
 data class ActionGroup(val context: InputContext, val category: String, val categoryLabel: String, val rows: List<ActionRow>)
 
-/** Pure view model of the action list: grouping by context and category, plus search. */
 object ActionBindingsModel {
 
-    /** String keys of mouse buttons 0..4 (left, right, middle, 4, 5). */
     val MOUSE_BUTTON_KEYS = listOf(
         "lbl.keybindings.mouse_left", "lbl.keybindings.mouse_right", "lbl.keybindings.mouse_middle",
         "lbl.keybindings.mouse_button4", "lbl.keybindings.mouse_button5",
@@ -40,7 +38,6 @@ object ActionBindingsModel {
         is ActionBinding.GamepadAxis -> GamepadLayout.axisName(binding.axis, strings) + if (binding.scale < 0f) " (-)" else ""
     }
 
-    /** Untranslated binding name, for logs and text exports. */
     fun label(binding: ActionBinding): String = when (binding) {
         is ActionBinding.Key -> Keys.nameOf(binding.key)
         is ActionBinding.MouseButton -> "Mouse " + (listOf("Left", "Right", "Middle").getOrNull(binding.button) ?: "Button ${binding.button + 1}")
@@ -48,22 +45,19 @@ object ActionBindingsModel {
         is ActionBinding.GamepadAxis -> GamepadLayout.axisName(binding.axis) + if (binding.scale < 0f) " (-)" else ""
     }
 
-    /** Label of an action [category]: its `lbl.keybindings.category.<category>` translation, else the raw name. */
     fun categoryLabel(category: String, translate: (String) -> String?): String =
         translate("lbl.keybindings.category.${category.lowercase()}") ?: category
 
     /**
-     * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name (INP-11),
-     * else the raw id.
+     * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name, else the raw
+     * id.
      */
     fun contextLabel(context: InputContext, translate: (String) -> String?, project: ProjectActionSet? = null): String =
         translate("lbl.keybindings.context.${context.id}") ?: project?.context(context.id)?.name?.ifBlank { null } ?: context.id
 
-    /** Shown name of an action: its translation, else a project action's plain name, else its id. */
     fun actionName(definition: ActionDefinition, translate: (String) -> String?): String =
         translate(definition.displayKey) ?: definition.displayName ?: definition.id
 
-    /** String key of the reason [id] cannot be used for a project action (INP-11), or null when it can. */
     fun idErrorKey(id: String, codeIds: Set<String>, takenIds: Set<String>): String? =
         when (ProjectActionSet.idProblem(id, codeIds, takenIds)) {
             null -> null
@@ -73,10 +67,6 @@ object ActionBindingsModel {
             ProjectActionProblem.UNKNOWN_CONTEXT -> "msg.keybindings.id_invalid"
         }
 
-    /**
-     * EDT-112: one line per entry of the project's actions file that did not load: "Action 'x': <reason>". [s] gives
-     * the text of a string key.
-     */
     fun issueLines(issues: List<ProjectActionIssue>, s: (String) -> String): List<String> = issues.map { issue ->
         val reason = s(
             when (issue.problem) {
@@ -89,33 +79,28 @@ object ActionBindingsModel {
         s(if (issue.isContext) "lbl.keybindings.skipped.context" else "lbl.keybindings.skipped.action").format(issue.id, reason)
     }
 
-    /** Contexts an action can use: built in, then those of code actions, then the project's own. */
     fun contextChoices(map: ActionMap, set: ProjectActionSet): List<String> =
         (ProjectActionSet.BUILT_IN_CONTEXTS.sortedBy { InputContext(it).displayOrder } +
             map.definitions().filter { it.origin == ActionOrigin.CODE }.map { it.context.id }.sorted() +
             set.contexts.map { it.id }).distinct()
 
-    /** Existing categories, suggested when creating an action. */
     fun categorySuggestions(map: ActionMap): List<String> =
         map.definitions().map { it.category }.filter { it.isNotBlank() }.distinct().sorted()
 
-    /** First free id of the form `<id>_copy`, `<id>_copy2`, ... for Duplicate. */
     fun duplicateId(id: String, taken: Set<String>): String {
         val base = "${id}_copy"
         if (base !in taken) return base
         return generateSequence(2) { it + 1 }.map { "$base$it" }.first { it !in taken }
     }
 
-    /** [set] with the action [from] renamed to [to] in place (Change id...). */
     fun changeId(set: ProjectActionSet, from: String, to: String): ProjectActionSet =
         set.copy(actions = set.actions.map { if (it.id == from) it.copy(id = to) else it })
 
-    /** Project actions that use the context [id]; a context in use cannot be deleted. */
     fun contextUsers(set: ProjectActionSet, id: String): List<String> = set.actions.filter { it.context == id }.map { it.id }
 
     /**
-     * Actions of *other* contexts bound to the same physical input as [binding] of [actionId] (INP-10 shadowing):
-     * while the higher-priority context is active it takes that input. Not a conflict, so rebinding allows it.
+     * Actions of *other* contexts bound to the same physical input as [binding] of [actionId] (shadowing): while the
+     * higher-priority context is active it takes that input.
      */
     fun sharedWith(map: ActionMap, actionId: String, binding: ActionBinding): List<ActionConflict> {
         val context = map.definition(actionId)?.context ?: return emptyList()
@@ -127,7 +112,7 @@ object ActionBindingsModel {
 
     /**
      * Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding)
-     * and that [include] keeps (the preset filter, INP-18).
+     * and that [include] keeps (the preset filter).
      */
     fun groups(
         map: ActionMap,
@@ -153,10 +138,6 @@ object ActionBindingsModel {
     }
 }
 
-/**
- * Click-to-rebind capture. Create it when capture starts (it records the idle state of the gamepad axes),
- * then call [poll] every frame until it returns a binding.
- */
 class BindingCapture(private val raw: RawInput, val kind: Kind, private val pad: Int = 0) {
     enum class Kind { KEYBOARD, GAMEPAD }
 

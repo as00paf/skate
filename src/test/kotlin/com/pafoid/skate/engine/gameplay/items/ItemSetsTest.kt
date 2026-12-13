@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-20: game item sets reach the engine's item database without the engine importing the game. */
 class ItemSetsTest {
     private val files = mapOf(
         "a/hat.item.json" to """{ "id": "t.hat", "equip": { "slot": "HEAD", "model": "hat.obj" } }""",

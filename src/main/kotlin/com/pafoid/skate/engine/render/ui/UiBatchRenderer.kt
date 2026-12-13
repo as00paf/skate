@@ -16,14 +16,14 @@ import org.joml.Matrix4f
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
-/** Draws a [UiDrawList] with the 2D batch shader and a top-left-origin pixel ortho projection. */
+/** Top-left-origin pixel ortho projection. */
 class UiBatchRenderer {
     private var vbo: RhiBuffer? = null
     private var ebo: RhiBuffer? = null
     private var input: RhiVertexInput? = null
     private var indexCapacityQuads = 0
 
-    /** Reused CPU staging copy of the frame's vertices, and the vertex buffer size in bytes; both only grow. */
+    /** Both only grow. */
     private var staging: FloatBuffer? = null
     private var vertexBytes = 0L
     private val projection = Matrix4f()
@@ -56,19 +56,17 @@ class UiBatchRenderer {
         cmd.setScissor(null)
     }
 
-    /** Over everything, straight alpha keeping the target opaque ([PipelineStates.UI]). */
     private val pipelines = PipelineCache(PipelineStates.UI)
 
     private var lastScissor: IntRect? = null
 
-    /** Reuses the last rect when it matches, so a frame's clipped batches rarely allocate. */
     private fun scissorRect(x: Int, y: Int, w: Int, h: Int): IntRect {
         val last = lastScissor
         if (last != null && last.x == x && last.y == y && last.width == w && last.height == h) return last
         return IntRect(x, y, w, h).also { lastScissor = it }
     }
 
-    /** Uploads the recorded vertices without allocating once the buffers are big enough (VK-06). */
+    /** Allocates nothing once the buffers are big enough. */
     private fun upload(list: UiDrawList) {
         val floats = list.quadCount * 4 * VERTEX_SIZE
         val bytes = floats.toLong() * Float.SIZE_BYTES
@@ -115,7 +113,7 @@ class UiBatchRenderer {
     companion object {
         private val SAMPLERS = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7)
 
-        /** Index pattern shared with RenderBatch2D: 3,2,0 / 0,2,1 per quad. */
+        /** 3,2,0 / 0,2,1 per quad, as RenderBatch2D. */
         fun quadIndices(quads: Int): IntArray {
             val idx = IntArray(quads * 6)
             for (q in 0 until quads) {

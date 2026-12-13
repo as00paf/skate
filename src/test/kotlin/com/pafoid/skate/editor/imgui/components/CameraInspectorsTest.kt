@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties
 
-/** GPL-33 / GPL-41: every camera component is addable and edited without raw text. */
 class CameraInspectorsTest {
 
     private val cameraClasses = listOf(
@@ -75,7 +74,6 @@ class CameraInspectorsTest {
         assertTrue(CameraFocusComponent::class.java in InspectorEditTracker.STRUCTURED, "viewpoint edits are undoable")
     }
 
-    // --- CameraFocusEdits -------------------------------------------------------------------------------------------
 
     private fun pose(x: Float, yaw: Float) = Transform().apply { translation.set(x, 2f, 3f); rotation.set(10f, yaw, 0f) }
 
@@ -125,7 +123,6 @@ class CameraInspectorsTest {
         assertEquals(listOf("Main Cam", "Close Cam"), CameraCycleNames.cameras(scene))
     }
 
-    // --- CameraCycleNames -------------------------------------------------------------------------------------------
 
     @Test
     fun `the cycle list reads and writes the saved comma text`() {

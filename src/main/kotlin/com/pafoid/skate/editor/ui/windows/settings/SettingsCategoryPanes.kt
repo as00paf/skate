@@ -11,7 +11,6 @@ import imgui.internal.ImGui.inputText
 import imgui.internal.ImGui.sameLine
 import imgui.type.ImString
 
-/** A page of a settings window: its list label, the words the search box matches, and what it draws. */
 class SettingsCategory(val id: String, val labelKey: String, val searchTerms: List<String>, val render: () -> Unit)
 
 /**
@@ -53,6 +52,5 @@ class SettingsCategoryPanes(private val strings: StringManager, private val cate
     }
 }
 
-/** True when [query] is blank or one of [terms] contains it, case ignored. */
 fun matchesSearch(query: String, terms: List<String>): Boolean =
     query.isBlank() || terms.any { it.contains(query, ignoreCase = true) }

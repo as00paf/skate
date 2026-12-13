@@ -24,7 +24,6 @@ import org.lwjgl.opengl.GL11.glScissor
 import org.lwjgl.opengl.GL14.glBlendFuncSeparate
 import org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP
 
-/** [GlStateOps] on the current LWJGL context. */
 internal object LwjglStateOps : GlStateOps {
     override fun enable(cap: GlCap, on: Boolean) {
         val glCap = when (cap) {
@@ -48,7 +47,6 @@ internal object LwjglStateOps : GlStateOps {
     override fun scissor(x: Int, y: Int, width: Int, height: Int) = glScissor(x, y, width, height)
 }
 
-/** The state cache of the (single) GL context. */
 internal object GlState {
     val cache = GlStateCache(LwjglStateOps)
 }

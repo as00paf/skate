@@ -55,11 +55,8 @@ import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /**
- * The OpenGL 3.3 core backend of the RHI (REN-12). Owns the context's state cache ([GlStateCache]), binding cache
- * ([GLBindings]), current program ([GlPrograms]) and timer queries ([GlTimerQueries]).
- *
- * Create it with [create] once the window's context is current (it replaces `GL.createCapabilities()`); it then
- * becomes [RhiContext.device].
+ * OpenGL 3.3 core. Create it with [create] once the window's context is current (it replaces
+ * `GL.createCapabilities()`).
  */
 class OpenGlDevice private constructor(
     private val capabilities: GLCapabilities,
@@ -69,7 +66,7 @@ class OpenGlDevice private constructor(
     var isClosed = false
         private set
 
-    /** Forgets the cached state, bindings and program: ImGui and the window system change them between frames. */
+    /** ImGui and the window system change them between frames. */
     override fun beginFrame() {
         GlState.cache.invalidate()
         GLBindings.cache.invalidate()
@@ -77,7 +74,7 @@ class OpenGlDevice private constructor(
     }
 
     override fun endFrame() {
-        // GL deletes a closed resource at once; a Vulkan backend would free here what frames in flight released.
+        // GL deletes a closed resource at once.
     }
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = GlBuffer.create(desc.usage, desc.update, desc.size)
@@ -113,13 +110,13 @@ class OpenGlDevice private constructor(
         val (_, glFormat, glType) = GlFormats.texture(format)
         glReadPixels(rect.x, rect.y, rect.width, rect.height, glFormat, glType, out)
         glBindFramebuffer(GL_READ_FRAMEBUFFER, 0)
-        // QA-28: GL writes through the address only
+        // GL writes through the address only
         Reference.reachabilityFence(out)
     }
 
     override fun commandList(): RhiCommandList = GlCommandList
 
-    /** The context itself belongs to the window; this device stops being the current one. */
+    /** The context itself belongs to the window. */
     override fun close() {
         isClosed = true
         if (RhiContext.device === this) RhiContext.device = null
@@ -128,12 +125,7 @@ class OpenGlDevice private constructor(
     companion object {
         const val BACKEND = "OpenGL 3.3 core"
 
-        /**
-         * Loads the GL functions of the current context and sets the engine's initial context state: alpha blending,
-         * seamless cube maps and multisampling (what `Window` used to do).
-         *
-         * @param debugOutput Receives KHR_debug messages when set (debug contexts only)
-         */
+        /** @param debugOutput Receives KHR_debug messages (debug contexts only) */
         fun create(debugOutput: PrintStream? = null): OpenGlDevice {
             val capabilities = GL.createCapabilities()
             debugOutput?.let { GLUtil.setupDebugMessageCallback(it) }
@@ -152,7 +144,7 @@ class OpenGlDevice private constructor(
                 maxArrayLayers = glGetInteger(GL_MAX_ARRAY_TEXTURE_LAYERS),
                 maxAnisotropy = if (anisotropic) glGetFloat(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT) else 1f,
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
-                // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither (REN-56)
+                // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
                 blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
             )
             return OpenGlDevice(capabilities, caps).also { RhiContext.device = it }

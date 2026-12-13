@@ -13,23 +13,20 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Vector3f
 
 /**
- * Orientation: the deck is +Y up and the long axis is Z with the nose toward +Z, the same as a character at yaw 0.
- * Its [IkTarget] sockets (GPL-39, ANI-28 §4.4) mark spots on the deck top: [FRONT_FOOT] and [BACK_FOOT] (the Skater IK
- * preset's foot targets), [NOSE_GRAB] and [TAIL_GRAB]. They are children, so they move with the board in every trick;
- * move one in the editor to move that spot.
+ * Deck +Y up, nose toward +Z, as a character at yaw 0. Its [IkTarget] sockets are children, so they move with the
+ * board in every trick; move one in the editor to move that spot.
  */
 class Skateboard(
     model: `3dModel`,
-    /** Default: resting on the ground one meter ahead of a default Skater (which faces +Z). */
+    /** One metre ahead of a default Skater. */
     position: Vector3f = Vector3f(0f, 0.06f, 1f),
     mass: Float = 1.8f,// 1.8kg mass
-    /** Collider half extents in world meters (x = width, y = height, z = length): wheels to deck top, between the kicks. */
+    /** Wheels to deck top, between the kicks. */
     hitBoxHalfExtents: Vector3f = Vector3f(SkateboardShape.HALF_WIDTH, 0.05f, 0.38f),
     ): GameObject("Skateboard") {
 
     init {
-        // Physics lives on the root with a centred box so the collider and its debug wireframe are exact; the
-        // visual child (SkateboardShape, in metres) only drops the model to the bottom of the box.
+        // Physics lives on the root with a centred box so the collider and its debug wireframe are exact.
         val transformComponent = Transform()
         transformComponent.translation.set(position)
         addComponent(transformComponent)
@@ -38,7 +35,7 @@ class Skateboard(
             useCCD = true
         })
         addComponent(BoxCollider3D(Vector3f(hitBoxHalfExtents), Vector3f()))
-        // GPL-50: the four wheels draw lines in sand and snow; their contact is the bottom of the box.
+        // The contact is the bottom of the box.
         addComponent(TrailWriterComponent(
             wheels = true, wheelHalfTrack = SkateboardShape.WHEEL_X, wheelHalfBase = SkateboardShape.TRUCK_Z,
             wheelHeight = -hitBoxHalfExtents.y,
@@ -66,16 +63,16 @@ class Skateboard(
     )
 
     companion object {
-        /** Socket names, the targets of the Skater IK preset (`IkPreset.SKATER`) and of the hand goals. */
+        /** The targets of the Skater IK preset (`IkPreset.SKATER`) and of the hand goals. */
         const val FRONT_FOOT = "front foot"
         const val BACK_FOOT = "back foot"
         const val NOSE_GRAB = "nose grab"
         const val TAIL_GRAB = "tail grab"
 
-        /** Distance of each foot socket from the deck's centre (m), as the deck lock's default spots. */
+        /** Metres from the deck's centre. */
         const val FOOT_SPACING = 0.2f
 
-        /** Distance of the grab sockets from the deck's centre (m), on the kicks. */
+        /** Metres from the deck's centre, on the kicks. */
         const val GRAB_SPACING = 0.36f
     }
 }

@@ -1,6 +1,6 @@
 id: GPL-82
 title: Comment cleanup (GPL files, rule 13)
-status: doing
+status: done
 priority: P0
 assignee: skate-gameplay
 deps: 

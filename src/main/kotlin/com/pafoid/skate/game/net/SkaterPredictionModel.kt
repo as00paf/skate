@@ -12,11 +12,7 @@ const val SKATER_PREDICTION_MODEL_ID = "skate"
 private const val STEER_GAIN = 2.0
 private const val OLLIE_HOLD_TICKS = 3
 
-/**
- * The skater as a [PredictionModel] (registered as [SKATER_PREDICTION_MODEL_ID]). Its demo input is a player who
- * keeps pushing to [cruiseSpeed], carves a circle of [radius] meters around the origin and ollies every
- * [ollieEveryTicks] ticks.
- */
+/** Demo input: pushes to [cruiseSpeed], carves a circle of [radius] m around the origin, ollies every [ollieEveryTicks]. */
 class SkaterPredictionModel(
     config: SkateControllerConfig = SkateControllerConfig(),
     private val radius: Float = 1.8f,

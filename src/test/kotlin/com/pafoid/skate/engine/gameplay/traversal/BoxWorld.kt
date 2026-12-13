@@ -9,7 +9,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/** A fake physics world of static axis-aligned boxes: rays and box overlaps (what traversal uses). Shape casts miss. */
+/** Static axis-aligned boxes answering rays and box overlaps; shape casts miss. */
 internal class BoxWorld : ScenePhysicsQueries {
     class Box(val go: GameObject, val min: Vector3f, val max: Vector3f)
 
@@ -17,7 +17,6 @@ internal class BoxWorld : ScenePhysicsQueries {
 
     fun box(name: String, min: Vector3f, max: Vector3f) = GameObject(name).also { boxes += Box(it, min, max) }
 
-    /** Adds [go] as the box centred at [center] with [half] extents. */
     fun add(go: GameObject, center: Vector3f, half: Vector3f) {
         boxes += Box(go, Vector3f(center).sub(half), Vector3f(center).add(half))
     }
@@ -71,7 +70,7 @@ internal class BoxWorld : ScenePhysicsQueries {
     }
 }
 
-/** A body that moves at its velocity along the floor while dynamic and goes where it is placed while kinematic. */
+/** Slides along the floor at its velocity while dynamic; goes where it is placed while kinematic. */
 internal class SlidingBody(start: Vector3f, velocity: Vector3f) : TraversalBody {
     val position = Vector3f(start)
     val velocity = Vector3f(velocity)
@@ -86,7 +85,6 @@ internal class SlidingBody(start: Vector3f, velocity: Vector3f) : TraversalBody 
 
     override fun face(yaw: Float) { this.yaw = yaw }
 
-    /** One frame of physics while dynamic: slides on the floor. */
     fun integrate(dt: Float) {
         if (!kinematic) position.fma(dt, Vector3f(velocity.x, 0f, velocity.z))
     }

@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.ecs
 import com.pafoid.skate.engine.ecs.components.Component
 
 /**
- * A reference to a [GameObject] that survives the object being replaced by one with the same [guid] (ECS-34): a
- * prefab instance rebuild (Revert, Apply, prefab save, scene open) gives its children new objects with the same guids.
+ * Survives the object being replaced by one with the same [guid]: a prefab instance rebuild (Revert, Apply, prefab
+ * save, scene open) gives its children new objects with the same guids.
  *
  * [get] returns the object it last saw while that object is still in the tree it was taken from; otherwise it looks
  * the guid up in that tree. When nothing has the guid (the object was deleted), it returns the last object seen, so a
@@ -32,8 +32,7 @@ class GameObjectRef(target: GameObject) {
 }
 
 /**
- * A reference to a [Component] that survives its owner being rebuilt (ECS-34). The component is found again on the
- * owner (through [GameObjectRef]) by its exact class and its position among the owner's components of that class.
+ * Found again on the rebuilt owner by its exact class and its position among the owner's components of that class.
  * A component not attached to an object yet is held as a plain reference.
  */
 class ComponentRef<T : Component>(target: T) {

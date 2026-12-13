@@ -18,9 +18,9 @@ data class MeshPart(
     val material: Material = Material(),
     var inverseBindMatrices: List<Matrix4f> = emptyList(),
     val enabledAttributes: MutableList<Int> = mutableListOf(0, 1, 2),
-    /** The uploaded vertex and index buffers ([vaoId] identifies them in `VAOLoader`); null until uploaded. */
+    /** Null until uploaded. */
     val input: RhiVertexInput? = null,
-    /** The mesh name in the source file (Assimp), for hiding or overriding parts by name; empty when unnamed. */
+    /** For hiding or overriding parts by name; empty when unnamed. */
     var name: String = "",
 ) {
     override fun equals(other: Any?): Boolean {

@@ -17,11 +17,6 @@ import java.io.File
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
-/**
- * EDT-107: the generic inspector skips no saved component field. Every saved field of a component drawn by
- * `reflectedImgui` alone, and of the objects nested in its lists, maps and fields, has a widget ([FieldKind]) or is
- * listed below with the reason it is not editable.
- */
 class ReflectedInspectorGuardTest {
 
     @OptIn(ExperimentalSerializationApi::class) // SerializersModule.dumpTo is the only way to list the registered components
@@ -39,7 +34,6 @@ class ReflectedInspectorGuardTest {
         return classes.filter(::usesReflectedInspector)
     }
 
-    /** `Owner.field` of every saved field reachable from [type] that [FieldKind] cannot draw, and each nested class used. */
     private fun walk(type: Class<*>, owner: String, seen: MutableSet<Class<*>>, problems: MutableList<String>, nested: MutableSet<Class<*>>) {
         for (f in FieldKind.savedFields(type)) {
             val name = "$owner.${f.name}"

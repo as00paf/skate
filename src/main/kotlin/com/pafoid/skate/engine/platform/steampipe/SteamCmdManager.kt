@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.platform.steampipe
 
 import java.io.File
 
-/** What the build values are filled from: see [SteamPublishTarget.describe]. */
 data class BuildDescriptionValues(val project: String, val version: String, val date: String)
 
 enum class SteamUploadIssue { TARGET_INVALID, USERNAME_INVALID, CONTENT_MISSING, CONTENT_EMPTY }
@@ -12,16 +11,13 @@ data class StagedBuild(val script: File?, val issues: List<SteamUploadIssue> = e
     val isReady: Boolean get() = script != null
 }
 
-/** How [SteamCmdManager.upload] ended. Deciding success from the output (BuildID) is NET-07d's parser. */
+/** How [SteamCmdManager.upload] ended. */
 data class SteamUploadRun(val staged: StagedBuild, val run: SteamCmdRun?)
 
 /**
- * Prepares and runs SteamPipe uploads (docs/design/NET-07.md §2, §5, §8):
- * - [stage] writes `app_build_<appid>.vdf` into `<stagingDir>/scripts`, with `<stagingDir>/output` as steamcmd's
- *   scratch folder. No `SetLive` (Q3). `preview` writes a dry-run script that scans without uploading.
- * - [uploadCommand] is `steamcmd +login <user> +run_app_build <vdf> +quit`. It never takes a password: uploads
- *   reuse steamcmd's cached session (Q1); the first sign-in over stdin is NET-07d.
- * - [upload] stages, then runs the command, passing every output line through [SteamLogFilter].
+ * Prepares and runs SteamPipe uploads. [stage] writes the build script into `<stagingDir>/scripts` with
+ * `<stagingDir>/output` as steamcmd's scratch folder. [uploadCommand] never takes a password: uploads reuse
+ * steamcmd's cached session. Every output line of [upload] goes through [SteamLogFilter].
  */
 class SteamCmdManager(private val runner: SteamCmdRunner) {
 

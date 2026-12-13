@@ -6,23 +6,16 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.round
 
-/**
- * Euler-degree view of a rotation track for the curve editor (project convention: XYZ order, degrees).
- * Rotations are stored as quaternions; the editor edits these curves and writes them back with [toTrack].
- */
+/** XYZ order, degrees. */
 class EulerCurves(val times: FloatArray, val x: FloatArray, val y: FloatArray, val z: FloatArray) {
     val size: Int get() = times.size
 
     fun at(i: Int) = Vector3f(x[i], y[i], z[i])
 
-    /** Copy with key [i] set to [deg]. */
     fun withKey(i: Int, deg: Vector3f): EulerCurves =
         EulerCurves(times, x.copyOf().also { it[i] = deg.x }, y.copyOf().also { it[i] = deg.y }, z.copyOf().also { it[i] = deg.z })
 
-    /**
-     * Writes the curves back into [track] as quaternion keys (hemisphere-continuous). Key tangent modes are kept;
-     * stored (FREE, BROKEN) tangents are dropped to AUTO because quaternion tangents cannot be derived from Euler handles.
-     */
+    /** Stored (FREE, BROKEN) tangents drop to AUTO: quaternion tangents cannot be derived from Euler handles. */
     fun toTrack(track: SkTrack): SkTrack {
         require(track.path == AnimationPath.ROTATION) { "Euler curves need a rotation track" }
         val rows = Array(size) { QuatMath.toRow(eulerDegToQuat(at(it))) }
@@ -36,9 +29,8 @@ class EulerCurves(val times: FloatArray, val x: FloatArray, val y: FloatArray, v
 }
 
 /**
- * Euler angles of each rotation key. Angles are unwrapped so the curves are continuous: each key picks, among
- * the equivalent Euler triples (±360° per axis and the (x+180, 180-y, z+180) twin), the one closest to the
- * previous key.
+ * Unwrapped so the curves are continuous: each key picks, among the equivalent Euler triples (±360° per axis and the
+ * (x+180, 180-y, z+180) twin), the one closest to the previous key.
  */
 fun SkTrack.toEulerCurves(): EulerCurves {
     require(path == AnimationPath.ROTATION) { "Euler curves need a rotation track" }
@@ -56,7 +48,7 @@ fun SkTrack.toEulerCurves(): EulerCurves {
     return EulerCurves(times, xs, ys, zs)
 }
 
-/** Quaternion for XYZ Euler degrees (same order as `Quaternionf.rotationXYZ`). */
+/** Same order as `Quaternionf.rotationXYZ`. */
 fun eulerDegToQuat(deg: Vector3f, out: Quaternionf = Quaternionf()): Quaternionf =
     out.rotationXYZ(Math.toRadians(deg.x.toDouble()).toFloat(), Math.toRadians(deg.y.toDouble()).toFloat(), Math.toRadians(deg.z.toDouble()).toFloat())
 
@@ -71,7 +63,7 @@ private fun closest(e: Vector3f, prev: Vector3f): Vector3f {
     return if (a.distanceSquared(prev) <= b.distanceSquared(prev)) a else b
 }
 
-/** Of the two equivalent triples, the one with the smallest angles (yaw 150 reads (0, 150, 0), not (180, 30, 180)). */
+/** Yaw 150 reads (0, 150, 0), not (180, 30, 180). */
 private fun simplest(e: Vector3f): Vector3f {
     val twin = Vector3f(e.x + 180f, 180f - e.y, e.z + 180f)
     val a = unwrap(e, Vector3f()); val b = unwrap(twin, Vector3f())

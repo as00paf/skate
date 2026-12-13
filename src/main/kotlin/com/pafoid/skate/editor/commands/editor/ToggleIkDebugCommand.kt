@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 
-/** Shows or hides the IK debug lines (chains, targets, misses) in the viewport. */
 class ToggleIkDebugCommand(private val systemManager: SystemManager) : ExecuteOnlyCommand {
     override fun execute() {
         systemManager.getSystem<AnimationSystem>()?.let { it.drawIkDebug = !it.drawIkDebug }

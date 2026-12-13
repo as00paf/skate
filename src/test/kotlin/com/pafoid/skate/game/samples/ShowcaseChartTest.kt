@@ -10,7 +10,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import javax.imageio.ImageIO
 
-/** REN-56: the showcase's colour chart, written once per import setting (linear, sRGB, compressed sRGB). */
 class ShowcaseChartTest {
     @TempDir
     lateinit var dir: File

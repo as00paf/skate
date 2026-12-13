@@ -9,16 +9,15 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** Where a new target for a chain goes, in the character's local space: [rotationDegrees] as a Transform's X, Y, Z. */
+/** Character's local space; [rotationDegrees] as a Transform's X, Y, Z. */
 data class IkTargetPlacement(val translation: Vector3f, val rotationDegrees: Vector3f)
 
-/** How far in front of the turning bone a new LOOK target goes, in metres. */
+/** Metres. */
 const val LOOK_TARGET_DISTANCE = 1f
 
 /**
- * "Create target here" (ANI-28 §5): a LIMB target sits on the chain's end bone with its rotation, so the limb does not
- * move when the chain takes it; a LOOK target sits [LOOK_TARGET_DISTANCE] along the bone's look axis. Null when the
- * chain's bones are not on [pose]'s rig. Reads the pose's local transforms; the pose is not changed.
+ * A LIMB target sits on the chain's end bone with its rotation, so the limb does not move when the chain takes it; a
+ * LOOK target sits [LOOK_TARGET_DISTANCE] along the bone's look axis. Null when the bones are not on the rig.
  */
 fun placeIkTarget(def: IkChainDef, pose: SkeletonPose): IkTargetPlacement? {
     val bones = IkChains.resolve(def, pose.skeleton) as? ResolvedChain.Bones ?: return null

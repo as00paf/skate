@@ -13,7 +13,7 @@ object UiFocusNavigator {
      * Next focus target when moving [dir] from [current]: the nearest candidate whose center lies strictly in that
      * direction, with off-axis distance weighted double so movement prefers staying in the same row/column. A
      * candidate that overlaps [current] on the off axis counts as in line, so down from a full-width button reaches
-     * the half-width buttons of the next row (GUI-27); among those, the best-centred one wins.
+     * the half-width buttons of the next row; among those, the best-centred one wins.
      * With no current focus the top-left-most candidate is returned.
      */
     fun navigate(current: UiFocusable?, candidates: List<UiFocusable>, dir: UiDirection): Int? {
