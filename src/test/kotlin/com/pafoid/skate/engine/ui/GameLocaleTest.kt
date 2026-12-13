@@ -15,7 +15,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 
 /**
- * GUI-10: the game's language is its own. The pause menu's Language button switches runtime text only; the editor's
+ * The game's language is its own. The pause menu's Language button switches runtime text only; the editor's
  * strings and locale stay as they are, and the choice is saved in the game settings.
  */
 class GameLocaleTest {
@@ -103,7 +103,7 @@ class GameLocaleTest {
 
     @Test
     fun ExportedGame_PackedTables_SwitchLanguageToo() {
-        // GameMain: the tables come from game.bin (AST-07), the settings file sits next to it.
+        // As in GameMain: the tables come from game.bin, the settings file sits next to it.
         val packed = PackedStrings.inputs(File(Assets.Strings.GAME_STRINGS)).associate { it.relativePath to it.bytes }
         val strings = StringManager(logger).apply { addStrings(PackedStrings.source(packed)) }
         val locale = GameLocale(strings).apply { attach(GameSettingsStore(gameSettingsFileIn(dir), logger)) }

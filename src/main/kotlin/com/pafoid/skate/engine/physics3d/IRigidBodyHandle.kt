@@ -12,27 +12,19 @@ interface IRigidBodyHandle {
     var friction: Float
     var restitution: Float
 
-    /** Bit flags identifying the layers this body lives on. */
     var collisionLayer: Int
 
-    /** Bit flags of the layers this body collides with. */
     var collisionMask: Int
 
     /** Triggers detect overlaps but never produce a collision response. */
     var isTrigger: Boolean
 
-    /**
-     * True for bodies whose friction varies over their surface (terrain chunks, PHY-46): contacts with them take
-     * friction and rolling resistance from [IPhysics3D.contactSurfaces]. Backends without support ignore it.
-     */
+    /** Contacts with it take friction and rolling resistance from [IPhysics3D.contactSurfaces] (terrain chunks). */
     var usesContactSurfaces: Boolean
         get() = false
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
-    /**
-     * Multiplies the world's gravity on this body (PHY-60, GPL-29 §4.4): 1 normal, 0 none, negative pulls it up. Applied
-     * at once; Bullet, Jolt and Simple support it, other handles (test fakes) keep 1.
-     */
+    /** Negative pulls the body up. Test fakes keep 1. */
     var gravityScale: Float
         get() = 1f
         set(@Suppress("UNUSED_PARAMETER") value) {}
@@ -49,9 +41,8 @@ interface IRigidBodyHandle {
     fun applyTorqueImpulse(torque: Vector3f)
 
     /**
-     * The body's inverse inertia tensor in world space (PHY-19c: the vehicle solver predicts how its impulses turn the
-     * chassis). Zero for static and kinematic bodies. The default, for backends without rotational dynamics, is the
-     * inverse mass on the diagonal, which is what [applyTorqueImpulse] then does.
+     * For the vehicle solver. The default, for backends without rotational dynamics, is the inverse mass on the
+     * diagonal.
      */
     fun getInverseInertiaWorld(out: Matrix3f): Matrix3f {
         val inverseMass = if (mass > 0f && !isKinematic) 1f / mass else 0f

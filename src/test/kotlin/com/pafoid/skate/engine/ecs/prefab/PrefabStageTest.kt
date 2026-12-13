@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-23: Apply into a template, refresh on open, the prefab stage and the library's file lookup. */
 class PrefabStageTest {
     private val serializer = Serializer()
     private val service = PrefabService(serializer)

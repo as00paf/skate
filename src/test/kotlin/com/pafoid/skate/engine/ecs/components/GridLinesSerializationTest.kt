@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
-/** ECS-15: the shader-driven LOD/edge-fade fields were removed from [GridLines]. */
 class GridLinesSerializationTest {
     private val removed = listOf("lodCloseDistance", "lodFarDistance", "edgeFadeEnabled", "edgeFadeStart")
 

@@ -29,18 +29,13 @@ import org.lwjgl.vulkan.VkSurfaceCapabilitiesKHR
 import org.lwjgl.vulkan.VkSurfaceFormatKHR
 import org.lwjgl.vulkan.VkSwapchainCreateInfoKHR
 
-/** Layout a presented image rests in. */
 internal const val PRESENT_LAYOUT = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
 
-/** Swapchain choices from what the surface reports. Pure: unit-tested without a device. */
 internal object SwapchainPolicy {
-    /** `currentExtent` value meaning "the window decides" (0xFFFFFFFF). */
+    /** `currentExtent` value meaning "the window decides". */
     const val EXTENT_FROM_WINDOW = -1
 
-    /**
-     * Vsync presents with FIFO (always supported, tear-free, capped at the refresh rate). Without vsync, MAILBOX
-     * (tear-free, uncapped), then IMMEDIATE (may tear), then FIFO.
-     */
+    /** FIFO is always supported. Without vsync, MAILBOX (tear-free) is preferred over IMMEDIATE (may tear). */
     fun presentMode(available: IntArray, vsync: Boolean): Int = when {
         vsync -> VK_PRESENT_MODE_FIFO_KHR
         VK_PRESENT_MODE_MAILBOX_KHR in available -> VK_PRESENT_MODE_MAILBOX_KHR
@@ -48,10 +43,7 @@ internal object SwapchainPolicy {
         else -> VK_PRESENT_MODE_FIFO_KHR
     }
 
-    /**
-     * B8G8R8A8_UNORM (then R8G8B8A8_UNORM) with sRGB non-linear colour space: a linear-write target like GL's default
-     * framebuffer, whose gamma is applied by the post-processing shader. Otherwise the surface's first format.
-     */
+    /** A UNORM (linear-write) format like GL's default framebuffer: the post-processing shader applies the gamma. */
     fun surfaceFormat(formats: List<Pair<Int, Int>>): Pair<Int, Int> {
         require(formats.isNotEmpty()) { "The surface reports no formats" }
         for (wanted in intArrayOf(VK_FORMAT_B8G8R8A8_UNORM, VK_FORMAT_R8G8B8A8_UNORM)) {
@@ -62,30 +54,22 @@ internal object SwapchainPolicy {
         return formats[0]
     }
 
-    /**
-     * Swapchain size: the surface's current extent, or the window's framebuffer size clamped to the surface limits
-     * when the surface lets the swapchain decide. A zero dimension means the window is minimized.
-     */
+    /** A zero dimension means the window is minimized. */
     fun extent(current: IntArray, min: IntArray, max: IntArray, framebuffer: IntArray): IntArray =
         if (current[0] != EXTENT_FROM_WINDOW) intArrayOf(current[0], current[1])
         else intArrayOf(framebuffer[0].coerceIn(min[0], max[0]), framebuffer[1].coerceIn(min[1], max[1]))
 
-    /** One more image than the minimum, so the CPU rarely waits on the presentation engine; 0 = no maximum. */
+    /** One more image than the minimum, so the CPU rarely waits on the presentation engine. */
     fun imageCount(min: Int, max: Int): Int = if (max > 0) minOf(min + 1, max) else min + 1
 
     fun isMinimized(width: Int, height: Int): Boolean = width <= 0 || height <= 0
 }
 
-/**
- * The window's swapchain: images, views, per-image "render finished" semaphores (waited by present), and
- * framebuffers per render pass and image. [acquire] recreates it when the window size changed or presentation
- * reported it out of date; a minimized window has no swapchain image and frames skip the back buffer.
- */
+/** A minimized window has no swapchain image: frames skip the back buffer. */
 internal class VkSwapchain(
     private val core: VkCore,
     private val window: Long,
     vsync: Boolean,
-    /** One semaphore per frame in flight, signalled by acquire and waited by that frame's submission. */
     framesInFlight: Int,
 ) : AutoCloseable {
     var vsync: Boolean = vsync
@@ -104,11 +88,9 @@ internal class VkSwapchain(
     var presentMode = VK_PRESENT_MODE_FIFO_KHR
         private set
 
-    /** Whether swapchain images can be read back ([VulkanDevice.readPixels] with a null target). */
     var readable = false
         private set
 
-    /** Times the swapchain was (re)created; tests read it to check resize handling. */
     var generation = 0
         private set
 
@@ -117,11 +99,9 @@ internal class VkSwapchain(
     private var views = LongArray(0)
     private var renderFinished = LongArray(0)
     val imageAvailable = LongArray(framesInFlight) { createSemaphore() }
-    /** Per image: render pass -> framebuffer. */
     private var framebuffers = emptyArray<HashMap<Long, Long>>()
     private var outOfDate = true
 
-    /** Marks the swapchain for recreation before the next acquire (resize, vsync change). */
     fun invalidate() {
         outOfDate = true
     }
@@ -133,10 +113,7 @@ internal class VkSwapchain(
         intArrayOf(w[0], h[0])
     }
 
-    /**
-     * The index of the next image, signalling [imageAvailable] of [slot], or -1 when there is none (minimized).
-     * Recreates the swapchain first when needed.
-     */
+    /** -1 when there is no image (minimized). */
     fun acquire(slot: Int): Int {
         val fb = framebufferSize()
         if (SwapchainPolicy.isMinimized(fb[0], fb[1])) return -1
@@ -159,7 +136,6 @@ internal class VkSwapchain(
         return -1
     }
 
-    /** Queues [image] for presentation once [renderFinished] of it is signalled. */
     fun present(image: Int) = stackPush().use { s ->
         val info = VkPresentInfoKHR.calloc(s).`sType$Default`()
             .pWaitSemaphores(s.longs(renderFinished[image]))
@@ -173,7 +149,6 @@ internal class VkSwapchain(
 
     fun renderFinished(image: Int): Long = renderFinished[image]
 
-    /** Framebuffer of [renderPass] over image [index]. */
     fun framebuffer(renderPass: Long, index: Int): Long = framebuffers[index].getOrPut(renderPass) {
         stackPush().use { s ->
             val info = VkFramebufferCreateInfo.calloc(s).`sType$Default`()
@@ -184,7 +159,6 @@ internal class VkSwapchain(
         }
     }
 
-    /** Layout barrier for swapchain image [index]. */
     fun transition(cmd: VkCommandBuffer, index: Int, from: Int, to: Int) = stackPush().use { s ->
         val barrier = VkImageMemoryBarrier.calloc(1, s)
         barrier[0].`sType$Default`().oldLayout(from).newLayout(to)
@@ -194,11 +168,7 @@ internal class VkSwapchain(
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, barrier)
     }
 
-    /**
-     * Builds a swapchain for the window's current size, replacing the old one (the device is idled first, so nothing
-     * in flight uses the old images). Returns false when the window is minimized; the old swapchain is then kept
-     * marked out of date.
-     */
+    /** False when the window is minimized; the old swapchain is then kept, marked out of date. */
     private fun recreate(): Boolean = stackPush().use { s ->
         val caps = VkSurfaceCapabilitiesKHR.malloc(s)
         vk(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(core.physical, core.surface, caps), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR")

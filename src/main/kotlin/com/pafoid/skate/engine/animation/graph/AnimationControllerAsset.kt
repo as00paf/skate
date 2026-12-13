@@ -7,10 +7,8 @@ import kotlin.math.abs
 
 const val CONTROLLER_FORMAT_VERSION = 1
 
-/** The generic humanoid controller (GPL-29): the on-foot states (`idle`, `walking`, `running`, `jump`, `falling idle`) and the swim states. */
 const val HUMANOID_CONTROLLER = "engine:Animations/humanoid.controller.json"
 
-/** [AnimationControllerAsset.layout] key of the Any State box. */
 const val ANY_STATE_NODE = "@any"
 
 private val controllerJson = Json { prettyPrint = true; encodeDefaults = true; ignoreUnknownKeys = true }
@@ -36,10 +34,7 @@ data class TransitionCondition(
     }
 }
 
-/**
- * [from] == null means "any state" (except the states in [exceptFrom]). When [hasExitTime], the source must have
- * reached [exitTime] (normalized).
- */
+/** [from] == null means "any state" except [exceptFrom]. [exitTime] is normalized. */
 @Serializable
 data class TransitionDef(
     val from: String?,
@@ -51,81 +46,62 @@ data class TransitionDef(
     val exceptFrom: List<String> = emptyList(),
 )
 
-/** Value type of a controller parameter. Bools store their default as 0/1; triggers have none. */
+/** Bools store their default as 0/1; triggers have none. */
 enum class ParameterType { FLOAT, BOOL, TRIGGER }
 
-/** A declared controller parameter: gameplay and scripts write it, conditions and blend trees read it. */
 @Serializable
 data class ParameterDef(val name: String, val type: ParameterType, val default: Float = 0f)
 
-/** Position of a state box in the Animator window's graph, in canvas units. The runtime ignores it. */
+/** Canvas units; the runtime ignores it. */
 @Serializable
 data class NodePos(val x: Float, val y: Float)
 
-/** Event fired when playback crosses [time] (normalized, 0..1) of a state's motion. */
+/** [time] is normalized, 0..1. */
 @Serializable
 data class AnimEventDef(val time: Float, val name: String)
 
 @Serializable
 data class StateDef(
     val name: String,
-    /**
-     * Key of the motion (clip or blend tree) in the runtime motion map. Empty: no clip yet, the state plays the rest
-     * pose ([RestMotion]).
-     */
+    /** Empty: no clip yet, the state plays the rest pose. */
     val motion: String,
     val speed: Float = 1f,
     val loop: Boolean = true,
     val events: List<AnimEventDef> = emptyList(),
     /**
-     * IK weight per chain of the character's `IkSetup`, by chain name. Chains not listed keep
-     * weight 1, so a state lists only the chains it turns down (0) or softens. The weight crossfades with the state
-     * over the transition's duration and multiplies the chain's own weight and its gameplay goal weight.
+     * Chains not listed keep weight 1. The weight crossfades with the state and multiplies the chain's own weight and its
+     * gameplay goal weight.
      */
     val ik: Map<String, Float> = emptyMap(),
     /**
-     * Holds the root (hips) in place in this state's pose, also when the Animator's root motion is off (ANI-56): for
-     * clips with baked movement (a climb, a dive) whose movement gameplay already gives the body. Pitch and roll stay.
+     * Also when the Animator's root motion is off: for clips with baked movement (a climb, a dive) that gameplay already
+     * gives the body. Pitch and roll stay.
      */
     val pinRoot: Boolean = false,
 ) {
-    /** This state's IK weight for [chain], 0..1 (1 when the state does not list it). */
     fun ikWeight(chain: String): Float = ik[chain]?.coerceIn(0f, 1f) ?: 1f
 }
 
-/** Serializable state machine asset (JSON). */
 @Serializable
 data class AnimationControllerAsset(
     val name: String,
     val defaultState: String,
     val states: List<StateDef>,
     val transitions: List<TransitionDef> = emptyList(),
-    /** Named blend trees/clip refs. A state's `motion` key resolves here first, then to a clip name. */
+    /** A state's `motion` key resolves here first, then to a clip name. */
     val motions: Map<String, MotionDef> = emptyMap(),
-    /**
-     * Procedural stand-in clips, usable wherever a clip name is. A real clip with the same name on the animator
-     * replaces the procedural one, so each entry is a named slot for a clip that can be dropped in later.
-     */
+    /** A real clip with the same name on the animator replaces the procedural one. */
     val poses: Map<String, ProceduralClipDef> = emptyMap(),
-    /** Placement fixes for clips, keyed by clip name (see [ClipFitDef]). */
     val clipFits: Map<String, ClipFitDef> = emptyMap(),
-    /** Format version. Files without one read as 1. */
+    /** Files without one read as 1. */
     val version: Int = CONTROLLER_FORMAT_VERSION,
-    /**
-     * Declared parameters with their type and default. Optional: undeclared names used by conditions or
-     * blend trees still work (0 / off), see [ControllerParameters.effective].
-     */
+    /** Optional: undeclared names still work (0 / off). */
     val parameters: List<ParameterDef> = emptyList(),
-    /** Graph box positions by state name, [ANY_STATE_NODE] for the Any State box. Editor only. */
+    /** Editor only. */
     val layout: Map<String, NodePos> = emptyMap(),
-    /**
-     * Clip files this controller brings, as project-relative asset paths. The
-     * Animator loads them by name; a clip with the same name already on the Animator wins.
-     */
+    /** Project-relative paths. A clip with the same name already on the Animator wins. */
     val clips: List<String> = emptyList(),
-    /** Bone rotations driven by parameters, added after the clip (GPL-29: `swimPitch` on the hips), see [BoneTiltDef]. */
     val tilts: List<BoneTiltDef> = emptyList(),
-    /** Layers played over the base states in order, each with its own states, mask and blend (ANI-57), see [LayerDef]. */
     val layers: List<LayerDef> = emptyList(),
 ) {
     init {
@@ -142,7 +118,6 @@ data class AnimationControllerAsset(
         }
     }
 
-    /** Problems that would stop [Animator.useController] from building this controller; [availableClips] are the clip names on hand. */
     fun issues(availableClips: Set<String>): List<String> {
         val problems = mutableListOf<String>()
         val clips = availableClips + poses.keys
@@ -165,11 +140,7 @@ data class AnimationControllerAsset(
         return problems
     }
 
-    /**
-     * Problems that do not stop the controller from running: states without a clip (they play the
-     * rest pose), IK weights outside 0..1 (clamped), conditions on undeclared parameters (only when some are
-     * declared) and operators that do not fit the declared type. Shown in the Animator window.
-     */
+    /** Shown in the Animator window; the controller still runs. */
     fun warnings(): List<String> {
         val out = mutableListOf<String>()
         states.filter { it.motion.isEmpty() }.forEach { out += "State '${it.name}' has no clip: it plays the rest pose" }

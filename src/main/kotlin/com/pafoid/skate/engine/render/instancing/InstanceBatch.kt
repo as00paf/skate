@@ -12,10 +12,8 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**
- * One mesh part × material × instance buffer (REN-29 §3.6), drawn with one instanced call by
- * `ModelRenderer.drawInstanced`. Records are packed on the CPU ([InstancePacking]) into a reused staging array and
- * uploaded by [upload] only when they changed; the GPU buffer grows by doubling, so steady frames allocate nothing.
- * Used by terrain scatter (REN-28 task 7) and vegetation cells (REN-29 task 4).
+ * One mesh part × material × instance buffer, drawn with one instanced call. The staging array is reused and uploaded
+ * only when it changed; the GPU buffer grows by doubling, so steady frames allocate nothing.
  */
 class InstanceBatch(
     val part: MeshPart,
@@ -25,11 +23,10 @@ class InstanceBatch(
     var count = 0
         private set
 
-    /** Packed records, [InstancePacking.FLOATS] per instance; valid up to [count]. */
+    /** [InstancePacking.FLOATS] per instance; valid up to [count]. */
     var data = FloatArray(INITIAL_CAPACITY * InstancePacking.FLOATS)
         private set
 
-    /** The GPU instance buffer, created by the first [upload]. */
     var buffer: RhiBuffer? = null
         private set
 
@@ -37,7 +34,6 @@ class InstanceBatch(
     private var staging: FloatBuffer? = null
     private var dirty = false
 
-    /** Called with the instance buffer when [close] releases it (the mesh loader drops its instanced inputs). */
     var onRelease: ((RhiBuffer) -> Unit)? = null
 
     fun clear() {
@@ -53,7 +49,6 @@ class InstanceBatch(
         dirty = true
     }
 
-    /** Copies one already packed record of [src] at [offset], with its LOD fade replaced by [lodFade] (vegetation LODs). */
     fun addRecord(src: FloatArray, offset: Int, lodFade: Float = src[offset + InstancePacking.FLOATS - 1]) {
         val needed = (count + 1) * InstancePacking.FLOATS
         if (needed > data.size) data = data.copyOf(maxOf(needed, data.size * 2))
@@ -64,7 +59,7 @@ class InstanceBatch(
         dirty = true
     }
 
-    /** Uploads the records if they changed since the last upload; returns the buffer (null when empty). */
+    /** Returns null when empty. */
     fun upload(): RhiBuffer? {
         if (count == 0) return buffer
         val gpu = buffer ?: device().createBuffer(BufferUsage.INSTANCE, BufferUpdate.DYNAMIC, FloatArray(0)).also { buffer = it }

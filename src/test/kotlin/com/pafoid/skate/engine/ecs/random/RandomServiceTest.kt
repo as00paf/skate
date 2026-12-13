@@ -37,13 +37,11 @@ class RandomServiceTest {
         val alone = RandomService(99)
         val expected = draws(alone.stream("weather"))
 
-        // Another stream created first and drained heavily (e.g. a newly added system) changes nothing.
         val busy = RandomService(99)
         repeat(1000) { busy.stream("particles").nextLong() }
         busy.stream("spawns").nextInt()
         assertEquals(expected, draws(busy.stream("weather")))
 
-        // Interleaving draws between streams changes nothing either.
         val interleaved = RandomService(99)
         val weather = interleaved.stream("weather")
         val other = interleaved.stream("other")
@@ -131,7 +129,6 @@ class RandomServiceTest {
             if (withNoisySystem) noisy.drain()
             return List(10) { dice.roll() }
         }
-        // Adding a system that draws a lot does not shift another system's values.
         assertEquals(rolls(false), rolls(true))
 
         val manager = SystemManager()

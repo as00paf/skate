@@ -1,12 +1,7 @@
 package com.pafoid.skate.engine.scripting.completion
 
 /**
- * Completion over the public script API, shared by the Kotlin, TypeScript and Lua hosts. It works on raw text
- * before the caret (no parsing of the whole file), so it is fast and tolerant of unfinished or invalid code.
- *
- * Supported: member completion after `.` on chains rooted at the context parameter or at simple local aliases
- * (`val e = ctx.entity`), top-level completion (context names, declared identifiers, keywords, snippets) and
- * partial identifiers (prefix, camel-hump and substring matching). No completions inside strings or comments.
+ * Works on raw text before the caret (no parsing of the whole file), so it is fast and tolerant of unfinished code.
  * Not resolved: values returned by generic lookups such as `getComponent(...)`, indexers and arbitrary expressions.
  */
 class ApiCompletionProvider(
@@ -132,7 +127,6 @@ class ApiCompletionProvider(
         return out.distinctBy { it.kind to it.label }
     }
 
-    /** Variables visible at the caret: context parameters, aliases and other declared identifiers. */
     private inner class Scope(private val textBefore: String) {
         private val contexts = LinkedHashMap<String, String>().apply {
             index.roots.forEach { (k, v) -> put(k, v) }

@@ -16,18 +16,11 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-05: post-processing on Vulkan matches OpenGL. The geometry pass and the post-processing pass run on both
- * backends: the PostChain ping-pong between scratch targets, the copy back into the scene target (blit), and every
- * effect alone (SSAO reads the scene depth) and chained. Any orientation mistake mirrors the image at each effect, so
- * chains of one to five effects also check the Y convention ([VkOrientation]). Opt-in (`SKATE_RHI=vulkan`),
- * GPU-only (@GpuTest). Writes `build/vk05/<view>-{gl,vulkan,diff}.png` and `build/vk05/report.txt`.
- */
+/** An orientation mistake mirrors the image at each effect, so chains of one to five effects also check the Y convention. */
 @GpuTest
 class VulkanPostProcessParityGpuTest {
     private val withPost = { pass: String -> pass == "GeometryPass" || pass == "PostProcessPass" }
 
-    /** Effect sets, applied to a fresh [PostProcessSettings] (engine defaults: bloom and FXAA). */
     private val configs: List<Pair<String, (PostProcessSettings) -> Unit>> = listOf(
         "default" to {},
         // The default radius (1.5, used as a UV offset) puts every sample off screen, so SSAO would be a no-op on both
@@ -40,7 +33,6 @@ class VulkanPostProcessParityGpuTest {
         "all" to { s -> PostEffect.entries.forEach { s.setEnabled(it, true) }; s.bloomIntensity = 0.5f; s.ssaoRadius = 0.01f },
     )
 
-    /** Views whose effect set includes SSAO (see [SSAO_TOLERANCE]). */
     private val ssaoViews: Set<String> get() = views.map { it.name }.filter { it.endsWith("-ssao") || it.endsWith("-all") }.toSet()
 
     private fun PostProcessSettings.only(effect: PostEffect) = PostEffect.entries.forEach { setEnabled(it, it == effect) }
@@ -81,15 +73,12 @@ class VulkanPostProcessParityGpuTest {
     }
 
     companion object {
-        /** Same bar as the geometry pass (VK-03): driver rounding on scattered pixels only. */
         val TOLERANCE = VulkanGeometryParityGpuTest.TOLERANCE
 
         /**
-         * Views with SSAO: its shader compares raw depths with no bias (`sampleDepth < currentDepth`), so a last-bit
-         * depth rounding difference between the backends (GL's fixed-function depth range vs the Vulkan vertex-stage
-         * remap) flips single samples, each worth intensity/8 (about 25/255 at most). Those flips sit on flat floors and
-         * along the floor's triangle diagonal: at most 1% of pixels, none past 16/255. A broken depth read (VK-05 found
-         * one: the dummy texture was bound) gives about 7% of pixels off by up to 87/255 and fails.
+         * SSAO compares raw depths with no bias, so a last-bit depth rounding difference between the backends (GL's
+         * depth range vs the Vulkan vertex-stage remap) flips single samples: at most 1% of pixels, none past 16/255. A
+         * broken depth read gives about 7% of pixels off by up to 87/255 and fails.
          */
         val SSAO_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 16, minShareWithin = 0.99)
     }

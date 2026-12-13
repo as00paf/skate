@@ -18,16 +18,10 @@ import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
- * "Take control" (GPL-62, PHY-19 §5.5), in editor Play and the game. For each [TakeControlComponent]:
- * - its action, its UI button (bound by name) or a script ([TakeControlComponent.take] / `release` / `toggle`) takes
- *   or gives back control. A press of an action several characters share gives back the controlled one, else takes the
- *   one nearest the active camera. Only one character is controlled at a time: taking one gives the other back;
- * - taking control sets the character's Input State source to Local, makes its follow camera ([followCamera]) the
- *   active one through [switchTo] (snapped behind it), and holds the free-fly cameras still, so WASD only walks it;
- * - giving it back restores the source, the camera that was active and the free-fly cameras.
- *
- * When the scene stops, a controlled character is given back (the editor restores the scene's cameras itself). In a
- * paused Play nothing switches; clicks and presses wait.
+ * A press of an action several characters share gives back the controlled one, else takes the one nearest the active
+ * camera. Only one character is controlled at a time: taking one gives the other back. When the scene stops, a
+ * controlled character is given back (the editor restores the scene's cameras itself). In a paused Play nothing
+ * switches; clicks and presses wait.
  */
 class TakeControlSystem(
     private val reader: InputReader?,
@@ -68,7 +62,6 @@ class TakeControlSystem(
         pressed.forEach(::press)
     }
 
-    /** A press of [action]: gives back the character that has control through it, else takes the nearest one. */
     private fun press(action: String) {
         val sharing = characters.entities.filter { go -> go.getComponent<TakeControlComponent>()?.let { it.enabled && it.actionId == action } == true }
         sharing.firstOrNull { it.getComponent<TakeControlComponent>()!!.controlled }?.let {
@@ -121,10 +114,7 @@ class TakeControlSystem(
         c.heldFlyCameras = emptyList()
     }
 
-    /**
-     * The camera that follows [go]: the object named [TakeControlComponent.cameraName], else the first camera whose
-     * Follow Camera targets [go] by name. Null when there is none (control is still taken, the view stays).
-     */
+    /** Null when there is none: control is still taken, the view stays. */
     fun followCamera(go: GameObject, c: TakeControlComponent): Pair<CameraComponent, Transform?>? {
         val named = c.cameraName.takeIf { it.isNotBlank() }?.let { scene.findFirstByName(it) }
         val camera = named ?: scene.getAllComponents<FollowCameraComponent>()
@@ -133,7 +123,6 @@ class TakeControlSystem(
         return component to camera.getComponent<Transform>()
     }
 
-    /** Binds every unbound button that a take-control names (cheap: only buttons with no handler are looked at). */
     private fun bindButtons() {
         val all = characters.entities
         if (all.isEmpty()) return

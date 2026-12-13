@@ -40,13 +40,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * VK-04: cascaded sun shadows and spot/point shadow maps on Vulkan match OpenGL at every [ShadowQualityLevel], in the
- * FeatureShowcase Shadows area and on MainScene. Only the shadow and geometry passes run. Also checks the REN-22
- * shadow cache on Vulkan: a static frame skips its layers and stays identical, and moving a caster re-renders it.
- * Opt-in (`SKATE_RHI=vulkan`), GPU-only (@GpuTest). Writes `build/vk04/<view>-{gl,vulkan,diff}.png` and
- * `build/vk04/report.txt`; the tolerance is [TOLERANCE] (docs/testing/VK-04.md).
- */
 @GpuTest
 class VulkanShadowParityGpuTest {
     private val width = 1280
@@ -97,7 +90,6 @@ class VulkanShadowParityGpuTest {
         return ByteArray(pixels.capacity()).also { pixels.get(it) }
     }
 
-    /** Frames of one backend: every view at every quality, plus the cache checks. */
     private class Run(val frames: Map<String, ByteArray>, val cacheIdentical: Boolean, val skippedWhenStatic: Int)
 
     private fun renderAll(createDevice: () -> RhiDevice, gl: Boolean): Run {
@@ -132,7 +124,7 @@ class VulkanShadowParityGpuTest {
                 }
             }
 
-            // REN-22 cache: a static frame skips every shadow layer and gives the same image; moving casters re-renders
+            // Shadow cache: a static frame skips every shadow layer and gives the same image; moving casters re-renders
             ShadowSettings.quality = ShadowQualityLevel.MEDIUM
             showScene(engine, SHOWCASE)
             views.first().setup(engine)
@@ -201,10 +193,7 @@ class VulkanShadowParityGpuTest {
         private const val MAIN = "MainScene"
         private const val SHOWCASE = FeatureShowcase.SCENE_NAME
 
-        /**
-         * Same as VK-03 (mean at most 0.25/255, 99.9% of pixels within 2/255): shadow edges come from the same depth
-         * values and hardware 2x2 PCF on both backends, so only driver rounding is allowed.
-         */
+        /** Shadow edges come from the same depth values and hardware 2x2 PCF on both backends: only driver rounding. */
         val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
     }
 }

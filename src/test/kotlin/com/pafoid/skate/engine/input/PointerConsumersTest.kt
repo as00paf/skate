@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 
-/** EDT-35: fly-cam look and the runtime UI pointer read the engine's reader, as wired in `Engine`. */
+/** Fly-cam look and the runtime UI pointer read the engine's reader, as wired in `Engine`. */
 class PointerConsumersTest {
 
     private val provider = InputProvider(mockk<LoggerService>(relaxed = true))

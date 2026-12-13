@@ -17,13 +17,12 @@ import org.lwjgl.opengl.GL30.glGenVertexArrays
 import org.lwjgl.opengl.GL30.glVertexAttribIPointer
 import org.lwjgl.opengl.GL33.glVertexAttribDivisor
 
-/** GL has no layout object: the description is applied when a [GlVertexInput] (VAO) is built. */
+/** GL has no layout object: the description is applied when the VAO is built. */
 internal class GlVertexLayout(override val desc: VertexLayoutDesc) : RhiVertexLayout {
     val pointers: List<GlAttribPointer> = GlAttribPointer.of(desc)
     override fun close() {}
 }
 
-/** One `glVertexAttrib(I)Pointer` call, derived from a [VertexLayoutDesc]; pure for tests. */
 internal data class GlAttribPointer(
     val binding: Int,
     val location: Int,
@@ -46,7 +45,6 @@ internal data class GlAttribPointer(
     }
 }
 
-/** A VAO: every layout attribute enabled and pointed at its buffer, plus the index buffer. */
 internal class GlVertexInput(
     override val layout: GlVertexLayout,
     vertexBuffers: List<RhiBuffer>,

@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.createTempDirectory
 
-/** GUI-08: layering, fallback, missing keys and reload behaviour of [StringManager]. */
 class StringManagerTest {
     private val logger = mockk<LoggerService>(relaxed = true)
     private val dir: File = createTempDirectory("gui08").toFile()
@@ -33,6 +32,22 @@ class StringManagerTest {
 
     private fun memory(label: String, vararg files: Pair<String, String>) =
         StringSource.memory(label, files.associate { it.first to it.second.toByteArray(Charsets.UTF_8) })
+
+    @Test
+    fun RemoveStrings_DropsOnlyThatSourceAndRepublishes() {
+        val strings = StringManager(logger).apply {
+            loadStrings(tables("base", "t.properties" to "k=base\n"))
+            addStrings(memory("a", "a.properties" to "k=a\nonlyA=A\n"))
+            addStrings(memory("b", "b.properties" to "b=B\n"))
+        }
+
+        assertTrue(strings.removeStrings("a"))
+
+        assertEquals("base", strings.getString("k"))
+        assertFalse(strings.hasString("onlyA"))
+        assertEquals("B", strings.getString("b"))
+        assertFalse(strings.removeStrings("a"))
+    }
 
     @Test
     fun LaterSourcesWin_TheSameWhateverTheCallOrder() {

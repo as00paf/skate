@@ -16,11 +16,6 @@ import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
 import java.io.File
 
-/**
- * ECS-26: the Feature Showcase's `showcase.ping` (P) never fired because the engine built its InputSystem without a
- * project text loader. This goes through the real wiring: [Engine.createInputSystem] -> AssetsManager.readText ->
- * ProjectActions, with keys sent through the real GLFW key callback of the engine's InputProvider.
- */
 class EngineProjectActionsTest {
     private val engine = Engine()
     private val scene = Scene("Level")
@@ -34,10 +29,6 @@ class EngineProjectActionsTest {
 
     private lateinit var input: InputSystem
 
-    /**
-     * One frame in Engine order (systems, then the listeners' end of frame), with a reader querying the ping every
-     * frame like the showcase's ShowcaseInput.kts. Returns whether the ping was pressed this frame.
-     */
     private fun frame(): Boolean {
         engine.systemManager.update(1f / 60f)
         val pressed = input.reader.wasActionPressed(FeatureShowcase.PING_ACTION)

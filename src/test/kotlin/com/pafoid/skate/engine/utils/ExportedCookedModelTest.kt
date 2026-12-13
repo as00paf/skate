@@ -26,7 +26,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-72: an exported pack carries each model and animation cooked, and the game loads them with no Assimp. */
 class ExportedCookedModelTest {
     @TempDir
     lateinit var dir: File

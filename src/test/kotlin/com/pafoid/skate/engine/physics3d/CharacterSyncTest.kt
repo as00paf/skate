@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 
-/** PHY-19e: `PhysicsSystem`'s character sync, on each backend. */
 class CharacterSyncTest {
 
     private fun scene(backend: PhysicsBackend, test: (IPhysics3D, CharacterSync) -> Unit) {

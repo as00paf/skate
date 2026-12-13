@@ -13,9 +13,8 @@ import java.nio.ByteBuffer
 import java.nio.FloatBuffer
 
 /**
- * A GL buffer object. Uploads bind it to a target that is not vertex-array state: index buffers go through
- * `GL_COPY_WRITE_BUFFER`, because binding `GL_ELEMENT_ARRAY_BUFFER` would rebind the index buffer of whatever VAO is
- * bound at that moment.
+ * Index buffers upload through `GL_COPY_WRITE_BUFFER`: binding `GL_ELEMENT_ARRAY_BUFFER` would rebind the index buffer
+ * of whatever VAO is bound.
  */
 internal class GlBuffer private constructor(
     override val usage: BufferUsage,
@@ -37,7 +36,7 @@ internal class GlBuffer private constructor(
         bind(); glBufferSubData(target, offset, data)
     }
 
-    // QA-28: the native call gets only the address; keep the buffer reachable until GL has copied it
+    // The native call gets only the address; keep the buffer reachable until GL has copied it
     override fun update(offset: Long, data: FloatBuffer) {
         bind(); glBufferSubData(target, offset, data)
         Reference.reachabilityFence(data)

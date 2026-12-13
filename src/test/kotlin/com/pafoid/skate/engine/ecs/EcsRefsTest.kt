@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** ECS-34: references that find an object or component again after a prefab instance rebuild. */
 class EcsRefsTest {
     private val service = PrefabService(Serializer())
     private val asset = service.createAsset(

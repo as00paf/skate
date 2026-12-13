@@ -12,7 +12,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.IntBuffer
 
-/** Desktop [ImageDecoder]: STB, then ImageIO for WebP (which STB cannot read; RGBA only). */
+/** ImageIO reads WebP, which STB cannot (RGBA only). */
 class StbImageDecoder : ImageDecoder {
     override fun decode(encoded: ByteBuffer, flip: Boolean, channels: Int): DecodedImage? =
         stb(flip, channels) { w, h, c -> stbi_load_from_memory(encoded, w, h, c, channels) }

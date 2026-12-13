@@ -32,7 +32,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-61: `.skfracture` assets load by GUID, hot-reload in the editor and ship in the pack with their model. */
 class FractureAssetsTest {
     @TempDir
     lateinit var dir: File

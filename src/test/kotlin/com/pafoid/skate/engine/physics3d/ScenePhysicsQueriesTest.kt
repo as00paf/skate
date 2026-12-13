@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-/** PHY-22: the scene query interface (`docs/design/GPL-24.md` §4.3), the same tests on every backend. */
 class ScenePhysicsQueriesTest {
     companion object {
         @JvmStatic

@@ -20,8 +20,8 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 
 /**
- * REN-19 follow-up (REN-25: the X/Z axes moved into the grid shader): the origin axes lie on the floor and the debug shader never moves vertices. The blue Z axis
- * (and red X) drew far above the floor and over the skater because the depth pull shifted vertex positions.
+ * The origin axes lie on the floor and the debug shader never moves vertices: shifting vertex positions drew the axes
+ * far above the floor and over the skater.
  */
 class DebugAxesOnFloorTest {
 
@@ -43,7 +43,7 @@ class DebugAxesOnFloorTest {
 
         DebugPass(renderer, cameras, targetHeight = { 720 }).execute(scene)
 
-        // REN-25: the red X and blue Z axes are part of the infinite grid shader, so no ground ribbons are queued
+        // The axes are part of the grid shader, so no ground ribbons are queued
         assertTrue(renderer.groundTriangleVertices().isEmpty())
     }
 

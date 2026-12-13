@@ -41,7 +41,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/** AST-38 (REN-28 §6, §7, §10): biomes, climate, painted biome ids and scatter references in `.skterrain` assets. */
 class TerrainBiomeAssetTest {
     @TempDir
     lateinit var dir: File
@@ -69,7 +68,6 @@ class TerrainBiomeAssetTest {
         TerrainSystem().apply { init(scene) }.update(0f)
     }
 
-    /** Paints every own sample of chunk ([cx], [cz]) with [biome], as the editor brush would, then refreshes it. */
     private fun paint(t: TerrainComponent, cx: Int, cz: Int, biome: Int) {
         val c = t.runtime.chunk(cx, cz)!!
         c.paintedBiomeIds = ByteArray((c.chunkQuads + 1) * (c.chunkQuads + 1)) { biome.toByte() }
@@ -98,7 +96,7 @@ class TerrainBiomeAssetTest {
         val copy = TerrainComponent().also { doc.applyTo(it) }
         assertEquals(t.key(5L), copy.key(5L), "the copy builds the same terrain, biomes included")
 
-        val v1 = """{"schema":1,"sizeMetres":64.0,"chunkQuads":16}""" // an AST-36 file
+        val v1 = """{"schema":1,"sizeMetres":64.0,"chunkQuads":16}""" // a schema 1 file
         val old = TerrainDocument.decode(v1)
         assertEquals(BiomePresets.defaults(), old.biomes)
         assertEquals(BiomeSource.PROCEDURAL, old.biomeSource)

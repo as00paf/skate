@@ -26,7 +26,6 @@ import java.util.Random
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
-/** AST-40: streamed chunks of an exported terrain are read from `game.bin` by ranged reads, from any thread. */
 class PackedTerrainRandomAccessTest {
     @TempDir
     lateinit var dir: File

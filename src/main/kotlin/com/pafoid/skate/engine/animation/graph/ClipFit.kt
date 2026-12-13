@@ -12,24 +12,21 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * Per-clip placement fix applied when a controller is built, for clips authored on a stage or prop (e.g. a
- * skateboard clip whose feet sit on a deck the rig doesn't have).
- */
+/** For clips authored on a stage or prop (a skateboard clip whose feet sit on a deck the rig doesn't have). */
 @Serializable
 data class ClipFitDef(
     /**
-     * Shift the hips so the lowest foot/toe joint of the clip's first frame is at its bind-pose height, i.e. the
-     * feet land on the character's origin plane. Needs a humanoid rig (hips and feet).
+     * Shift the hips so the lowest foot or toe joint of the first frame is at its bind height: the feet land on the
+     * character's origin plane. Needs a humanoid rig.
      */
     val groundFeet: Boolean = false,
-    /** Extra hips offset (x, y, z) in skeleton units, added after [groundFeet]. */
+    /** Skeleton units, added after [groundFeet]. */
     val offset: List<Float> = listOf(0f, 0f, 0f),
 ) {
     init { require(offset.size == 3) { "Clip fit offset needs 3 components" } }
 }
 
-/** A motion whose hips translation is shifted by a constant [localShift] (in the hips' parent space). Pure. */
+/** [localShift] is in the hips' parent space. */
 class FittedMotion(val inner: Motion, private val hips: Int, private val localShift: Vector3f) : Motion {
     override fun duration(params: AnimParameters) = inner.duration(params)
     override val ikCurveChains: Set<String> get() = inner.ikCurveChains
@@ -46,7 +43,7 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
     }
 
     companion object {
-        /** Wraps [motion] per [def] on [skeleton]; returns [motion] unchanged when there is nothing to do. */
+        /** [motion] unchanged when there is nothing to do. */
         fun of(motion: Motion, def: ClipFitDef, skeleton: Skeleton): Motion {
             val rig = Rig(skeleton)
             val hips = rig.slot(HumanoidBone.HIPS) ?: throw IllegalArgumentException("Clip fit needs a hips bone")
@@ -97,7 +94,7 @@ class FittedMotion(val inner: Motion, private val hips: Int, private val localSh
 
         fun slot(bone: HumanoidBone) = slots[bone]
 
-        /** Model-space matrices, parents first; [local] fills bone i's local matrix. */
+        /** Parents first. */
         fun globals(local: (Int, Matrix4f) -> Unit): Array<Matrix4f> {
             val out = Array(count) { Matrix4f() }
             val tmp = Matrix4f()

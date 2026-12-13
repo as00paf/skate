@@ -15,10 +15,9 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /**
- * REN-25: renders the infinite editor grid (OpenGL) close up, from high above and at a grazing angle, against the same
- * views without the debug pass. The grid must show (a few percent of pixels change), stay thin (most pixels do not),
- * and show the red X and blue Z axes. Writes `build/ren25/<view>-{gl,vulkan,diff}.png`, "gl" without the grid and
- * "vulkan" with it.
+ * Close up, from high above and at a grazing angle, against the same views without the debug pass: the grid shows,
+ * stays thin, and shows the red X and blue Z axes. Writes `build/ren25/<view>-{gl,vulkan,diff}.png`, "gl" without the
+ * grid and "vulkan" with it.
  */
 @GpuTest
 class EditorGridGpuTest {

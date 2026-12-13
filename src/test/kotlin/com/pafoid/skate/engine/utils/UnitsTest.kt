@@ -13,7 +13,6 @@ class UnitsTest {
         assertEquals(0.3048, Units.toMeters(12.0, UnitType.INCHES), epsilon)
         assertEquals(0.3048, Units.toMeters(1.0, UnitType.FEET), epsilon)
         
-        // Test 1 inch to meters
         assertEquals(0.0254, Units.toMeters(1.0, UnitType.INCHES), epsilon)
     }
 
@@ -24,7 +23,6 @@ class UnitsTest {
         assertEquals(12.0, Units.fromMeters(0.3048, UnitType.INCHES), epsilon)
         assertEquals(1.0, Units.fromMeters(0.3048, UnitType.FEET), epsilon)
         
-        // Test 1 meter to inches
         assertEquals(1.0 / 0.0254, Units.fromMeters(1.0, UnitType.INCHES), epsilon)
     }
 }

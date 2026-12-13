@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
-/** REN-26: the sun is an entity found by [SceneSun]; new scenes get an environment, a day/night cycle and a Sun. */
 class SceneSunTest {
 
     @Test

@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.max
 
-/** REN-39 (REN-29 task 19, §6.7): the ocean floods only terrain connected to open water (human, §15). */
 class OceanMaskTest {
     /**
      * A 9 × 9 island at 1 m spacing from (0, 0): ground 5 m high inside a ring 2 cells from the border, a basin at −3 m

@@ -30,6 +30,7 @@ object SkateGameTemplate : ProjectTemplate {
     override val category = TemplateCategory.GAME
     override val icon = Icons.USER
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.SKATE
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
         val scene = Scene(SCENE_NAME)

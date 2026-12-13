@@ -24,11 +24,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * REN-31 acceptance, GL-free (fake device): editing a project shader changes the program in place (live); an
- * incompatible or broken edited override falls back to the engine shader with an error; unedited copies follow the
- * engine. Uses the real hot-reload path (`pollShaderChanges`), so each step waits for two stable polls (~1 s).
- */
+/** Uses the real hot-reload path (`pollShaderChanges`), so each step waits for two stable polls (~1 s). */
 class AssetsManagerProjectShadersTest {
     private val engineRoot = Files.createTempDirectory("engine").toFile()
     private val project = Files.createTempDirectory("project").toFile()
@@ -56,7 +52,7 @@ class AssetsManagerProjectShadersTest {
     fun setUp() {
         RhiContext.device = device
         File(engineShaders, "post_bloom.glsl").writeText(bloom(1, "ENGINE_V1"))
-        // The basic shader copy a new project gets (AST-27): unchanged, so it follows the engine
+        // The basic shader copy a new project gets: unchanged, so it follows the engine
         copy.parentFile.mkdirs()
         copy.writeText(bloom(1, "ENGINE_V1"))
         AssetMeta.write(copy, AssetMeta(guid = AssetId.generate(), settings = mapOf(
@@ -85,7 +81,6 @@ class AssetsManagerProjectShadersTest {
         file.setLastModified(file.lastModified() + 2_000) // filesystems with coarse timestamps
     }
 
-    /** Polls like the engine loop until [done] or 5 s. */
     private fun pollUntil(done: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < end) {

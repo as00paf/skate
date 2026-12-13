@@ -22,7 +22,7 @@ class PoseSolverTest {
         return rig.names.indices.associate { rig.names[it] to IkSolvers.globalOf(rig.parents, locals, it).getTranslation(Vector3f()) }
     }
 
-    /** Joint positions relative to the hips, for comparing shapes independently of grounding. */
+    /** Compares shapes independently of grounding. */
     private fun relative(p: Map<String, Vector3f>) = p.mapValues { Vector3f(it.value).sub(p.getValue(MocapSkeleton.HIPS)) }
 
     @Test
@@ -50,7 +50,6 @@ class PoseSolverTest {
 
     @Test
     fun `Solver_PutsTheLowestFootOnTheGround`() {
-        // Crouch: both knees bent, hips lowered; the solved feet must stay on the ground.
         val crouch = mapOf(
             "LeftUpLeg" to Quaternionf().rotationX(deg(-50f)), "LeftLeg" to Quaternionf().rotationX(deg(90f)), "LeftFoot" to Quaternionf().rotationX(deg(-40f)),
             "RightUpLeg" to Quaternionf().rotationX(deg(-50f)), "RightLeg" to Quaternionf().rotationX(deg(90f)), "RightFoot" to Quaternionf().rotationX(deg(-40f)),
@@ -67,7 +66,7 @@ class PoseSolverTest {
 
     @Test
     fun `Solver_RootMotionFollowsTheStanceFoot`() {
-        // The left foot is planted and slides back 2 cm per frame relative to the hips: the body walks forward 2 cm/frame.
+        // The planted left foot slides back 2 cm per frame relative to the hips: the body walks forward 2 cm/frame.
         val frames = (0 until 10).map { f ->
             val pose = mapOf(
                 "LeftUpLeg" to Quaternionf().rotationX(deg(-10f + 2f * f)),

@@ -35,10 +35,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 
-/**
- * PHY-49: bodies on child objects enter the world at their world pose (TLG-42: the generated city's chunk colliders
- * are children of the city root, scaled down in the Feature Showcase).
- */
+/** The generated city's chunk colliders are children of a scaled city root in the Feature Showcase. */
 class PhysicsSystemChildBodiesTest {
     @TempDir
     lateinit var projectDir: File
@@ -68,7 +65,6 @@ class PhysicsSystemChildBodiesTest {
         return Play(physics, manager, scene)
     }
 
-    /** A small dynamic box (cube of half size [half]). */
     private fun ball(at: Vector3f, half: Float = 0.1f) = GameObject("Ball")
         .addComponent(Transform(Vector3f(at)))
         .addComponent(RigidBody3D(1f))
@@ -119,7 +115,7 @@ class PhysicsSystemChildBodiesTest {
         p.run(120)
         val world = child.getComponent<RigidBody3D>()!!.getWorldPosition()
         assertEquals(restingY(backend, 0.5f, 0.2f), world.y, 0.06f, "$backend: on the floor (box half size 0.1 x scale 2)")
-        // Local = (world - parent position) / parent scale
+        // The parent's position is taken off and its scale divided out.
         val local = child.getComponent<Transform>()!!.translation
         assertEquals((world.y - 10f) / 2f, local.y, 1e-3f)
         assertEquals((world.x - 5f) / 2f, local.x, 1e-3f)
@@ -139,11 +135,7 @@ class PhysicsSystemChildBodiesTest {
         assertEquals(-10f, slab.getComponent<RigidBody3D>()!!.getWorldPosition().x, 1e-4f, "the body followed its parent's edit")
     }
 
-    /**
-     * The Feature Showcase City area (TLG-42): the city generated from the bundled MACBA tile, placed as the showcase
-     * places it (scaled to [FeatureShowcase.CITY_SCALE] on its plinth). Its chunk colliders enter the world, and a ball
-     * dropped onto the city's highest point comes to rest on the city instead of falling to the plinth.
-     */
+    /** A ball dropped on the scaled showcase city's highest point rests on the city, not on the plinth. */
     @ParameterizedTest
     @MethodSource("cityBackends")
     fun theShowcaseCity_IsSolid(backend: PhysicsBackend) {

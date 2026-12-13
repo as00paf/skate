@@ -27,7 +27,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-57: `.sksurface` project assets add or override surfaces, hot-reload in the editor and ship in the pack. */
 class ProjectSurfacesTest {
     @TempDir
     lateinit var dir: File

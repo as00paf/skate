@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** AUD-14: a looping stream plays its intro once, then repeats the loop region. */
 class StreamingLoopRegionTest {
 
     /** Mono, [frames] long; each sample holds its frame index, so the uploads show what was played. */

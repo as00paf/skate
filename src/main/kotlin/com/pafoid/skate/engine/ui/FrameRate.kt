@@ -15,7 +15,6 @@ object FrameRateOption {
     const val UNCAPPED = "uncapped"
     val VALUES = listOf(PROJECT, "30", "60", "120", "144", UNCAPPED)
 
-    /** Runtime UI string key of the button for [value], e.g. `frameRate.60`. */
     fun labelKey(value: String): String = "frameRate.$value"
 
     /**

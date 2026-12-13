@@ -9,10 +9,7 @@ import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.max
 
-/**
- * Backend-neutral description of the character a GameObject's [CharacterBody3D] asks for (PHY-19e), like
- * [BodyDescription] for rigid bodies. [position] is the feet (the object's world position); the capsules stand on it.
- */
+/** [position] is the feet (the object's world position); the capsules stand on it. */
 class CharacterDescription(
     val radius: Float,
     val height: Float,
@@ -36,7 +33,6 @@ class CharacterDescription(
     companion object {
         private const val Y_AXIS = 1
 
-        /** Describes [go]'s character, or null when it has no [CharacterBody3D]. */
         fun of(go: GameObject): CharacterDescription? {
             val c = go.getComponent<CharacterBody3D>() ?: return null
             val pose = WorldPose.of(go)
@@ -50,7 +46,7 @@ class CharacterDescription(
                 stepHeight = max(0f, c.stepHeight),
                 maxStrength = max(0f, c.maxStrength),
                 collisionLayer = c.collisionLayer,
-                // Loose debris never trips a character (PHY-29 §7.3); remains and opted-in debris use the default layer
+                // Loose debris never trips a character; remains and opted-in debris use the default layer
                 collisionMask = c.effectiveCollisionMask() and DEBRIS_LAYER.inv(),
                 position = Vector3f(pose.position),
                 // Characters stand upright: only the yaw of the object is kept

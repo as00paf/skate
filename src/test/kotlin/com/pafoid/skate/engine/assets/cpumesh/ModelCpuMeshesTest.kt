@@ -19,7 +19,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** AST-63: a model's render mesh on the CPU, with its watertight flag, cached for runtime fracture (PHY-29 29m). */
 class ModelCpuMeshesTest {
     @TempDir
     lateinit var dir: File

@@ -9,7 +9,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-26: ambient light is an environment setting (colour and intensity), saved with the scene. */
 class EnvironmentAmbientTest {
     private val eps = 1e-5f
 

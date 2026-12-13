@@ -17,9 +17,6 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
@@ -47,7 +44,6 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.loaders.clipName
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -104,9 +100,9 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
  * Real: [ProjectManager], [EditorSettingsManager] (settings file in a temp user-data dir), `ProjectFileReader`,
  * [SceneManager] and [Serializer]/`AssetPaths`, [ProjectActionHandler] + [ExportWizard] + [ProjectExporter], the
  * Play-time systems (Bullet physics, animation, particles, audio on [FakeAudioBackend]) and GameMain's pack readers.
- * Faked: only what needs a GPU: [AssetsManager]'s model/texture/clip/sound decoding. Those stubs first resolve the
- * requested path the way the real loader does (`paths.localPath`, or the pack in the exported game) and record any
- * path that does not exist, so a broken reference fails here instead of in the human's editor.
+ * [AssetsManager] runs reference-only, as in a headless session: no GL, and a reference to a file that does not
+ * exist (on disk, or in the pack for the exported game) fails here instead of in the human's editor. Faked: only the
+ * sound buffer ids, so Play reaches [FakeAudioBackend].
  *
  * Steps share one editor session and run in order; every step also fails on any ERROR log. Known bugs are stepped
  * over only through [KNOWN_ISSUES] (remove the entry when fixed).
@@ -134,8 +130,7 @@ class ProjectLifecycleEndToEndTest {
     private val events = EventSystem(logger)
     private val jobs = JobSystem(logger = logger)
     private val systems = SystemManager()
-    private val unresolved = mutableListOf<String>()
-    private val assets = gpuFreeAssets(serializer, logger, unresolved)
+    private val assets = headlessAssets(serializer, logger)
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
     private val al = FakeAudioBackend()
     private val debug = mockk<DebugRenderer>(relaxed = true)
@@ -193,9 +188,10 @@ class ProjectLifecycleEndToEndTest {
     private fun assertNoErrors(step: String) {
         val errors = errorsIn(logger)
         assertEquals(emptyList<String>(), errors, "ERROR logs during '$step'")
-        assertEquals(emptyList<String>(), unresolved.filterNot(::isKnownIssue), "unresolved asset references during '$step'")
+        assertEquals(emptyList<String>(), assets.missingReferences.filterNot(::isKnownIssue), "unresolved asset references during '$step'")
+        assertTrue(assets.get3dModels().all { it.mesh.isEmpty() } && assets.getTextures().all { it.rhi == null }, "GPU upload during '$step'")
         logger.clearLogs()
-        unresolved.clear()
+        assets.clearMissingReferences()
     }
 
     /** The settings file as a restarted editor reads it (its own manager, nothing shared with this session). */
@@ -397,8 +393,7 @@ class ProjectLifecycleEndToEndTest {
         // A fresh process: its own serializer, asset manager and scene manager, like GameMain's Engine.
         val gameLogger = LoggerService().also { it.consoleSink = { _, _ -> } }
         val gameSerializer = Serializer()
-        val gameUnresolved = mutableListOf<String>()
-        val gameAssets = gpuFreeAssets(gameSerializer, gameLogger, gameUnresolved)
+        val gameAssets = headlessAssets(gameSerializer, gameLogger)
         val gameEvents = EventSystem(gameLogger)
         val gameScenes = SceneManager(gameAssets, gameEvents, gameSerializer, SystemManager(), gameLogger)
         val game = mockk<Engine>(relaxed = true).also {
@@ -426,7 +421,7 @@ class ProjectLifecycleEndToEndTest {
             assertTrue(File(gameAssets.paths.localPath(it)).isFile, "packed sound $it")
         }
         gameErrors = errorsIn(gameLogger)
-        assertEquals(emptyList<String>(), gameUnresolved.filterNot(::isKnownIssue), "references missing from game.bin")
+        assertEquals(emptyList<String>(), gameAssets.missingReferences.filterNot(::isKnownIssue), "references missing from game.bin")
         hidden.renameTo(projectDir)
     }
 
@@ -578,29 +573,11 @@ class ProjectLifecycleEndToEndTest {
         const val EDITED_DESCRIPTION = "edited in QA-14"
         const val ADDED_OBJECT = "Added by QA-14"
 
-        /**
-         * The real [AssetsManager] (paths, pack resolver, text reads) with only GPU/OpenAL decoding stubbed. Each stub
-         * resolves the path like the real loader (editor: `paths.localPath` on disk; game: the pack) and records misses.
-         */
-        /** Models get a humanoid rig (controllers fit clips to the hips); clips are named like the real loader names clips, so controllers find their states. */
-        fun clip(path: String) = Animation(clipName(path), emptyList(), 1f, path)
-
-        fun gpuFreeAssets(serializer: Serializer, logger: LoggerService, misses: MutableList<String>): AssetsManager {
-            val assets = spyk(AssetsManager(serializer, logger))
-            fun onDisk(path: String) { if (!File(assets.paths.localPath(path)).isFile) misses += path }
-            fun inPack(path: String) { if (assets.assetsResolver.find(path) == null) misses += path }
-            every { assets.loadModel(any<String>()) } answers {
-                onDisk(firstArg()); `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton())
+        fun headlessAssets(serializer: Serializer, logger: LoggerService): AssetsManager =
+            spyk(AssetsManager(serializer, logger, referenceOnly = true)).also { assets ->
+                every { assets.getSound(any()) } answers {
+                    (callOriginal() as SoundBuffer).let { SoundBuffer(it.filePath).apply { bufferId = 1 } }
+                }
             }
-            every { assets.getTexture(any()) } answers { onDisk(firstArg()); Texture(filePath = firstArg()) }
-            every { assets.loadAnimationSync(any()) } answers { onDisk(firstArg()); clip(firstArg()) }
-            every { assets.getSound(any()) } answers { onDisk(firstArg()); SoundBuffer(firstArg()).apply { bufferId = 1 } }
-            every { assets.resolveModel(any()) } answers {
-                inPack(firstArg()); `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton())
-            }
-            every { assets.resolveTexture(any()) } answers { inPack(firstArg()); Texture(filePath = firstArg()) }
-            every { assets.resolveAnimation(any()) } answers { inPack(firstArg()); clip(firstArg()) }
-            return assets
-        }
     }
 }

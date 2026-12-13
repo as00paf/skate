@@ -148,6 +148,7 @@ object RacingTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CLOCK
     override val sceneNames = listOf(SCENE_NAME)
+    override val pauseMenu = TemplatePauseMenu.ARCADE
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(

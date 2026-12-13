@@ -28,9 +28,7 @@ import org.junit.jupiter.api.Test
 import kotlin.math.atan2
 
 /**
- * PHY-19c: the Feature Showcase toy car (its template VehicleComponent, chassis mass and box) drives alike on Bullet
- * (engine solver) and Jolt (native vehicle), with the throttle the showcase script gives on I, so the manual test in
- * docs/testing/PHY-23-19c.md holds on both backends. FeatureShowcaseDrivingTest covers the script on Bullet.
+ * With the showcase script's throttle, on Bullet (engine solver) and Jolt (native), so the manual test holds on both.
  */
 class ShowcaseToyCarTest {
 

@@ -17,12 +17,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.getComponent
 
 /**
- * Applies [InventoryRequest] events to `InventoryComponent` / `EquipmentComponent` and publishes the results
- * (GPL-24 §3.3). Requests are applied synchronously in the subscriber, as `EventSystem.publish` is synchronous, so a
- * publisher sees the result events before `publish` returns.
- *
- * [slotsOf] lists the equip slots a character offers (from its skeleton config, GPL-24e); null accepts any slot.
- * [reload] refills [items] on each scene init (Play start, scene load), so edited `*.item.json` files are picked up.
+ * Requests are applied synchronously in the subscriber, as `EventSystem.publish` is synchronous, so a publisher sees
+ * the result events before `publish` returns.
  */
 class InventorySystem(
     private val events: EventSystem,

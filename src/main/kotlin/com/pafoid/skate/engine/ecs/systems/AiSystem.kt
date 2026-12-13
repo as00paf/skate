@@ -43,20 +43,8 @@ import kotlin.math.sqrt
 import kotlin.reflect.KClass
 
 /**
- * Runs every enemy brain ([AiComponent]) during Play:
- * - **Senses.** Sight is checked [AiComponent.perceptionHz] times a second, the AIs spread over the frames so that
- *   they do not all cast rays on one frame ([AiPerception.sees] against the scene [queries]). Targets are living
- *   objects with a Health of another faction ([Factions]). [NoiseEvent]s within hearing give a place to investigate.
- *   A hit from an attacker it does not see makes that attacker its target at once.
- * - **Brain.** [AiStep] picks the state; [AiStateChanged] and [AiTargetSpotted] are published. Entering ALERT passes
- *   the target to idle allies within `alertAllies`.
- * - **Body.** It moves through its Nav Agent (patrol, investigate, chase, flee to [AiFlee.point] over [navigation]),
- *   turns and aims through its Player Controller's `aimYaw` / `aimPitch`, and attacks with its own Attacks (on it or
- *   its children) through [CombatSystem.fire]: melee when it reaches, else ranged, in bursts with `aimError` spread.
- * - **Death.** Health at 0: it stops, goes ragdoll if it has a Ragdoll, and is removed `removeAfterDeath` s later.
- *
- * With [debugLines] it draws the senses of every AI whose `debugDraw` is on, in edit mode too. Profiles are read with
- * [assetPaths]; the system's random stream spreads the aim and picks wander and random patrol points.
+ * Sight checks are spread over the frames so the AIs do not all cast rays on one frame. A hit from an attacker it does
+ * not see makes that attacker its target at once.
  */
 class AiSystem(
     private val events: EventSystem,
@@ -186,7 +174,6 @@ class AiSystem(
         return brain.tuning
     }
 
-    /** Checks sight now: keeps the target while seen, else takes the nearest hostile it sees. */
     private fun look(go: GameObject, ai: AiComponent, tuning: AiProfile, position: Vector3f) {
         val q = queries() ?: return
         val eye = Vector3f(position).add(0f, tuning.eyeHeight, 0f)
@@ -221,7 +208,6 @@ class AiSystem(
         }
     }
 
-    /** The nearest noise it hears this frame, made by anything but itself and its allies; null when none. */
     private fun hear(go: GameObject, tuning: AiProfile, position: Vector3f): Vector3f? = noises
         .filter { it.source !== go && !Factions.allied(go, it.source) && AiPerception.hears(position, it.position, it.loudness, tuning) }
         .minByOrNull { it.position.distanceSquared(position) }?.position
@@ -402,7 +388,6 @@ class AiSystem(
     private fun routePoints(route: GameObject?): List<Vector3f> =
         route?.children?.mapNotNull { it.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) }.orEmpty()
 
-    /** The attack (owner and component) that reaches [target] from [position]: melee first, then ranged. */
     private fun attackFor(go: GameObject, position: Vector3f, target: GameObject): Pair<GameObject, AttackComponent>? {
         val distance = flat(position, CharacterBodies.positionOf(target))
         var best: Pair<GameObject, AttackComponent>? = null

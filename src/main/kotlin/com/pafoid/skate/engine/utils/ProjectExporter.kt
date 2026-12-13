@@ -14,41 +14,30 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
-/** What an export produces; [gameJar] is the game jar it ships (`gradlew gameJar` builds one per platform, AST-30). */
+/** [gameJar]: `gradlew gameJar` builds one per platform. */
 enum class ExportTarget(val gameJar: String?) {
-    /**
-     * `game.bin`, `manifest.json` and `<name>.exe` with its bundled Java runtime (AST-31, see [JPackageLauncher]).
-     * Without a JDK `jpackage`, the standalone game jar and `run-game.bat` instead (needs Java on the player's machine).
-     */
+    /** `<name>.exe` with a bundled Java runtime; without a JDK `jpackage`, the game jar and `run-game.bat` (needs Java). */
     WINDOWS(GameJarLocator.PREFERRED_NAME),
 
-    /** The Linux game jar and `run-game.sh` (needs Java 17+ on the player's machine; no exe can be built off Linux). */
+    /** Needs Java 17+ on the player's machine; no exe can be built off Linux. */
     LINUX(GameJarLocator.LINUX_NAME),
 
-    /** The macOS game jar (Intel and Apple silicon) and `run-game.sh`, which starts Java on the main thread GLFW needs. */
+    /** `run-game.sh` starts Java on the main thread, which GLFW needs on macOS. */
     MACOS(GameJarLocator.MACOS_NAME),
 
-    /** Only `game.bin` and `manifest.json`, e.g. to refresh the data of an existing build. */
+    /** To refresh the data of an existing build. */
     PACK_ONLY(null),
 }
 
-/**
- * How the exported game starts (AST-29). Same jar for both: [DEBUG] starts it with `-Dskate.debug=true` (a console
- * exe plus `run-debug.bat`, which keeps the console open on a crash; or the debug `run-game.bat`) and keeps
- * `atlas_report.txt` in the build.
- */
+/** Same jar for both: [DEBUG] starts it with `-Dskate.debug=true`, keeps the console open on a crash and keeps `atlas_report.txt`. */
 enum class BuildMode { RELEASE, DEBUG }
 
-/**
- * What starts a [ExportTarget.WINDOWS] build (AST-43): [EXE] is `<name>.exe` with a bundled Java runtime (AST-31),
- * falling back to [JAR] without a JDK `jpackage`; [JAR] is the game jar, which needs Java 17+ on the player's machine.
- */
+/** [EXE] falls back to [JAR] without a JDK `jpackage`; [JAR] needs Java 17+ on the player's machine. */
 enum class GameLauncher { EXE, JAR }
 
 /**
- * Export settings. [excludedScenes] are absolute scene paths left out of the pack (the default scene is always
- * included). [outputDir] defaults to `<project>/builds`. [embedPack] puts the pack, its settings and credits inside
- * the game jar (AST-43): with the [GameLauncher.JAR] launcher the build is one `<name>.jar`.
+ * [excludedScenes] are absolute paths; the default scene is always included. With [embedPack] and the
+ * [GameLauncher.JAR] launcher the build is one `<name>.jar`.
  */
 data class ExportOptions(
     val target: ExportTarget = ExportTarget.WINDOWS,
@@ -61,46 +50,35 @@ data class ExportOptions(
     val embedPack: Boolean = false,
 )
 
-/** Export steps in order; [DONE] is reported once everything succeeded. */
 enum class ExportStep { COLLECTING, PACKING, VERIFYING, COPYING_JAR, WRITING_LAUNCHER, DONE }
 
-/** [fraction] is the completed part (0..1) of [step]; [detail] names the file being processed, if any. */
+/** [fraction] is 0..1 of [step]. */
 data class ExportProgress(val step: ExportStep, val fraction: Float = 0f, val detail: String = "") {
-    /** Completed part of the whole export, 0..1. */
     val overall: Float
         get() = if (step == ExportStep.DONE) 1f
         else (step.ordinal + fraction.coerceIn(0f, 1f)) / ExportStep.DONE.ordinal
 }
 
 enum class ExportFailure {
-    /** The output folder is the project folder or an existing file. */
     INVALID_OUTPUT,
 
-    /** `gradlew gameJar` has not been run. */
     GAME_JAR_MISSING,
 
-    /** `game.bin` (loose or inside the game jar) does not match its manifest after writing. */
+    /** Loose or inside the game jar. */
     VERIFY_FAILED,
 
-    /** Reading the project or writing the build failed. */
     IO_ERROR,
 
-    /** The editor could not save the project before exporting it. */
     SAVE_FAILED,
 
-    /** `jpackage` could not build the game's `.exe` (AST-31). */
+    /** `jpackage` could not build the `.exe`. */
     LAUNCHER_FAILED,
 }
 
-/**
- * Why an export failed, as a string key of the editor's `assets` area (`src/main/resources/editor/strings/assets.properties`)
- * so the export wizard can show it in the editor language. [ExportResult.detailArgs] fill its `%s` placeholders.
- */
+/** Keys of the editor's `assets` string area, so the wizard shows them in the editor language; [ExportResult.detailArgs] fill `%s`. */
 enum class ExportDetail(val key: String) {
-    /** Args: output folder. */
     OUTPUT_IS_PROJECT("lbl.export.detail.output_is_project"),
 
-    /** Args: output folder. */
     OUTPUT_IS_FILE("lbl.export.detail.output_is_file"),
 
     /** Args: the folders and files searched, `; `-separated. */
@@ -109,52 +87,42 @@ enum class ExportDetail(val key: String) {
     /** Args: mismatching entries, `; `-separated. */
     PACK_MISMATCH("lbl.export.detail.pack_mismatch"),
 
-    /** Args: the system's error message. */
     IO_FAILURE("lbl.export.detail.io_failure"),
 
-    /** No args: the editor has no open project. */
     NO_PROJECT("lbl.export.no_project"),
 
     /** Args: the end of jpackage's output. */
     LAUNCHER_FAILED("lbl.export.detail.launcher_failed"),
 }
 
-/**
- * Something a successful export did not do as asked (AST-29), as a string key of the editor's `assets` area. None of
- * them stops the export; [ExportNotice.args] fill the key's `%s` placeholders.
- */
+/** None of these stops the export. Keys of the editor's `assets` string area; [ExportNotice.args] fill `%s`. */
 enum class ExportWarning(val key: String) {
-    /** No args: the project has no icon, the engine icon is used. */
     ICON_NOT_SET("lbl.export.warning.icon_not_set"),
 
-    /** Args: the icon path. */
     ICON_NOT_FOUND("lbl.export.warning.icon_not_found"),
 
-    /** No args: the engine icon itself is missing (broken install); the game has no window icon. */
     ICON_DEFAULT_MISSING("lbl.export.warning.icon_default_missing"),
 
-    /** Args: the splash path. The engine splash is used. */
     SPLASH_NOT_FOUND("lbl.export.warning.splash_not_found"),
 
-    /** No args: the engine splash is missing; the game starts without one. */
     SPLASH_DEFAULT_MISSING("lbl.export.warning.splash_default_missing"),
 
-    /** No args: Jolt is chosen; the game falls back to Bullet if its native library fails to load. */
+    /** The game falls back to Bullet if Jolt's native library fails to load. */
     PHYSICS_JOLT_FALLBACK("lbl.export.warning.physics_jolt_fallback"),
 
-    /** Args: the game jar. It is older than the editor build. */
+    /** Args: the game jar, older than the editor build. */
     GAME_JAR_STALE("lbl.export.warning.game_jar_stale"),
 
-    /** Args: the folders searched, `; `-separated. No JDK `jpackage`: the build has `run-game.bat` and needs Java (AST-31). */
+    /** Args: the folders searched, `; `-separated. */
     LAUNCHER_NO_JPACKAGE("lbl.export.warning.launcher_no_jpackage"),
 
-    /** Args: the icon file. It is not an image the exe icon can be made from; the exe keeps the default icon. */
+    /** Args: the icon file; the exe keeps the default icon. */
     EXE_ICON_UNREADABLE("lbl.export.warning.exe_icon_unreadable"),
 }
 
 data class ExportNotice(val warning: ExportWarning, val args: List<String> = emptyList())
 
-/** [detail] and [detailArgs] explain a [failure] (see [ExportDetail]); args are raw paths or system messages. */
+/** Args are raw paths or system messages. */
 data class ExportResult(
     val outputDir: File,
     val failure: ExportFailure? = null,
@@ -163,32 +131,21 @@ data class ExportResult(
     val assetCount: Int = 0,
     val packedBytes: Long = 0,
     val warnings: List<ExportNotice> = emptyList(),
-    /**
-     * What starts the game: `<name>.exe`, `run-game.bat`, or `<name>.jar` when the pack is inside it; null for
-     * [ExportTarget.PACK_ONLY] and failures.
-     */
+    /** Null for [ExportTarget.PACK_ONLY] and failures. */
     val launcher: File? = null,
 ) {
     val success: Boolean get() = failure == null
 }
 
-/**
- * Exports a project to its output folder (`<project>/builds` by default): `game.bin` (referenced assets only,
- * compressed), `manifest.json` (checksums), `game.settings.json` (graphics backend, AST-12) and, for
- * [ExportTarget.WINDOWS], the game's launcher ([launcherBuilder]: `<name>.exe` with a bundled Java runtime, AST-31). The
- * pack also carries the game string tables from [gameStringsDir] (see [AssetsPacker]).
- * [gameJarSearch] locates the jar produced by `gradlew gameJar` (see [GameJarLocator]).
- */
+/** [gameJarSearch] locates the jar `gradlew gameJar` produced. */
 class ProjectExporter(
     private val logger: LoggerService,
     gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
-    /** Finds the game jar with the given file name ([ExportTarget.gameJar]). */
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
 
-    /** Runs the export on the calling thread, reporting each step to [onProgress]. */
     fun export(project: Project, options: ExportOptions = ExportOptions(), onProgress: (ExportProgress) -> Unit = {}): ExportResult {
         val outputDir = outputDir(project, options)
         val fail = { failure: ExportFailure, detail: ExportDetail, args: List<String> ->
@@ -259,10 +216,9 @@ class ProjectExporter(
         }
     }
 
-    /** What a launcher is built from: the game [jar] (the pack inside it when [embedded]) and the build's choices. */
     private class LaunchPlan(val project: Project, val jar: File, val icon: File?, val mode: BuildMode, val outputDir: File, val embedded: Boolean)
 
-    /** Builds `<name>.exe` (AST-31); a Debug build also gets `run-debug.bat`. The caller handles [LauncherResult.Unavailable]. */
+    /** The caller handles [LauncherResult.Unavailable]. */
     private fun writeLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): LauncherResult {
         onProgress(ExportProgress(ExportStep.COPYING_JAR))
         val request = LauncherRequest(plan.project.name, plan.project.version, plan.jar, plan.icon, plan.mode, plan.outputDir, plan.embedded)
@@ -272,11 +228,7 @@ class ProjectExporter(
         return result
     }
 
-    /**
-     * The jar launcher: with the pack inside the jar, `<name>.jar` alone (plus `run-debug.bat` in Debug); else the
-     * AST-29 layout, `skate-game.jar` and `run-game.bat` next to the pack. An exe from an earlier export is removed
-     * either way, so the folder never starts an old jar with the new pack.
-     */
+    /** An exe from an earlier export is removed either way, so the folder never starts an old jar with the new pack. */
     private fun jarLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): File {
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         JPackageLauncher.removeLauncher(plan.outputDir)
@@ -291,10 +243,7 @@ class ProjectExporter(
         return single
     }
 
-    /**
-     * Linux and macOS (AST-30): the game jar (`skate-game.jar` next to the pack, or `<name>.jar` holding it) and
-     * `run-game.sh`. Windows launchers of an earlier export in the folder are removed.
-     */
+    /** Windows launchers of an earlier export are removed. */
     private fun unixLauncher(plan: LaunchPlan, macos: Boolean, onProgress: (ExportProgress) -> Unit): File {
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         JPackageLauncher.removeLauncher(plan.outputDir)
@@ -309,7 +258,7 @@ class ProjectExporter(
         }
     }
 
-    /** `skate-game.jar` plus the pack, its manifest, settings and credits from [packDir] (AST-43), in [packDir]. */
+    /** Written in [packDir]. */
     private fun embedPack(gameJar: File, packDir: File, debug: Boolean): File {
         val bin = File(packDir, AssetsPacker.BIN_FILE)
         val additions = buildList {
@@ -326,7 +275,6 @@ class ProjectExporter(
         return out
     }
 
-    /** Reopens [jar] as the game does and checks its pack against the manifest. */
     private fun verifyEmbedded(jar: File): List<String> {
         val manifest = assetsPacker.lastManifest ?: return listOf("no manifest")
         val index = EmbeddedPack.index(jar) ?: return listOf("${jar.name} has no ${EmbeddedPack.INDEX}")
@@ -337,17 +285,14 @@ class ProjectExporter(
         }
     }
 
-    /** A `<name>.jar` from an earlier single-jar export, unless this export wrote it (or it is the plain game jar). */
+    /** Unless this export wrote it, or it is the plain game jar. */
     private fun removeStaleSingleJar(project: Project, outputDir: File, launcherFile: File?) {
         val single = File(outputDir, singleJarName(project))
         if (launcherFile == null || launcherFile == single || single.name == GAME_JAR) return
         JPackageLauncher.forceDelete(single)
     }
 
-    /**
-     * After an export with the pack inside the jar: the loose pack files of an earlier export are removed, so the game
-     * cannot pick up a stale `game.settings.json` or `game.bin`. A Debug build keeps its `atlas_report.txt`.
-     */
+    /** Removes loose pack files of an earlier export so the game cannot read a stale `game.settings.json` or `game.bin`. */
     private fun removeLoosePack(outputDir: File, packDir: File, debug: Boolean) {
         listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GAME_SETTINGS_FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
             .forEach { JPackageLauncher.forceDelete(File(outputDir, it)) }
@@ -358,22 +303,17 @@ class ProjectExporter(
         logger.logEngine("Export warning $warning: $arg", LogLevel.WARN)
     }
 
-    /** Files and on-disk size the export of [options] would pack, for the wizard's summary (run it off the main thread). */
     fun estimate(project: Project, options: ExportOptions = ExportOptions()): PackEstimate =
         assetsPacker.estimate(project, options.onlyReferenced, outputDir(project, options), options.excludedScenes)
 
-    /** The icon and splash the export would ship, with their fallback warnings (AST-29). */
     fun art(project: Project): ExportArt = assetsPacker.art(project)
 
-    /** Scenes an export can include or leave out. */
     fun sceneFiles(project: Project, options: ExportOptions = ExportOptions()): List<File> =
         assetsPacker.sceneFiles(project, outputDir(project, options))
 
     /**
-     * Writes the project's graphics backend, quality, window and runtime settings into `game.settings.json` next to
-     * `game.bin` (AST-12, REN-30, GUI-15), merging into any existing player choices (locale, etc.) rather than overwriting them.
-     * The editor's game language and pause menu options (the project's own `game.settings.json`) become the game's
-     * defaults, so the exported game starts as editor Play does (GUI-20).
+     * Merges into existing player choices rather than overwriting them. The editor's game language and pause menu options
+     * become the game's defaults, so the exported game starts as editor Play does.
      */
     private fun writeGameSettings(project: Project, outputDir: File) {
         val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger).settings
@@ -388,11 +328,7 @@ class ProjectExporter(
         }
     }
 
-    /**
-     * `CREDITS.txt` next to the game (AST-16 §6.2, AST-17 §7): one block per attribution ledger entry with a packed
-     * file, e.g. "© OpenStreetMap contributors, ODbL 1.0" for a generated city. Not written (and an old one removed)
-     * when nothing packed needs credit.
-     */
+    /** Not written, and an old one removed, when nothing packed needs credit. */
     private fun writeCredits(project: Project, outputDir: File) {
         val file = File(outputDir, CREDITS_FILE)
         val projectDir = File(project.projectPath).parentFile
@@ -416,32 +352,26 @@ class ProjectExporter(
     companion object {
         const val GAME_JAR = "skate-game.jar"
         const val LAUNCHER = "run-game.bat"
-        /** Linux and macOS launcher (AST-30). */
         const val UNIX_LAUNCHER = "run-game.sh"
-        /** Debug builds with an exe: runs it and keeps the console open when the game exits with an error. */
+        /** Keeps the console open when the game exits with an error. */
         const val DEBUG_LAUNCHER = "run-debug.bat"
         const val DEBUG_PROPERTY = "skate.debug"
         const val CREDITS_FILE = "CREDITS.txt"
-        /** Where a pack bound for the game jar is built; removed after the export (AST-43). */
+        /** Removed after the export. */
         const val EMBED_WORK_DIR = ".skate-jar"
 
-        /** `<name>.jar`: the single-file build (AST-43), named like the exe. */
         fun singleJarName(project: Project): String = JPackageLauncher.exeName(project.name) + ".jar"
 
-        /** `run-debug.bat` for a single-jar Debug build: the pack index already turns debug on; pauses on a non-zero exit. */
+        /** The pack index already turns debug on. */
         fun debugJarLauncher(jar: String): String = "@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -jar \"$jar\"\r\nif errorlevel 1 pause\r\n"
 
-        /**
-         * The warnings an export of [project] gives (EDT-91 shows them before exporting): [art]'s icon/splash
-         * fallbacks, Jolt's fallback, and a stale game jar ([staleJar], when known).
-         */
+        /** Shown before exporting. [staleJar] when known. */
         fun warnings(project: Project, art: ExportArt, staleJar: File?): List<ExportNotice> = buildList {
             addAll(art.notices)
             if (project.physicsBackend == PhysicsBackend.JOLT) add(ExportNotice(ExportWarning.PHYSICS_JOLT_FALLBACK))
             staleJar?.let { add(ExportNotice(ExportWarning.GAME_JAR_STALE, listOf(it.path))) }
         }
 
-        /** The credits text for [entries] (sorted by title, one block each; OSM data gets its ODbL line). */
         fun credits(gameName: String, entries: List<LedgerEntry>): String = buildString {
             append("$gameName uses the following third-party content.\r\n\r\n")
             entries.sortedBy { it.title.lowercase() }.forEach { e ->
@@ -456,20 +386,13 @@ class ProjectExporter(
             }
         }
 
-        /**
-         * `run-game.bat` for [mode] (AST-29). Debug starts the same jar with `-Dskate.debug=true` and pauses on a
-         * non-zero exit so the console stays readable.
-         */
+        /** Debug pauses on a non-zero exit so the console stays readable. */
         fun launcher(mode: BuildMode): String = when (mode) {
             BuildMode.RELEASE -> "@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -jar $GAME_JAR\r\n"
             BuildMode.DEBUG -> "@ECHO OFF\r\ncd /d \"%~dp0\"\r\njava -D$DEBUG_PROPERTY=true -jar $GAME_JAR\r\nif errorlevel 1 pause\r\n"
         }
 
-        /**
-         * `run-game.sh` (AST-30): starts [jar] from the script's folder; macOS adds `-XstartOnFirstThread` (GLFW must
-         * run on the main thread there). Debug asks for Enter after a crash so the terminal stays readable; with the
-         * pack in the jar ([embedded]) its index already turns debug on.
-         */
+        /** macOS adds `-XstartOnFirstThread`: GLFW must run on the main thread there. With the pack in the jar its index turns debug on. */
         fun unixLauncher(jar: String, mode: BuildMode, macos: Boolean, embedded: Boolean): String = buildString {
             append("#!/bin/sh\n")
             append("cd \"$(dirname \"$0\")\" || exit 1\n")
@@ -481,16 +404,15 @@ class ProjectExporter(
             else append("java ${flags}-jar \"$jar\"\nstatus=$?\nif [ \"\$status\" -ne 0 ]; then printf 'The game exited with code %s. Press Enter to close.' \"\$status\"; read -r _; fi\nexit \"\$status\"\n")
         }
 
-        /** `run-debug.bat` for the debug [exe] (a console build): pauses on a non-zero exit so the console stays readable. */
+        /** Pauses on a non-zero exit so the console stays readable. */
         fun debugLauncher(exe: String): String = "@ECHO OFF\r\ncd /d \"%~dp0\"\r\n\"$exe\"\r\nif errorlevel 1 pause\r\n"
 
-        /** [ExportOptions.outputDir], else `<project>/builds` (Linux and macOS builds in its `linux` and `macos` folders). */
+        /** Linux and macOS builds go to its `linux` and `macos` folders. */
         fun outputDir(project: Project, options: ExportOptions): File =
             options.outputDir?.takeIf { it.isNotBlank() }?.let(::File) ?: AssetsPacker.defaultOutputDir(project).let { builds ->
                 if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) File(builds, options.target.name.lowercase()) else builds
             }
 
-        /** Why [outputDir] cannot receive a build of [project], or null when it can. */
         fun validateOutput(project: Project, outputDir: File): ExportDetail? {
             val projectDir = File(project.projectPath).parentFile.canonicalFile
             return when {
@@ -500,7 +422,6 @@ class ProjectExporter(
             }
         }
 
-        /** [GameJarSearch.searched] as one line for messages (`;`-separated, or "-" when nothing was searched). */
         fun searchedList(search: GameJarSearch): String = search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }
     }
 }

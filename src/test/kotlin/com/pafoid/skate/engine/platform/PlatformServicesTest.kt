@@ -85,7 +85,6 @@ class PlatformServicesTest {
         }
     }
 
-    /** NET-14: a working folder that cannot hold steam_appid.txt is a logged warning, and Steam is still tried. */
     @Test
     fun PlatformFactory_AppIdFileNotWritten_WarnsAndStillTriesSteam() {
         val warnings = ArrayList<String>()

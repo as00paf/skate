@@ -3,16 +3,13 @@ package com.pafoid.skate.engine.animation.graph
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/**
- * Serializable description of a [Motion]: a clip reference or a blend tree of other motions.
- * Immutable; edit with the `with*` helpers (each returns a modified copy) so editor commands can keep before/after snapshots.
- */
+/** Immutable; the `with*` helpers return copies so editor commands can keep undo snapshots. */
 @Serializable
 sealed interface MotionDef {
-    /** Names of every clip this motion (transitively) plays. */
+    /** Transitively. */
     fun clipNames(): Set<String>
 
-    /** Builds the runtime motion; [clip] resolves a clip name, null means missing. */
+    /** [clip] returns null for a missing clip. */
     fun build(clip: (String) -> Motion?): Motion
 }
 

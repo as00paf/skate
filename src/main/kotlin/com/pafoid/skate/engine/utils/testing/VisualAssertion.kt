@@ -15,13 +15,7 @@ object VisualAssertion {
         val mismatchedPixelCount: Int
     )
 
-    /**
-     * Compares two images and returns the mismatch percentage.
-     * @param expectedPath Path to the gold master image.
-     * @param actualPath Path to the current render.
-     * @param diffOutputPath Optional path to save a difference image.
-     * @param threshold Per-channel difference threshold (0-255).
-     */
+    /** Returns the mismatch percentage. [threshold] is per channel, 0-255. */
     fun compare(
         expectedPath: String,
         actualPath: String,
@@ -77,7 +71,6 @@ object VisualAssertion {
                 }
             } else {
                 diffBuffer?.let {
-                    // Dimmed version of original for context
                     it.put(base, (r1 / 4).toByte())
                     it.put(base + 1, (g1 / 4).toByte())
                     it.put(base + 2, (b1 / 4).toByte())

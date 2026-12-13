@@ -33,7 +33,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** SCR-18: scripts detach prefab scatter items (REN-68) exactly the way gameplay code does. */
 class ScriptScatterItemTest {
 
     private class FakeHost(val script: Script) : ScriptHost {

@@ -5,19 +5,15 @@ import com.pafoid.skate.engine.assets.cooked.ModelData
 import org.joml.Vector3f
 
 /**
- * Collision triangles from a cooked model (PHY-63, AST-72): the `.skmodel` an export writes beside each packed model.
- * Pure Kotlin, so an exported game builds mesh colliders without Assimp on every platform. The cooked positions already
- * hold the node transforms and the `.meta` import transform, as [AssimpCollisionMeshReader] reads them in the editor.
+ * Pure Kotlin, so an exported game builds mesh colliders without Assimp; positions already hold the node and import
+ * transforms.
  */
 object CookedCollisionMeshReader {
     /** The triangles of the cooked companion of the model at [path], or null when it has none (or it is stale). */
     fun read(path: String): ColliderShape.TriangleMesh? =
         CookedModels.readFile(path)?.let { triangles(CookedModels.model(it, path)) }
 
-    /**
-     * Every part's triangles in one mesh. A face left as a point or a line, or a triangle with a repeated corner, is
-     * dropped: it has no area to collide with.
-     */
+    /** Faces without area (a point, a line, a repeated corner) are dropped. */
     fun triangles(model: ModelData): ColliderShape.TriangleMesh {
         val vertices = ArrayList<Vector3f>()
         val indices = ArrayList<Int>()

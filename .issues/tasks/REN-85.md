@@ -1,6 +1,6 @@
 id: REN-85
 title: Comment cleanup (REN files, rule 13)
-status: doing
+status: done
 priority: P0
 assignee: skate-render
 deps: 

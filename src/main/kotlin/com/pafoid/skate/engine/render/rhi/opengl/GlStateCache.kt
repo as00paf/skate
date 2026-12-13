@@ -24,10 +24,9 @@ import org.lwjgl.opengl.GL11.glScissor
 import org.lwjgl.opengl.GL14.glBlendFuncSeparate
 import org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP
 
-/** Fixed-function switches the cache tracks. */
 internal enum class GlCap { DEPTH_TEST, DEPTH_CLAMP, BLEND, CULL_FACE, POLYGON_OFFSET_FILL, SCISSOR_TEST }
 
-/** The GL calls behind [GlStateCache]; injected so the diffing is unit-tested without a context. */
+/** Injected so the diffing is unit-tested without a context. */
 internal interface GlStateOps {
     fun enable(cap: GlCap, on: Boolean)
     fun depthFunc(func: CompareFunc)
@@ -40,10 +39,8 @@ internal interface GlStateOps {
 }
 
 /**
- * The context's fixed-function state as last set through it (docs/design/REN-12.md §4, formerly GLStateTracker).
- * [apply] issues only the calls that change something; [invalidate] forgets everything after code outside the RHI
- * (ImGui) may have changed state, so the next [apply] sets it all again. Every issued call counts as one
- * [EngineStats.stateChanges].
+ * [apply] issues only the calls that change something; [invalidate] after code outside the RHI (ImGui) may have changed
+ * state. Every issued call counts as one [EngineStats.stateChanges].
  */
 internal class GlStateCache(private val gl: GlStateOps) {
     private val caps = IntArray(GlCap.entries.size) { UNKNOWN }
@@ -68,7 +65,7 @@ internal class GlStateCache(private val gl: GlStateOps) {
         scissor.fill(UNKNOWN)
     }
 
-    /** Sets everything [state] specifies. Blend factors are left alone while blending is off (they have no effect). */
+    /** Blend factors are left alone while blending is off. */
     fun apply(state: PipelineState) {
         val d = state.depth
         enable(GlCap.DEPTH_TEST, d.test)
@@ -149,7 +146,6 @@ internal class GlStateCache(private val gl: GlStateOps) {
     }
 }
 
-/** [GlStateOps] on the current LWJGL context. */
 internal object LwjglStateOps : GlStateOps {
     override fun enable(cap: GlCap, on: Boolean) {
         val glCap = when (cap) {
@@ -173,7 +169,6 @@ internal object LwjglStateOps : GlStateOps {
     override fun scissor(x: Int, y: Int, width: Int, height: Int) = glScissor(x, y, width, height)
 }
 
-/** The state cache of the (single) GL context. */
 internal object GlState {
     val cache = GlStateCache(LwjglStateOps)
 }

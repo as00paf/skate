@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** ECS-17: TerrainComponent (REN-36) is in the component registry and survives a scene save/reload. */
 class TerrainComponentRegistrationTest {
 
     private val serializer = Serializer()

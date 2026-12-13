@@ -37,12 +37,9 @@ import org.lwjgl.opengl.GL30.glBindFramebuffer
 import org.lwjgl.opengl.GL30.glBlitFramebuffer
 import org.lwjgl.opengl.GL31.GL_UNIFORM_BUFFER
 
-/** Immediate command list: GL executes each call at once, so there is nothing to record or submit. */
 internal object GlCommandList : RhiCommandList {
-    /** Last `glClearDepth` value (GL's default is 1). */
     private var clearDepth = 1f
 
-    /** Primitive mode of the bound pipeline. */
     private var mode = GL_TRIANGLES
 
     override fun setPipeline(pipeline: RhiPipeline) {
@@ -115,7 +112,7 @@ internal object GlCommandList : RhiCommandList {
         if (clear != null) clear(clear)
     }
 
-    /** Clears like a Vulkan load op: whole attachment, whatever the scissor and depth-write state. */
+    /** Like a Vulkan load op: whole attachment, whatever the scissor and depth-write state. */
     private fun clear(clear: ClearValues) {
         val color = clear.color
         val depth = clear.depth
@@ -164,7 +161,6 @@ internal object GlCommandList : RhiCommandList {
         glBindFramebuffer(GL_FRAMEBUFFER, 0)
     }
 
-    /** GL buffer bits of a [BlitMask]. */
     fun blitBits(mask: BlitMask): Int =
         (if (mask.color) GL_COLOR_BUFFER_BIT else 0) or (if (mask.depth) GL_DEPTH_BUFFER_BIT else 0)
 }

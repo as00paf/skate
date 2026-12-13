@@ -5,11 +5,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Engine-wide water sounds (AUD-01, REN-29 task 16): a splash when a body enters a water volume (PHY-16's
- * `WaterEntered`) and a looping ambience heard near every `WaterComponent`. These are the defaults; a
- * `WaterComponent` overrides any of them with its own audio fields (AUD-15, [withOverrides]).
- */
+/** Defaults for every water; a `WaterComponent` overrides any of them with its own audio fields ([withOverrides]). */
 data class WaterAudioConfig(
     val enabled: Boolean = true,
     /** One is picked at random per splash, never the same twice in a row. */
@@ -24,13 +20,12 @@ data class WaterAudioConfig(
     val splashPriority: Int = 96,
     val ambienceClip: String = WaterAudio.DEFAULT_AMBIENCE,
     val ambienceVolume: Float = 0.5f,
-    /** Full volume within this distance of the water's edge. */
     val ambienceMinDistance: Float = 3f,
     /** Silent and released beyond this distance from the water's edge. */
     val ambienceMaxDistance: Float = 30f,
     val ambiencePriority: Int = 64,
 ) {
-    /** This config with each non-null value replacing its default: one water's own sounds (AUD-15). */
+    /** Each non-null value replaces its default. */
     fun withOverrides(
         ambienceClip: String? = null,
         ambienceVolume: Float? = null,
@@ -63,7 +58,6 @@ object WaterAudio {
     /** Impact speed (m/s) at and above which a splash plays at full volume. */
     const val FULL_SPLASH_SPEED = 8f
 
-    /** Volume of the quietest splash (a body drifting in). */
     const val MIN_SPLASH_GAIN = 0.25f
 
     /**
@@ -98,7 +92,7 @@ object WaterAudio {
     }
 }
 
-/** Per-body splash cooldown, on the audio system's own clock. Pure, so it is testable without a scene. */
+/** On the audio system's own clock. */
 class SplashCooldown {
     private val lastSplash = HashMap<Int, Float>()
 

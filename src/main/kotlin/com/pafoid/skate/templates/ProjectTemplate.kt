@@ -36,6 +36,9 @@ interface ProjectTemplate {
     /** [prefabs] loads assets in the editor and keeps paths only headless. */
     fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene>
 
+    /** What the new project's pause menu shows. */
+    val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
+
     fun configure(project: Project) {}
 
     fun structure(projectName: String): List<ProjectStructureItem> = buildList {

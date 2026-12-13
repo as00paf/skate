@@ -18,10 +18,7 @@ interface IPhysicsBody3D {
     fun getWorldPosition(): Vector3f
 }
 
-/**
- * The backend body a query's `excludeBody` stands for: a `RigidBody3D`'s body, or the body rays see for a
- * `CharacterBody3D` (PHY-19e: Jolt's inner body or the fallback capsule).
- */
+/** For a `CharacterBody3D`, the body rays see (Jolt's inner body or the fallback capsule). */
 internal fun IPhysicsBody3D?.queryBody(): IRigidBodyHandle? = when (this) {
     is RigidBody3D -> rawBody
     is CharacterBody3D -> rawCharacter?.body

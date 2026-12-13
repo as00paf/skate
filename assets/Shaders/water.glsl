@@ -30,14 +30,16 @@ uniform vec2 uOceanSkirt;     // skirt inner and outer half-size (m), around the
 uniform sampler2D uOceanMask; // R8: 0 land, 128..255 sea with the shoaling factor (OceanMask.texels)
 uniform vec4 uOceanMaskArea;  // min x, min z, 1 / size x, 1 / size z; z = 0: no mask (sea everywhere)
 
-// Wave amplitude factor from the mask: 1 in deep water and outside the mask, 0 on land
+// Wave amplitude factor from the mask: 1 in deep water and outside the mask, 0 on land. The mask ends where the
+// terrain ends, which is not a coast: over its outer cells the factor returns to the open sea's (REN-84).
 float oceanShoal(vec2 p)
 {
     if (uOceanMaskArea.z <= 0.0) return 1.0;
     vec2 uv = (p - uOceanMaskArea.xy) * uOceanMaskArea.zw;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 1.0;
     float v = textureLod(uOceanMask, uv, 0.0).r * 255.0;
-    return clamp((v - 128.0) / 127.0, 0.0, 1.0);
+    vec2 edge = min(uv, 1.0 - uv);
+    return mix(1.0, clamp((v - 128.0) / 127.0, 0.0, 1.0), smoothstep(0.0, 0.06, min(edge.x, edge.y)));
 }
 #endif
 
@@ -68,7 +70,7 @@ void main()
         vec2 g = aPos.xz;
         vec2 d = abs(uOceanRing.xy + g * q - uOceanCamera.xz);
         // Geomorph onto the next ring's grid (OceanMeshBuilder.morph): odd grid points slide onto even ones
-        float m = clamp((max(d.x, d.y) / (32.0 * q) - 0.4) / 0.4, 0.0, 1.0);
+        float m = clamp((max(d.x, d.y) / (32.0 * q) - 0.55) / 0.25, 0.0, 1.0);
         g -= mod(g, 2.0) * m;
         vec2 p = uOceanRing.xy + g * q;
         rest = vec4(p.x, uSeaLevel, p.y, 1.0);
@@ -105,6 +107,19 @@ uniform vec4 uOceanMaskArea;
 uniform int uOceanCutCount;   // bounded water with cutsOcean (up to 8 oriented rectangles)
 uniform vec4 uOceanCutA[8];   // centre x, centre z, half size x, half size z
 uniform vec4 uOceanCutB[8];   // cos(yaw), sin(yaw) of the rectangle's axes
+uniform float uOceanShoaling;   // shoaling depth (m): fShoal x this is the depth under the still surface
+uniform float uOceanBreakDepth; // waves break in water shallower than this (m); 0 on a calm sea
+
+// 0 on the mask's border, 1 from 6 % inside it and outside the mask: the shelf's shore foam and shallow colour fade out
+// towards the terrain's edge instead of stopping along a straight line (REN-84)
+float oceanMaskInterior(vec2 p)
+{
+    if (uOceanMaskArea.z <= 0.0) return 1.0;
+    vec2 uv = (p - uOceanMaskArea.xy) * uOceanMaskArea.zw;
+    vec2 edge = min(uv, 1.0 - uv);
+    float e = min(edge.x, edge.y);
+    return e < 0.0 ? 1.0 : smoothstep(0.0, 0.06, e);
+}
 
 // False over land and dry basins (the linearly filtered mask is under 64 / 255 there) and inside cut-outs
 bool oceanVisible(vec2 p)
@@ -182,15 +197,28 @@ float linearDepth(float d)
     return 2.0 * n * f / (f + n - z * (f - n));
 }
 
-// Slope of a procedural ripple field (no texture): sum of 4 travelling sines
-vec2 rippleSlope(vec2 p)
+// Weight of a sine of angular frequency w where one pixel spans fw of its coordinate: 1 well under the Nyquist limit,
+// 0 past it, so distant procedural detail fades out instead of aliasing into moire (REN-84)
+float bandLimit(float w, float fw)
+{
+    return 1.0 - smoothstep(0.785, 1.571, w * fw);
+}
+
+// Pixel footprint of a pattern coordinate
+float footprint(vec2 p)
+{
+    return max(length(dFdx(p)), length(dFdy(p)));
+}
+
+// Slope of a procedural ripple field (no texture): sum of 4 travelling sines, band-limited to the footprint fw
+vec2 rippleSlope(vec2 p, float fw)
 {
     vec2 s = vec2(0.0);
     const vec2 D0 = vec2(0.80, 0.60), D1 = vec2(-0.45, 0.89), D2 = vec2(0.96, -0.28), D3 = vec2(-0.70, -0.71);
-    s += D0 * cos(dot(p, D0) * 6.1 + 1.3) * 0.50;
-    s += D1 * cos(dot(p, D1) * 9.7 + 4.1) * 0.30;
-    s += D2 * cos(dot(p, D2) * 15.3 + 2.2) * 0.15;
-    s += D3 * cos(dot(p, D3) * 23.9 + 0.7) * 0.08;
+    s += D0 * cos(dot(p, D0) * 6.1 + 1.3) * 0.50 * bandLimit(6.1, fw);
+    s += D1 * cos(dot(p, D1) * 9.7 + 4.1) * 0.30 * bandLimit(9.7, fw);
+    s += D2 * cos(dot(p, D2) * 15.3 + 2.2) * 0.15 * bandLimit(15.3, fw);
+    s += D3 * cos(dot(p, D3) * 23.9 + 0.7) * 0.08 * bandLimit(23.9, fw);
     return s;
 }
 
@@ -200,8 +228,8 @@ vec2 detailSlope(vec2 p, float t)
     vec2 drift = uWaterFlow + uWindDir * uWindSpeed * 0.03;
     vec2 pa = p * uNormalTiling.x + drift * t * uNormalTiling.x;
     vec2 pb = p * uNormalTiling.y - vec2(drift.y, -drift.x) * t * uNormalTiling.y * 0.7;
-    vec2 a = uHasNormalA ? texture(normalA, pa).xy * 2.0 - 1.0 : rippleSlope(pa * 6.0) * 0.5;
-    vec2 b = uHasNormalB ? texture(normalB, pb).xy * 2.0 - 1.0 : rippleSlope(pb * 6.0 + 17.0) * 0.5;
+    vec2 a = uHasNormalA ? texture(normalA, pa).xy * 2.0 - 1.0 : rippleSlope(pa * 6.0, footprint(pa * 6.0)) * 0.5;
+    vec2 b = uHasNormalB ? texture(normalB, pb).xy * 2.0 - 1.0 : rippleSlope(pb * 6.0 + 17.0, footprint(pb * 6.0)) * 0.5;
     return a * uNormalScale.x + b * uNormalScale.y;
 }
 
@@ -209,7 +237,8 @@ float foamPattern(vec2 p, float t)
 {
     vec2 q = p * 0.35 + uWaterFlow * t * 0.35;
     if (uHasFoam) return texture(foam, q).r;
-    return clamp(0.5 + 0.5 * sin(q.x * 13.0 + sin(q.y * 7.0)) * sin(q.y * 11.0 + sin(q.x * 5.0 + t)), 0.0, 1.0);
+    float pattern = sin(q.x * 13.0 + sin(q.y * 7.0)) * sin(q.y * 11.0 + sin(q.x * 5.0 + t));
+    return clamp(0.5 + 0.5 * pattern * bandLimit(20.0, footprint(q)), 0.0, 1.0);
 }
 
 vec2 projectToUv(vec3 viewPos)
@@ -290,10 +319,17 @@ void main()
     float waterZ = fViewDepth;
     float rawDepth = texture(uSceneDepth, uv).r;
     float thickness = rawDepth >= 1.0 ? uWaterDepth : max(linearDepth(rawDepth) - waterZ, 0.0);
+#ifdef OCEAN
+    float interior = oceanMaskInterior(fRestXZ);
+    thickness = mix(uWaterDepth, thickness, interior);
+#endif
     vec2 refractUv = clamp(uv + N.xz * uRefractionStrength * clamp(thickness, 0.0, 1.0), vec2(0.001), vec2(0.999));
     float refractDepth = texture(uSceneDepth, refractUv).r;
     if (refractDepth < 1.0 && linearDepth(refractDepth) < waterZ) refractUv = uv; // object above the surface: no halo
     else if (refractDepth < 1.0) thickness = max(linearDepth(refractDepth) - waterZ, 0.0);
+#ifdef OCEAN
+    thickness = mix(uWaterDepth, thickness, interior);
+#endif
     vec3 refracted = iblDecode(texture(uSceneColor, refractUv).rgb);
 
     // Light reaching the water body
@@ -329,7 +365,12 @@ void main()
     float shore = 1.0 - smoothstep(0.0, max(uFoamDistance, 0.001), thickness);
     float crest = 1.0 - smoothstep(0.2, 0.6, fJacobian);
 #ifdef OCEAN
-    crest = max(crest, (1.0 - smoothstep(0.0, 0.35, fShoal)) * 0.6); // waves break in the last third of the shoaling depth
+    // Surf where the sea is shallower than the breaking depth of its waves: none on a calm sea, none in open water
+    if (uOceanShoaling > 0.0 && uOceanBreakDepth > 0.0) {
+        float depth = fShoal * uOceanShoaling;
+        float surf = 1.0 - smoothstep(0.5 * uOceanBreakDepth, uOceanBreakDepth, depth);
+        crest = max(crest, surf * (1.0 - smoothstep(0.9, 1.0, fShoal)) * 0.6);
+    }
 #endif
     float foamAmount = clamp((shore + crest) * foamPattern(fRestXZ, uWaveTime) * 1.6, 0.0, 1.0);
     surface = mix(surface, uFoamColor * bodyLight, foamAmount);

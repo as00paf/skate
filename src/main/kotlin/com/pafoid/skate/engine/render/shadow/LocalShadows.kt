@@ -12,12 +12,12 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.tan
 
-/** One shadowed spot/point light: [lightIndex] into the frame's light list, layers `[baseLayer, baseLayer + layerCount)`. */
+/** Layers `[baseLayer, baseLayer + layerCount)`. */
 data class LocalShadowSlot(val lightIndex: Int, val type: LightType, val baseLayer: Int, val tanHalfFov: Float, val near: Float, val far: Float) {
     val layerCount: Int get() = LocalShadows.layersFor(type)
 }
 
-/** Budgeting and projection maths for spot/point light shadows (one layer per spot, six cube faces per point). */
+/** One layer per spot, six cube faces per point light. */
 object LocalShadows {
     /** Must match `MAX_LOCAL_SHADOW_LAYERS` in `shader_3d_default.glsl`. */
     const val MAX_LAYERS = 18
@@ -33,9 +33,8 @@ object LocalShadows {
     fun layersFor(type: LightType): Int = if (type == LightType.POINT) POINT_FACES else 1
 
     /**
-     * Picks which lights get shadow maps within [maxLayers]. Lights whose sphere of influence is closest to [camera]
-     * win; a point light that no longer fits is skipped so cheaper spot lights can still use the remaining layers.
-     * Lights with zero range are ignored. Result order follows the layer order.
+     * Lights closest to [camera] win; a point light that no longer fits is skipped so cheaper spot lights can still use
+     * the remaining layers. Zero-range lights are ignored.
      */
     fun allocate(lights: List<LightData>, camera: Vector3f, maxLayers: Int, out: MutableList<LocalShadowSlot>): MutableList<LocalShadowSlot> {
         out.clear()
@@ -59,10 +58,9 @@ object LocalShadows {
 
     fun nearPlane(range: Float): Float = max(MIN_NEAR, range * 0.005f)
 
-    /** Full spot frustum angle (radians) for an outer cone cosine. */
+    /** Radians. */
     fun spotFov(cosOuter: Float): Float = min(MAX_SPOT_FOV, 2f * acos(cosOuter.coerceIn(-1f, 1f)) + SPOT_FOV_MARGIN)
 
-    /** View-projection for a spot light at [position] looking along [direction]. */
     fun spotMatrix(position: Vector3f, direction: Vector3f, fov: Float, near: Float, far: Float, out: Matrix4f): Matrix4f {
         val d = scratch.set(direction).let { if (it.lengthSquared() < 1e-12f) it.set(0f, -1f, 0f) else it.normalize() }
         val up = if (abs(d.y) > 0.99f) UNIT_Z else WORLD_UP
@@ -70,7 +68,7 @@ object LocalShadows {
             .lookAt(position.x, position.y, position.z, position.x + d.x, position.y + d.y, position.z + d.z, up.x(), up.y(), up.z())
     }
 
-    /** View-projection for cube face [face] (`+X, -X, +Y, -Y, +Z, -Z`, matching [cubeFace]) of a point light. */
+    /** Faces `+X, -X, +Y, -Y, +Z, -Z`, matching [cubeFace]. */
     fun pointFaceMatrix(position: Vector3f, face: Int, near: Float, far: Float, out: Matrix4f): Matrix4f {
         val f = FACE_DIRS[face]
         val u = FACE_UPS[face]
@@ -78,7 +76,7 @@ object LocalShadows {
             .lookAt(position.x, position.y, position.z, position.x + f.x, position.y + f.y, position.z + f.z, u.x, u.y, u.z)
     }
 
-    /** Cube face holding direction (x, y, z) from the light: the dominant axis. Mirrored by `cubeFace()` in GLSL. */
+    /** The dominant axis. Mirrored by `cubeFace()` in GLSL. */
     fun cubeFace(x: Float, y: Float, z: Float): Int {
         val ax = abs(x); val ay = abs(y); val az = abs(z)
         return when {
@@ -88,7 +86,6 @@ object LocalShadows {
         }
     }
 
-    /** World size of one shadow texel at [distance] from the light. */
     fun texelWorldSize(distance: Float, tanHalfFov: Float, resolution: Int): Float = 2f * distance * tanHalfFov / resolution
 
     private val scratch = Vector3f() // render thread only

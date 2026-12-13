@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-48: what opening a project applies to the engine, shared by the editor's ProjectManager and the exported game. */
 class ProjectRuntimeTest {
     @TempDir
     lateinit var dir: File

@@ -19,7 +19,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 
-/** AST-71: the texture, cube map, mask and sound loaders decode only through the platform seams. */
 class LoadersUseTheSeamsTest {
     @TempDir
     lateinit var dir: File

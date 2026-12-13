@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-45 §3.1-3.2: params and the saved profile. */
 class PostProcessProfileTest {
 
     @Test

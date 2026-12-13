@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** REN-29 §5.3: one clock for wind, water and buoyancy. */
 class EnvironmentClockTest {
     private val dt = 1f / 60f
 

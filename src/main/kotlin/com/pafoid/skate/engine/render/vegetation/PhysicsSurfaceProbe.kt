@@ -10,9 +10,7 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import org.joml.Vector3f
 
 /**
- * `MESH` placement (REN-29 §4.6): vertical rays through the physics world. Only static surfaces count: hits on
- * dynamic or kinematic bodies and on characters are skipped (the ray goes on through them), as are hits facing down.
- * [SurfaceHitMode.TOP] keeps the first remaining hit, [SurfaceHitMode.ALL] keeps every one (multi-level structures).
+ * Only static surfaces count: the ray goes on through dynamic or kinematic bodies, characters and down-facing hits.
  * Slopes are the placer's job.
  */
 class PhysicsSurfaceProbe(private val queries: ScenePhysicsQueries) : SurfaceProbe {
@@ -31,7 +29,7 @@ class PhysicsSurfaceProbe(private val queries: ScenePhysicsQueries) : SurfacePro
     }
 
     companion object {
-        /** True when vegetation may stand on [go]: a static body, never a character. */
+        /** Never a character. */
         fun isStaticSurface(go: GameObject?): Boolean {
             if (go == null) return true
             if (go.getComponent<CharacterBody3D>() != null) return false

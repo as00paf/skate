@@ -26,10 +26,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * AST-22: a store-imported glTF (buffer next to it, textures in `textures/`) is packed with every file it names, and the
- * exported game extracts and loads it textured from the pack alone.
- */
 class ExportedGltfModelTest {
     @TempDir
     lateinit var dir: File

@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-24a §3.4: requests in, results out, through a real [EventSystem]. */
 class InventorySystemTest {
     private val events = EventSystem()
     private val db = ItemDatabase().apply {

@@ -13,7 +13,6 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-/** [NoiseField] over FastNoiseLite. GL-free. */
 class NoiseFieldTest {
 
     private val points = (0 until 400).map { i -> floatArrayOf((i % 20) * 13.7f - 120f, (i / 20) * 9.3f + 4000f) }
@@ -21,8 +20,8 @@ class NoiseFieldTest {
     private fun values(field: NoiseField) = points.map { field.sample(it[0], it[1]) }
 
     /**
-     * Upstream FastNoiseLite 1.1.1 output for the default settings and seed 1337 (computed with the upstream Java
-     * file). Saved worlds are regenerated from seeds, so these values must never change, whatever the JVM.
+     * Upstream FastNoiseLite 1.1.1 output. Saved worlds regenerate from seeds, so these values must never change,
+     * whatever the JVM.
      */
     @Test
     fun defaultSettings_MatchUpstreamFastNoiseLite_BitForBit() {
@@ -75,7 +74,6 @@ class NoiseFieldTest {
         assertNotEquals(f.sample(3f, 0f, 5f), f.sample(3f, 20f, 5f))
     }
 
-    /** Chunk grids: fill equals sample, and two chunks sharing an edge get identical edge values (no seams). */
     @Test
     fun fill_MatchesSample_AndNeighbourGridsShareTheirEdge() {
         val f = NoiseField(NoiseSettings(warp = WarpKind.BASIC_GRID), 3)
@@ -91,7 +89,6 @@ class NoiseFieldTest {
         assertThrows(IllegalArgumentException::class.java) { f.fill(FloatArray(10), 0f, 0f, 1f, 4, 4) }
     }
 
-    /** Workers share one field: parallel sampling gives exactly the serial values. */
     @Test
     fun parallelSampling_EqualsSerialSampling() {
         val f = NoiseField(NoiseSettings(warp = WarpKind.OPEN_SIMPLEX2, octaves = 4), 21)
@@ -106,9 +103,8 @@ class NoiseFieldTest {
     }
 
     /**
-     * QA-22 (BUG-023): measured in a fresh interpreter-only JVM. In the shared suite JVM the counter is not about this
-     * code alone: CI once saw exactly 384 bytes per call in every window while every JIT tier and GC measures 0 here.
-     * `-Xint` also means escape analysis cannot hide a real per-sample allocation.
+     * Measured in a fresh interpreter-only JVM: in the shared suite JVM, CI once saw 384 bytes per call that every JIT
+     * tier and GC measured as 0 here. `-Xint` also means escape analysis cannot hide a real per-sample allocation.
      */
     @Test
     fun sampling_AllocatesNothingOnceWarm() {
@@ -149,11 +145,7 @@ class NoiseFieldTest {
     }
 }
 
-/**
- * Prints the bytes the sampling thread allocates for ~17k warped 2D samples (via [NoiseField.fill]), 100 warped 3D
- * samples and ~17k unwarped samples, after one warm-up pass (class init, thread-local scratch); -1 when the JVM cannot
- * count them.
- */
+/** After one warm-up pass (class init, thread-local scratch); -1 when the JVM cannot count. */
 object NoiseFieldAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {

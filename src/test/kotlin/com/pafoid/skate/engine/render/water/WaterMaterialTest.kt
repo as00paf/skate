@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** REN-29 §6.5: the "water" schema, its bundled presets and swapping looks by material. */
 class WaterMaterialTest {
 
     private class RecordingSink : UniformSink {

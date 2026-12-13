@@ -5,10 +5,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.assets.data.Texture
 
-/**
- * Global texture quality. [apply] sets sampler state on already-uploaded textures when the setting changes;
- * [applyTo] updates one texture. Main thread only.
- */
+/** Main thread only. */
 object TextureQualitySettings {
     @Volatile
     var level: TextureQualityLevel = TextureQualityLevel.HIGH
@@ -23,7 +20,6 @@ object TextureQualitySettings {
         textures.forEach { texture -> texture.rhi?.let(::applyTo) }
     }
 
-    /** Applies the current sampling (minification filter and anisotropy) to [texture]. */
     fun applyTo(texture: RhiTexture) {
         val s = sampling()
         val filter = when (s.minFilter) {

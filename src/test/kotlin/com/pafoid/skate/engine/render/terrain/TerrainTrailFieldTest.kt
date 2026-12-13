@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** REN-61: the renderer creates the trail field only once trails exist, and uploads strips and tiles, not the field. */
 class TerrainTrailFieldTest {
     private val device = FakeRhiDevice()
     @BeforeEach fun setUp() { RhiContext.device = device }

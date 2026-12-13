@@ -2,23 +2,17 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 
 import kotlin.math.abs
 
-/**
- * Difference between two RGBA8 frames of the same size (alpha ignored), for backend parity tests (REN-13, VK-03).
- * A pixel's difference is its largest channel difference.
- */
+/** A pixel's difference is its largest channel difference; alpha is ignored. */
 class FrameDiff(a: ByteArray, b: ByteArray) {
     val pixels: Int = a.size / 4
 
-    /** Mean absolute difference per colour channel, in 1/255 units. */
+    /** In 1/255 units. */
     val meanPerChannel: Double
 
-    /** Largest channel difference over the frame. */
     val max: Int
 
-    /** histogram[d] = pixels whose largest channel difference is d (0..255). */
     private val histogram = IntArray(256)
 
-    /** Per pixel largest channel difference, for diff images. */
     val perPixel = IntArray(pixels)
 
     init {
@@ -40,7 +34,6 @@ class FrameDiff(a: ByteArray, b: ByteArray) {
         max = m
     }
 
-    /** Share (0..1) of pixels whose largest channel difference is at most [tolerance]. */
     fun within(tolerance: Int): Double {
         if (pixels == 0) return 1.0
         var n = 0L
@@ -48,19 +41,14 @@ class FrameDiff(a: ByteArray, b: ByteArray) {
         return n.toDouble() / pixels
     }
 
-    /** True when the frames meet [t]. */
     fun meets(t: Tolerance): Boolean = meanPerChannel <= t.maxMean && within(t.channel) >= t.minShareWithin
 
     fun summary(): String = "mean %.3f, within 2: %.3f%%, within 8: %.3f%%, max %d".format(meanPerChannel, 100 * within(2), 100 * within(8), max)
 
-    /**
-     * Parity tolerance: mean channel difference at most [maxMean], and at least [minShareWithin] of pixels with no
-     * channel off by more than [channel].
-     */
     data class Tolerance(val maxMean: Double, val channel: Int, val minShareWithin: Double)
 
     companion object {
-        /** Number of distinct colours sampled every [step] pixels: guards against comparing two flat frames. */
+        /** Guards against comparing two flat frames. */
         fun distinctColours(rgba: ByteArray, step: Int = 97): Int {
             val seen = HashSet<Int>()
             for (p in 0 until rgba.size / 4 step step) {

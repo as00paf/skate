@@ -8,14 +8,9 @@ import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 
 /**
- * Static triangle-mesh collider: exact collision for static geometry (terrain, park pieces). [indices] holds three
- * [vertices] indices per triangle, in the object's local frame shifted by [offset]. A body carrying it is always
- * simulated as static. Incomplete or out-of-range triangles are dropped; with none left it falls back to a 1 m quad.
- *
- * [meshRef] (PHY-24, for AST-17 city chunks): an asset GUID of a model whose triangles are used instead of the inline
- * [vertices]/[indices], which then stay empty in the scene file. The triangles come from [CollisionMeshes] (read once,
- * node transforms baked in). If the model cannot be loaded, this collider adds nothing to the body (no quad
- * fallback), and `PhysicsSystem` publishes `CollisionMeshUnavailable` once.
+ * A body carrying it is always static. Bad triangles are dropped; with none left it is a 1 m quad. With [meshRef],
+ * triangles come from [CollisionMeshes] and the inline arrays stay empty in the scene file; a model that fails to load
+ * adds nothing (no quad fallback) and `PhysicsSystem` publishes `CollisionMeshUnavailable` once.
  */
 @Serializable
 data class MeshCollider3D(

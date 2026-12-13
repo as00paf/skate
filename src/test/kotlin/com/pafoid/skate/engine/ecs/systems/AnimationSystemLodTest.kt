@@ -37,7 +37,7 @@ class AnimationSystemLodTest {
         loadScene(scene)
     }
 
-    /** How many of [frames] frames of 1/64 s (exact in binary, so the rates divide evenly) advanced the clip. */
+    /** 1/64 s is exact in binary, so the rates divide evenly. */
     private fun updates(frames: Int): Int {
         var count = 0
         repeat(frames) {

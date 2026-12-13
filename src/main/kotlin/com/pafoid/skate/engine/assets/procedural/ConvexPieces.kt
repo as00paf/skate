@@ -6,17 +6,10 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Splits concave static solids into convex point clouds for convex-hull colliders. The pieces follow the same
- * profile data as [MeshBuilder], so the collision matches the rendered surface (up to the chord of each segment).
- */
+/** Convex pieces follow the same profile data as [MeshBuilder], so collision matches the rendered surface up to each segment's chord. */
 object ConvexPieces {
 
-    /**
-     * One convex column per run of collinear profile segments of a [MeshBuilder.extrudeProfile] solid: the
-     * ground-to-profile slab between two profile points, across x in [[x0], [x1]]. Vertical steps produce no column
-     * (the neighbouring columns already cover them).
-     */
+    /** One convex column per run of collinear profile segments. Vertical steps produce no column: the neighbours cover them. */
     fun profileColumns(
         profile: List<Vector2f>,
         x0: Float,
@@ -30,11 +23,7 @@ object ConvexPieces {
         }
     }
 
-    /**
-     * Convex bands of a [MeshBuilder.revolve] wall: for each segment of [wall] (radius, height, rising outward) and
-     * each of [sectors] slices, the solid between the wall chord and the [outerRadius], so the union fills the
-     * ring from the wall to the outer edge.
-     */
+    /** For each [wall] segment and sector, the solid from the wall chord to [outerRadius], so the union fills the ring. */
     fun revolvedBands(wall: List<Vector2f>, outerRadius: Float, sectors: Int): List<List<Vector3f>> {
         val tau = (2.0 * Math.PI).toFloat()
         val segments = mergeCollinear(wall.zipWithNext().filter { (p, q) -> p.distance(q) > 1e-6f })
@@ -51,7 +40,7 @@ object ConvexPieces {
         }
     }
 
-    /** The 8 corners of a box of half-thickness [radius] around the segment [from]-[to] (a rail bar). */
+    /** A rail bar. */
     fun segment(from: Vector3f, to: Vector3f, radius: Float): List<Vector3f> {
         val axis = Vector3f(to).sub(from).normalize()
         val helper = if (abs(axis.y) < 0.9f) MeshBuilder.UP else MeshBuilder.RIGHT
@@ -64,7 +53,6 @@ object ConvexPieces {
         }
     }
 
-    /** The 8 corners of an axis-aligned box. */
     fun box(min: Vector3f, max: Vector3f): List<Vector3f> =
         listOf(min.x, max.x).flatMap { x -> listOf(min.y, max.y).flatMap { y -> listOf(min.z, max.z).map { z -> Vector3f(x, y, z) } } }
 

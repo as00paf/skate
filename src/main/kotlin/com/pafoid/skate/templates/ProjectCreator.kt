@@ -11,9 +11,12 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.joml.Vector2i
 import java.io.File
 
@@ -87,6 +90,7 @@ class ProjectCreator(
             )
         }
         template.writeFiles(TemplateContext(projectDir, projectName, settings))
+        writePauseMenu(projectDir, template.pauseMenu)
         settings.splashImage?.let { copySplash(projectDir, it) }
         if (settings.includeAiFiles) AiFiles.write(projectDir, projectName, template.id)
         projectDir
@@ -131,6 +135,13 @@ class ProjectCreator(
     fun create(name: String, parent: File, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         prepare(name, parent, settings).mapCatching { dir -> finish(dir, name, settings, prefabs).getOrThrow() }
 
+    private fun writePauseMenu(projectDir: File, menu: TemplatePauseMenu) {
+        GameSettingsStore(gameSettingsFileIn(projectDir), LoggerService()).update {
+            it.copy(hiddenEntries = menu.hiddenEntries, hiddenOptions = menu.hiddenOptions)
+        }
+    }
+
+    /** Copies [source] to [splashTarget] unless an identical copy is already there. */
     private fun copySplash(projectDir: File, source: File): File =
         splashTarget(projectDir, source).also { if (!it.exists()) source.copyTo(it) }
 

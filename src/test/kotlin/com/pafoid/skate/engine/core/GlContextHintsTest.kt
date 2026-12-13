@@ -14,7 +14,6 @@ import org.lwjgl.glfw.GLFW.GLFW_OPENGL_PROFILE
 import org.lwjgl.glfw.GLFW.GLFW_SAMPLES
 import org.lwjgl.glfw.GLFW.GLFW_TRUE
 
-/** REN-69 (for AST-30): macOS gets the forward-compatible core profile it needs; other systems keep their hints. */
 class GlContextHintsTest {
     private val previous = listOf(
         GLFW_SAMPLES to 4,

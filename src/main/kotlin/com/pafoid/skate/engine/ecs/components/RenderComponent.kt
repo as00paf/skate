@@ -14,35 +14,25 @@ import java.nio.charset.StandardCharsets
 @Serializable
 data class RenderComponent(
     var model: `3dModel`? = null,
-    /** Overrides the material of every mesh part; null renders the model's own part materials. */
+    /** Null renders the model's own part materials. */
     var material: Material? = null,
     var textureScale: Float = 1.0f,
     var renderMode: RenderMode = RenderMode.MESH,
     var castShadow: Boolean = true,
     var receiveShadow: Boolean = true,
-    /** `.skmat` asset [material] comes from (EDT-17); reloaded from that file when the scene loads. */
+    /** Reloaded from that file when the scene loads. */
     var materialPath: String? = null,
 ) : Component() {
 
-    /**
-     * Mesh part names ([com.pafoid.skate.engine.assets.data.models.MeshPart.name]) that no pass draws: geometry,
-     * shadows, picking and the selection outline (GPL-24 §6.3 `hidesParts`, REN-32). Runtime state, rebuilt by the
-     * systems that set it (equipment) when a scene loads, so not saved.
-     */
+    /** Part names no pass draws. Runtime state rebuilt by the systems that set it (equipment), so not saved. */
     @Transient
     val hiddenParts: MutableSet<String> = HashSet()
 
-    /**
-     * Materials replacing a part's material by its name ([Material.name]; GPL-24 §6.4, REN-32): a tinted lens, a shirt
-     * colour, a composited skin. Wins over [material]; unnamed materials can't be overridden. Runtime state, not saved.
-     */
+    /** By [Material.name]; wins over [material]. Runtime state, not saved. */
     @Transient
     val materialOverrides: MutableMap<String, Material> = HashMap()
 
-    /**
-     * Replaces [material] with the `.skmat` at [materialPath], reading it with [readText] and resolving its texture
-     * paths with [resolveTexture]. Keeps the scene's inline copy and returns the error when the file can't be used.
-     */
+    /** Keeps the scene's inline copy and returns the error when the file can't be used. */
     fun resolveMaterialAsset(readText: (String) -> String?, resolveTexture: (String) -> Texture?): Throwable? {
         val path = materialPath ?: return null
         return runCatching {
@@ -53,7 +43,6 @@ data class RenderComponent(
 
     fun resolveModelFromPath(assetsManager: AssetsManager) {
         model = model?.path?.let { assetsManager.loadModel(it) }
-        // Project-relative or packed .skmat (AST-09); its texture paths are project-relative too.
         resolveMaterialAsset({ path ->
             assetsManager.readText(path)?.ifEmpty { null } ?: java.io.File(path).takeIf { it.isFile }?.readText()
         }, assetsManager::getTexture)

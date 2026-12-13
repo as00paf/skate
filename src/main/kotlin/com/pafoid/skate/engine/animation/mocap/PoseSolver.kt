@@ -15,37 +15,29 @@ import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** How much jitter to remove (One-Euro filter on the landmarks). */
+/** One-Euro filter on the landmarks. */
 enum class Smoothing(val minCutoffHz: Float, val beta: Float) {
     NONE(0f, 0f), LOW(3f, 0.5f), MEDIUM(1.5f, 0.3f), HIGH(0.7f, 0.1f)
 }
 
 data class SolveOptions(
     val smoothing: Smoothing = Smoothing.MEDIUM,
-    /** Move the hips through the scene using the stance foot; off keeps the motion in place (hips over the origin). */
+    /** Off keeps the motion in place (hips over the origin). */
     val rootMotion: Boolean = false,
-    /** Plant feet while they touch the ground (only with [rootMotion]: in place, a planted foot must slide). */
+    /** Only with [rootMotion]: in place, a planted foot must slide. */
     val footLock: Boolean = true,
-    /** A foot touches the ground when it is within this height of the lowest foot (metres). */
+    /** Metres above the lowest foot. */
     val contactHeight: Float = 0.04f,
 )
 
-/** The solved motion on the reference rig, ready for retargeting or BVH export. */
 class SolvedMotion(val skeleton: Skeleton, val clip: SkClip, val proportions: BodyProportions, val contacts: FootContacts)
 
-/** Per frame: is the left / right foot planted. */
 class FootContacts(val left: BooleanArray, val right: BooleanArray)
 
 /**
- * Turns landmark positions into joint rotations on the [MocapSkeleton] reference rig (ANI-17, ANI-12 §3.3).
- *
- * - Hips and chest orientations come from the hip and shoulder lines (left minus right = +X) and the spine (+Y); the
- *   three spine bones share the turn between them. The head uses the ear line.
- * - Limbs swing from their parent so each segment points at the next landmark (shoulder→elbow→wrist,
- *   hip→knee→ankle→toe). Twist around a limb's own axis is not measured (MediaPipe gives too little for it).
- * - The lowest foot is put on the ground; optional root motion follows the stance foot.
- *
- * Pure: no files, no GL. Frames without a detection are filled from their neighbours.
+ * Hips and chest orientations come from the hip and shoulder lines and the spine; limbs swing from their parent so
+ * each segment points at the next landmark. Twist around a limb's own axis is not measured (MediaPipe gives too
+ * little for it). Frames without a detection are filled from their neighbours.
  */
 object PoseSolver {
 
@@ -77,7 +69,7 @@ object PoseSolver {
                 val stanceLeft = leftFoot.y <= rightFoot.y
                 val stance = if (stanceLeft) leftFoot else rightFoot
                 val prev = previousStance
-                // While the same foot stays down, the body moves by the opposite of that foot's motion around the hips.
+                // While the same foot stays down, the body moves by the opposite of that foot's motion.
                 if (prev != null && prev.first == stanceLeft) root.add(prev.second.x - stance.x, 0f, prev.second.z - stance.z)
                 previousStance = stanceLeft to Vector3f(stance)
             }
@@ -107,7 +99,7 @@ object PoseSolver {
         return SolvedMotion(skeleton, clip, proportions, contacts)
     }
 
-    /** Model-space rotation of every solved bone for one frame of 33 points. */
+    /** Model-space rotations for one frame of 33 points. */
     internal fun solveFrame(p: List<Vector3f>, skeleton: Skeleton): Map<String, Quaternionf> {
         val lm = PoseLandmark
         val hipC = mid(p[lm.LEFT_HIP], p[lm.RIGHT_HIP])
@@ -146,11 +138,11 @@ object PoseSolver {
         return g
     }
 
-    /** Bind offset of each bone from its parent (the parent's segment direction at rest), by child name. */
+    /** By child name. */
     private fun restOffsets(skeleton: Skeleton): Map<String, Vector3f> =
         skeleton.getAllBones().associate { it.name to it.bindLocalTransform.getTranslation(Vector3f()) }
 
-    /** [parent] turned the least so the segment whose rest direction is [restChildOffset] points from [a] to [b]. */
+    /** [parent] turned the least so the segment points from [a] to [b]. */
     private fun swing(parent: Quaternionf, restChildOffset: Vector3f, a: Vector3f, b: Vector3f): Quaternionf {
         val target = Vector3f(b).sub(a)
         val current = parent.transform(Vector3f(restChildOffset))
@@ -158,7 +150,7 @@ object PoseSolver {
         return Quaternionf().rotationTo(current.normalize(), target.normalize()).mul(parent)
     }
 
-    /** Rotation whose X axis is [x] and Y axis is [y] (made orthogonal to X); Z = X × Y. */
+    /** Y is made orthogonal to X; Z = X × Y. */
     private fun basis(x: Vector3f, y: Vector3f, fallback: Quaternionf? = null): Quaternionf {
         if (x.lengthSquared() < 1e-10f || y.lengthSquared() < 1e-10f) return Quaternionf(fallback ?: Quaternionf())
         val xn = Vector3f(x).normalize()
@@ -169,7 +161,7 @@ object PoseSolver {
         return Quaternionf().setFromNormalized(Matrix3f(xn, yn, zn))
     }
 
-    /** Converts model-space rotations to local ones (bind rotations are identity on the reference rig). */
+    /** Bind rotations are identity on the reference rig. */
     private fun locals(bone: Bone, parent: Quaternionf?, globals: Map<String, Quaternionf>, emit: (String, Quaternionf) -> Unit) {
         val g = globals[bone.name] ?: Quaternionf(parent ?: Quaternionf())
         emit(bone.name, if (parent == null) Quaternionf(g) else Quaternionf(parent).invert().mul(g).normalize())
@@ -181,7 +173,7 @@ object PoseSolver {
 
     private fun mid(a: Vector3f, b: Vector3f) = Vector3f(a).add(b).mul(0.5f)
 
-    /** Frames as 33 points each; frames with no detection copy the nearest detected frame (linear between two). */
+    /** Frames with no detection copy the nearest detected frame (linear between two). */
     internal fun fillGaps(seq: LandmarkSequence): List<List<Vector3f>> {
         val detected = seq.frames.indices.filter { seq.frames[it].detected }
         return seq.frames.indices.map { i ->
@@ -201,7 +193,6 @@ object PoseSolver {
 
     private fun points(frame: LandmarkFrame) = List(PoseLandmark.COUNT) { frame.point(it) }
 
-    /** One-Euro filter per landmark coordinate, reusing the clip filters (ANI-13). */
     internal fun smooth(frames: List<List<Vector3f>>, fps: Float, smoothing: Smoothing): List<List<Vector3f>> {
         if (smoothing == Smoothing.NONE || frames.size < 3) return frames
         val out = frames.map { f -> f.map { Vector3f(it) } }
@@ -215,7 +206,7 @@ object PoseSolver {
         return out
     }
 
-    /** Index ranges (inclusive) where [flags] stays true for at least [minLength] frames. */
+    /** Inclusive ranges. */
     internal fun ranges(flags: BooleanArray, minLength: Int): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>()
         var start = -1
