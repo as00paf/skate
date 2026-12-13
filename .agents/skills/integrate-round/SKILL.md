@@ -1,6 +1,6 @@
 ---
 name: integrate-round
-description: Merge finished agents/<domain> worktree branches into an integration branch, verify the build and tests, commit backlog state and open a pull request to master with gh. Use when a round of herdr agent tasks is DONE and ready to be integrated or released for human testing.
+description: Merge finished agents/<domain> worktree branches into an integration branch, verify the build and tests, commit backlog state and open a pull request to master with gh. Use when a round of herd agent tasks is DONE and ready to be integrated or released for human testing.
 ---
 
 # Integrate a round
