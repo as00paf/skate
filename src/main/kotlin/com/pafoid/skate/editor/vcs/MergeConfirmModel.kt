@@ -1,9 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-/**
- * EDT-83 §2.2: what the Merge confirmation says about a [MergePreview], free of ImGui. Each line is a string key and
- * its arguments; files that will conflict are listed up to [MAX_LISTED], then counted.
- */
 object MergeConfirmModel {
     const val MAX_LISTED = 10
 
@@ -11,7 +7,6 @@ object MergeConfirmModel {
 
     data class Summary(
         val lines: List<Line>,
-        /** The conflicting files to list, and how many more there are. */
         val conflicts: List<String> = emptyList(),
         val moreConflicts: Int = 0,
         /** False when there is nothing to merge: the dialog only offers Close. */

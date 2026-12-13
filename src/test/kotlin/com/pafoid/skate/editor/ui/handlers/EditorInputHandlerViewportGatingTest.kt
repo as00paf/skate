@@ -16,7 +16,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** EDT-73: the editor camera reads input only while the Game Viewport is focused (hovered for the wheel). */
 class EditorInputHandlerViewportGatingTest {
     private val mappings = EditorInputMappings()
     private val input = mockk<InputProvider>(relaxed = true)

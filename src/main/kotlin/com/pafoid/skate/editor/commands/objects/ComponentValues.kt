@@ -16,11 +16,6 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * The saved value fields of a component (EDT-10): numbers, booleans, strings, enums, JOML vectors and lists of those.
- * Used to snapshot a component around its inspector and to restore values on undo. Object fields (models,
- * materials, textures) are not values; their own commands cover them.
- */
 object ComponentValues {
     private val fieldsByClass = ConcurrentHashMap<Class<*>, List<Field>>()
 
@@ -40,7 +35,7 @@ object ComponentValues {
             .toList()
     }
 
-    /** JSON of a list, map or nested object (EDT-107), so a deep edit is one comparable before/after value. */
+    /** JSON of a list, map or nested object, so a deep edit is one comparable before/after value. */
     data class Structure(val json: String)
 
     private val json by lazy { Serializer().json }
@@ -57,7 +52,6 @@ object ComponentValues {
         else -> false
     }
 
-    /** A copy of [value] that later edits of the original cannot change. */
     fun copy(value: Any?): Any? = when (value) {
         is Vector2f -> Vector2f(value)
         is Vector3f -> Vector3f(value)
@@ -67,13 +61,11 @@ object ComponentValues {
         else -> value
     }
 
-    /** The current value of [field] as [snapshot] keeps it: a copy for values, a [Structure] for lists, maps and nested objects. */
     fun capture(component: Component, field: Field): Any? {
         val v = field.get(component)
         return if (isValue(v) || v == null) copy(v) else runCatching { encode(field, v) }.getOrNull()
     }
 
-    /** Copies of every value field of [component], by field. */
     fun snapshot(component: Component, ignored: Set<String> = emptySet(), structured: Boolean = false): Map<Field, Any?> =
         fields(component.javaClass).filter { it.name !in ignored }.mapNotNull { f ->
             val v = f.get(component)
@@ -84,7 +76,6 @@ object ComponentValues {
             }
         }.toMap()
 
-    /** Restores a [Structure]: lists and maps are refilled in place, a final nested object is copied field by field. */
     @Suppress("UNCHECKED_CAST")
     private fun writeStructure(component: Component, field: Field, current: Any?, value: Structure) {
         val decoded: Any? = try {
@@ -103,8 +94,8 @@ object ComponentValues {
     }
 
     /**
-     * Copies [source]'s fields into [target], of the same class: `var`s are set; a `val` list or map (a vehicle engine's
-     * torque curve, a gearbox's ratios; EDT-152) is refilled in place, so its edits undo too.
+     * Copies [source]'s fields into [target], of the same class: `var`s are set; a `val` list or map (a vehicle
+     * engine's torque curve, a gearbox's ratios) is refilled in place, so its edits undo too.
      */
     @Suppress("UNCHECKED_CAST")
     private fun copyInto(target: Any, source: Any) {
@@ -119,10 +110,7 @@ object ComponentValues {
         }
     }
 
-    /**
-     * Writes [value] into [component]. JOML vectors are set in place, so code holding the vector sees the change.
-     * A mutable list is refilled in place for the same reason; a read-only one is replaced by a mutable copy.
-     */
+    /** Writes [value] into [component]. JOML vectors are set in place, so code holding the vector sees the change. */
     @Suppress("UNCHECKED_CAST")
     fun write(component: Component, field: Field, value: Any?) {
         val current = field.get(component)
@@ -140,11 +128,7 @@ object ComponentValues {
         }
     }
 
-    /**
-     * Refills a list or map in place, so code holding it sees the change. On the JVM every `List` passes `is MutableList`,
-     * so a read-only one (`listOf`, `emptyList`, `Arrays.asList`, `Collections.unmodifiableList`) throws here (EDT-144,
-     * from PHY-33: undo failed): then the field gets a mutable [replacement] instead.
-     */
+    /** Refills a list or map in place, so code holding it sees the change. */
     private fun refillOrReplace(component: Component, field: Field, refill: () -> Unit, replacement: () -> Any?) {
         try {
             refill()
@@ -153,7 +137,6 @@ object ComponentValues {
         }
     }
 
-    /** Scene that owns [component] (top of its parent chain). */
     fun sceneOf(component: Component): Scene? =
         generateSequence<GameObject>(component.gameObject) { it.parent }.filterIsInstance<Scene>().firstOrNull()
 }

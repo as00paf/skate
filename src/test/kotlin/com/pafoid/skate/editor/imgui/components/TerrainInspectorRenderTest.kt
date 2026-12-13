@@ -31,10 +31,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-92: the terrain inspector draws headless with its Asset, Tools and Stamps sections open, for every tool, with
- * and without an asset and a selected stamp, with balanced ImGui stacks and only string keys (no literal text).
- */
 class TerrainInspectorRenderTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()
@@ -88,7 +84,6 @@ class TerrainInspectorRenderTest {
                 ImGui.setNextWindowPos(20f, 20f)
                 ImGui.setNextWindowSize(460f, 960f)
                 ImGui.begin("Properties##terrain_probe")
-                // Open the collapsing headers the inspector draws (stable IDs: text###key)
                 for (key in SECTIONS) ImGui.getStateStorage().setInt(ImGui.getID(strings.label(key)), 1)
                 TerrainSettingsInspector.expandAll = true
                 t.imgui(engine)
@@ -114,7 +109,6 @@ class TerrainInspectorRenderTest {
         }
         assertSame(t, state.terrain, "the inspector hands its terrain to the viewport tool")
 
-        // Without an asset the section offers to create one; the sections, every tool and the stamp fields drew
         val expected = SECTIONS + TerrainTool.entries.map { toolKey(it) } + listOf(
             "component.TerrainComponent.asset.none", "component.TerrainComponent.asset.create",
             "component.TerrainComponent.preset", "component.TerrainComponent.applyPreset", "component.TerrainComponent.reroll",
@@ -127,7 +121,6 @@ class TerrainInspectorRenderTest {
         val missing = expected.filter { it !in requested }
         assertEquals(emptyList<String>(), missing, "keys the inspector should have drawn")
 
-        // With an asset it names it instead
         t.asset = "0123456789abcdef"
         requested.clear()
         draw(t, frames = 1)
@@ -135,7 +128,6 @@ class TerrainInspectorRenderTest {
         assertTrue(asserts.isEmpty(), "$asserts")
     }
 
-    /** REN-51: expanded, the recipe, layers, biomes and climate sections draw every field they have a key for. */
     @Test
     fun TerrainInspector_Expanded_DrawsEverySettingsField() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
@@ -145,14 +137,12 @@ class TerrainInspectorRenderTest {
         assertTrue(asserts.isEmpty(), "$asserts")
 
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
-        // Hints that only show for a Data source, painted biomes or empty lists
         val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }
         val keys = com.pafoid.skate.architecture.EditorStringKeysTest.referencedKeys(source).map { it.second }
             .filter { it.startsWith("component.TerrainComponent.") && !it.endsWith(".tooltip") && it !in conditional }
         assertTrue(keys.size > 80, "keys found: ${keys.size}")
         assertEquals(emptyList<String>(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")
 
-        // EDT-96: two scatter rules sharing an id are flagged under the id field
         val duplicate = "component.TerrainComponent.scatter.id.duplicate"
         assertTrue(duplicate !in requested, "no duplicate ids in the fixture")
         t.biomes[0] = t.biomes[0].copy(scatter = listOf(com.pafoid.skate.engine.terrain.ScatterRule(id = "same"), com.pafoid.skate.engine.terrain.ScatterRule(id = "same")))
@@ -183,7 +173,6 @@ class TerrainInspectorRenderTest {
         )
     }
 
-    /** EDT-95: a streamed terrain with unsaved edits shows the memory note and Save; the reroll warning draws. */
     @Test
     fun StreamedTerrainWithPinnedChunks_ShowsTheNote_AndTheRerollWarningDraws() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))

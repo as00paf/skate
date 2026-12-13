@@ -9,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.time.Duration
 
-/** A [ProcessRunner] that answers from a table instead of starting processes. */
 class FakeRunner(private val answer: (List<String>) -> ProcessResult) : ProcessRunner {
     val commands = mutableListOf<List<String>>()
     override fun run(command: List<String>, workingDir: File?, timeout: Duration, cancel: CancelToken, onLine: (String) -> Unit): ProcessResult {

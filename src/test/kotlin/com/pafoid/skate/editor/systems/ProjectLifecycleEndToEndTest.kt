@@ -90,31 +90,7 @@ import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
-/**
- * QA-14: the editor project lifecycle end to end, the way the human goes through it, on real files:
- * create a new project, change and save it, close it, reopen it from File > Recent Projects and from the startup
- * "last project" path (a fresh settings manager reading the user-data file, like a restarted editor), move the
- * folder and open it there, switch scenes, Play/Stop, export through the export wizard and open the exported
- * `game.bin` headless with GameMain's own readers.
- *
- * Real: [ProjectManager], [EditorSettingsManager] (settings file in a temp user-data dir), `ProjectFileReader`,
- * [SceneManager] and [Serializer]/`AssetPaths`, [ProjectActionHandler] + [ExportWizard] + [ProjectExporter], the
- * Play-time systems (Bullet physics, animation, particles, audio on [FakeAudioBackend]) and GameMain's pack readers.
- * [AssetsManager] runs reference-only, as in a headless session: no GL, and a reference to a file that does not
- * exist (on disk, or in the pack for the exported game) fails here instead of in the human's editor. Faked: only the
- * sound buffer ids, so Play reaches [FakeAudioBackend].
- *
- * Steps share one editor session and run in order; every step also fails on any ERROR log. Known bugs are stepped
- * over only through [KNOWN_ISSUES] (remove the entry when fixed).
- *
- * Steps 9-10 (QA-16) repeat create/save/reopen/export for a project whose exported game runs on Vulkan, then start
- * that export the way GameMain does. Step 10 needs a GPU and `SKATE_RHI=vulkan` ([GpuTest], docs/testing/QA-16.md).
- *
- * **Extend this test when a workflow changes** (project/scene file format, paths, settings, export, game startup):
- * add the human's new step here, through the same managers, instead of a narrower test that skips the disk.
- * Regressions it would have caught: EDT-41 (recent/startup reopen after AST-09 made projectPath relative; verified by
- * reverting the fix) and AUD-09 (silent showcase audio in Play).
- */
+/** [AssetsManager] is reference-only, as headless: no GL, and a reference to a missing file fails here. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class ProjectLifecycleEndToEndTest {
@@ -194,7 +170,6 @@ class ProjectLifecycleEndToEndTest {
         assets.clearMissingReferences()
     }
 
-    /** The settings file as a restarted editor reads it (its own manager, nothing shared with this session). */
     private fun restartedSettings() =
         EditorSettingsManager(Serializer(), EventSystem(), logger, mockk(relaxed = true), settingsFile).also { it.loadSettings() }
 
@@ -208,14 +183,12 @@ class ProjectLifecycleEndToEndTest {
         assertEquals("MainScene", sceneManager.currentScene?.name, step)
         assertTrue(File(project.defaultScene).isFile, "$step: default scene ${project.defaultScene}")
         project.scenesPath.forEach { assertTrue(File(it).isFile, "$step: scene $it") }
-        // Edits saved in step 1 survive every reopen.
         assertEquals(EDITED_PHYSICS_FPS, project.physicsFPS, "$step: project settings")
         assertEquals(EDITED_DESCRIPTION, project.description, "$step: project settings")
         assertNotNull(scene("MainScene").children.singleOrNull { it.name == ADDED_OBJECT }, "$step: saved scene edit")
         assertReferencesResolve(step)
     }
 
-    /** Controllers and `.skmat` materials, which fail silently on load, plus sounds on disk. */
     private fun assertReferencesResolve(step: String) {
         val all = sceneManager.openScenes.flatMap { s -> s.children.flatMap { listOf(it) + it.children } }
         val controlled = all.filter { it.getComponent<Animator>()?.controllerPath != null }
@@ -262,7 +235,6 @@ class ProjectLifecycleEndToEndTest {
         assertFalse(projects.hasProject())
         assertTrue(sceneManager.openScenes.isEmpty())
 
-        // File > Recent Projects in a restarted editor: the list is read from the user-data settings file.
         val recent = restartedSettings().recentProjects
         assertEquals(projectFile.absolutePath, recent.first().projectPath)
         val open = OpenProjectFileCommand(projects, File(recent.first().projectPath))
@@ -276,7 +248,6 @@ class ProjectLifecycleEndToEndTest {
     @Order(3)
     fun Lifecycle_3_CloseThenReopenAtStartupAsLastProject() {
         projects.closeProject()
-        // What EditorScreen runs at startup, with the settings a restarted editor reads from disk.
         val load = LoadLastProjectCommand(projects, restartedSettings())
         load.execute()
         assertTrue(load.wasSuccessful(), "startup could not reopen the last project")
@@ -309,13 +280,11 @@ class ProjectLifecycleEndToEndTest {
     @Order(5)
     fun Lifecycle_5_SwitchToTheShowcasePlayThenStop() = playShowcaseThenStop("Play/Stop")
 
-    /** Switches to the showcase, plays 2 s (physics, animation, audio), stops, and checks the scene came back. */
     private fun playShowcaseThenStop(step: String) {
         val showcase = scene(FeatureShowcase.SCENE_NAME)
         sceneManager.switchScene(showcase)
         assertEquals(FeatureShowcase.SCENE_NAME, sceneManager.currentScene?.name)
 
-        // Play: snapshot like ViewportActionHandler, then run frames like Engine.updateRunningState.
         val snapshot = ScenePlaySnapshot.capture(showcase, serializer)
         val box = showcase.children.single { it.name == "[Physics] Box_4" }
         val startY = box.getComponent<Transform>()!!.translation.y
@@ -330,7 +299,6 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(character.currentTime > 1.9f, "animation did not run in Play: ${character.currentTime}")
         assertTrue(al.playing.isNotEmpty(), "no audio source playing in Play (AUD-09)")
 
-        // Stop: the scene goes back to its edit-time state and the sound stops.
         val restored = snapshot.restore(sceneManager, serializer, showcase)
         restored.isRunning = false
         systems.update(DT)
@@ -348,7 +316,6 @@ class ProjectLifecycleEndToEndTest {
         assertNoErrors("export")
     }
 
-    /** File > Export: the wizard, Pack only, into [output]; waits for the background export like the editor's frames. */
     private fun exportWithWizard(output: File): File {
         val project = projects.currentProject!!
         wizard.load(project, ProjectExporter(logger).sceneFiles(project, wizard.options(project)))
@@ -375,12 +342,10 @@ class ProjectLifecycleEndToEndTest {
     @Order(7)
     fun Lifecycle_7_ExportedGameOpensHeadlessFromThePackAlone() {
         projects.closeProject()
-        // The game runs from the export folder only: hide the project so nothing can fall back to it.
         val projectDir = projectFile.parentFile
         val hidden = File(dir, "Hidden")
         assertTrue(projectDir.renameTo(hidden), "could not move the project away")
 
-        // GPL-18: GameMain's own lookup, as when the exported jar is double-clicked or started from another folder.
         val launchedFrom = File(dir, "Elsewhere").also { it.mkdirs() }
         val exportedJar = File(exportDir, "skate-game.jar").also { it.writeText("stand-in: the PACK_ONLY export has no jar") }
         val bin = (GameBin.read(LoggerService(), GameBin.candidates(null, exportedJar, launchedFrom)) ?: fail("game.bin not found next to the jar")).bytes
@@ -390,7 +355,6 @@ class ProjectLifecycleEndToEndTest {
         assertNotNull(packed, "no project file in game.bin")
         assertExportedSettings(packed!!)
 
-        // A fresh process: its own serializer, asset manager and scene manager, like GameMain's Engine.
         val gameLogger = LoggerService().also { it.consoleSink = { _, _ -> } }
         val gameSerializer = Serializer()
         val gameAssets = headlessAssets(gameSerializer, gameLogger)
@@ -409,7 +373,6 @@ class ProjectLifecycleEndToEndTest {
         assertNotNull(main!!.children.singleOrNull { it.name == ADDED_OBJECT }, "saved scene edit missing from the export")
         gameSkater = main.children.flatMap { listOf(it) + it.children }.first { it.getComponent<Animator>()?.controllerPath != null }
 
-        // The other exported scene, with the .skmat material and the sound, resolves from the pack too.
         val showcasePath = packed.scenesPath.single { it.endsWith("${FeatureShowcase.SCENE_NAME}.scene") }
         val showcase = gameSerializer.decodeFile<Scene>(FileKind.SCENE, gameAssets.readText(showcasePath)!!)
         gameScenes.resolveSceneReferences(showcase)
@@ -425,11 +388,6 @@ class ProjectLifecycleEndToEndTest {
         hidden.renameTo(projectDir)
     }
 
-    /**
-     * BUG-021 (ANI): fails until fixed. `ProjectManager.openProject` loads the clips from the pack, then
-     * `SceneManager.openScene` runs `Animator.resolveAnimationsFromPaths`, which checks `File(path).exists()` on the
-     * pack-relative paths and drops every clip, so the controller is rejected and the exported skater does not animate.
-     */
     @Test
     @Order(8)
     fun Lifecycle_8_ExportedSkaterKeepsItsClipsAndControllerWithoutErrors() {
@@ -442,9 +400,6 @@ class ProjectLifecycleEndToEndTest {
     @Test
     @Order(9)
     fun Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend() {
-        // New Project wizard with "Graphics backend: Vulkan" (EDT-43), saved, closed and reopened from Recent Projects.
-        // AST-27 / EDT-70: this one references the engine defaults instead of copying them ("Copy engine default
-        // assets" off; only the basic shaders and skater configs are copied). Steps 1-8 cover the copy mode.
         val created = createWithShowcase(VK_PROJECT, NewProjectSettings(graphicsBackend = GraphicsBackend.VULKAN, copyEngineDefaults = false))
         assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
         vkProjectFile = File(workspace, "$VK_PROJECT/$VK_PROJECT.skateproject").absoluteFile
@@ -458,7 +413,6 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(projects.openProjectFile(File(recent.projectPath)))
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject!!.graphicsBackend, "backend lost on reopen")
         assertReferencesResolve("open Vulkan project")
-        // EDT-70: a project made without copying the engine defaults plays like a copied one.
         playShowcaseThenStop("Play/Stop, engine defaults not copied")
 
         vkExportDir = exportWithWizard(File(dir, "ExportVulkan"))
@@ -466,13 +420,11 @@ class ProjectLifecycleEndToEndTest {
         val (atlas, headerSize) = readFileHeader(bin)
         val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
         assertEquals(GraphicsBackend.VULKAN, packed!!.graphicsBackend, "packed project")
-        // Every engine default the scenes reference ships in the pack under its `engine:` reference (AST-26 §4.6).
         val entries = atlas.values.flatten().associateBy { it.path }
         fun packedText(path: String) = entries.getValue(path).let { PackBuilder.extract(bin, it.position + headerSize, it.size, it.compressed) }.toString(Charsets.UTF_8)
         val sceneRefs = packed.scenesPath.flatMap { path -> Regex("\"(engine:[^\"]+)\"").findAll(packedText(path)).map { it.groupValues[1] }.toList() }.toSet()
         val packedPaths = entries.keys
         assertTrue(EngineDefaults.Models.JAMES in sceneRefs, "scenes reference engine defaults: $sceneRefs")
-        // Built-in references (water material presets, AST-37) have no file: the game resolves them in code.
         assertEquals(emptyList<String>(), (sceneRefs - packedPaths).filterNot(EngineDefaults::isBuiltIn).sorted(), "engine defaults missing from the reference-mode pack")
         val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
         assertEquals(GraphicsBackend.VULKAN, store.settings.graphicsBackend, "game.settings.json")
@@ -482,18 +434,13 @@ class ProjectLifecycleEndToEndTest {
         assertNoErrors("Vulkan project export")
     }
 
-    /**
-     * The Vulkan export started like GameMain: [GameGraphics.start] opens a (hidden until shown) Vulkan [Window], the
-     * engine starts on its device, opens the pack and plays MainScene with every pass, presenting each frame. Without a
-     * Vulkan driver the game must fall back to OpenGL with the documented log line, and still run.
-     */
     @Test
     @Order(10)
     @GpuTest
     fun Lifecycle_10_VulkanExportStartsOnVulkanOrFallsBackWithTheDocumentedLog() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
-        // :testGpu runs the gpu-tagged steps alone (VK-07): build the Vulkan export here when step 9 ran elsewhere
+        // TestGpu runs the gpu-tagged steps alone: build the Vulkan export here when step 9 ran elsewhere
         if (!::vkExportDir.isInitialized) Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend()
         val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
@@ -543,7 +490,7 @@ class ProjectLifecycleEndToEndTest {
             runCatching { window.device.close() }
             glfwDestroyWindow(window.glfwWindow)
         }
-        // VK-07: with the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
+        // With the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
         assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
@@ -557,10 +504,6 @@ class ProjectLifecycleEndToEndTest {
         const val VK_PROJECT = "LifecycleVulkan"
         const val GAME_W = 640
         const val GAME_H = 360
-        /**
-         * Known bugs this test steps over so that it keeps guarding the rest of the lifecycle. Remove an entry when its
-         * bug is fixed. Matched against `/`-normalized error messages and missed paths.
-         */
         val KNOWN_ISSUES = mapOf<String, String>()
 
         fun isKnownIssue(text: String) = text.replace('\\', '/').let { t -> KNOWN_ISSUES.keys.any { it in t } }

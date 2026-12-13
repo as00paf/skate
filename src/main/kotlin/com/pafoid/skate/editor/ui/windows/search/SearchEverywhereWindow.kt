@@ -55,7 +55,6 @@ class SearchEverywhereWindow(
 
     private var flattenedResults: List<SearchResultWithCategory> = emptyList()
 
-    /** The palette's own commands matching the query (Test Input…), shown with the actions. */
     private var commandResults: List<SearchResult> = emptyList()
 
     /** Frames since opening: focus is only checked once the window has had a frame to take it. */
@@ -92,8 +91,8 @@ class SearchEverywhereWindow(
     }
 
     /**
-     * The command palette (EDT-51 §2.1): a transient popup without a title bar, centred, that closes on Esc, after
-     * a choice, or when it loses focus. EDT-48: it takes focus when it opens and the input gets keyboard focus.
+     * The command palette: a transient popup without a title bar, centred, that closes on Esc, after a choice, or when
+     * it loses focus.
      */
     override fun imgui() {
         val justOpened = focusRequest.beginFrame()
@@ -177,7 +176,7 @@ class SearchEverywhereWindow(
         val inputWidth = ImGui.getContentRegionAvailX() - buttonSize - spacing
         ImGui.pushItemWidth(inputWidth)
         val flags = ImGuiInputTextFlags.AutoSelectAll
-        // EDT-48: focus once when opened, right before the input it targets (not every frame, not after end()).
+        // Focus once when opened, right before the input it targets (not every frame, not after end).
         if (focusRequest.consume()) ImGui.setKeyboardFocusHere()
         ImGui.inputTextWithHint(
             "##SearchEverywhere",
@@ -266,7 +265,6 @@ class SearchEverywhereWindow(
         }
     }
 
-    /** The palette's commands first among the actions. */
     private fun withCommands(results: Map<SearchCategory, List<SearchResult>>): Map<SearchCategory, List<SearchResult>> {
         if (commandResults.isEmpty()) return results
         val actions = commandResults + results[SearchCategory.ACTION].orEmpty()
@@ -440,7 +438,6 @@ class SearchEverywhereWindow(
     }
 
     private companion object {
-        /** No title bar (the header strip names it), fixed in the centre, never docked or saved in the layout. */
         const val PALETTE_FLAGS = ImGuiWindowFlags.NoTitleBar or ImGuiWindowFlags.NoCollapse or
             ImGuiWindowFlags.NoResize or ImGuiWindowFlags.NoMove or ImGuiWindowFlags.NoDocking or
             ImGuiWindowFlags.NoSavedSettings

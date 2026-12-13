@@ -22,14 +22,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * EDT-86: buttons after a field in the inspector (texture Delete, a component's Edit/Refresh, a list item's Remove,
- * a property's reset) must never be cut off or pushed out of the window, at any density preset, font size or width.
- * The guard renders real ImGui frames (editor fonts and themes, no GPU) through the shared rows.
- */
 class TrailingButtonsTest {
 
-    // --- Layout maths ---
 
     @Test
     fun Layout_FieldGetsWhatTheButtonsLeave() {
@@ -52,7 +46,7 @@ class TrailingButtonsTest {
 
     @Test
     fun ButtonWidth_GrowsWithFramePadding() {
-        // Compact vs Spacious frame padding (EDT-76): the reserved room follows the style, it is not a constant.
+        // Compact vs Spacious frame padding: the reserved room follows the style, it is not a constant.
         assertEquals(22f, TrailingButtons.buttonWidth(14f, 4f))
         assertEquals(38f, TrailingButtons.buttonWidth(14f, 12f))
     }
@@ -63,7 +57,6 @@ class TrailingButtonsTest {
         assertFalse(TrailingButtons.fitsOnLine(lineEndX = 100f, buttonWidth = 40f, itemSpacingX = 8f, rightX = 147f))
     }
 
-    // --- Guard: real frames at every density, font size and width ---
 
     private val assets = mockk<AssetsManager>(relaxed = true) {
         every { getTextures() } returns listOf(
@@ -95,23 +88,19 @@ class TrailingButtonsTest {
         ImGui.destroyContext()
     }
 
-    /** The inspector rows with trailing buttons, as the Properties window draws them. */
     private fun inspector(actual: MutableList<Pair<Float, Float>>) {
         MImGui.textureDropdown("Base Color Texture", null, assets, "Select…")
         MImGui.propertyRow("Roughness", onReset = {}) { ImGui.sliderFloat("##roughness", floatArrayOf(0.5f), 0f, 1f) }
-        // The Animator's controller row (Edit + Refresh after a labelled combo, as on integration/33b).
         val edit = "Edit##controller_edit"
         val refresh = "Refresh##controller_refresh"
         val row = TrailingButtons.begin(edit, refresh, fieldLabel = "Controller##controller")
         ImGui.combo("Controller##controller", combo, arrayOf("skater.controller", "none"), 2)
         row.next(); ImGui.button(edit); actual += ImGui.getItemRectMinX() to ImGui.getItemRectMaxX()
         row.next(); ImGui.button(refresh); actual += ImGui.getItemRectMinX() to ImGui.getItemRectMaxX()
-        // A list item and its Remove (UI components).
         val remove = "Remove"
         val listRow = TrailingButtons.begin(remove)
         ImGui.inputText("##item", listText)
         listRow.next(); ImGui.button(remove); actual += ImGui.getItemRectMinX() to ImGui.getItemRectMaxX()
-        // Icon-only Delete (the texture row's glyph, as a separate check of the font's icon width).
         val trash = "${Icons.TRASH}##probe_trash"
         val trashRow = TrailingButtons.begin(trash)
         ImGui.inputText("##probe_field", listText)
@@ -152,7 +141,6 @@ class TrailingButtonsTest {
                 cases++
                 if (p.minX < p.clipMinX - 0.5f || p.maxX > p.clipMaxX + 0.5f) failures += "$case: button $i cut off: $p"
             }
-            // The recorded position is where ImGui really drew the button.
             actual.forEachIndexed { i, (minX, maxX) ->
                 val p = placed[placed.size - actual.size + i]
                 if (kotlin.math.abs(p.minX - minX) > 0.5f || kotlin.math.abs(p.maxX - maxX) > 0.5f) failures += "$case: probe $i at $p but drawn at $minX..$maxX"

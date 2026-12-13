@@ -2,12 +2,11 @@ package com.pafoid.skate.editor.vcs
 
 import kotlinx.serialization.Serializable
 
-/** EDT-105: how Initialize writes `.gitattributes`: Git's own detection, or LF for every text file. */
 @Serializable
 enum class GitLineEndings { AUTO, LF }
 
 /**
- * EDT-105: the Git settings of Editor Settings › Version Control (EDT-60, EDT-79), saved in `editor.config`.
+ * The Git settings of Editor Settings › Version Control, saved in `editor.config`.
  *
  * - [authorName] / [authorEmail]: who new commits are by. Blank means Git's own `user.name` / `user.email`, then the
  *   OS user name.
@@ -26,7 +25,6 @@ data class VcsSettings(
     /** The branch Initialize creates: [defaultBranch], or `main` when it is not a valid branch name. */
     val initialBranch: String get() = defaultBranch.trim().takeIf { branchNameProblem(it) == null } ?: DEFAULT_BRANCH
 
-    /** Trimmed text, a valid branch and an interval in range: what Save stores. */
     fun sanitized(): VcsSettings = copy(
         authorName = authorName.trim(),
         authorEmail = authorEmail.trim(),
@@ -51,7 +49,6 @@ data class VcsSettings(
 
         private val forbidden = Regex("""[\s~^:?*\[\\]|\.\.|@\{|//""")
 
-        /** The string key saying why [name] is not a valid Git branch name (`git check-ref-format`), or null. */
         fun branchNameProblem(name: String): String? {
             val ok = name.isNotEmpty() && name != "@" && !forbidden.containsMatchIn(name) &&
                 name.none { it.code < 32 || it.code == 127 } &&

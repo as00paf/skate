@@ -11,17 +11,12 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-84: real ImGui frames (headless, docking on) with the bars drawn around the dock space as `ImGuiLayer` does.
- * The buttons sit in their bars, the dock space and EDT-88's host area are narrower by the bars, and mouse clicks on a
- * button open, focus and close its window.
- */
 class ToolWindowBarViewTest {
 
     private val strings: StringManager = mockk(relaxed = true)
 
     private class Probe(name: String, private val strings: StringManager) : EditorWindow(name) {
-        // Glyphs whose ink sits far from their advance box's centre (EDT-113 §2): "." low, "'" high.
+        // Glyphs whose ink sits far from their advance box's centre: "." low, "'" high.
         override val icon: String = ICONS.getValue(name)
         var visible = false
         override fun imgui() {
@@ -131,7 +126,6 @@ class ToolWindowBarViewTest {
         click("window.console")
         assertFalse(console.isOpen.get(), "the focused window closes")
 
-        // Profiler is open behind Console's tab spot: a click brings it to the front instead of closing it.
         val profiler = probes.getValue("window.profiler")
         assertTrue(profiler.isOpen.get())
         click("window.hierarchy") // focus elsewhere first
@@ -153,7 +147,6 @@ class ToolWindowBarViewTest {
         val hierarchy = view.drawn.getValue("window.hierarchy")
         assertEquals(pad, hierarchy.x - left.x, 0.01f, "left side")
         assertEquals(pad, left.x + left.width - (hierarchy.x + size), 0.01f, "right side")
-        // Every drawn button sits in its layout slot (other registered windows take slots around the probes).
         val sections = mapOf(
             BarSection.LEFT_TOP to (left to true), BarSection.LEFT_BOTTOM to (left to true),
             BarSection.RIGHT_TOP to (right to false), BarSection.RIGHT_BOTTOM to (right to false),
@@ -169,13 +162,11 @@ class ToolWindowBarViewTest {
             }
         }
 
-        // Console is followed by another button in its section: a separator line midway, padding on both sides.
         val console = view.drawn.getValue("window.console")
         val below = view.drawnSeparators.filter { it[1] == it[3] }.single { kotlin.math.abs(it[1] - (console.y + size + pad)) < 0.01f }
         assertEquals(console.x, below[0], 0.01f)
         assertEquals(console.x + size, below[2], 0.01f)
 
-        // One vertical line per bar on the edge facing the dock space.
         val edges = view.drawnSeparators.filter { it[0] == it[2] }
         assertEquals(2, edges.size)
         assertTrue(edges.any { it[0] > left.x + left.width - 1f && it[0] <= left.x + left.width }, "left bar inner edge")

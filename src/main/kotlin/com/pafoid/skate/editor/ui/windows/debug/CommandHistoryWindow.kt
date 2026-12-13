@@ -39,7 +39,6 @@ class CommandHistoryWindow(
         val undoStack = undoRedoManager.getUndoHistory()
         val redoStack = undoRedoManager.getRedoHistory()
 
-        // Empty state
         if (undoStack.isEmpty() && redoStack.isEmpty()) {
             EmptyState.nothingYet(stringManager, Icons.HISTORY, "lbl.command_history.empty", "lbl.command_history.empty_hint")
             ImGui.end()
@@ -167,7 +166,6 @@ class CommandHistoryWindow(
         ImGui.endChild()
     }
 
-    /** Right-click on a command row: one item that jumps the history to that command (EDT-51 §2.3). */
     private fun stepMenu(id: String, labelKey: String, icon: String, onClick: () -> Unit) {
         if (!ImGui.beginPopupContextItem(id)) return
         if (stringManager.tipped(ImGui.menuItem("$icon ${stringManager.getString(labelKey)}"), labelKey)) {

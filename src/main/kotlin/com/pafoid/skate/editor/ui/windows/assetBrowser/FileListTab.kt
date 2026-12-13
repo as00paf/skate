@@ -18,15 +18,6 @@ import imgui.ImGui
 import java.awt.Desktop
 import java.io.File
 
-/**
- * A type tab with no preview of its own (EDT-69): Models, Materials, Scripts, Shaders, Fonts, Data and Items. Each
- * file is a tile with its type icon, its path as a tooltip, and Show in Folder / Copy Path; dragging it carries its
- * path (`ASSET_PATH`). The search, empty states and empty-space menu are the shared ones of [AssetBrowserTab].
- * A model in the Models tab also offers Create Fracture Data (EDT-154), published on [eventSystem]; its `.skfracture`
- * shows beside it with its own icon. A generated city's saved data (`<city>.osm.json`, in the Data tab; EDT-153) has
- * a city icon, an Outdated line when it was built for the other kind of colliders, and Open in City Dialog / Regenerate
- * City in its menu ([cities]).
- */
 class FileListTab(
     val type: AssetFolder,
     assetsManager: AssetsManager,
@@ -92,7 +83,6 @@ class FileListTab(
         ImGui.endGroup()
     }
 
-    /** The City dialog on [snapshot]: it loads the area, name and options, and Generate rebuilds that city. */
     private fun open(snapshot: File) {
         val events = eventSystem ?: return
         events.publish(WindowAction.Show(CityImportWindow.NAME))
@@ -105,7 +95,6 @@ class FileListTab(
 
         private fun isFracture(file: File) = file.extension.lowercase() in FileType.FRACTURE.extensions
 
-        /** The tab's icon, except for a fracture file among the models. */
         fun tileIcon(type: AssetFolder, file: File): String = if (isFracture(file)) Icons.CUBES else AssetBrowserTabs.icon(type)
 
         /**

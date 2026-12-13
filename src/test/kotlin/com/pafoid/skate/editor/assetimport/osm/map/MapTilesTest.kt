@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPOutputStream
 
-/** AST-34 (AST-17 §3.1 "Tests with no sockets"): vector tiles, rasteriser, cache rules and usage policy. */
 class MapTilesTest {
     @TempDir
     lateinit var dir: File
@@ -40,7 +39,6 @@ class MapTilesTest {
     private val source = TileSource.Vector("https://tiles.example/planet/20261110/{z}/{x}/{y}.pbf")
     private val key = TileKey(14, 8297, 5634)
 
-    /** Answers with [respond]; records every request. */
     private class FakeHttp(var respond: (String, Map<String, String>) -> HttpResult) : OsmHttp {
         val requests = ArrayList<Pair<String, Map<String, String>>>()
         override fun get(url: String, headers: Map<String, String>, cancel: CancelToken): HttpResult {
@@ -53,7 +51,6 @@ class MapTilesTest {
     private fun client(http: OsmHttp, maxBytes: Long = TileDiskCache.DEFAULT_MAX_BYTES) =
         TileClient(http, TileDiskCache(File(dir, "tiles"), maxBytes) { now.toEpochMilli() }, clock)
 
-    // --- MVT decoder -------------------------------------------------------------------------------------------
 
     @Test
     fun Mvt_DecodesLayersFeaturesTagsAndAPolygonWithAHole() {
@@ -81,7 +78,7 @@ class MapTilesTest {
 
     @Test
     fun Mvt_CommandEncodingAndGzippedTiles() {
-        // MoveTo(1) 25,17 ; LineTo(2) +3,+6 then -3,-6 encoded with zig-zag (spec example values).
+        // MoveTo(1) 25,17; LineTo(2) +3,+6 then -3,-6 encoded with zig-zag (spec example values).
         val parts = MvtDecoder.geometry(intArrayOf(9, 50, 34, 18, 6, 12, 5, 11))
         assertArrayEquals(floatArrayOf(25f, 17f, 28f, 23f, 25f, 17f), parts.single())
         val zipped = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(MvtFixtures.city()) } }.toByteArray()
@@ -89,7 +86,6 @@ class MapTilesTest {
         assertThrows(IllegalArgumentException::class.java) { MvtDecoder.decode(byteArrayOf(0x1a, 0x7f)) }
     }
 
-    // --- Rasteriser --------------------------------------------------------------------------------------------
 
     @Test
     fun Rasterizer_DrawsWaterParksBuildingsAndRoadsWhereTheyAre() {
@@ -116,7 +112,6 @@ class MapTilesTest {
         assertFalse((0 until 512 step 16).any { image.getRGB(it, 100) and 0xffffff == TileRasterizer.WATER.rgb and 0xffffff })
     }
 
-    // --- Tile client and cache ----------------------------------------------------------------------------------
 
     @Test
     fun Client_SendsTheUserAgentAndServesFreshTilesFromTheCache() {
@@ -216,7 +211,6 @@ class MapTilesTest {
         while (synchronized(http.requests) { http.requests.size } < TileClient.MAX_IN_FLIGHT && System.currentTimeMillis() < deadline) Thread.sleep(10)
         Thread.sleep(100) // give the other six time to queue behind the limit
         assertEquals(TileClient.MAX_IN_FLIGHT, peak.get())
-        // Two tiles that are still waiting scroll out of view.
         val sent = synchronized(http.requests) { http.requests.map { it.first } }
         val waiting = (0 until 10).filter { i -> sent.none { url -> url.endsWith("/14/$i/0.pbf") } }
         assertEquals(10 - TileClient.MAX_IN_FLIGHT, waiting.size)

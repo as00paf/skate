@@ -4,7 +4,6 @@ import org.joml.Vector4f
 
 object Color {
 
-    // Default colors
     val TRANSPARENT = Vector4f(0f, 0f, 0f, 0f)
     val WHITE = Vector4f(1f, 1f, 1f, 1f)
     val BLACK = Vector4f(0f, 0f, 0f, 1f)
@@ -15,7 +14,6 @@ object Color {
     val BLUE = Vector4f(0f, 0f, 1f, 1f)
     val YELLOW = Vector4f(1f, 1f, 0f, 1f)
 
-    // Style colors
     val OFF_WHITE = Vector4f(.9f, .9f, .9f, 1f)
     val SLATE = Vector4f(0.13f, 0.14f, 0.17f, 1f)
     val CHARCOAL = Vector4f(0.26f, 0.26f, 0.26f, 1f)

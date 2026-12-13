@@ -1,14 +1,5 @@
 package com.pafoid.skate.editor.imgui
 
-/**
- * How a labelled inspector row fits the space it has (EDT-100). Every value row of the inspectors and settings goes
- * through [MImGui.row], which asks this; no ImGui calls here.
- *
- * Before, the label column was a fixed 220 px whatever the window's width or UI scale: in a window docked on the
- * right (about 170 px wide at the editor's minimum size) the values started past the edge or were squeezed to nothing.
- * Now the label column takes [LABEL_FRACTION] of the width (between [MIN_LABEL_EMS] and [MAX_LABEL_EMS] font sizes),
- * and when the values would get less than [MIN_CONTROL_EMS] the row stacks: label on top, values full width below.
- */
 object InspectorLayout {
     const val LABEL_FRACTION = 0.4f
     const val MIN_LABEL_EMS = 4f
@@ -22,7 +13,6 @@ object InspectorLayout {
 
     data class Row(val stacked: Boolean, val labelWidth: Float)
 
-    /** A row [available] pixels wide at [fontSize]. */
     fun row(available: Float, fontSize: Float): Row {
         val label = (available * LABEL_FRACTION).coerceIn(fontSize * MIN_LABEL_EMS, fontSize * MAX_LABEL_EMS)
         val stacked = available - label < fontSize * MIN_CONTROL_EMS
@@ -41,7 +31,6 @@ object InspectorLayout {
         return if (oneLine >= minField) Axes(true, oneLine) else Axes(false, (available - buttonWidth).coerceAtLeast(minField))
     }
 
-    /** [label] shortened with "..." to fit [maxWidth] as measured by [width] (unchanged when it fits). */
     fun fit(label: String, maxWidth: Float, width: (String) -> Float): String {
         if (width(label) <= maxWidth) return label
         var end = label.length
@@ -51,16 +40,15 @@ object InspectorLayout {
 
     const val ELLIPSIS = "..."
 
-    /** One field drawn this frame, in screen pixels, with the right edge of the area it had to fit in. */
     data class Field(val id: String, val minX: Float, val maxX: Float, val areaMinX: Float, val areaMaxX: Float)
 
-    /** Test hook: when set, every row and axis field reports where it was drawn (the EDT-100 guard). */
+    /** Test hook: when set, every row and axis field reports where it was drawn (the layout guard tests). */
     @Volatile
     var probe: ((Field) -> Unit)? = null
 
     /**
      * Test hook: every standard window reports, right after `begin`, how much wider than itself its content was last
-     * frame (`getScrollMaxX`). Windows have no horizontal scrollbar, so anything above 0 is out of reach (EDT-100).
+     * frame (`getScrollMaxX`).
      */
     @Volatile
     var windowProbe: ((window: String, overflowX: Float) -> Unit)? = null

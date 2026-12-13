@@ -7,7 +7,7 @@ import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.engine.core.StringManager
 
 /**
- * Help (EDT-68 decision 6): Help Window… (the topic list), Getting started and Keyboard shortcuts (the Help window on
+ * Help: Help Window… (the topic list), Getting started and Keyboard shortcuts (the Help window on
  * those topics), About Skate.
  */
 class HelpMenuBuilder(
@@ -20,7 +20,6 @@ class HelpMenuBuilder(
         ?: if (id == "about") MenuAction { aboutModal.open() } else null
 
     companion object {
-        /** The Help window topic a Help menu item opens: "" for the topic list alone, null for other items. */
         fun topicOf(itemId: String): String? = when (itemId) {
             "help_window" -> ""
             "getting_started" -> HelpTopics.GETTING_STARTED

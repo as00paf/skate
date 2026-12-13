@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** REN-52: the water inspector's Audio section (AUD-15 fields): defaults, custom values, ranges and undo tracking. */
 class WaterAudioInspectorTest {
     private val defaults = WaterAudioConfig()
 

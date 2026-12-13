@@ -13,7 +13,6 @@ class ShellSessionTest {
     private val dir = File(".").absoluteFile
     private val session = ShellSession()
 
-    /** A command that sleeps about [seconds] s in a child process of the shell. */
     private fun sleep(seconds: Int) = if (win) "ping -n ${seconds + 1} 127.0.0.1 > nul" else "sleep $seconds"
 
     private fun drainUntil(timeoutMs: Long, predicate: (List<ShellLine>) -> Boolean): List<ShellLine> {

@@ -20,9 +20,7 @@ import java.util.WeakHashMap
 /** Edits are made on a working copy while a widget is held, then committed as one command on release. */
 private val working = WeakHashMap<JointComponent, JointSettings>()
 
-/** Pure logic of the joint's connected-body picker (PHY-39). */
 internal object JointBodies {
-    /** Objects with a [RigidBody3D] under [root], in hierarchy order. */
     fun bodies(root: GameObject?, out: MutableList<GameObject> = ArrayList()): List<GameObject> {
         root ?: return out
         if (root.getComponent<RigidBody3D>() != null) out.add(root)
@@ -30,10 +28,8 @@ internal object JointBodies {
         return out
     }
 
-    /** Bodies [owner]'s joint can connect to: every body in the scene but its own. */
     fun candidates(root: GameObject?, owner: GameObject?): List<GameObject> = bodies(root).filter { it !== owner }
 
-    /** GUID to store when [dropped] is dragged from the hierarchy onto the picker; null when it is not a candidate. */
     fun dropGuid(candidates: List<GameObject>, dropped: GameObject?): String? =
         dropped?.takeIf { d -> candidates.any { it === d } }?.guid
 }

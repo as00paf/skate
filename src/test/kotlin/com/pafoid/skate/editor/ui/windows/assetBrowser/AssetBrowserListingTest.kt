@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** EDT-69: engine defaults are listed whether copied or not, with their badges (AST-26 §8). */
 class AssetBrowserListingTest {
 
     @TempDir
@@ -29,7 +28,6 @@ class AssetBrowserListingTest {
 
     private fun engineFile(reference: String, text: String) = write(File(engine, "assets/" + EngineDefaults.logicalPath(reference)), text)
 
-    /** A project copy as the engine copier makes it, with [text] as its content now. */
     private fun copy(reference: String, copiedText: String, text: String = copiedText): File {
         val logical = EngineDefaults.logicalPath(reference)!!
         val file = write(File(project, "Assets/$logical"), text)

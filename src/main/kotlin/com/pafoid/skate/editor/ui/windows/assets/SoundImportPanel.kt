@@ -19,10 +19,6 @@ import imgui.ImGui
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * Edits of one sound's import settings until Apply or Revert (AUD-14). Reloads the stored value when another file is
- * shown, or when the sidecar changes on disk while nothing is being edited. Pure.
- */
 class SoundSettingsDraft {
     var file: File? = null
         private set
@@ -49,11 +45,6 @@ class SoundSettingsDraft {
     }
 }
 
-/**
- * The Properties window section for a selected sound file (AUD-14, from the EDT-106 audit): stream vs. load, default
- * bus and loop points. Apply runs the undoable command [newCommand] makes (a [SaveSoundImportSettingsCommand], AUD-16)
- * through [execute], which writes the sidecar; the settings apply from the sound's next play.
- */
 class SoundImportPanel(
     private val strings: StringManager,
     private val execute: (Command) -> Unit,
@@ -100,7 +91,6 @@ class SoundImportPanel(
         ImGui.endDisabled()
     }
 
-    /** Runs the save command for the draft; public for the outcome test (the Apply button calls it). */
     fun apply(file: File): Boolean {
         val value = draft.value.sanitized()
         val command = newCommand(file, value)
@@ -112,7 +102,6 @@ class SoundImportPanel(
         return true
     }
 
-    /** The draft being edited, for tests. */
     internal val editing: SoundSettingsDraft get() = draft
 
     /** The sidecar's settings, read again only when the sidecar changes on disk. */
@@ -125,7 +114,6 @@ class SoundImportPanel(
         return cachedSettings
     }
 
-    /** A seconds field (0 or more); returns the changed settings, or null when untouched. */
     private fun secondsRow(key: String, value: Float, change: (Float) -> SoundImportSettings): SoundImportSettings? {
         var result: SoundImportSettings? = null
         MImGui.propertyRow(s(key), s("$key.desc")) {

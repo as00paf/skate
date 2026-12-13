@@ -17,12 +17,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 
-/** AST-16e: SimReady on the Hugging Face Hub, from responses recorded on 2026-11-25; no sockets, no Blender. */
 class SimReadyProviderTest {
     @TempDir
     lateinit var tmp: File
 
-    /** Writes [outputs] (relative path → text) into the output folder, or fails with [failure]. */
     private class FakeConverter(
         private val available: Boolean = true,
         private val outputs: Map<String, String> = emptyMap(),

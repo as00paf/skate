@@ -20,16 +20,10 @@ interface StoreJobs {
 class StoreDownload(val title: String, val cancel: CancelToken) {
     @Volatile var done: Long = 0
     @Volatile var total: Long? = null
-    /** True once the download is done and the provider converts the files (SimReady: Blender). */
     @Volatile var converting: Boolean = false
     val fraction: Float get() = total?.takeIf { it > 0 }?.let { (done.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
 }
 
-/**
- * State and actions behind the Asset Store window (AST-16 §9). Network work runs on [StoreJobs.io]; results are applied
- * on [StoreJobs.main], so the window reads plain fields. The window never mutates the project: a finished download is
- * published as [AssetStoreEvent.ImportRequested] and imported by a command.
- */
 class AssetStoreService(
     val registry: AssetStoreRegistry,
     private val http: StoreHttp,
@@ -69,7 +63,6 @@ class AssetStoreService(
         private set
     var downloadError: String? = null
         private set
-    /** Warnings from the last import's conversion (materials left at defaults, missing textures). */
     var importWarnings: List<String> = emptyList()
         private set
 
@@ -92,7 +85,6 @@ class AssetStoreService(
         search(query.copy(kind = kind))
     }
 
-    /** New search from the first page; earlier in-flight searches are ignored when they return. */
     fun search(newQuery: StoreQuery) {
         query = newQuery.copy(cursor = null)
         results = emptyList()
@@ -143,7 +135,6 @@ class AssetStoreService(
         }
     }
 
-    /** Downloads [variant] into the project's staging folder, then asks for the import command. One at a time. */
     fun import(target: StoreAssetDetails, variant: StoreVariant) {
         if (download != null) return
         val project = projectDir() ?: run { downloadError = "No project is open"; return }
@@ -182,9 +173,8 @@ class AssetStoreService(
     }
 
     /**
-     * "Import downloaded pack…" for a manual-download provider (AST-16 §5.4–5.5): extracts the models of [zip] (a file
-     * the user downloaded) into staging, then asks for the import command. [target] is the selected pack, or null to
-     * pick it from the file name. A zip that clearly belongs to another pack is refused.
+     * "Import downloaded pack…" for a manual-download provider: extracts the models of [zip] (a file the user
+     * downloaded) into staging, then asks for the import command.
      */
     fun importPack(target: StoreAssetDetails?, zip: File) {
         if (download != null) return
@@ -239,10 +229,7 @@ class AssetStoreService(
         ledger = dir?.let { runCatching { AttributionLedger.load(it) }.getOrNull() } ?: AttributionLedger()
     }
 
-    /**
-     * Cached thumbnail file for [url], or null while it downloads (started on first call) or after it failed. The file
-     * is named `<sha1(url)>.<ext>` with the extension from the response content type (`png` when unknown).
-     */
+    /** Cached thumbnail file for [url], or null while it downloads (started on first call) or after it failed. */
     fun thumbnail(url: String?): File? {
         if (url == null) return null
         thumbnails[url]?.let { return it }

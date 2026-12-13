@@ -18,10 +18,7 @@ class TilePixels(val size: Int, val pixels: ByteBuffer) {
     fun free() = MemoryUtil.memFree(pixels)
 }
 
-/**
- * Turns rasterised tiles into ImGui textures (AST rule: decode on a worker, GPU on the main thread). Tiles are drawn
- * [SIZE] pixels wide, so the 512 px rasters are box-filtered down first: 256 KB per tile, 64 MB for a full LRU.
- */
+/** Turns rasterised tiles into ImGui textures (AST rule: decode on a worker, GPU on the main thread). */
 object MapTileUpload {
     const val SIZE = 256
 

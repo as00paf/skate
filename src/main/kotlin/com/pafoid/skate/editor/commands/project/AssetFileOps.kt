@@ -6,9 +6,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** Filesystem moves that keep an asset's `.meta` sidecar (and so its GUID) next to the file. */
 internal object AssetFileOps {
-    /** Moves [from] to [to] with its sidecar. Through [registry] when given so its index follows the move. */
     fun move(from: File, to: File, registry: AssetRegistry?): Boolean {
         if (!from.exists() || to.exists()) return false
         if (registry != null && registry.move(from, to)) return true

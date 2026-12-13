@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** EDT-56: the progress of weighted steps and what the loading screen shows. */
 class LoadingProgressTest {
     private val steps = listOf(LoadingStep("a", 3f), LoadingStep("b", 1f))
 

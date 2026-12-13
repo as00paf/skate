@@ -16,10 +16,9 @@ import com.pafoid.skate.engine.core.StringManager
 import java.io.File
 
 /**
- * Engine defaults in the Asset Browser (EDT-93, AST-26 §4.5, §8): Copy into Project and Replace with Engine Version as
- * undoable commands, and, when a project opens, one Console line when unchanged copies have newer engine versions
- * (the Asset Browser's banner offers Update). After every change the `engine:` resolution is refreshed ([invalidate])
- * and the Asset Browser rescans.
+ * Engine defaults in the Asset Browser: Copy into Project and Replace with Engine Version as undoable commands, and,
+ * when a project opens, one Console line when unchanged copies have newer engine versions (the Asset Browser's banner
+ * offers Update).
  */
 class EngineAssetActionHandler(
     private val eventSystem: EventSystem,
@@ -46,7 +45,6 @@ class EngineAssetActionHandler(
         eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(null))
     }
 
-    /** Copies [reference] into the project; the copy, or null (the Console says why). */
     fun copyIntoProject(reference: String): File? {
         val name = reference.substringAfterLast('/')
         val dir = projectDir() ?: return fail("msg.engine_asset.no_project", name)
@@ -58,7 +56,6 @@ class EngineAssetActionHandler(
         return file
     }
 
-    /** Replaces [files] (project copies) with the engine's versions, in one undo step; the files replaced. */
     fun replace(files: List<File>): List<File> {
         if (files.isEmpty()) return emptyList()
         val command = ReplaceWithEngineVersionCommand(files, copier::replaceWithEngine, ::changed)
@@ -75,10 +72,6 @@ class EngineAssetActionHandler(
         return done
     }
 
-    /**
-     * On project open (AST-26 §4.5): unchanged copies whose engine file changed, as one Console line. Shader copies
-     * are left out: unchanged ones follow the engine by themselves (§5.2).
-     */
     fun checkUpdates() {
         val dir = projectDir() ?: return
         io {
@@ -95,7 +88,6 @@ class EngineAssetActionHandler(
     }
 
     companion object {
-        /** The unchanged project copies with a newer engine version, shaders left out. */
         fun updatable(copier: EngineAssetCopier, projectDir: File): List<File> =
             copier.copyStatuses(projectDir)
                 .filter { it.state == EngineAssetCopier.CopyState.UPDATE_AVAILABLE && it.reference !in EngineDefaults.Shaders.BASIC }

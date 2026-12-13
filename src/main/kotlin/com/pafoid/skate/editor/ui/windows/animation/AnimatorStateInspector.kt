@@ -26,7 +26,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import java.io.File
 
-/** The state inspector of the Animator window: clip, speed, events, IK weights and its blend tree (ANI-23). */
 class AnimatorStateInspector(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -122,7 +121,6 @@ class AnimatorStateInspector(
         ImGui.popID()
     }
 
-    /** Per-state IK weights (ANI-30): chain name, weight, and the live crossfaded weight in play mode. */
     private fun ikWeights(state: StateDef) {
         ui.section(strings.getString("lbl.animator_window.ik_weights"))
         if (state.ik.isEmpty()) ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animator_window.ik_weights.hint")) }
@@ -233,7 +231,6 @@ class AnimatorStateInspector(
         ImGui.popID()
     }
 
-    /** A combo of the float parameters (the blend tree follows one per axis). */
     private fun parameterCombo(key: String, current: String, pick: (String) -> Unit) {
         if (ImGui.beginCombo(ui.labeled(key), current)) {
             val floats = controller.blendTrees.floatParameters()
@@ -246,8 +243,7 @@ class AnimatorStateInspector(
 
     /**
      * The tree's parameter space: a line of thresholds (1D) or a plane of positions (2D), the motions numbered as in
-     * the list and sized by their weight, and the preview marker. Dragging the marker previews the mix; in play mode
-     * it moves the character's parameters (live, not saved).
+     * the list and sized by their weight, and the preview marker.
      */
     private fun blendPreview(key: String, def: MotionDef) {
         val (px, py) = controller.blendTrees.previewPoint(key)

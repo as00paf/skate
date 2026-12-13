@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** ECS-23: Apply writes an instance's override into its prefab, every open instance follows, and undo restores both. */
 class ApplyPrefabOverridesCommandTest {
     @TempDir
     lateinit var project: File
@@ -41,7 +40,6 @@ class ApplyPrefabOverridesCommandTest {
 
     private class Setup(val applying: GameObject, val follower: GameObject, val keeper: GameObject, val scene: Scene)
 
-    /** Three instances: one scaled ×2 and moved (applies its scale), one untouched, one with its own scale ×3. */
     private fun setup(): Setup {
         val asset = service.createAsset("crate", GameObject("Crate").addComponent(Transform()))
         store.save(asset, file)

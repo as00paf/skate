@@ -30,17 +30,15 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
-/**
- * EDT-167: the Navigation inspector's Bake runs off the UI thread. The worker bakes; every physics query it makes is
- * run on the main thread within a per-frame budget; the grid is saved beside the scene and the component points at it.
- */
 class NavBakesTest {
     @TempDir
     lateinit var dir: File
@@ -53,16 +51,18 @@ class NavBakesTest {
         box(-0.25f, 0f, -4f, 0.25f, 2f, 1f, "Wall")
     }
 
-    /** The fake world, recording the threads its queries run on. */
     private val queryThreads = CopyOnWriteArraySet<Thread>()
+    private val queries = AtomicInteger()
     private val recording = object : ScenePhysicsQueries by world {
         override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): List<PhysicsHit> {
             queryThreads += Thread.currentThread()
+            queries.incrementAndGet()
             return world.raycastAll(from, to, layerMask, excludeBody)
         }
 
         override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List<GameObject> {
             queryThreads += Thread.currentThread()
+            queries.incrementAndGet()
             return world.overlap(shape, position, rotation, layerMask, excludeBody)
         }
     }
@@ -91,7 +91,6 @@ class NavBakesTest {
         NavAssets.clear()
     }
 
-    /** Runs editor frames until the bake ends; returns how many it took. */
     private fun frames(budgetNanos: Long = NavBakes.FRAME_BUDGET_NANOS): Int {
         var n = 0
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
@@ -132,26 +131,35 @@ class NavBakesTest {
     }
 
     @Test
-    fun Frames_StayWithinTheirBudget_WhileTheWorkerBakes() {
-        // A tiny budget: the bake spreads over many frames, none of which waits for the worker much longer.
-        val budget = TimeUnit.MICROSECONDS.toNanos(200)
-        // A first bake loads the bake and save classes; first in a fresh test JVM that took 160 ms in one frame.
+    fun Frames_WithAZeroBudget_ServeAtMostOneQueryEach() {
         bakes.start(scene, navObject)
-        frames()
-        bakes.start(scene, navObject)
-        var longest = 0L
+        var most = 0
         var frames = 0
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
         while (bakes.job(nav) != null) {
-            val t = System.nanoTime()
-            bakes.update(scene, budget)
-            longest = maxOf(longest, System.nanoTime() - t)
+            val before = queries.get()
+            bakes.update(scene, 0L)
+            most = maxOf(most, queries.get() - before)
             frames++
-            check(System.nanoTime() < deadline)
+            check(frames < 1_000_000) { "the bake did not end" }
         }
+        assertEquals(1, most)
         assertTrue(frames > 10, "spread over frames: $frames")
-        assertTrue(longest < TimeUnit.MILLISECONDS.toNanos(50), "no frame blocks on the bake: ${longest / 1_000} µs")
         assertNotNull(nav.grid)
+    }
+
+    @Test
+    @Timeout(30) // a frame that waited for the gated worker would never return
+    fun Frames_DoNotWaitForAWorkerThatSendsNoQuery() {
+        val gate = CompletableFuture<Unit>()
+        val gated = NavBakes({ recording }, { paths }, { _, _ -> }, launch = { work ->
+            NavBakeJob.THREAD(Runnable { gate.get(); work.run() })
+        })
+        assertTrue(gated.start(scene, navObject))
+        repeat(5) { gated.update(scene) }
+        assertEquals(0, queries.get())
+        assertNotNull(gated.job(nav))
+        gated.cancel(nav)
+        gate.complete(Unit)
     }
 
     @Test

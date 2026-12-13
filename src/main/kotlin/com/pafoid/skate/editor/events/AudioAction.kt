@@ -10,9 +10,7 @@ import com.pafoid.skate.engine.events.Event
 sealed class AudioAction(eventName: String) : Event(eventName) {
     data class EditReverbZone(val zone: ReverbZone, val settings: ReverbZoneSettings) : AudioAction("audio.edit_reverb_zone")
 
-    /** Replaces the project's mixer settings; undoable and saved with the project. */
     data class EditBuses(val settings: AudioSettings) : AudioAction("audio.edit_buses")
 
-    /** Replaces the saved fields of an audio source; undoable. */
     data class EditComponent(val component: AudioComponent, val settings: AudioComponentSettings) : AudioAction("audio.edit_component")
 }

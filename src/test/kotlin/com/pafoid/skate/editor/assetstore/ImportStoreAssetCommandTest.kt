@@ -25,7 +25,6 @@ open class ImportStoreAssetCommandTest {
     lateinit var tmp: File
     lateinit var project: File
 
-    /** The project dir the importer gets; [ImportStoreAssetCommandNonCanonicalRootTest] spells it non-canonically. */
     protected open fun projectRoot(tmp: File): File = tmp
 
     private lateinit var registry: AssetRegistry
@@ -34,7 +33,6 @@ open class ImportStoreAssetCommandTest {
     private var projectOpen = true
     private val folder = "Assets/Models/woodentable_01"
 
-    /** IO and main phases inline; the job is already complete, as after `runOnMain(...).join()`. */
     private val inline = ImportRunner { io, main -> io(); main(); Job().apply { complete() } }
 
     @BeforeEach
@@ -137,7 +135,6 @@ open class ImportStoreAssetCommandTest {
     }
 }
 
-/** Every test again with the project dir spelled non-canonically: CI's 8.3 temp path, reproduced locally. */
 class ImportStoreAssetCommandNonCanonicalRootTest : ImportStoreAssetCommandTest() {
     override fun projectRoot(tmp: File): File = nonCanonicalProjectRoot(tmp).also { assertNotEquals(it.absoluteFile, it.canonicalFile) }
 }

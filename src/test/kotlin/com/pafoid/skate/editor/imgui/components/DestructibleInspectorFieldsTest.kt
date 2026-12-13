@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-38: DestructibleComponent inspector ranges, pickers, saved state and translations. */
 class DestructibleInspectorFieldsTest {
 
     private val type = DestructibleComponent::class.java
@@ -45,7 +44,7 @@ class DestructibleInspectorFieldsTest {
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // descriptor element access
     @Test
     fun BreakState_StaysSavedForReloadAndLateJoin() {
-        // PHY-29 §9/§10: a broken prop must reload as its remains, so this state is serialized, not transient.
+        // A broken prop must reload as its remains, so this state is serialized, not transient.
         val names = kotlinx.serialization.serializer(type).descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) }
         assertTrue(names.containsAll(listOf("broken", "integrity", "fractureSeed", "fracturePoint", "fractureDepth")), names.toString())
     }

@@ -43,7 +43,7 @@ class SelectionGizmo(
             hoveredGameObjectUid = hovered?.uId ?: -1
 
             if (inputProvider.leftMouseButtonBeginPress()) {
-                // EDT-74: Ctrl toggles the clicked object, Shift adds it; a plain click replaces the selection.
+                // Ctrl toggles the clicked object, Shift adds it; a plain click replaces the selection.
                 val io = ImGui.getIO()
                 val ctrl = io.keyCtrl
                 val shift = io.keyShift

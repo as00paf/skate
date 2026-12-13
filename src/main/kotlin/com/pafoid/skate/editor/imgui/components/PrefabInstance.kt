@@ -19,9 +19,9 @@ import imgui.ImGui
 import java.io.File
 
 /**
- * The prefab instance inspector (ECS-28, ECS-23): the prefab id, then the properties this object changes from its
- * prefab (`overrides`), each with Apply (write it into the prefab) and Revert (back to the prefab's value), and Apply
- * all / Revert all above the list. Every button runs an undoable command.
+ * The prefab instance inspector: the prefab id, then the properties this object changes from its prefab (`overrides`),
+ * each with Apply (write it into the prefab) and Revert (back to the prefab's value), and Apply all / Revert all above
+ * the list.
  */
 private const val APPLY = "inspector.prefab.apply"
 private const val REVERT = "inspector.prefab.revert"
@@ -42,7 +42,7 @@ fun PrefabInstance.imgui(engine: Engine) {
         return
     }
     val asset = state.asset
-    // EDT-140: stable ids and the shared tooltip helper; the pair wraps in a narrow dock instead of widening it.
+    // Stable ids and the shared tooltip helper; the pair wraps in a narrow dock instead of widening it.
     ImGui.beginDisabled(asset == null)
     val applyAll = strings.tipped(MImGui.fitButton(strings.label(APPLY_ALL)), APPLY_ALL)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))
@@ -70,13 +70,6 @@ fun PrefabInstance.imgui(engine: Engine) {
     }
 }
 
-/**
- * What the overrides list shows, free of ImGui so it can be tested. The prefab is looked up in the open project
- * ([PrefabLibrary]); found, the rows are the instance's live changes ([PrefabService.liveOverrides]), so an edit
- * made in the inspector appears as soon as its command ran; not found, the stored overrides show and cannot be
- * reverted. Diffing encodes the whole instance, so the result is kept until a command runs, the ECS structure
- * changes or another instance is shown.
- */
 class PrefabOverridesView(
     private val projectRoot: (Serializer) -> File? = { it.assetPaths.projectRoot },
     private val clock: () -> Long = { CommandClock.value },
@@ -115,5 +108,4 @@ class PrefabOverridesView(
 
 private const val MAX_VALUE = 48
 
-/** The view the editor's inspector uses. */
 private val overridesView = PrefabOverridesView()

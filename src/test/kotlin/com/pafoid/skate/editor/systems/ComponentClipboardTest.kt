@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.lang.reflect.Field
 
-/** EDT-110: copy a component, paste its values onto the same type or as a new component, each one undo step. */
 class ComponentClipboardTest {
     init {
         SkateGameplay.register()
@@ -34,7 +33,6 @@ class ComponentClipboardTest {
 
     private fun clipboard() = ComponentClipboard({ serializer.json })
 
-    /** Changes every plain value field of [c] (numbers, flags, text, enums, vectors) to something other than its default. */
     private fun edit(c: Component): List<Field> =
         ComponentValues.fields(c.javaClass).filter { it.name != "name" }.mapNotNull { f ->
             val next: Any = when (val v = f.get(c)) {

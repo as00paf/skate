@@ -23,11 +23,9 @@ class EditorScenesTabBar(
     private val eventSystem: EventSystem,
     private val stringManager: StringManager
 ) {
-    /** Closing a scene with unsaved changes asks first (EDT-52B: the standard modal). */
     private val closeModal = CloseSceneModal()
     private val tabSync = SceneTabSync()
 
-    /** EDT-141: Rename asks for the new name (the tab menu and the Rename scene search action). */
     internal val renameModal = RenameSceneModal(stringManager, eventSystem)
 
     init {
@@ -58,7 +56,7 @@ class EditorScenesTabBar(
 
                     // Scene tab context menu
                     if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
-                        // A prefab stage is named after its .prefab (EDT-140): greyed there.
+                        // A prefab stage is named after its.prefab: greyed there.
                         val renamable = scene.prefabSource == null
                         if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
                             eventSystem.publish(EditorEvent.RenameScenePrompt(scene))
@@ -99,8 +97,8 @@ class EditorScenesTabBar(
             closeModal.render()
             renameModal.render()
 
-            // A tab button, not a tab (EDT-99): a "+" tab stays selected until ImGui catches up with the new scene's tab
-            // a frame later, so beginTabItem reported it twice and one click created two scenes.
+            // A tab button, not a tab: a "+" tab stays selected until ImGui catches up with the new scene's tab a frame
+            // later, so beginTabItem reported it twice and one click created two scenes.
             if (stringManager.tippedWith(ImGui.tabItemButton(Icons.PLUS, NEW_SCENE_BUTTON_FLAGS), "tooltip.scene_tab.new_scene")) {
                 eventSystem.publish(CreateRequested)
             }

@@ -27,10 +27,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/**
- * EDT-157 (review of PHY-52): the Destructible inspector and the `.skfracture` file inspector at a narrow dock, with
- * the real EN and FR strings, in every state they show text in: nothing runs past the dock's right edge. Headless ImGui.
- */
 class DestructionInspectorsNarrowDockTest {
     @TempDir
     lateinit var dir: File
@@ -63,7 +59,6 @@ class DestructionInspectorsNarrowDockTest {
         ImGui.destroyContext()
     }
 
-    /** Draws [body] in a [width]-pixel window for a few frames; returns how far the content overflows sideways. */
     private fun overflow(width: Float, body: () -> Unit): Float {
         var scroll = 0f
         repeat(3) {

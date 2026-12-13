@@ -16,11 +16,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.junit.jupiter.api.Test
 
-/**
- * EDT-88: real ImGui frames (headless, docking on) with the editor's default zones, the real [EditorWindow] header
- * and [MaximizeDriver]. Each of the three tool windows is maximized and restored in both modes, and the layout
- * (`saveIniSettingsToMemory()` and every window's dock node) must come back exactly.
- */
 class MaximizeLayoutRestoreTest {
 
     private val strings: StringManager = mockk(relaxed = true)
@@ -109,7 +104,6 @@ class MaximizeLayoutRestoreTest {
 
     private fun dockIds() = probes.mapValues { it.value.dockId }
 
-    /** The default layout with [window] as the front tab of its zone, as when its own button or tab is used. */
     private fun settle(window: String): Pair<String, Map<String, Int>> {
         frames(3)
         driver.focus(window)
@@ -235,7 +229,6 @@ class MaximizeLayoutRestoreTest {
         assertTrue(dock.central().isHiddenTabBar, "the viewport is alone again")
         probes.getValue("window.script_editor").isOpen.set(true)
         frames(3)
-        // Back in its own node. Like any closed and reopened tab, ImGui puts it last in the tab order.
         assertEquals(ids, dockIds())
     }
 

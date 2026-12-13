@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class AsyncAssetCacheTest {
-    /** IO jobs queued here and run when the test says so, like a worker that has not finished yet. */
     private val io = ArrayDeque<() -> Unit>()
     private val decoded = mutableListOf<String>()
     private val uploaded = mutableListOf<String>()

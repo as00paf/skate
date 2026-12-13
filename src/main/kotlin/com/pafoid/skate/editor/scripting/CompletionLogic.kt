@@ -2,12 +2,10 @@ package com.pafoid.skate.editor.scripting
 
 import com.pafoid.skate.engine.scripting.completion.Completion
 
-/** A text change: replace [deleteCount] chars at [pos] with [insert]; the caret ends at [caretAfter]. */
 data class TextEdit(val pos: Int, val deleteCount: Int, val insert: String, val caretAfter: Int) {
     fun apply(text: String): String = text.substring(0, pos) + insert + text.substring(pos + deleteCount)
 }
 
-/** UI-free state of the completion popup: filtering, selection and insertion. */
 class CompletionSession(private val all: List<Completion>, private val anchor: Int, text: String, caret: Int) {
     var filtered: List<Completion> = emptyList()
         private set
@@ -16,11 +14,9 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
 
     init { update(text, caret) }
 
-    /** Text typed since the completion anchor. */
     fun prefix(text: String, caret: Int): String =
         if (caret < anchor || caret > text.length) "" else text.substring(anchor, caret)
 
-    /** Re-filters after typing. Returns false when the popup should close (caret left the word or nothing matches). */
     fun update(text: String, caret: Int): Boolean {
         if (caret < anchor || caret > text.length) { filtered = emptyList(); return false }
         val prefix = prefix(text, caret)
@@ -37,7 +33,6 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
 
     fun current(): Completion? = filtered.getOrNull(selected)
 
-    /** The edit that inserts the selected item, replacing the typed prefix; snippets honour their cursor offset. */
     fun accept(caret: Int): TextEdit? {
         val item = current() ?: return null
         val start = if (item.replaceEnd >= item.replaceStart && item.replaceStart <= caret) item.replaceStart else anchor
@@ -67,14 +62,12 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
             return i == p.length
         }
 
-        /** Start of the identifier ending at [caret]. */
         fun wordStart(text: String, caret: Int): Int {
             var i = caret.coerceIn(0, text.length)
             while (i > 0 && (text[i - 1].isLetterOrDigit() || text[i - 1] == '_')) i--
             return i
         }
 
-        /** True when typing [typed] (caret is after it) should pop the completion list automatically. */
         fun shouldAutoPopup(text: String, caret: Int, typed: Char): Boolean {
             if (typed == '.') return true
             if (!(typed.isLetter() || typed == '_')) return false
@@ -93,14 +86,9 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
     }
 }
 
-/** Closes brackets and quotes as the user types and skips over an existing closer. */
 object BracketAutoClose {
     private val pairs = mapOf('(' to ')', '[' to ']', '{' to '}', '"' to '"')
 
-    /**
-     * Called after [typed] was inserted just before [caret] in [text]. Returns an extra edit to apply, or null.
-     * Typing a closer that already follows the caret removes the duplicate instead of adding one.
-     */
     fun afterTyped(text: String, caret: Int, typed: Char): TextEdit? {
         val next = text.getOrNull(caret)
         if (typed in pairs.values && next == typed && (typed != '"' || text.getOrNull(caret - 2) != '\\')) {
@@ -116,7 +104,6 @@ object BracketAutoClose {
 data class ParameterHint(val functionName: String, val parameters: List<String>, val activeIndex: Int, val signature: String)
 
 object ParameterHints {
-    /** Finds the call enclosing [caret] and the argument being typed, using [signatures] (name to signature). */
     fun at(text: String, caret: Int, signatures: Map<String, String>): ParameterHint? {
         var depth = 0
         var commas = 0
