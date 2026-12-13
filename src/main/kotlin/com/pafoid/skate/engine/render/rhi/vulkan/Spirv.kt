@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-/** SPIR-V opcodes, decorations, storage classes and dimensions read by [SpirvReflection]. */
 object Spirv {
     const val MAGIC = 0x07230203
 

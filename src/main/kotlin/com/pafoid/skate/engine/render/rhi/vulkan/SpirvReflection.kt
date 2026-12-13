@@ -3,17 +3,11 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import java.io.ByteArrayOutputStream
 
-/**
- * Minimal SPIR-V reflection for the Vulkan backend: enough to map named [ShaderParams]
- * onto std140 offsets and texture units onto descriptors, without SPIRV-Cross. Reads the debug names glslang keeps
- * (`OpName`, `OpMemberName`), decorations and types. Pure Kotlin, unit-tested on hand-built modules.
- */
+/** Relies on the debug names glslang keeps (`OpName`, `OpMemberName`). */
 class SpirvReflection private constructor(words: IntArray) {
 
-    /** Scalar kind of a block member or vertex input. */
     enum class Scalar { FLOAT, INT, UINT, BOOL }
 
-    /** A std140 block member: [components] scalars per column, [columns] columns [matrixStride] apart, [count] elements. */
     data class Member(
         val name: String,
         val offset: Int,
@@ -27,7 +21,6 @@ class SpirvReflection private constructor(words: IntArray) {
 
     enum class DescriptorKind { UNIFORM_BUFFER, COMBINED_IMAGE_SAMPLER }
 
-    /** Image dimension of a sampler: 2D, 2D array or cube; [depth] samplers compare against a reference. */
     enum class ImageDim { D2, D2_ARRAY, CUBE }
 
     data class Descriptor(
@@ -37,7 +30,6 @@ class SpirvReflection private constructor(words: IntArray) {
         val count: Int = 1,
         val dim: ImageDim? = null,
         val depth: Boolean = false,
-        /** Byte size of a uniform block. */
         val size: Int = 0,
         val members: List<Member> = emptyList(),
     )
@@ -184,7 +176,6 @@ class SpirvReflection private constructor(words: IntArray) {
 private fun key(a: Int, b: Int): Long = (a.toLong() shl 32) or (b.toLong() and 0xFFFFFFFFL)
 private fun key3(a: Int, b: Int, c: Int): Long = (a.toLong() shl 40) or ((b.toLong() and 0xFFFFF) shl 20) or (c.toLong() and 0xFFFFF)
 
-/** A nul-terminated UTF-8 literal packed little-endian into words [from, to). */
 private fun string(words: IntArray, from: Int, to: Int): String {
     val bytes = ByteArrayOutputStream()
     loop@ for (w in from until to) for (shift in 0 until 4) {

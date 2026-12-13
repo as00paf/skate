@@ -14,15 +14,7 @@ import org.lwjgl.vulkan.VkImageCreateInfo
 
 private const val MIN_SIZE = 16L
 
-/**
- * GPU memory for the Vulkan backend: AMD's Vulkan Memory Allocator (VMA, MIT license) through LWJGL's
- * `lwjgl-vma` binding (BSD-3-Clause). VMA sub-allocates large device blocks, so a scene's hundreds of buffers and
- * images stay far below `maxMemoryAllocationCount`.
- *
- * Two kinds of memory: [MemoryKind.DEVICE] (fastest for the GPU; filled through staging copies) and
- * [MemoryKind.HOST] (mapped for its whole life, written sequentially by the CPU: staging, uniform rings, buffers
- * rewritten every frame).
- */
+/** VMA sub-allocates large device blocks, so a scene's hundreds of buffers and images stay far below `maxMemoryAllocationCount`. */
 internal class VkAllocator(private val core: VkCore) : AutoCloseable {
     val handle: Long = stackPush().use { s ->
         val functions = VmaVulkanFunctions.calloc(s).set(core.instance, core.device)
@@ -34,7 +26,6 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
         p[0]
     }
 
-    /** Live allocations (buffers and images), for leak checks in tests. */
     var liveAllocations = 0
         private set
 
@@ -82,7 +73,7 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
 
 enum class MemoryKind { DEVICE, HOST }
 
-/** A buffer and its memory; [address] is the persistent mapping of a [MemoryKind.HOST] buffer (0 otherwise). */
+/** [address] is the persistent mapping of a [MemoryKind.HOST] buffer, 0 otherwise. */
 internal class VkAllocBuffer(
     private val allocator: VkAllocator,
     val buffer: Long,
@@ -109,5 +100,4 @@ internal class VkAllocImage(private val allocator: VkAllocator, val image: Long,
     }
 }
 
-/** Releases GPU objects once every submission that may use them has completed ([VkCore.destroyLater]). */
 internal fun VkCore.destroyLaterOrNow(block: () -> Unit) = destroyLater(block)

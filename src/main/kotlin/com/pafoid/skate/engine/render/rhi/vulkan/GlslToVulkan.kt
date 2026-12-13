@@ -3,36 +3,21 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 
 /**
- * Rewrites the engine's GLSL 330 programs (preprocessed) into Vulkan GLSL 450, so the same
- * shader files and the same named [ShaderParams] work on both backends:
- *
- * - Loose (non-opaque) uniforms of both stages move into one std140 block, `Params`, at set 0 binding [PARAMS_BINDING],
- *   declared identically in both stages (vertex members first). Both stages' `#define`s are hoisted above it (first
- *   definition wins) so array sizes resolve.
- * - Existing std140 blocks and samplers get explicit bindings, shared by name across the stages.
- * - Vertex outputs get sequential locations and fragment inputs the location of the vertex output of the same name;
- *   the fragment colour output gets location 0. Exclusive `#if`/`#else` branches (a PICKING variant's own output) each
- *   number their fragment outputs from the same start, and a varying declared again in another branch keeps its
- *   first location (water's `out vec4 color` must not land on location 1).
- * - The vertex stage remaps GL clip depth ([-w, w]) to Vulkan's [0, w] ([ClipSpace.vulkanZ]); the backend flips Y with a
- *   negative viewport height, so projection matrices stay GL-style.
- *
- * GL-free and Vulkan-free text processing, unit-tested. It handles the constructs the engine's shaders use, not GLSL
- * in general: uniforms are single declarations at global scope, outside conditionals.
+ * Loose uniforms of both stages move into one std140 block, `Params`, declared identically in both stages. Exclusive
+ * `#if`/`#else` branches each number their fragment outputs from the same start, so a variant's own output cannot push
+ * the colour off location 0. Handles the constructs the engine's shaders use, not GLSL in general: uniforms are single
+ * declarations at global scope, outside conditionals.
  */
 object GlslToVulkan {
     const val PARAMS_BINDING = 0
     const val PARAMS_BLOCK = "Params"
 
-    /** A program ready for shaderc, plus the bindings it was given (the device builds its descriptor layout from them). */
     data class Result(
         val vertex: String,
         val fragment: String,
-        /** Loose uniforms moved into [PARAMS_BLOCK], in block order (declaration text without `uniform`). */
+        /** Declaration text without `uniform`, in block order. */
         val params: List<String>,
-        /** Std140 block name -> binding. */
         val blocks: Map<String, Int>,
-        /** Sampler name -> binding. */
         val samplers: Map<String, Int>,
     )
 
@@ -128,7 +113,6 @@ object GlslToVulkan {
                     if (isOpaque(m.groupValues[1])) {
                         body += raw.replaceFirst("uniform", "layout(set = 0, binding = ${samplers.getValue(name)}) uniform")
                     }
-                    // Non-opaque uniforms live in the Params block
                 }
                 !line.trimStart().startsWith("layout") && VARYING.containsMatchIn(line) -> {
                     val m = VARYING.find(line)!!
@@ -170,7 +154,6 @@ object GlslToVulkan {
         return out.toString()
     }
 
-    /** GL clip depth [-w, w] -> Vulkan [0, w]; see [ClipSpace.vulkanZ]. */
     private const val DEPTH_FIXUP = """
 void main() {
     skate_main();
@@ -180,7 +163,7 @@ void main() {
 
     fun isOpaque(type: String) = type.startsWith("sampler") || type.startsWith("isampler") || type.startsWith("usampler")
 
-    /** Interface locations a varying of [type] uses (matrices take one per column). */
+    /** Matrices take one location per column. */
     fun locationsOf(type: String): Int = when (type) {
         "mat2" -> 2
         "mat3" -> 3
@@ -191,19 +174,15 @@ void main() {
     private fun stripComment(line: String) = line.substringBefore("//")
 }
 
-/** Clip-space conventions the Vulkan backend fixes up so GL-style projection matrices keep working (REN-12 §7.4). */
+/** Fix-ups so GL-style projection matrices keep working on Vulkan. */
 object ClipSpace {
-    /** Vulkan clip z for GL clip ([z], [w]): NDC depth -1..1 becomes 0..1, so depth tests and clears agree. */
+    /** NDC depth -1..1 becomes 0..1, so depth tests and clears agree. */
     fun vulkanZ(z: Float, w: Float): Float = (z + w) * 0.5f
 
-    /**
-     * Viewport that flips Y (VK_KHR_maintenance1, core 1.1): GL's bottom-left target origin over Vulkan's top-left, so
-     * the image lands in memory top row first, like a picture. Returns (x, y, width, height).
-     */
+    /** Negative height (VK_KHR_maintenance1, core 1.1): the image lands in memory top row first. */
     fun flippedViewport(x: Int, y: Int, width: Int, height: Int, targetHeight: Int): FloatArray =
         floatArrayOf(x.toFloat(), (targetHeight - y).toFloat(), width.toFloat(), -height.toFloat())
 
-    /** A GL scissor (bottom-left origin) in Vulkan framebuffer coordinates (top-left origin). Returns (x, y, w, h). */
     fun scissor(x: Int, y: Int, width: Int, height: Int, targetHeight: Int): IntArray =
         intArrayOf(x, targetHeight - (y + height), width, height)
 }

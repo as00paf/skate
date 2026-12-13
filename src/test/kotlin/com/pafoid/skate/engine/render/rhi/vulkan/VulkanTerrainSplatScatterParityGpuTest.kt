@@ -18,20 +18,11 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * VK-10 (REN-36 tasks 5–7): splat-shaded terrain and instanced scatter on Vulkan match OpenGL. The showcase island
- * (beach, grass with rocks, rocky peak) shades its chunks from the splat weight arrays and the layer albedo / normal /
- * ORM arrays (`sampler2DArray`, units 0–4), with the `vec4` stream at location 1; its scatter draws through the
- * INSTANCED mesh shader and, with the shadow pass on, the INSTANCED shadow pipeline; the biome debug view uses
- * `uBiomeColor0..7`. The picking pass runs the terrain and scatter PICKING variants. Opt-in (`SKATE_RHI=vulkan`),
- * GPU-only (@GpuTest). Writes `build/vk10/<view>-{gl,vulkan,diff}.png` and `build/vk10/report.txt`.
- */
 @GpuTest
 class VulkanTerrainSplatScatterParityGpuTest {
     private val colour = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" }
     private val shadowed = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }
 
-    /** Instances drawn in the last frame of the island-scatter view, per backend: the scatter really drew. */
     private val scatterInstances = ArrayList<Int>()
 
     private fun Engine.addIsland() {
@@ -39,8 +30,8 @@ class VulkanTerrainSplatScatterParityGpuTest {
         val scene = sceneManager.currentScene!!
         scene.addChild(GameObject("[VK-10] Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
             .addComponent(showcaseIslandTerrain()))
-        update(1f / 60f) // TerrainSystem builds the chunks, splat and scatter
-        renderer.renderResources.renderPasses.picking.renderNow(scene) // terrain and scatter PICKING variants
+        update(1f / 60f)
+        renderer.renderResources.renderPasses.picking.renderNow(scene) // runs the PICKING variants
     }
 
     private val views = listOf(
