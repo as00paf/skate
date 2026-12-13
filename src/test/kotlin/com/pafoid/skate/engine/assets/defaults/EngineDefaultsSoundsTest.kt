@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-59: the surface placeholder clips are engine defaults, so new projects and exports ship them. */
 class EngineDefaultsSoundsTest {
 
     private val engineRoot = File(System.getProperty("user.dir"))

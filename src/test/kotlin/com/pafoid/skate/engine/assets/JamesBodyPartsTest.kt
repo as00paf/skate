@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** AST-66: the default skater is split into named body parts, so clothing can hide what it covers (GPL-24 §6.3). */
+/** Split into named parts so clothing can hide what it covers. */
 class JamesBodyPartsTest {
     /** The engine's loader without a GPU: each part keeps what VAOLoader would upload. */
     private val james = run {

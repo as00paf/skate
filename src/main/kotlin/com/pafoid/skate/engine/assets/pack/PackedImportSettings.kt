@@ -11,22 +11,13 @@ import com.pafoid.skate.engine.ui.fontImportSettingsFrom
 import com.pafoid.skate.engine.ui.isFontFile
 import java.io.File
 
-/**
- * Import settings in an exported game: a sound's (AST-52: stream mode, default bus, loop points) and a texture's
- * (AST-45: filtering, mipmaps, wrap, sRGB, compression) a model's (AST-46: scale, up axis, collision, materials) and a font's (GUI-22: size, spread, atlas width, charset). The pack stores a trimmed copy of the asset's `.meta` sidecar
- * under `<pack path>.meta`; [com.pafoid.skate.engine.assets.project.AssetPaths.localPath] extracts it next to the asset, so
- * the settings are read from it exactly as in the editor.
- */
+/** The pack stores a trimmed `.meta` under `<pack path>.meta`; `AssetPaths.localPath` extracts it beside the asset, so settings read as in the editor. */
 object PackedImportSettings {
     const val TYPE = "JSON"
 
-    /** Pack path of the sidecar of the asset packed at [packPath]. */
     fun sidecarPath(packPath: String): String = "$packPath.${AssetMeta.EXTENSION}"
 
-    /**
-     * The packed sidecar of [asset] (packed at [packPath]): its GUID, importer and import settings only (other keys,
-     * such as engine copy hashes, stay out of the game). Null when [asset] has no import settings or uses the defaults.
-     */
+    /** Keeps only the GUID, importer and import settings (no engine copy hashes). Null when the asset uses the defaults. */
     fun input(asset: File, packPath: String): PackInput? {
         val meta = AssetMeta.read(asset) ?: return null
         val settings = importSettings(asset, meta.settings) ?: return null

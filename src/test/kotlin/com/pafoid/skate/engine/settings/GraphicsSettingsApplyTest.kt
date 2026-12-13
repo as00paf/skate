@@ -28,7 +28,6 @@ class GraphicsSettingsApplyTest {
 
     @Test
     fun `applyToEngine sets the post-processing quality cap`() {
-        // EDT-120: the viewport's post-processing follows the quality preset.
         GraphicsSettings(quality = GraphicsQuality.LOW).applyToEngine()
         assertEquals(PostProcessQuality.LOW, PostProcessConfig.shared.quality)
         GraphicsSettings(quality = GraphicsQuality.ULTRA).applyToEngine()

@@ -15,7 +15,6 @@ import java.util.jar.JarFile
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** AST-30: Linux and macOS exports ship their platform's game jar and `run-game.sh`. */
 class ExportPlatformsTest {
     @TempDir
     lateinit var dir: File

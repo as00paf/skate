@@ -8,29 +8,23 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import javax.imageio.ImageIO
 
-/**
- * Writes Windows `.ico` files for the exported game's `.exe` (AST-31). Every size is stored as a PNG entry (allowed
- * since Windows Vista), scaled from one source image, so a project icon of any size gives a sharp icon in Explorer,
- * the taskbar and the title bar.
- */
+/** Every size is a PNG entry (allowed since Windows Vista), scaled from one source image so any project icon stays sharp. */
 object IcoWriter {
-    /** The sizes Windows asks an exe icon for, from the small title-bar icon up to the large Explorer view. */
     val SIZES = listOf(16, 24, 32, 48, 64, 128, 256)
 
     private const val HEADER_BYTES = 6
     private const val ENTRY_BYTES = 16
 
-    /** The `.ico` of [file] (PNG, JPEG, BMP or GIF), or null when it is not an image ImageIO can read. */
+    /** Null when ImageIO cannot read it. */
     fun fromFile(file: File, sizes: List<Int> = SIZES): ByteArray? =
         runCatching { ImageIO.read(file) }.getOrNull()?.let { fromImage(it, sizes) }
 
-    /** The `.ico` holding [image] scaled to each of [sizes] (1..256 pixels, square). */
+    /** [sizes] are 1..256 pixels, square. */
     fun fromImage(image: BufferedImage, sizes: List<Int> = SIZES): ByteArray {
         require(sizes.isNotEmpty() && sizes.all { it in 1..256 }) { "Icon sizes must be 1..256: $sizes" }
         return write(sizes.distinct().map { it to png(scale(image, it)) })
     }
 
-    /** An `.ico` of already encoded PNG [entries] (size to PNG bytes). */
     fun write(entries: List<Pair<Int, ByteArray>>): ByteArray {
         val dataStart = HEADER_BYTES + ENTRY_BYTES * entries.size
         val buffer = ByteBuffer.allocate(dataStart + entries.sumOf { it.second.size }).order(ByteOrder.LITTLE_ENDIAN)

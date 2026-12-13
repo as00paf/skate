@@ -10,7 +10,7 @@ class SchemaMigrationsTest {
 
     @Test
     fun Migration_OldScene_FailsWithARecreateMessage_NoUpgradeOnLoad() {
-        // Rule 8: scene layout changes (REN-26, schema 2) have no migration; old files give a clear error
+        // Rule 8: scene layout changes have no migration; old files give a clear error
         for (old in listOf(serializer.encode(Scene("Unversioned")), """{"schema": 1, "name": "Old", "components": [], "children": []}""",
             """{"schema": 2, "name": "BeforeGpl40h", "components": [], "children": []}""")) {
             val e = assertThrows(OutdatedSchemaException::class.java) { serializer.decodeFile<Scene>(FileKind.SCENE, old) }

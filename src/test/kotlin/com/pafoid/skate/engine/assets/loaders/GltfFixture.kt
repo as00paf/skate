@@ -8,7 +8,7 @@ import java.nio.ByteOrder
 import java.util.Base64
 import javax.imageio.ImageIO
 
-/** A one-triangle `.gltf` + `.bin` with a base color texture under [textureUri], like a Poly Haven download (AST-22). */
+/** Like a Poly Haven download. */
 object GltfFixture {
     const val TEXTURE_SIZE = 4
 
@@ -19,7 +19,6 @@ object GltfFixture {
         return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
     }
 
-    /** Writes `<dir>/<name>.gltf`, `<dir>/<name>.bin` and the texture at [textureFile] (relative to [dir]). */
     fun write(dir: File, name: String, textureUri: String, textureFile: String = textureUri, embedBuffer: Boolean = false): File {
         dir.mkdirs()
         val bin = ByteBuffer.allocate(36 + 24).order(ByteOrder.LITTLE_ENDIAN)

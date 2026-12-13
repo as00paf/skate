@@ -42,11 +42,7 @@ import org.lwjgl.assimp.Assimp.aiTextureType_NORMALS
 import org.lwjgl.assimp.Assimp.aiTextureType_UNKNOWN
 import java.nio.IntBuffer
 
-/**
- * Reads an imported Assimp scene into [ModelData] (AST-72): the import transform (AST-46) applied to every vertex and to
- * the skeleton root, empty normals regenerated (AST-24), glTF base colours (AST-67), inverse bind matrices recomputed
- * from the transformed hierarchy. CPU only; the caller releases the scene.
- */
+/** Applies the import transform to every vertex and the skeleton root and recomputes inverse bind matrices. CPU only; the caller releases the scene. */
 object AssimpModelReader {
 
     fun read(scene: AIScene, filePath: String): ModelData {
@@ -94,7 +90,7 @@ object AssimpModelReader {
     private fun boneData(bone: Bone): BoneData =
         BoneData(bone.index, bone.name, Matrix4f(bone.bindLocalTransform), Matrix4f(bone.inverseBindMatrix), bone.children.map(::boneData))
 
-    /** [import] is the AST-46 import transform, applied above the scene root so the skeleton matches the meshes. */
+    /** [import] goes above the scene root so the skeleton matches the meshes. */
     private fun buildHierarchy(aiNode: AINode, boneInfoMap: Map<String, BoneInfo>, import: Matrix4f? = null): Bone? {
         val name = BoneNameMapper.map(aiNode.mName().dataString())
         val boneInfo = boneInfoMap[name]
@@ -208,7 +204,7 @@ object AssimpModelReader {
             val face = mesh.mFaces().get(f)
             for (ind in 0 until face.mNumIndices()) indices[indexPtr++] = face.mIndices().get(ind)
         }
-        // AST-24: all-zero normals in the file survive GenSmoothNormals (it only fills meshes without any).
+        // All-zero normals in the file survive GenSmoothNormals, which only fills meshes without any.
         val meshNormals = if (MeshNormals.needsRegeneration(normals)) MeshNormals.smooth(vertices, indices) else normals
         return PartData(mesh.mName().dataString(), vertices, texCoords, texCoords1, meshNormals, tangents, colors, joints, weights, indices, material)
     }
@@ -216,7 +212,7 @@ object AssimpModelReader {
     private fun readMaterial(material: AIMaterial, filePath: String): MaterialData {
         var name = ""
         AIString.calloc().use { s -> if (aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, s) == aiReturn_SUCCESS) name = s.dataString() }
-        // AST-67: glTF's baseColorFactor multiplies the texture. Only glTF: OBJ and FBX diffuse colours stay ignored.
+        // glTF's baseColorFactor multiplies the texture; OBJ and FBX diffuse colours stay ignored.
         val baseColor = Vector4f(1f)
         if (AssimpLoader.isGltf(filePath)) {
             AIColor4D.calloc().use { c ->
@@ -251,13 +247,12 @@ object AssimpModelReader {
         )
     }
 
-    /** The texture reference of [type] in [material] (`*N` for an embedded one), or null. */
+    /** `*N` for an embedded texture. */
     private fun textureRef(material: AIMaterial, type: Int): String? = AIString.calloc().use { path ->
         val result = aiGetMaterialTexture(material, type, 0, path, null as IntBuffer?, null, null, null, null, null)
         if (result != aiReturn_SUCCESS) null else path.dataString().ifEmpty { null }
     }
 
-    /** The encoded bytes of embedded texture [index] (a compressed image: PNG, JPEG, ...). */
     private fun embeddedImage(scene: AIScene, index: Int): ByteArray? {
         val textures = scene.mTextures() ?: return null
         if (index !in 0 until scene.mNumTextures()) return null

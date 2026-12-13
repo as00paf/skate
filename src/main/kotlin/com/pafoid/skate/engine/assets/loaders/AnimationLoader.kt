@@ -23,14 +23,9 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Assimp flags for animation files (memory and disk). */
 const val ANIMATION_IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights
 
-/**
- * Clip name from a file path: the file name without its extension, with either separator
- * (`...\\animations\\falling idle.fbx` -> `falling idle`). Controllers refer to clips by this name.
- * `Board@Ollie.glb`, one action exported from a `.blend`, is the clip `Ollie`.
- */
+/** Controllers refer to clips by this name. `Board@Ollie.glb`, one action exported from a `.blend`, is the clip `Ollie`. */
 fun clipName(path: String): String {
     val base = path.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
     return base.substringAfter('@').ifEmpty { base }
@@ -43,7 +38,7 @@ class AnimationLoader {
             val bytes = ByteArray(data.remaining()).also { data.duplicate().get(it) }
             return listOf(SkAnimFormat.toAnimation(SkAnimFormat.decode(bytes.toString(Charsets.UTF_8)), path))
         }
-        // The path's extension is the format hint (an empty hint fails on files Assimp can't sniff).
+        // An empty format hint fails on files Assimp can't sniff.
         val scene = AssimpLoader.importFromMemory(data, path, ANIMATION_IMPORT_FLAGS)
             ?: throw RuntimeException("Error loading animations $path: " + aiGetErrorString())
 
@@ -84,7 +79,7 @@ class AnimationLoader {
         var aiChannel: AINodeAnim? = null
         while (!isRoot && i < aiAnim.mNumChannels()) {
             val animationChannels = aiAnim.mChannels() ?: continue
-            // Every channel in turn until the hips (this read only channel 1, so clips listing the hips elsewhere failed: ANI-48).
+            // Clips may list the hips on any channel, not only the first.
             aiChannel = AINodeAnim.create(animationChannels.get(i))
             val originalName = aiChannel.mNodeName().dataString()
             val nodeName = BoneNameMapper.map(originalName)
@@ -113,7 +108,6 @@ class AnimationLoader {
         name: String,
         aiAnim: AIAnimation,
         info: AiAnimationInfo,
-        /** Metres per file unit, for the root motion offsets. */
         metresPerUnit: Float = 1f,
     ): Animation {
         val duration = aiAnim.mDuration().toFloat()
@@ -144,7 +138,7 @@ class AnimationLoader {
                         if (isRoot) (key.mValue().y() * info.scale) - (info.hipsOffset * info.scale) else 0f
                     values[k * 3 + 2] = if (isRoot) 0f else key.mValue().z() * info.scale
                 }
-                // The authored hips movement, kept aside for root motion (ANI-45) while the pose stays in place.
+                // The authored hips movement, kept aside for root motion while the pose stays in place.
                 if (isRoot) rootOffsets(aiChannel, ticksPerSecond, metresPerUnit)?.let { rootOffsets = it; rootOffsetsBone = nodeName }
 
                 channels.add(
@@ -198,10 +192,7 @@ class AnimationLoader {
         return Animation(name, channels, durationInSeconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone)
     }
 
-    /**
-     * Metres per file unit: the FBX `UnitScaleFactor` (centimetres per unit) over 100. Without it, FBX files are taken
-     * as centimetres (Mixamo) and other formats as metres.
-     */
+    /** The FBX `UnitScaleFactor` (centimetres per unit) over 100. Without it, FBX is taken as centimetres (Mixamo), others as metres. */
     private fun metresPerUnit(scene: AIScene, path: String): Float {
         val fallback = if (path.endsWith(".fbx", ignoreCase = true)) 0.01f else 1f
         val meta = scene.mMetaData() ?: return fallback
@@ -220,7 +211,7 @@ class AnimationLoader {
         return fallback
     }
 
-    /** [channel]'s position keys minus the first one, in metres ([metres] per file unit); null when it never moves. */
+    /** Null when it never moves. */
     private fun rootOffsets(channel: AINodeAnim, ticksPerSecond: Float, metres: Float): AnimationSampler? {
         val count = channel.mNumPositionKeys()
         val keys = channel.mPositionKeys() ?: return null

@@ -5,9 +5,8 @@ import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
-/** WebP fallback for stb, which cannot decode it (AST-54). Pure Java (TwelveMonkeys ImageIO plugin); no GL state. */
 object WebpDecoder {
-    /** RGBA8 pixels in `NativeMemory`; free with `stbi_image_free` like stb's own buffers. */
+    /** Free with `stbi_image_free` like stb's own buffers. */
     class Decoded(val width: Int, val height: Int, val pixels: ByteBuffer)
 
     fun isWebp(b: ByteArray): Boolean = b.size >= 12 &&
@@ -22,7 +21,6 @@ object WebpDecoder {
     fun decodeFile(file: java.io.File, flip: Boolean): Decoded? =
         runCatching { file.readBytes() }.getOrNull()?.let { decode(it, flip) }
 
-    /** Null when [bytes] is not a decodable WebP. */
     fun decode(bytes: ByteArray, flip: Boolean): Decoded? {
         if (!isWebp(bytes)) return null
         val image = runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull() ?: return null

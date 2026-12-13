@@ -16,7 +16,6 @@ import java.nio.file.Paths
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
-/** AST-51: a scene's post-processing override (REN-45) survives save and load. */
 class PostProcessComponentSerializationTest {
     private val serializer = Serializer()
 

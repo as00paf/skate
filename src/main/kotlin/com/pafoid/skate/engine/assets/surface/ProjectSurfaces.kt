@@ -6,16 +6,11 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import java.io.File
 
-/** A `.sksurface` that could not be used, and why. */
 data class SurfaceFailure(val path: String, val reason: String)
 
 /**
- * The open project's surfaces (AST-57): every `.sksurface` under `Assets/`, in the project folder (editor) or the pack
- * (exported game). [current] maps ids to surfaces that add to or replace the built-ins; `SurfaceTypes` reads it first.
- *
- * [sync] (called by `AssetsManager.pollHotReload`) reloads everything when the project or pack changes, and in the
- * editor when a file is added, changed or removed, once the folder has been stable for two checks. When two files
- * define one id, the first by path wins and the other is a [failures] entry.
+ * [current] maps ids to surfaces that add to or replace the built-ins; `SurfaceTypes` reads it first. The editor
+ * reloads once the folder is stable for two checks. When two files define one id, the first by path wins.
  */
 object ProjectSurfaces {
     @Volatile
@@ -31,7 +26,6 @@ object ProjectSurfaces {
     var version: Long = 0
         private set
 
-    /** Milliseconds between checks of the editor's files. */
     var pollIntervalMs: Long = 2000
     var clock: () -> Long = System::currentTimeMillis
 
@@ -42,7 +36,6 @@ object ProjectSurfaces {
 
     fun find(id: String): SurfaceType? = current[id]
 
-    /** Replaces [current] with the surfaces of [files] (path to text), in path order. */
     fun load(files: List<Pair<String, String>>) {
         val surfaces = LinkedHashMap<String, SurfaceType>()
         val errors = ArrayList<SurfaceFailure>()
@@ -61,7 +54,7 @@ object ProjectSurfaces {
         version++
     }
 
-    /** Brings [current] in line with [paths]' project or pack; true when it was reloaded. */
+    /** True when it was reloaded. */
     @Synchronized
     fun sync(paths: AssetPaths): Boolean {
         val root = paths.projectRoot
@@ -90,7 +83,7 @@ object ProjectSurfaces {
         return true
     }
 
-    /** Forgets the project (tests, project close); the next [sync] reloads. */
+    /** The next [sync] reloads. */
     @Synchronized
     fun reset() {
         source = null; stamps = emptyMap(); pending = null; lastPoll = Long.MIN_VALUE

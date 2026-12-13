@@ -29,7 +29,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-35: the pack's GUID table lets an exported game resolve `MeshCollider3D.meshRef` (PHY-24). */
 class PackedGuidsTest {
     @TempDir
     lateinit var dir: File
@@ -41,7 +40,6 @@ class PackedGuidsTest {
         CollisionMeshes.source = CollisionMeshSource.NONE
     }
 
-    /** A 2-triangle collision quad as OBJ, registered so it has a GUID. */
     private fun collisionModel(): Pair<File, AssetId> {
         val obj = File(ProjectLayout.assetsDir(projectDir), "Models/city/chunk_0_0.collision.obj").apply {
             parentFile.mkdirs()

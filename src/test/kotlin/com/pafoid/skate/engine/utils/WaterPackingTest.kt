@@ -26,7 +26,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** AST-37: built-in water materials are never packed (nor missing), and water scenes ship the water sounds. */
 class WaterPackingTest {
     @TempDir
     lateinit var dir: File

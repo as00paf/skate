@@ -8,19 +8,11 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * `.skfoliage` assets (AST-65, REN-29 §10) by GUID or path, read through [AssetPaths]: the project folder in the
- * editor, the pack in an exported game, `engine:` references from the engine. The returned type's own references (LOD
- * models, material, impostor, grass texture) are resolved to paths too, so loaders that read paths can use them, and
- * a blank impostor is filled with the baked one next to the asset when there is one ([FoliageImpostors]).
- *
- * Each type is decoded once and cached, failures included, until it changes; [version] grows on every change so
- * users rebuild. A different project or pack in [AssetPaths] drops everything.
- *
- * Hot reload: [poll] (from `AssetsManager.pollHotReload`) checks the editor files of the types used so far; a changed
- * file, stable for two checks, is dropped from the cache and its impostor is rebaked.
+ * `.skfoliage` types by GUID or path, with their own references resolved to paths and a blank impostor filled with the
+ * baked one. Cached, failures included, until changed; [version] grows on every change. Hot reload drops a changed
+ * file once it is stable for two checks and rebakes its impostor.
  */
 object FoliageAssets {
-    /** Milliseconds between hot-reload checks. */
     var pollIntervalMs: Long = 500
     var clock: () -> Long = System::currentTimeMillis
 
@@ -32,16 +24,15 @@ object FoliageAssets {
     private var context: Context? = null
     private var lastPoll = Long.MIN_VALUE
 
-    /** The type [reference] names, or null (blank, unknown GUID, missing, malformed or newer file). */
     fun get(reference: String, paths: AssetPaths): FoliageType? = load(reference, paths)?.getOrNull()
 
-    /** Why [reference] cannot be loaded, or null when it loads (or is blank). */
+    /** Null when it loads or is blank. */
     fun failure(reference: String, paths: AssetPaths): String? =
         load(reference, paths)?.exceptionOrNull()?.let { it.message ?: it::class.simpleName.orEmpty() }
 
     fun version(reference: String): Long = versions[reference] ?: 0L
 
-    /** Forgets [reference] so the next [get] reads it again, and bumps its [version]. */
+    /** Bumps its [version]. */
     fun invalidate(reference: String) {
         cache.remove(reference)
         versions.merge(reference, 1L, Long::plus)
@@ -55,7 +46,6 @@ object FoliageAssets {
         context = null
     }
 
-    /** Checks the watched files (editor hot reload); returns the references invalidated. */
     @Synchronized
     fun poll(paths: AssetPaths): List<String> {
         contextFor(paths)
@@ -100,7 +90,7 @@ object FoliageAssets {
         return type.copy(impostor = type.impostor.ifBlank { impostorPath(path, file, paths) })
     }
 
-    /** [type] with its references as paths; an unknown GUID stays as it is (its loader reports it missing). */
+    /** An unknown GUID stays as it is, so its loader reports it missing. */
     fun resolved(type: FoliageType, resolver: ReferenceResolver): FoliageType {
         fun r(ref: String) = if (ref.isBlank()) ref else resolver.resolve(ref) ?: ref
         return type.copy(
@@ -111,13 +101,12 @@ object FoliageAssets {
         )
     }
 
-    /** The project file behind [path] in the editor (watched); null in an exported game or for engine defaults. */
     private fun editorFile(path: String, paths: AssetPaths): File? {
         if (paths.projectRoot == null) return null
         return File(paths.absolute(path)).takeIf { it.isFile && it.isAbsolute }
     }
 
-    /** The baked impostor next to the asset ([FoliageImpostors.cachePath]), when it exists; else blank. */
+    /** Blank when no baked impostor exists. */
     private fun impostorPath(path: String, file: File?, paths: AssetPaths): String {
         val cached = FoliageImpostors.cachePath(path)
         val exists = if (file != null) FoliageImpostors.cacheFile(file).isFile else paths.readBytes(cached) != null

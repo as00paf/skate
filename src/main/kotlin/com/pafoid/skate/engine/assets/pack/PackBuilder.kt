@@ -9,7 +9,7 @@ import java.util.zip.GZIPOutputStream
 
 class PackInput(val path: String, val relativePath: String, val type: String, val bytes: ByteArray)
 
-/** [position] and [storedSize] address the entry inside the pack's data section; [rawSize] is the uncompressed size. */
+/** [position] and [storedSize] address the entry in the data section; [rawSize] is uncompressed. */
 @Serializable
 data class ManifestEntry(
     val path: String,
@@ -21,10 +21,7 @@ data class ManifestEntry(
     val sha256: String,
 )
 
-/**
- * `manifest.json` next to an exported `game.bin`. Schema 2 (AST-12) adds [graphicsBackend], the project's backend
- * at export time; it is build metadata (startup reads the packed project and `game.settings.json`).
- */
+/** [graphicsBackend] is build metadata: startup reads the packed project and `game.settings.json`. */
 @Serializable
 data class PackManifest(
     val schema: Int = SCHEMA,
@@ -44,17 +41,10 @@ class PackResult(val data: ByteArray, val manifest: PackManifest)
 object PackBuilder {
     private val alreadyCompressed = setOf("png", "jpg", "jpeg", "gif", "ogg", "mp3", "glb")
 
-    /**
-     * `.skterrain` region files (AST-36, REN-28 §15.6) are stored raw: their chunk records are already deflated, and
-     * a raw entry lets a chunk be read at `entry.position + record.offset` once the pack has random access.
-     */
+    /** Stored raw: chunk records are already deflated, and a chunk is read at `entry.position + record.offset`. */
     fun isTerrainRegion(path: String): Boolean = Regex("""\.skterrain/regions/[^/]+\.bin$""").containsMatchIn(path.replace('\\', '/'))
 
-    /**
-     * Lays [inputs] out back to back. Entries are gzipped when that makes them clearly smaller. Identical inputs
-     * (same SHA-256) are stored once: later entries reuse the first one's position, size and compression, so readers
-     * need no change (AST-26 §4.6).
-     */
+    /** Gzips entries when clearly smaller. Identical inputs are stored once: later entries reuse the first one's position, size and compression. */
     fun build(
         project: String,
         inputs: List<PackInput>,
@@ -78,16 +68,14 @@ object PackBuilder {
         return PackResult(data, PackManifest(PackManifest.SCHEMA, project, data.size, Hashing.sha256(data), entries, graphicsBackend))
     }
 
-    /** Returns the original bytes of an entry stored at [position] of [data]. */
     fun extract(data: ByteArray, position: Int, storedSize: Int, compressed: Boolean): ByteArray {
         val slice = data.copyOfRange(position, position + storedSize)
         return if (compressed) gunzip(slice) else slice
     }
 
-    /** The original bytes of an entry whose [stored] bytes were read from a pack. */
     fun unpack(stored: ByteArray, compressed: Boolean): ByteArray = if (compressed) gunzip(stored) else stored
 
-    /** Returns a description of every mismatch between [data] and [manifest]; empty when intact. */
+    /** Empty when intact. */
     fun verify(data: ByteArray, manifest: PackManifest): List<String> {
         val problems = ArrayList<String>()
         if (data.size != manifest.binSize) problems += "size ${data.size} != ${manifest.binSize}"

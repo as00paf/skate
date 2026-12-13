@@ -4,19 +4,16 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import org.joml.Matrix4f
 import org.joml.Vector4f
 
-/**
- * A model as the importer leaves it, before any GPU upload (AST-72, TLG-12 §6 slice 7): what Assimp reads in the editor
- * and what a cooked `.skmodel` holds in an exported game. [ModelBuilder] turns either into a `3dModel` the same way.
- */
+/** A model before any GPU upload: what Assimp reads in the editor and what a cooked `.skmodel` holds. */
 class ModelData(
     val parts: List<PartData>,
     val skeleton: BoneData?,
     val boneCount: Int,
-    /** Encoded images embedded in the model file, by index (material references `*<index>`). */
+    /** Material references are `*<index>`. */
     val embedded: Map<Int, ByteArray>,
 )
 
-/** One mesh: vertex attributes already in model space (import transform applied), normals regenerated when empty. */
+/** Attributes are in model space (import transform applied); empty normals are regenerated. */
 class PartData(
     val name: String,
     val positions: FloatArray,
@@ -31,7 +28,7 @@ class PartData(
     val material: MaterialData,
 )
 
-/** The material values read from the model file. Texture references are as written in it: a path or `*<index>`. */
+/** Texture references are as written in the file: a path or `*<index>`. */
 class MaterialData(
     val name: String = "",
     val baseColor: Vector4f = Vector4f(1f),
@@ -47,7 +44,7 @@ class MaterialData(
     val textures: List<String> get() = listOfNotNull(baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture)
 }
 
-/** A skeleton node: [index] -1 for a node that only groups bones. */
+/** [index] -1 for a node that only groups bones. */
 class BoneData(
     val index: Int,
     val name: String,

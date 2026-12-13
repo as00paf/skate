@@ -8,7 +8,7 @@ class SoundBuffer(val filePath: String) {
     var bufferId: Int = -1
     var durationInSeconds: Float = 0f
 
-    /** Frees the buffer on [device] (the one it was loaded on). */
+    /** [device] must be the one it was loaded on. */
     fun delete(device: AudioDevice = AudioDevices.default) {
         if (bufferId != -1) device.deleteBuffer(bufferId)
         bufferId = -1

@@ -11,10 +11,7 @@ import java.nio.file.StandardCopyOption
 import javax.imageio.ImageIO
 import kotlin.math.floor
 
-/**
- * A painted foliage density mask (REN-29 §3.3, §10): one byte per texel, 0 = no plants, 255 = full density. Texel
- * (0, 0) is the patch's −X, −Z corner; rows run along +X and go up in Z.
- */
+/** 0 = no plants, 255 = full density. Texel (0, 0) is the patch's −X, −Z corner; rows run along +X and go up in Z. */
 class DensityMask(val width: Int, val height: Int, val values: ByteArray = ByteArray(width * height) { -1 }) {
     init {
         require(width > 0 && height > 0 && values.size == width * height) { "mask size disagrees with its values" }
@@ -26,7 +23,7 @@ class DensityMask(val width: Int, val height: Int, val values: ByteArray = ByteA
         values[z * width + x] = (density.coerceIn(0f, 1f) * 255f + 0.5f).toInt().toByte()
     }
 
-    /** Bilinear density at [u], [v] (0..1 over the patch, clamped). */
+    /** [u], [v] are 0..1 over the patch, clamped. */
     fun sample(u: Float, v: Float): Float {
         val x = (u.coerceIn(0f, 1f) * width - 0.5f).coerceIn(0f, (width - 1).toFloat())
         val z = (v.coerceIn(0f, 1f) * height - 0.5f).coerceIn(0f, (height - 1).toFloat())
@@ -39,26 +36,20 @@ class DensityMask(val width: Int, val height: Int, val values: ByteArray = ByteA
     }
 }
 
-/**
- * Where a `FoliageComponent`'s density masks live (AST-65, REN-29 §10): a sidecar folder of its scene,
- * `<scene>.foliage/<entity guid>/<layer>.png`, 8-bit grey PNGs. The folder also holds the `MESH` placement cache
- * (`placement.bin`, §4.6). It is packed with its scene and gets GUIDs like other project files.
- */
+/** Masks live in a sidecar folder of the scene, `<scene>.foliage/<entity guid>/<layer>.png`, packed with it. */
 object FoliageMasks {
     const val FOLDER_SUFFIX = ".foliage"
     const val PLACEMENT_CACHE = "placement.bin"
 
-    /** The sidecar folder of the scene at [scenePath] (a project or pack path). */
     fun folder(scenePath: String): String = scenePath.replace('\\', '/') + FOLDER_SUFFIX
 
     fun maskPath(scenePath: String, entityGuid: String, layer: Int): String = "${folder(scenePath)}/$entityGuid/$layer.png"
 
     fun placementPath(scenePath: String, entityGuid: String): String = "${folder(scenePath)}/$entityGuid/$PLACEMENT_CACHE"
 
-    /** The mask at [path] (editor file or pack entry), or null when there is none or it cannot be decoded. */
     fun read(paths: AssetPaths, path: String): DensityMask? = paths.readBytes(path)?.let(::decode)
 
-    /** The grey levels of [png] (a colour image is read as its luminance), or null when it cannot be decoded. */
+    /** A colour image is read as its luminance. */
     fun decode(png: ByteArray, images: ImageDecoder = PlatformDecoders.image): DensityMask? {
         val encoded = NativeMemory.alloc(png.size)
         try {
@@ -74,10 +65,7 @@ object FoliageMasks {
         }
     }
 
-    /**
-     * Writes [mask] to [file] as an 8-bit grey PNG (through a temporary file, so a reader never sees half of it).
-     * Editor painting only: it still uses ImageIO.
-     */
+    /** Through a temporary file, so a reader never sees half of it. Editor only: it uses ImageIO. */
     fun write(file: File, mask: DensityMask) {
         file.parentFile?.mkdirs()
         val image = BufferedImage(mask.width, mask.height, BufferedImage.TYPE_BYTE_GRAY)

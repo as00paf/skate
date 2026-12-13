@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** AST-70 (TLG-12 §6 slice 3): the asset runtime allocates through `NativeMemory`, never `org.lwjgl.system`, which Android lacks. */
+/** `org.lwjgl.system` does not exist on Android. */
 class AssetsOffLwjglSystemTest {
     private val root = File("src/main/kotlin/com/pafoid/skate/engine")
     private val files = File(root, "assets").walkTopDown().filter { it.isFile && it.extension == "kt" } +
