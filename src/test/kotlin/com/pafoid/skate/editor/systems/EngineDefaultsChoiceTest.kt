@@ -47,7 +47,7 @@ class EngineDefaultsChoiceTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        ProjectActionHandler(engine, projects, settings, UndoRedoManager(events, mockk(relaxed = true)), mockk(relaxed = true), LoadingRunner(events, inline))
+        UndoRedoManager(events, mockk(relaxed = true)).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
     }
 
     @AfterEach
