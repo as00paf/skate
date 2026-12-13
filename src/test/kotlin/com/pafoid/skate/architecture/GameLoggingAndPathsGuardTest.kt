@@ -8,8 +8,8 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * GPL-08 (QA-04, BUG-011): game/ logs through LoggerService and gets file locations from the engine's path APIs
- * (`Assets.*`, `AssetsPacker.BIN_FILE`, project paths). Console printing and path literals are rejected.
+ * game/ logs through LoggerService and gets file locations from the engine's path APIs (`Assets.*`,
+ * `AssetsPacker.BIN_FILE`, project paths). Console printing and path literals are rejected.
  */
 class GameLoggingAndPathsGuardTest {
 
@@ -53,7 +53,6 @@ class GameLoggingAndPathsGuardTest {
         return found
     }
 
-    /** Code part of [line] (string contents kept) and whether a block comment is still open after it. */
     private fun stripComments(line: String, startsInBlock: Boolean): Pair<String, Boolean> {
         val out = StringBuilder()
         var inBlock = startsInBlock
@@ -74,7 +73,6 @@ class GameLoggingAndPathsGuardTest {
         return out.toString() to inBlock
     }
 
-    /** A drive letter, a backslash separator, or a slash-separated name ending in a file extension. */
     private fun looksLikePath(literal: String): Boolean =
         DRIVE.containsMatchIn(literal) || literal.contains("\\\\") || (literal.contains('/') && FILE_EXTENSION.containsMatchIn(literal))
 

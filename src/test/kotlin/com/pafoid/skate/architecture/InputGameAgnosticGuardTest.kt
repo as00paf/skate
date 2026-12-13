@@ -9,7 +9,6 @@ import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.readText
 
-/** INP-10: the engine input layer stays game-agnostic (docs/design/INP-10.md). */
 class InputGameAgnosticGuardTest {
 
     private val root: Path = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate")
@@ -64,7 +63,6 @@ class InputGameAgnosticGuardTest {
         private val token = Regex("""[A-Za-z]+""")
         private val camel = Regex("""[A-Z]?[a-z]+|[A-Z]+(?![a-z])""")
 
-        /** Lower-case words of identifiers and string literals, excluding comments and package/import lines. */
         fun words(source: String): List<String> {
             val code = source.replace(blockComment, " ").replace(lineComment, " ")
                 .lines().filterNot { it.trimStart().startsWith("package ") || it.trimStart().startsWith("import ") }
