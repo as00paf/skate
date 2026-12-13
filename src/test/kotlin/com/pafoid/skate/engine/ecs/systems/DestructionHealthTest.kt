@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** PHY-29g (§5.3): destructibles with a `HealthComponent` take damage through `HealthSystem` and break on death. */
 class DestructionHealthTest {
     private val events = EventSystem()
     private val scene = Scene()

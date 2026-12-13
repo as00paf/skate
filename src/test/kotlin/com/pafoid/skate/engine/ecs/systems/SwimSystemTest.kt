@@ -36,7 +36,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** GPL-67 (GPL-29 g1): `SwimSystem` swims players whose water response is SWIM, with gravity off while they swim. */
 class SwimSystemTest {
 
     private class Handle : IRigidBodyHandle {
@@ -227,8 +226,6 @@ class SwimSystemTest {
         assertNull(SwimComponent().animationOf(SwimState.NONE))
     }
 
-    // --- GPL-69: into and out of the water ----------------------------------------------------------------------------
-
     private class Recorder {
         val events = com.pafoid.skate.engine.core.EventSystem()
         val dived = mutableListOf<com.pafoid.skate.engine.events.SwimDived>()
@@ -240,7 +237,7 @@ class SwimSystemTest {
         }
     }
 
-    /** A swim chain publishing to [r]; [move] integrates the body's velocity each frame (no physics world here). */
+    /** [move] integrates the body's velocity each frame (no physics world here). */
     private fun chain(r: Recorder, handle: Handle, move: Boolean): (Int) -> Unit {
         val all = listOf(SwimSystem(cameras, null, { queries }, { 0f }, r.events, splash = { r.splashes += it }),
             LocomotionSystem(cameras, null), CharacterMotionSystem())

@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** A component defined outside `engine/`, as a game defines one (GPL-40e). */
 @Serializable
 class GameComponentsTestProbe(var tuning: Float = 1f) : Component() {
     @Transient var live: Float = 0f

@@ -8,11 +8,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * Installs a native binary into a shared folder that several processes use at once (editor, exported game, parallel
- * test runs). The binary goes to `<root>/<name>-<content hash>/<fileName>`, so different versions never share a file.
- * An identical file already there is reused as is. A new one is written to a unique temp file and moved into place
- * atomically, so no process ever sees a half-written DLL. Nothing is ever deleted, because another process may have
- * the file loaded (Windows locks loaded DLLs).
+ * Installs into `<root>/<name>-<content hash>/` via an atomic move, so concurrent processes never see a half-written
+ * file. Nothing is deleted: another process may have it loaded (Windows locks loaded DLLs).
  */
 internal object NativeExtractor {
     private const val HASH_HEX_CHARS = 16
@@ -52,8 +49,7 @@ internal object NativeExtractor {
     }
 
     /**
-     * True when [file] exists with exactly [bytes] (a corrupted or truncated copy does not count). On Windows a file is
-     * briefly unreadable while another process moves its copy over it, so I/O errors are retried for up to ~1 s.
+     * On Windows a file is briefly unreadable while another process moves over it, so I/O errors are retried for ~1 s.
      */
     private fun holds(file: File, bytes: ByteArray): Boolean {
         repeat(READ_ATTEMPTS) {

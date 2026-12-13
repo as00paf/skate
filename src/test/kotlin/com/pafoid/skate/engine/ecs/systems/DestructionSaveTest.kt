@@ -39,7 +39,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-/** PHY-55 (PHY-29 §9): broken props stay broken through saves, loads, late joins and scatter streaming. */
 class DestructionSaveTest {
     private val worlds = ArrayList<IPhysics3D>()
     private val fractured = mutableListOf<Fractured>()
@@ -168,7 +167,7 @@ class DestructionSaveTest {
 
     @Test
     fun LoadedScene_ShowsPropsSavedBrokenWithoutEffects() {
-        // A scene file whose props were saved broken (§9)
+        // A scene file whose props were saved broken
         val world = World {
             prop("Shatter", DestructionMode.SHATTER, broken = true)
             prop("Swap", DestructionMode.SWAP, broken = true)

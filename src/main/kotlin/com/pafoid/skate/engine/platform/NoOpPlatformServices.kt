@@ -72,7 +72,7 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
 }
 
 /**
- * Creates the best available [PlatformServices]: Steam when the project turns it on (NET-11, [SteamSettings]) and it
+ * Creates the best available [PlatformServices]: Steam when the project turns it on ([SteamSettings]) and it
  * initializes, otherwise [NoOpPlatformServices]. Before starting Steam it writes `steam_appid.txt` ([writeAppIdFile])
  * so development runs find the project's app ID.
  */
@@ -82,7 +82,7 @@ object PlatformServicesFactory {
         settings: SteamSettings = PlatformSettings.steam,
         steamEnabled: Boolean = System.getProperty("skate.steam") != "false",
         steam: () -> PlatformServices? = { SteamPlatformServices.tryCreate() },
-        /** Writes `steam_appid.txt`; returns a warning when it could not (NET-14). */
+        /** Writes `steam_appid.txt`; returns a warning when it could not. */
         writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(java.io.File(".").absoluteFile, it) },
         onFallback: (reason: String) -> Unit = {},
         onWarning: (message: String) -> Unit = {},

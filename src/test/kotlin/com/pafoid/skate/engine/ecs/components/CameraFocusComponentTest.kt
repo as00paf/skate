@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test
 
 class CameraFocusComponentTest {
 
-    /** World-space view direction the engine's [CameraManager] produces for a camera transform. */
     private fun viewDirection(transform: Transform): Vector3f {
         val manager = CameraManager(EventSystem())
         manager.camera = CameraComponent()

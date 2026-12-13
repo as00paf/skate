@@ -23,12 +23,8 @@ import java.lang.management.ManagementFactory
 import kotlin.system.exitProcess
 
 /**
- * Runs Jolt worlds in a JVM of its own for [JoltLifecycleTest] (QA-29): process memory sampled inside a test fork moves
- * by hundreds of MB with that fork's heap and with the other tests it ran, which hid even a 32 MB-per-world leak. The
- * test starts this with a fixed heap, so the process holds only the JVM's steady memory and what the worlds leave.
- *
- * Arguments: the number of worlds, and the native memory (MB) to leak per world (0 for none). Prints one line per world,
- * `WORLD <n> <native bytes> <threads>`, or `KEPT <n> <classes>` and exits with 2 when a world did not free what it owns.
+ * A JVM of its own with a fixed heap, so samples show only steady memory and what worlds leave. Args: world count, MB
+ * leaked per world. Prints `WORLD <n> <native bytes> <threads>`, or `KEPT <n> <classes>` and exits 2.
  */
 object JoltLifecycleProbe {
 
@@ -55,7 +51,7 @@ object JoltLifecycleProbe {
         val a = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 3f, 0f)) }
         val b = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 2.5f, 0f)) }
         w.addConstraint(HingeConstraint3D(a, b, Vector3f(0f, -0.25f, 0f), Vector3f(0f, 0.25f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 0f)))
-        // A walking character (PHY-19e): its CharacterVirtual, shapes, filters and inner body must be freed too
+        // A walking character: its CharacterVirtual, shapes, filters and inner body must be freed too
         val walker = CharacterScenes.characterObject(Vector3f(-8f, 0f, -8f))
         w.createCharacter(CharacterDescription.of(walker)!!, walker)!!.linearVelocity = Vector3f(1f, 0f, 0.5f)
         return bodies

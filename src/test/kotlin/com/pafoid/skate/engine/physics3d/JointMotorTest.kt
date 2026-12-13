@@ -18,10 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.PI
 import kotlin.math.abs
 
-/**
- * PHY-19a: joint motors (design note PHY-19 rev 3, §3.1–3.4 and §8). A box hangs 1 m under a static anchor on a
- * cone-twist joint whose twist axis points down; the motor turns it to a target in constraint space.
- */
+/** A box hangs 1 m under a static anchor on a cone-twist joint; the motor turns it to a target in constraint space. */
 class JointMotorTest {
     private val worlds = ArrayList<IPhysics3D>()
     private val dt = 1f / 60f
@@ -55,7 +52,6 @@ class JointMotorTest {
         return (2.0 * kotlin.math.acos(d.toDouble())).toFloat()
     }
 
-    /** Runs [steps] steps toward [target] and returns the final relative rotation. */
     private fun drive(backend: PhysicsBackend, target: Quaternionf, steps: Int = 120): Quaternionf {
         val r = rig(backend, JointMotor())
         repeat(steps) {

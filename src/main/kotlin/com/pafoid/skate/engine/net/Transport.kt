@@ -42,7 +42,6 @@ interface TransportListener {
  * a single thread (the ECS PreUpdate/FixedUpdate phases), so game state is never touched from IO threads.
  */
 interface Transport {
-    /** Starts accepting connections (server side). */
     fun listen(port: Int)
 
     /** Starts connecting (client side); success is reported through [TransportListener.onConnected]. */

@@ -4,14 +4,9 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Clips a closed mesh by planes and caps each hole (PHY-29 §6.4.2 step 3). Each clip keeps the side where `n·x ≤ c`;
- * caps face `+n`, get the cap material and planar UVs at 1 UV per metre. Cut points are shared per edge, and caps are
- * built from the surface's open edges, so a closed input gives a closed result.
- *
- * The cell is clipped in place (PHY-50): [begin] loads a mesh, each [clip] rewrites only the triangles it cuts or
- * removes, and [result] hands back the cell with its points numbered in first-use order. Triangles keep their order
- * (a cut triangle's pieces take its place, caps go last), which is what makes the result the same as copying the mesh
- * at every clip. One clipper serves one fracture at a time, on one thread.
+ * Each clip keeps the side where `n·x ≤ c`; cut points are shared per edge and caps are built from open edges, so a
+ * closed input gives a closed result. Triangles keep their order (caps go last), which makes clipping in place equal to
+ * copying the mesh at every clip. One fracture at a time, on one thread.
  */
 internal class MeshClipper(private val pool: DoubleList) {
     enum class Outcome { UNCHANGED, CUT, EMPTY }
@@ -35,7 +30,6 @@ internal class MeshClipper(private val pool: DoubleList) {
     private var tail = -1
     private var live = 0
 
-    // Per clip
     private var d = DoubleArray(0)
     private var onPlane = BooleanArray(0)
     private val cuts = LongIntMap(256)
@@ -44,7 +38,6 @@ internal class MeshClipper(private val pool: DoubleList) {
     private val polyCorner = IntArray(4)
     private var stamp = 0
 
-    // Cap scratch
     private val candidates = IntList(256)
     private val directed = LongIntMap(512)
     private val from = IntList(128)
@@ -59,7 +52,6 @@ internal class MeshClipper(private val pool: DoubleList) {
     private var nextOut = IntArray(0)
     private var used = BooleanArray(0)
 
-    // Result
     private val output = WorkMesh(pool, 1024)
     private var remap = IntArray(0)
     private var remapStamp = IntArray(0)
@@ -67,10 +59,7 @@ internal class MeshClipper(private val pool: DoubleList) {
 
     private val posCount: Int get() = pos.size / 3
 
-    /**
-     * Loads [mesh] (whose corners live in this clipper's pool) as the cell to clip, without the triangles marked in
-     * [drop]. Points only dropped triangles use are dead from the start.
-     */
+    /** Points only the dropped triangles use are dead from the start. */
     fun begin(mesh: WorkMesh, drop: BooleanArray? = null) {
         pos.clear(); triPos.clear(); triCorner.clear(); triMat.clear(); nextTri.clear()
         val p = mesh.pos.data
@@ -244,9 +233,8 @@ internal class MeshClipper(private val pool: DoubleList) {
     }
 
     /**
-     * The cell welded as it is numbered: each point, at first use, is rounded to float (the precision pieces are output
-     * in, so welding a piece again finds the same points) and merged with an earlier point within [quantum]; triangles
-     * that collapse are dropped. The same mesh as welding [result] in a second pass; valid until the next result.
+     * Each point is rounded to float (the output precision) before merging, so welding a piece again finds the same
+     * points.
      */
     fun weldedResult(quantum: Double): WorkMesh {
         val out = output
@@ -296,10 +284,7 @@ internal class MeshClipper(private val pool: DoubleList) {
         }
     }
 
-    /**
-     * Drops the dead points and lays the triangles out in surface order. Point ids never reach the output ([result]
-     * numbers points by first use), so renumbering them changes nothing but the work later clips do.
-     */
+    /** Point ids never reach the output, so renumbering changes nothing but the work later clips do. */
     private fun compact() {
         val count = posCount
         if (newId.size < count) newId = IntArray(maxOf(count, newId.size * 2))
@@ -355,7 +340,6 @@ internal class MeshClipper(private val pool: DoubleList) {
         tc[slot * 3] = ca; tc[slot * 3 + 1] = cb; tc[slot * 3 + 2] = cc
     }
 
-    /** Room for per-point flags up to [count] points. */
     private fun ensurePoints(count: Int) {
         if (onPlane.size < count) onPlane = onPlane.copyOf(maxOf(count, onPlane.size * 2))
         if (dead.size < count) dead = dead.copyOf(maxOf(count, dead.size * 2))

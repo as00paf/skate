@@ -14,19 +14,10 @@ import org.joml.Vector3f
 data class ShapePart(val shape: ColliderShape, val offset: Vector3f)
 
 /**
- * Backend-neutral description of the body a GameObject asks for, built from its [RigidBody3D], [Collider3D]s and
- * [Transform] (PHY-17). Every backend builds its native body from this, so mass, motion type, shapes, layers and CCD
- * follow the same rules everywhere.
- *
- * @property motionType resolved type: a body with a static-only collider (triangle mesh) is [BodyType.Static]
- *   whatever its [RigidBody3D.bodyType].
- * @property mass kilograms; 0 for static bodies. A [BodyType.Dynamic] body with no mass is treated as static.
- * @property parts one entry per available collider, in component order. Empty means "no collider" (backends use a
- *   unit box). An object whose colliders are all unavailable (e.g. a `MeshCollider3D.meshRef` model that failed to
- *   load) gets no body at all: [of] returns null.
- * @property rotation from the Transform's Euler XYZ degrees.
- * @property ccdRadius swept-sphere radius in metres when CCD is on, else null.
- * @property boxMargin margin of the object's [BoxCollider3D], if any (Bullet applies it to the whole body shape).
+ * Every backend builds its native body from this, so mass, motion type, shapes, layers and CCD follow the same rules
+ * everywhere. A static-only collider (triangle mesh) forces [BodyType.Static]; empty [parts] means a unit box; an
+ * object whose colliders all failed to load gets no body ([of] returns null). [boxMargin] applies to the whole body in
+ * Bullet.
  */
 class BodyDescription(
     val motionType: BodyType,
@@ -94,8 +85,8 @@ class BodyDescription(
         }
 
         /**
-         * Half of the thinnest collider dimension: a swept sphere this size cannot skip over geometry thinner than the
-         * body. Hulls and meshes use 0.1 m; the result is at least 1 cm.
+         * A swept sphere this size cannot skip geometry thinner than the body. Hulls and meshes use 0.1 m; at least 1
+         * cm.
          */
         fun ccdRadius(shapes: List<ColliderShape>, scale: Vector3f): Float {
             val smallest = shapes.minOfOrNull { shape ->

@@ -52,14 +52,11 @@ class Window(
     val iconPath: String? = null,
     val icon: ByteArray? = null,
     /**
-     * Graphics API of the window (GPL-19). [GraphicsBackend.VULKAN] creates a window without a GL context and a
-     * [VulkanDevice] presenting to it, and throws (after destroying the window) when Vulkan cannot start, so the caller
-     * can fall back to OpenGL. The editor always uses OpenGL.
+     * [GraphicsBackend.VULKAN] creates a window without a GL context and a [VulkanDevice] presenting to it, and throws
+     * (after destroying the window) when Vulkan cannot start, so the caller can fall back to OpenGL.
      */
     val backend: GraphicsBackend = GraphicsBackend.OPENGL,
-    /** Whether the window should start fullscreen (GUI-15). */
     val fullscreen: Boolean = false,
-    /** Whether the window should enable VSync (GUI-15). */
     val vsync: Boolean = true,
 ) {
     var glfwWindow: Long = -1L
@@ -71,17 +68,14 @@ class Window(
 
     private val openGLDebug = GLFW_FALSE
 
-    /** The RHI device of this window's context, created once the context is current. */
     lateinit var device: RhiDevice
         private set
 
     init {
-        // Error callback
         GLFWErrorCallback.createPrint(System.err).set()
 
         if (!glfwInit()) throw IllegalStateException("Unable to initialize GLFW.")
 
-        // Configure GLFW
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE)
@@ -97,26 +91,22 @@ class Window(
             }
             glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API)
         } else {
-            // MSAA, OpenGL 3.3, and on macOS the forward-compatible core profile it requires (REN-69)
+            // macOS requires the forward-compatible core profile.
             for ((hint, value) in GlContextHints.hints(debug = openGLDebug)) glfwWindowHint(hint, value)
         }
 
-        // Monitor and Video Mode discovery (use primary monitor only to avoid dual-monitor issues)
+        // Primary monitor only, to avoid dual-monitor issues.
         val primaryMonitor = GLFW.glfwGetPrimaryMonitor()
         val videoMode = GLFW.glfwGetVideoMode(primaryMonitor)
 
-        // Store window dimensions
         width = initialWidth
         height = initialHeight
 
-        // Create the window
         glfwWindow = glfwCreateWindow(width, height, title, NULL, NULL)
         if (glfwWindow == NULL) throw IllegalStateException("Unable to create the GLFW window.")
 
-        // Enforce Minimum Window Size Constraints
         GLFW.glfwSetWindowSizeLimits(glfwWindow, 1024, 768, GLFW_DONT_CARE, GLFW_DONT_CARE)
 
-        // Center on primary monitor
         val xPos = IntArray(1)
         val yPos = IntArray(1)
         GLFW.glfwGetMonitorPos(primaryMonitor, xPos, yPos)
@@ -126,22 +116,19 @@ class Window(
 
         windowController = WindowController(glfwWindow)
 
-        // Maximize window on startup (skip if going fullscreen — fullscreen overrides maximize)
+        // Fullscreen overrides maximize.
         if (!fullscreen) {
             windowController.maximize()
         }
 
-        // Fullscreen (GUI-15)
         if (fullscreen) {
             windowController.setFullscreen(true)
         }
 
-        // Set the window icon
         iconPath?.let { setWindowIcon(it) }
         icon?.let { setWindowIcon(it) }
 
         device = if (backend == GraphicsBackend.VULKAN) {
-            // Surface and swapchain on this no-API window (VK-01); presents in endFrame.
             try {
                 VulkanDevice.create(glfwWindow)
             } catch (e: Throwable) {
@@ -149,13 +136,10 @@ class Window(
                 throw e
             }
         } else {
-            // Make OpenGL context current
             glfwMakeContextCurrent(glfwWindow)
 
-            // VSync (GUI-15)
             glfwSwapInterval(if (vsync) 1 else 0)
 
-            // Graphics device of this context (REN-12): loads GL and sets the initial blend, cube map and MSAA state
             OpenGlDevice.create(debugOutput = if (openGLDebug == GLFW_TRUE) System.err else null)
         }
 
@@ -180,7 +164,6 @@ class Window(
             val h = stack.mallocInt(1)
             val comp = stack.mallocInt(1)
 
-            // Ensure flip vertical is disabled for UI images
             STBImage.stbi_set_flip_vertically_on_load(false)
             val pixels: ByteBuffer? = STBImage.stbi_load(iconPath, w, h, comp, 4) // Force 4 channels (RGBA)
             STBImage.stbi_set_flip_vertically_on_load(true) // Re-enable for other textures
@@ -212,7 +195,6 @@ class Window(
             val data = BufferUtils.createByteBuffer(1024 * 1024 * 4)
             data.put(icon).position(0)
 
-            // Ensure flip vertical is disabled for UI images
             STBImage.stbi_set_flip_vertically_on_load(false)
             val pixels: ByteBuffer? = stbi_load_from_memory(data, w, h, channels, 4)
             STBImage.stbi_set_flip_vertically_on_load(true) // Re-enable for other textures
@@ -260,7 +242,7 @@ class Window(
         destroy()
     }
 
-    /** Runs [updateCallback] every frame until the window closes; [onClose] runs while the device is still alive. */
+    /** [onClose] runs while the device is still alive. */
     fun show(onClose: () -> Unit = {}, updateCallback: (Float) -> Unit) {
         glfwShowWindow(glfwWindow)
         glfwFocusWindow(glfwWindow)

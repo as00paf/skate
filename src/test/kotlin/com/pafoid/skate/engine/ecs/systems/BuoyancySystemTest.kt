@@ -28,7 +28,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.abs
 
-/** PHY-16: bodies float, settle, right themselves and drift in water on every backend (`docs/design/REN-29.md` §8). */
 class BuoyancySystemTest {
     companion object {
         @JvmStatic
@@ -121,7 +120,7 @@ class BuoyancySystemTest {
         assertTrue(dense.y() < -3f, "$backend: denser than water sinks, y=${dense.y()}")
     }
 
-    /** The Showcase pool's other props (REN-29 §12): a ball and a log, both lighter than water. */
+    /** The Showcase pool's other props: a ball and a log, both lighter than water. */
     @ParameterizedTest
     @MethodSource("backends")
     fun ballAndLog_FloatAtTheSurfaceAndSettle(backend: PhysicsBackend) {

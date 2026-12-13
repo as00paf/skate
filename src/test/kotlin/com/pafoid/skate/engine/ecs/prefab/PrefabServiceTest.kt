@@ -45,7 +45,6 @@ class PrefabServiceTest {
         assertTrue(PrefabOverrideKey.of("", "Transform#0", "translation") in captured)
         assertEquals(1, captured.size)
 
-        // prefab edited: scale changes, child moves
         val edited = source(scaleX = 3f)
         edited.children.single().getComponent<Transform>()!!.translation.set(0f, 2f, 0f)
         val newAsset = service.createAsset("rail", edited)
@@ -164,7 +163,6 @@ class PrefabServiceTest {
         assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())
     }
 
-    /** ECS-38: the diff a scatter crate records on unload reads the instance and its prefab and changes neither. */
     @Test
     fun Prefab_LiveOverridesLeaveTheInstanceAndThePrefabUnchanged() {
         val ser = Serializer()

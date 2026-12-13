@@ -8,9 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/**
- * Unit tests for AudioEngine.
- */
 class AudioEngineTest {
 
     private lateinit var audioEngine: AudioEngine
@@ -23,7 +20,6 @@ class AudioEngineTest {
 
     @Test
     fun `initial state - not initialized`() {
-        // Assert
         assertFalse(audioEngine.isInitialized)
         assertEquals(0L, audioEngine.getContext())
         assertEquals(0L, audioEngine.getDevice())
@@ -41,7 +37,6 @@ class AudioEngineTest {
 
     @Test
     fun `destroy - can be called without initialization`() {
-        // Act & Assert - should not throw
         assertDoesNotThrow {
             audioEngine.close()
         }

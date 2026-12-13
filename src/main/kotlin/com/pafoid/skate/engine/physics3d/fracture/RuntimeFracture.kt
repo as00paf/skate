@@ -6,24 +6,19 @@ import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 /**
- * Runtime fracture (PHY-29 §6.4.2, slice 29l): cuts a closed mesh into Voronoi cells around sites placed near the
- * impact point, caps every cut, splits cells that fall apart (concave input) and describes each piece: its mesh,
- * centroid, volume and a convex hull of at most [MAX_HULL_POINTS] points for its collider.
- *
- * Pure and deterministic (§6.4.4): plain double math (`+ − × ÷ sqrt`) in a fixed order, its own random generator, no
- * iteration over hashed collections. The same mesh, seed and impact point give byte-identical pieces. Safe to run on
- * a worker thread: it only reads its [Request].
+ * Pure and deterministic: plain double math in a fixed order, its own random generator, no hashed iteration. The same
+ * mesh, seed and impact point give byte-identical pieces; safe on a worker thread.
  */
 object RuntimeFracture {
-    /** Bigger meshes don't fracture at runtime (§6.4.1). */
+    /** Bigger meshes don't fracture at runtime. */
     const val MAX_INPUT_TRIANGLES = 4096
 
-    /** Most sites one fracture places (the editor generator's limit, §6.2). */
+    /** Most sites one fracture places (the editor generator's limit). */
     const val MAX_SITES = 32
 
     const val MAX_HULL_POINTS = 32
 
-    /** Pieces under this share of the prop's volume are dropped as dust (§6.4.2 step 4). */
+    /** Pieces under this share of the prop's volume are dropped as dust. */
     const val DUST_VOLUME_SHARE = 0.005
 
     private const val NEAR_RADIUS_SHARE = 0.35
@@ -33,11 +28,7 @@ object RuntimeFracture {
     private const val EPSILON_SHARE = 1e-7
     private const val IMPACT_QUANTUM = 1000.0
 
-    /**
-     * Working memory kept per worker thread between fractures (PHY-50): the corner pool and the clipper's buffers grow
-     * to the largest fracture the thread has run (a few MB) instead of being allocated for every fracture. Everything
-     * is cleared or overwritten before use, so a result never depends on an earlier fracture.
-     */
+    /** Grows to the thread's largest fracture; cleared before use, so a result never depends on an earlier one. */
     private class Scratch {
         val pool = DoubleList(1 shl 17)
         val clipper = MeshClipper(pool)
@@ -54,10 +45,7 @@ object RuntimeFracture {
         val seed: Long,
         /** Material slot of the cut faces; negative uses the first triangle's. */
         val interiorMaterial: Int = -1,
-        /**
-         * An extra site whose cell becomes the base piece (§6.4.5, placed by the caller at the raised anchor point);
-         * it counts as one of [pieces].
-         */
+        /** Its cell becomes the base piece; placed by the caller at the raised anchor point, counted in [pieces]. */
         val anchor: Vector3f? = null,
     )
 
@@ -79,7 +67,6 @@ object RuntimeFracture {
             /** Volume dropped as dust (tiny pieces, and any piece that came out invalid), for the effect. */
             val dustVolume: Float,
             val dustPieces: Int,
-            /** The input mesh's volume. */
             val totalVolume: Float,
         ) : Result()
 
@@ -153,8 +140,8 @@ object RuntimeFracture {
             val weldedIslands = clipper.weldedResult(WELD).islands()
             val isAnchorCell = request.anchor != null && i == 0
             val islandProps = weldedIslands.map { if (it.isClosed()) it.volumeAndCentroid() else null }
-            // The anchor cell's largest piece is the remains (§6.4.5): kept even under the dust share, or a break
-            // with a support could leave nothing behind (PHY-59: a site next to the anchor makes its cell a sliver)
+            // The anchor cell's largest piece is the remains: kept even under the dust share, or a break with a support
+            // could leave nothing behind (a site next to the anchor makes its cell a sliver).
             val kept = if (!isAnchorCell) -1 else islandProps.indices
                 .filter { islandProps[it].let { p -> p != null && p[0] > 0.0 } }
                 .maxByOrNull { islandProps[it]!![0] } ?: -1
@@ -187,7 +174,6 @@ object RuntimeFracture {
     /** True when [mesh], welded by position, is a closed and consistently wound surface (what runtime fracture accepts). */
     fun isWatertight(mesh: FractureMesh): Boolean = mesh.triangleCount > 0 && weld(mesh, DoubleList())?.isClosed() == true
 
-    /** Why [mesh] is not watertight, or null when it is (diagnostics). */
     internal fun watertightProblem(mesh: FractureMesh): String? {
         val welded = weld(mesh, DoubleList()) ?: return "a triangle repeats a welded point"
         val edges = HashMap<Long, Int>()
@@ -230,11 +216,7 @@ object RuntimeFracture {
         return mesh
     }
 
-    /**
-     * Sites (§6.4.2 step 1): the anchor first when given, then half near the impact point (within 35 % of the
-     * diagonal) and half anywhere in the bounds, kept apart by 15 % of `diagonal / N^(1/3)`. A site that finds no
-     * room in [SITE_TRIES] tries is left out.
-     */
+    /** Anchor first, then half near the impact and half anywhere, kept 15 % of `diagonal / N^(1/3)` apart. */
     private fun sites(request: Request, min: DoubleArray, max: DoubleArray, diagonal: Double): DoubleArray {
         val count = request.pieces.coerceIn(2, MAX_SITES)
         val rng = SplitMix64(request.seed)
@@ -271,11 +253,7 @@ object RuntimeFracture {
         return sites.data.copyOf(sites.size)
     }
 
-    /**
-     * The triangles of [mesh] the cell's clips would only drop whole: strictly inside every plane before one it is
-     * strictly outside of. Such a triangle is never cut and never borders a cap, so dropping it first leaves every clip's
-     * result the same (the speed pass, PHY-50). True per dropped triangle; null when every triangle is dropped.
-     */
+    /** Triangles the clips would only drop whole; dropping them first leaves every clip's result the same. */
     private fun cull(mesh: WorkMesh, planes: DoubleArray, planeCount: Int, eps: Double): BooleanArray? {
         val posCount = mesh.posCount
         val pos = mesh.pos.data
@@ -306,11 +284,7 @@ object RuntimeFracture {
         return if (dropped == triCount) null else dropTri
     }
 
-    /**
-     * Hull points (§6.4.2 step 5): the extreme points along the 26 axis and diagonal directions, then the points
-     * farthest from those picked so far, up to [MAX_HULL_POINTS]. All picks are on or near the hull; the collider is
-     * their convex hull.
-     */
+    /** Extreme points along 26 directions, then farthest-point picks up to [MAX_HULL_POINTS]. */
     private fun hull(mesh: WorkMesh): List<Vector3f> {
         val n = mesh.posCount
         val picked = BooleanArray(n)

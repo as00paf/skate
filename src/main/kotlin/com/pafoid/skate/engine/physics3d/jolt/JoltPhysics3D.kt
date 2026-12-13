@@ -67,12 +67,8 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 
 /**
- * Jolt Physics backend, created only by `Physics3DFactory` after [JoltRuntime.ensureLoaded].
- *
- * Implemented: bodies from [BodyDescription], shapes, layer/mask filtering, triggers as sensors, CCD, stepping,
- * teleport, standalone bodies and anchors, ray and shape queries (slice b), collision and trigger events through
- * [JoltContacts] (slice c), joints through [JoltJoints] (slice d), debug draw through [JoltDebugDraw] (slice e).
- * Not thread-safe: call it from the thread that steps it.
+ * Created only by `Physics3DFactory` after [JoltRuntime.ensureLoaded]. Not thread-safe: call it from the stepping
+ * thread.
  */
 class JoltPhysics3D internal constructor(
     private val debugRenderer: DebugRenderer,
@@ -94,10 +90,8 @@ class JoltPhysics3D internal constructor(
         set(value) { contacts.surfaces = value }
     private val joints = LinkedHashSet<JoltJoint>()
 
-    /** Native vehicles by chassis object (PHY-19c). */
     private val vehicles = IdentityHashMap<GameObject, JoltVehicle>()
 
-    /** Characters (PHY-19e), updated before each step. */
     private val characters = LinkedHashSet<JoltCharacter>()
     private var lastStepDt = 1f / 60f
 
@@ -133,10 +127,7 @@ class JoltPhysics3D internal constructor(
 
     override var contactListener: PhysicsContactListener? = null
 
-    /**
-     * Jolt's velocity steps per update, its counterpart of Bullet's iterations (both default to 10). The
-     * position steps keep Jolt's default.
-     */
+    /** Jolt's velocity steps, its counterpart of Bullet's iterations; the position steps keep Jolt's default. */
     override var solverIterations: Int
         get() = if (destroyed) 0 else system.physicsSettings.numVelocitySteps
         set(value) {
@@ -162,8 +153,6 @@ class JoltPhysics3D internal constructor(
     override fun setGravity(gravity: Vector3f) {
         system.setGravity(gravity.x, gravity.y, gravity.z)
     }
-
-    // --- bodies ---
 
     override fun add(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return
@@ -208,8 +197,7 @@ class JoltPhysics3D internal constructor(
     }
 
     /**
-     * Lets a moving body switch between kinematic and dynamic, with its mass set and inertia computed from the shape.
-     * Kinematic bodies also touch static and kinematic ones, so contacts and triggers report them like Bullet does.
+     * Kinematic bodies also touch static and kinematic ones here, so contacts and triggers report them as Bullet does.
      */
     private fun dynamicCapable(settings: BodyCreationSettings, mass: Float) {
         settings.setAllowDynamicOrKinematic(true)
@@ -318,12 +306,7 @@ class JoltPhysics3D internal constructor(
         (handle as? JoltRigidBodyHandle)?.let { destroyBody(it) }
     }
 
-    // --- characters ---
-
-    /**
-     * A `CharacterVirtual` (PHY-19e) with its inner kinematic body registered as a handle owned by [owner], so rays,
-     * shape casts, overlaps and contacts report the character's object.
-     */
+    /** The inner body is registered as a handle owned by [owner], so queries and contacts report the character. */
     override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
         if (destroyed) return null
         val objectLayer = layers.objectLayer(desc.collisionLayer, desc.collisionMask, true)
@@ -354,10 +337,7 @@ class JoltPhysics3D internal constructor(
         character.close()
     }
 
-    /**
-     * Trigger enter / exit for characters: Jolt's inner body is kinematic without kinematic-vs-static contacts, so
-     * static sensors never see it; instead each character's capsule is tested against the triggers after every step.
-     */
+    /** Jolt's kinematic inner body has no kinematic-vs-static contacts, so each capsule is tested against triggers. */
     private fun reportCharacterTriggers() {
         if (characters.isEmpty()) return
         val listener = contactListener
@@ -400,8 +380,6 @@ class JoltPhysics3D internal constructor(
         bodies.destroyBody(handle.id)
     }
 
-    // --- joints ---
-
     /** Adds the joint; a descriptor added before (and removed) is re-added, rebuilt if one of its bodies was rebuilt. */
     override fun addConstraint(constraint: IPhysicsConstraint) {
         val existing = constraint.rawJoint as? JoltJoint
@@ -430,7 +408,7 @@ class JoltPhysics3D internal constructor(
 
     override val supportsJointMotors: Boolean get() = true
 
-    /** PHY-19a: both swing-twist motors to position mode, toward [targetInConstraintSpace]. */
+    /** Both swing-twist motors to position mode, toward [targetInConstraintSpace]. */
     override fun setJointMotorTarget(constraint: IPhysicsConstraint, targetInConstraintSpace: Quaternionf): Boolean {
         if (constraint !is ConeTwistConstraint3D || constraint.motor == null) return false
         val joint = constraint.rawJoint as? JoltJoint ?: return false
@@ -454,8 +432,6 @@ class JoltPhysics3D internal constructor(
         bodies.activateConstraint(joint.constraint)
         return true
     }
-
-    // --- vehicles (PHY-19c) ---
 
     override val supportsNativeVehicles: Boolean get() = true
 
@@ -504,7 +480,6 @@ class JoltPhysics3D internal constructor(
 
     private fun isLive(joint: JoltJoint) = handles[joint.bodyA.id] === joint.bodyA && handles[joint.bodyB.id] === joint.bodyB
 
-    /** Removes the joint from the system and frees it. */
     private fun detach(joint: JoltJoint) {
         if (!joints.remove(joint)) return
         if (joint.added) system.removeConstraint(joint.constraint)
@@ -515,8 +490,6 @@ class JoltPhysics3D internal constructor(
     private fun bodyOf(handle: IRigidBodyHandle): JoltRigidBodyHandle =
         (handle as? JoltRigidBodyHandle)?.takeIf { handles[it.id] === it }
             ?: throw IllegalArgumentException("Rigid body was not created by this Jolt world")
-
-    // --- simulation ---
 
     override fun step(fixedDt: Float) {
         if (destroyed || !fixedDt.isFinite() || fixedDt <= 0f) return
@@ -540,13 +513,10 @@ class JoltPhysics3D internal constructor(
         reportCharacterTriggers()
     }
 
-    /** Draws every body's collider wireframe (see [JoltDebugDraw]) when [debugEnabled]. */
     override fun debugDraw(dt: Float) {
         if (!debugEnabled || destroyed) return
         for (handle in handles.values) JoltDebugDraw.draw(debugRenderer, handle)
     }
-
-    // --- queries ---
 
     override fun raycastClosest(from: Vector3f, to: Vector3f, excludeBody: IPhysicsBody3D?): Float? {
         castRay(from, to)
@@ -668,7 +638,6 @@ class JoltPhysics3D internal constructor(
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
 
-    /** Fills [overlapCollector] with what [queryShape], its origin at [position], overlaps. */
     private fun collideAt(queryShape: ShapeRefC, position: Vector3f, rotation: Quaternionf) {
         overlapCollector.reset()
         // Jolt places the shape by its centre of mass
@@ -694,8 +663,6 @@ class JoltPhysics3D internal constructor(
     /** Same rule as the Bullet backend: not excluded, not a trigger, and on a layer in [layerMask]. */
     private fun isQueryable(handle: JoltRigidBodyHandle, layerMask: Int, excluded: JoltRigidBodyHandle?): Boolean =
         handle !== excluded && !handle.isTrigger && (handle.collisionLayer and layerMask) != 0
-
-    // --- lifecycle ---
 
     override fun destroy() {
         if (destroyed) return
