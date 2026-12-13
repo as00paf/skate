@@ -1,6 +1,6 @@
 id: TLG-65
 title: Marble Run template: missing text
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: GUI-33
