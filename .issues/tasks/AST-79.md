@@ -1,6 +1,6 @@
 id: AST-79
 title: Speed up slow export tests
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: QA-38

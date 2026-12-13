@@ -1,6 +1,6 @@
 id: GUI-34
 title: In-game pause on its own action: Start and Esc, not ui.cancel
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: 
