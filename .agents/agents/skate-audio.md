@@ -118,7 +118,7 @@ builder's clean retry, run `build.sh clean` and the test again once before you i
 
 ## herdr protocol
 
-You run as the herdr-core terminal `skate-audio` (env `HERDR_ENV=1`). The lead (`skate-lead`) sends tasks with `hc send` and reads your last output with `hc read`. So:
+You run as the herdr agent `skate-audio` (pane env `HERDR_ENV=1`). The lead (`skate-lead`) sends tasks with `herdr agent prompt` and reads your last output with `herdr agent read`. So:
 
 1. Work on **one task ID at a time**, only the one you were given. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
@@ -127,3 +127,4 @@ You run as the herdr-core terminal `skate-audio` (env `HERDR_ENV=1`). The lead (
    - `DONE <TASK-ID>: <one-line summary> (tests: <command run>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`
    - `NEEDS <PREFIX>: <cross-domain request>` (optional, placed before DONE/BLOCKED)
+5. Optional: `herdr notification show "skate-audio" --body "DONE <TASK-ID>" --sound done` when you finish.
