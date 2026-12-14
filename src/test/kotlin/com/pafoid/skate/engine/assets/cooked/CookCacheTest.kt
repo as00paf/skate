@@ -45,6 +45,15 @@ class CookCacheTest {
     }
 
     @Test
+    fun HitsAndMisses_AreCounted() {
+        cache.getOrCook("a") { ByteArray(1) }
+        cache.getOrCook("a") { ByteArray(1) }
+        cache.getOrCook(null) { ByteArray(1) }
+        assertEquals(1, cache.hits)
+        assertEquals(1, cache.misses)
+    }
+
+    @Test
     fun AnEntryBiggerThanTheLimit_IsStillReturned() {
         assertEquals(20, cache.getOrCook("big") { ByteArray(20) }!!.size)
     }
@@ -57,9 +66,16 @@ class CookCacheTest {
         assertEquals(first, CookCache.contentKey("texture", file))
         assertNotEquals(first, CookCache.contentKey("font", file))
 
-        AssetMeta.sidecarOf(file).writeText("{}")
-        val withSettings = CookCache.contentKey("texture", file)
+        AssetMeta.sidecarOf(file).writeText("{\"guid\":\"anything\"}")
+        assertEquals(first, CookCache.contentKey("texture", file), "the .meta file itself is not part of the key")
+        val withSettings = CookCache.contentKey("texture", file, mapOf("texture.srgb" to "true"))
         assertNotEquals(first, withSettings)
+        assertEquals(withSettings, CookCache.contentKey("texture", file, linkedMapOf("texture.srgb" to "true")))
+        assertEquals(
+            CookCache.contentKey("texture", file, linkedMapOf("a" to "1", "b" to "2")),
+            CookCache.contentKey("texture", file, linkedMapOf("b" to "2", "a" to "1")),
+            "settings order does not matter",
+        )
 
         file.writeBytes(byteArrayOf(1, 2, 4))
         assertNotEquals(withSettings, CookCache.contentKey("texture", file))
