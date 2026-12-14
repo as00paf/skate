@@ -70,7 +70,8 @@ class AndroidApp(
  * 1. the pack's scripts must all run on Android ([androidUnsupportedScripts]);
  * 2. the template's entries are copied, each compressed or stored as it was, without its old signature, pack or
  *    scripts; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher icons
- *    (`res/mipmap-<density>/ic_launcher.png`) the app's icon, at each one's size;
+ *    (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
+ *    icon, at each one's size;
  * 3. `assets/game.bin` is added stored, so the player reads it in place, and each Kotlin script's dex (`dexScripts`,
  *    `ScriptDexer.dexPack`) as `assets/skate/scripts/<key>.dex`;
  * 4. [align] (zipalign) and [sign] (apksigner) write the APK.
@@ -111,8 +112,8 @@ class ApkAssembler(
 
     internal fun writeApk(template: File, pack: File, dex: List<Pair<String, File>>, app: AndroidApp, output: File) {
         ZipFile(template).use { zip ->
-            val icons = zip.entries().asSequence().map { it.name }.filter(::isLauncherIcon).toList()
-            if (app.icon != null && icons.isEmpty()) throw IOException("the template APK has no launcher icon (res/mipmap-*/ic_launcher.png)")
+            val icons = launcherIcons(zip)
+            if (app.icon != null && icons.isEmpty()) throw IOException("the template APK has no launcher icon (mipmap/ic_launcher PNGs)")
             val source = app.icon?.let(::readImage)
             ZipOutputStream(output.outputStream().buffered()).use { out ->
                 for (entry in zip.entries()) {
@@ -197,6 +198,7 @@ class ApkAssembler(
 
     companion object {
         const val MANIFEST = "AndroidManifest.xml"
+        const val RESOURCES = "resources.arsc"
         const val ASSETS = "assets"
         const val PACK = "game.bin"
         const val SCRIPTS = "skate/scripts"
@@ -205,6 +207,24 @@ class ApkAssembler(
 
         /** A fixed time, so the same inputs make the same APK (1980-02-01, after the ZIP epoch). */
         private const val ENTRY_TIME = 315_532_800_000L + 31L * 86_400_000L
+
+        /**
+         * The template's launcher icon PNGs: the files its resource table gives `mipmap/ic_launcher`, which a release
+         * build stores under shortened paths (`res/9w.png`); without a table, the `res/mipmap-<density>/ic_launcher.png`
+         * entries. Adaptive (XML) icons are left as they are.
+         */
+        internal fun launcherIcons(zip: ZipFile): Set<String> {
+            val table = zip.getEntry(RESOURCES)?.let { e -> zip.getInputStream(e).use { it.readBytes() } }
+            val fromTable = table?.let { arsc ->
+                runCatching { ResourceTable.filePaths(arsc, "mipmap", "ic_launcher") }.getOrElse { emptyList() }
+            }.orEmpty().filter { it.endsWith(".png") && zip.getEntry(it) != null }
+            if (fromTable.isNotEmpty()) return fromTable.toSet()
+            return zip.entries().asSequence().map { it.name }.filter(::isLauncherIcon).toSet()
+        }
+
+        /** Whether [template] has launcher icon PNGs an app icon can replace ([launcherIcons]). */
+        fun hasLauncherIcons(template: File): Boolean =
+            runCatching { ZipFile(template).use { launcherIcons(it).isNotEmpty() } }.getOrDefault(false)
 
         internal fun isLauncherIcon(name: String): Boolean =
             name.startsWith("res/mipmap-") && name.substringAfterLast('/') == "ic_launcher.png" && name.count { it == '/' } == 2
