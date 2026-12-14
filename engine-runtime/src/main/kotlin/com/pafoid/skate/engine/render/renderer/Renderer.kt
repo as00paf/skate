@@ -31,6 +31,7 @@ class Renderer(
         EngineStats.resetStateChanges()
         // ImGui changes GL state between frames.
         device().beginFrame()
+        SkinningUbo.beginFrame()
 
         try {
             renderResources.renderGraph.execute(scene)

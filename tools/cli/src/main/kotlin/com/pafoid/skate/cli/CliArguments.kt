@@ -24,9 +24,18 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
-    /** [target] null: pack only, as before `project.export` (the editor's export) took over. */
-    /** [androidSdk]: the Android SDK folder for [ExportTarget.ANDROID]; null finds it (ANDROID_HOME, ANDROID_SDK_ROOT, the default install). */
-    data class Export(val project: String, val output: String, val target: ExportTarget? = null, val androidSdk: String? = null) : CliCommand
+    /**
+     * [target] null: pack only, as before `project.export` (the editor's export) took over. [androidSdk]: the Android
+     * SDK folder for [ExportTarget.ANDROID]; null finds it (ANDROID_HOME, ANDROID_SDK_ROOT, the default install).
+     * [bundle]: an App Bundle (.aab, Google Play) instead of an APK; [ExportTarget.ANDROID] only.
+     */
+    data class Export(
+        val project: String,
+        val output: String,
+        val target: ExportTarget? = null,
+        val androidSdk: String? = null,
+        val bundle: Boolean = false,
+    ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
     data class Ops(val area: String? = null) : CliCommand
@@ -42,6 +51,7 @@ object CliArguments {
     const val DEFAULT_FRAMES = 60
     const val DEFAULT_DT = 1f / 60f
     const val DRY_RUN = "--dry-run"
+    const val BUNDLE = "--bundle"
 
     val usage: String = """
         Usage: skate <command> [options]
@@ -56,10 +66,13 @@ object CliArguments {
           pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                                     pack index's size, entries and decode time (AST-32)
           export <project> --out <folder> [--target ${ExportTarget.entries.joinToString("|") { it.name.lowercase() }}]
-                 [--android-sdk <folder>]           Export the game into <folder> as the editor does (project.export);
+                 [--android-sdk <folder>] [--bundle]
+                                                    Export the game into <folder> as the editor does (project.export);
                                                     default target pack_only (game.bin only, no game jar); android
                                                     writes a signed <name>.apk (needs the Android SDK and the player
-                                                    template, see docs/android.md)
+                                                    template, see docs/android.md); android --bundle writes the App
+                                                    Bundle <name>.aab for Google Play instead, signed with the
+                                                    project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                                     Run a copy of a scene headless and print engine stats (scene.run)
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
@@ -85,13 +98,7 @@ object CliArguments {
             "create" -> parseCreate(rest)
             "validate" -> CliCommand.Validate(parseArgs(name, rest, emptySet()).positional())
             "pack" -> parseArgs(name, rest, emptySet(), flags = setOf("--stats")).let { CliCommand.Pack(it.positional(), "--stats" in it.flags) }
-            "export" -> parseArgs(name, rest, setOf("--out", "--target", "--android-sdk")).let {
-                CliCommand.Export(
-                    it.positional(), it.required("--out"),
-                    it.options["--target"]?.let { t -> enumOption<ExportTarget>("--target", t) },
-                    it.options["--android-sdk"],
-                )
-            }
+            "export" -> parseExport(rest)
             "run" -> parseRun(rest)
             "sample" -> parseSample(rest)
             "ops" -> CliCommand.Ops(parseArgs(name, rest, setOf("--area")).also { it.noPositionals() }.options["--area"])
@@ -146,6 +153,14 @@ object CliArguments {
             throw CliParseException("--${param.name} must be JSON: ${e.message?.lineSequence()?.firstOrNull()}")
         }
         OpParamType.STRING, OpParamType.PATH, OpParamType.ENTITY, OpParamType.COMPONENT -> JsonPrimitive(value)
+    }
+
+    private fun parseExport(rest: List<String>): CliCommand.Export {
+        val parsed = parseArgs("export", rest, setOf("--out", "--target", "--android-sdk"), flags = setOf(BUNDLE))
+        val target = parsed.options["--target"]?.let { enumOption<ExportTarget>("--target", it) }
+        val bundle = BUNDLE in parsed.flags
+        if (bundle && target != ExportTarget.ANDROID) throw CliParseException("$BUNDLE is an Android export: add --target android")
+        return CliCommand.Export(parsed.positional(), parsed.required("--out"), target, parsed.options["--android-sdk"], bundle)
     }
 
     private fun parseSample(rest: List<String>): CliCommand.Sample {

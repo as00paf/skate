@@ -23,7 +23,7 @@ class AndroidAudioDecoder : AudioDecoder {
         if (File(path).extension.lowercase() !in STREAMABLE) {
             throw IOException("Cannot stream '$path': only ${STREAMABLE.joinToString()} are streamable")
         }
-        return MediaCodecPcmStream(path, mono)
+        return ReadAheadPcmStream(MediaCodecPcmStream(path, mono), name = File(path).name)
     }
 
     private companion object {

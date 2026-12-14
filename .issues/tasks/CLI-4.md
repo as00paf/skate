@@ -1,6 +1,6 @@
 id: CLI-4
 title: CLI registers game Component serializers (SkateStateComponent) when loading a project pack
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 

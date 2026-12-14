@@ -1,6 +1,6 @@
 id: REN-96
 title: Upload each skeleton's skinning palette once per frame
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 

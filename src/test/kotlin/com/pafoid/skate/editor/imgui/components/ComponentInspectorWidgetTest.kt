@@ -108,7 +108,8 @@ class ComponentInspectorWidgetTest {
     /** The reference annotations the inspector that draws [row] turns into a picker. */
     private fun honouredPickers(row: Row): List<Class<out Annotation>> = when (row.context) {
         Context.GENERIC -> pickerAnnotations
-        Context.UI, Context.NESTED -> listOf(GameObjectRef::class.java)
+        Context.UI -> listOf(GameObjectRef::class.java, AssetRef::class.java)
+        Context.NESTED -> listOf(GameObjectRef::class.java)
     }
 
     /** The last camelCase word of a field name, lower case (`maxDistance` → `distance`). */
@@ -129,23 +130,7 @@ class ComponentInspectorWidgetTest {
      * lines with the fix. A stale line fails [InspectorWidgets_PendingGapsAreStillOpen]. Never add a line without an
      * owner's task: fix the field instead.
      */
-    private val pendingGaps = mapOf(
-        // PHY: physical quantities a drag can push below zero.
-        "BoxCollider3D.margin" to "PHY", "RigidBody3D.mass" to "PHY", "RigidBody3D.friction" to "PHY",
-        "RigidBody3D.linearDamping" to "PHY", "RigidBody3D.angularDamping" to "PHY",
-        // GPL: character ground probe, first-person camera, interaction.
-        "GroundStateComponent.probeStartHeight" to "GPL", "GroundStateComponent.groundedDistance" to "GPL",
-        "GroundStateComponent.snapDistance" to "GPL", "GroundStateComponent.sampleRadius" to "GPL",
-        "GroundStateComponent.stepHeight" to "GPL", "GroundStateComponent.stepProbeDistance" to "GPL",
-        "GroundStateComponent.maxSnapSpeed" to "GPL", "FirstPersonCameraComponent.eyeHeight" to "GPL",
-        "InteractableComponent.radius" to "GPL", "PickupComponent.count" to "GPL", "TrailWriterComponent.wheelHeight" to "GPL",
-        // REN: environment.
-        "DayNightCycleComponent.dayDuration" to "REN",
-        // GUI: runtime-UI sizes, and asset paths the UI inspector shows as plain text (it honours only @GameObjectRef).
-        "UIButtonComponent.fontSize" to "GUI", "UITextComponent.fontSize" to "GUI", "UICanvasComponent.referenceWidth" to "GUI",
-        "UICanvasComponent.referenceHeight" to "GUI", "UIElementComponent.width" to "GUI", "UIElementComponent.height" to "GUI",
-        "UIListComponent.itemHeight" to "GUI", "UIImageComponent.texturePath" to "GUI", "UITextComponent.fontPath" to "GUI",
-    )
+    private val pendingGaps = emptyMap<String, String>()
 
     private fun open(found: List<Pair<Row, String>>): List<String> =
         found.filter { (row, _) -> row.key !in pendingGaps }.map { (row, problem) -> "$row: $problem" }
