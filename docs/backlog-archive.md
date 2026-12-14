@@ -2002,6 +2002,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-16** `P3` Late joiners see broken props' remains (PHY-55 showBroken)
   - Do: (NET-15 follow-up) use PHY-55's DestructionService.showBroken for late joiners and pass the server's impulse and seed to breakNow on clients; merge agents/physics.
   - Done when: a late-join test shows the remains, not an empty spot; net tests green.
+- [x] **NET-07** `P2` [DROPPED] Publish to Steam from the editor
+  - Do: (human, Discord 2026-11-17): publish an exported game to Steam from the editor (app and depot IDs, branch, build description, SteamPipe/steamcmd upload with progress and log). Design note `docs/design/NET-07.md` first (credentials handling, steamcmd install, Steamworks SDK licensing); ask for approval before code.
+  - Done when: The note is approved; a build uploads to a Steam branch from the editor.
+  - Decisions (human, 2026-11-18): steamcmd cached session only (no stored password); managed steamcmd download after confirmation; never set a branch live automatically; wait for AST-31 (native launcher) before Steam upload; one Windows depot; the Steamworks spike waits until the human has time (do everything else first); editor + `skate publish steam` CLI. Note renamed to `docs/design/NET-07.md`.
+  - Dropped by the human 2026-12-14 (Steamworks needs a 100 USD fee): not done. Archived to leave the backlog; the Steam code already written (07b/07c, SteamPlatformServices) stays for a later revisit.
+  - Note: 07b/07c done; 07a spike needs the human's Steamworks account time (decision Q6); 07d/07e/07f follow it
+  - Deps: AST-43, AST-31
 
 ## Editor — `EDT` (`skate-editor`)
 
