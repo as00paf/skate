@@ -1,6 +1,6 @@
 id: TLG-79
 title: integrate.sh: accept <domain>=<sha>, create the branch with zero domains, refuse a stale copy
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 
