@@ -1,6 +1,6 @@
 id: REN-91
 title: Review the GL ES 3.0 fallback path (AND-10)
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 

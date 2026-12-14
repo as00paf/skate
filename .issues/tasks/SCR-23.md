@@ -1,6 +1,6 @@
 id: SCR-23
 title: Script hosts found through ServiceLoader (no hard-coded TypeScriptHost)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

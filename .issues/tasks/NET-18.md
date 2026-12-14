@@ -1,6 +1,6 @@
 id: NET-18
 title: PlatformServices provider through ServiceLoader (no default SteamPlatformServices)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: 
