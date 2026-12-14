@@ -36,20 +36,19 @@ import kotlinx.coroutines.runBlocking
  * Compiled scripts are cached in memory by content hash and, when [cacheDir] returns a folder, on disk.
  * Compiles are serialized, so callers on several threads are safe; each one blocks for seconds when cold.
  */
-class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHost {
+class KotlinScriptHost(
+    private val cacheDir: () -> File? = { null },
+    sharedCacheDir: File? = SharedScriptCache.configuredDir(),
+) : ScriptHost {
 
     override val language = ScriptLanguage.KOTLIN
     override val fileExtensions = ScriptLanguage.KOTLIN.extensions
 
     private val compilationConfiguration = ScriptCompilationConfiguration {
         baseClass(SkateScript::class)
-        defaultImports(
-            "com.pafoid.skate.engine.scripting.api.*",
-            "org.joml.Vector3f",
-            "org.joml.Vector4f",
-        )
+        defaultImports(*DEFAULT_IMPORTS.toTypedArray())
         // The engine is built for JVM 17; scripts must match to call its inline API (`getComponent<T>()`).
-        compilerOptions("-jvm-target", "17")
+        compilerOptions(*COMPILER_OPTIONS.toTypedArray())
         jvm {
             dependenciesFromClassContext(SkateScript::class, wholeClasspath = true)
         }
@@ -59,9 +58,22 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
         File(cacheDir()!!.apply { mkdirs() }, compiledJarName(script.text))
     }
 
+    private val sharedCache: SharedScriptCache? = sharedCacheDir?.let {
+        SharedScriptCache.create(it, (listOf(SkateScript::class.java.name) + DEFAULT_IMPORTS + COMPILER_OPTIONS).joinToString(";"))
+    }
+
     private val diskCache = object : CompiledJvmScriptsCache {
-        override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? =
-            if (cacheDir() == null) null else jarsCache.get(script, scriptCompilationConfiguration)?.also { diskCacheHits++ }
+        override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? {
+            val project = cacheDir()
+            if (project != null) jarsCache.get(script, scriptCompilationConfiguration)?.let { diskCacheHits++; return it }
+            val shared = sharedCache?.get(script.text) ?: return null
+            // The export cooks from the project's cache folder, so a shared hit must leave the jar there too.
+            if (project != null && !copyIntoProjectCache(sharedCache.jarFor(script.text), File(project, compiledJarName(script.text)))) {
+                return null
+            }
+            sharedCacheHits++
+            return shared
+        }
 
         override fun store(
             compiledScript: CompiledScript,
@@ -69,7 +81,16 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
             scriptCompilationConfiguration: ScriptCompilationConfiguration,
         ) {
             if (cacheDir() != null) jarsCache.store(compiledScript, script, scriptCompilationConfiguration)
+            sharedCache?.store(script.text, compiledScript)
         }
+    }
+
+    private fun copyIntoProjectCache(from: File, to: File): Boolean = try {
+        to.parentFile.mkdirs()
+        from.copyTo(to, overwrite = true)
+        true
+    } catch (_: Exception) {
+        false
     }
 
     private val host = BasicJvmScriptingHost(
@@ -87,6 +108,11 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     /** Compiles read back from [cacheDir] instead of running the compiler. */
     @Volatile
     var diskCacheHits = 0
+        private set
+
+    /** Compiles read back from the shared cache folder (`skate.scripts.compileCache`). */
+    @Volatile
+    var sharedCacheHits = 0
         private set
 
     /** Compile requests that missed the memory cache, disk cache hits included. */
@@ -149,6 +175,11 @@ class KotlinScriptHost(private val cacheDir: () -> File? = { null }) : ScriptHos
     }
 
     override fun close() = memoryCache.clear()
+
+    private companion object {
+        val DEFAULT_IMPORTS = listOf("com.pafoid.skate.engine.scripting.api.*", "org.joml.Vector3f", "org.joml.Vector4f")
+        val COMPILER_OPTIONS = listOf("-jvm-target", "17")
+    }
 }
 
 /** File name of [source]'s compiled jar in a [KotlinScriptHost] cache folder; the export cooks from it. */

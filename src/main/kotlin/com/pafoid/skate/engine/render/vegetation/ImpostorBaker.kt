@@ -24,7 +24,7 @@ import javax.imageio.ImageIO
 /**
  * The last LOD from [ImpostorFrame.VIEWS] angles around Y, orthographic and unlit, for albedo + alpha and for
  * object-space normals, saved as a PNG. Runs on the main thread when a `.skfoliage` is first used in the editor or
- * changes. GL only for now.
+ * changes.
  */
 class ImpostorBaker(
     private val modelRenderer: ModelRenderer,

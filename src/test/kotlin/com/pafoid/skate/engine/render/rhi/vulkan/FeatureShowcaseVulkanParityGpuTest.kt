@@ -68,7 +68,7 @@ class FeatureShowcaseVulkanParityGpuTest {
 
     private val special = setOf("animation", "physics", "particles")
 
-    /** Also rendered on the GL ES backend (AND-2, `GlesShowcaseParityGpuTest`). */
+    /** Also rendered on the GL ES backend (`GlesShowcaseParityGpuTest`). */
     internal val views: List<ParityView> = buildList {
         add(view("main-scene", MAIN) { e ->
             // Runtime UI text (legend, HUD) from the game's string tables, as in an exported game; first view only.

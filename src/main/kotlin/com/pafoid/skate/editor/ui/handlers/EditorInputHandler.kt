@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.ui.UiActions
 import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
 
@@ -152,13 +153,16 @@ class EditorInputHandler(
             pressed(EditorShortcuts.TOGGLE_VISIBILITY) -> eventSystem.publish(ViewportAction.ToggleVisibility(selected, !selected.isVisible))
             pressed(EditorShortcuts.TOGGLE_LOCK) -> eventSystem.publish(ViewportAction.ToggleLock(selected, !selected.isLocked))
             pressed(EditorShortcuts.DESELECT) &&
-                !PlayModeGuards.deselectClaimedByGame(engine.runtimePlaying, inputMappings.deselectAll.keyboardKey, cancelBindings()) ->
+                !PlayModeGuards.deselectClaimedByGame(engine.runtimePlaying, inputMappings.deselectAll.keyboardKey, gameEscapeBindings()) ->
                 eventSystem.publish(ViewportAction.SelectionCleared)
         }
     }
 
-    private fun cancelBindings(): List<ActionBinding> =
-        engine.systemManager.getSystem<InputSystem>()?.actionMap?.bindings(UiNavigationActions.CANCEL).orEmpty()
+    /** The game's UI cancel and pause bindings: in Play, their keys belong to the game. */
+    private fun gameEscapeBindings(): List<ActionBinding> {
+        val actions = engine.systemManager.getSystem<InputSystem>()?.actionMap ?: return emptyList()
+        return actions.bindings(UiNavigationActions.CANCEL) + actions.bindings(UiActions.PAUSE)
+    }
 
     private fun handleClipboardAndUndo(scene: Scene) {
         val selected = scene.selectedGameObject

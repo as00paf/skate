@@ -1,10 +1,10 @@
 id: TLG-65
 title: Marble Run template: missing text
-status: todo
+status: done
 priority: P1
 assignee: skate-tooling
 deps: GUI-33
-note: waits on GUI-33 (engine never loads project strings)
+note: 
 created: 2026-12-10
 updated: 2026-12-13
 ---

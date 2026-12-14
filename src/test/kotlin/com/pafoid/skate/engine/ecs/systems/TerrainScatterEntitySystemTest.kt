@@ -33,7 +33,9 @@ class TerrainScatterEntitySystemTest {
         maxEntities = maxEntities, avoidStamps = false,
     )
 
-    private inner class Rig(maxEntities: Int, spawnsPerFrame: Int = 1000, resolver: FakeResolver = FakeResolver()) {
+    private inner class Rig(
+        maxEntities: Int, spawnsPerFrame: Int = 1000, resolver: FakeResolver = FakeResolver(), camera: Vector3f? = null,
+    ) {
         val scene = Scene("scatter")
         val terrain = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply {
             applyPreset(TerrainPreset.FLAT)
@@ -42,7 +44,7 @@ class TerrainScatterEntitySystemTest {
         }
         val ground = GameObject("Ground").addComponent(Transform()).addComponent(terrain)
         val resolver = resolver
-        val system = TerrainScatterEntitySystem(resolver, spawnsPerFrame)
+        val system = TerrainScatterEntitySystem(resolver, spawnsPerFrame) { camera }
 
         init {
             scene.addChild(ground)
@@ -102,6 +104,37 @@ class TerrainScatterEntitySystemTest {
 
         fun positions(r: Rig) = r.spawned.map { Vector3f(it.getComponent<Transform>()!!.translation) }.toSet()
         assertEquals(positions(a), positions(b))
+    }
+
+    @Test
+    fun LoadingAFarChunkAtTheCap_NeverDespawnsAnItemNearTheCamera() {
+        val probe = Rig(maxEntities = 1)
+        val corner = probe.terrain.runtime.chunk(0, 0)!!
+        val camera = Vector3f(corner.scatter.first().x, 1.7f, corner.scatter.first().z)
+        val near = 12f
+        fun distance(x: Float, z: Float) = Vector3f(x - camera.x, 0f, z - camera.z).length()
+        val all = probe.terrain.runtime.chunks.flatMap { c -> c.scatter.map { distance(it.x, it.z) } }
+        val cap = all.count { it <= 2 * near }
+        assertTrue(all.count { it <= near } in 1 until cap && cap < all.size, "near ${all.count { it <= near }}, cap $cap, all ${all.size}")
+
+        val rig = Rig(maxEntities = cap, camera = camera)
+        rig.system.update(0f)
+        fun nearItems() = rig.spawned.filter { go -> go.getComponent<Transform>()!!.translation.let { distance(it.x, it.z) <= near } }.toSet()
+        val kept = nearItems()
+        assertEquals(all.count { it <= near }, kept.size)
+
+        val runtime = rig.terrain.runtime
+        val far = runtime.chunks.filter { c -> c.scatter.isNotEmpty() && c.scatter.all { distance(it.x, it.z) > near } }
+        assertTrue(far.size > 1)
+        for (chunk in far) {
+            runtime.removeChunk(chunk.cx, chunk.cz)
+            rig.system.update(0f)
+            runtime.putChunk(chunk)
+            rig.system.update(0f)
+
+            assertEquals(cap, rig.spawned.size)
+            assertEquals(kept, nearItems(), "loading chunk (${chunk.cx}, ${chunk.cz}) evicted a near item")
+        }
     }
 
     @Test
