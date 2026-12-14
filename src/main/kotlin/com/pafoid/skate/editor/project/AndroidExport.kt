@@ -168,8 +168,7 @@ class AndroidPackaging(
         val search = if (bundle) bundleTemplateSearch() else templateSearch()
         val searched = search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }
         val template = search.jar?.takeIf { it.isFile }
-            ?: return if (bundle) fail(ExportDetail.ANDROID_FAILED, "no player bundle template (${AndroidExport.BUNDLE_TEMPLATE_NAME}) in: $searched")
-            else fail(ExportDetail.ANDROID_TEMPLATE_MISSING, searched)
+            ?: return fail(if (bundle) ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING else ExportDetail.ANDROID_TEMPLATE_MISSING, searched)
         onProgress(ExportProgress(ExportStep.ASSEMBLING_APK, 0f, template.path))
         return try {
             val notices = mutableListOf<ExportNotice>()
