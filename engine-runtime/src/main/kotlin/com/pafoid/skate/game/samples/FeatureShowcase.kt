@@ -4,6 +4,11 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.NavAgentComponent
+import com.pafoid.skate.engine.ecs.components.NavAgentMode
+import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
@@ -217,6 +222,8 @@ object FeatureShowcase {
     private const val FRONT = 14.5f
     private const val FAR = -27f
     private const val NEAR = 28.5f
+    private const val AI_X = 25f
+    private const val AI_Z = 21f
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector3f(-22f, 0f, BACK), Vector3f(6f, 0f, 5f), Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -240,6 +247,8 @@ object FeatureShowcase {
         Area("surfaces", "Surfaces", Vector3f(0f, 0f, NEAR), Vector3f(20f, 0f, 7f), Vector4f(0.42f, 0.42f, 0.4f, 1f)),
         Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f)),
         Area("swim", "Swim", Vector3f(-27f, 0f, NEAR), Vector3f(2.6f, 0f, 6f), Vector4f(0.25f, 0.42f, 0.5f, 1f)),
+        // Between Fog (z <= 18.5) and Destruction (z >= 23.5), east of the Walker.
+        Area("ai", "AI", Vector3f(AI_X, 0f, AI_Z), Vector3f(4.5f, 0f, 2.3f), Vector4f(0.4f, 0.3f, 0.3f, 1f)),
     )
 
     /** The template generates the city because the OSM generator is editor-only. */
@@ -821,6 +830,53 @@ object FeatureShowcase {
     const val TURRET_INTERVAL = 2f
     const val TARGET_CRATE_HEALTH = 30f
 
+    /**
+     * The [AI] area: a wall the patrol guard walks round, and a pen holding the Rusher. The Walker has health,
+     * so the enemies take it for a target; Take Control of it and walk east from the Animation area to be chased.
+     */
+    const val AI_NAVIGATION = "[AI] Navigation (select me: Bake)"
+    const val AI_WALL = "[AI] Wall"
+    const val AI_PEN_PREFIX = "[AI] Pen "
+    const val AI_GUARD = "[AI] Patrol guard (Shooter)"
+    const val AI_GUARD_GUN = "[AI] Guard pistol"
+    const val AI_GUARD_ROUTE = "[AI] Guard route"
+    const val AI_RUSHER = "[AI] Rusher (in its pen)"
+    const val AI_RUSHER_FISTS = "[AI] Rusher fists"
+    const val AI_FOLLOWER = "[AI] Follower (Nav Agent: follows the Walker)"
+    const val WALKER_HEALTH = 200f
+    const val AI_ENEMY_HEALTH = 60f
+    /** Area-local; the Navigation box is larger than the pad, so the paths round the wall's ends are wide. */
+    val AI_NAVIGATION_SIZE: Vector3f get() = Vector3f(11f, 4f, 6.6f)
+    val AI_WALL_CENTER: Vector3f get() = Vector3f(-1f, 0.9f, 0f)
+    val AI_WALL_HALF: Vector3f get() = Vector3f(0.25f, 0.9f, 1.3f)
+    /** The pen's inside, area-local (min x, min z, max x, max z); its fence is [AI_PEN_HEIGHT] m, below the eyes. */
+    const val AI_PEN_MIN_X = 2f
+    const val AI_PEN_MAX_X = 4.2f
+    const val AI_PEN_HALF_Z = 1.5f
+    const val AI_PEN_HEIGHT = 1f
+    /** Thicker than two Navigation cells, so the bake cannot miss it. */
+    const val AI_PEN_WALL = 0.5f
+    /** Area-local, in walking order: round the wall. */
+    val AI_ROUTE: List<Vector3f> get() = listOf(Vector3f(-3.5f, 0f, -1.9f), Vector3f(0.6f, 0f, -1.9f), Vector3f(0.6f, 0f, 1.9f), Vector3f(-3.5f, 0f, 1.9f))
+    /** Short, so the enemies wait for the Walker to come close instead of spotting it in the Animation area. */
+    const val AI_GUARD_SIGHT = 8f
+    const val AI_RUSHER_SIGHT = 10f
+    /** Slow fire, low damage: the Walker lasts a hundred shots. */
+    const val AI_GUARD_DAMAGE = 2f
+    const val AI_GUARD_COOLDOWN = 1.5f
+    val AI_GUARD_TINT: Vector4f get() = Vector4f(0.45f, 0.55f, 0.85f, 1f)
+    val AI_RUSHER_TINT: Vector4f get() = Vector4f(0.85f, 0.35f, 0.3f, 1f)
+    val AI_FOLLOWER_TINT: Vector4f get() = Vector4f(0.4f, 0.8f, 0.45f, 1f)
+
+    /** Shooter: keeps its distance and strafes, one slow shot at a time, flees when hurt. */
+    fun guardProfile(): AiProfile = AiProfile(
+        sightRange = AI_GUARD_SIGHT, reactionTime = 0.6f, preferredRange = 6f, aimError = 4f, burstShots = 1,
+        burstPause = 1f, strafe = true, fleeHealth = 0.25f, patrolRoute = AI_GUARD_ROUTE, idleTime = 1f,
+    )
+
+    /** Rusher: melee, never flees; it stands in its pen (no wander) until it sees the Walker. */
+    fun rusherProfile(): AiProfile = AiProfile(sightRange = AI_RUSHER_SIGHT, reactionTime = 0.3f, preferredRange = 0f, fleeHealth = 0f, wanderRadius = 0f)
+
     /** The project's copy overrides the bundled hat, so it can be edited in Properties. */
     val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
@@ -1023,7 +1079,7 @@ object FeatureShowcase {
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
             prefabLibrary(); netcode(); animation(); fog()
-            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); ui()
+            nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); ui()
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1682,6 +1738,65 @@ object FeatureShowcase {
             add(node(OCEAN, Vector3f()).addComponent(ocean()))
             add(prefabs.spawn(PrefabType.KICKER, Vector3f(ISLAND_CENTER).add(ISLAND_PAD_X, ISLAND_PAD_HEIGHT, ISLAND_PAD_Z), MaterialType.WOOD_LIGHT)
                 .apply { name = ISLAND_RAMP })
+        }
+
+        private fun aiArea() {
+            fun local(x: Float, y: Float, z: Float) = at("ai", x, y, z)
+            add(node(AI_NAVIGATION, local(0f, 1f, 0f)).addComponent(NavigationComponent(size = AI_NAVIGATION_SIZE, debugDraw = true)))
+            val grey = Vector4f(0.55f, 0.5f, 0.5f, 1f)
+            add(staticBox(AI_WALL, local(AI_WALL_CENTER.x, AI_WALL_CENTER.y, AI_WALL_CENTER.z), AI_WALL_HALF, grey))
+            val w = AI_PEN_WALL / 2f
+            val h = AI_PEN_HEIGHT / 2f
+            val midX = (AI_PEN_MIN_X + AI_PEN_MAX_X) / 2f
+            val halfX = (AI_PEN_MAX_X - AI_PEN_MIN_X) / 2f + AI_PEN_WALL
+            val fence = Vector4f(0.6f, 0.45f, 0.3f, 1f)
+            add(staticBox(AI_PEN_PREFIX + "west", local(AI_PEN_MIN_X - w, h, 0f), Vector3f(w, h, AI_PEN_HALF_Z), fence))
+            add(staticBox(AI_PEN_PREFIX + "east", local(AI_PEN_MAX_X + w, h, 0f), Vector3f(w, h, AI_PEN_HALF_Z), fence))
+            add(staticBox(AI_PEN_PREFIX + "north", local(midX, h, -AI_PEN_HALF_Z - w), Vector3f(halfX, h, w), fence))
+            add(staticBox(AI_PEN_PREFIX + "south", local(midX, h, AI_PEN_HALF_Z + w), Vector3f(halfX, h, w), fence))
+            val route = add(node(AI_GUARD_ROUTE, local(0f, 0f, 0f)))
+            AI_ROUTE.forEachIndexed { i, p -> route.addChild(node("$AI_GUARD_ROUTE ${i + 1}", p)) }
+
+            val first = AI_ROUTE.first()
+            add(aiCharacter(AI_GUARD, local(first.x, 0.05f, first.z), AI_GUARD_TINT).apply {
+                getComponent<Transform>()?.rotation?.y = 90f // along its first leg (+X)
+                addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, debugDraw = true))
+                addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
+                addComponent(AiComponent(tuning = guardProfile(), debugDraw = true))
+                addComponent(RagdollComponent())
+                addChild(node(AI_GUARD_GUN, Vector3f()).addComponent(AttackComponent(AttackKind.RANGED, cooldown = AI_GUARD_COOLDOWN,
+                    damage = AI_GUARD_DAMAGE, range = 12f, height = 1.4f)))
+            })
+            add(aiCharacter(AI_RUSHER, local(midX, 0.05f, 0f), AI_RUSHER_TINT).apply {
+                getComponent<Transform>()?.rotation?.y = -90f
+                addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, run = true, debugDraw = true))
+                addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
+                addComponent(AiComponent(tuning = rusherProfile(), debugDraw = true))
+                addComponent(RagdollComponent())
+                addChild(node(AI_RUSHER_FISTS, Vector3f()).addComponent(AttackComponent(AttackKind.MELEE, cooldown = 1f, damage = 3f,
+                    range = 1.2f, radius = 0.4f, height = 1.2f)))
+            })
+            // No AI: a plain agent whose target is the Walker. It waits at the area's edge while the Walker is away.
+            add(aiCharacter(AI_FOLLOWER, local(-3.5f, 0.05f, 0f), AI_FOLLOWER_TINT).apply {
+                addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, targetName = WALKER, stoppingDistance = 1.5f, debugDraw = true))
+            })
+            // A target needs health; its own attacks never hurt it.
+            scene.findFirstByName(WALKER)?.addComponent(HealthComponent(max = WALKER_HEALTH))
+        }
+
+        /** Built like the Walker, its Input State source AI: the Nav Agent drives it through the character controller. */
+        private fun aiCharacter(name: String, pos: Vector3f, tint: Vector4f): GameObject {
+            val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
+            return prefabs.spawnAnimatedCharacter(name, pos, EngineDefaults.Animations.WALKING, clips).apply {
+                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
+                addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
+                addComponent(InputStateComponent(source = InputSource.AI))
+                addComponent(PlayerController())
+                addComponent(GroundStateComponent())
+                addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
+                addComponent(CharacterAnimationComponent())
+                addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(tint)))
+            }
         }
 
         private fun swimArea() {
