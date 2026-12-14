@@ -1,6 +1,6 @@
 id: TLG-84
 title: Ship the release player APK as the Android export template
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: AND-7
