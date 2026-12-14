@@ -15,6 +15,10 @@ on:
         description: "Instrumented test classes, comma separated (fully qualified), or 'all'; empty runs the smoke set"
         required: false
         default: ""
+      image:
+        description: "Emulator system image (sdkmanager package)"
+        required: false
+        default: ""
       gpu:
         description: "Emulator -gpu mode"
         required: false
@@ -25,11 +29,11 @@ on:
         default: ""
 
 concurrency:
-  group: android-smoke-${{ github.ref }}-${{ github.event.inputs.gpu }}-${{ github.event.inputs.emulator_flags }}
+  group: android-smoke-${{ github.ref }}-${{ github.event.inputs.image }}-${{ github.event.inputs.gpu }}-${{ github.event.inputs.emulator_flags }}
   cancel-in-progress: true
 
 env:
-  SYSTEM_IMAGE: system-images;android-37.0;google_apis;x86_64
+  SYSTEM_IMAGE: ${{ github.event.inputs.image || 'system-images;android-37.0;google_apis;x86_64' }}
   SMOKE_TESTS: >-
     com.pafoid.skate.android.DeviceToolchainTest,com.pafoid.skate.android.PlayerActivityTest,com.pafoid.skate.android.ShowcaseScriptsTest,com.pafoid.skate.android.ShowcasePlayerTest,com.pafoid.skate.android.ExportedApkTest
 
@@ -47,7 +51,7 @@ jobs:
         with:
           packages: >-
             platform-tools emulator platforms;android-37.0 build-tools;36.0.0 ndk;30.0.16248370 cmake;4.1.2
-            system-images;android-37.0;google_apis;x86_64
+            ${{ env.SYSTEM_IMAGE }}
       - uses: gradle/actions/setup-gradle@v4
 
       # The x86_64 image runs only with hardware acceleration: give the runner user /dev/kvm.
