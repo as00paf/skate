@@ -91,6 +91,23 @@ jobs:
           if [ "$booted" != 1 ]; then
             echo "::error::the emulator did not boot within 15 minutes"; tail -80 emulator.log; exit 1
           fi
+          # sys.boot_completed can come before system_server settles (run 49371713522: "Can't find service: settings"
+          # just after the boot): wait until the settings and package services answer 3 times in a row.
+          "$adb" logcat -v threadtime > logcat-boot.txt 2>&1 &
+          ok=0
+          for _ in $(seq 1 60); do
+            if "$adb" shell cmd settings list global > /dev/null 2>&1 && "$adb" shell pm path android > /dev/null 2>&1; then
+              ok=$((ok + 1)); [ "$ok" -ge 3 ] && break
+            else
+              ok=0
+            fi
+            sleep 5
+          done
+          if [ "$ok" -lt 3 ]; then
+            echo "::error::system_server did not settle after the boot"
+            "$adb" logcat -d -b crash | tail -120 || true
+            tail -40 emulator.log; exit 1
+          fi
           "$adb" shell settings put global window_animation_scale 0
           "$adb" shell settings put global transition_animation_scale 0
           "$adb" shell settings put global animator_duration_scale 0
@@ -127,6 +144,7 @@ jobs:
             android/build/reports/androidTests
             android/build/outputs/androidTest-results
             logcat.txt
+            logcat-boot.txt
             emulator.log
             screenshot.png
           if-no-files-found: ignore
