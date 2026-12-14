@@ -139,8 +139,6 @@ class ComponentInspectorWidgetTest {
         "GroundStateComponent.stepHeight" to "GPL", "GroundStateComponent.stepProbeDistance" to "GPL",
         "GroundStateComponent.maxSnapSpeed" to "GPL", "FirstPersonCameraComponent.eyeHeight" to "GPL",
         "InteractableComponent.radius" to "GPL", "PickupComponent.count" to "GPL", "TrailWriterComponent.wheelHeight" to "GPL",
-        // REN: environment.
-        "DayNightCycleComponent.dayDuration" to "REN",
         // EDT: editor grid.
         "GridLines.centerMarkerDistance" to "EDT",
         // GUI: runtime-UI sizes, and asset paths the UI inspector shows as plain text (it honours only @GameObjectRef).
