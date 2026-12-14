@@ -70,7 +70,8 @@ class AndroidApp(
  * 1. the pack's scripts must all run on Android ([androidUnsupportedScripts]);
  * 2. the template's entries are copied, each compressed or stored as it was, without its old signature, pack or
  *    scripts; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher icons
- *    (`res/mipmap-<density>/ic_launcher.png`) the app's icon, at each one's size;
+ *    (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
+ *    icon, at each one's size;
  * 3. `assets/game.bin` is added stored, so the player reads it in place, and each Kotlin script's dex (`dexScripts`,
  *    `ScriptDexer.dexPack`) as `assets/skate/scripts/<key>.dex`;
  * 4. [align] (zipalign) and [sign] (apksigner) write the APK.
@@ -111,9 +112,9 @@ class ApkAssembler(
 
     internal fun writeApk(template: File, pack: File, dex: List<Pair<String, File>>, app: AndroidApp, output: File) {
         ZipFile(template).use { zip ->
-            val icons = zip.entries().asSequence().map { it.name }.filter(::isLauncherIcon).toList()
-            if (app.icon != null && icons.isEmpty()) throw IOException("the template APK has no launcher icon (res/mipmap-*/ic_launcher.png)")
-            val source = app.icon?.let(::readImage)
+            val icons = launcherIcons(zip)
+            if (app.icon != null && icons.isEmpty()) throw IOException("the template APK has no launcher icon (mipmap/ic_launcher PNGs)")
+            val source = app.icon?.let(ExportZip::readImage)
             ZipOutputStream(output.outputStream().buffered()).use { out ->
                 for (entry in zip.entries()) {
                     val name = entry.name
@@ -121,27 +122,65 @@ class ApkAssembler(
                     val bytes = zip.getInputStream(entry).use { it.readBytes() }
                     val content = when {
                         name == MANIFEST -> BinaryManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))
-                        source != null && name in icons -> scaledPng(source, bytes)
+                        source != null && name in icons -> ExportZip.scaledPng(source, bytes)
                         else -> bytes
                     }
-                    put(out, name, content, stored = entry.method == ZipEntry.STORED)
+                    ExportZip.put(out, name, content, stored = entry.method == ZipEntry.STORED)
                 }
-                putStored(out, "$ASSETS/$PACK", pack)
-                dex.forEach { (name, file) -> put(out, name, file.readBytes(), stored = true) }
+                ExportZip.putStored(out, "$ASSETS/$PACK", pack)
+                dex.forEach { (name, file) -> ExportZip.put(out, name, file.readBytes(), stored = true) }
             }
         }
     }
 
     private fun isReplaced(name: String): Boolean =
-        name == "$ASSETS/$PACK" || name.startsWith("$ASSETS/$SCRIPTS/") || isOldSignature(name)
+        name == "$ASSETS/$PACK" || name.startsWith("$ASSETS/$SCRIPTS/") || ExportZip.isOldSignature(name)
 
-    private fun isOldSignature(name: String): Boolean {
+    companion object {
+        const val MANIFEST = "AndroidManifest.xml"
+        const val RESOURCES = "resources.arsc"
+        const val ASSETS = "assets"
+        const val PACK = "game.bin"
+        const val SCRIPTS = "skate/scripts"
+        /**
+         * The template's launcher icon PNGs: the files its resource table gives `mipmap/ic_launcher`, which a release
+         * build stores under shortened paths (`res/9w.png`); without a table, the `res/mipmap-<density>/ic_launcher.png`
+         * entries. Adaptive (XML) icons are left as they are.
+         */
+        internal fun launcherIcons(zip: ZipFile): Set<String> {
+            val table = zip.getEntry(RESOURCES)?.let { e -> zip.getInputStream(e).use { it.readBytes() } }
+            val fromTable = table?.let { arsc ->
+                runCatching { ResourceTable.filePaths(arsc, "mipmap", "ic_launcher") }.getOrElse { emptyList() }
+            }.orEmpty().filter { it.endsWith(".png") && zip.getEntry(it) != null }
+            if (fromTable.isNotEmpty()) return fromTable.toSet()
+            return zip.entries().asSequence().map { it.name }.filter(::isLauncherIcon).toSet()
+        }
+
+        /** Whether [template] has launcher icon PNGs an app icon can replace ([launcherIcons]). */
+        fun hasLauncherIcons(template: File): Boolean =
+            runCatching { ZipFile(template).use { launcherIcons(it).isNotEmpty() } }.getOrDefault(false)
+
+        internal fun isLauncherIcon(name: String): Boolean =
+            name.startsWith("res/mipmap-") && name.substringAfterLast('/') == "ic_launcher.png" && name.count { it == '/' } == 2
+
+        /** Every path the pack holds, read from its atlas. */
+        fun packPaths(pack: File): List<String> = FileChannelPackSource(pack).use { source ->
+            val headerSize = ByteBuffer.wrap(source.read(0, Int.SIZE_BYTES)).int
+            val atlas = Serializer().decode<Atlas>(source.read(Int.SIZE_BYTES.toLong(), headerSize).toString(Charsets.UTF_8))
+            atlas.values.flatten().map { it.path }
+        }
+    }
+}
+
+/** Zip and image helpers shared by [ApkAssembler] and [AabAssembler]. */
+internal object ExportZip {
+    internal fun isOldSignature(name: String): Boolean {
         if (!name.startsWith("META-INF/") || name.count { it == '/' } != 1) return false
         val file = name.substringAfter('/')
         return file == "MANIFEST.MF" || file.substringAfterLast('.', "") in SIGNATURE_EXTENSIONS
     }
 
-    private fun put(out: ZipOutputStream, name: String, bytes: ByteArray, stored: Boolean) {
+    internal fun put(out: ZipOutputStream, name: String, bytes: ByteArray, stored: Boolean) {
         val entry = ZipEntry(name).apply { time = ENTRY_TIME }
         if (stored) {
             entry.method = ZipEntry.STORED
@@ -155,7 +194,7 @@ class ApkAssembler(
     }
 
     /** Streams [file] in twice: once for its CRC, which a stored entry needs first, once into the APK. */
-    private fun putStored(out: ZipOutputStream, name: String, file: File) {
+    internal fun putStored(out: ZipOutputStream, name: String, file: File) {
         val crc = CRC32()
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(BUFFER)
@@ -177,45 +216,33 @@ class ApkAssembler(
         out.closeEntry()
     }
 
-    private fun readImage(bytes: ByteArray): BufferedImage =
+    internal fun readImage(bytes: ByteArray): BufferedImage =
         ImageIO.read(ByteArrayInputStream(bytes)) ?: throw IOException("the app icon is not an image ImageIO reads (PNG or JPEG)")
 
     /** [source] at the size of the template's icon [template]. */
-    private fun scaledPng(source: BufferedImage, template: ByteArray): ByteArray {
+    internal fun scaledPng(source: BufferedImage, template: ByteArray): ByteArray {
         val size = ImageIO.read(ByteArrayInputStream(template))?.let { it.width to it.height } ?: (source.width to source.height)
-        val scaled = BufferedImage(size.first, size.second, BufferedImage.TYPE_INT_ARGB)
+        return scaledPng(source, size.first, size.second)
+    }
+
+    internal fun scaledPng(source: BufferedImage, width: Int, height: Int): ByteArray {
+        val scaled = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         val g = scaled.createGraphics()
         try {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
             g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
-            g.drawImage(source, 0, 0, size.first, size.second, null)
+            g.drawImage(source, 0, 0, width, height, null)
         } finally {
             g.dispose()
         }
         return ByteArrayOutputStream().also { ImageIO.write(scaled, "png", it) }.toByteArray()
     }
 
-    companion object {
-        const val MANIFEST = "AndroidManifest.xml"
-        const val ASSETS = "assets"
-        const val PACK = "game.bin"
-        const val SCRIPTS = "skate/scripts"
-        private val SIGNATURE_EXTENSIONS = setOf("SF", "RSA", "DSA", "EC")
-        private const val BUFFER = 1 shl 16
+    private const val BUFFER = 1 shl 16
 
-        /** A fixed time, so the same inputs make the same APK (1980-02-01, after the ZIP epoch). */
-        private const val ENTRY_TIME = 315_532_800_000L + 31L * 86_400_000L
-
-        internal fun isLauncherIcon(name: String): Boolean =
-            name.startsWith("res/mipmap-") && name.substringAfterLast('/') == "ic_launcher.png" && name.count { it == '/' } == 2
-
-        /** Every path the pack holds, read from its atlas. */
-        fun packPaths(pack: File): List<String> = FileChannelPackSource(pack).use { source ->
-            val headerSize = ByteBuffer.wrap(source.read(0, Int.SIZE_BYTES)).int
-            val atlas = Serializer().decode<Atlas>(source.read(Int.SIZE_BYTES.toLong(), headerSize).toString(Charsets.UTF_8))
-            atlas.values.flatten().map { it.path }
-        }
-    }
+    /** A fixed time, so the same inputs make the same archive (1980-02-01, after the ZIP epoch). */
+    private const val ENTRY_TIME = 315_532_800_000L + 31L * 86_400_000L
+    private val SIGNATURE_EXTENSIONS = setOf("SF", "RSA", "DSA", "EC")
 }
 
 /**
