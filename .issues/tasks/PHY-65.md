@@ -1,6 +1,6 @@
 id: PHY-65
 title: PhysicsSystem without a GL debug renderer for headless editor sessions
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 

@@ -1,8 +1,8 @@
 id: TLG-80
 title: dispatch.sh --await: block until the agent is done or blocked, then print its last status lines
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-13

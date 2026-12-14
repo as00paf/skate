@@ -70,13 +70,7 @@ class EditorActionHandler(
             engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), if (error) LogLevel.ERROR else LogLevel.INFO)
         },
     )
-    val fractureActionHandler = FractureActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
-        loadModel = { file -> engine.assetsManager.loadModelResult(file.absolutePath) },
-        reference = { file -> projectManager.assetRegistry()?.register(file)?.value ?: file.path },
-        register = { file -> projectManager.assetRegistry()?.register(file) },
-        delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
-    )
+    val fractureActionHandler = FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
     val engineAssetActionHandler = EngineAssetActionHandler(
         engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
         projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },

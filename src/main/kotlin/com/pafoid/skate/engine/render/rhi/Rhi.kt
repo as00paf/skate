@@ -17,11 +17,20 @@ data class RhiCaps(
     val maxArrayLayers: Int,
     val maxAnisotropy: Float,
     val timerQueries: Boolean,
-    /** Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB); otherwise uncompressed. */
+    /**
+     * Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB, encoded on the CPU); otherwise
+     * uncompressed. Blocks cooked offline are [blockFormats].
+     */
     val blockCompression: Boolean = false,
     /** Block formats [RhiTexture.uploadBlocks] takes as they are, cooked offline; empty on desktop. */
     val blockFormats: Set<BlockFormat> = emptySet(),
-)
+) {
+    /** Every [RhiDevice.createTexture] calls it first: a [TextureDesc.blocks] format this device does not store is refused. */
+    fun requireBlocks(desc: TextureDesc) {
+        val blocks = desc.blocks ?: return
+        require(blocks in blockFormats) { "$backend does not store $blocks blocks ($renderer): check RhiCaps.blockFormats first" }
+    }
+}
 
 interface RhiDevice : AutoCloseable {
     val caps: RhiCaps
@@ -117,7 +126,10 @@ interface RhiTexture : RhiResource {
 
     val sampler: SamplerDesc
 
-    /** A COMPRESSED format on a device with [RhiCaps.blockCompression]; uploads still take RGBA8. */
+    /**
+     * A COMPRESSED format on a device with [RhiCaps.blockCompression]; uploads still take RGBA8. False for
+     * [TextureDesc.blocks] textures, which take cooked blocks through [uploadBlocks].
+     */
     val isBlockCompressed: Boolean get() = false
 
     /** Null allocates without contents. */
@@ -132,8 +144,10 @@ interface RhiTexture : RhiResource {
      * One level of a texture created with [TextureDesc.blocks]: the blocks in rows from the top, as cooked. Its devices
      * list that format in [RhiCaps.blockFormats]; they build no mips, so every level is uploaded.
      */
-    fun uploadBlocks(level: Int, data: ByteBuffer): Unit =
-        throw UnsupportedOperationException("This device stores no ${desc.blocks} blocks")
+    fun uploadBlocks(level: Int, data: ByteBuffer) {
+        val blocks = requireNotNull(desc.blocks) { "Not a block texture: $desc" }
+        throw UnsupportedOperationException("This device stores no $blocks blocks")
+    }
 
     fun setSampler(sampler: SamplerDesc)
 

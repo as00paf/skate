@@ -22,7 +22,6 @@ import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.WorldPose
-import com.pafoid.skate.game.samples.FeatureShowcase
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -135,7 +134,7 @@ class PhysicsSystemChildBodiesTest {
         assertEquals(-10f, slab.getComponent<RigidBody3D>()!!.getWorldPosition().x, 1e-4f, "the body followed its parent's edit")
     }
 
-    /** A ball dropped on the scaled showcase city's highest point rests on the city, not on the plinth. */
+    /** A ball dropped on a scaled city's highest point rests on the city, not under it. */
     @ParameterizedTest
     @MethodSource("cityBackends")
     fun theShowcaseCity_IsSolid(backend: PhysicsBackend) {
@@ -144,8 +143,8 @@ class PhysicsSystemChildBodiesTest {
         CollisionMeshes.source = ModelCollisionMeshSource.forRegistry(AssetRegistry(projectDir).apply { scan() })
         val city = result.root
         city.getComponent<Transform>()!!.apply {
-            translation.set(0f, FeatureShowcase.CITY_PLINTH_HEIGHT, 0f)
-            scale.set(FeatureShowcase.CITY_SCALE)
+            translation.set(0f, CITY_BASE, 0f)
+            scale.set(CITY_SCALE)
         }
         val p = play(backend, city)
         p.run(1)
@@ -162,7 +161,7 @@ class PhysicsSystemChildBodiesTest {
         assertTrue(hits.isNotEmpty(), "$backend: rays find the city")
         val top = hits.maxBy { it.point.y }
         assertNotNull(top.gameObject)
-        assertTrue(top.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.05f, "$backend: a building stands above the plinth (${top.point})")
+        assertTrue(top.point.y > CITY_BASE + 0.05f, "$backend: a building stands above the base (${top.point})")
 
         // Boxes dropped onto the highest roof and onto the lowest street end on the city, not under it
         val street = hits.minBy { it.point.y }
@@ -176,12 +175,15 @@ class PhysicsSystemChildBodiesTest {
         p.scene.isRunning = true
         p.run(90)
         drops.forEach { drop ->
-            assertTrue(ballY(drop) > FeatureShowcase.CITY_PLINTH_HEIGHT, "$backend: a box dropped at ${drop.getComponent<Transform>()!!.translation} fell through the city to ${ballY(drop)}")
+            assertTrue(ballY(drop) > CITY_BASE, "$backend: a box dropped at ${drop.getComponent<Transform>()!!.translation} fell through the city to ${ballY(drop)}")
         }
         assertTrue(ballY(drops[0]) > top.point.y - 0.05f, "$backend: the box rests on the roof at ${ballY(drops[0])}, the roof is at ${top.point.y}")
     }
 
     companion object {
+        private const val CITY_BASE = 0.2f
+        private const val CITY_SCALE = 1f / 40f
+
         @JvmStatic
         fun backends(): List<PhysicsBackend> = PhysicsBackends.core() + PhysicsBackend.SIMPLE
 
