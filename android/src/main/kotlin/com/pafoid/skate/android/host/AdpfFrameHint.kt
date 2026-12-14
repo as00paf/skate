@@ -17,6 +17,7 @@ class AdpfFrameHint(
 
     override fun begin() {
         session = manager?.createHintSession(intArrayOf(Process.myTid()), targetNanos)
+        active = session != null
         Log.i(TAG, if (session != null) "Frame hint session, target ${targetNanos / 1_000} us" else "No frame hint session")
     }
 
@@ -27,11 +28,17 @@ class AdpfFrameHint(
     override fun end() {
         session?.close()
         session = null
+        active = false
     }
 
     companion object {
         /** 30 fps, the mobile target. */
         const val TARGET_NANOS = 33_333_333L
+
+        /** A session is open now (the device record logs it). */
+        @Volatile
+        var active = false
+            private set
         private const val TAG = "SkateGles"
     }
 }

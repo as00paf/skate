@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.game.MobileGraphics
+import com.pafoid.skate.android.host.AdpfFrameHint
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
@@ -92,10 +93,10 @@ class FrameRateProbe(private val label: String) {
         val power = context.getSystemService(PowerManager::class.java)
         val battery = context.getSystemService(BatteryManager::class.java)
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        return "thermal status ${power.currentThermalStatus} (0 none .. 6 shutdown), headroom %.2f, power save %s, charging %s, battery %d%%, debuggable %s"
+        return "thermal status ${power.currentThermalStatus} (0 none .. 6 shutdown), headroom %.2f, power save %s, charging %s, battery %d%%, debuggable %s, frame hint session %s"
             .format(
                 power.getThermalHeadroom(0), power.isPowerSaveMode, battery.isCharging,
-                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), debuggable,
+                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), debuggable, AdpfFrameHint.active,
             )
     }
 
