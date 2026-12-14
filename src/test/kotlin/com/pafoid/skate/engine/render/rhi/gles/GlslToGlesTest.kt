@@ -18,14 +18,42 @@ class GlslToGlesTest {
         |""".trimMargin()
 
     @Test
-    fun Translate_ReplacesTheVersionAndDeclaresPrecision() {
+    fun Translate_PutsTheVersionOnTheFirstLine_AndDeclaresPrecision() {
         val out = GlslToGles.translate(vertex).lines()
-        assertEquals("// header comment", out[0])
-        assertEquals(GlslToGles.VERSION, out[1])
+        assertEquals(GlslToGles.VERSION, out[0])
+        assertFalse(out.contains("// header comment"))
         assertTrue("precision highp float;" in out)
         assertTrue("precision highp sampler2DArray;" in out)
         assertTrue("precision highp sampler2DShadow;" in out)
         assertFalse(out.any { it.contains("330") })
+    }
+
+    @Test
+    fun Translate_AStageStartingWithABlankLine_StartsWithTheVersion() {
+        val out = GlslToGles.translate("\n#version 330 core\nvoid main() {}\n").lines()
+        assertEquals(GlslToGles.VERSION, out[0])
+        assertEquals("#line 3", out.first { it.startsWith("#line") })
+    }
+
+    @Test
+    fun Translate_ForGlEs30_IndexesSamplerArraysWithConstants_WithoutMovingLines() {
+        val fragment = "#version 330 core\nuniform sampler2D uTextures[3]; // slots\nin vec2 uv;\nout vec4 c;\n" +
+            "void main() { int id = 1; c = texture(uTextures[id], uv) + texture( uTextures [id + 1] , uv); }\n"
+        val es30 = GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300).lines()
+        val declaration = es30.first { it.startsWith("uniform sampler2D uTextures[3];") }
+        assertTrue(declaration.contains("case 2: return texture(uTextures[2], uv);"), declaration)
+        assertTrue(declaration.endsWith("// slots"), declaration)
+        val main = es30.first { it.startsWith("void main()") }
+        assertEquals("void main() { int id = 1; c = skate_texture_uTextures(int(id), uv) + skate_texture_uTextures(int(id + 1), uv); }", main)
+        assertEquals(es30.size, GlslToGles.translate(fragment).lines().size, "the rewrite moves no line")
+        assertTrue(GlslToGles.translate(fragment).contains("texture(uTextures[id], uv)"), "3.20 indexes dynamically as written")
+    }
+
+    @Test
+    fun Translate_ForGlEs30_Writes300Es() {
+        val out = GlslToGles.translate("#version 330 core\nvoid main() {}\n", glslVersion = GlslToGles.VERSION_300).lines()
+        assertEquals(GlslToGles.VERSION_300, out[0])
+        assertTrue(out.contains("precision highp sampler2DArray;"))
     }
 
     @Test

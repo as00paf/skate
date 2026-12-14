@@ -3,12 +3,14 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedFonts
+import com.pafoid.skate.engine.assets.loaders.BlockFormatRhiDevice
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -112,6 +114,26 @@ class ExportedCookedTexturesAndFontsTest {
         val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
         assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
         assertEquals(16, assets.resolveTexture(texture)!!.width)
+    }
+
+    @Test
+    fun BlockFormatDevice_LoadsThePackedCookedFileInItsFormat_EvenWithThePngPacked() {
+        val exported = export()
+        project.deleteRecursively()
+        for ((formats, expected) in listOf(
+            setOf(BlockFormat.ASTC_4X4, BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8) to BlockFormat.ASTC_4X4,
+            setOf(BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8) to BlockFormat.ETC2_RGB8,
+        )) {
+            val device = BlockFormatRhiDevice(formats)
+            RhiContext.device = device
+            val assets = AssetsManager(Serializer(AssetPaths().apply { pack = resolver(exported) }), mockk<LoggerService>(relaxed = true))
+            assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
+            assertEquals(16, assets.resolveTexture(texture)!!.width)
+            val rhi = device.textures.single()
+            assertEquals(expected, rhi.desc.blocks)
+            assertEquals(rhi.desc.mipLevels, rhi.blockUploads.size)
+            assertTrue(rhi.inner.uploads.isEmpty(), "no RGBA8 upload")
+        }
     }
 
     @Test
