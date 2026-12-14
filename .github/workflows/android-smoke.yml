@@ -68,6 +68,9 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo no | avdmanager create avd --force -n smoke -k "$SYSTEM_IMAGE" -d pixel_6 -p "$ANDROID_AVD_HOME/smoke.avd"
+          # The default data partition fills up during the first boot ("Failed to free ... on storage device at /data",
+          # run 49374203900), and then the test APK cannot be installed.
+          printf 'disk.dataPartition.size=8G\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/smoke.avd/config.ini"
           emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -list-avds
           if ! "$emulator" -list-avds | grep -qx smoke; then
@@ -75,8 +78,10 @@ jobs:
           fi
           ls -l /dev/kvm
           "$emulator" -accel-check || true
+          # -feature -ReadColorBufferDma: with SwiftShader on gfxstream, SurfaceFlinger aborts in the goldfish mapper
+          # ("Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma") and takes system_server down with it.
           nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
+            -feature -ReadColorBufferDma -partition-size 8192 -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
           emulator_pid=$!
           adb="$ANDROID_HOME/platform-tools/adb"
           # Up to 15 minutes for the first boot of a cold image; stop at once if the emulator process exits.
@@ -108,6 +113,7 @@ jobs:
             "$adb" logcat -d -b crash | tail -120 || true
             tail -40 emulator.log; exit 1
           fi
+          "$adb" shell df -h /data || true
           "$adb" shell settings put global window_animation_scale 0
           "$adb" shell settings put global transition_animation_scale 0
           "$adb" shell settings put global animator_duration_scale 0
