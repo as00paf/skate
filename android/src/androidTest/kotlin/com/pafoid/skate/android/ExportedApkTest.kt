@@ -4,6 +4,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.pafoid.skate.android.game.EngineGame
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +49,7 @@ class ExportedApkTest {
         val pid = awaitPid()
 
         // The player logs this line once the pack's default scene has loaded and the game loop starts
-        val playing = awaitLog(pid) { "$PLAYING_LOG '$SCENE'" in it }
+        val playing = awaitLog(pid) { "${EngineGame.PLAYING_LOG} '$SCENE'" in it }
         assertTrue("the exported game plays its scene (log: ${logOf(pid).takeLast(MAX_LOG)})", playing)
 
         SystemClock.sleep(RUNNING_CHECK_MILLIS)
@@ -61,7 +62,7 @@ class ExportedApkTest {
     /** `pm install -S <size>` reading the APK from stdin, as `adb install` streams it. */
     private fun install(): String {
         val size = instrumentation.context.assets.openFd(EXPORTED_APK).use { it.length }
-        val (stdout, stdin, stderr) = instrumentation.uiAutomation.executeShellCommandRwIo("pm install -S $size")
+        val (stdout, stdin, stderr) = instrumentation.uiAutomation.executeShellCommandRwe("pm install -S $size")
         ParcelFileDescriptor.AutoCloseOutputStream(stdin).use { out ->
             instrumentation.context.assets.open(EXPORTED_APK).use { it.copyTo(out, BUFFER) }
         }
@@ -103,7 +104,6 @@ class ExportedApkTest {
         const val VERSION_NAME = "1.2.3"
         const val ACTIVITY = "com.pafoid.skate.android.PlayerActivity"
         const val SCENE = "FeatureShowcase"
-        const val PLAYING_LOG = "Playing"
 
         /** What `PrecompiledKotlinScriptHost` reports when a script's class or dex is missing. */
         val SCRIPT_ERRORS = listOf("was not precompiled", "Precompiled script", "Cannot load precompiled script")

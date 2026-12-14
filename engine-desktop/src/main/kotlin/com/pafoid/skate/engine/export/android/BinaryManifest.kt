@@ -62,7 +62,7 @@ object BinaryManifest {
         val doc = Document.read(manifest)
         val elements = doc.elements()
         val root = elements.firstOrNull { doc.strings[it.name] == "manifest" } ?: throw IOException("the manifest has no <manifest> element")
-        val packageAttr = root.attributes.firstOrNull { doc.strings.getOrNull(it.name) == "package" && doc.resourceId(it) == 0 }
+        val packageAttr = root.attributes.firstOrNull { doc.attributeName(it) == "package" && doc.resourceId(it) == 0 }
             ?: throw IOException("the manifest has no package attribute")
         val oldPackage = doc.stringValue(packageAttr) ?: throw IOException("the manifest's package is not a string")
 
@@ -128,6 +128,8 @@ object BinaryManifest {
             }
             return out
         }
+
+        fun attributeName(attr: Int): String? = strings.getOrNull(bodyBuffer.getInt(attr + 4))
 
         fun resourceId(attr: Int): Int = bodyBuffer.getInt(attr + 4).let { name -> if (name in resourceIds.indices) resourceIds[name] else 0 }
 

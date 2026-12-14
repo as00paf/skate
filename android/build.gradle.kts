@@ -1,5 +1,6 @@
 // Included only with -Pskate.android=true (settings.gradle); build through tools/herdr/build.sh android. AGP and the
 // Kotlin plugin come from the root build script's class path, so neither carries a version here.
+import com.android.build.api.artifact.SingleArtifact
 import org.gradle.process.ExecOperations
 import javax.inject.Inject
 
@@ -217,3 +218,61 @@ val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
 }
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcasePack"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcasePack) }
+
+// The FeatureShowcase exported as its own APK (ExportedApkTest): ApkAssembler, as an export runs it, on the player's
+// debug APK as the template and the showcase pack, signed with the debug keystore. The test APK carries it, stored.
+abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:Classpath
+    abstract val cli: ConfigurableFileCollection
+
+    /** The player's APK folder (the variant's APK artifact). */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val template: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val pack: RegularFileProperty
+
+    @get:Nested
+    abstract val launcher: Property<JavaLauncher>
+
+    /** d8, zipalign and apksigner (build-tools). */
+    @get:Internal
+    abstract val sdk: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun assemble() {
+        val apk = template.get().asFile.listFiles { f -> f.extension == "apk" }.orEmpty().singleOrNull()
+            ?: throw GradleException("expected one APK in ${template.get().asFile}")
+        val out = output.get().asFile.apply { deleteRecursively(); mkdirs() }
+        exec.javaexec {
+            executable = launcher.get().executablePath.asFile.absolutePath
+            classpath = cli
+            mainClass.set("com.pafoid.skate.engine.export.android.ApkAssemblerKt")
+            maxHeapSize = "1g"
+            args(
+                apk.absolutePath, pack.get().asFile.absolutePath, File(out, "showcase-export.apk").absolutePath,
+                "com.skate.featureshowcase.test", "Feature Showcase", "10203", "1.2.3", sdk.get().asFile.absolutePath,
+            )
+        }
+    }
+}
+
+val showcaseApk = tasks.register<ShowcaseApk>("showcaseApk") {
+    cli.from(skateCli)
+    pack.set(showcasePack.flatMap { it.output.file("showcase.bin") })
+    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    sdk.set(androidComponents.sdkComponents.sdkDirectory)
+    output.set(layout.buildDirectory.dir("generated/showcaseApk"))
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+    showcaseApk.configure { template.set(variant.artifacts.get(SingleArtifact.APK)) }
+}
+android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcaseApk"))
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcaseApk) }
+// The test streams the exported APK to `pm install`, which needs its size: stored, so openFd works
+android.androidResources.noCompress += "apk"

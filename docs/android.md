@@ -236,7 +236,7 @@ game runs its scripts precompiled. Also:
 
 Not on Android yet:
 - TypeScript and JavaScript scripts (GraalJS): the Android export refuses them (`androidUnsupportedScripts`);
-- input (AND-5);
+- on-screen touch controls for gameplay: touch drives the UI only (TLG-12 Q5).
 
 The JVM tests (`android test`) run the host's loop over a fake EGL, plus the image decoder's pixel conversion. The
 emulator tests:
@@ -308,3 +308,37 @@ The test fixture `android/src/androidTest/assets/audio/noise-22050-stereo.ogg` c
 and exact length against those, and the peak within 10% (the platform decoder is fixed-point); the stream against `decode`, after `rewind` and in mono. The JVM tests
 cover `WavReader`, the PCM queue and the downmix. The cooked KTX2 ASTC 4x4 upload is checked against `Astc.decode`
 by `CookedTextureUploadTest` (AND-12).
+
+## The APK export (AND-7)
+
+`ApkAssembler` (`engine-desktop/.../engine/export/android/`) makes a game's APK from the player's APK (the template)
+and the game's `game.bin`, with no `aapt2` and no Gradle:
+
+1. **Checks.** The app (`AndroidApp`: package id, name, version code and name, icon) must be valid: a package id of
+   two or more parts, a version code from 1 to 2,100,000,000. A pack holding TypeScript or JavaScript stops the export
+   with `androidUnsupportedMessage`. `AndroidApp.of(project)` takes the project's name and version (1.2.3 is code
+   10203) and `com.skate.<name>` as the package id until Project Settings has one.
+2. **Copy.** Every template entry is copied, stored or deflated as it was (`resources.arsc`, the dex and the `.so`
+   files must stay stored), except its old signature (`META-INF/MANIFEST.MF`, `*.SF`, `*.RSA`, ...), its
+   `assets/game.bin` and its `assets/skate/scripts/`.
+3. **Manifest.** `BinaryManifest` edits the compiled `AndroidManifest.xml`: it appends the new strings to the string
+   pool and points `package`, `android:versionCode`, `android:versionName` and the application's `android:label` at
+   them. Provider authorities and permission names under the old package id are renamed with it, so two exported
+   games never clash; activity class names stay.
+4. **Icon.** The template's `res/mipmap-<density>/ic_launcher.png` files (a placeholder skateboard on dark blue) are
+   replaced by the game's icon, scaled to each one's size. There is no adaptive icon, so these are the icons
+   launchers show.
+5. **Game.** `assets/game.bin` is added stored (the player reads it in place), and `ScriptDexer.dexPack` adds each
+   Kotlin script's dex at `assets/skate/scripts/<key>.dex`.
+6. **Align and sign.** The SDK's `zipalign -P 16 -f 4` (16 KiB pages for the native libraries), then `apksigner`
+   with v2 and v3 signatures (no v1 at minSdk 36, no v4 `.idsig`). `ApkSigning.debug()` is the SDK's debug keystore
+   (`$ANDROID_USER_HOME` or `~/.android/debug.keystore`). A project keystore's passwords reach `apksigner` through
+   its environment, never its command line. Both tools come from the newest stable build-tools
+   (`ApkTools.fromSdk`).
+
+`ApkAssemblerKt.main` runs it from a command line (debug keystore). The `showcaseApk` task does that on the debug
+APK and the showcase pack (about 115 MB). `ExportedApkTest` streams the result to `pm install`, checks its version in
+`dumpsys package`, launches it and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
+game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
+unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
+the export's front ends.
