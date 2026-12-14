@@ -32,8 +32,6 @@ object PrefabOps {
         doc = "Override keys as listed by the instance's PrefabInstance overrides ([\"|Transform#0|translation\"] or {\"keys\": [...]}); omit for all",
     )
 
-    private fun changed(value: Boolean) = OpResult.Ok(buildJsonObject { put("changed", value) })
-
     /** The editor passes its own [scene] (a prefab tab may share a name); tools name it. */
     data class Spawn(val sceneName: String, val prefab: PrefabType, val position: Vector3f? = null, val material: MaterialType? = null, val scene: Scene? = null)
 
@@ -116,9 +114,9 @@ object PrefabOps {
             val r = session.resolve(args)
             val engine = session.engine
             val command = ApplyPrefabOverridesCommand(r.instance, r.keys, r.asset, r.service, PrefabStore(engine.serializer), engine.sceneManager)
-            if (r.keys.isEmpty() || command.isNoOp) return changed(false)
+            if (r.keys.isEmpty() || command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -130,9 +128,9 @@ object PrefabOps {
         override fun run(session: EditorSession, args: Overrides): OpResult {
             val r = session.resolve(args)
             val command = RevertPrefabOverrideCommand(r.instance, r.keys, r.asset, r.service, session.engine.sceneManager::resolveReferences)
-            if (r.keys.isEmpty() || command.isNoOp) return changed(false)
+            if (r.keys.isEmpty() || command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
