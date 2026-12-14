@@ -42,7 +42,7 @@ class KeyBindingsProjectActionsTest {
         every { projectManager.getProjectDirectory() } returns dir
         undo = UndoRedoManager(events, LoggerService())
         actions = ProjectActions(map, { path -> File(dir, path).takeIf { it.exists() }?.readText() })
-        KeyBindingsActionHandler(events, projectManager, undo, { actions }, { map })
+        KeyBindingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projectManager, undo), { actions }, { map })
     }
 
     private fun edit(after: ProjectActionSet, key: String = "command.project_actions.add") =

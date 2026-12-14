@@ -33,7 +33,7 @@ class ProjectActionHandlerFileOpsTest {
         val undoRedoManager = mockk<UndoRedoManager>()
         every { undoRedoManager.executeCommand(any()) } answers { firstArg<Command>().execute() }
 
-        ProjectActionHandler(engine, mockk(relaxed = true), mockk(relaxed = true), undoRedoManager, mockk(relaxed = true))
+        ProjectActionHandler(engine, mockk(relaxed = true), mockk(relaxed = true), undoRedoManager, mockk(relaxed = true), session = mockk(relaxed = true))
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { changed++ }
         eventSystem.subscribe<FileSystemEvent.FileSystemOperationFailed> { failed = it }
     }

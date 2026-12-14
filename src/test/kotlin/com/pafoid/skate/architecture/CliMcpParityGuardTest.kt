@@ -48,29 +48,6 @@ class CliMcpParityGuardTest {
 
     /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = mapOf(
-        "EditBindingsCommand" to "EDT-175",
-        "EditProjectActionsCommand" to "EDT-175",
-        "SetCollisionLayersCommand" to "EDT-175",
-        "SetDeadZonesCommand" to "EDT-175",
-        "SetDefaultSceneCommand" to "EDT-175",
-        "SetGameLanguageCommand" to "EDT-175",
-        "SetGraphicsBackendCommand" to "EDT-175",
-        "SetNetConfigCommand" to "EDT-175",
-        "SetPauseMenuEntryShownCommand" to "EDT-175",
-        "SetPhysicsRateCommand" to "EDT-175",
-        "SetPhysicsSolverIterationsCommand" to "EDT-175",
-        "SetProjectGraphicsQualityCommand" to "EDT-175",
-        "SetProjectIconCommand" to "EDT-175",
-        "SetProjectLodCommand" to "EDT-175",
-        "SetProjectMsaaSamplesCommand" to "EDT-175",
-        "SetProjectPhysicsBackendCommand" to "EDT-175",
-        "SetProjectShadowQualityCommand" to "EDT-175",
-        "SetProjectSplashCommand" to "EDT-175",
-        "SetProjectTargetFpsCommand" to "EDT-175",
-        "SetProjectTextureQualityCommand" to "EDT-175",
-        "SetRandomSeedCommand" to "EDT-175",
-        "SetRumbleProfilesCommand" to "EDT-175",
-        "SetSteamSettingsCommand" to "EDT-175",
         "CloseProjectCommand" to "EDT-176",
         "CreateFileCommand" to "EDT-176",
         "CreateProjectCommand" to "EDT-176",
@@ -157,10 +134,7 @@ class CliMcpParityGuardTest {
     )
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
-    private val migrating: Map<String, String> = mapOf(
-        "SaveSceneCommand" to "EDT-177",
-        "SaveProjectCommand" to "EDT-176",
-    )
+    private val migrating: Map<String, String> = emptyMap()
 
     private val forbiddenImports = listOf("imgui.", "org.lwjgl.glfw", "org.lwjgl.opengl", "org.lwjgl.util.tinyfd", "javax.swing", "java.awt")
 

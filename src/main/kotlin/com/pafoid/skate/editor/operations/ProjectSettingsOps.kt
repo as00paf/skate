@@ -1,0 +1,320 @@
+package com.pafoid.skate.editor.operations
+
+import kotlinx.serialization.json.JsonObject
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
+import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
+import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
+import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
+import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
+import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
+import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
+import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
+import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
+import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
+import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
+import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
+import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
+import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
+import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
+import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
+import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
+import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
+import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
+import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.ShadowQuality
+import com.pafoid.skate.engine.settings.TextureQuality
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenu
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+
+/** An edit's result: `changed` is false when the value was already set (nothing on the undo history). */
+internal fun edited(changed: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", changed) })
+
+/** True for an [edited] result that changed something. */
+val OpResult.changed: Boolean
+    get() = ((this as? OpResult.Ok)?.data as? JsonObject)?.get("changed")
+        ?.let { (it as? JsonPrimitive)?.booleanOrNull } == true
+
+/** Runs [command] unless it is null (a no-op). */
+internal fun EditorSession.edit(command: Command?): OpResult {
+    if (command != null) execute(command)
+    return edited(command != null)
+}
+
+private val opJson = Json
+
+internal inline fun <reified E : Enum<E>> OpArgs.enum(name: String): E {
+    val raw = string(name)
+    return enumValues<E>().firstOrNull { it.name.equals(raw, ignoreCase = true) }
+        ?: throw OpFailure("'$name' must be one of ${enumValues<E>().joinToString { it.name }}")
+}
+
+internal fun <T> OpArgs.decode(name: String, serializer: KSerializer<T>): T {
+    val value = json(name) ?: throw OpFailure("Missing '$name'")
+    return try {
+        opJson.decodeFromJsonElement(serializer, value)
+    } catch (e: IllegalArgumentException) {
+        throw OpFailure("'$name' is not valid: ${e.message}")
+    }
+}
+
+internal fun OpArgs.optFloat(name: String): Float? = (json(name) as? JsonPrimitive)?.let {
+    it.contentOrNull?.toFloatOrNull() ?: throw OpFailure("'$name' must be a number")
+}
+
+internal fun OpArgs.optInt(name: String): Int? = (json(name) as? JsonPrimitive)?.let {
+    it.contentOrNull?.toIntOrNull() ?: throw OpFailure("'$name' must be an integer")
+}
+
+private fun enumDoc(values: Array<out Enum<*>>) = values.joinToString("|") { it.name }
+
+private fun required(name: String, type: OpParamType, doc: String) = OpParam(name, type, required = true, doc = doc)
+
+/**
+ * The project's game settings (`game.settings.json`): the editor attaches them on project open; a headless session
+ * attaches them on first use, the same way.
+ */
+internal fun EditorSession.gameSettings(): GameSettingsStore = engine.gameLocale.store
+    ?: GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), engine.logger).also(engine.gameLocale::attach)
+
+/**
+ * Project Settings and the export dialog's project values: one undoable command each, the
+ * editor's handlers call these too.
+ */
+object ProjectSettingsOps {
+    val setGraphicsBackend = object : Operation<GraphicsBackend>(
+        "project.setGraphicsBackend", "Rendering backend of the exported game", OpKind.EDIT,
+        listOf(required("backend", OpParamType.STRING, enumDoc(GraphicsBackend.entries.toTypedArray()))),
+    ) {
+        override fun parse(args: OpArgs) = args.enum<GraphicsBackend>("backend")
+        override fun run(session: EditorSession, args: GraphicsBackend) =
+            session.edit(SetGraphicsBackendCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setIcon = object : Operation<String>(
+        "project.setIcon", "Window and executable icon; an image outside the project is copied into Assets/Textures", OpKind.EDIT,
+        listOf(required("path", OpParamType.PATH, "Image file, or an engine default reference")),
+    ) {
+        override fun parse(args: OpArgs) = args.string("path")
+        override fun run(session: EditorSession, args: String): OpResult {
+            val project = session.project
+            val icon = ProjectImages.inProject(project.getProjectDirectory(), args)
+            return session.edit(SetProjectIconCommand(project, icon).takeUnless { it.isNoOp })
+        }
+    }
+
+    data class Splash(val path: String, val seconds: Float)
+
+    val setSplash = object : Operation<Splash>(
+        "project.setSplash", "Splash image shown at game start and how long", OpKind.EDIT,
+        listOf(
+            required("path", OpParamType.PATH, "Image file (copied into the project), or empty for none"),
+            OpParam("seconds", OpParamType.FLOAT, required = false, doc = "Seconds on screen (default 2)"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Splash(args.string("path"), args.float("seconds", 2f))
+        override fun run(session: EditorSession, args: Splash): OpResult {
+            val project = session.project
+            val splash = ProjectImages.inProject(project.getProjectDirectory(), args.path)
+            return session.edit(SetProjectSplashCommand(project, splash, args.seconds).takeUnless { it.isNoOp })
+        }
+    }
+
+    val setTargetFps = object : Operation<Int>(
+        "project.setTargetFps", "Frame cap of the exported game (0: uncapped)", OpKind.EDIT,
+        listOf(required("fps", OpParamType.INT, "Frames per second")),
+    ) {
+        override fun parse(args: OpArgs) = args.int("fps", 0)
+        override fun run(session: EditorSession, args: Int) =
+            session.edit(SetProjectTargetFpsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setPhysicsBackend = object : Operation<PhysicsBackend>(
+        "project.setPhysicsBackend", "Physics engine of the project", OpKind.EDIT,
+        listOf(required("backend", OpParamType.STRING, enumDoc(PhysicsBackend.entries.toTypedArray()))),
+    ) {
+        override fun parse(args: OpArgs) = args.enum<PhysicsBackend>("backend")
+        override fun run(session: EditorSession, args: PhysicsBackend) =
+            session.edit(SetProjectPhysicsBackendCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setRandomSeed = object : Operation<Long>(
+        "project.setRandomSeed", "Seed of the project's random streams (procedural content, gameplay)", OpKind.EDIT,
+        listOf(required("seed", OpParamType.STRING, "64-bit integer (a string, so large seeds survive)")),
+    ) {
+        override fun parse(args: OpArgs) = args.string("seed").toLongOrNull() ?: throw OpFailure("'seed' must be an integer")
+        override fun run(session: EditorSession, args: Long): OpResult {
+            val random = session.engine.random
+            return session.edit(SetRandomSeedCommand(session.project, args) { random.reseed(resolveSeed(it)) }.takeUnless { it.isNoOp })
+        }
+    }
+
+    val setDefaultScene = object : Operation<String>(
+        "project.setDefaultScene", "Scene the game starts with", OpKind.EDIT,
+        listOf(required("scene", OpParamType.PATH, "Scene file path, as listed in the project")),
+    ) {
+        override fun parse(args: OpArgs) = args.string("scene")
+        override fun run(session: EditorSession, args: String): OpResult {
+            val project = session.project
+            val path = project.scenesPath.firstOrNull { it == args }
+                ?: project.scenesPath.firstOrNull { java.io.File(it).nameWithoutExtension == args }
+                ?: throw OpFailure("Scene '$args' is not in the project (${project.scenesPath.joinToString()})")
+            return session.edit(SetDefaultSceneCommand(project, path).takeUnless { it.isNoOp })
+        }
+    }
+
+    val setPhysicsRate = object : Operation<Int>(
+        "project.setPhysicsRate", "Fixed physics steps per second", OpKind.EDIT,
+        listOf(required("stepsPerSecond", OpParamType.INT, "One of ${PhysicsRates.CHOICES.joinToString()}")),
+    ) {
+        override fun parse(args: OpArgs) = args.int("stepsPerSecond", 60)
+        override fun run(session: EditorSession, args: Int): OpResult {
+            val systems = session.engine.systemManager
+            val apply: (Int) -> Unit = { systems.fixedTimeStep = PhysicsRates.fixedStep(it) }
+            return session.edit(SetPhysicsRateCommand(session.project, args, apply).takeUnless { it.isNoOp })
+        }
+    }
+
+    val setSolverIterations = object : Operation<Int>(
+        "project.setSolverIterations", "Physics constraint solver iterations per step", OpKind.EDIT,
+        listOf(required("iterations", OpParamType.INT, "Iterations (clamped to the supported range)")),
+    ) {
+        override fun parse(args: OpArgs) = args.int("iterations", 10)
+        override fun run(session: EditorSession, args: Int) =
+            session.edit(SetPhysicsSolverIterationsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setCollisionLayers = object : Operation<CollisionLayerTable>(
+        "project.setCollisionLayers", "Collision layer names and which layers collide", OpKind.EDIT,
+        listOf(required("table", OpParamType.JSON, "The whole table, as in the .skateproject file")),
+    ) {
+        override fun parse(args: OpArgs) = args.decode("table", CollisionLayerTable.serializer())
+        override fun run(session: EditorSession, args: CollisionLayerTable) =
+            session.edit(SetCollisionLayersCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setNetConfig = object : Operation<NetConfig>(
+        "project.setNetConfig", "Multiplayer settings: tick rate, snapshots, interpolation, players", OpKind.EDIT,
+        listOf(required("config", OpParamType.JSON, "The whole network block, as in the .skateproject file")),
+    ) {
+        override fun parse(args: OpArgs) = args.decode("config", NetConfig.serializer())
+        override fun run(session: EditorSession, args: NetConfig) =
+            session.edit(SetNetConfigCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setSteamSettings = object : Operation<SteamSettings>(
+        "project.setSteamSettings", "Steam app id and achievements", OpKind.EDIT,
+        listOf(required("settings", OpParamType.JSON, "The whole steam block, as in the .skateproject file")),
+    ) {
+        override fun parse(args: OpArgs) = args.decode("settings", SteamSettings.serializer())
+        override fun run(session: EditorSession, args: SteamSettings) =
+            session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    data class PauseEntry(val entry: String, val shown: Boolean)
+
+    val setPauseMenuEntryShown = object : Operation<PauseEntry>(
+        "project.setPauseMenuEntryShown", "Shows or hides a built-in pause menu row (game.settings.json)", OpKind.EDIT,
+        listOf(
+            required("entry", OpParamType.STRING, PauseMenu.HIDEABLE_ENTRIES.joinToString("|")),
+            required("shown", OpParamType.BOOL, "false hides the row"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): PauseEntry {
+            val entry = args.string("entry")
+            if (entry !in PauseMenu.HIDEABLE_ENTRIES) throw OpFailure("'entry' must be one of ${PauseMenu.HIDEABLE_ENTRIES.joinToString()}")
+            return PauseEntry(entry, args.bool("shown", true))
+        }
+        override fun run(session: EditorSession, args: PauseEntry) =
+            session.edit(SetPauseMenuEntryShownCommand(session.gameSettings(), args.entry, args.shown).takeUnless { it.isNoOp })
+    }
+
+    val setGameLanguage = object : Operation<String>(
+        "project.setGameLanguage", "Language the game's UI starts in (game.settings.json)", OpKind.EDIT,
+        listOf(required("locale", OpParamType.STRING, "Locale code, e.g. en or fr")),
+    ) {
+        override fun parse(args: OpArgs) = args.string("locale")
+        override fun run(session: EditorSession, args: String): OpResult {
+            val locale = session.engine.gameLocale
+            session.gameSettings()
+            return session.edit(SetGameLanguageCommand(session.project.name, locale.strings.locale, args, locale::set).takeUnless { it.isNoOp })
+        }
+    }
+
+    val setGraphicsQuality = object : Operation<GraphicsQuality>(
+        "project.setGraphicsQuality", "Overall graphics quality preset", OpKind.EDIT,
+        listOf(required("quality", OpParamType.STRING, enumDoc(GraphicsQuality.entries.toTypedArray()))),
+    ) {
+        override fun parse(args: OpArgs) = args.enum<GraphicsQuality>("quality")
+        override fun run(session: EditorSession, args: GraphicsQuality) =
+            session.edit(SetProjectGraphicsQualityCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setMsaaSamples = object : Operation<Int>(
+        "project.setMsaaSamples", "Anti-aliasing samples (0 = window default, 1, 2, 4, 8)", OpKind.EDIT,
+        listOf(required("samples", OpParamType.INT, "Sample count")),
+    ) {
+        override fun parse(args: OpArgs) = args.int("samples", 0).also {
+            if (it !in MSAA_CHOICES) throw OpFailure("'samples' must be one of ${MSAA_CHOICES.joinToString()}")
+        }
+        override fun run(session: EditorSession, args: Int) =
+            session.edit(SetProjectMsaaSamplesCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setTextureQuality = object : Operation<TextureQuality>(
+        "project.setTextureQuality", "Texture resolution preset", OpKind.EDIT,
+        listOf(required("quality", OpParamType.STRING, enumDoc(TextureQuality.entries.toTypedArray()))),
+    ) {
+        override fun parse(args: OpArgs) = args.enum<TextureQuality>("quality")
+        override fun run(session: EditorSession, args: TextureQuality) =
+            session.edit(SetProjectTextureQualityCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    val setShadowQuality = object : Operation<ShadowQuality>(
+        "project.setShadowQuality", "Shadow quality preset", OpKind.EDIT,
+        listOf(required("quality", OpParamType.STRING, enumDoc(ShadowQuality.entries.toTypedArray()))),
+    ) {
+        override fun parse(args: OpArgs) = args.enum<ShadowQuality>("quality")
+        override fun run(session: EditorSession, args: ShadowQuality) =
+            session.edit(SetProjectShadowQualityCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
+    data class Lod(val errorScale: Float?, val bias: Int?)
+
+    val setLod = object : Operation<Lod>(
+        "project.setLod", "Terrain and water LOD overrides; a missing value follows the graphics quality", OpKind.EDIT,
+        listOf(
+            OpParam("errorScale", OpParamType.FLOAT, required = false, doc = "LOD error scale"),
+            OpParam("bias", OpParamType.INT, required = false, doc = "LOD bias"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Lod(args.optFloat("errorScale"), args.optInt("bias"))
+        override fun run(session: EditorSession, args: Lod) =
+            session.edit(SetProjectLodCommand(session.project, args.errorScale, args.bias).takeUnless { it.isNoOp })
+    }
+
+    private val MSAA_CHOICES = listOf(0, 1, 2, 4, 8)
+
+    val all: List<Operation<*>> = listOf(
+        setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setPauseMenuEntryShown,
+        setGameLanguage, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
+    )
+}

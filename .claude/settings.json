@@ -42,5 +42,16 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "claude-code-setup@claude-plugins-official": false,
+    "andrej-karpathy-skills@karpathy-skills": false,
+    "android-skills@android-skills": false,
+    "jj@agent-chisels": false,
+    "document-architectural-decisions@agent-chisels": false,
+    "agent-tools@agent-chisels": false,
+    "antislop@anti-slop": false,
+    "slack@anthropic-plugin-directory": false,
+    "claude-api@anthropic-agent-skills": false
   }
 }

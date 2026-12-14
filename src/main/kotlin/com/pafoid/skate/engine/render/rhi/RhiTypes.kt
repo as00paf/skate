@@ -105,6 +105,14 @@ enum class PixelFormat(val bytesPerPixel: Int, val isDepth: Boolean = false) {
     val isCompressed: Boolean get() = this == COMPRESSED_RGBA || this == COMPRESSED_SRGBA
 }
 
+/** GPU block formats a texture is cooked to offline (4x4 texel blocks of [blockBytes] bytes). */
+enum class BlockFormat(val blockBytes: Int) {
+    ASTC_4X4(16), ETC2_RGB8(8), ETC2_RGBA8(16);
+
+    /** Bytes of one level of [width] x [height] texels. */
+    fun size(width: Int, height: Int): Int = ((width + 3) / 4) * ((height + 3) / 4) * blockBytes
+}
+
 enum class Filter { NEAREST, LINEAR, NEAREST_MIPMAP_LINEAR, LINEAR_MIPMAP_LINEAR }
 
 enum class Wrap { REPEAT, CLAMP_TO_EDGE }
@@ -130,8 +138,11 @@ data class TextureDesc(
     val layers: Int = 1,
     val mipLevels: Int = 1,
     val sampler: SamplerDesc = SamplerDesc(),
+    /** Filled by [RhiTexture.uploadBlocks] instead of [RhiTexture.upload]; [format] then only says whether it is sRGB. */
+    val blocks: BlockFormat? = null,
 ) {
     init {
+        require(blocks == null || type == TextureType.TEXTURE_2D) { "Block textures are 2D, got $type" }
         require(width > 0 && height > 0) { "Texture size must be positive, got ${width}x$height" }
         require(layers >= 1 && mipLevels >= 1) { "Texture needs at least one layer and one mip level" }
         require(type == TextureType.TEXTURE_2D_ARRAY || layers == 1 || (type == TextureType.CUBE && layers == 6)) {
