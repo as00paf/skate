@@ -73,11 +73,29 @@ The showcase project declares its own action in `Assets/Data/input.actions.json`
 - **Key Bindings**: the action is listed under *Showcase*. Rebind it, rename it or change its default; Play again and the new key counts. Removing it leaves the label at 0.
 - **Export** (AST-48): the exported game packs `Assets/Data/input.actions.json`, so P counts presses there too.
 
+## How-to-play panel in every template (TLG-64)
+
+Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
+
+- Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
+- The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
+- The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
+- The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
+- The old one-line "controls" texts of the HUDs are gone. Hints that name a template's own control (restart, pause, break, throw, save, load) use placeholders too.
+
+Checked by `TemplateInstructionsTest`. It creates each template's project, reads back the written scene, string tables and actions file, and expands every line for the keyboard and the gamepad, in English and French. Each line must name the bindings of its actions. `MarbleRunPlayTest` runs the real script: the panel hides after a few seconds, H shows it, and a right stick click hides it again.
+
 ## Feature checklist (rule 9)
 
 GameEngine.md rule 9 points here. Every done task with a user-visible feature has a line: **where** it is demoed (Showcase area, `MainScene` per rule 12, another sample), **editor** (an editor feature with no scene demo: how to check it), or **missing** (no demo yet: the follow-up task). Fixes and internal work (refactors, flaky tests, natives packaging, design notes) are not listed. A task that adds a feature adds its line in the same task or names a `TLG` follow-up (rule 9).
 
 Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area), `FeatureShowcaseInputTest` (project actions and the input script).
+
+### Round 60b (TLG-64: template instructions)
+
+| Task | Feature | Coverage |
+|------|---------|----------|
+| GUI-35, TLG-75, TLG-64 | `{action:<id>}` in game UI text, templates read project actions, how-to-play panel in every template | **Every game template** (new project from it): the `Instructions` panel, bottom right; top centre in the Feature Showcase (section above; `docs/testing/TLG-64.md`; `TemplateInstructionsTest`, `MarbleRunPlayTest`) |
 
 ### Round 52 (TLG-35: surfaces)
 
@@ -247,7 +265,7 @@ Controls: W A S D move (camera-relative), Shift run, Space jump / vault / grab /
 | `Shimmy_Wall` + `Shimmy_Roof` (face at z -42) | 2 m wall under a low roof (1.2 m above its top) except its last 1.5 m on the +X side: grab, the climb is refused under the roof, shimmy right (D) to the open end, climb there | GPL-56 shimmy, climb refusal NO_ROOM |
 | `Goal` (z -52) | glowing yellow pad: stops the clock | script |
 
-HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*), and the controls; string keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
+HUD: `TimeText`, `BestText`, `HintText` (the hint for the station ahead, then *Finished in ...*); the controls are in the how-to-play panel (TLG-64). String keys `parkour.*` in `Assets/strings.properties`. Falling off the course (below -5 m) or R puts the runner back at the start; the best time stays until the game is closed.
 
 There are no vault, hang or climb clips yet (ANI-33 slice i8): the body moves through each move and the pose stays the idle, walk or run pose. Hands and feet do not reach (the runner has no IK Setup).
 
@@ -278,7 +296,7 @@ Rules (the script):
 - A car on its side or roof for 1.5 s, or below -5 m, is put back on the last gate passed (the start before it).
 - Reset restarts the race. The best lap stays until the game is closed.
 
-HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h), `HintText` and the controls. The string keys are `racing.*` in `Assets/strings.properties`.
+HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
 
 Checked by:
 - `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, without touching the walls or the infield. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension.
@@ -297,7 +315,7 @@ A large-world sample (TLG-20, REN-28 task 22) built by `BigIslandTemplate`: **Bi
 | `Ocean` | `OceanComponent` (REN-39, TLG-52): the sea at level 0 with the **Auto** shore mask, which follows the largest terrain in the scene (the island). Only low ground connected to the open sea is flooded: the coast all round the island is water, while the plateau, the park and any dry basins behind the beaches stay dry. Waves, shoreline foam and buoyancy use the same mask. |
 | `Camera` | Default camera 110 m from the plateau on its seaward (+Z) side, 28 m above it, looking at the park with the mountains behind it, far plane 4 km (so the sea and the far coast show), with `FreeFlyCameraComponent` (15 m/s, Shift x4 = 60 m/s). In Play: W/S forward and back, A/D strafe, E/Q up and down, hold the right mouse button and drag to look. |
 | `IslandController` | `Assets/Scripts/bigisland.kts`, through project actions in `Assets/Data/input.actions.json`: B or gamepad X (`bigisland.break`) breaks the crate under the crosshair (the nearest `BreakableCrate` within 1.5 m of the camera's view line and 60 m away, `ctx.scene.destroy`), T or gamepad Y (`bigisland.throw`) throws it in a scripted arc that lands on the ground (`ctx.physics.raycast`), F6 or D-pad left (`bigisland.save`) saves and F9 or D-pad right (`bigisland.load`) loads slot `bigisland` (`ctx.saves`). The free-fly camera itself reads the keyboard and mouse only. |
-| `Hud` | Crosshair, aim line (`StatusText`), confirmation line (`MessageText`) and the controls; string keys `bigisland.*` in `Assets/strings.properties`. |
+| `Hud` | Crosshair, aim line (`StatusText`) and confirmation line (`MessageText`); the controls are in the how-to-play panel (TLG-64). String keys `bigisland.*` in `Assets/strings.properties`. |
 | Scene | Sky HDRI, `Sun`, `ScenePhysicsComponent`; `EnvironmentComponent.streamingStatsOverlay` on (REN-67), so the **Terrain streaming** panel shows in the editor, in Play and in the exported game. |
 
 What to look for: the island streams around the camera. The sea surrounds it and stops at the beaches, with no water over the land. Close ground is detailed, distant ground is the coarser far field, and there are no holes or cracks while flying at full speed (Shift). Broken crates stay gone and thrown crates stay where they landed when you fly 2 km away and back, and across a save (F6) and a load (F9), also after quitting an exported game.
@@ -329,7 +347,7 @@ Script API used (TLG-06): `ScriptAudioSource` (`SfxMove`, `SfxRotate`, `SfxLock`
 What to look for:
 
 - A violet-to-blue backdrop, a cyan and magenta frame, and bright pieces, each type in its own colour (I cyan, O yellow, T purple, S green, Z red, J blue, L orange); locked cells keep it. A dim copy of the falling piece shows where it will land; the next piece is in the panel at the right.
-- Score, lines, level and best score at the left, with the controls under them. Each action has its sound: a tick on move, a chirp on rotate, a blip on lock, a rising tone on a line clear, a longer one for four lines.
+- Score, lines, level and best score at the left; the controls are in the how-to-play panel at the bottom right (TLG-64). Each action has its sound: a tick on move, a chirp on rotate, a blip on lock, a rising tone on a line clear, a longer one for four lines.
 - P dims the board and shows PAUSED; nothing falls until P again.
 - When the stack reaches the top a low sound plays, the board dims and GAME OVER shows the final score and lines for 3 seconds; then the `GameOver` scene opens; R returns to `Game` and starts a new game.
 

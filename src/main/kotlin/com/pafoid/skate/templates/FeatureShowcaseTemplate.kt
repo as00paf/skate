@@ -31,6 +31,19 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val icon = Icons.STAR
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.SKATE
+
+    /** Top centre, right of the area list: the corners hold the toolbar, the widgets and the minimap. */
+    override val instructions = TemplateInstructions(
+        "Visit the labelled areas, one per engine feature",
+        "Visitez les zones, une par fonctionnalité du moteur",
+        listOf(
+            InstructionLine("areas", emptyList(), "fly to an area", "aller à une zone", "Area list (click)", "Liste des zones (clic)"),
+        ) + Instructions.FREE_FLY + listOf(
+            InstructionLine("drive", listOf(FeatureShowcase.DRIVE_ACTION, FeatureShowcase.STEER_ACTION), "drive the car", "conduire la voiture"),
+            InstructionLine("brake", listOf(FeatureShowcase.BRAKE_ACTION), "brake the car", "freiner la voiture"),
+        ),
+        anchorX = 0.5f, anchorY = 0f, offsetX = 60f, offsetY = 140f,
+    )
     override val ownFiles = listOf(
         "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",

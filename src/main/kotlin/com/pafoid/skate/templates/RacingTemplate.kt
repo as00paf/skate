@@ -136,8 +136,7 @@ object RacingTemplate : ProjectTemplate {
         "racing.speed=%s km/h",
         "racing.ready=Drive through the start line to start the clock",
         "racing.next=Next: the yellow gate",
-        "racing.finished=Finished in %s!  Best lap %s.  R to race again",
-        "racing.controls=W / S or triggers: throttle, brake and reverse,  A / D or stick: steer,  Space or B: hand brake,  R or Y: restart",
+        "racing.finished=Finished in %s!  Best lap %s.  {action:$RESET_ACTION} to race again",
     )
 
     override val id = ID
@@ -145,6 +144,17 @@ object RacingTemplate : ProjectTemplate {
     override val icon = Icons.CLOCK
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
+
+    override val instructions = TemplateInstructions(
+        "Drive three laps through the yellow gates, fast",
+        "Faites trois tours en passant les portes jaunes, vite",
+        listOf(
+            InstructionLine("drive", listOf(DRIVE_ACTION), "throttle, brake, reverse", "accélérer, freiner, reculer"),
+            InstructionLine("steer", listOf(STEER_ACTION), "steer", "tourner"),
+            InstructionLine("handbrake", listOf(HANDBRAKE_ACTION), "hand brake", "frein à main"),
+            InstructionLine("restart", listOf(RESET_ACTION), "restart", "recommencer"),
+        ),
+    )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
     override val inputActions = ProjectActionSet(
@@ -254,7 +264,6 @@ object RacingTemplate : ProjectTemplate {
         it.addChild(text("BestText", "racing.best", listOf("-"), 185f, 30f, anchorX = 0f, x = 40f))
         it.addChild(text("SpeedText", "racing.speed", listOf("0"), 30f, 44f, YELLOW, anchorX = 1f, x = -40f))
         it.addChild(text("HintText", "racing.ready", emptyList(), 250f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
-        it.addChild(text("Controls", "racing.controls", emptyList(), 1020f, 26f, Vector4f(0.85f, 0.9f, 1f, 1f)))
     }
 
     fun circuit(scriptPath: String? = null): Scene {
