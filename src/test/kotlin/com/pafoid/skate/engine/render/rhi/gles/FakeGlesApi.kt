@@ -25,6 +25,13 @@ class FakeGlesApi(
 
     /** (texture, level) -> compressed internal format. */
     val compressedFormats = HashMap<List<Int>, Int>()
+
+    /** (texture, level) -> internal format of texImage2D. */
+    val internalFormats = HashMap<List<Int>, Int>()
+
+    /** What readPixels writes, from the start of the buffer; the last read's format and type. */
+    var framebufferBytes: ByteArray? = null
+    var lastRead: Pair<Int, Int>? = null
     val mipmapsGenerated = ArrayList<Int>()
     private val boundTexture = HashMap<Int, Int>()
     val textureParameters = HashMap<Pair<Int, Int>, Number>()
@@ -72,7 +79,12 @@ class FakeGlesApi(
     private fun bytes(data: ByteBuffer?): ByteArray? = data?.let { ByteArray(it.remaining()).also { a -> it.duplicate().get(a) } }
 
     override fun getError() = error.also { error = Gles.NO_ERROR }
-    override fun isEnabled(cap: Int) = false
+    override fun isEnabled(cap: Int): Boolean {
+        calls += "isEnabled $cap"
+        // A GL ES 3.0 context without KHR_debug does not know GL_DEBUG_OUTPUT
+        if (cap == Gles.DEBUG_OUTPUT && !version.contains("3.2") && "GL_KHR_debug" !in extensions) error = Gles.INVALID_ENUM
+        return false
+    }
     override fun getString(name: Int): String? = when (name) {
         Gles.VERSION -> version
         Gles.RENDERER -> "Fake"
@@ -142,6 +154,7 @@ class FakeGlesApi(
     private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gles.TEXTURE_CUBE_MAP else target)
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
         images[listOf(bound2D(target), target, level, 0)] = bytes(data)
+        internalFormats[listOf(bound2D(target), level)] = internalFormat
     }
     override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
         if (internalFormat in refusedFormats || internalFormat !in driverFormats) {
@@ -175,7 +188,10 @@ class FakeGlesApi(
     override fun drawBuffers(buffers: IntArray) {}
     override fun readBuffer(source: Int) {}
     override fun blitFramebuffer(srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int) {}
-    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {}
+    override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
+        lastRead = format to type
+        framebufferBytes?.let { data.put(data.position(), it, 0, minOf(it.size, data.remaining())) }
+    }
 
     override fun createShader(type: Int) = create("shader")
     override fun shaderSource(shader: Int, source: String) { use("shader", shader); sources[shader] = source }
