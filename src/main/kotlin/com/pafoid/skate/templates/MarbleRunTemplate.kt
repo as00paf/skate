@@ -22,6 +22,12 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionKind
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.ProjectAction
+import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -48,6 +54,11 @@ object MarbleRunTemplate : ProjectTemplate {
     /** sphere.obj has radius 0.7: the marble's radius at [MARBLE_SCALE]. */
     const val MARBLE_RADIUS = 0.7f * MARBLE_SCALE
     const val LIVES = 3
+
+    const val MOVE_X_ACTION = "marble.move_x"
+    const val MOVE_Y_ACTION = "marble.move_y"
+    const val JUMP_ACTION = "marble.jump"
+    const val RESTART_ACTION = "marble.restart"
 
     val LEVEL_NAMES = listOf("Basics", "Hazards", "Heights")
     val HUD_TEXTS = listOf("LevelText", "LivesText", "GemsText", "TimeText")
@@ -161,7 +172,35 @@ object MarbleRunTemplate : ProjectTemplate {
     override val icon = Icons.ATOM
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE") + SFX.keys.map { "Assets/Sounds/$it.wav" }
+    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) + SFX.keys.map { "Assets/Sounds/$it.wav" }
+
+    /** Y is away from the camera; the stick's Y axis points down, hence its negative scale. */
+    override val inputActions = ProjectActionSet(
+        actions = listOf(
+            ProjectAction(
+                id = MOVE_X_ACTION, name = "Roll sideways", category = "Marble Run", kind = ActionKind.AXIS,
+                defaults = listOf(
+                    ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f),
+                    ActionBinding.Key(Keys.RIGHT), ActionBinding.Key(Keys.LEFT, -1f),
+                    ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X),
+                    ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_RIGHT),
+                    ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_LEFT, -1f),
+                ),
+            ),
+            ProjectAction(
+                id = MOVE_Y_ACTION, name = "Roll forward", category = "Marble Run", kind = ActionKind.AXIS,
+                defaults = listOf(
+                    ActionBinding.Key(Keys.W), ActionBinding.Key(Keys.S, -1f),
+                    ActionBinding.Key(Keys.UP), ActionBinding.Key(Keys.DOWN, -1f),
+                    ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_Y, -1f),
+                    ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_UP),
+                    ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_DOWN, -1f),
+                ),
+            ),
+            buttonAction(JUMP_ACTION, "Jump", "Marble Run", listOf(Keys.SPACE), listOf(GamepadConstants.BUTTON_A)),
+            buttonAction(RESTART_ACTION, "Restart", "Marble Run", listOf(Keys.R), listOf(GamepadConstants.BUTTON_Y)),
+        ),
+    )
 
     override fun writeFiles(ctx: TemplateContext) {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }

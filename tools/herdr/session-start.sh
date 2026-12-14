@@ -27,7 +27,7 @@ d="$root/skill-observations"
 scan_out="$root/skill-observations/session-start-scan.txt"
 scan="${TASK_OBSERVER_SKILL:-$HOME/.claude/skills/task-observer}/scripts/session-start-scan.sh"
 scan_note=""
-if [[ -f "$scan" ]] && bash "$scan" "$root" > "$scan_out" 2>&1; then
+if [[ -f "$scan" && -d "$root/skill-observations" ]] && bash "$scan" "$root" > "$scan_out" 2>&1; then
   scan_note=" The hook already ran the Session Start scan (step 2) into $scan_out: read that file whole with your file-read tool, never through tail, head or grep, and do not run the scan again."
 fi
 msg="herdr agent session: before the first tool call, and before reading files or planning, make one batched call that lists the task-observer workspace ($root) and invokes the task-observer skill, then run its Session Start Protocol.$scan_note The workspace is shared by the whole herd; never anchor it in this checkout or worktree. Questions for the human follow GameEngine.md rule 11: only skate-lead asks the human."

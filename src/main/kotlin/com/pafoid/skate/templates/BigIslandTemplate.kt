@@ -3,6 +3,8 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
@@ -110,6 +112,13 @@ object BigIslandTemplate : ProjectTemplate {
     const val STATUS_TEXT = "StatusText"
     const val MESSAGE_TEXT = "MessageText"
 
+    const val BREAK_ACTION = "bigisland.break"
+    const val THROW_ACTION = "bigisland.throw"
+    const val SAVE_ACTION = "bigisland.save"
+    const val LOAD_ACTION = "bigisland.load"
+    private const val KEY_F6 = 295
+    private const val KEY_F9 = 298
+
     /** Metres from the plateau's centre, all inside its 160 x 120 m flat top. */
     val PARK: List<Triple<PrefabType, Float, Float>> = listOf(
         Triple(PrefabType.KICKER, -12f, 0f),
@@ -126,7 +135,17 @@ object BigIslandTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME)
     // A free-flying camera and no sound: nothing to save, no volume.
     override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB)
+    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
+
+    // Save on F6, not F5: the editor's Play toggle
+    override val inputActions = ProjectActionSet(
+        actions = listOf(
+            buttonAction(BREAK_ACTION, "Break crate", "Big Island", listOf('B'.code), listOf(GamepadConstants.BUTTON_X)),
+            buttonAction(THROW_ACTION, "Throw crate", "Big Island", listOf('T'.code), listOf(GamepadConstants.BUTTON_Y)),
+            buttonAction(SAVE_ACTION, "Save game", "Big Island", listOf(KEY_F6), listOf(GamepadConstants.BUTTON_DPAD_LEFT)),
+            buttonAction(LOAD_ACTION, "Load game", "Big Island", listOf(KEY_F9), listOf(GamepadConstants.BUTTON_DPAD_RIGHT)),
+        ),
+    )
 
     private val strings = listOf(
         "bigisland.crosshair=+",

@@ -90,7 +90,10 @@ class OpenGlDevice private constructor(
     override fun createVertexInput(layout: RhiVertexLayout, vertexBuffers: List<RhiBuffer>, indexBuffer: RhiBuffer?): RhiVertexInput =
         GlVertexInput(layout as GlVertexLayout, vertexBuffers, indexBuffer)
 
-    override fun createTexture(desc: TextureDesc): RhiTexture = GlTexture(desc, caps.maxAnisotropy > 1f, caps.blockCompression)
+    override fun createTexture(desc: TextureDesc): RhiTexture {
+        caps.requireBlocks(desc)
+        return GlTexture(desc, caps.maxAnisotropy > 1f, caps.blockCompression)
+    }
 
     override fun createShader(desc: ShaderDesc): RhiShader = GlShader(desc)
 

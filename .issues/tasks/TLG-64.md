@@ -1,6 +1,6 @@
 id: TLG-64
 title: Brief instructions (controls, goal) in every template's game UI
-status: todo
+status: doing
 priority: P2
 assignee: skate-samples
 deps: GUI-35, TLG-75

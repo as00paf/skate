@@ -26,6 +26,8 @@ class UiRenderSystem(
     private val textures: (String) -> Texture?,
     /** The font for a [UITextComponent.fontPath]; null (not loadable) falls back to [font]. */
     private val fontFor: (String) -> UiFont? = { null },
+    /** Expands `{action:<id>}` in resolved text into the action's current binding names; null leaves text as is. */
+    private val actions: ActionPlaceholders? = null,
 ) : System(priority = ExecutionPriority.LATE) {
 
     override val phase = SystemPhase.RENDER
@@ -68,9 +70,12 @@ class UiRenderSystem(
 
     private fun focusColorOf(go: GameObject): Vector4f = go.getComponent<UIButtonComponent>()?.focusColor ?: FOCUS_DEFAULT_COLOR
 
-    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String =
+    private fun resolve(key: String, args: List<String>, quantity: Int? = null): String = expand(
         if (quantity != null) strings.getQuantityString(key, quantity, *args.toTypedArray())
         else if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args.toTypedArray())
+    )
+
+    private fun expand(text: String): String = actions?.expand(text) ?: text
 
     private fun drawImage(list: UiDrawList, img: UIImageComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {
         val path = img.texturePath
@@ -114,7 +119,7 @@ class UiRenderSystem(
             UiButtonVisual.NORMAL -> b.normalColor
         }
         quad(list, x, y, w, h, bg, n.opacity)
-        if (b.labelKey.isNotEmpty()) label(list, strings.getString(b.labelKey), x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
+        if (b.labelKey.isNotEmpty()) label(list, expand(strings.getString(b.labelKey)), x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)
     }
 
     private fun drawRows(list: UiDrawList, l: UIListComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {

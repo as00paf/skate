@@ -111,10 +111,13 @@ class MarbleRunHudTextTest {
     @Test
     fun MarbleRun_ScriptKeys_AreInTheTemplateStrings() {
         val script = MarbleRunTemplate::class.java.getResource(MarbleRunTemplate.SCRIPT_RESOURCE)!!.readText()
-        val keys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }.toSet()
+        val keys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }.toSet() - actionIds
         val strings = strings()
         assertEquals(emptyList<String>(), keys.filter { strings.getString(it).startsWith("!!") })
     }
+
+    /** The script's input action ids look like string keys but are not texts. */
+    private val actionIds = MarbleRunTemplate.inputActions.actions.map { it.id }.toSet()
 
     /** The text keys of [root] and its children: HUD texts and pause-menu buttons. */
     private fun keys(root: GameObject): List<String> =
@@ -141,7 +144,7 @@ class MarbleRunHudTextTest {
         assertTrue(packed.addStrings(PackedStrings.source(resolver.readAll(PackedStrings::isTable))))
 
         val script = MarbleRunTemplate::class.java.getResource(MarbleRunTemplate.SCRIPT_RESOURCE)!!.readText()
-        val scriptKeys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }
+        val scriptKeys = Regex("\"(marble\\.[a-z_]+)\"").findAll(script).map { it.groupValues[1] }.filterNot { it in actionIds }
         val pauseKeys = PauseMenu.definition(PauseMenu.create()).map { it.textKey }.filter { it.isNotEmpty() } +
             FrameRateOption.VALUES.map(FrameRateOption::labelKey)
         val all = (keys(hud()) + scriptKeys + pauseKeys).distinct()

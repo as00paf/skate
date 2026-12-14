@@ -2,13 +2,14 @@
 // The runner moves with the engine's own components (PlayerController, Locomotion, Traversal); this script only:
 //   - starts the clock when "Runner" leaves the start, stops it on the "Goal" pad and keeps the best time;
 //   - shows a hint for the obstacle ahead ("HintText") and the time ("TimeText", "BestText");
-//   - puts the runner back at the start on R, or when it falls off the course (below FALL_HEIGHT).
+//   - puts the runner back at the start on the parkour.restart action (Project Settings > Input), or when it falls
+//     off the course (below FALL_HEIGHT).
 // The course runs along -Z; the hints change at the Z positions in HINTS.
 
 import org.joml.Vector3f
 import kotlin.math.abs
 
-val KEY_R = 82
+val RESTART = "parkour.restart"
 val START_RADIUS = 1.5f
 val GOAL_HALF = 1.5f
 val FALL_HEIGHT = -5f
@@ -61,7 +62,7 @@ onCreate { ctx ->
 onUpdate { ctx, dt ->
     val runner = ctx.scene.find("Runner") ?: return@onUpdate
     val p = runner.transform.position
-    if (ctx.input.isKeyPressed(KEY_R) || p.y < FALL_HEIGHT) {
+    if (ctx.input.wasActionPressed(RESTART) || p.y < FALL_HEIGHT) {
         reset(ctx)
         return@onUpdate
     }

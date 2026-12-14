@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.ui.handlers.FractureActionHandler
+import com.pafoid.skate.editor.operations.FractureOps
 import com.pafoid.skate.engine.assets.cpumesh.CpuMesh
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader
 import com.pafoid.skate.engine.core.EventSystem
@@ -38,7 +38,7 @@ class FractureGeneratorDraft(val materials: List<String>) {
 
     companion object {
         fun summary(result: FractureGenerator.Result, fileName: String): Pair<String, List<Any>> = when (result) {
-            is FractureGenerator.Result.Rejected -> FractureActionHandler.rejectionKey(result.reason) to listOf(fileName)
+            is FractureGenerator.Result.Rejected -> FractureOps.rejectionKey(result.reason) to listOf(fileName)
             is FractureGenerator.Result.Generated -> "dialog.fracture_generator.preview_result" to listOf(
                 result.data.pieces.size, result.data.pieces.count { it.anchored },
                 percent(result.smallestShare), percent(result.largestShare), result.dustPieces,
@@ -60,7 +60,7 @@ class FractureGeneratorModal(
     private val readMesh: (File) -> CpuMesh = { CpuMeshReader.read(it.absolutePath) },
 ) : EditorModal(strings, Icons.CUBES, minWidth = 420f) {
     private var model: File? = null
-    private var source: FractureActionHandler.Source? = null
+    private var source: FractureOps.Source? = null
     private var draft = FractureGeneratorDraft(emptyList())
     private var summary: String? = null
 
@@ -80,7 +80,7 @@ class FractureGeneratorModal(
 
     fun show(file: File) {
         model = file
-        val read = FractureActionHandler.sourceOf(file, readMesh)
+        val read = FractureOps.sourceOf(file, readMesh)
         source = read
         draft = FractureGeneratorDraft(read.materials)
         summary = read.failure?.let { strings.getString("msg.fracture.load_failed", file.name, it) }
@@ -139,7 +139,7 @@ class FractureGeneratorModal(
         val settings = draft.settings()
         lastCut?.takeIf { it.first == settings }?.let { return it.second }
         val read = source ?: return null
-        return FractureActionHandler.previewOf(file, settings, read)?.also { lastCut = settings to it }
+        return FractureOps.previewOf(file, settings, read)?.also { lastCut = settings to it }
     }
 
     internal fun generate(): Boolean {

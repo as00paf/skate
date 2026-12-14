@@ -124,8 +124,6 @@ class CliMcpParityGuardTest {
         "SaveModelImportSettingsCommand" to "EDT-182",
         "SaveSoundImportSettingsCommand" to "EDT-182",
         "SaveTextureImportSettingsCommand" to "EDT-182",
-        "CreateFractureDataCommand" to "EDT-183",
-        "GenerateFractureCommand" to "EDT-183",
     )
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
