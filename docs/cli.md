@@ -22,8 +22,10 @@ Commands:
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
   export <project> --out <folder> [--target windows|linux|macos|android|pack_only]
-                                            Export the game into <folder> as the editor does (project.export);
-                                            default target pack_only (game.bin only, no game jar)
+         [--android-sdk <folder>]           Export the game into <folder> as the editor does (project.export);
+                                            default target pack_only (game.bin only, no game jar); android
+                                            writes a signed <name>.apk (needs the Android SDK and the player
+                                            template, see docs/android.md)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                             Run a copy of a scene headless and print engine stats (scene.run)
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing] [--dir <folder>]
@@ -789,6 +791,7 @@ Saves, validates, packs and exports the game
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--excludedScenes` | string | no | Comma-separated scene paths left out |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
+| `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
 #### `project.info` (query)
 

@@ -20,6 +20,7 @@
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
+| `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
 Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
 
@@ -158,6 +159,7 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
 ## Integration and PRs
 
 - `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
+- `tools/herdr/verify-stack.sh <part...>` verifies a stacked PR part by part (TLG-81): it checks each part out (bottom first, detached) in `../skate-worktrees/verify-stack` and runs `build.sh compile`, then `build.sh test` with the guard patterns (`GUARDS`, default `com.pafoid.skate.architecture.* *CoverageTest`). It stops at the first failing part and names the part and the step (exit 1). Exit 75 prints the job to `build.sh wait` and the command that resumes from the running part; 69/70 pass through. `WAIT_MAX` works as in `integrate.sh`. Test: `tools/herdr/verify-stack.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.
 

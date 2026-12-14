@@ -251,6 +251,7 @@ class ProjectActionHandler(
                         onResult = { exported = it },
                         androidSdkPath = { settingsManager.editorSettings.androidSdkPath },
                         keystorePasswords = event.keystorePasswords,
+                        androidFormat = event.androidFormat,
                     )
                     // A failed export is reported through its result; the operation's failure only repeats it.
                     try {
