@@ -130,9 +130,6 @@ class ComponentInspectorWidgetTest {
      * owner's task: fix the field instead.
      */
     private val pendingGaps = mapOf(
-        // PHY: physical quantities a drag can push below zero.
-        "BoxCollider3D.margin" to "PHY", "RigidBody3D.mass" to "PHY", "RigidBody3D.friction" to "PHY",
-        "RigidBody3D.linearDamping" to "PHY", "RigidBody3D.angularDamping" to "PHY",
         // GPL: character ground probe, first-person camera, interaction.
         "GroundStateComponent.probeStartHeight" to "GPL", "GroundStateComponent.groundedDistance" to "GPL",
         "GroundStateComponent.snapDistance" to "GPL", "GroundStateComponent.sampleRadius" to "GPL",
