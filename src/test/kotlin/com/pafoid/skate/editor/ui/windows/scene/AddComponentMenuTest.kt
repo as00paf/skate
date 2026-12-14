@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent

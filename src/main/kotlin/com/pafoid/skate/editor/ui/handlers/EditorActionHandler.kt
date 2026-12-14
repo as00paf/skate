@@ -37,9 +37,9 @@ class EditorActionHandler(
     val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
     val jointActionHandler = JointActionHandler(engine.eventSystem, undoRedoManager)
     val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger, engine.gameObjectManager, engine.systemManager)
-    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, undoRedoManager, engine.serializer, engine.sceneManager)
-    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
     val transformActionHandler = TransformActionHandler(engine.eventSystem, session)
+    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
+    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
     val waterActionHandler = WaterActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
     val oceanActionHandler = OceanActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager) { editorCamera.camera }

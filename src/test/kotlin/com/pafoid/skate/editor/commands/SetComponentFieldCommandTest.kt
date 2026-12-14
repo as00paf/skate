@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -50,7 +51,7 @@ class SetComponentFieldCommandTest {
     fun FollowCameraTarget_ChangedFromInspectorEvent_IsUndoable() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, mockk(relaxed = true))
-        ComponentFieldActionHandler(events, undo)
+        ComponentFieldActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
         val camera = FollowCameraComponent(targetName = "Skater")
 
         events.publish(ComponentFieldAction.Set(camera, targetField, "Rider"))

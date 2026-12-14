@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.CreateGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.DeleteGameObjectCommand

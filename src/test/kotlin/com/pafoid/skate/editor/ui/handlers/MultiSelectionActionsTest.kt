@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.DeleteObjectsDialog
 import com.pafoid.skate.editor.systems.ClipboardService
