@@ -170,6 +170,7 @@ class SkinnedChildMeshTest {
         val before = renderer.cascadeSignature(fit)
 
         skater.getComponent<RenderComponent>()!!.hiddenParts += "torso"
+        renderer.collect(scene) // as ShadowPass does each frame: a caster's signature is hashed at collect
         assertEquals(all - 1, drawn())
         assertNotEquals(before, renderer.cascadeSignature(fit), "hiding a part re-renders the cached shadow layer")
         assertTrue(skaterTransform.worldMatrix in uploads.mat4(Uniforms.MODEL_MATRIX))
