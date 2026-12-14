@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
