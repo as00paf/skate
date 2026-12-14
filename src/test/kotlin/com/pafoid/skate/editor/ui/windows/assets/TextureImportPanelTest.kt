@@ -71,8 +71,8 @@ class TextureImportPanelTest {
         val texture = assets.getTexture(png.absolutePath)
         assertEquals(Filter.LINEAR_MIPMAP_LINEAR, texture.rhi!!.sampler.minFilter)
         val history = UndoRedoManager(EventSystem(), LoggerService())
-        val panel = TextureImportPanel(mockk(relaxed = true), history::executeCommand) { file, value ->
-            SaveTextureImportSettingsCommand(file, value, registry, assets::reimportTexture)
+        val panel = TextureImportPanel(mockk(relaxed = true)) { file, value ->
+            executed(history::executeCommand, SaveTextureImportSettingsCommand(file, value, registry, assets::reimportTexture))
         }
 
         panel.editing.show(png, TextureImportSettings.read(png))
@@ -108,8 +108,8 @@ class TextureImportPanelTest {
         val png = projectTexture()
         var reimported = false
         val history = UndoRedoManager(EventSystem(), LoggerService())
-        val panel = TextureImportPanel(mockk(relaxed = true), history::executeCommand) { file, value ->
-            SaveTextureImportSettingsCommand(file, value, null) { reimported = true; true }
+        val panel = TextureImportPanel(mockk(relaxed = true)) { file, value ->
+            executed(history::executeCommand, SaveTextureImportSettingsCommand(file, value, null) { reimported = true; true })
         }
         panel.editing.show(png, TextureImportSettings())
         panel.editing.value = pixelArt
@@ -143,7 +143,7 @@ class TextureImportPanelTest {
 
     @Test
     fun Handles_ImageFilesOnly() {
-        val panel = TextureImportPanel(mockk(relaxed = true), {}) { file, value -> SaveTextureImportSettingsCommand(file, value, null) { true } }
+        val panel = TextureImportPanel(mockk(relaxed = true)) { file, value -> executed({}, SaveTextureImportSettingsCommand(file, value, null) { true }) }
         assertTrue(panel.handles(File("a.png")))
         assertFalse(panel.handles(File("a.ogg")))
         assertFalse(panel.handles(File("a.png.meta")))

@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -46,8 +43,8 @@ class TextureSettingsDraft {
 
 class TextureImportPanel(
     private val strings: StringManager,
-    private val execute: (Command) -> Unit,
-    private val newCommand: (File, TextureImportSettings) -> Command,
+    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
+    private val save: (File, TextureImportSettings) -> Boolean,
 ) : FileInspector {
     private val draft = TextureSettingsDraft()
     private var cachedFor: Pair<File, Long>? = null
@@ -78,9 +75,7 @@ class TextureImportPanel(
     }
 
     fun apply(file: File): Boolean {
-        val command = newCommand(file, draft.value)
-        execute(command)
-        if ((command as? ExecutionTrackedCommand)?.wasSuccessful() == false) return false
+        if (!save(file, draft.value)) return false
         draft.applied()
         cachedFor = null
         return true

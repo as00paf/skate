@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.project.SaveConfigFileCommand
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -59,11 +58,12 @@ class DamageTypeFileDraft {
 /**
  * The Properties window section for a `*.damage.json`: the engine's built-in types (read-only), then the file's types,
  * each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
- * [SaveConfigFileCommand]).
+ * [AssetOps.saveConfigFile]).
  */
 class DamageTypeFileInspector(
     private val strings: StringManager,
-    private val execute: (Command) -> Unit = { it.execute() },
+    /** Writes the file (the editor runs the save config file operation); true when it was written. */
+    private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = DamageTypeFileDraft()
     private var loadedFor: Pair<File, Long>? = null
@@ -79,9 +79,8 @@ class DamageTypeFileInspector(
 
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
-        val command = SaveConfigFileCommand(file, draft.text())
-        execute(command)
-        if (!command.wasSuccessful()) return false
+        val saved = save(file, draft.text())
+        if (!saved) return false
         draft.applied()
         loadedFor = file to file.lastModified()
         return true
