@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.render.water
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
@@ -12,8 +11,8 @@ import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.environment.OceanMask
 import com.pafoid.skate.engine.render.fog.FogMath
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -89,11 +88,11 @@ class UnderwaterViewTest {
 
     @Test
     fun fogUniforms_UploadTheWaterFog_WhileUnderwater() {
-        val shader = mockk<Shader>(relaxed = true)
+        val (shader, uploads) = ShaderUploads.recordingShader()
         FogUniforms.underwater = FogUniforms.UnderwaterFog().apply { color.set(0.1f, 0.2f, 0.3f); density = 0.25f; surfaceY = 4f }
         FogUniforms.upload(shader, null)
         verify { shader.uploadInt(Uniforms.FOG_MODE, FogMath.UNDERWATER_MODE) }
-        verify { shader.uploadVec3f(Uniforms.FOG_COLOR, Vector3f(0.1f, 0.2f, 0.3f)) }
+        assertEquals(listOf(Vector3f(0.1f, 0.2f, 0.3f)), uploads.vec3(Uniforms.FOG_COLOR))
         verify { shader.uploadFloat(Uniforms.FOG_DENSITY, 0.25f) }
         verify { shader.uploadFloat(Uniforms.FOG_HEIGHT, 4f) }
         FogUniforms.underwater = null

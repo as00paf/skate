@@ -10,8 +10,8 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.OceanMask
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
@@ -27,7 +27,8 @@ class OceanRendererTest {
     private val device = FakeRhiDevice()
     private val shader = mockk<Shader>(relaxed = true)
     /** The renderer reuses one vector: copy each upload at call time (verify would only see the last value). */
-    private val vec4s = ArrayList<Pair<String, Vector4f>>()
+    private val uploads = ShaderUploads.record(shader)
+    private val vec4s get() = uploads.vec4
     private fun uploaded(name: String, v: Vector4f) = assertTrue(name to v in vec4s, "$name $v not in ${vec4s.filter { it.first == name }}")
     private val position = Vector3f(10f, 2f, -5f)
     private val camera = CameraComponent().apply {
@@ -39,7 +40,6 @@ class OceanRendererTest {
 
     @BeforeEach fun setUp() {
         RhiContext.device = device
-        every { shader.uploadVec4f(any(), any()) } answers { vec4s += firstArg<String>() to Vector4f(secondArg<Vector4f>()) }
     }
     @AfterEach fun tearDown() { RhiContext.device = null }
 
