@@ -135,6 +135,17 @@ object BigIslandTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME)
     // A free-flying camera and no sound: nothing to save, no volume.
     override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
+
+    override val instructions = TemplateInstructions(
+        "Fly over the island; break or throw the plateau's crates",
+        "Survolez l'île ; cassez ou lancez les caisses du plateau",
+        Instructions.FREE_FLY + listOf(
+            InstructionLine("break", listOf(BREAK_ACTION), "break the aimed crate", "casser la caisse visée"),
+            InstructionLine("throw", listOf(THROW_ACTION), "throw the aimed crate", "lancer la caisse visée"),
+            InstructionLine("save", listOf(SAVE_ACTION), "save the game", "sauvegarder la partie"),
+            InstructionLine("load", listOf(LOAD_ACTION), "load the save", "charger la sauvegarde"),
+        ),
+    )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
 
     // Save on F6, not F5: the editor's Play toggle
@@ -150,13 +161,12 @@ object BigIslandTemplate : ProjectTemplate {
     private val strings = listOf(
         "bigisland.crosshair=+",
         "bigisland.aim.none=Aim at a crate on the plateau",
-        "bigisland.aim.crate=Crate %s m away:  B break,  T throw",
-        "bigisland.controls=W A S D fly,  E / Q up and down,  Shift fast,  right mouse look,  F6 save,  F9 load",
+        "bigisland.aim.crate=Crate %s m away:  {action:$BREAK_ACTION} break,  {action:$THROW_ACTION} throw",
         "bigisland.broken=Crate broken",
         "bigisland.thrown=Crate thrown",
-        "bigisland.saved=Game saved (F9 loads it)",
+        "bigisland.saved=Game saved ({action:$LOAD_ACTION} loads it)",
         "bigisland.loaded=Game loaded",
-        "bigisland.nosave=No save yet: press F6 first",
+        "bigisland.nosave=No save yet: press {action:$SAVE_ACTION} first",
     )
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -314,6 +324,5 @@ object BigIslandTemplate : ProjectTemplate {
         it.addChild(text("Crosshair", "bigisland.crosshair", 0f, 40f, anchorY = 0.5f))
         it.addChild(text(STATUS_TEXT, "bigisland.aim.none", 50f, 30f, Vector4f(1f, 0.95f, 0.7f, 1f), anchorY = 0.5f))
         it.addChild(text(MESSAGE_TEXT, "bigisland.saved", 120f, 40f, Vector4f(0.5f, 1f, 0.6f, 1f), visible = false))
-        it.addChild(text("Controls", "bigisland.controls", 40f, 26f, Vector4f(0.85f, 0.9f, 1f, 1f)))
     }
 }

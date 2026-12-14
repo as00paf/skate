@@ -40,6 +40,7 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -54,6 +55,7 @@ private const val A = 65
 private const val D = 68
 private const val SPACE = 32
 private const val R = 82
+private const val H = 72
 
 /** The bot only reads what the player sees: the marble, the hazards, the texts. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -76,7 +78,7 @@ class MarbleRunPlayTest {
     private val world: BulletPhysics3D
     private val errors = mutableListOf<ScriptError>()
 
-    private val input = TemplateInput(MarbleRunTemplate.inputActions)
+    private val input = TemplateInput(MarbleRunTemplate.instructions.withToggle(MarbleRunTemplate.inputActions))
 
     private val scripting: ScriptingSystem
     private val scene: Scene by lazy { createProjectAndPlay() }
@@ -306,6 +308,23 @@ class MarbleRunPlayTest {
         padFrame(button = GamepadConstants.BUTTON_Y)
         padFrame()
         assertTrue(local(1).length() < 1.5f, "Y puts the marble back at level 1's start: ${local(1)}")
+        assertEquals(emptyList<ScriptError>(), errors)
+    }
+
+    @Test
+    fun MarbleRun_TheInstructionsHideAfterAFewSeconds_AndTheToggleShowsAndHidesThem() {
+        scene
+        val panel = named(Instructions.CANVAS).children.single { it.name == Instructions.PANEL }.getComponent<UIElementComponent>()!!
+        repeat((13f / DT).toInt()) { frame() }
+        assertFalse(panel.visible, "hidden after a few seconds")
+        frame(press = H)
+        frame()
+        assertTrue(panel.visible, "H shows them again")
+        repeat((13f / DT).toInt()) { frame() }
+        assertTrue(panel.visible, "shown by the player: they stay")
+        padFrame(button = GamepadConstants.BUTTON_RS)
+        padFrame()
+        assertFalse(panel.visible, "a right stick click hides them")
         assertEquals(emptyList<ScriptError>(), errors)
     }
 }

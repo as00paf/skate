@@ -80,7 +80,7 @@ class MarbleRunHudTextTest {
     @Test
     fun MarbleRun_EveryHudText_ResolvesAndFitsItsRect_InEveryState() {
         val strings = strings()
-        val names = MarbleRunTemplate.HUD_TEXTS + MarbleRunTemplate.OVERLAY_TEXTS + "Controls"
+        val names = MarbleRunTemplate.HUD_TEXTS + MarbleRunTemplate.OVERLAY_TEXTS
         for (screen in listOf(UiScreenSize(1920, 1080), UiScreenSize(1280, 720))) {
             for ((state, apply) in states()) {
                 val hud = hud()
@@ -128,6 +128,7 @@ class MarbleRunHudTextTest {
         val ctx = TemplateContext(dir, "Marble", NewProjectSettings(template = MarbleRunTemplate.ID, copyEngineDefaults = false))
         ctx.assetsDir.mkdirs()
         MarbleRunTemplate.writeFiles(ctx)
+        MarbleRunTemplate.instructions.writeStrings(ctx.assetsDir)
         // Only the text matters here: the script would be precompiled and the sounds packed for nothing.
         File(ctx.assetsDir, "Scripts").deleteRecursively()
         File(ctx.assetsDir, "Sounds").deleteRecursively()
@@ -151,6 +152,7 @@ class MarbleRunHudTextTest {
         assertTrue(all.size > MarbleRunTemplate.HUD_TEXTS.size + MarbleRunTemplate.OVERLAY_TEXTS.size)
         assertEquals(emptyList<String>(), all.filterNot(packed::hasString), "keys the exported game shows raw")
         // The exported text is the template's, not an engine fallback.
-        assertEquals(strings().getString("marble.controls"), packed.getString("marble.controls"))
+        assertEquals(strings().getString("marble.hint"), packed.getString("marble.hint"))
+        assertTrue(packed.hasString(Instructions.GOAL_KEY), "the how-to-play panel's text is exported")
     }
 }

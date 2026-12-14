@@ -49,13 +49,15 @@ class ProjectInputActionsTest {
     }
 
     @Test
-    fun newProjects_HaveAnEmptyActionsAsset_SavedInTheProjectFile() {
-        for (template in listOf(EmptyTemplate.ID, SkateGameTemplate.ID)) {
+    fun newProjects_HaveAnActionsAsset_SavedInTheProjectFile() {
+        // Skate's own actions are code-defined: its file holds only the instructions toggle
+        val expected = mapOf(EmptyTemplate.ID to ProjectActionSet(), SkateGameTemplate.ID to ProjectActionSet(actions = listOf(Instructions.TOGGLE)))
+        for ((template, actions) in expected) {
             val (projectDir, project) = create(template)
             assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template)
             val file = File(projectDir, ProjectActionSet.DEFAULT_PATH)
             assertTrue(file.isFile, template)
-            assertEquals(ProjectActionSet(), ProjectActionSet.fromJson(file.readText()), template)
+            assertEquals(actions, ProjectActionSet.fromJson(file.readText()), template)
             dir.listFiles()?.forEach { it.deleteRecursively() }
         }
     }
@@ -66,7 +68,8 @@ class ProjectInputActionsTest {
         for (template in listOf(MarbleRunTemplate, TetrisTemplate, RacingTemplate)) {
             val (projectDir, project) = create(template.id)
             assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template.id)
-            assertEquals(template.inputActions, ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText()), template.id)
+            val expected = template.instructions!!.withToggle(template.inputActions!!)
+            assertEquals(expected, ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText()), template.id)
             dir.listFiles()?.forEach { it.deleteRecursively() }
         }
     }

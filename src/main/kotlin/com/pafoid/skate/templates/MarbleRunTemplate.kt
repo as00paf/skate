@@ -157,8 +157,7 @@ object MarbleRunTemplate : ProjectTemplate {
         "marble.over=GAME OVER",
         "marble.win=YOU WIN!",
         "marble.detail=Time %s   Gems %s / %s",
-        "marble.hint=Press R to play again",
-        "marble.controls=W A S D or arrows roll,  Space jump,  R restart",
+        "marble.hint=Press {action:$RESTART_ACTION} to play again",
     )
 
     private val GREY = Vector4f(0.55f, 0.58f, 0.65f, 1f)
@@ -172,6 +171,17 @@ object MarbleRunTemplate : ProjectTemplate {
     override val icon = Icons.ATOM
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
+
+    override val instructions = TemplateInstructions(
+        "Roll to the yellow goal: collect gems, avoid the red traps",
+        "Roulez jusqu'au but jaune : gemmes oui, pièges rouges non",
+        listOf(
+            InstructionLine("forward", listOf(MOVE_Y_ACTION), "roll forward / back", "rouler en avant / en arrière"),
+            InstructionLine("sideways", listOf(MOVE_X_ACTION), "roll left / right", "rouler à gauche / à droite"),
+            InstructionLine("jump", listOf(JUMP_ACTION), "jump", "sauter"),
+            InstructionLine("restart", listOf(RESTART_ACTION), "restart from level 1", "recommencer au niveau 1"),
+        ),
+    )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) + SFX.keys.map { "Assets/Sounds/$it.wav" }
 
     /** Y is away from the camera; the stick's Y axis points down, hence its negative scale. */
@@ -258,7 +268,6 @@ object MarbleRunTemplate : ProjectTemplate {
         it.addChild(text("LivesText", "marble.lives", 90f, 36f, listOf("$LIVES"), x = 40f, anchorX = 0f))
         it.addChild(text("GemsText", "marble.gems", 140f, 36f, listOf("0", "${LEVELS.sumOf { l -> l.gems.size }}"), x = 40f, anchorX = 0f, color = CYAN))
         it.addChild(text("TimeText", "marble.time", 190f, 36f, listOf("0:00.0"), x = 40f, anchorX = 0f))
-        it.addChild(text("Controls", "marble.controls", 1020f, 28f, color = Vector4f(0.85f, 0.9f, 1f, 1f)))
         it.addChild(text("BannerText", "marble.complete", 380f, 96f, listOf("1"), color = YELLOW, visible = false))
         it.addChild(text("DetailText", "marble.detail", 500f, 48f, listOf("0:00.0", "0", "0"), visible = false))
         it.addChild(text("HintText", "marble.hint", 580f, 40f, visible = false))

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.RacingTemplate
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -106,7 +107,10 @@ class RacingSampleTest {
         assertEquals(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())
         assertTrue(File(root, "Assets/strings.properties").readText().contains("racing.finished="))
         val actions = ProjectActionSet.fromJson(File(root, ProjectActionSet.DEFAULT_PATH).readText()).actions.map { it.id }
-        assertEquals(listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION), actions)
+        assertEquals(
+            listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION, Instructions.TOGGLE_ACTION),
+            actions,
+        )
         assertTrue(project.readText().contains(ProjectActionSet.DEFAULT_PATH), "the project loads its actions")
         SkateCliService(out = {}).run(project.path, null, 2, 0.016f)
     }

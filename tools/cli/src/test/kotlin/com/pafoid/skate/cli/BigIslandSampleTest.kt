@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.templates.BigIslandTemplate
+import com.pafoid.skate.templates.Instructions
 import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
@@ -183,11 +184,12 @@ class BigIslandSampleTest {
             assertEquals(BigIslandTemplate.CRATE_PREFAB, rule.prefab, "crate rule of ${biome.name}")
         }
         val hud = scene.children.single { it.name == "Hud" }
-        listOf("Crosshair", BigIslandTemplate.STATUS_TEXT, BigIslandTemplate.MESSAGE_TEXT, "Controls").forEach { name ->
+        listOf("Crosshair", BigIslandTemplate.STATUS_TEXT, BigIslandTemplate.MESSAGE_TEXT).forEach { name ->
             assertNotNull(hud.children.single { it.name == name }.getComponent<UITextComponent>(), name)
         }
         val strings = File(root, "Assets/strings.properties").readText()
         assertTrue("bigisland.aim.crate=" in strings && "bigisland.saved=" in strings, "the HUD strings are written")
+        assertNotNull(scene.children.singleOrNull { it.name == Instructions.CANVAS }, "the how-to-play panel")
     }
 
     @Test
