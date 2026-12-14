@@ -130,8 +130,6 @@ class ComponentInspectorWidgetTest {
      * owner's task: fix the field instead.
      */
     private val pendingGaps = mapOf(
-        // REN: environment.
-        "DayNightCycleComponent.dayDuration" to "REN",
         // EDT: editor grid.
         "GridLines.centerMarkerDistance" to "EDT",
         // GUI: runtime-UI sizes, and asset paths the UI inspector shows as plain text (it honours only @GameObjectRef).
