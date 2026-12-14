@@ -92,7 +92,10 @@ class GlesDevice private constructor(
     override fun createVertexInput(layout: RhiVertexLayout, vertexBuffers: List<RhiBuffer>, indexBuffer: RhiBuffer?): RhiVertexInput =
         register { GlesVertexInput(this, layout as GlesVertexLayout, vertexBuffers.map { it as GlesBuffer }, indexBuffer as GlesBuffer?) }
 
-    override fun createTexture(desc: TextureDesc): RhiTexture = register { GlesTexture(this, desc, retainContents = true) }
+    override fun createTexture(desc: TextureDesc): RhiTexture {
+        caps.requireBlocks(desc)
+        return register { GlesTexture(this, desc, retainContents = true) }
+    }
 
     override fun createShader(desc: ShaderDesc): RhiShader = register { GlesShader(this, desc) }
 
