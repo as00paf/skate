@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Offline test of the herd setup (TLG-22): the SessionStart hook (session-start.sh) and the question-rule /
-# task-observer guard in sync-agents.sh. Needs bash, git and jq. Run: tools/herdr/herd-setup.test.sh
+# Offline test of the herd setup (TLG-22): the SessionStart hook (session-start.sh), the question-rule /
+# task-observer guard in sync-agents.sh, and how herd.sh picks kind and worktree mode (TLG-83, stub herdr). Needs bash, git and jq. Run: tools/herdr/herd-setup.test.sh
 # check() evals its condition later, so conditions are single-quoted on purpose and the variables they read
 # (ctx, err) look unused to shellcheck.
 # shellcheck disable=SC2016,SC2034
@@ -74,6 +74,80 @@ rm "$fake/.claude/agents/skate-render.md"
 if err=$("$fake/tools/herdr/sync-agents.sh" 2>&1 >/dev/null); then fail "sync must refuse sources without the rule"; else pass "sync refuses sources without the rule"; fi
 check "the error names each broken file" '[[ $err == *"skate-render.agent.md: no question rule"* && $err == *"skate-audio.agent.md: no task-observer section"* ]]'
 check "a refused sync generates nothing" '[[ ! -e "$fake/.claude/agents/skate-render.md" ]]'
+
+# --- herd.sh: kind and worktree mode for agents it starts implicitly --------------------------------------------
+# A stub herdr records every call; herd.sh runs in a scratch repo whose helper scripts are no-ops.
+herd="$work/herd/skate"
+stub="$work/herdr-stub"
+mkdir -p "$herd/tools/herdr" "$herd/.claude/agents" "$herd/.github/agents" "$stub/bin" "$work/home"
+cp "$here/herd.sh" "$here/herd.conf" "$herd/tools/herdr/"
+for s in sync-agents.sh install-hooks.sh build.sh graph.sh; do printf '#!/usr/bin/env bash\nexit 0\n' >"$herd/tools/herdr/$s"; done
+touch "$herd/.claude/agents/skate-render.md" "$herd/.github/agents/skate-render.agent.md"
+git -C "$herd" init -q
+git -C "$herd" add -A
+git -C "$herd" -c user.name=t -c user.email=t@t commit -qm init
+for b in claude copilot opencode issues; do printf '#!/usr/bin/env bash\nexit 0\n' >"$stub/bin/$b"; done
+cat >"$stub/bin/herdr" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >>"$HERDR_STUB/calls"
+case "$1 $2" in
+  "status server") ;;
+  "agent list") cat "$HERDR_STUB/agents.json" ;;
+  "agent get") jq -e --arg n "$3" '.result.agents[] | select(.name == $n)' "$HERDR_STUB/agents.json" >/dev/null ;;
+  "workspace list") echo '{"result":{"workspaces":[{"label":"skate","workspace_id":"w1"}]}}' ;;
+  "worktree create") echo '{"result":{"workspace":{"workspace_id":"wt"}}}' ;;
+  "pane list") echo '{"result":{"panes":[{"pane_id":"wt:p1"}]}}' ;;
+  "tab create") echo '{"result":{"root_pane":{"pane_id":"tab:p1"}}}' ;;
+esac
+STUB
+chmod +x "$stub/bin/"* "$herd/tools/herdr/"*.sh
+wt="$work/herd/skate-worktrees"
+agent_json() { # kind:cwd:name ... -> herdr agent list JSON
+  local a out=()
+  for a in "$@"; do IFS=: read -r k c n <<<"$a"; out+=("{\"agent\":\"$k\",\"cwd\":\"$c\",\"name\":\"$n\"}"); done
+  local IFS=,
+  echo "{\"result\":{\"agents\":[${out[*]}]}}"
+}
+run_herd() { # agents-json args... -> herd.sh output; calls in $stub/calls
+  echo "$1" >"$stub/agents.json"
+  : >"$stub/calls"
+  shift
+  env HOME="$work/home" HERDR_STUB="$stub" PATH="$stub/bin:$PATH" bash "$herd/tools/herdr/herd.sh" --no-builder "$@" 2>&1
+}
+started() { grep "^agent start $1 " "$stub/calls" || true; }
+
+herd_up=$(agent_json "claude:$herd:skate-lead" "claude:$wt/render:skate-render" "claude:$wt/ecs:skate-ecs")
+out=$(run_herd "$herd_up" render ecs qa)
+check "bare herd.sh: the missing agent starts with the running herd's kind" '[[ $(started skate-qa) == *"--kind claude "* ]]'
+check "bare herd.sh: the missing agent gets its own worktree" 'grep -q "^worktree create .*--branch agents/qa --path $wt/qa " "$stub/calls"'
+check "bare herd.sh: no tab in the main checkout" '! grep -q "^tab create" "$stub/calls"'
+check "bare herd.sh: running agents are left alone" '[[ -z $(started skate-render) && -z $(started skate-ecs) ]]'
+check "herd.sh says where kind and mode came from" '[[ $out == *"kind=claude (running herd), worktrees=1 (running herd)"* ]]'
+
+out=$(run_herd "$(agent_json)" --no-lead qa)
+check "no herd running: herd.conf decides" '[[ $out == *"kind=claude (herd.conf), worktrees=1 (herd.conf)"* && $(started skate-qa) == *"--kind claude "* ]]'
+check "no herd running: still a worktree" 'grep -q "^worktree create .*--branch agents/qa " "$stub/calls"'
+
+out=$(run_herd "$herd_up" --kind copilot --no-worktrees qa)
+check "flags beat the running herd" '[[ $(started skate-qa) == *"--kind copilot "* ]] && grep -q "^tab create .*--cwd $herd --label qa" "$stub/calls"'
+
+if out=$(run_herd "$(agent_json "claude:$wt/render:skate-render" "copilot:$wt/ecs:skate-ecs")" qa); then
+  fail "a herd of mixed kinds must need --kind"
+else
+  check "a herd of mixed kinds needs --kind" '[[ $out == *"pass --kind"* ]] && ! grep -q "^agent start" "$stub/calls"'
+fi
+if out=$(run_herd "$(agent_json "claude:$wt/render:skate-render" "claude:$herd:skate-ecs")" qa); then
+  fail "a herd half in worktrees must need --(no-)worktrees"
+else
+  check "a herd half in worktrees needs --(no-)worktrees" '[[ $out == *"--no-worktrees"* ]]'
+fi
+
+printf '#!/usr/bin/env bash\nexit 1\n' >"$herd/tools/herdr/build.sh" # ping: builder down
+echo "$(agent_json "claude:$wt/render:skate-render" "copilot:$herd:skate-ecs")" >"$stub/agents.json"
+: >"$stub/calls"
+out=$(env HOME="$work/home" HERDR_STUB="$stub" PATH="$stub/bin:$PATH" bash "$herd/tools/herdr/herd.sh" --builder-only 2>&1) || true
+check "--builder-only starts the builder, even beside a mixed herd" 'grep -q "^pane run tab:p1 .*builder.sh. serve" "$stub/calls"'
+check "--builder-only starts no agent and no worktree" '! grep -Eq "^(agent start|worktree create)" "$stub/calls" && [[ $out != *"skate-lead"* ]]'
 
 if ((fails)); then echo "$fails check(s) failed" >&2; exit 1; fi
 echo "all herd setup checks passed"
