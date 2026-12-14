@@ -137,6 +137,28 @@ class AndroidExportTest {
     }
 
     @Test
+    fun Packaging_AppliesTheProjectIcon_ToAReleaseTemplateWithShortenedResourcePaths() {
+        val icons = mutableListOf<ByteArray?>()
+        val builder = ApkBuilder { _, _, app, _, output, _ -> icons += app.icon; output.apply { writeText("signed") } }
+        val arsc = checkNotNull(javaClass.getResourceAsStream("/export/android/player-release.arsc")).use { it.readBytes() }
+        val release = File(dir, "player-release.apk").also { apk ->
+            java.util.zip.ZipOutputStream(apk.outputStream()).use { zip ->
+                for ((name, bytes) in listOf("resources.arsc" to arsc, "res/yn.png" to byteArrayOf(9))) {
+                    zip.putNextEntry(java.util.zip.ZipEntry(name)); zip.write(bytes); zip.closeEntry()
+                }
+            }
+        }
+        val p = project()
+        File(p.getProjectDirectory(), "icon.png").writeBytes(byteArrayOf(1, 2, 3))
+        p.iconPath = "icon.png"
+        val result = AndroidPackaging(builder, { GameJarSearch(release, emptyList()) }) { null }.assemble(p, packed(), sdk().path, null, logger)
+
+        assertTrue(result.success, "$result")
+        assertArrayEquals(byteArrayOf(1, 2, 3), icons.single())
+        assertTrue(result.warnings.none { it.warning == ExportWarning.ANDROID_ICON_NOT_APPLIED }, "${result.warnings}")
+    }
+
+    @Test
     fun Packaging_FailsWithADetail_WithoutSdkTemplateOrWhenTheToolsFail() {
         val never = ApkBuilder { _, _, _, _, _, _ -> error("not called") }
         val noSdk = AndroidPackaging(never, { GameJarSearch(template(), emptyList()) }) { null }
