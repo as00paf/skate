@@ -1,6 +1,6 @@
 id: REN-98
 title: shader_3d_default.glsl links within 224 fragment uniform vectors (GL ES 3.0 minimum)
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 

@@ -1,6 +1,6 @@
 id: AND-20
 title: Showcase holds 30 fps on GL ES 3.2 hardware with the mobile tier
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: REN-96
