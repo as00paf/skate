@@ -109,7 +109,7 @@ Paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start at t
 | `GPL` | A fuller skate demo with camera modes and standard control schemes, then plans for new game systems. |
 | `GUI` | Menu parity between the editor and the game, and a map view. |
 | `SCR` | Kotlin Script first; TypeScript and maybe Lua later. |
-| `NET` | Multiplayer and Steam support. |
+| `NET` | Multiplayer and Steam support. Publishing to Steam is dropped (human, 2026-12-14: Steamworks fee); keep the existing Steam code, file no Steam publishing tasks. |
 | `EDT` | (human, 2026-11-06) Fix editor bugs, make every window, dialog and menu consistent, add beginner help, overhaul project creation. Editor UIs for a domain's own back end may be written by that domain's agent and reviewed by `skate-editor` (2026-11-17); EDT tasks may be lead-assigned to other agents (rule 1). |
 | `CLI` | CLI and MCP parity with the editor (rule 15, docs/design/TLG-62.md). |
 | `SMP` | Every template playable with keyboard and gamepad, with in-game instructions; the Feature Showcase covers every feature (rule 9). |
