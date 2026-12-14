@@ -6,9 +6,9 @@ import java.io.File
 data class GameJarSearch(val jar: File?, val searched: List<File>, val stale: Boolean = false)
 
 /**
- * Searches, independently of the working directory: next to the editor (its jar's folder, or `build/libs` in a dev
- * run), then [configuredPath], then the [SYSTEM_PROPERTY]. In a folder `skate-game.jar` wins, else the newest
- * `*-game.jar`; Linux and macOS exports look for their own jar names.
+ * Searches, independently of the working directory: next to the editor (its jar's folder, or in a dev run the root
+ * project's `build/libs`, from any module's class folder), then [configuredPath], then the [SYSTEM_PROPERTY]. In a
+ * folder `skate-game.jar` wins, else the newest `*-game.jar`; Linux and macOS exports look for their own jar names.
  */
 class GameJarLocator(
     private val editorCodeSource: File? = codeSourceOf(GameJarLocator::class.java),
@@ -38,12 +38,29 @@ class GameJarLocator(
         private const val SUFFIX = "-game.jar"
         /** File systems and copies blur timestamps a little; only clearly older jars are stale. */
         private const val TOLERANCE_MS = 2_000L
+        private val SETTINGS_FILES = listOf("settings.gradle", "settings.gradle.kts")
 
         fun besideEditor(codeSource: File): File {
             if (codeSource.isFile) return codeSource.absoluteFile.parentFile
-            // Dev run: <repo>/build/classes/kotlin/main -> <repo>/build/libs
+            // Dev run: the gameJar task writes to the root project's build/libs, whichever module's class folder
+            // (<repo>/build/classes/kotlin/main, <repo>/engine-runtime/build/classes/kotlin/main) this is.
+            gradleRoot(codeSource)?.let { return File(it, "build/libs") }
             val build = generateSequence(codeSource.absoluteFile) { it.parentFile }.firstOrNull { it.name == "build" }
             return File(build ?: codeSource.absoluteFile, "libs")
+        }
+
+        /** The nearest folder at or above [start] holding `settings.gradle(.kts)`: the root of a Gradle build. */
+        fun gradleRoot(start: File): File? =
+            generateSequence(start.absoluteFile) { it.parentFile }
+                .firstOrNull { dir -> SETTINGS_FILES.any { File(dir, it).isFile } }
+
+        /** `main` class folders of the root project and its direct modules (`<root>/<module>/build/classes/<lang>/main`). */
+        fun mainClassDirs(root: File): List<File> {
+            val projects = listOf(root) + root.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }
+            return projects.flatMap { project ->
+                File(project, "build/classes").listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }
+                    .map { File(it, "main") }.filter { it.isDirectory }
+            }
         }
 
         /** For another platform's jar [name], the jar of that name in or beside [candidate]. */
@@ -60,12 +77,15 @@ class GameJarLocator(
         fun codeSourceOf(type: Class<*>): File? =
             runCatching { File(type.protectionDomain.codeSource.location.toURI()) }.getOrNull()
 
-        /** In a dev run, the newest class file's time. */
-        fun buildTimeOf(type: Class<*>): Long? {
-            val source = codeSourceOf(type) ?: return null
+        /** In a dev run, the newest class file's time across every module's `main` class folder. */
+        fun buildTimeOf(type: Class<*>): Long? = codeSourceOf(type)?.let { buildTimeOf(it) }
+
+        fun buildTimeOf(source: File): Long? {
             if (source.isFile) return source.lastModified()
-            // An incremental build only rewrites the classes that changed.
-            return source.walkTopDown().filter { it.isFile && it.extension == "class" }.maxOfOrNull { it.lastModified() }
+            // An incremental build only rewrites the classes that changed, in whichever module changed.
+            val dirs = (listOf(source) + gradleRoot(source)?.let { mainClassDirs(it) }.orEmpty()).map { it.absoluteFile.normalize() }.distinct()
+            return dirs.flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension == "class" }.toList() }
+                .maxOfOrNull { it.lastModified() }
         }
     }
 }
