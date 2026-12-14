@@ -12,16 +12,16 @@ description: Start, dispatch to, poll and read results from the Skate domain age
 ## Dispatch
 
 ```bash
-tools/herdr/dispatch.sh skate-<domain> "Work on **<ID>** (<title>; `issues show <ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line."
+tools/herdr/dispatch.sh --await skate-<domain> "Work on **<ID>** (<title>; `issues show <ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line."
 ```
 
-Every new task starts with a fresh context (human, 2026-12-13, to save tokens): `dispatch.sh` sends `/clear`, waits for the agent to be idle, then sends the prompt, and refuses a working or blocked agent. The prompt must stand on its own: name the task ID, the branch state the agent needs (merge master, a commit to keep) and any decision it would otherwise remember. Use `dispatch.sh --keep` (same session) only for a follow-up on the task the agent just reported: an answer to its BLOCKED line, a fix after review, a merge to finish.
+Every new task starts with a fresh context (human, 2026-12-13, to save tokens): `dispatch.sh` sends `/clear`, waits for the agent to be idle, then sends the prompt, and refuses a working or blocked agent. The prompt must stand on its own: name the task ID, the branch state the agent needs (merge master, a commit to keep) and any decision it would otherwise remember. Use `dispatch.sh --await --keep` (same session) only for a follow-up on the task the agent just reported: an answer to its BLOCKED line, a fix after review, a merge to finish.
 
 One task per agent at a time. Mark the task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
 
 Before you dispatch, run the task checks in the lead's Rules: the Done when against the owner's paths, the artefacts the Do names exist, shared wiring is on master before a fan-out.
 
-After each dispatch, start a completion waiter in the background (Bash `run_in_background`): `herdr agent wait skate-<domain> --until done --until blocked --timeout 3600000`. A turn never ends with a dispatched agent that has no waiter. Wait on the agent's status, never on a text pattern over its scrollback: old status lines and the echo of your own prompt match it.
+`dispatch.sh --await` is the one dispatch command: run it in the background (Bash `run_in_background`). After the prompt it waits for the agent to start working, then for `done`/`blocked`, and prints only the `DONE`/`BLOCKED`/`NEEDS` lines written after your prompt (never older scrollback). Exit 0: status lines printed. Exit 3: the agent is blocked (a dialog; see *Blocked dialogs*), the screen tail is printed. Exit 4: it stopped without a status line; read its screen. Exit 1: the wait timed out (`AWAIT_TIMEOUT_MS`, default one hour). A turn never ends with a dispatched agent that has no waiter. Never wait on a text pattern over its scrollback yourself: old status lines and the echo of your own prompt match it.
 
 ## Poll and read
 
