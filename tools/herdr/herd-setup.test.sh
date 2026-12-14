@@ -60,7 +60,7 @@ git -C "$fake" init -q
 check "sync succeeds on the repo's agent sources" '"$fake/tools/herdr/sync-agents.sh" >/dev/null'
 lacking=()
 for f in "$fake"/.claude/agents/*.md "$fake"/.opencode/agents/*.md; do
-  if ! grep -q 'rule 11' "$f" || ! grep -q '^## Session start: task-observer' "$f"; then lacking+=("${f#"$fake"/}"); fi
+  if ! grep -q 'rule 11' "$f" || ! grep -Eq '^## (Session start: task-observer|Task observations \(light mode\))' "$f"; then lacking+=("${f#"$fake"/}"); fi
 done
 check "every generated agent has the question rule and task-observer" '((${#lacking[@]} == 0))'
 ((${#lacking[@]} == 0)) || printf '     lacking: %s\n' "${lacking[@]}" >&2
@@ -68,10 +68,10 @@ check "every source agent is generated for Claude and OpenCode" \
   '[[ $(ls "$fake/.github/agents" | wc -l) -eq $(ls "$fake/.claude/agents" | wc -l) && $(ls "$fake/.github/agents" | wc -l) -eq $(ls "$fake/.opencode/agents" | wc -l) ]]'
 
 sed -i 's/rule 11/rule eleven/g' "$fake/.github/agents/skate-render.agent.md"
-sed -i 's/^## Session start: task-observer/## Session start/' "$fake/.github/agents/skate-audio.agent.md"
+sed -i 's/^## Task observations (light mode)/## Observations/' "$fake/.github/agents/skate-audio.agent.md"
 rm "$fake/.claude/agents/skate-render.md"
 if err=$("$fake/tools/herdr/sync-agents.sh" 2>&1 >/dev/null); then fail "sync must refuse sources without the rule"; else pass "sync refuses sources without the rule"; fi
-check "the error names each broken file" '[[ $err == *"skate-render.agent.md: no question rule"* && $err == *"skate-audio.agent.md: no '"'"'## Session start: task-observer'"'"' section"* ]]'
+check "the error names each broken file" '[[ $err == *"skate-render.agent.md: no question rule"* && $err == *"skate-audio.agent.md: no task-observer section"* ]]'
 check "a refused sync generates nothing" '[[ ! -e "$fake/.claude/agents/skate-render.md" ]]'
 
 if ((fails)); then echo "$fails check(s) failed" >&2; exit 1; fi

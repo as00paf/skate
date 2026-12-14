@@ -45,7 +45,9 @@ They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in 
 ```bash
 herdr agent list                                             # who is running, and status
 herdr agent get skate-render                                 # one agent's status
-herdr agent prompt skate-render "<prompt>"                   # dispatch (non-blocking)
+tools/herdr/dispatch.sh skate-render "<prompt>"             # dispatch a new task with a fresh context (/clear first)
+tools/herdr/dispatch.sh --keep skate-render "<prompt>"      # follow-up on the task it just reported (same session)
+herdr agent prompt skate-render "<prompt>"                   # raw prompt (non-blocking)
 herdr agent prompt skate-render "<prompt>" --wait --timeout 3600000   # dispatch and wait
 herdr agent wait skate-render --until idle --until done --until blocked --timeout 3600000
 herdr agent read skate-render --source recent-unwrapped --lines 200   # read the result
@@ -61,18 +63,18 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 ## Loop
 
 1. **Plan:** `issues ready` lists todo tasks whose deps are done, ordered by priority then ID (`issues ready -p P0,P1`, `issues ready REN`). `issues list -s doing` shows who works on what.
-2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it with `issues start <ID>` (assigns the prefix owner; pass an agent name for a lead-assigned task). Use this prompt template:
+2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it with `issues start <ID>` (assigns the prefix owner; pass an agent name for a lead-assigned task). Send every new task with `tools/herdr/dispatch.sh`, which clears the agent's context first (human, 2026-12-13: a fresh context per task saves tokens), so the prompt must carry everything the agent needs. Use this prompt template:
 
    > Work on **<TASK-ID>** (<title>; `issues show <TASK-ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line.
 
-   Use `--wait` only when the next step depends on the result. Otherwise dispatch to several agents and then `agent wait` on each.
+   After each dispatch, start its completion waiter in the background (Bash `run_in_background`): `herdr agent wait <agent> --until done --until blocked --timeout 3600000`, and read the screen when it fires. Never end a turn with a dispatched agent that has no waiter, and never wait on a text pattern over the scrollback: old status lines and the echo of your own prompt match it.
 3. **Collect:** Read the last ~200 lines and find the final `DONE` / `BLOCKED` / `NEEDS` lines.
    - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components. Do not rerun the task's tests yourself when the DONE line reports a green run (human, 2026-12-13): the round's full suite and CI are the check. Rerun only when the DONE line names no test run or a failed one (`tools/herdr/build.sh test --tests ...` from the agent's worktree, never while that agent is working in it; never gradlew directly, never `--stop`). Skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - A review finding framed as compatibility ("regression for existing games", "older projects"): grep for a live user of that path before relaying it. With none, rule 8 applies: ask for deletion, not preservation.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `herdr agent prompt skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `tools/herdr/dispatch.sh skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
    Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full suite once for the round with `tools/herdr/build.sh full` from the integration worktree, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
@@ -95,8 +97,14 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 - Keep the tracker consistent: IDs are stable and never reused (`issues new` guarantees it), every task has Do and Done when lines, and `issues archive` runs after each merged round. Commit `.issues/` and `docs/backlog-archive.md` changes as `chore(backlog): ...`.
 - Don't dispatch two tasks that touch the same files in parallel unless the agents are in separate worktrees.
 - Before you create or dispatch a task, check its Done when against the owner's paths in the ownership map. If meeting it needs edits in another domain (call-site wiring, generators), split it up front into "API + test" (owner) and "wire the call site" (consumer, depending on the first).
+- When a task's Do names an artefact from another task ("the X from TASK-N"), check with graphify or grep that it exists, with the scope and API the task needs, before you dispatch. If it does not, file it for its owner first and make it a dependency.
+- When you split a design note's implementation table into tasks, check row by row that every row with an owner has a task or a recorded "folded into X". Repeat the check before closing the phase task, and name each row's task in its result.
+- Slices that all need one piece of shared wiring (a constructor parameter, a field in a shared file) get that wiring on master before the fan-out: a precursor commit, or integrate the slice that adds it first. If that is not possible, quote the exact hunk to copy in every dispatch.
+- A prompt that says a tool change is in effect names the commit on master that carries it: a tooling fix inside the round being integrated is not active until its PR merges.
 - Reject an audit-generated task that changes a field's persistence or meaning without citing the owning design note section; send it back to be checked against that design.
 - P0 tasks (reviews, triage, factory fixes) come before rewrites. Design notes must be approved before any `REWRITE` code.
+- When the human states a code rule, file its enforcement in the same planning step: a one-line pointer in `.github/copilot-instructions.md` (Key conventions) and a QA task for a guard test or hook that fails on violations. A rule that lives only in GameEngine.md is not enforced.
+- A hook that refuses an agent's commit is never answered with `--no-verify`: have the agent change the content (a merge resolution may carry the fix), or file the hook's scope bug for QA.
 - The build must stay green after every integration.
-- `skate-builder` (tab `builder`, started by `herd.sh`) runs every Gradle build of the herd. If an agent reports `BLOCKED …: builder down`, restart it with `tools/herdr/herd.sh` (idempotent) or `tools/herdr/builder.sh serve` in the `builder` tab. An `ALERT … foreign 'gradlew --stop'` line in that pane means someone broke the never-`--stop` rule: find out who.
+- `skate-builder` (tab `builder`, started by `herd.sh`) runs every Gradle build of the herd. If an agent reports `BLOCKED …: builder down`, restart it with `tools/herdr/builder.sh serve` in the `builder` tab. Not with a bare `tools/herdr/herd.sh`: it also starts every missing agent with the defaults (`--kind copilot`, no worktree), in your main checkout. An `ALERT … foreign 'gradlew --stop'` line in that pane means someone broke the never-`--stop` rule: find out who.
 - Push integration branches and open PRs when it makes sense (human, 2026-11-28), e.g. a round ready for human testing. Merging a PR to `master` still waits for the human, except while human testing is suspended (above): then merge on green CI. Push `chore(backlog)` commits (tracker, GameEngine.md, docs, herd tooling) straight to `origin/master` after committing them (fast-forward). Never force-push.

@@ -114,7 +114,50 @@ class GlesBackendGpuTest {
     @Test
     fun EveryEngineShader_CompilesAndLinksOnGlEs() {
         window()
-        val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = setOf(GlesFeatures.DEPTH_CLAMP))
+        compileEveryEngineShader(GlesDevice.create(LwjglGlesApi, withoutExtensions = setOf(GlesFeatures.DEPTH_CLAMP)))
+    }
+
+    @Test
+    fun EveryEngineShader_CompilesAndLinksAs300Es() {
+        window()
+        val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = BARE_ES30, forceEs30 = true)
+        assertTrue(!device.features.es32 && !device.features.depthClamp)
+        compileEveryEngineShader(device)
+    }
+
+    @Test
+    fun Es30Path_EveryFloatTargetTier_RendersTheEs32Frame_AndSurvivesContextLoss() {
+        window()
+        fun reference(format: PixelFormat) = TestScene(GlesDevice.create(LwjglGlesApi), format).let { scene -> scene.render().also { scene.close() } }
+        val floatReference = reference(PixelFormat.RGBA16F)
+        // A fixed-point target clamps the scene's colours above 1 before blending, a float one after: compare like with like
+        val fixedReference = reference(PixelFormat.RGBA8)
+        val tiers = mapOf(
+            "driver extensions" to emptySet(),
+            "half float only" to setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET),
+            "packed float only" to setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT),
+            "bare 3.0" to BARE_ES30,
+        )
+        for ((tier, without) in tiers) {
+            val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = without, forceEs30 = true)
+            val scene = TestScene(device)
+            val frame = scene.render()
+            val reference = if (device.features.colorBufferHalfFloat || device.features.packedFloatTarget) floatReference else fixedReference
+            // R11F_G11F_B10F in place of RGBA16F rounds the offscreen colours: a step or two
+            val worst = frame.indices.maxOf { kotlin.math.abs((frame[it].toInt() and 0xFF) - (reference[it].toInt() and 0xFF)) }
+            assertTrue(worst <= 3, "$tier (${device.features}): a channel differs from the 3.2 frame by $worst")
+            val old = windows.last()
+            glfwDestroyWindow(old)
+            windows -= old
+            device.onContextLost()
+            window()
+            device.restore()
+            assertArrayEquals(frame, scene.render(), "$tier: the frame after the context loss differs")
+            scene.close()
+        }
+    }
+
+    private fun compileEveryEngineShader(device: GlesDevice) {
         val loader = ShaderLoader(device = { device })
         val failures = ArrayList<String>()
         fun load(name: String, vararg features: ShaderFeature) {
@@ -157,7 +200,7 @@ class GlesBackendGpuTest {
     }
 
     /** Touches every kind of resource the device rebuilds. */
-    private class TestScene(private val device: GlesDevice) {
+    private class TestScene(private val device: GlesDevice, offscreenFormat: PixelFormat = PixelFormat.RGBA16F) {
         private val texture = device.createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.SRGBA8, 16, 16, mipLevels = TextureDesc.fullMipChain(16, 16),
                 sampler = SamplerDesc(Filter.LINEAR_MIPMAP_LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE)),
@@ -202,7 +245,7 @@ class GlesBackendGpuTest {
         }
         private val blend = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA, cull = CullMode.NONE)
         private val pipeline = device.createPipeline(blend.desc(shader, layout))
-        private val offscreen = device.createRenderTarget(RenderTargetDesc(N, N, colors = listOf(PixelFormat.RGBA16F)))
+        private val offscreen = device.createRenderTarget(RenderTargetDesc(N, N, colors = listOf(offscreenFormat)))
         private val copyShader = device.createShader(ShaderDesc("copy", COPY_VERTEX, COPY_FRAGMENT)).also { it.parameters().set("uSource", 0) }
         private val copyPipeline = device.createPipeline(PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE).desc(copyShader, layout))
         private val target = device.createRenderTarget(RenderTargetDesc(N, N))
@@ -238,6 +281,12 @@ class GlesBackendGpuTest {
 
     private companion object {
         const val N = 32
+
+        /** A GL ES 3.0 device with none of the extensions the backend can use. */
+        val BARE_ES30 = setOf(
+            GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET,
+            GlesFeatures.DEPTH_CLAMP, GlesFeatures.TIMER_QUERY, GlesFeatures.ASTC_LDR, GlesFeatures.FLOAT_LINEAR,
+        )
 
         fun bytes(size: Int, value: (Int) -> Byte): ByteBuffer =
             ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder()).also { b -> for (i in 0 until size) b.put(value(i)) }.flip()
