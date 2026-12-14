@@ -86,6 +86,7 @@ import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.render.ui.UiFont
+import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
@@ -486,6 +487,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 font = { font ?: SdfFont.create(paths = assetsManager.paths).also { font = it } },
                 fontFor = { path -> if (path in customFonts) customFonts[path] else loadFont(path).also { customFonts[path] = it } },
                 textures = { assetsManager.getTexture(it) },
+                actions = ActionPlaceholders(
+                    actions = { inputSystem.actionMap },
+                    scheme = { inputSchemes.active },
+                    lookup = { if (gameStrings.hasString(it)) gameStrings.getString(it) else null },
+                    locale = { gameStrings.locale },
+                ),
             ),
             TerrainStatsOverlaySystem(
                 drawList = { geometry.renderer2D.ui },

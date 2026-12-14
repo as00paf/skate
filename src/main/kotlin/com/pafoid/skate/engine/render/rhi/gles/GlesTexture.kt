@@ -45,7 +45,6 @@ internal class GlesTexture(
         if (attachment && desc.format.bytesPerPixel > 4 && format.internal == Gles.RGBA8) {
             device.warnOnce("${desc.format} target stored as RGBA8: this GL ES 3.0 device renders to no float format, values clamp to 0..1")
         }
-        desc.blocks?.let { require(it in device.caps.blockFormats) { "This GL ES device does not read $it blocks: ${device.caps.renderer}" } }
         configure()
     }
 

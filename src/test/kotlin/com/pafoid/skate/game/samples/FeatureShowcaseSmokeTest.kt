@@ -707,18 +707,20 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(bodies.isNotEmpty() && bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")
         assertTrue(bodies.all { it.rawBody != null }, "city colliders missing from the physics world: " +
             parts.filter { it.getComponent<RigidBody3D>()?.rawBody == null && it.getComponent<RigidBody3D>() != null }.map { it.name })
-        val area = FeatureShowcase.AREAS.single { it.key == "city" }
         val cityParts = parts.toSet() + city
-        val hits = (-14..14).flatMap { i -> (-16..16).mapNotNull { k ->
-            val from = Vector3f(area.center).add(i * 0.25f, 5f, k * 0.25f)
-            physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 6f, 0f), ALL_LAYERS, null)?.takeIf { it.gameObject in cityParts }
+        val centre = FeatureShowcase.CITY_CENTER
+        val hits = (-20..20).flatMap { i -> (-20..20).mapNotNull { k ->
+            val from = Vector3f(centre).add(i * 6f, 60f, k * 6f)
+            physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 70f, 0f), ALL_LAYERS, null)?.takeIf { it.gameObject in cityParts }
         } }
-        assertTrue(hits.isNotEmpty(), "no ray over the City pad hits the city")
-        assertTrue(hits.any { it.point.y > FeatureShowcase.CITY_PLINTH_HEIGHT + 0.01f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
+        assertTrue(hits.size > 1000, "rays over the city miss it: ${hits.size}")
+        assertTrue(hits.any { it.point.y > 10f }, "the city's colliders are flat: ${hits.maxOf { it.point.y }}")
         val t = city.getComponent<Transform>()!!
         assertEquals(FeatureShowcase.CITY_SCALE, t.scale.x, 1e-6f)
-        assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "TLG-51: the city's ground stands above the plinth's top")
-        assertNotNull(obj(FeatureShowcase.CITY_PLINTH).getComponent<RigidBody3D>())
+        assertEquals(centre.x, t.translation.x, 1e-4f)
+        assertEquals(centre.z, t.translation.z, 1e-4f)
+        assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "the city's ground stands above the outskirts' top")
+        assertNotNull(obj(FeatureShowcase.CITY_OUTSKIRTS).getComponent<RigidBody3D>())
         // The project's city was generated with the showcase's layer step, kept in its snapshot's .meta.
         val generator = CityGenerator(File(dir, "Smoke"), serializer)
         val snapshots = File(dir, "Smoke/Assets/Data").listFiles().orEmpty().filter(CityGenerator::isSnapshot)
@@ -748,6 +750,30 @@ open class FeatureShowcaseSmokeTest {
         frame(UiInputFrame(x, y, pointerDown = false, pointerReleased = true))
     }
 
+
+    @Test
+    @Order(2)
+    fun Showcase_City_IsReachableOnFootFromTheCityPad() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "city" }.center
+        val strip = FeatureShowcase.FLOOR_FAR_EDGE + 1f
+        val causeway = FeatureShowcase.CITY_CAUSEWAY_X
+        val street = FeatureShowcase.CITY_CENTER.z + FeatureShowcase.CITY_HALF_DEPTH - 10f
+        val route = listOf(Vector3f(pad.x, 0f, pad.z), Vector3f(pad.x, 0f, strip), Vector3f(causeway, 0f, strip), Vector3f(causeway, 0f, street))
+        route.zipWithNext().forEach { (a, b) ->
+            val steps = (a.distance(b) / 0.5f).toInt()
+            for (i in 0..steps) {
+                val p = Vector3f(a).lerp(b, i / steps.toFloat())
+                val from = Vector3f(p.x, 3f, p.z)
+                val under = physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 4f, 0f), ALL_LAYERS, null)
+                assertNotNull(under, "no ground under (${p.x}, ${p.z}) on the way to the city")
+                assertEquals(0f, under!!.point.y, 0.15f, "the ground at (${p.x}, ${p.z}) is not walkable (${under.gameObject?.name})")
+            }
+            for (y in listOf(0.5f, 1.7f)) {
+                val blocked = physics.groundQueries.raycast(Vector3f(a.x, y, a.z), Vector3f(b.x, y, b.z), ALL_LAYERS, null)
+                assertNull(blocked, "${blocked?.gameObject?.name} blocks the walk from $a to $b at ${blocked?.point}")
+            }
+        }
+    }
     @Test
     @Order(9)
     fun Showcase_MaterialAsset_SkmatIsInTheProjectAndLoadedWithTheScene() {

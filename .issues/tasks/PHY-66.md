@@ -1,8 +1,8 @@
 id: PHY-66
 title: Shared edit-mode physics test harness (PhysicsSystem + PhysicsFrameSystem)
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-13

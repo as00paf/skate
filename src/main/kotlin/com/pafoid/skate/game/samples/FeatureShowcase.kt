@@ -245,27 +245,48 @@ object FeatureShowcase {
     /** The template generates the city because the OSM generator is editor-only. */
     class City(val root: GameObject, val place: String, val attribution: String)
 
-    const val CITY_PLINTH = "[City] Plinth"
     const val CITY = "[City] OSM City"
     /** ODbL asks for the attribution wherever the map is shown. */
     const val CITY_ATTRIBUTION = "CityAttribution"
-    const val CITY_PLINTH_HEIGHT = 0.2f
-    /** The bundled tile is about 270 x 280 m: at 1:40 it fits the 7 x 8 m pad. */
-    const val CITY_SCALE = 1f / 40f
-    /**
-     * World-space height between the city's stacked flat layers, against z-fighting. The generator's default step
-     * (2 cm) shrinks to 0.5 mm at [CITY_SCALE], below depth precision from the overview camera.
-     */
+    /** The ground in front of the city: buildings whose centroid is inside the tile overhang its edge. */
+    const val CITY_OUTSKIRTS = "[City] Outskirts"
+    /** From the floor's back-right corner along the island's east side to the outskirts. */
+    const val CITY_CAUSEWAY_EAST = "[City] Causeway East"
+    const val CITY_CAUSEWAY_NORTH = "[City] Causeway North"
+    const val CITY_SCALE = 1f
+    /** Half the bundled tile's ground along Z, in metres: the generator clips the ground to the tile. */
+    const val CITY_HALF_DEPTH = 133.43f
+    /** Half the width of the outskirts, wider than the tile so the buildings overhanging its sides stand on it. */
+    const val CITY_OUTSKIRTS_HALF_WIDTH = 165f
+    /** Longer than the farthest overhang past the tile's south edge (about 28.5 m), leaving a street-wide strip. */
+    const val CITY_OUTSKIRTS_LENGTH = 36f
+    /** The outskirts run this far under the city's ground, so no seam opens between them. */
+    const val CITY_OUTSKIRTS_OVERLAP = 0.5f
+    /** Between the island's square edge and anything of the city's. */
+    const val CITY_ISLAND_CLEARANCE = 4f
+    const val CITY_CAUSEWAY_HALF_WIDTH = 4f
+    /** World-space height between the city's stacked flat layers, against z-fighting. */
     const val CITY_LAYER_GAP = 0.02f
-    /** In the city's own metres: [CITY_LAYER_GAP] in the world at [CITY_SCALE]. */
     const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
-    /** The city's ground stands one gap above the plinth's top, not on it: two coplanar faces z-fight. */
-    const val CITY_GROUND_LIFT = CITY_LAYER_GAP
-    const val CITY_Y = CITY_PLINTH_HEIGHT + CITY_GROUND_LIFT
+    /** The city's ground stands one gap above the outskirts' top where they overlap: two coplanar faces z-fight. */
+    const val CITY_Y = CITY_LAYER_GAP
+    /**
+     * Local X of the deepest straight way in from the tile's south edge (about 15 m: the street grid runs diagonally),
+     * in line with the north causeway.
+     */
+    const val CITY_ENTRY_X = -82f
 
     /** 60 m wide, from z = -34 to z = 36. */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
     val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
+    val FLOOR_FAR_EDGE: Float get() = FLOOR_CENTER.z - FLOOR_HALF.z
+    val FLOOR_RIGHT_EDGE: Float get() = FLOOR_CENTER.x + FLOOR_HALF.x
+    /** The causeway north runs along the island's east side, in line with the city's way in. */
+    val CITY_CAUSEWAY_X: Float get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
+    /** The outskirts' near edge, past the island's far edge. */
+    val CITY_OUTSKIRTS_NEAR: Float get() = ISLAND_CENTER.z - ISLAND_HALF_SIZE - CITY_ISLAND_CLEARANCE
+    val CITY_CENTER: Vector3f get() =
+        Vector3f(CITY_CAUSEWAY_X - CITY_ENTRY_X, CITY_Y, CITY_OUTSKIRTS_NEAR - CITY_OUTSKIRTS_LENGTH - CITY_HALF_DEPTH)
 
     /**
      * The climb-out edge stands 0.3 m above the water so a treading swimmer reaches it
@@ -461,6 +482,8 @@ object FeatureShowcase {
     const val ISLAND_PAD_HEIGHT = 3f
     /** 2 m behind the floor's back edge (z = -34) plus half the island. */
     val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
+    /** Half of [showcaseIslandTerrain]'s size. */
+    const val ISLAND_HALF_SIZE = 48f
 
     fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
 
@@ -1620,13 +1643,22 @@ object FeatureShowcase {
         }
 
         private fun cityArea() {
-            val area = AREAS.first { it.key == "city" }
-            add(staticBox(CITY_PLINTH, at("city", 0f, CITY_PLINTH_HEIGHT / 2f, 0f),
-                Vector3f(area.size.x - 0.1f, CITY_PLINTH_HEIGHT / 2f, area.size.z - 0.1f), Vector4f(0.25f, 0.25f, 0.27f, 1f)))
+            val road = Vector4f(0.22f, 0.22f, 0.24f, 1f)
+            val top = -FLOOR_HALF.y
+            val near = CITY_OUTSKIRTS_NEAR
+            val far = FLOOR_FAR_EDGE
+            val x = CITY_CAUSEWAY_X
+            val w = CITY_CAUSEWAY_HALF_WIDTH
+            add(staticBox(CITY_CAUSEWAY_EAST, Vector3f((FLOOR_RIGHT_EDGE + x + w) / 2f, top, far + w),
+                Vector3f((x + w - FLOOR_RIGHT_EDGE) / 2f, FLOOR_HALF.y, w), road))
+            add(staticBox(CITY_CAUSEWAY_NORTH, Vector3f(x, top, (near + far) / 2f), Vector3f(w, FLOOR_HALF.y, (far - near) / 2f), road))
+            val length = CITY_OUTSKIRTS_LENGTH + CITY_OUTSKIRTS_OVERLAP
+            add(staticBox(CITY_OUTSKIRTS, Vector3f(CITY_CENTER.x, top, near - length / 2f),
+                Vector3f(CITY_OUTSKIRTS_HALF_WIDTH, FLOOR_HALF.y, length / 2f), Vector4f(0.5f, 0.5f, 0.48f, 1f)))
             val generated = city ?: return
             generated.root.name = CITY
             val transform = generated.root.getComponent<Transform>() ?: Transform().also { generated.root.addComponent(it) }
-            transform.translation.set(at("city", 0f, CITY_Y, 0f))
+            transform.translation.set(CITY_CENTER)
             transform.scale.set(CITY_SCALE)
             add(generated.root)
         }

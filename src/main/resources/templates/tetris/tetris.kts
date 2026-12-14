@@ -1,11 +1,11 @@
-// Tetris game logic as a Skate Kotlin script (TLG-03, overhauled by TLG-30). Attach to one entity.
+// Tetris game logic as a Skate Kotlin script. Attach to one entity.
 // The scene must contain the pooled cube entities Cell_0 .. Cell_203 (10x20 board + 4 for the falling piece).
 // Optional entities: Ghost_0..3 (landing preview), Next_0..3 (next piece), Shade (dims the board on game over),
 // texts ScoreText, LinesText, LevelText, BestText, PausedText, GameOverText, FinalScoreText, RestartText,
 // and sounds SfxMove, SfxRotate, SfxLock, SfxClear, SfxTetris, SfxOver.
 // Game over shows the final score for GAME_OVER_SECONDS, then switches to the open scene "GameOver" (if it is open).
-// Controls: Left/Right move (hold to repeat), Up or X rotate, Z rotate back, Down soft drop, Space hard drop,
-// P pause, R restart.
+// Controls are the project's input actions (Project Settings > Input): tetris.left / tetris.right move (hold to
+// repeat), tetris.rotate, tetris.rotate_back, tetris.soft_drop, tetris.hard_drop, tetris.pause, tetris.restart.
 
 import java.util.Random
 import org.joml.Vector3f
@@ -15,15 +15,14 @@ val COLS = 10
 val ROWS = 20
 val POOL = COLS * ROWS + 4
 val HIDDEN_Y = -1000f
-val KEY_LEFT = 263
-val KEY_RIGHT = 262
-val KEY_DOWN = 264
-val KEY_UP = 265
-val KEY_SPACE = 32
-val KEY_R = 82
-val KEY_P = 80
-val KEY_X = 88
-val KEY_Z = 90
+val LEFT = "tetris.left"
+val RIGHT = "tetris.right"
+val SOFT_DROP = "tetris.soft_drop"
+val HARD_DROP = "tetris.hard_drop"
+val ROTATE = "tetris.rotate"
+val ROTATE_BACK = "tetris.rotate_back"
+val PAUSE = "tetris.pause"
+val RESTART = "tetris.restart"
 
 // Hold a direction: one step at once, then repeats after DAS seconds every ARR seconds
 val DAS = 0.16f
@@ -203,14 +202,14 @@ fun hardDrop(ctx: ScriptContext) {
 fun horizontal(ctx: ScriptContext, dt: Float) {
     val input = ctx.input
     val pressed = when {
-        input.isKeyPressed(KEY_LEFT) -> -1
-        input.isKeyPressed(KEY_RIGHT) -> 1
+        input.wasActionPressed(LEFT) -> -1
+        input.wasActionPressed(RIGHT) -> 1
         else -> 0
     }
     val held = when {
-        moveDir != 0 && input.isKeyDown(if (moveDir < 0) KEY_LEFT else KEY_RIGHT) -> moveDir
-        input.isKeyDown(KEY_LEFT) -> -1
-        input.isKeyDown(KEY_RIGHT) -> 1
+        moveDir != 0 && input.isActionDown(if (moveDir < 0) LEFT else RIGHT) -> moveDir
+        input.isActionDown(LEFT) -> -1
+        input.isActionDown(RIGHT) -> 1
         else -> 0
     }
     if (pressed != 0) {
@@ -229,7 +228,7 @@ fun horizontal(ctx: ScriptContext, dt: Float) {
 }
 
 fun gravity(ctx: ScriptContext, dt: Float) {
-    val soft = ctx.input.isKeyDown(KEY_DOWN)
+    val soft = ctx.input.isActionDown(SOFT_DROP)
     if (onGround()) {
         lockTimer += dt
         if (lockTimer >= LOCK_DELAY) lock(ctx)
@@ -295,7 +294,7 @@ onCreate { ctx ->
 
 onUpdate { ctx, dt ->
     val input = ctx.input
-    if (input.isKeyPressed(KEY_R)) reset(ctx)
+    if (input.wasActionPressed(RESTART)) reset(ctx)
     if (gameOver) {
         gameOverTimer += dt
         if (!switched && gameOverTimer >= GAME_OVER_SECONDS) {
@@ -303,12 +302,12 @@ onUpdate { ctx, dt ->
             ctx.scene.load("GameOver")
         }
     } else {
-        if (input.isKeyPressed(KEY_P)) { paused = !paused; hud(ctx) }
+        if (input.wasActionPressed(PAUSE)) { paused = !paused; hud(ctx) }
         if (!paused) {
             horizontal(ctx, dt)
-            if (input.isKeyPressed(KEY_UP) || input.isKeyPressed(KEY_X)) rotate(ctx, clockwise = true)
-            if (input.isKeyPressed(KEY_Z)) rotate(ctx, clockwise = false)
-            if (input.isKeyPressed(KEY_SPACE)) hardDrop(ctx) else gravity(ctx, dt)
+            if (input.wasActionPressed(ROTATE)) rotate(ctx, clockwise = true)
+            if (input.wasActionPressed(ROTATE_BACK)) rotate(ctx, clockwise = false)
+            if (input.wasActionPressed(HARD_DROP)) hardDrop(ctx) else gravity(ctx, dt)
         }
     }
     render()

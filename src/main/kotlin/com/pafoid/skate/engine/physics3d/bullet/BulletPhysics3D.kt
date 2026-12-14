@@ -70,7 +70,7 @@ import java.util.IdentityHashMap
 import org.joml.Quaternionf
 
 class BulletPhysics3D(
-    private val debugRenderer: DebugRenderer
+    private val debugRenderer: DebugRenderer?,
 ) : IPhysics3D {
     // Bullet's default filter collides when either body's mask accepts the other; layers need both to agree
     private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
@@ -120,7 +120,11 @@ class BulletPhysics3D(
 
     private val physicsSpace: PhysicsSpace = LayeredPhysicsSpace()
 
+    /** Stays false without a debug renderer (headless worlds draw nothing). */
     override var debugEnabled = false
+        set(value) {
+            field = value && debugRenderer != null
+        }
 
     override val rigidBodyCount: Int get() = physicsSpace.countRigidBodies()
 
@@ -167,7 +171,7 @@ class BulletPhysics3D(
     /** Reuses scratch vectors and the result list so per-step ground checks only allocate inside Bullet. */
     override fun raycastClosest(from: JomlVector3f, to: JomlVector3f, excludeBody: IPhysicsBody3D?): Float? {
         if (debugEnabled) {
-            debugRenderer.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
+            debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
         }
         val excluded = excludedObject(excludeBody)
         rayStart.set(from.x, from.y, from.z)
@@ -195,7 +199,7 @@ class BulletPhysics3D(
         excludeBody: IPhysicsBody3D?,
     ): List<PhysicsHit> {
         if (debugEnabled) {
-            debugRenderer.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
+            debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
         }
 
         val excluded = excludedObject(excludeBody)
@@ -815,7 +819,7 @@ class BulletPhysics3D(
         for (i in edges.indices step 6) {
             rot.transform(from.set(edges[i], edges[i + 1], edges[i + 2])).add(pos)
             rot.transform(to.set(edges[i + 3], edges[i + 4], edges[i + 5])).add(pos)
-            debugRenderer.addLine3D(from, to, color)
+            debugRenderer?.addLine3D(from, to, color)
         }
     }
 
@@ -887,7 +891,7 @@ class BulletPhysics3D(
                 height = scaledHalfExtents.y * 2f
             }
         }
-        debugRenderer.addCylinder3D(pos, rot, radius, height, axis, color)
+        debugRenderer?.addCylinder3D(pos, rot, radius, height, axis, color)
     }
 
     private fun drawCapsuleCollisionShape(
@@ -900,7 +904,7 @@ class BulletPhysics3D(
         val radius = shape.radius
         val height = shape.height // In Bullet, this is usually the height of the cylinder part
 
-        debugRenderer.addCylinder3D(pos, rot, radius, height + 2f * radius, axis, color)
+        debugRenderer?.addCylinder3D(pos, rot, radius, height + 2f * radius, axis, color)
     }
 
     private fun drawBoxCollisionShape(shape: BoxCollisionShape, pos: JomlVector3f, rot: Quaternionf, color: JomlVector3f) {
@@ -913,7 +917,7 @@ class BulletPhysics3D(
             halfExtents.z * scale.z
         )
 
-        debugRenderer.addBox3D(pos, rot, scaledHalfExtents, color)
+        debugRenderer?.addBox3D(pos, rot, scaledHalfExtents, color)
     }
 
     override fun destroy() {

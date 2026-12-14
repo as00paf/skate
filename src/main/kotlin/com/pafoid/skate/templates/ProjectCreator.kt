@@ -90,6 +90,9 @@ class ProjectCreator(
             )
         }
         template.writeFiles(TemplateContext(projectDir, projectName, settings))
+        template.inputActions?.let { actions ->
+            File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(actions.toJson())
+        }
         writePauseMenu(projectDir, template.pauseMenu)
         settings.splashImage?.let { copySplash(projectDir, it) }
         if (settings.includeAiFiles) AiFiles.write(projectDir, projectName, template.id)
