@@ -1,8 +1,8 @@
 id: AND-7
 title: APK assembly in engine/export/android
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-android
 deps: AND-4, AND-5, AND-6
 note: 
 created: 2026-12-08
