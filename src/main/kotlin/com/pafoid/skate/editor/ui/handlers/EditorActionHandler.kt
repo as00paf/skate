@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
@@ -23,6 +24,7 @@ class EditorActionHandler(
     settingsManager: EditorSettingsManager,
     editorCamera: EditorCamera,
     closeGuard: CloseGuard? = null,
+    session: EditorSession,
 ) {
     private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
     val sceneActionHandler = SceneActionHandler(engine, projectManager, undoRedoManager, editorCamera, loading)
@@ -35,8 +37,8 @@ class EditorActionHandler(
     val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
     val jointActionHandler = JointActionHandler(engine.eventSystem, undoRedoManager)
     val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger, engine.gameObjectManager, engine.systemManager)
-    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, undoRedoManager, engine.serializer, engine.sceneManager)
-    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
+    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
+    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
     val transformActionHandler = TransformActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
     val waterActionHandler = WaterActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)

@@ -3,16 +3,12 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
-import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
 import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.objects.LockToggleCommand
-import com.pafoid.skate.editor.commands.objects.RemoveComponentCommand
-import com.pafoid.skate.editor.commands.objects.RenameComponentCommand
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
-import com.pafoid.skate.editor.commands.objects.SetComponentEnabledCommand
 import com.pafoid.skate.editor.commands.objects.SetGameObjectEnabledCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.objects.VisibilityToggleCommand
@@ -21,7 +17,6 @@ import com.pafoid.skate.editor.commands.scene.CreateLightCommand
 import com.pafoid.skate.editor.commands.scene.CreatePrimitiveCommand
 import com.pafoid.skate.editor.commands.scene.DeleteGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
-import com.pafoid.skate.editor.commands.scene.SpawnPrefabCommand
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
@@ -55,6 +50,10 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.PrefabOps
+import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.systems.ClipboardService
@@ -98,6 +97,7 @@ class ViewportActionHandler(
     private val editorCamera: EditorCamera,
     private val viewportRenderer: ViewportRenderer,
     private val gizmoSystem: GizmoSystem,
+    private val session: EditorSession,
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -169,21 +169,18 @@ class ViewportActionHandler(
             undoRedoManager.executeCommand(SetGameObjectEnabledCommand(event.gameObject, event.enabled))
         }
         eventSystem.subscribe<ViewportAction.RenameComponent> { event ->
-            undoRedoManager.executeCommand(RenameComponentCommand(event.component, event.newName, event.component.name))
+            ComponentOps.rename.runFromEditor(session, ComponentOps.Rename(ComponentOps.LiveComponent(event.component), event.newName))
         }
         eventSystem.subscribe<ViewportAction.SetComponentEnabled> { event ->
-            undoRedoManager.executeCommand(SetComponentEnabledCommand(event.component, event.enabled))
+            ComponentOps.setEnabled.runFromEditor(session, ComponentOps.Enable(ComponentOps.LiveComponent(event.component), event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            // An ocean or a streamed terrain raises the draw distance to 4 km in the same undo step
-            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger) { added ->
+            ComponentOps.add.runFromEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(event.gameObject), event.create) { added ->
                 DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneManager.currentScene), editorCamera.camera))
             })
-            sceneManager.currentScene?.isDirty = true
         }
         eventSystem.subscribe<RemoveComponent> { event ->
-            undoRedoManager.executeCommand(RemoveComponentCommand(event.component))
-            sceneManager.currentScene?.isDirty = true
+            ComponentOps.remove.runFromEditor(session, ComponentOps.LiveComponent(event.component))
         }
         eventSystem.subscribe<ToggleVisibility> { event ->
             undoRedoManager.executeCommand(VisibilityToggleCommand(event.gameObject, event.visible))
@@ -257,15 +254,12 @@ class ViewportActionHandler(
     }
 
     private fun handleCreateCamera(scene: Scene) {
-        val cameraObj = CameraComponent()
-        undoRedoManager.executeCommand(AddComponentCommand(scene, { CameraComponent() }, logger))
-        logger.logEditor("Created camera: ${cameraObj.name}")
-        scene.isDirty = true
+        ComponentOps.add.runFromEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent() }))
+        logger.logEditor("Created camera: ${CameraComponent::class.simpleName}")
     }
 
     private fun handleSpawnPrefab(prefabType: PrefabType, position: Vector3f?, material: MaterialType?, scene: Scene) {
-        val command = SpawnPrefabCommand(prefabType, position, material, engine.prefabsGenerator, gameObjectManager, scene)
-        undoRedoManager.executeCommand(command)
+        PrefabOps.spawn.runFromEditor(session, PrefabOps.Spawn(scene.name, prefabType, position, material, scene))
         logger.logEditor("Spawned prefab: ${prefabType.name}")
     }
 

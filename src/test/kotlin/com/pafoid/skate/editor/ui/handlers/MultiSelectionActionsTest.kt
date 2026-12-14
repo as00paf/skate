@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.DeleteObjectsDialog
 import com.pafoid.skate.editor.systems.ClipboardService
@@ -45,7 +46,7 @@ class MultiSelectionActionsTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, clipboard, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, clipboard, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), EditorSession(engine, mockk(relaxed = true), undo)).init()
     }
 
     private fun names(list: List<GameObject>) = list.map { it.name }

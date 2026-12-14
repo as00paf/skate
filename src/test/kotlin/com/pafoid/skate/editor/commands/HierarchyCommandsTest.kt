@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.CreateGameObjectCommand
 import com.pafoid.skate.editor.commands.scene.DeleteGameObjectCommand
@@ -109,7 +110,7 @@ class HierarchyCommandsTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), EditorSession(engine, mockk(relaxed = true), undo)).init()
 
         val box = scene.named("Box")
         val board = scene.named("Board")

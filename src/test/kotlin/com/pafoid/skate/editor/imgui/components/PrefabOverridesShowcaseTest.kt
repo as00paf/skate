@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
@@ -155,7 +156,7 @@ class PrefabOverridesShowcaseTest {
             "inspector.prefab.apply_all", "inspector.prefab.revert_all").all { it in requested }, "$requested")
 
         val history = UndoRedoManager(events, logger)
-        PrefabActionHandler(events, history, serializer, sceneManager)
+        PrefabActionHandler(events, EditorSession(engine, mockk(relaxed = true), history))
         val placed = Vector4f(instance.color())
         val loadsBefore = modelLoads
         events.publish(PrefabAction.RevertOverride(instance, materialKey, state.asset!!))
@@ -179,7 +180,7 @@ class PrefabOverridesShowcaseTest {
         val prefabFile = File(dir, "Stage/Assets/${FeatureShowcase.PREFAB_FILE}")
         val store = PrefabStore(serializer)
         val history = UndoRedoManager(events, logger)
-        PrefabActionHandler(events, history, serializer, sceneManager)
+        PrefabActionHandler(events, EditorSession(engine, mockk(relaxed = true), history))
         val view = PrefabOverridesView()
         val asset = view.state(serializer, instance, marker).asset!!
 

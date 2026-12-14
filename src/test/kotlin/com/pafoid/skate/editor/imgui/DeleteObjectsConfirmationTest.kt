@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
@@ -86,7 +87,7 @@ class DeleteObjectsConfirmationTest {
             every { eventSystem } returns events
             every { gameObjectManager } returns objects
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), EditorSession(engine, mockk(relaxed = true), undo)).init()
     }
 
     @Test

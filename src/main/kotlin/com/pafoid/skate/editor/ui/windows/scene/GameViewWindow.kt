@@ -61,7 +61,8 @@ class GameViewWindow(
         clipboardService = editor.clipboardService,
         editorCamera = editor.editorCamera,
         viewportRenderer = viewportRenderer,
-        gizmoSystem = editor.gizmoSystem
+        gizmoSystem = editor.gizmoSystem,
+        session = editor.editorSession,
     )
 
     private val gamepadOverlay = GamepadOverlay(

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
@@ -203,7 +204,7 @@ class AddComponentMenuTest {
             every { logger } returns this@AddComponentMenuTest.logger
             every { sceneManager.currentScene } returns scene
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), EditorSession(engine, mockk(relaxed = true), undo)).init()
         val window = PropertiesWindow(engine)
 
         MImGui.strings = strings
