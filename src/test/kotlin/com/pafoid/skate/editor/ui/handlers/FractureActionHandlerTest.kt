@@ -4,6 +4,9 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.FileTypeResolver
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.FractureOps
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEntry
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineBadge
@@ -57,16 +60,16 @@ class FractureActionHandlerTest {
         FractureAssets.source = FractureAssetSource.NONE
     }
 
+    /** The editor's session as the handler sees it: a project whose asset registry is [registry]. */
+    private val session by lazy {
+        val projects = mockk<ProjectManager> { every { assetRegistry() } returns registry }
+        EditorSession(mockk(relaxed = true), projects, undo)
+    }
+
     private fun handler(
-        load: (File) -> AssetResult<`3dModel`> = ::loadObj,
+        readParts: (File) -> List<MeshPart> = FractureOps::readParts,
         readMesh: (File) -> com.pafoid.skate.engine.assets.cpumesh.CpuMesh = { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) },
-    ) = FractureActionHandler(
-        events, undo, logger, strings, load,
-        reference = { registry.register(it).value },
-        register = { registry.register(it) },
-        delete = { registry.delete(it) },
-        readMesh = readMesh,
-    )
+    ) = FractureActionHandler(events, session, logger, strings, readParts, readMesh)
 
     private fun loadObj(file: File): AssetResult<`3dModel`> {
         val vao = mockk<VAOLoader>()
@@ -124,7 +127,7 @@ class FractureActionHandlerTest {
     @Test
     fun creatingAgain_ReplacesTheFile_AndUndoRestoresTheOldOne() {
         val model = model()
-        val file = FractureActionHandler.fileFor(model)
+        val file = FractureOps.fileFor(model)
         file.writeText("{\"version\":1,\"model\":\"old\"}")
         assertEquals(file, handler().create(model))
         assertTrue("\"Top\"" in file.readText())
@@ -141,21 +144,21 @@ class FractureActionHandlerTest {
         val open = MeshPart(vertices = closed.vertices, indices = closed.indices.copyOf(9), name = "Chip")
         val stray = MeshPart(vertices = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f), indices = intArrayOf(0, 1, 1), name = "Edge")
         val model = model()
-        handler(load = { AssetResult.Success(`3dModel`(mesh = listOf(closed, open, stray))) }).create(model)
+        handler(readParts = { listOf(closed, open, stray) }).create(model)
 
         val warnings = printed.filter { it.second == LogLevel.WARN }.map { it.first }
         assertTrue(warnings.any { it == "Statue.obj: 1 parts left out (too few points for a hull): Edge" }, "$warnings")
         assertTrue(warnings.any { "1 parts are not closed" in it && it.endsWith(": Chip") }, "$warnings")
-        assertEquals(2, FractureFormat.decode(FractureActionHandler.fileFor(model).readText()).pieces.size)
+        assertEquals(2, FractureFormat.decode(FractureOps.fileFor(model).readText()).pieces.size)
     }
 
     @Test
     fun aModelThatCannotBeRead_OrHasNoPiece_WritesNothing() {
         val model = model()
-        assertNull(handler(load = { AssetResult.Failure(it.path, "broken file") }).create(model))
+        assertNull(handler(readParts = { error("broken file") }).create(model))
         assertTrue(printed.any { it.second == LogLevel.ERROR && it.first == "Cannot read Statue.obj: broken file" }, "$printed")
-        assertNull(handler(load = { AssetResult.Success(`3dModel`()) }).create(model))
-        assertFalse(FractureActionHandler.fileFor(model).exists())
+        assertNull(handler(readParts = { emptyList() }).create(model))
+        assertFalse(FractureOps.fileFor(model).exists())
         assertEquals(0, undo.getUndoCount())
     }
 
@@ -223,8 +226,8 @@ class FractureActionHandlerTest {
         assertTrue(draft.seed != before)
 
         val crate = crate()
-        val source = FractureActionHandler.sourceOf(crate) { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) }
-        val result = FractureActionHandler.previewOf(crate, FractureGenerator.Settings(pieces = 6, seed = 5L), source)!!
+        val source = FractureOps.sourceOf(crate) { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) }
+        val result = FractureOps.previewOf(crate, FractureGenerator.Settings(pieces = 6, seed = 5L), source)!!
         val (key, args) = FractureGeneratorDraft.summary(result, crate.name)
         val text = strings.getString(key, *args.toTypedArray())
         assertTrue(text.matches(Regex("""\d+ pieces \(0 anchored\)\. Smallest .*""")), text)

@@ -57,9 +57,12 @@ import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/** The world follows the project's backend (rebuilt at the next scene load or edit-mode frame, never mid-play). */
+/**
+ * The world follows the project's backend (rebuilt at the next scene load or edit-mode frame, never mid-play).
+ * A null [debugRenderer] runs headless (CLI, MCP, tests): no GL context, and debug drawing stays off.
+ */
 class PhysicsSystem(
-    private val debugRenderer: DebugRenderer,
+    private val debugRenderer: DebugRenderer?,
     private val eventSystem: EventSystem? = null,
     physics3d: IPhysics3D? = null,
 ) : System(priority = ExecutionPriority.EARLY) {
