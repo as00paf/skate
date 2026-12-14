@@ -1,10 +1,10 @@
 id: AND-20
 title: Showcase holds 30 fps on GL ES 3.2 hardware with the mobile tier
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-android
 deps: REN-96
-note: needs GL ES 3.2 hardware connected (Pixel 8 Pro) and REN-96
+note: 
 created: 2026-12-14
 updated: 2026-12-14
 ---
