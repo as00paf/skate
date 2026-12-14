@@ -72,7 +72,7 @@ class DeadZoneSaveTest {
         val undo = mockk<UndoRedoManager>(relaxed = true)
         val command = slot<Command>()
         every { undo.executeCommand(capture(command)) } answers { command.captured.execute() }
-        InputSettingsActionHandler(events, projects, undo)
+        InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))
 
         val session = DeadZoneEditSession { events.publish(it) }
         val edited = DeadZoneSettings()

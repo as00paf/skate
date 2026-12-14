@@ -93,7 +93,7 @@ class UnsavedAssetSourcesTest {
             r.register { if (dirty) listOf(UnsavedAsset(UnsavedKind.SCENE, "scene:Main", "Main", save = { dirty = false })) else emptyList() }
         }
         val guard = CloseGuard(registry)
-        ProjectActionHandler(engine, projects, mockk<EditorSettingsManager>(relaxed = true), undoManager, mockk(relaxed = true), closeGuard = guard)
+        ProjectActionHandler(engine, projects, mockk<EditorSettingsManager>(relaxed = true), undoManager, mockk(relaxed = true), closeGuard = guard, session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undoManager))
 
         events.publish(ProjectEvent.CloseProjectRequested)
         assertTrue(executed.isEmpty(), "the project stays open while the prompt is up")

@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.SaveOps
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.ScenePrefetch
@@ -15,7 +18,6 @@ import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.commands.project.RenameSceneCommand
 import com.pafoid.skate.editor.commands.project.ReopenAllScenesCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
-import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
 import com.pafoid.skate.editor.events.ViewportAction.TabSelected
 import com.pafoid.skate.editor.events.PlayModeAction
@@ -49,6 +51,8 @@ class SceneActionHandler(
     private val undoRedoManager: UndoRedoManager,
     private val editorCamera: EditorCamera,
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
+    /** The editor's one session (Editor.kt): Save runs the scene.save operation on it. */
+    private val session: EditorSession,
     ) {
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
@@ -185,8 +189,7 @@ class SceneActionHandler(
             logger.logEditor("Scene save skipped: stop Play first", LogLevel.WARN)
             return
         }
-        val command = SaveSceneCommand(scene, projectManager, sceneManager)
-        undoRedoManager.executeCommand(command)
+        SaveOps.saveScene.runInEditor(session, SaveOps.SceneTarget(scene.name, scene))
         logger.logEditor("Scene save requested: ${scene.name}")
     }
 
