@@ -23,7 +23,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 
 /** A project keystore's passwords, typed in the Export window or read from the environment; never saved. */
 class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
@@ -113,9 +112,9 @@ class AndroidPackaging(
         return try {
             val notices = mutableListOf<ExportNotice>()
             val icon = icon(project, logger)?.takeIf {
-                hasLauncherIcons(template).also { found ->
+                ApkAssembler.hasLauncherIcons(template).also { found ->
                     if (!found) {
-                        logger.logEditor("The template APK ${template.path} has no res/mipmap-*/ic_launcher.png: the APK keeps its icon", LoggerService.LogLevel.WARN)
+                        logger.logEditor("The template APK ${template.path} has no ic_launcher PNG (by path or in resources.arsc): the APK keeps its icon", LoggerService.LogLevel.WARN)
                         notices += ExportNotice(ExportWarning.ANDROID_ICON_NOT_APPLIED, listOf(template.path))
                     }
                 }
@@ -139,13 +138,6 @@ class AndroidPackaging(
 
     private companion object {
         val ICON_EXTENSIONS = setOf("png", "jpg", "jpeg")
-
-        /** A release build that shortens resource paths leaves no named launcher icon to replace. */
-        fun hasLauncherIcons(template: File): Boolean = runCatching {
-            ZipFile(template).use { zip ->
-                zip.entries().asSequence().any { it.name.startsWith("res/mipmap-") && it.name.endsWith("/ic_launcher.png") }
-            }
-        }.getOrDefault(false)
     }
 }
 
