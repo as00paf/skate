@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.ProjectFileOps
+import com.pafoid.skate.editor.operations.ExportOps
+import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
@@ -9,16 +13,8 @@ import com.pafoid.skate.editor.operations.changed
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.project.CloseProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
-import com.pafoid.skate.editor.commands.project.CreateFileCommand
-import com.pafoid.skate.editor.commands.project.CreateProjectCommand
-import com.pafoid.skate.editor.commands.project.DeleteFileCommand
-import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
-import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
-import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -41,7 +37,6 @@ import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.ScenePrefetch
 import com.pafoid.skate.editor.loading.uploadPrefetched
 import com.pafoid.skate.editor.loading.StepExecutor
-import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -82,7 +77,7 @@ class ProjectActionHandler(
 
     private fun openProject(event: OpenProjectRequested) {
         val file = File(event.projectPath)
-        openWithLoading(file, { OpenProjectFileCommand(projectManager, file, it) }) { opened ->
+        openWithLoading(file, { prepared -> ProjectLifecycleOps.open.runInEditor(session, ProjectLifecycleOps.Open(file, prepared)) is OpResult.Ok }) { opened ->
             if (opened) {
                 eventSystem.publish(WindowAction.Hide("window.project_wizard"))
                 eventSystem.publish(WindowAction.ShowDefault)
@@ -143,27 +138,27 @@ class ProjectActionHandler(
             val project = projectManager.currentProject ?: return@subscribe
             project.vsync = event.enabled
         }
+        val files = ProjectFileOps
         eventSystem.subscribe<CreateFileRequested> { event ->
-            val command = CreateFileCommand(event.path, event.isDirectory, logger, event.content)
-            executeAndPublishOnSuccess(command, event.path, "create")
+            val args = ProjectFileOps.Create(ProjectFileOps.Target(event.path), event.isDirectory, event.content)
+            publishFileResult(files.create.runInEditor(session, args), event.path, "create")
         }
         eventSystem.subscribe<RenameFileRequested> { event ->
-            val command = RenameFileCommand(event.path, event.newName, logger, projectManager.assetRegistry())
-            executeAndPublishOnSuccess(command, event.path, "rename")
+            val args = ProjectFileOps.Rename(ProjectFileOps.Target(event.path), event.newName)
+            publishFileResult(files.rename.runInEditor(session, args), event.path, "rename")
         }
         eventSystem.subscribe<MoveFileRequested> { event ->
-            val command = MoveFileCommand(event.path, event.targetDir, logger, projectManager.assetRegistry())
-            executeAndPublishOnSuccess(command, event.path, "move")
+            val args = ProjectFileOps.Move(ProjectFileOps.Target(event.path), ProjectFileOps.Target(event.targetDir))
+            publishFileResult(files.move.runInEditor(session, args), event.path, "move")
         }
         eventSystem.subscribe<DeleteFileRequested> { event ->
-            val command = DeleteFileCommand(event.path, logger, projectManager.assetRegistry())
-            executeAndPublishOnSuccess(command, event.path, "delete")
+            publishFileResult(files.delete.runInEditor(session, ProjectFileOps.Target(event.path)), event.path, "delete")
         }
         eventSystem.subscribe<CloseProjectRequested> {
             executeOnMainThread {
                 if (projectManager.hasProject()) {
                     // Unsaved scenes, clips and controllers are asked about first.
-                    guarded { if (projectManager.hasProject()) undoRedoManager.executeCommand(CloseProjectCommand(projectManager)) }
+                    guarded { if (projectManager.hasProject()) ProjectLifecycleOps.close.runInEditor(session, Unit) }
                 }
             }
         }
@@ -181,7 +176,10 @@ class ProjectActionHandler(
                     undoRedoManager.executeCommand(LoadLastProjectCommand(projectManager, settingsManager))
                     eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
                 } else {
-                    openWithLoading(file, { LoadLastProjectCommand(projectManager, settingsManager, it) }) { opened ->
+                    val open = { prepared: PreparedProject? ->
+                        LoadLastProjectCommand(projectManager, settingsManager, prepared).also(undoRedoManager::executeCommand).wasSuccessful()
+                    }
+                    openWithLoading(file, open) { opened ->
                         eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened))
                     }
                 }
@@ -235,13 +233,25 @@ class ProjectActionHandler(
             jobSystem.runIO {
                 // Anything thrown (validation, I/O, OutOfMemoryError while packing) still ends the export.
                 val result = try {
-                    val locator = ExportWizard.gameJarLocator { settingsManager.editorSettings.gameJarPath }
-                    ProjectExporter(logger, gameJarSearch = locator::locate).export(project, event.options) { progress ->
-                        executeOnMainThread {
-                            eventSystem.publish(ProjectEvent.ExportProgressed(progress))
-                            tracker?.progress(progress.overall, exportStepKey(progress.step), progress.detail)
-                        }
+                    var exported: ExportResult? = null
+                    val args = ExportOps.Export(
+                        event.options,
+                        save = false,
+                        gameJarPath = { settingsManager.editorSettings.gameJarPath },
+                        onProgress = { progress ->
+                            executeOnMainThread {
+                                eventSystem.publish(ProjectEvent.ExportProgressed(progress))
+                                tracker?.progress(progress.overall, exportStepKey(progress.step), progress.detail)
+                            }
+                        },
+                        onResult = { exported = it },
+                    )
+                    // A failed export is reported through its result; the operation's failure only repeats it.
+                    try {
+                        ExportOps.export.run(session, args)
+                    } catch (_: OpFailure) {
                     }
+                    exported ?: error("The export ended without a result")
                 } catch (t: Throwable) {
                     logger.logEditor("Export failed: ${t.message}", LogLevel.ERROR)
                     ExportResult(outputDir, ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(t.message ?: t.javaClass.simpleName))
@@ -261,7 +271,7 @@ class ProjectActionHandler(
      */
     private fun openWithLoading(
         file: File,
-        command: (PreparedProject?) -> ExecutionTrackedCommand,
+        open: (PreparedProject?) -> Boolean,
         onResult: (Boolean) -> Unit,
     ) {
         var prepared: PreparedProject? = null
@@ -282,10 +292,8 @@ class ProjectActionHandler(
                 if (prepared != null && projectManager.hasProject()) projectManager.closeProject()
             }
             .main("loading.step.open_scenes") {
-                // Without a prepared project the command reads the file again and reports why it failed.
-                val open = command(prepared)
-                undoRedoManager.executeCommand(open)
-                opened = open.wasSuccessful()
+                // Without a prepared project the open reads the file again and reports why it failed.
+                opened = open(prepared)
             }
             .build()
         val started = loading.run(operation, onDone = {
@@ -302,7 +310,7 @@ class ProjectActionHandler(
     private fun createWithLoading(event: CreateProjectRequested) {
         var preparedDir: Result<File>? = null
         var prepared: PreparedProject? = null
-        var command: CreateProjectCommand? = null
+        var result: OpResult? = null
         val operation = LoadingOperation.Builder("loading.create_project.title", event.name, showAtOnce = true)
             .background("loading.step.copy_assets", weight = 3f) {
                 preparedDir = projectManager.prepareProjectFolder(event.name, File(event.folderPath), event.settings)
@@ -323,12 +331,12 @@ class ProjectActionHandler(
                 if (projectManager.hasProject()) projectManager.closeProject()
             }
             .main("loading.step.open_scenes") {
-                command = CreateProjectCommand(event, projectManager, preparedDir?.getOrNull(), prepared).also { undoRedoManager.executeCommand(it) }
+                result = ProjectLifecycleOps.create.runInEditor(session, ProjectLifecycleOps.Create(event, preparedDir?.getOrNull(), prepared))
             }
             .build()
         val started = loading.run(operation, onDone = {
             prefetch.discard()
-            reportCreated(event, command)
+            reportCreated(event, result)
         }, onFailed = { error ->
             prefetch.discard()
             logger.logEditor("Could not create project: ${error.message}", LogLevel.ERROR)
@@ -337,24 +345,23 @@ class ProjectActionHandler(
         if (!started) logger.logEditor("Busy loading; ignored creating ${event.name}", LogLevel.WARN)
     }
 
-    private fun reportCreated(event: CreateProjectRequested, command: CreateProjectCommand?, error: String? = null) {
-        if (command?.wasSuccessful() == true) {
+    private fun reportCreated(event: CreateProjectRequested, result: OpResult?, error: String? = null) {
+        if (result is OpResult.Ok) {
             eventSystem.publish(CreateProjectSucceeded(event.name, event.folderPath))
             eventSystem.publish(WindowAction.Hide("window.project_wizard"))
             eventSystem.publish(WindowAction.ShowDefault)
         } else {
-            val reason = command?.getFailureReason() ?: error ?: "Failed to create project"
+            val reason = (result as? OpResult.Failed)?.message ?: error ?: "Failed to create project"
             eventSystem.publish(CreateProjectFailed(event.name, event.folderPath, reason))
         }
     }
 
-    private fun executeAndPublishOnSuccess(command: ExecutionTrackedCommand, affectedPath: String, operation: String) {
-        undoRedoManager.executeCommand(command)
-        if (!command.wasSuccessful()) {
+    private fun publishFileResult(result: OpResult, affectedPath: String, operation: String) {
+        if (result is OpResult.Failed) {
             eventSystem.publish(FileSystemEvent.FileSystemOperationFailed(
                 path = affectedPath,
                 operation = operation,
-                reason = command.getFailureReason() ?: "Unknown error"
+                reason = result.message.ifEmpty { "Unknown error" },
             ))
             return
         }

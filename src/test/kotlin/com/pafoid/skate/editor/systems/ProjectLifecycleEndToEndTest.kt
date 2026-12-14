@@ -147,7 +147,7 @@ class ProjectLifecycleEndToEndTest {
         ).forEach { systems.addSystem(it) }
         systems.start()
         settings.loadSettings() // first launch: creates the settings file
-        ProjectActionHandler(engine, projects, settings, mockk(relaxed = true), mockk(relaxed = true), session = mockk(relaxed = true))
+        mockk<com.pafoid.skate.editor.systems.UndoRedoManager>(relaxed = true).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
         events.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
         events.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
         logger.clearLogs()

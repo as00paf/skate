@@ -1,6 +1,6 @@
 id: REN-95
 title: GlslToGles sampler-array rewrite covers every call form
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: 

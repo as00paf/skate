@@ -1,8 +1,8 @@
 id: TLG-76
 title: Builder: Smart App Control native-load blocks are host failures (exit 70)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-13

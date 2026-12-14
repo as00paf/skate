@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.commands.objects.TransformCommand
+import com.pafoid.skate.editor.events.TransformAction
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -17,6 +18,7 @@ open class Gizmo(
 ) {
     protected val inputProvider: InputProvider = engine.inputProvider
     protected val sceneManager: SceneManager = engine.sceneManager
+    private val eventSystem = engine.eventSystem
 
     protected var xAxisActive = false
     protected var yAxisActive = false
@@ -43,20 +45,16 @@ open class Gizmo(
     protected val snapshotTargets: List<Pair<GameObject, Transform>> get() = snapshots
 
     protected fun commitSnapshot() {
-        buildCommand(snapshots)?.let {
-            undoRedoManager.pushCommand(it)
-            sceneManager.currentScene?.isDirty = true
-        }
+        changedEntries(snapshots).takeIf { it.isNotEmpty() }?.let { eventSystem.publish(TransformAction.Dragged(it)) }
         snapshots = emptyList()
     }
 
     companion object {
-        fun buildCommand(snapshots: List<Pair<GameObject, Transform>>): TransformCommand? {
-            val entries = snapshots.mapNotNull { (go, old) ->
+        /** The objects whose transform changed since [snapshots], with their old and current transform. */
+        fun changedEntries(snapshots: List<Pair<GameObject, Transform>>): List<TransformCommand.Entry> =
+            snapshots.mapNotNull { (go, old) ->
                 val current = go.getComponent<Transform>() ?: return@mapNotNull null
                 if (old == current) null else TransformCommand.Entry(go, old, current)
             }
-            return if (entries.isEmpty()) null else TransformCommand(entries)
-        }
     }
 }

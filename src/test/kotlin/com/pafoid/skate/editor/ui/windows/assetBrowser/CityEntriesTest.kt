@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.CityRequest
@@ -104,7 +105,7 @@ class CityEntriesTest {
         val reports = ArrayList<Pair<String, Boolean>>()
         var hasProject = true
         CityImportActionHandler(
-            events, UndoRedoManager(events, logger), serializer, manager, { scene }, { registered += it }, {},
+            events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), UndoRedoManager(events, logger)), serializer, manager, { scene }, { registered += it }, {},
             generator = { if (hasProject) generator() else null },
             backend = { PhysicsBackend.SIMPLE },
             report = { key, _, error -> reports += key to error },

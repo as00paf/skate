@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -40,12 +43,15 @@ class WheelGizmoTest {
         every { isKeyPressed(any()) } returns false
     }
     private val scene = Scene("Wheel gizmo")
+    private val events = EventSystem(mockk(relaxed = true))
     private val engine = mockk<Engine>(relaxed = true) {
         every { inputProvider } returns input
+        every { eventSystem } returns events
         every { sceneManager.currentScene } returns scene
         every { renderer.renderResources.renderers.debug } returns debug
     }
     private val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
+    private val fieldEdits = ComponentFieldActionHandler(events, EditorSession(engine, mockk(relaxed = true), undo))
     private val settings = mockk<EditorSettingsManager> { every { editorSettings } returns EditorSettings() }
     private val camera = EditorCamera(mockk(relaxed = true), EditorInputState())
     private val gizmos = GizmoSystem(engine, settings, undo, camera, EditorInputState()).apply { usingGizmo = GizmoTool.TRANSLATE_GIZMO }

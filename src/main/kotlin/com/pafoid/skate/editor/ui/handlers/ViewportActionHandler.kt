@@ -2,26 +2,13 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
-import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
-import com.pafoid.skate.editor.commands.objects.AddComponentCommand
+import com.pafoid.skate.editor.operations.AnimationOps
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
-import com.pafoid.skate.editor.commands.objects.LockToggleCommand
-import com.pafoid.skate.editor.commands.objects.RemoveComponentCommand
-import com.pafoid.skate.editor.commands.objects.RenameComponentCommand
-import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
-import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
-import com.pafoid.skate.editor.commands.objects.SetComponentEnabledCommand
-import com.pafoid.skate.editor.commands.objects.SetGameObjectEnabledCommand
-import com.pafoid.skate.editor.commands.objects.TransformCommand
-import com.pafoid.skate.editor.commands.objects.VisibilityToggleCommand
-import com.pafoid.skate.editor.commands.scene.CreateGameObjectCommand
-import com.pafoid.skate.editor.commands.scene.CreateLightCommand
-import com.pafoid.skate.editor.commands.scene.CreatePrimitiveCommand
-import com.pafoid.skate.editor.commands.scene.DeleteGameObjectCommand
-import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
-import com.pafoid.skate.editor.commands.scene.SpawnPrefabCommand
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
@@ -55,8 +42,12 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.CompositeCommand
+import com.pafoid.skate.editor.operations.EntityOps
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.runInEditor
+import com.pafoid.skate.editor.commands.objects.TransformCommand
+import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.PrefabOps
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -72,7 +63,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -89,7 +79,6 @@ import com.pafoid.skate.engine.physics3d.ModelColliders
 import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f
 import java.io.File
-import com.pafoid.skate.editor.commands.scene.CreateUiCommand
 
 class ViewportActionHandler(
     private val engine: Engine,
@@ -98,6 +87,8 @@ class ViewportActionHandler(
     private val editorCamera: EditorCamera,
     private val viewportRenderer: ViewportRenderer,
     private val gizmoSystem: GizmoSystem,
+    /** The editor's one session (Editor.kt): object edits run the entity operations on it. */
+    private val session: EditorSession,
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -166,31 +157,27 @@ class ViewportActionHandler(
             handleRename(event.gameObject, event.newName)
         }
         eventSystem.subscribe<SetGameObjectEnabled> { event ->
-            undoRedoManager.executeCommand(SetGameObjectEnabledCommand(event.gameObject, event.enabled))
+            flag(EntityOps.setEnabled, event.gameObject, event.enabled)
         }
         eventSystem.subscribe<ViewportAction.RenameComponent> { event ->
-            undoRedoManager.executeCommand(RenameComponentCommand(event.component, event.newName, event.component.name))
+            ComponentOps.rename.runInEditor(session, ComponentOps.Rename(ComponentOps.LiveComponent(event.component), event.newName))
         }
         eventSystem.subscribe<ViewportAction.SetComponentEnabled> { event ->
-            undoRedoManager.executeCommand(SetComponentEnabledCommand(event.component, event.enabled))
+            ComponentOps.setEnabled.runInEditor(session, ComponentOps.Enable(ComponentOps.LiveComponent(event.component), event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            // An ocean or a streamed terrain raises the draw distance to 4 km in the same undo step
-            undoRedoManager.executeCommand(AddComponentCommand(event.gameObject, event.create, logger) { added ->
+            ComponentOps.add.runInEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(event.gameObject), event.create) { added ->
                 DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneManager.currentScene), editorCamera.camera))
             })
-            sceneManager.currentScene?.isDirty = true
         }
         eventSystem.subscribe<RemoveComponent> { event ->
-            undoRedoManager.executeCommand(RemoveComponentCommand(event.component))
-            sceneManager.currentScene?.isDirty = true
+            ComponentOps.remove.runInEditor(session, ComponentOps.LiveComponent(event.component))
         }
         eventSystem.subscribe<ToggleVisibility> { event ->
-            undoRedoManager.executeCommand(VisibilityToggleCommand(event.gameObject, event.visible))
-            sceneManager.currentScene?.isDirty = true
+            if (flag(EntityOps.setVisible, event.gameObject, event.visible)) sceneManager.currentScene?.isDirty = true
         }
         eventSystem.subscribe<ToggleLock> { event ->
-            undoRedoManager.executeCommand(LockToggleCommand(event.gameObject, event.locked))
+            flag(EntityOps.setLocked, event.gameObject, event.locked)
         }
         eventSystem.subscribe<Reparent> { event ->
             val scene = sceneManager.currentScene ?: return@subscribe
@@ -198,7 +185,7 @@ class ViewportActionHandler(
         }
         eventSystem.subscribe<ViewportAction.CreateUi> { event ->
             val scene = sceneManager.currentScene ?: return@subscribe
-            undoRedoManager.executeCommand(CreateUiCommand(event.kind, scene, event.parent ?: scene.selectedGameObject))
+            EntityOps.createUi.runInEditor(session, EntityOps.CreateUi(EntityOps.SceneRef.of(scene), event.kind, event.parent ?: scene.selectedGameObject))
         }
         eventSystem.subscribe<CreateEmptyChild> { event ->
             handleCreateEmptyChild(event.parent)
@@ -238,34 +225,29 @@ class ViewportActionHandler(
 
     private fun handleCreateEmpty(scene: Scene) {
         val newObj = GameObject("GameObject")
-        undoRedoManager.executeCommand(CreateGameObjectCommand(newObj, scene, gameObjectManager))
+        add(scene, listOf(newObj))
         logger.logEditor("Created empty GameObject: ${newObj.name}")
     }
 
     private fun handleCreatePrimitive(name: String, type: PrimitiveType, halfExtents: Vector3f) {
         val scene = sceneManager.currentScene ?: return
-        val command = CreatePrimitiveCommand(name, type, halfExtents, scene, gameObjectManager, assetsManager)
-        undoRedoManager.executeCommand(command)
+        EntityOps.createPrimitive.runInEditor(session, EntityOps.CreatePrimitive(EntityOps.SceneRef.of(scene), name, type, halfExtents))
         logger.logEditor("Created primitive: $name")
     }
 
     private fun handleCreateLight(name: String, type: LightType) {
         val scene = sceneManager.currentScene ?: return
-        val command = CreateLightCommand(name, type, scene, gameObjectManager)
-        undoRedoManager.executeCommand(command)
+        EntityOps.createLight.runInEditor(session, EntityOps.CreateLight(EntityOps.SceneRef.of(scene), name, type))
         logger.logEditor("Created light: $name")
     }
 
     private fun handleCreateCamera(scene: Scene) {
-        val cameraObj = CameraComponent()
-        undoRedoManager.executeCommand(AddComponentCommand(scene, { CameraComponent() }, logger))
-        logger.logEditor("Created camera: ${cameraObj.name}")
-        scene.isDirty = true
+        ComponentOps.add.runInEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent() }))
+        logger.logEditor("Created camera: ${CameraComponent::class.simpleName}")
     }
 
     private fun handleSpawnPrefab(prefabType: PrefabType, position: Vector3f?, material: MaterialType?, scene: Scene) {
-        val command = SpawnPrefabCommand(prefabType, position, material, engine.prefabsGenerator, gameObjectManager, scene)
-        undoRedoManager.executeCommand(command)
+        PrefabOps.spawn.runInEditor(session, PrefabOps.Spawn(scene.name, prefabType, position, material, scene))
         logger.logEditor("Spawned prefab: ${prefabType.name}")
     }
 
@@ -283,27 +265,21 @@ class ViewportActionHandler(
         applyAnimationToObject(targetObject, animation)
     }
 
-    private fun executeAll(
-        key: String,
-        name: String,
-        objects: List<GameObject>,
-        scene: Scene,
-        selectAfter: ((List<Command>) -> List<GameObject>)? = null,
-        step: (GameObject) -> Command?,
-    ) {
-        if (objects.isEmpty()) return
-        val single = objects.singleOrNull()
-        val command = if (single != null) step(single) ?: return
-        else CompositeCommand(key, name, objects.map { go -> { step(go) } }, scene, selectAfter)
-        undoRedoManager.executeCommand(command)
+    /** Runs a flag operation on [gameObject] in the current scene; true when it ran. */
+    private fun flag(op: Operation<EntityOps.Flag>, gameObject: GameObject, value: Boolean): Boolean {
+        val scene = sceneManager.currentScene ?: return false
+        return op.runInEditor(session, EntityOps.Flag(EntityOps.Targets.of(scene, listOf(gameObject)), value)) is OpResult.Ok
+    }
+
+    /** Adds [objects] the editor built (a drop, the clipboard) under [parent], or the scene root. */
+    private fun add(scene: Scene, objects: List<GameObject>, parent: GameObject? = null) {
+        EntityOps.create.runInEditor(session, EntityOps.Create(EntityOps.SceneRef.of(scene), objects, parent))
     }
 
     private fun handleDuplicate(gameObject: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val targets = SelectionLogic.targets(scene, gameObject)
-        executeAll("command.CompositeCommand.duplicate", "Duplicate", targets, scene, selectAfter = { cmds ->
-            cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject }
-        }) { DuplicateGameObjectCommand(it, scene, gameObjectManager) }
+        EntityOps.duplicate.runInEditor(session, EntityOps.Targets.of(scene, targets))
         logger.logEditor("Duplicated ${targets.joinToString { it.name }}")
     }
 
@@ -312,32 +288,26 @@ class ViewportActionHandler(
         val targets = gameObjects.filter { it !== scene.prefabRoot }
         if (targets.size < gameObjects.size) logger.logEditor("The prefab's root object cannot be deleted", LogLevel.WARN)
         if (targets.isEmpty()) return
-        executeAll("command.CompositeCommand.delete", "Delete", targets, scene) { DeleteGameObjectCommand(it, scene, gameObjectManager) }
+        if (EntityOps.delete.runInEditor(session, EntityOps.Targets.of(scene, targets)) !is OpResult.Ok) return
         eventSystem.publish(SelectionCleared)
         logger.logEditor("Deleted ${targets.joinToString { it.name }}")
     }
 
     /** Moves [children] under [newParent] as one step; moves that would do nothing or make a cycle are skipped. */
     private fun handleReparent(children: List<GameObject>, newParent: GameObject, scene: Scene) {
-        val valid = children.filter { ReparentGameObjectCommand.isValid(it, newParent) }
-        // Built when it runs, so each move sees where the previous moves left its siblings (CompositeCommand).
-        executeAll("command.CompositeCommand.reparent", "Reparent", valid, scene, selectAfter = { _ -> scene.selectedGameObjects }) {
-            if (ReparentGameObjectCommand.isValid(it, newParent)) ReparentGameObjectCommand(it, newParent, scene) else null
-        }
-        if (valid.isNotEmpty()) scene.isDirty = true
+        EntityOps.reparent.runInEditor(session, EntityOps.Reparent(EntityOps.Targets.of(scene, children), newParent))
     }
 
     private fun handleRename(gameObject: GameObject, newName: String) {
-        val oldName = gameObject.name
-        if (newName.isBlank() || oldName == newName) return
-        undoRedoManager.executeCommand(RenameGameObjectCommand(gameObject, newName, oldName))
+        val scene = sceneManager.currentScene ?: return
+        EntityOps.rename.runInEditor(session, EntityOps.Rename(EntityOps.Targets.of(scene, listOf(gameObject)), newName))
     }
 
     private fun handleCreateEmptyChild(parent: GameObject) {
         val scene = sceneManager.currentScene ?: return
         val childObj = GameObject("GameObject")
         childObj.addComponent(Transform())
-        undoRedoManager.executeCommand(CreateGameObjectCommand(childObj, scene, gameObjectManager, parent))
+        add(scene, listOf(childObj), parent)
     }
 
     private fun handleCutClipboard(go: GameObject) {
@@ -353,9 +323,7 @@ class ViewportActionHandler(
         if (pasted.isEmpty()) return
         val offset = pasted.first().getComponent<Transform>()?.translation?.let { Vector3f(it).negate() } ?: Vector3f()
         pasted.forEach { it.getComponent<Transform>()?.translation?.add(offset) }
-        executeAll("command.CompositeCommand.paste", "Paste", pasted, scene, selectAfter = { pasted }) {
-            CreateGameObjectCommand(it, scene, gameObjectManager, parent ?: scene)
-        }
+        add(scene, pasted, parent)
     }
 
     /** Camera and play speed follow Play; the pre-play snapshot is [PlayModeHandler]'s. */
@@ -390,7 +358,7 @@ class ViewportActionHandler(
             rotation.set(0f, 0f, 0f)
             scale.set(1f, 1f, 1f)
         }
-        undoRedoManager.executeCommand(TransformCommand(gameObject, oldTransform, newTransform))
+        EntityOps.transform.runInEditor(session, EntityOps.TransformEdit(entries = listOf(TransformCommand.Entry(gameObject, oldTransform, newTransform))))
     }
 
     private fun handleFocusSelected() {
@@ -416,11 +384,10 @@ class ViewportActionHandler(
             return
         }
 
-        undoRedoManager.executeCommand(
-            ApplyTextureCommand(gameObject, texturePath, engine.assetsManager, eventSystem)
+        val result = MaterialOps.applyTexture.runInEditor(
+            session, MaterialOps.TextureDrop(texturePath, gameObject = gameObject, scene = sceneManager.currentScene),
         )
-        sceneManager.currentScene?.isDirty = true
-        logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
+        if (result is OpResult.Ok) logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
     }
 
     private fun handleDropModel(path: String, position: Vector3f?, scene: Scene) {
@@ -432,7 +399,7 @@ class ViewportActionHandler(
             .addComponent(Transform().apply { position?.let { translation.set(it) } })
             .addComponent(RenderComponent(model))
         ModelColliders.applyTo(obj, model)
-        undoRedoManager.executeCommand(CreateGameObjectCommand(obj, scene, gameObjectManager))
+        add(scene, listOf(obj))
         logger.logEditor("Added model ${File(path).name}")
     }
 
@@ -456,7 +423,7 @@ class ViewportActionHandler(
                 planeObj.addComponent(renderComponent)
                 planeObj.addComponent(RigidBody3D(0f, BodyType.Static).apply { friction = 0.5f; })
                 planeObj.addComponent(BoxCollider3D(Vector3f(5f, 0.05f, 5f)))
-                undoRedoManager.executeCommand(CreateGameObjectCommand(planeObj, scene, gameObjectManager))
+                add(scene, listOf(planeObj))
                 logger.logEditor("Created textured plane at ${position.x}, ${position.y}, ${position.z}")
             }
         }
@@ -466,9 +433,7 @@ class ViewportActionHandler(
         val audioComponent = gameObject.getComponent<AudioComponent>()
         if (audioComponent?.soundFilePath == soundPath) return
 
-        undoRedoManager.executeCommand(
-            AddAudioComponentCommand(gameObject, soundPath, readSoundImportSettings(File(engine.assetsManager.paths.absolute(soundPath))).defaultBus)
-        )
+        AudioOps.addComponent(gameObject, soundPath, bus = null, engine.assetsManager.paths, undoRedoManager::executeCommand)
         sceneManager.currentScene?.isDirty = true
 
         if (audioComponent != null) {
@@ -480,7 +445,7 @@ class ViewportActionHandler(
 
     private fun applyAnimationToObject(gameObject: GameObject, animation: Animation) {
         // The command adds an Animator when the object has none; undo removes it again.
-        undoRedoManager.executeCommand(ApplyAnimationCommand(gameObject, animation, logger))
+        AnimationOps.applyAnimation(gameObject, animation, logger, undoRedoManager::executeCommand)
         sceneManager.currentScene?.isDirty = true
     }
 }

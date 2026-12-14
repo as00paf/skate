@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.commands.animation.CreateControllerCommand
-import com.pafoid.skate.editor.commands.animation.SaveControllerCommand
+import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -137,8 +137,7 @@ class AnimatorWindowController(
     }
 
     private fun create(asset: AnimationControllerAsset, file: File): Boolean {
-        val command = CreateControllerCommand(asset, file)
-        execute(command)
+        val command = AnimationOps.createController(asset, file, execute)
         if (!command.wasSuccessful()) { message = command.getFailureReason(); return false }
         return open(file.absolutePath)
     }
@@ -167,8 +166,7 @@ class AnimatorWindowController(
 
     fun save(doc: ControllerDocument): Boolean {
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
-        val command = SaveControllerCommand(doc)
-        execute(command)
+        val command = AnimationOps.saveController(doc, execute)
         if (!command.wasSuccessful()) { message = command.getFailureReason(); return false }
         message = null
         onSaved(doc)
@@ -282,7 +280,7 @@ class AnimatorWindowController(
         }
         message = null
         if (next == doc.asset) return false
-        execute(ControllerEditCommand(doc, doc.asset, next, action))
+        AnimationOps.editController(doc, doc.asset, next, action, execute)
         return true
     }
 
@@ -385,7 +383,7 @@ class AnimatorWindowController(
         val after = doc.asset
         if (after == start) return
         doc.replace(start)
-        execute(ControllerEditCommand(doc, start, after, ControllerAction.MOVE_STATES))
+        AnimationOps.editController(doc, start, after, ControllerAction.MOVE_STATES, execute)
     }
 
     val dragging: Boolean get() = dragStart != null
