@@ -39,6 +39,10 @@ class GlfwInputBackend : InputBackend {
     /** The game or editor window, set by the host before [attach]; until then the current context's window. */
     var window: Long = 0L
 
+    override fun bindWindow(handle: Long) {
+        window = handle
+    }
+
     private fun target(): Long = window.takeIf { it != 0L } ?: glfwGetCurrentContext()
 
     /** Created on first use: native memory, and the tests that build an `InputProvider` never read a pad. */

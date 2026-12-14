@@ -3,17 +3,21 @@ package com.pafoid.skate.engine.input
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
+import java.util.ServiceLoader
 
 /**
- * The platform input seam: what the engine asks of the device layer. Desktop is
- * [com.pafoid.skate.engine.input.glfw.GlfwInputBackend]; Android brings its own. Nothing above it imports a platform
- * API.
+ * The platform input seam: what the engine asks of the device layer. Each platform registers its own as a
+ * `java.util.ServiceLoader` service ([InputBackends]); the desktop registers its GLFW backend. Nothing above it imports
+ * a platform API.
  *
  * Key, text and pointer **events** go the other way: the backend pushes them into [KeyListener] and [MouseListener]
  * from [attach], in the engine's codes: GLFW key and mouse-button numbers ([Keys]) and [KeyAction] values. Gamepads
  * and the cursor are **polled** through the other members, once per frame by [InputProvider].
  */
 interface InputBackend {
+
+    /** The native window [attach] and the cursor calls target (desktop: the GLFW window); the host sets it first. */
+    fun bindWindow(handle: Long) {}
 
     fun attach(keys: KeyListener, mouse: MouseListener)
 
@@ -45,6 +49,31 @@ interface InputBackend {
 
     /** False when there is no window to apply it to. */
     fun setCursorMode(mode: CursorMode): Boolean
+}
+
+/**
+ * The platform's [InputBackend]: a new instance of the first one registered as a `java.util.ServiceLoader` service
+ * (the desktop registers its GLFW backend), else [NoInputBackend].
+ */
+object InputBackends {
+    fun create(): InputBackend = select(InputBackends::class.java.classLoader)
+
+    internal fun select(loader: ClassLoader?): InputBackend =
+        ServiceLoader.load(InputBackend::class.java, loader).firstOrNull() ?: NoInputBackend
+}
+
+/** No input device: no events, no joysticks, no cursor. A platform without a registered backend runs without input. */
+object NoInputBackend : InputBackend {
+    override fun attach(keys: KeyListener, mouse: MouseListener) = Unit
+    override val joystickSlots: Int = 0
+    override fun setConnectionCallback(callback: (jid: Int, connected: Boolean) -> Unit) = Unit
+    override fun isJoystickPresent(jid: Int) = false
+    override fun joystickName(jid: Int): String? = null
+    override fun readGamepad(jid: Int, axes: FloatArray, buttons: BooleanArray) = false
+    override fun joystickAxes(jid: Int): FloatArray? = null
+    override fun joystickButtons(jid: Int): BooleanArray? = null
+    override fun cursorMode() = CursorMode.NORMAL
+    override fun setCursorMode(mode: CursorMode) = false
 }
 
 /** Key event actions as [KeyListener] and [MouseListener] take them (the GLFW values). */

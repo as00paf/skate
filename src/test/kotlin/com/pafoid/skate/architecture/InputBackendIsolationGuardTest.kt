@@ -12,7 +12,8 @@ import kotlin.io.path.readText
 
 /**
  * Input reaches the platform only through `InputBackend`: LWJGL appears only in the desktop backend
- * (`engine/input/glfw/`), so an Android backend can replace it, and only the engine names that backend.
+ * (`engine/input/glfw/`), so an Android backend can replace it. No code names that backend: the desktop registers it
+ * as the `InputBackend` service, because no runtime file may reference a desktop one.
  */
 private const val INPUT = "engine/input/"
 private const val GLFW_BACKEND = "engine/input/glfw/"
@@ -47,12 +48,12 @@ class InputBackendIsolationGuardTest {
     }
 
     @Test
-    fun GlfwBackend_IsNamedOnlyByTheDesktopHost() {
+    fun GlfwBackend_IsNamedByNoOtherFile() {
         val users = files()
             .filter { (path, _) -> !path.startsWith(GLFW_BACKEND) }
             .filter { (_, text) -> code(text).any { it.contains("GlfwInputBackend") } }
             .map { it.first }
             .toSet()
-        assertEquals(setOf("engine/core/Engine.kt", "engine/input/InputProvider.kt"), users, "use InputBackend, not the GLFW backend")
+        assertEquals(emptySet<String>(), users, "use InputBackends.create(), not the GLFW backend")
     }
 }

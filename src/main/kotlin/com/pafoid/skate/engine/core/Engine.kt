@@ -106,8 +106,8 @@ import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
-import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
@@ -141,7 +141,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
     init { CharacterConfigs.reader = { assetsManager.readText(it) } }
     val audioEngine = AudioEngine(logger)
-    private val inputBackend = GlfwInputBackend()
+    private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)
     val systemManager = SystemManager()
@@ -207,7 +207,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     }
 
     private fun initCallbacks(glfwWindow: Long) {
-        inputBackend.window = glfwWindow
+        inputBackend.bindWindow(glfwWindow)
         inputProvider.attach()
     }
 
