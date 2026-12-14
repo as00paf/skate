@@ -15,11 +15,24 @@ dependencies {
 
     implementation(platform(libs.lwjgl.bom))
     val lwjglNatives = "natives-windows"
-    for (lib in listOf(libs.lwjgl, libs.lwjgl.assimp, libs.lwjgl.glfw, libs.lwjgl.openal, libs.lwjgl.opengl,
-        libs.lwjgl.stb, libs.lwjgl.tinyfd, libs.lwjgl.shaderc, libs.lwjgl.vma)) {
-        implementation(lib)
-        implementation(lib) { artifact { classifier = lwjglNatives } }
-    }
+    implementation(libs.lwjgl)
+    implementation(libs.lwjgl.assimp)
+    implementation(libs.lwjgl.glfw)
+    implementation(libs.lwjgl.openal)
+    implementation(libs.lwjgl.opengl)
+    implementation(libs.lwjgl.stb)
+    implementation(libs.lwjgl.tinyfd)
+    implementation(libs.lwjgl.shaderc)
+    implementation(libs.lwjgl.vma)
+    implementation(libs.lwjgl) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.assimp) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.glfw) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.openal) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.opengl) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.stb) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.tinyfd) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.shaderc) { artifact { classifier = lwjglNatives } }
+    implementation(libs.lwjgl.vma) { artifact { classifier = lwjglNatives } }
     // Vulkan needs no native jar on Windows (it loads the system vulkan-1.dll)
     implementation(libs.lwjgl.vulkan)
 
