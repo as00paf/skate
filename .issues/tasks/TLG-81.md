@@ -1,6 +1,6 @@
 id: TLG-81
 title: tools/herdr/verify-stack.sh: compile and guard-test every stacked part in order
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 

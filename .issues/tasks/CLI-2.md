@@ -1,6 +1,6 @@
 id: CLI-2
 title: CLI runtime classpath carries the host OS's LWJGL natives (Linux, macOS)
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 

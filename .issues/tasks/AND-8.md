@@ -1,6 +1,6 @@
 id: AND-8
 title: Play Store (aab, release signing, listing) - nice to have
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: TLG-56, EDT-166
