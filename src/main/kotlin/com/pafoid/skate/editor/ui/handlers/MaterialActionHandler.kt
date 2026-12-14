@@ -3,15 +3,13 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
-import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
-import com.pafoid.skate.editor.commands.objects.MaterialState
-import com.pafoid.skate.editor.commands.objects.SaveMaterialAssetCommand
-import com.pafoid.skate.editor.commands.objects.SetRenderModelCommand
 import com.pafoid.skate.editor.events.MaterialAction
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -53,7 +51,7 @@ class TinyMaterialFileDialogs(private val strings: StringManager) : MaterialFile
 
 class MaterialActionHandler(
     private val eventSystem: EventSystem,
-    private val undoRedoManager: UndoRedoManager,
+    private val session: EditorSession,
     private val logger: LoggerService,
     private val projectDir: () -> File?,
     private val resolveTexture: (String) -> Texture?,
@@ -62,19 +60,15 @@ class MaterialActionHandler(
 ) {
     init {
         eventSystem.subscribe<MaterialAction.Edit> { e ->
-            val command = EditMaterialCommand(e.material, e.before, e.after, e.targetName)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            MaterialOps.edit.runFromEditor(session, MaterialOps.Edit(material = e.material, before = e.before, after = e.after, targetName = e.targetName))
         }
-        eventSystem.subscribe<MaterialAction.CreateOverride> { e ->
-            val source = e.component.model?.mesh?.firstOrNull()?.material ?: Material()
-            assign(e.component, MaterialState.of(source).toMaterial(), null, AssignMaterialCommand.Kind.OVERRIDE)
-        }
-        eventSystem.subscribe<MaterialAction.RemoveOverride> { e -> assign(e.component, null, null, AssignMaterialCommand.Kind.REMOVE_OVERRIDE) }
-        eventSystem.subscribe<MaterialAction.Unlink> { e -> assign(e.component, e.component.material, null, AssignMaterialCommand.Kind.UNLINK) }
+        eventSystem.subscribe<MaterialAction.CreateOverride> { e -> assign(e.component, AssignMaterialCommand.Kind.OVERRIDE) }
+        eventSystem.subscribe<MaterialAction.RemoveOverride> { e -> assign(e.component, AssignMaterialCommand.Kind.REMOVE_OVERRIDE) }
+        eventSystem.subscribe<MaterialAction.Unlink> { e -> assign(e.component, AssignMaterialCommand.Kind.UNLINK) }
         eventSystem.subscribe<MaterialAction.SaveAs> { e -> saveAs(e.component) }
         eventSystem.subscribe<MaterialAction.Save> { e ->
             val path = e.component.materialPath ?: return@subscribe saveAs(e.component)
-            write(e.component, File(path))
+            write(e.component, File(path), link = false)
         }
         eventSystem.subscribe<MaterialAction.SetModel> { e ->
             val model = try {
@@ -83,35 +77,32 @@ class MaterialActionHandler(
                 logger.logEditor("Failed to load model ${e.path}: ${ex.message}", LogLevel.ERROR)
                 null
             } ?: return@subscribe
-            val command = SetRenderModelCommand(e.component, model)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            MaterialOps.setModel.runFromEditor(session, MaterialOps.Model(component = e.component, model = model))
         }
         eventSystem.subscribe<MaterialAction.Load> { e -> load(e.component, e.path) }
     }
 
-    private fun assign(component: RenderComponent, material: Material?, path: String?, kind: AssignMaterialCommand.Kind) {
-        val command = AssignMaterialCommand(component, material, path, kind)
-        if (!command.isNoOp) undoRedoManager.executeCommand(command)
-    }
+    private fun assign(component: RenderComponent, kind: AssignMaterialCommand.Kind, path: String? = null): OpResult =
+        MaterialOps.assign.runFromEditor(session, MaterialOps.Assign(kind, path = path, component = component, resolveTexture = resolveTexture))
 
     private fun materialsDir(): File? = projectDir()?.let { File(ProjectLayout.assetsDir(it), "Materials") }
 
     private fun saveAs(component: RenderComponent) {
-        val material = component.material ?: return
+        component.material ?: return
         val baseName = component.materialPath?.let { File(it).nameWithoutExtension }
             ?: component.gameObject?.name?.replace(Regex("""[^\w.-]+"""), "_")?.trim('_')?.ifEmpty { null }
             ?: "Material"
         val suggested = File(materialsDir() ?: File("."), "$baseName.${MaterialAsset.EXTENSION}")
         val path = dialogs.saveAs(suggested) ?: return
-        if (write(component, File(path))) assign(component, material, File(path).absolutePath, AssignMaterialCommand.Kind.LINK)
+        write(component, File(path), link = true)
     }
 
-    private fun write(component: RenderComponent, file: File): Boolean {
-        val material = component.material ?: return false
+    private fun write(component: RenderComponent, file: File, link: Boolean): Boolean {
+        component.material ?: return false
         return try {
-            undoRedoManager.executeCommand(SaveMaterialAssetCommand(material, file, projectDir()))
+            val result = MaterialOps.save.run(session, MaterialOps.Save(path = file.absolutePath, link = link, component = component, projectRoot = projectDir()))
             logger.logEditor("Material saved to ${file.path}")
-            true
+            result is OpResult.Ok
         } catch (e: Exception) {
             logger.logEditor("Failed to save material to ${file.path}: ${e.message}", LogLevel.ERROR)
             eventSystem.publish(EditorError("error.save_material.title", "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"))
@@ -124,13 +115,10 @@ class MaterialActionHandler(
         val path = picked ?: dialogs.open(start) ?: return
         // The picker re-picking the linked file changes nothing; Load... always re-reads it (refresh from disk)
         if (picked != null && component.material != null && component.materialPath?.let { File(it).absolutePath } == File(path).absolutePath) return
-        val material = try {
-            MaterialAsset.load(File(path)).toMaterial(resolveTexture)
-        } catch (e: Exception) {
-            logger.logEditor("Failed to load material $path: ${e.message}", LogLevel.ERROR)
-            eventSystem.publish(EditorError("error.load_material.title", "$path: ${e.message ?: e.javaClass.simpleName}"))
-            return
+        val result = assign(component, AssignMaterialCommand.Kind.LOAD, File(path).absolutePath)
+        if (result is OpResult.Failed) {
+            logger.logEditor("Failed to load material: ${result.message}", LogLevel.ERROR)
+            eventSystem.publish(EditorError("error.load_material.title", result.message))
         }
-        assign(component, material, File(path).absolutePath, AssignMaterialCommand.Kind.LOAD)
     }
 }

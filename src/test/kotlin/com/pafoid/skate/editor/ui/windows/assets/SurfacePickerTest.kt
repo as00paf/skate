@@ -43,8 +43,8 @@ class SurfacePickerTest {
             writeText(MaterialAsset.from(Material(), "Ground").toJson())
         }
         val original = file.readText()
-        val commands = ArrayList<Command>()
-        val inspector = MaterialFileInspector(engine) { it.execute(); commands += it }
+        val undo = com.pafoid.skate.editor.systems.UndoRedoManager(com.pafoid.skate.engine.core.EventSystem(), com.pafoid.skate.engine.core.LoggerService())
+        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo))
 
         inspector.refresh(file)
         assertEquals(DEFAULT_MATERIAL_SURFACE, inspector.draft.state.surface, "a material without the field reads as concrete")
@@ -53,7 +53,7 @@ class SurfacePickerTest {
         assertTrue(inspector.apply(file))
 
         assertEquals("sand", MaterialAsset.load(file).surface)
-        commands.single().undo()
+        assertTrue(undo.undo(), "one undoable edit")
         assertEquals(original, file.readText())
         assertEquals(DEFAULT_MATERIAL_SURFACE, MaterialAsset.load(file).surface)
     }

@@ -5,7 +5,10 @@ import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
@@ -39,15 +42,12 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.EntityOps
-import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.PrefabOps
-import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.GizmoSystem
@@ -385,11 +385,10 @@ class ViewportActionHandler(
             return
         }
 
-        undoRedoManager.executeCommand(
-            ApplyTextureCommand(gameObject, texturePath, engine.assetsManager, eventSystem)
+        val result = MaterialOps.applyTexture.runFromEditor(
+            session, MaterialOps.TextureDrop(texturePath, gameObject = gameObject, scene = sceneManager.currentScene),
         )
-        sceneManager.currentScene?.isDirty = true
-        logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
+        if (result is OpResult.Ok) logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
     }
 
     private fun handleDropModel(path: String, position: Vector3f?, scene: Scene) {

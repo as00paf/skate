@@ -30,7 +30,7 @@ class EditorActionHandler(
     val sceneActionHandler = SceneActionHandler(engine, projectManager, undoRedoManager, editorCamera, loading, session)
     val projectActionHandler =
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session)
-    val environmentActionHandler = EnvironmentActionHandler(undoRedoManager, engine.eventSystem)
+    val environmentActionHandler = EnvironmentActionHandler(session, engine.eventSystem)
     val consoleActionHandler = ConsoleActionHandler(engine.eventSystem, engine.logger, undoRedoManager)
     val renderGraphActionHandler = RenderGraphActionHandler(engine.eventSystem, undoRedoManager, { engine.renderer.renderGraph }) { engine.sceneManager.currentScene }
     val inputSettingsActionHandler = InputSettingsActionHandler(engine.eventSystem, session)
@@ -41,11 +41,11 @@ class EditorActionHandler(
     val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
     val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
     val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
-    val waterActionHandler = WaterActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
-    val oceanActionHandler = OceanActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager) { editorCamera.camera }
-    val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, undoRedoManager)
+    val waterActionHandler = WaterActionHandler(engine.eventSystem, session)
+    val oceanActionHandler = OceanActionHandler(engine.eventSystem, session, engine.sceneManager) { editorCamera.camera }
+    val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, session)
     val materialActionHandler = MaterialActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger,
+        engine.eventSystem, session, engine.logger,
         projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         resolveTexture = engine.assetsManager::getTexture,
         dialogs = TinyMaterialFileDialogs(engine.stringManager),
