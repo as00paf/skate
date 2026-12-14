@@ -10,9 +10,12 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -36,9 +39,11 @@ class ScriptingSystem(
      * scripts and their precompiled classes from the pack; plain files by default.
      */
     private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
-    hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
-        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time.
-        register(PrecompiledKotlinScriptHost(readBytes, fallback = KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } })))
+    private val hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
+        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
+        // host is built on the first script that needs it: an exported Android game carries no compiler.
+        val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }) }
+        register(PrecompiledKotlinScriptHost(readBytes, fallback = compiler))
         register(LuaScriptHost())
         // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
@@ -92,6 +97,14 @@ class ScriptingSystem(
     }
 
     fun precompile(scene: Scene) = runtime.precompile(scriptPaths(scene))
+
+    /**
+     * Replaces the host of [host]'s extensions and closes the hosts it displaces. A platform registers its own before
+     * the first scene opens (Android: precompiled Kotlin from dex, no compiler), since loaded scripts keep their host.
+     */
+    fun registerHost(host: ScriptHost) = hosts.register(host).forEach { it.close() }
+
+    fun hostFor(path: String): ScriptHost? = hosts.hostFor(path)
 
     override fun update(dt: Float) {
         nativeScripts.forEach { go ->
