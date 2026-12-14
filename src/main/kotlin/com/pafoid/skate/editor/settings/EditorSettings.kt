@@ -59,6 +59,8 @@ data class EditorSettings(
     var steamCmdPath: String? = null,
     /** Steam build account name. The password is never stored; steamcmd keeps its own login session. */
     var steamUsername: String? = null,
+    /** The Android SDK for Android exports; null finds it (ANDROID_HOME, then Android Studio's install). Per machine. */
+    var androidSdkPath: String? = null,
     val vcs: VcsSettings = VcsSettings(),
 ) {
 

@@ -44,6 +44,15 @@ class ExportPlatformsTest {
     }
 
     @Test
+    fun AndroidExport_WritesOnlyThePack_InBuildsAndroid() {
+        val result = exporter().export(project(), ExportOptions(target = ExportTarget.ANDROID, embedPack = true))
+        assertTrue(result.success, result.toString())
+        assertTrue(requested.isEmpty(), "no game jar")
+        assertNull(result.launcher)
+        assertTrue(File(dir, "Builds/android/${AssetsPacker.BIN_FILE}").isFile)
+    }
+
+    @Test
     fun LinuxExport_ShipsTheLinuxJarAndAShellLauncher_InBuildsLinux() {
         val result = exporter().export(project(), ExportOptions(target = ExportTarget.LINUX))
         assertTrue(result.success, result.toString())
@@ -102,8 +111,9 @@ class ExportPlatformsTest {
 
     @Test
     fun Targets_NameTheirJars() {
-        assertEquals(listOf(ExportTarget.WINDOWS, ExportTarget.LINUX, ExportTarget.MACOS, ExportTarget.PACK_ONLY), ExportTarget.entries)
+        assertEquals(listOf(ExportTarget.WINDOWS, ExportTarget.LINUX, ExportTarget.MACOS, ExportTarget.ANDROID, ExportTarget.PACK_ONLY), ExportTarget.entries)
         assertNull(ExportTarget.PACK_ONLY.gameJar)
+        assertNull(ExportTarget.ANDROID.gameJar, "the editor builds the APK from the pack")
         assertEquals(ProjectExporter.GAME_JAR, ExportTarget.WINDOWS.gameJar)
     }
 }
