@@ -35,7 +35,9 @@ flat in float fEntityId;
 
 uniform sampler2D uTextures[8];
 
-out vec3 color;
+#include "picking_id.glsl"
+
+out vec4 color;
 
 void main()
 {
@@ -51,7 +53,7 @@ void main()
         discard;
     }
 
-    color = vec3(fEntityId, 0.0, 0.0);
+    color = encodePickId(fEntityId);
 }
 
 

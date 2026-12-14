@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
+import com.pafoid.skate.engine.render.PickingTexture
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.BlendState
 import com.pafoid.skate.engine.render.rhi.BufferDesc
@@ -26,6 +27,7 @@ import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
+import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -154,6 +156,40 @@ class GlesBackendGpuTest {
             device.restore()
             assertArrayEquals(frame, scene.render(), "$tier: the frame after the context loss differs")
             scene.close()
+        }
+    }
+
+    @Test
+    fun PickingId_RoundTripsExactly_WithAndWithoutFloatColorBuffers() {
+        window()
+        for ((path, without) in listOf("3.2" to emptySet(), "bare 3.0" to BARE_ES30)) {
+            val device = GlesDevice.create(LwjglGlesApi, withoutExtensions = without, forceEs30 = without.isNotEmpty())
+            val fragment = "#version 330 core\n" + File("assets/Shaders/picking_id.glsl").readText() +
+                "\nuniform float uEntityId;\nout vec4 color;\nvoid main() { color = encodePickId(uEntityId); }\n"
+            val shader = device.createShader(ShaderDesc("pick", CLAMP_VERTEX, fragment))
+            val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
+            val vertices = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 0f, 3f, -1f, 0f, -1f, 3f, 0f))
+            val input = device.createVertexInput(layout, listOf(vertices))
+            // The picking passes draw with alpha blending (PipelineStates.SPRITES): alpha 1 must keep the bytes as written
+            val state = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA, cull = CullMode.NONE)
+            val pipeline = device.createPipeline(state.desc(shader, layout))
+            val picking = PickingTexture(N, N) { device }
+            try {
+                for (id in listOf(0, 1, 255, 256, 2047, 2049, 65_535, 65_536, 1_234_567, (1 shl 24) - 2)) {
+                    shader.parameters().set("uEntityId", EntityIdEncoder.encode(id))
+                    device.beginFrame()
+                    val cmd = device.commandList()
+                    cmd.beginPass(picking.target, clear = ClearValues(floatArrayOf(0f, 0f, 0f, 0f), 1f))
+                    cmd.setPipeline(pipeline)
+                    cmd.setVertexInput(input)
+                    cmd.draw(3)
+                    cmd.endPass()
+                    device.endFrame()
+                    assertEquals(id, picking.readPixel(N / 2, N / 2), "$path (${device.features}): id $id")
+                }
+            } finally {
+                pipeline.close(); input.close(); vertices.close(); shader.close(); picking.destroy()
+            }
         }
     }
 

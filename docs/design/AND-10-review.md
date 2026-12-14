@@ -5,7 +5,8 @@ Reviewer: skate-render. Code: master commit `15c16e2b0` ("AND-10: GL ES backend 
 (`GlesFeatures`, `GlesFormats.attachment`, `GlesReadback`), the 3.0 caps and ASTC probe in `GlesDevice`, and whether
 anything else in `rhi/gles` or `assets/Shaders` needs more than GL ES 3.0 / GLSL ES 3.00.
 
-Status: F1 is fixed on `agents/render` (the warning). F2 to F4 are filed below; F5 to F7 are notes.
+Status: F1 is fixed on `agents/render` (the warning). F2 is fixed by REN-94 (RGBA8 picking target, id bytes in R, G and
+B). F3 and F4 are filed below; F5 to F7 are notes.
 
 ## Verdict
 
