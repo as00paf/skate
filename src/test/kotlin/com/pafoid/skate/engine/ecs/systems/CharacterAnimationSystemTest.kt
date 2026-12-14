@@ -98,6 +98,33 @@ class CharacterAnimationSystemTest {
     }
 
     @Test
+    fun Apply_BoolsStayAcrossRequests_TriggersGoOutOnce_EvenWithoutARequest() {
+        val animator = controlled()
+        val parameters = animator.stateMachine!!.parameters
+        val animation = CharacterAnimationComponent()
+        animation.setBool("aim", true)
+        animation.trigger("fire")
+        CharacterAnimationDriver.apply(animation, animator)
+        assertTrue(parameters.getBool("aim"))
+        assertTrue(parameters.hasTrigger("fire"), "no request this frame: still sent")
+        assertTrue(animation.triggers.isEmpty(), "sent once")
+
+        parameters.consumeTrigger("fire")
+        parameters.setBool("aim", false)
+        animation.request(CharacterMotion("A", animation = "a"))
+        CharacterAnimationDriver.apply(animation, animator)
+        assertTrue(parameters.getBool("aim"), "a request does not clear the held bool")
+        assertFalse(parameters.hasTrigger("fire"))
+
+        animation.trigger("hit")
+        CharacterAnimationDriver.apply(animation, null)
+        assertTrue(animation.triggers.isEmpty(), "no animator: dropped, not queued")
+        animation.setBool("aim", true)
+        animation.reset()
+        assertTrue(animation.bools.isEmpty())
+    }
+
+    @Test
     fun Apply_WithoutAnAnimatorStillRemembersTheState_WithoutARequestDoesNothing() {
         val animation = CharacterAnimationComponent()
         frame(animation, null, "WALK", "walking")
