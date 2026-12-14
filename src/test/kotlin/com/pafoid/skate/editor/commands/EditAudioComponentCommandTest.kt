@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
 import com.pafoid.skate.editor.events.AudioAction
@@ -81,7 +82,7 @@ class EditAudioComponentCommandTest {
         val audio = AudioEngine(mockk(relaxed = true), FakeAudioBackend().backend)
 
         init {
-            AudioActionHandler(events, projects, undo, audio)
+            AudioActionHandler(events, mockEditorSession(undo, projects = projects, audio = audio))
         }
     }
 

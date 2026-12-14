@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
@@ -47,7 +48,7 @@ class CreateUiMapTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
     }
 
     private fun menu(kind: UiKind, selected: GameObject? = null): GameObject {

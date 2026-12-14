@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.animation.mocap
 
 import com.pafoid.skate.editor.Editor
-import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets
@@ -32,7 +32,7 @@ object VideoToAnimationWiring {
                 val skeleton = runCatching { engine.assetsManager.loadModel(file.absolutePath).skeleton }.getOrNull()
                 animation to skeleton
             },
-            saveClip = { clip, file -> editor.undoRedoManager.executeCommand(CreateAnimationClipCommand(clip, file)) },
+            saveClip = { clip, file -> AnimationOps.createClip(clip, file, editor.undoRedoManager::executeCommand) },
             onCreated = { file ->
                 engine.eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(file.parentFile?.absolutePath))
                 engine.eventSystem.publish(FileSystemEvent.RevealInProject(file.absolutePath))

@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.osm
 
+import com.pafoid.skate.editor.operations.EditorSession
+import io.mockk.mockk
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityResult
 import com.pafoid.skate.editor.assetimport.osm.GeoBox
@@ -98,7 +100,7 @@ class CityImportModelTest {
         val scene = Scene("Main")
         val manager = GameObjectManager().also { it.init(scene) }
         val registered = ArrayList<File>()
-        CityImportActionHandler(events, undo, serializer, manager, { scene }, { registered += it }, {})
+        CityImportActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), serializer, manager, { scene }, { registered += it }, {})
         events.publish(CityImportAction.AddToScene(result))
         val city = scene.children.single()
         assertEquals(result.prefab.id, city.getComponent<PrefabInstance>()!!.prefabId)

@@ -1,0 +1,207 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.ProjectCreator
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.joml.Vector3f
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+private const val SCENE = "FeatureShowcase"
+private const val BOX = "[Physics] Box_0"
+private const val OTHER_BOX = "[Physics] Box_4"
+
+/** The component and prefab operations on a headless session; each test undoes its edits. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ComponentPrefabOpsTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-component-ops").toFile()
+    private val projectFile: File = run {
+        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val project = ProjectCreator(Serializer()).create("Ops", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()
+        File(project.projectPath)
+    }
+    private val session by lazy { headlessEditorSession(projectFile.parentFile) }
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun call(op: Operation<*>, vararg args: Pair<String, Any>): OpResult =
+        op.invoke(session, JsonObject(args.associate { (k, v) -> k to json(v) }))
+
+    private fun json(value: Any): JsonElement = when (value) {
+        is JsonElement -> value
+        is Number -> JsonPrimitive(value)
+        is Boolean -> JsonPrimitive(value)
+        else -> JsonPrimitive(value.toString())
+    }
+
+    private fun changed(op: Operation<*>, vararg args: Pair<String, Any>): Boolean {
+        val result = call(op, *args)
+        assertTrue(result is OpResult.Ok, "${op.id}: $result")
+        return (result as OpResult.Ok).data.jsonObject["changed"]!!.jsonPrimitive.boolean
+    }
+
+    private fun box(): GameObject = session.entity(session.scene(SCENE), BOX)
+    private fun otherBox(): GameObject = session.entity(session.scene(SCENE), OTHER_BOX)
+
+    private fun pathOf(go: GameObject): String =
+        generateSequence(go) { it.parent }.takeWhile { it !== session.scene(SCENE) }.toList().reversed().joinToString("/") { it.name }
+
+    @Test
+    fun Add_PutsTheComponentOnTheEntity_AndUndoRemovesIt() {
+        assertNull(box().getComponent<PointLightComponent>())
+        assertTrue(changed(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "PointLightComponent"))
+        assertNotNull(box().getComponent<PointLightComponent>())
+        assertTrue(session.hasChanges)
+        session.undo()
+        assertNull(box().getComponent<PointLightComponent>())
+    }
+
+    @Test
+    fun Add_RefusesUnknownTypesAndSceneComponentsOnEntities() {
+        assertEquals(OpResult.Failed("Unknown component type 'Nope'"), call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "Nope"))
+        val sceneOnly = call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "EnvironmentComponent")
+        assertEquals(OpResult.Failed("EnvironmentComponent cannot be added to '$BOX'"), sceneOnly)
+    }
+
+    @Test
+    fun Set_DecodesFieldsAsTheSceneFileStoresThem_InOneUndoStep() {
+        val body = box().getComponent<RigidBody3D>()!!
+        val transform = box().getComponent<Transform>()!!
+        val mass = body.mass
+        val translation = Vector3f(transform.translation)
+
+        assertTrue(changed(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"mass": 7.5}""")))
+        assertEquals(7.5f, body.mass)
+        assertTrue(changed(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "Transform", "fields" to Json.parseToJsonElement("""{"translation": {"x": 1, "y": 2, "z": 3}}""")))
+        assertEquals(Vector3f(1f, 2f, 3f), transform.translation)
+        assertFalse(changed(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"mass": 7.5}""")), "same value: no undo step")
+
+        session.undo()
+        assertEquals(translation, transform.translation)
+        session.undo()
+        assertEquals(mass, body.mass)
+    }
+
+    @Test
+    fun Set_ReportsUnknownFieldsBadValuesAndMissingComponents() {
+        val unknown = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"nope": 1}"""))
+        assertTrue(unknown is OpResult.Failed && unknown.message.startsWith("RigidBody3D has no field 'nope' (fields: "), "$unknown")
+        val bad = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"mass": "heavy"}"""))
+        assertTrue(bad is OpResult.Failed && bad.message.startsWith("'mass' is not valid"), "$bad")
+        val missing = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "AudioComponent", "fields" to Json.parseToJsonElement("""{"volume": 1}"""))
+        assertTrue(missing is OpResult.Failed && missing.message.startsWith("No component 'AudioComponent' on '$BOX'"), "$missing")
+    }
+
+    @Test
+    fun RenameEnableResetRemove_AreEachOneUndoStep() {
+        val body = otherBox().getComponent<RigidBody3D>()!!
+        val name = body.name
+        assertTrue(changed(ComponentOps.rename, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "RigidBody3D", "name" to "Body"))
+        assertEquals("Body", body.name)
+        assertTrue(changed(ComponentOps.setEnabled, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "Body", "enabled" to false), "found by its name")
+        assertFalse(body.enabled)
+        assertFalse(changed(ComponentOps.setEnabled, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "Body", "enabled" to false))
+        assertTrue(changed(ComponentOps.reset, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "RigidBody3D"))
+        assertTrue(changed(ComponentOps.remove, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "RigidBody3D"))
+        assertNull(otherBox().getComponent<RigidBody3D>())
+
+        repeat(4) { session.undo() }
+        // Only the body is checked: undoing a removal also drops the object's other components.
+        assertTrue(otherBox().components.contains(body))
+        assertTrue(body.enabled)
+        assertEquals(name, body.name)
+    }
+
+    @Test
+    fun Spawn_AddsACatalogPrefabAtThePosition_AndUndoRemovesIt() {
+        val scene = session.scene(SCENE)
+        val before = scene.children.toList()
+        val undoSteps = session.undoRedo.getUndoCount()
+        val headless = call(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail")
+        assertEquals(OpResult.Failed("The spawned RAIL did not reach scene '$SCENE': its object manager runs another scene"), headless)
+        assertEquals(before, scene.children.toList())
+        assertEquals(undoSteps, session.undoRedo.getUndoCount(), "the failed spawn was undone")
+
+        session.engine.gameObjectManager.init(scene)
+        assertTrue(changed(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail", "position" to Json.parseToJsonElement("""{"x": 4, "y": 0, "z": -2}""")))
+        val spawned = scene.children.single { it !in before }
+        assertEquals(Vector3f(4f, 0f, -2f), spawned.getComponent<Transform>()!!.translation)
+        session.undo()
+        assertEquals(before, scene.children.toList())
+
+        val bad = call(PrefabOps.spawn, "scene" to SCENE, "prefab" to "castle")
+        assertTrue(bad is OpResult.Failed && bad.message.startsWith("'castle' is not one of SKATEBOARD|"), "$bad")
+    }
+
+    @Test
+    fun RevertAndApplyOverrides_WorkOnTheShowcaseInstance() {
+        val instance = session.scene(SCENE).getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
+        val path = pathOf(instance)
+        val material = PrefabOverrideKey.of("", "RenderComponent#0", "material")
+        val overrides = { instance.getComponent<PrefabInstance>()!!.let { live(it) } }
+        val start = overrides()
+        assertTrue(material in start, "$start")
+
+        assertTrue(changed(PrefabOps.revertOverrides, "scene" to SCENE, "entity" to path, "keys" to Json.parseToJsonElement("""["$material"]""")))
+        assertFalse(material in overrides())
+        session.undo()
+        assertEquals(start, overrides())
+
+        val prefabFile = File(projectFile.parentFile, "Assets/${FeatureShowcase.PREFAB_FILE}")
+        val text = prefabFile.readText()
+        assertTrue(changed(PrefabOps.applyOverrides, "scene" to SCENE, "entity" to path, "keys" to Json.parseToJsonElement("""{"keys": ["$material"]}""")))
+        assertFalse(material in overrides())
+        assertTrue(prefabFile.readText() != text, "the prefab file took the override")
+        session.undo()
+        assertEquals(text, prefabFile.readText())
+
+        assertEquals(OpResult.Failed("'$BOX' is not a prefab instance"), call(PrefabOps.revertOverrides, "scene" to SCENE, "entity" to BOX))
+    }
+
+    private fun live(marker: PrefabInstance): Set<String> {
+        val instance = marker.gameObject!!
+        val serializer = session.engine.serializer
+        val asset = PrefabLibrary(serializer).find(serializer.assetPaths.projectRoot, marker.prefabId)!!
+        return PrefabService(serializer).liveOverrides(instance, asset).keys
+    }
+
+    @Test
+    fun Operations_AreRegistered() {
+        val ids = EditorOperations.all.map { it.id }
+        assertTrue((ComponentOps.all + PrefabOps.all).all { it.id in ids })
+    }
+}

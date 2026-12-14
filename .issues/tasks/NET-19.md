@@ -1,6 +1,6 @@
 id: NET-19
 title: PlatformServicesProvider: import ServiceConfigurationError (rule 14b)
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: NET-18

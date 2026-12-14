@@ -85,7 +85,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
 ## Git and GitHub
 
-- Skills (load them when relevant): `herdr-dispatch` (start/dispatch/poll/approve dialogs) and `integrate-round` (merge branches, test, commit, PR, merge). Merging is scripted by `tools/herdr/integrate.sh <round> <domain...>`.
+- Skills (load them when relevant): `herdr-dispatch` (start/dispatch/poll/approve dialogs) and `integrate-round` (merge branches, test, commit, PR, merge). Merging is scripted by `tools/herdr/integrate.sh <round> <domain>[=<sha>]...` (pin finished commits as `<domain>=<sha>` when the agent has moved on).
 - Integrate in the `../skate-worktrees/integration` worktree on `integration/<round>`, never in the human's working tree.
 - Use `gh` for PRs. If `gh auth status` fails, start `gh auth login -h github.com -p https -w -s repo,workflow` in the background, give the human the one-time code and URL, and wait. Never handle tokens yourself.
 - The human tests a round before it reaches `master`. Open the PR with a test checklist; merge it only when the human says so. **Suspended until the backlog is done (human, 2026-12-11):** merge a round's PR as soon as its CI passes, without waiting for the human; keep writing the test checklists so the human can test later.

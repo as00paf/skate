@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.animation
 
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
@@ -56,7 +57,7 @@ class AnimatorInspectorTest {
     fun `AnimatorController_AssignUndoRedoThroughHandler`(@TempDir dir: File) {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, undo, logger)
+        AnimatorActionHandler(events, mockEditorSession(undo, logger))
         val animator = animator()
         val path = controllerFile(dir).path
 
@@ -82,7 +83,7 @@ class AnimatorInspectorTest {
     fun `AnimatorMask_AssignUndoRedoThroughHandler`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, undo, logger)
+        AnimatorActionHandler(events, mockEditorSession(undo, logger))
         val animator = animator()
         val upper = AnimatorMaskDef(MaskPreset.UPPER_BODY)
 
@@ -98,7 +99,7 @@ class AnimatorInspectorTest {
     fun `AnimatorRootMotion_UndoRedoThroughHandler_StringsTranslated`() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, logger)
-        AnimatorActionHandler(events, undo, logger)
+        AnimatorActionHandler(events, mockEditorSession(undo, logger))
         val animator = animator()
         val on = RootMotionSettings(enabled = true, rootBone = " root ")
 

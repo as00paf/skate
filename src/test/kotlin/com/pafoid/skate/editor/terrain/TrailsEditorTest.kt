@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.terrain
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -60,7 +61,7 @@ class TrailsEditorTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        TerrainActionHandler(events, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), logger)
+        TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)
         val terrain = TerrainComponent()
         val store = terrain.runtime.trails
 
