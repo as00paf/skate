@@ -26,7 +26,7 @@ class OperationCommandsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun showcase(): String = SkateCliService(out = {}).createSample("feature-showcase", dir).path
+    private fun showcase(): String = TestProjects.sample("feature-showcase", dir).path
 
     private fun sample(type: OpParamType) = when (type) {
         OpParamType.INT -> "3"
@@ -113,7 +113,7 @@ class OperationCommandsTest {
     @Test
     fun Validate_IsTheSharedProjectValidation() {
         val project = showcase()
-        assertTrue(SkateCliService(out = {}).validate(project).isValid)
+        assertTrue(TestProjects.validate(File(project)).isValid)
         assertEquals(0, runner.run("project.validate", project, JsonObject(emptyMap()), dryRun = true))
         assertTrue(out.single().let { Json.parseToJsonElement(it).jsonObject["valid"].toString() == "true" }, out.joinToString())
     }

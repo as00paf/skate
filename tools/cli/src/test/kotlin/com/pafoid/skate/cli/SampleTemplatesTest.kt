@@ -16,6 +16,8 @@ import com.pafoid.skate.templates.MarbleRunTemplate
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.getComponent
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.assertFailsWith
@@ -29,13 +31,12 @@ class SampleTemplatesTest {
     fun Showcase_GeneratesValidProjectWithTheSharedShowcaseScene() {
         val dir = Files.createTempDirectory("skate-showcase").toFile()
         try {
-            val project = SkateCliService(out = {}).createSample("feature-showcase", dir)
-            val service = SkateCliService(out = {})
-            val report = service.validate(project.path)
+            val project = TestProjects.sample("feature-showcase", dir)
+            val report = TestProjects.validate(project)
             assertTrue(report.isValid, report.toString())
             assertEquals(1, report.sceneCount)
-            val stats = service.run(project.path, FeatureShowcase.SCENE_NAME, 2, 0.016f)
-            assertTrue(stats.gameObjects > 40, stats.toString())
+            val stats = TestProjects.run(project, FeatureShowcase.SCENE_NAME, 2, 0.016f)
+            assertTrue(stats.getValue("gameObjects").jsonPrimitive.int > 40, stats.toString())
         } finally {
             dir.deleteRecursively()
         }
@@ -45,9 +46,8 @@ class SampleTemplatesTest {
     fun Showcase_SavedSceneKeepsEveryAreaAndTheUiOverlay() {
         val dir = Files.createTempDirectory("skate-showcase-ui").toFile()
         try {
-            val project = SkateCliService(out = {}).createSample("feature-showcase", dir)
-            val service = SkateCliService(out = {})
-            val scene = service.loadScenes(service.loadProject(project.path)).single()
+            val project = TestProjects.sample("feature-showcase", dir)
+            val scene = TestProjects.scenes(project).single()
             FeatureShowcase.AREAS.forEach { area -> assertTrue(scene.children.any { it.name == "[${area.label}] Area" }, area.key) }
             val canvas = scene.children.first { it.name == "[UI] Canvas" }
             val types = canvas.getAllChildren().flatMap { it.components }.map { it::class.simpleName }
@@ -77,10 +77,9 @@ class SampleTemplatesTest {
     fun BigIsland_GeneratesValidProjectWithAStreamedIslandAndAFreeFlyCamera() {
         val dir = Files.createTempDirectory("skate-big-island").toFile()
         try {
-            val project = SkateCliService(out = {}).createSample(BigIslandTemplate.ID, dir)
-            val service = SkateCliService(out = {})
-            assertTrue(service.validate(project.path).isValid)
-            val scene = service.loadScenes(service.loadProject(project.path)).single()
+            val project = TestProjects.sample(BigIslandTemplate.ID, dir)
+            assertTrue(TestProjects.validate(project).isValid)
+            val scene = TestProjects.scenes(project).single()
             assertEquals(BigIslandTemplate.SCENE_NAME, scene.name)
             val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.components.filterIsInstance<TerrainComponent>().single()
             assertEquals(TerrainStreaming.ON, terrain.streaming)
@@ -94,7 +93,7 @@ class SampleTemplatesTest {
             assertEquals(ShoreMask.AUTO, ocean.shoreMask, "TLG-52: its shore follows the island")
             val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }.components.filterIsInstance<CameraComponent>().single()
             assertEquals(BigIslandTemplate.FAR_PLANE, camera.farPlane, "TLG-52: the camera sees the sea to 4 km")
-            service.run(project.path, null, 2, 0.016f)
+            TestProjects.run(project, null, 2, 0.016f)
         } finally {
             dir.deleteRecursively()
         }
@@ -104,10 +103,9 @@ class SampleTemplatesTest {
     fun MarbleRun_GeneratesValidProjectWithThreeLevelsAMarbleAndItsScript() {
         val dir = Files.createTempDirectory("skate-marble").toFile()
         try {
-            val project = SkateCliService(out = {}).createSample("marble-run", dir)
-            val service = SkateCliService(out = {})
-            assertTrue(service.validate(project.path).isValid)
-            val scene = service.loadScenes(service.loadProject(project.path)).single()
+            val project = TestProjects.sample("marble-run", dir)
+            assertTrue(TestProjects.validate(project).isValid)
+            val scene = TestProjects.scenes(project).single()
             assertEquals(MarbleRunTemplate.SCENE_NAME, scene.name)
             val names = scene.children.map { it.name }.toSet()
             for (n in 1..MarbleRunTemplate.LEVEL_NAMES.size) {
@@ -122,7 +120,7 @@ class SampleTemplatesTest {
             val file = File(project.parentFile, "Assets/Scripts/${MarbleRunTemplate.SCRIPT_FILE}")
             assertTrue(script.path.endsWith(MarbleRunTemplate.SCRIPT_FILE))
             assertEquals(MarbleRunTemplate::class.java.getResource(MarbleRunTemplate.SCRIPT_RESOURCE)!!.readText(), file.readText())
-            service.run(project.path, null, 2, 0.016f)
+            TestProjects.run(project, null, 2, 0.016f)
         } finally {
             dir.deleteRecursively()
         }

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.mockk
 import io.mockk.verify
@@ -57,6 +58,7 @@ class EnvironmentProbeTest {
 
     @Test
     fun bind_GivesTheShaderTheEnvironment() {
+        val uploads = ShaderUploads.record(shader)
         probe.update(environment, null)
         probe.bind(shader)
         verify { shader.uploadInt(Uniforms.ENV_ENABLED, 1) }
@@ -64,7 +66,7 @@ class EnvironmentProbeTest {
         verify { shader.uploadInt(Uniforms.ENV_BRDF_LUT, Uniforms.ENV_BRDF_LUT_UNIT) }
         verify { shader.uploadFloat(Uniforms.ENV_MAX_LOD, (EnvironmentBake.LEVELS - 1).toFloat()) }
         verify { shader.uploadFloat(Uniforms.ENV_REFLECTION, 1f) }
-        verify(exactly = 9) { shader.uploadVec4f(match { it.startsWith(Uniforms.ENV_SH + "[") }, any()) }
+        assertEquals(9, uploads.vec4.count { it.first.startsWith(Uniforms.ENV_SH + "[") })
     }
 
     @Test

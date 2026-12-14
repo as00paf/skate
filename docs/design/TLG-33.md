@@ -111,7 +111,7 @@ running/<id>.json      claimed by the builder (rename); rewritten with attempt a
 cancel/<id>            cancel request (the builder acts on it)
 jobs/<id>/log.txt      Gradle output of every attempt, each after an "=== attempt N: <command>" line
 jobs/<id>/result.json  written last (temp + rename): its presence means the job is done
-state.json             heartbeat, pid, slots, running jobs and queue; `ping`, `status` and waiting clients read it
+state.json             heartbeat, pid, slots, running jobs and queue, code_sha256 and fields (TLG-78); `ping`, `status` and waiting clients read it
 server.lock            flock: a second builder on the same spool exits at once
 ```
 
@@ -206,6 +206,7 @@ breaks it anyway:
 | Queue starvation of `full` | Admission stops while `full` waits at the head (§6) |
 | One job hogs a slot (hung test) | Per-lane wall-clock limit, scoped kill, `timed_out` |
 | Old client from a branch that predates a protocol change | `"v"` mismatch → `refused`, "merge master into your branch" |
+| Builder started before master changed `builder.py` (TLG-78) | `state.json` carries the sha256 of the `builder.py` the server read at start (`code_sha256`) and the request fields it reads (`fields`). The client compares the hash with `git show master:tools/herdr/builder.py`: when they differ, the request and `status` print a warning (the job still runs). A request that sets a field the server does not read (for example `env` on a builder that predates it) is refused with exit 2 before it is queued, and the server refuses it too when it admits it, so no field is silently dropped. The fix in both cases: the lead restarts the builder with `tools/herdr/builder.sh serve` in the `builder` tab, between jobs. A new request field goes into `REQUEST_FIELDS` in the commit that makes the server apply it |
 | Windows sleep or reboot | Running jobs fail with `daemon_unreachable` and are retried once |
 | The human builds from IntelliJ during a round | Its 2 GB daemons and the builder's 4 GB ones are separate. They still compete for RAM, and an IDE `--stop` is retried (§8) |
 

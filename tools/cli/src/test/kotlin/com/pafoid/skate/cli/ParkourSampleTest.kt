@@ -42,16 +42,9 @@ class ParkourSampleTest {
     @BeforeTest
     fun setUp() {
         dir = Files.createTempDirectory("skate-parkour").toFile()
-        project = SkateCliService(out = {}).createSample(ParkourTemplate.ID, dir)
-        val service = SkateCliService(out = {})
-        assertTrue(service.validate(project.path).isValid, "the generated project validates")
-        scene = service.loadScenes(service.loadProject(project.path)).single()
-        scene.linkChildren()
-        fun bind(go: GameObject) {
-            go.components.forEach { it.init(go) }
-            go.children.forEach { bind(it) }
-        }
-        scene.children.forEach { bind(it) }
+        project = TestProjects.sample(ParkourTemplate.ID, dir)
+        assertTrue(TestProjects.validate(project).isValid, "the generated project validates")
+        scene = TestProjects.scenes(project).single()
         controller = scene.children.single { it.name == ParkourTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
         runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(KotlinScriptHost()) }, ScriptServices(input = input.script),
@@ -84,7 +77,7 @@ class ParkourSampleTest {
         val script = File(project.parentFile, "Assets/Scripts/${ParkourTemplate.SCRIPT_FILE}")
         assertEquals(ParkourTemplate::class.java.getResource(ParkourTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())
         assertTrue(File(project.parentFile, "Assets/strings.properties").readText().contains("parkour.hint.shimmy="))
-        SkateCliService(out = {}).run(project.path, null, 2, 0.016f)
+        TestProjects.run(project, null, 2, 0.016f)
     }
 
     @Test

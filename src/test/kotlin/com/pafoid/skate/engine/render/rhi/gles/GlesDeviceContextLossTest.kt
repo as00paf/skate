@@ -114,6 +114,16 @@ class GlesDeviceContextLossTest {
     }
 
     @Test
+    fun Texture_RegionIntoAFreshTexture_AllocatesLevel0First_AndSurvivesContextLoss() {
+        val mask = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 2)) as GlesTexture
+        mask.uploadRegion(1, 0, 2, 2, direct(byteArrayOf(1, 2, 3, 4)))
+        assertEquals(Gles.R8, api.internalFormats[listOf(mask.id, 0)], "level 0 has storage")
+        assertTrue(listOf(mask.id, Gles.TEXTURE_2D, 0, 0) in api.images)
+        restoreInNewContext()
+        assertArrayEquals(byteArrayOf(0, 1, 2, 0, 0, 3, 4, 0), api.images[listOf(mask.id, Gles.TEXTURE_2D, 0, 0)])
+    }
+
+    @Test
     fun Texture_LevelUploadedAfterGenerating_IsRestoredAfterTheGeneratedChain() {
         val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 2, 2, mipLevels = 2)) as GlesTexture
         texture.upload(0, 0, direct(ByteArray(16) { 1 }))

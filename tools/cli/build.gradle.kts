@@ -29,6 +29,10 @@ tasks.test {
     // Bundled engine assets copied into generated samples resolve from the repository root
     workingDir = rootProject.projectDir
     maxHeapSize = "1G"
+    // The root test JVMs' compiled .kts jars (root build.gradle.kts): exports cook the samples' scripts, and a cold
+    // Kotlin compile per script was most of SampleExportTest. A JVM argument, not an input: it never changes a result.
+    val ktsCache = rootProject.layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
+    jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
 }
 
 kotlin {

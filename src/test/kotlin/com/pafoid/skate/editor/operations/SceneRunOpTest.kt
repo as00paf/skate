@@ -1,0 +1,77 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.templates.EmptyTemplate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import kotlin.io.path.createTempDirectory
+
+/** `scene.run` and the session with no project that `project.create` starts from. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SceneRunOpTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-scene-run").toFile()
+    private val session = emptyHeadlessEditorSession { _, _ -> }
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun create() {
+        assertThrows(OpFailure::class.java) { session.project }
+        val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+            put("name", "Runner")
+            put("folder", dir.path)
+            put("template", EmptyTemplate.ID)
+            put("copyEngineDefaults", false)
+        })
+        assertTrue(created is OpResult.Ok, "$created")
+    }
+
+    private fun run(args: JsonObject): OpResult = QueryOps.sceneRun.invoke(session, args)
+
+    @Test
+    fun SceneRun_RunsACopyAndLeavesTheSessionsSceneAlone() {
+        if (!session.projects.hasProject()) create()
+        val scene = session.scenes.single()
+        scene.addChild(GameObject("Marker"))
+        val children = scene.children.toList()
+        val undoCount = session.undoRedo.getUndoCount()
+
+        val result = run(buildJsonObject { put("frames", 3); put("dt", 0.5) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val stats = (result as OpResult.Ok).data.jsonObject
+        assertEquals(scene.name, stats["scene"]!!.jsonPrimitive.content, "the default scene")
+        assertEquals(3, stats["frames"]!!.jsonPrimitive.int)
+        assertEquals("1.5", stats["simulatedSeconds"]!!.jsonPrimitive.content)
+        assertTrue(stats["gameObjects"]!!.jsonPrimitive.int >= 1, "$stats")
+
+        assertSame(scene, session.scenes.single(), "the open scene is not replaced")
+        assertEquals(children, scene.children.toList(), "nor changed")
+        assertFalse(scene.isRunning, "only the copy ran")
+        assertEquals(undoCount, session.undoRedo.getUndoCount())
+    }
+
+    @Test
+    fun SceneRun_RefusesBadArguments() {
+        if (!session.projects.hasProject()) create()
+        assertTrue(run(buildJsonObject { put("frames", 0) }) is OpResult.Failed)
+        assertTrue(run(buildJsonObject { put("dt", -1) }) is OpResult.Failed)
+        assertTrue(run(JsonObject(mapOf("scene" to JsonPrimitive("Nope")))) is OpResult.Failed)
+    }
+}

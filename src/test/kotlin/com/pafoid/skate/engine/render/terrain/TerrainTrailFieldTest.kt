@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -14,11 +13,9 @@ import com.pafoid.skate.engine.render.terrain.deform.DeformationField
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import io.mockk.mockk
-import io.mockk.verify
 import org.joml.Vector3f
-import org.joml.Vector4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -58,10 +55,10 @@ class TerrainTrailFieldTest {
         val patched = field.regions.sumOf { it[2].toLong() * it[3] }
         assertTrue(patched in 1..(82L * 82), "one tile is patched: $patched texels")
 
-        val shader = mockk<Shader>(relaxed = true)
+        val (shader, uploads) = ShaderUploads.recordingShader()
         renderer.bindMaterials(shader, draws.single())
         val side = DeformationField.DEFAULT_SIZE * 0.05f
-        verify { shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_WINDOW, match<Vector4f> { kotlin.math.abs(it.z - side) < 1e-3f && it.w > 0f }) }
+        assertTrue(uploads.vec4(Uniforms.TERRAIN_TRAIL_WINDOW).any { kotlin.math.abs(it.z - side) < 1e-3f && it.w > 0f })
         renderer.destroy()
         assertTrue(field.closed)
     }

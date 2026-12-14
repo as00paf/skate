@@ -74,6 +74,8 @@ internal class GlesTexture(
         if (width <= 0 || height <= 0) return
         if (retainContents) patchLevel0(x, y, width, height, data)
         withBound {
+            // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
+            if (!allocated[0]) specify(0, 0, null)
             // Rows of R8 regions are not 4-byte aligned
             api.pixelStorei(Gles.UNPACK_ALIGNMENT, 1)
             api.texSubImage2D(Gles.TEXTURE_2D, 0, x, y, width, height, format.format, format.type, direct(data))

@@ -13,39 +13,57 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Files
+import java.util.concurrent.Executors
 import kotlin.test.Test
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
 
+/**
+ * The samples are generated once for the class and only read: generating them per test cost as much as the checks.
+ * The exports run in parallel, as packing (texture cooking) is most of the time and each export has its own session.
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SampleExportTest {
 
     private class Sample(val name: String, val build: (File) -> File)
 
     private val samples = listOf(
-        Sample("tetris") { SkateCliService(out = {}).createSample("tetris", it) },
-        Sample("marble-run") { SkateCliService(out = {}).createSample("marble-run", it) },
-        Sample("parkour") { SkateCliService(out = {}).createSample("parkour", it) },
-        Sample("racing") { SkateCliService(out = {}).createSample("racing", it) },
-        Sample("feature-showcase") { SkateCliService(out = {}).createSample("feature-showcase", it) },
-        Sample("new-project") { SkateCliService(out = {}).createProject("Blank", it) },
+        Sample("tetris") { TestProjects.sample("tetris", it) },
+        Sample("marble-run") { TestProjects.sample("marble-run", it) },
+        Sample("parkour") { TestProjects.sample("parkour", it) },
+        Sample("racing") { TestProjects.sample("racing", it) },
+        Sample("feature-showcase") { TestProjects.sample("feature-showcase", it) },
+        Sample("new-project") { TestProjects.create("Blank", it) },
     )
+
+    private val root: File = Files.createTempDirectory("skate-sample-export").toFile()
+
+    /** Sample name to its project file, under [root]. */
+    private val built: Map<String, File> by lazy {
+        samples.associate { it.name to it.build(File(root, "src-${it.name}").also(File::mkdirs)) }
+    }
+
+    @AfterAll
+    fun cleanup() {
+        root.deleteRecursively()
+    }
 
     @Test
     fun Samples_SaveNoAbsolutePaths() {
-        withTempDir { dir ->
-            samples.forEach { sample ->
-                val projectFile = sample.build(File(dir, sample.name).also { it.mkdirs() })
-                val saved = projectFile.parentFile.walkTopDown().filter { it.extension in SAVED_FILES }.toList()
-                assertTrue(saved.size >= 2, "${sample.name}: $saved")
-                saved.forEach { file ->
-                    val absolute = strings(Serializer().json.parseToJsonElement(file.readText())).filter(AssetPaths::isAbsolute)
-                    assertEquals(emptyList(), absolute, "${sample.name}/${file.name} has machine paths")
-                }
+        built.forEach { (name, projectFile) ->
+            val saved = projectFile.parentFile.walkTopDown().filter { it.extension in SAVED_FILES }.toList()
+            assertTrue(saved.size >= 2, "$name: $saved")
+            saved.forEach { file ->
+                val absolute = strings(Serializer().json.parseToJsonElement(file.readText())).filter(AssetPaths::isAbsolute)
+                assertEquals(emptyList(), absolute, "$name/${file.name} has machine paths")
             }
         }
     }
@@ -54,8 +72,8 @@ class SampleExportTest {
     @Test
     fun Pack_UsesTheLayoutsBuildsFolder_NotADifferentlyCasedOne() {
         withTempDir { dir ->
-            val projectFile = SkateCliService(out = {}).createProject("Cased", dir)
-            val bin = SkateCliService(out = {}).pack(projectFile.path)
+            val projectFile = TestProjects.create("Cased", dir)
+            val bin = File(TestProjects.call(CliCommand.Pack(projectFile.path)).getValue("pack").jsonPrimitive.content)
             assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
             assertEquals(projectFile.parentFile.canonicalFile, bin.parentFile.parentFile.canonicalFile)
             val names = projectFile.parentFile.list()!!.toList()
@@ -67,25 +85,36 @@ class SampleExportTest {
     @Test
     fun CliExportedSamples_LoadFromAnotherFolder() {
         withTempDir { dir ->
-            samples.forEach { sample ->
-                val projectFile = sample.build(File(dir, "src-${sample.name}").also { it.mkdirs() })
-                val out = File(dir, "out-${sample.name}")
-                SkateCliService(out = {}).export(projectFile.path, out)
-                projectFile.parentFile.deleteRecursively()
+            // The export saves the project first, so each sample exports from its own copy and the shared one stays as built.
+            val sources = built.mapValues { (name, projectFile) ->
+                val copy = File(dir, "src-$name")
+                projectFile.parentFile.copyRecursively(copy)
+                File(copy, projectFile.name)
+            }
+            val opened = sources.map { (name, projectFile) -> TestProjects.open(CliCommand.Export(projectFile.path, File(dir, "out-$name").path)) }
+            val pool = Executors.newFixedThreadPool(opened.size)
+            try {
+                opened.map { pool.submit<JsonObject> { it.invoke() } }.forEach { it.get() }
+            } finally {
+                pool.shutdownNow()
+                opened.forEach { it.close() }
+            }
+            sources.values.forEach { it.parentFile.deleteRecursively() }
 
-                val resolver = openPack(File(out, "game.bin"))
+            sources.forEach { (name, projectFile) ->
+                val resolver = openPack(File(dir, "out-$name/game.bin"))
                 val paths = AssetPaths().apply { pack = resolver }
                 val serializer = Serializer(paths)
                 val project = serializer.decodeFile<Project>(FileKind.PROJECT, text(resolver, projectFile.name))
-                assertTrue(project.scenesPath.isNotEmpty(), sample.name)
+                assertTrue(project.scenesPath.isNotEmpty(), name)
                 project.scenesPath.forEach { scenePath ->
                     val sceneText = text(resolver, scenePath)
                     val scene = serializer.decodeFile<Scene>(FileKind.SCENE, sceneText)
-                    assertTrue(scene.children.isNotEmpty() || sample.name == "new-project", "${sample.name}: empty $scenePath")
+                    assertTrue(scene.children.isNotEmpty() || name == "new-project", "$name: empty $scenePath")
                     val missing = references(Serializer().json.parseToJsonElement(sceneText)).filter { paths.readBytes(it) == null && !bundled(it) }
-                    assertEquals(emptyList(), missing, "${sample.name}/$scenePath references missing from the pack")
+                    assertEquals(emptyList(), missing, "$name/$scenePath references missing from the pack")
                 }
-                assertTrue(text(resolver, project.defaultScene).isNotEmpty(), "${sample.name}: default scene")
+                assertTrue(text(resolver, project.defaultScene).isNotEmpty(), "$name: default scene")
             }
         }
     }

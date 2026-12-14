@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.mockk
 import io.mockk.verify
@@ -33,6 +34,7 @@ class VegetationRendererTest {
     private val loader = VAOLoader { device }
     private val scene = Scene()
     private val shader = mockk<Shader>(relaxed = true)
+    private val uploads = ShaderUploads.record(shader)
     private val fov = Math.toRadians(60.0).toFloat()
 
     /** [indices] makes each LOD recognisable in the draw events. */
@@ -152,7 +154,7 @@ class VegetationRendererTest {
         settle(far, 1f)
         assertEquals(emptyList<String>(), draws(far, far = false), "no mesh LOD left")
         assertEquals(listOf("drawIndexed 6 from 0 x4"), draws(far, far = true))
-        verify { shader.uploadVec3f(Uniforms.IMPOSTOR_FRAME, any()) }
+        assertTrue(uploads.vec3(Uniforms.IMPOSTOR_FRAME).isNotEmpty())
         device.events.clear()
         impostors.drawShadow(shader, wind = true)
         assertTrue(device.events.none { it.startsWith("draw") }, "impostors never cast")

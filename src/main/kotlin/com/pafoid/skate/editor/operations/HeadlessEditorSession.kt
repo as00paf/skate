@@ -23,13 +23,25 @@ import java.io.File
  */
 fun headlessEditorSession(project: File, console: ((String, LogLevel) -> Unit)? = null): EditorSession {
     val file = findProjectFile(project)
+    val session = emptyHeadlessEditorSession(console)
+    if (!session.projects.openProjectFile(file)) {
+        session.close()
+        throw OpFailure(session.projects.lastError ?: "Could not open ${file.path}")
+    }
+    return session
+}
+
+/**
+ * A headless session with no project open yet, for the operations that open one (`project.create`, `project.load`),
+ * as the editor starts before a project is chosen.
+ */
+fun emptyHeadlessEditorSession(console: ((String, LogLevel) -> Unit)? = null): EditorSession {
     val engine = Engine(referenceOnlyAssets = true)
     console?.let { engine.logger.consoleSink = it }
     val projects = ProjectManager(engine)
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
-    // Before the project opens, so opening applies the project's bindings and loads its actions into it.
+    // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))
-    if (!projects.openProjectFile(file)) throw OpFailure(projects.lastError ?: "Could not open ${file.path}")
     return EditorSession(engine, projects, undoRedo)
 }
 

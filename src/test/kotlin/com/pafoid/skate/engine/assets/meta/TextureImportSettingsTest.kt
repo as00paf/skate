@@ -86,4 +86,12 @@ class TextureImportSettingsTest {
         assertEquals(1, rhi.desc.mipLevels)
         assertFalse(rhi.mipsGenerated, "one level: nothing to generate")
     }
+
+    @Test
+    fun CookingSettings_AreOnlySrgbAndMipmaps() {
+        val base = TextureImportSettings()
+        assertEquals(base.cookingSettings(), base.copy(filter = TextureFilter.POINT, wrap = TextureWrap.CLAMP, compression = TextureCompression.COMPRESSED).cookingSettings())
+        assertTrue(base.cookingSettings() != base.copy(srgb = true).cookingSettings())
+        assertTrue(base.cookingSettings() != base.copy(mipmaps = false).cookingSettings())
+    }
 }

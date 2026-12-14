@@ -1,0 +1,137 @@
+package com.pafoid.skate.cli
+
+import com.pafoid.skate.editor.operations.OpFailure
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.templates.NewProjectSettings
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** `create`, `sample`, `validate`, `pack`, `export` and `run` run their operations. */
+class CommandAliasesTest {
+    private val dir = Files.createTempDirectory("skate-cli").toFile()
+    private val out = mutableListOf<String>()
+    private val err = mutableListOf<String>()
+    private val runner = OperationRunner(out = { out += it }, err = { err += it }, log = {})
+
+    @AfterTest
+    fun tearDown() {
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun json(line: String): JsonObject = Json.parseToJsonElement(line).jsonObject
+
+    @Test
+    fun Aliases_MapToTheirOperations() {
+        assertEquals("project.create", CliCommand.Create("A", "x").operationCall()!!.op)
+        assertEquals("project.validate", CliCommand.Validate("p").operationCall()!!.op)
+        assertEquals("project.pack", CliCommand.Pack("p").operationCall()!!.op)
+        assertEquals("scene.run", CliCommand.Run("p", null, 1, 0.1f).operationCall()!!.op)
+        val export = CliCommand.Export("p", "out").operationCall()!!
+        assertEquals("project.export", export.op)
+        assertEquals(ExportTarget.PACK_ONLY.name, export.args["target"]!!.jsonPrimitive.content, "pack only by default, as before")
+        assertEquals(File("out").absolutePath, export.args["outputDir"]!!.jsonPrimitive.content)
+        assertNull(CliCommand.Create("A", "x").operationCall()!!.project, "create runs on a session with no project")
+        assertNull(CliCommand.Ops().operationCall())
+
+        val sample = CliCommand.Sample(dir.path, "tetris").operationCall()!!.args
+        assertEquals("tetris", sample["template"]!!.jsonPrimitive.content)
+        assertFalse(sample["copyEngineDefaults"]!!.jsonPrimitive.boolean, "samples reference the engine defaults")
+    }
+
+    @Test
+    fun CreateArgs_CarryEverySetting() {
+        val settings = NewProjectSettings(template = "tetris", targetFps = 30, includeAiFiles = true, versionControl = true, splashImage = File("s.png"))
+        val args = createArgs("Demo", dir, settings)
+        assertEquals(dir.absolutePath, args["folder"]!!.jsonPrimitive.content)
+        assertEquals(30, args["targetFps"]!!.jsonPrimitive.int)
+        assertTrue(args["includeAiFiles"]!!.jsonPrimitive.boolean && args["versionControl"]!!.jsonPrimitive.boolean)
+        assertEquals("s.png", args["splashImage"]!!.jsonPrimitive.content)
+        assertEquals(settings.physicsBackend.name, args["physicsBackend"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun CreatedProject_ValidatesAndRunsHeadless() {
+        assertEquals(0, runner.call(CliCommand.Create("Demo", dir.path).operationCall()!!), err.joinToString())
+        val projectFile = File(json(out.first())["projectFile"]!!.jsonPrimitive.content)
+        assertTrue(projectFile.isFile)
+        assertTrue(ProjectLayout.duplicateAssetFolders(projectFile.parentFile).isEmpty())
+        assertTrue(File(ProjectLayout.assetsDir(projectFile.parentFile), "Models/cube.obj").isFile, "copy mode by default")
+
+        out.clear()
+        assertEquals(0, runner.validate(projectFile.path), err.joinToString())
+        assertEquals(0, runner.validate(projectFile.parent), "a folder works too")
+        assertTrue(out.any { it.startsWith("Project is valid") }, out.joinToString())
+
+        out.clear()
+        assertEquals(0, runner.call(CliCommand.Run(projectFile.path, null, 5, 0.1f).operationCall()!!), err.joinToString())
+        val stats = json(out.single())
+        assertEquals("MainScene", stats["scene"]!!.jsonPrimitive.content)
+        assertEquals(5, stats["frames"]!!.jsonPrimitive.int)
+        assertEquals(0.5, stats["simulatedSeconds"]!!.jsonPrimitive.double, 1e-4)
+
+        assertEquals(1, runner.call(CliCommand.Create("Demo", dir.path).operationCall()!!), "an existing project folder is refused")
+        assertFailsWith<OpFailure> { TestProjects.create("Demo", dir) }
+    }
+
+    @Test
+    fun Validate_ReportsAMissingSceneFolder_AndRunFails() {
+        val projectFile = TestProjects.create("Demo", dir)
+        File(projectFile.parentFile, "Scenes").deleteRecursively()
+        assertEquals(1, runner.validate(projectFile.path))
+        assertTrue(out.last() == "Project is invalid", out.joinToString())
+        assertEquals(1, runner.call(CliCommand.Run(projectFile.path, null, 1, 0.1f).operationCall()!!))
+    }
+
+    @Test
+    fun Validate_WarnsAboutASecondAssetsFolder() {
+        val projectFile = TestProjects.create("Demo", dir)
+        File(projectFile.parentFile, "Scenes/assets").mkdirs()
+        assertEquals(0, runner.validate(projectFile.path))
+        assertTrue(out.any { it.startsWith("warning: Duplicate assets folder") }, out.joinToString())
+    }
+
+    @Test
+    fun Validate_AProjectThatDoesNotOpenIsInvalid() {
+        assertEquals(1, runner.validate(File(dir, "missing.skateproject").path))
+        assertTrue(err.single().startsWith("error: "), err.joinToString())
+    }
+
+    @Test
+    fun Samples_HaveOneAssetsFolder() {
+        listOf("tetris", "marble-run", "feature-showcase").forEach { id ->
+            val projectDir = TestProjects.sample(id, dir).parentFile
+            assertTrue(ProjectLayout.duplicateAssetFolders(projectDir).isEmpty(), "${projectDir.name}: ${ProjectLayout.duplicateAssetFolders(projectDir)}")
+        }
+    }
+
+    @Test
+    fun PackStats_PrintsTheIndexStatsOfAPackedSample() {
+        val project = TestProjects.sample("tetris", dir)
+        assertEquals(0, runner.call(CliCommand.Pack(project.path, stats = true).operationCall()!!), err.joinToString())
+        val result = json(out.single())
+        val bin = File(result["pack"]!!.jsonPrimitive.content)
+        assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
+        assertEquals(bin.length(), result["bytes"]!!.jsonPrimitive.long)
+        val index = result["index"]!!.jsonObject
+        assertTrue(index["entries"]!!.jsonPrimitive.int > 0, "the packed sample has entries")
+        assertTrue(index["atlasBytes"]!!.jsonPrimitive.long in 1 until bin.length(), "the atlas is the head of the pack")
+        assertTrue(index["summary"]!!.jsonPrimitive.content.startsWith("pack index: "), index.toString())
+        assertEquals(0, runCli(listOf("pack", project.path, "--stats")), "the command succeeds")
+    }
+}

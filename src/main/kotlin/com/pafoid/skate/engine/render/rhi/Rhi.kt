@@ -135,7 +135,7 @@ interface RhiTexture : RhiResource {
     /** Null allocates without contents. */
     fun upload(level: Int, layer: Int, data: ByteBuffer?)
 
-    /** Uncompressed formats; any row length. The texture must have been allocated by [upload]. */
+    /** Uncompressed formats; any row length. Allocates level 0 first when no [upload] has: texels outside the region are undefined. */
     fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer)
 
     fun generateMips()

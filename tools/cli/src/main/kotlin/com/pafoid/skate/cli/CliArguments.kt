@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.operations.OpParam
 import com.pafoid.skate.editor.operations.OpParamType
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.TemplateRegistry
@@ -23,7 +24,8 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
-    data class Export(val project: String, val output: String) : CliCommand
+    /** [target] null: pack only, as before `project.export` (the editor's export) took over. */
+    data class Export(val project: String, val output: String, val target: ExportTarget? = null) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
     data class Ops(val area: String? = null) : CliCommand
@@ -52,9 +54,11 @@ object CliArguments {
           validate <project>                        Validate a project file and the assets it references
           pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                                     pack index's size, entries and decode time (AST-32)
-          export <project> --out <folder>           Pack and copy the build output into <folder>
+          export <project> --out <folder> [--target ${ExportTarget.entries.joinToString("|") { it.name.lowercase() }}]
+                                                    Export the game into <folder> as the editor does (project.export);
+                                                    default target pack_only (game.bin only, no game jar)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
-                                                    Run a scene headless and print engine stats
+                                                    Run a copy of a scene headless and print engine stats (scene.run)
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>]                       List the editor operations and their options
@@ -64,7 +68,9 @@ object CliArguments {
                                                     session, stopping at the first failure; saved at the end
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one.
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export and run
+        are aliases of the operations project.create, project.validate, project.pack, project.export and scene.run;
+        they print the operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
     """.trimIndent()
 
     fun parse(args: List<String>): CliCommand {
@@ -76,8 +82,8 @@ object CliArguments {
             "create" -> parseCreate(rest)
             "validate" -> CliCommand.Validate(parseArgs(name, rest, emptySet()).positional())
             "pack" -> parseArgs(name, rest, emptySet(), flags = setOf("--stats")).let { CliCommand.Pack(it.positional(), "--stats" in it.flags) }
-            "export" -> parseArgs(name, rest, setOf("--out")).let {
-                CliCommand.Export(it.positional(), it.required("--out"))
+            "export" -> parseArgs(name, rest, setOf("--out", "--target")).let {
+                CliCommand.Export(it.positional(), it.required("--out"), it.options["--target"]?.let { t -> enumOption<ExportTarget>("--target", t) })
             }
             "run" -> parseRun(rest)
             "sample" -> parseSample(rest)
