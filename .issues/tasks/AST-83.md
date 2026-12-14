@@ -1,6 +1,6 @@
 id: AST-83
 title: Export label: lbl.export.target.android reads Android; translate the missing skate-player.aab failure
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
