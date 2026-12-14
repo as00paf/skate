@@ -40,3 +40,20 @@ class CompositeCommand(
 
     override fun getTargetName(): String? = commands.singleOrNull()?.getTargetName() ?: commands.firstOrNull()?.getTargetName()
 }
+
+/**
+ * One undo step for [objects]: [step]'s command alone for one object, a [CompositeCommand] built from [step] for
+ * several. Null when there is nothing to do.
+ */
+fun commandForEach(
+    key: String,
+    name: String,
+    objects: List<GameObject>,
+    scene: Scene,
+    selectAfter: ((List<Command>) -> List<GameObject>)? = null,
+    step: (GameObject) -> Command?,
+): Command? {
+    if (objects.isEmpty()) return null
+    val single = objects.singleOrNull()
+    return if (single != null) step(single) else CompositeCommand(key, name, objects.map { go -> { step(go) } }, scene, selectAfter)
+}

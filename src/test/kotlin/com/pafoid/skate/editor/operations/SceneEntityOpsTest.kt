@@ -1,0 +1,196 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.ProjectCreator
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.joml.Vector3f
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+/** The scene and entity operations on a headless session of a generated feature-showcase project. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SceneEntityOpsTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-scene-ops").toFile()
+    private val projectFile: File = run {
+        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val project = ProjectCreator(Serializer()).create("Ops", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()
+        File(project.projectPath)
+    }
+    private val session by lazy { headlessEditorSession(projectFile.parentFile) }
+    private val main = "FeatureShowcase"
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
+
+    private fun ok(op: Operation<*>, args: String): OpResult.Ok {
+        val result = call(op, args)
+        assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
+        return result as OpResult.Ok
+    }
+
+    private fun failure(op: Operation<*>, args: String): String {
+        val result = call(op, args)
+        assertTrue(result is OpResult.Failed, "${op.id} $args: $result")
+        return (result as OpResult.Failed).message
+    }
+
+    private fun entity(path: String, scene: String = main): GameObject = session.entity(session.scene(scene), path)
+
+    private fun exists(path: String, scene: String = main) = runCatching { entity(path, scene) }.isSuccess
+
+    private fun GameObject.t() = getComponent<Transform>()!!
+
+    @Test
+    fun Registry_ListsTheSceneAndEntityOperations() {
+        val ids = EditorOperations.all.map { it.id }
+        (SceneOps.all + EntityOps.all).forEach { assertTrue(it.id in ids, it.id) }
+    }
+
+    @Test
+    fun EntityCreate_UnderParent_WithPosition_AndUndo() {
+        ok(EntityOps.create, """{"scene":"$main","name":"OpsRoot","position":"1,2,3"}""")
+        ok(EntityOps.create, """{"scene":"$main","name":"OpsChild","parent":"OpsRoot"}""")
+
+        assertEquals(Vector3f(1f, 2f, 3f), entity("OpsRoot").t().translation)
+        assertSame(entity("OpsRoot"), entity("OpsRoot/OpsChild").parent)
+        assertTrue(session.undo())
+        assertFalse(exists("OpsRoot/OpsChild"))
+        assertTrue(session.redo())
+        assertTrue(exists("OpsRoot/OpsChild"))
+    }
+
+    @Test
+    fun EntityEdits_RenameFlagsTransformReparent_AreUndoable() {
+        ok(EntityOps.create, """{"scene":"$main","name":"Edit"}""")
+        ok(EntityOps.create, """{"scene":"$main","name":"Holder"}""")
+        val go = entity("Edit")
+
+        ok(EntityOps.setEnabled, """{"scene":"$main","entity":"Edit","enabled":false}""")
+        ok(EntityOps.setVisible, """{"scene":"$main","entity":"Edit","visible":false}""")
+        ok(EntityOps.setLocked, """{"scene":"$main","entity":"Edit","locked":true}""")
+        assertFalse(go.isEnabled)
+        assertFalse(go.isVisible)
+        assertTrue(go.isLocked)
+
+        ok(EntityOps.transform, """{"scene":"$main","entity":"Edit","position":[4,5,6],"scale":"2,2,2"}""")
+        assertEquals(Vector3f(4f, 5f, 6f), go.t().translation)
+        assertEquals(Vector3f(2f, 2f, 2f), go.t().scale)
+        assertTrue(session.undo())
+        assertEquals(Vector3f(), go.t().translation)
+
+        ok(EntityOps.rename, """{"scene":"$main","entity":"Edit","name":"Edited"}""")
+        assertEquals("Edited", go.name)
+
+        assertEquals(1, (ok(EntityOps.reparent, """{"scene":"$main","entity":"Edited","parent":"Holder"}""").data as kotlinx.serialization.json.JsonPrimitive).content.toInt())
+        assertSame(go, entity("Holder/Edited"))
+        assertTrue(session.undo())
+        assertSame(go, entity("Edited"))
+    }
+
+    @Test
+    fun EntityDuplicateAndDelete_AndUndoDelete() {
+        ok(EntityOps.create, """{"scene":"$main","name":"Dup"}""")
+        ok(EntityOps.duplicate, """{"scene":"$main","entity":"Dup"}""")
+        assertTrue(exists("Dup (Copy)"))
+
+        ok(EntityOps.delete, """{"scene":"$main","entity":"Dup (Copy)"}""")
+        assertFalse(exists("Dup (Copy)"))
+        assertTrue(session.undo())
+        assertTrue(exists("Dup (Copy)"))
+    }
+
+    @Test
+    fun EntityCreatePrimitiveLightAndUi_BuildTheirComponents() {
+        ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","name":"OpsCube","halfExtents":"1,1,1"}""")
+        assertNotNull(entity("OpsCube").getComponent<RenderComponent>())
+
+        ok(EntityOps.createLight, """{"scene":"$main","type":"point","name":"OpsLight"}""")
+        assertNotNull(entity("OpsLight").getComponent<PointLightComponent>())
+
+        ok(EntityOps.createUi, """{"scene":"$main","kind":"button"}""")
+        val button = session.scene(main).selectedGameObject!!
+        val path = generateSequence(button) { it.parent?.takeIf { p -> p !== session.scene(main) } }.toList().reversed().joinToString("/") { it.name }
+
+        ok(EntityOps.setUiRect, """{"scene":"$main","entity":"$path","width":321,"x":7}""")
+        val element = button.getComponent<UIElementComponent>()!!
+        assertEquals(321f, element.width)
+        assertEquals(7f, element.x)
+        assertTrue(session.undo())
+        assertTrue(element.width != 321f)
+    }
+
+    @Test
+    fun BadArguments_FailWithAMessage() {
+        assertTrue(failure(EntityOps.createPrimitive, """{"scene":"$main","type":"teapot"}""").startsWith("'type' must be one of"))
+        assertEquals("'position' must be x,y,z", failure(EntityOps.create, """{"scene":"$main","position":"1,2"}"""))
+        assertEquals("Entity 'Nope' not found in scene '$main'", failure(EntityOps.rename, """{"scene":"$main","entity":"Nope","name":"X"}"""))
+        assertTrue(failure(EntityOps.create, """{"scene":"Nope"}""").startsWith("Scene 'Nope' not found"))
+    }
+
+    @Test
+    fun SceneCreateRenameSaveAsDelete_OnDisk() {
+        val scenesDir = ProjectLayout.scenesDir(projectFile.parentFile)
+        ok(SceneOps.create, """{"name":"OpsScene"}""")
+        assertTrue(File(scenesDir, "OpsScene.scene").isFile)
+        assertNotNull(session.scene("OpsScene"), "a headless session opens the new scene")
+        assertTrue(failure(SceneOps.create, """{"name":"OpsScene"}""").contains("already exists"))
+
+        ok(SceneOps.rename, """{"scene":"OpsScene","newName":"OpsRenamed"}""")
+        val scene = session.scene("OpsRenamed")
+
+        val copy = File(dir, "copies/OpsCopy")
+        ok(SceneOps.saveAs, """{"scene":"OpsRenamed","path":"${copy.invariantSeparatorsPath}"}""")
+        assertTrue(File(dir, "copies/OpsCopy.scene").isFile)
+        assertEquals("OpsCopy", scene.name)
+
+        ok(SceneOps.delete, """{"scene":"OpsCopy"}""")
+        assertFalse(session.scenes.any { it === scene })
+    }
+
+    @Test
+    fun SceneCreate_DefaultName_IsTheFirstFreeNewScene() {
+        val name = (ok(SceneOps.create, "{}").data.jsonObject["scene"] as kotlinx.serialization.json.JsonPrimitive).content
+        assertTrue(name.startsWith("NewScene_"), name)
+        assertTrue(File(ProjectLayout.scenesDir(projectFile.parentFile), "$name.scene").isFile)
+    }
+
+    @Test
+    fun Save_ThenReopen_KeepsTheCreatedEntity() {
+        ok(EntityOps.create, """{"scene":"$main","name":"Persisted","position":"0,9,0"}""")
+        session.save()
+
+        val reopened = headlessEditorSession(projectFile.parentFile)
+        try {
+            val go = reopened.entity(reopened.scene(main), "Persisted")
+            assertEquals(9f, go.getComponent<Transform>()!!.translation.y)
+        } finally {
+            reopened.close()
+        }
+    }
+}

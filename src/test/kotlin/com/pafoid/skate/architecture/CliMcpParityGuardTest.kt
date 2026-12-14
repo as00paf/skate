@@ -49,23 +49,6 @@ class CliMcpParityGuardTest {
 
     /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = mapOf(
-        "CreateGameObjectCommand" to "EDT-177",
-        "CreateLightCommand" to "EDT-177",
-        "CreatePrimitiveCommand" to "EDT-177",
-        "CreateSceneCommand" to "EDT-177",
-        "CreateUiCommand" to "EDT-177",
-        "DeleteGameObjectCommand" to "EDT-177",
-        "DeleteSceneCommand" to "EDT-177",
-        "DuplicateGameObjectCommand" to "EDT-177",
-        "LockToggleCommand" to "EDT-177",
-        "RenameGameObjectCommand" to "EDT-177",
-        "RenameSceneCommand" to "EDT-177",
-        "ReparentGameObjectCommand" to "EDT-177",
-        "SaveSceneAsCommand" to "EDT-177",
-        "SetGameObjectEnabledCommand" to "EDT-177",
-        "TransformCommand" to "EDT-177",
-        "UiRectCommand" to "EDT-177",
-        "VisibilityToggleCommand" to "EDT-177",
         "AddComponentCommand" to "EDT-178",
         "ApplyPrefabOverridesCommand" to "EDT-178",
         "EditComponentFieldsCommand" to "EDT-178",

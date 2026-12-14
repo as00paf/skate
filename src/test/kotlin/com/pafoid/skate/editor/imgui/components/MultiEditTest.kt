@@ -36,7 +36,7 @@ class MultiEditTest {
 
     init {
         ComponentFieldActionHandler(events, undo)
-        TransformActionHandler(events, undo, mockk(relaxed = true))
+        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
     }
 
     @AfterEach

@@ -203,7 +203,7 @@ class AddComponentMenuTest {
             every { logger } returns this@AddComponentMenuTest.logger
             every { sceneManager.currentScene } returns scene
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()
         val window = PropertiesWindow(engine)
 
         MImGui.strings = strings
