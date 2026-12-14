@@ -8,9 +8,8 @@ import java.io.File
 class OsmEditorOnlyGuardTest {
     @Test
     fun JtsImports_OnlyUnderEditor() {
-        val root = File("src/main/kotlin/com/pafoid/skate")
-        val offenders = root.walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .filterNot { it.invariantSeparatorsPath.contains("/skate/editor/") }
+        val offenders = MainSources.files()
+            .filterNot { MainSources.relative(it).startsWith("editor/") }
             .filter { file -> file.readLines().any { it.trimStart().startsWith("import org.locationtech.jts") } }
             .map { it.invariantSeparatorsPath }
             .toList()

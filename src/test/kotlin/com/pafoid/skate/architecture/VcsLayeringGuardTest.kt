@@ -7,13 +7,12 @@ import java.io.File
 
 /** JGit stays inside `editor/vcs/`, so the engine and exported games never depend on it. */
 class VcsLayeringGuardTest {
-    private val main = File("src/main/kotlin/com/pafoid/skate")
 
     @Test
     fun JGit_IsOnlyImportedByTheVcsService() {
-        val found = main.walkTopDown().filter { it.isFile && it.extension == "kt" }
+        val found = MainSources.files()
             .filter { f -> f.readLines().any { JGIT_IMPORT.containsMatchIn(it) } }
-            .map { it.relativeTo(main).invariantSeparatorsPath }
+            .map { MainSources.relative(it) }
             .toSet()
         assertEquals(ALLOWED, found)
     }

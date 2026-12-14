@@ -1,11 +1,13 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.ProviderRawInput
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -14,7 +16,6 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE
 import org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
 import org.lwjgl.glfw.GLFW.GLFW_PRESS
 import org.lwjgl.glfw.GLFW.GLFW_RELEASE
-import java.io.File
 
 /**
  * In the exported game (no ImGui context) Esc must reach the pause menu through the real key path:
@@ -90,10 +91,9 @@ class EscapePauseKeyPathTest {
 
     @Test
     fun Engine_DoesNotCallImGui() {
-        val engineDir = File("src/main/kotlin/com/pafoid/skate/engine")
-        val offenders = engineDir.walkTopDown().filter { it.extension == "kt" }
+        val offenders = MainSources.files("engine")
             .filter { f -> f.readLines().any { it.trim().startsWith("import imgui") } }
-            .map { it.relativeTo(engineDir).invariantSeparatorsPath }.toList()
+            .map { MainSources.relative(it).removePrefix("engine/") }
         assertEquals(emptyList<String>(), offenders, "engine code runs in the exported game, which has no ImGui context")
     }
 }

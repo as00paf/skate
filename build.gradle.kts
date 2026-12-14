@@ -33,7 +33,15 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
+// The engine lives in :engine-runtime and :engine-desktop; this project is the editor. Their outputs feed
+// gameJar and the coverage report, so they are configured first.
+evaluationDependsOn(":engine-desktop")
+val engineModules = listOf(project(":engine-runtime"), project(":engine-desktop"))
+
 dependencies {
+    // tools:cli and tools:mcp see the engine through this (they depend on project(":"))
+    api(project(":engine-desktop"))
+
     //LWJGL
     implementation(platform(libs.lwjgl.bom))
 
@@ -244,6 +252,12 @@ jacoco {
 }
 
 tasks.jacocoTestReport {
+    // The engine modules' classes run in the root's tests
+    for (module in engineModules) {
+        val main = module.the<SourceSetContainer>()["main"]
+        additionalSourceDirs.from(main.allSource.srcDirs)
+        additionalClassDirs.from(main.output.classesDirs)
+    }
     // Both test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
     executionData.setFrom(layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } })
     mustRunAfter(tasks.test, testGpu)
@@ -256,6 +270,18 @@ tasks.jacocoTestReport {
 kotlin {
     jvmToolchain(17)
 }
+
+// The engine is two Kotlin modules besides this one: the editor, the tests and the desktop files in split packages keep
+// seeing the engine's internal declarations. KGP's associateWith works only inside one project, hence friend paths:
+// the modules' class directories (compile classpath) and jars (either may be used).
+val engineFriendPaths = engineModules.flatMap { module ->
+    listOf(
+        module.layout.buildDirectory.dir("classes/kotlin/main"),
+        module.layout.buildDirectory.file("libs/${module.name}.jar"),
+    )
+}
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") { friendPaths.from(engineFriendPaths) }
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") { friendPaths.from(engineFriendPaths) }
 
 // The build stays warning-free (root and tools/*). Fix new warnings; suppress only with a comment saying why.
 allprojects {
@@ -278,6 +304,9 @@ tasks.withType<Test>().configureEach {
 // entries raw. Same single fat jar as before, with the main classes first (they win over duplicate dependency entries).
 /** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator). */
 fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core")
+
+/** The engine modules' own jars on the runtime classpath: gameJar takes their classes directly, not from the libs. */
+fun isEngineModuleJar(jarName: String): Boolean = engineModules.any { jarName == "${it.name}.jar" }
 
 /**
  * One game jar per platform, each with only its platform's natives. The runtime classpath carries Windows';
@@ -323,7 +352,8 @@ fun gameLibsJar(name: String, platform: String, natives: Configuration?) = tasks
     natives?.let { dependsOn(it) }
     from({
         val runtime = configurations.runtimeClasspath.get()
-            .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) && (natives == null || !isWindowsNative(it.name)) }
+            .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) && !isEngineModuleJar(it.name) }
+            .filter { natives == null || !isWindowsNative(it.name) }
         (runtime + natives?.files.orEmpty()).map { zipTree(it) }
     }) {
         // Exclude signature files from merged JARs to avoid security exceptions
@@ -415,6 +445,8 @@ val gameJar = tasks.register<GameJarTask>("gameJar") {
     group = "skate"
     description = "Builds build/libs/skate-game.jar (Windows) and skate-game-linux.jar / skate-game-macos.jar, the standalone games the editor exports."
     classes.from(sourceSets.main.get().output)
+    // The engine's classes and resources come from its two modules
+    for (module in engineModules) classes.from(module.the<SourceSetContainer>()["main"].output)
     libsJar.set(gameLibsJar.flatMap { it.archiveFile })
     mainClass.set("com.pafoid.skate.game.GameMainKt")
     archiveFile.set(layout.buildDirectory.file("libs/skate-game.jar"))

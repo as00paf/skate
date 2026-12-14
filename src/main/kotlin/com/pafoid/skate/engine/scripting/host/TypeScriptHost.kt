@@ -41,7 +41,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -199,12 +198,6 @@ private fun buildHostAccess(): HostAccess {
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))
     return builder.build()
-}
-
-class ScriptExecutionException(message: String, val file: String, val line: Int?) : RuntimeException(message) {
-    init {
-        stackTrace = arrayOf(StackTraceElement("script", "run", File(file).name, line ?: -1))
-    }
 }
 
 sealed interface TranspileResult {

@@ -59,8 +59,10 @@ dependencies {
 // Until the engine runtime is a module this app can depend on, the app compiles from their sources the parts
 // of the engine it uses: the platform host seam, the pack reader, the game loop, and the GL ES backend with the RHI it
 // implements and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
+// The engine sources sit in two modules (GameLoop and GameView are desktop-home, the rest runtime)
+val engineSourceRoots = listOf("engine-runtime", "engine-desktop").map { rootProject.file("$it/src/main/kotlin") }
 val engineSources = tasks.register<Sync>("engineSources") {
-    from(rootProject.file("src/main/kotlin")) {
+    from(engineSourceRoots) {
         include("com/pafoid/skate/engine/platform/host/PlatformHost.kt", "com/pafoid/skate/engine/assets/pack/PackSource.kt")
         include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
         include("com/pafoid/skate/engine/render/rhi/*.kt", "com/pafoid/skate/engine/render/rhi/glcommon/**")
@@ -78,7 +80,7 @@ android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("ge
 // AudioDecoder names PcmStreamDecoder, which is declared in StreamingPlayer.kt next to LWJGL code: the app takes only
 // the interface, copied as it is. The build fails if the declaration moves or its shape changes.
 val pcmStreamDecoderSource = tasks.register("pcmStreamDecoderSource") {
-    val source = rootProject.file("src/main/kotlin/com/pafoid/skate/engine/audio/StreamingPlayer.kt")
+    val source = rootProject.file("engine-runtime/src/main/kotlin/com/pafoid/skate/engine/audio/StreamingPlayer.kt")
     val output = layout.buildDirectory.file("generated/engineInterfaces/com/pafoid/skate/engine/audio/PcmStreamDecoder.kt")
     inputs.file(source)
     outputs.file(output)
@@ -92,7 +94,7 @@ android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("ge
 
 // The instrumented tests also compile the engine's native loader and its cooked-texture codecs (KTX2, ASTC, ETC2)
 val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
-    from(rootProject.file("src/main/kotlin")) {
+    from(rootProject.file("engine-runtime/src/main/kotlin")) {
         include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
         include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
         include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")

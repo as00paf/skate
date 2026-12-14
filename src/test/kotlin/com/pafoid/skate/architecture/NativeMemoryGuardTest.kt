@@ -9,15 +9,12 @@ import java.io.File
  * not have. The listed files still call LWJGL; remove them here once migrated. New callers fail.
  */
 class NativeMemoryGuardTest {
-    private val root = File("src/main/kotlin/com/pafoid/skate")
 
     @Test
     fun LwjglHeapHelpers_OnlyInFilesNotMigratedYet() {
-        val callers = listOf("engine", "game").flatMap { dir ->
-            File(root, dir).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        }.map { it.relativeTo(root).invariantSeparatorsPath }
+        val callers = listOf("engine", "game").flatMap { dir -> MainSources.files(dir) }.map { MainSources.relative(it) }
             .filterNot { path -> DESKTOP.any { path.startsWith(it) } }
-            .filter { HEAP_HELPER.containsMatchIn(scanKotlinSource(File(root, it).readText()).code) }
+            .filter { HEAP_HELPER.containsMatchIn(scanKotlinSource(MainSources.file(it).readText()).code) }
             .toSet()
         val added = callers - NOT_MIGRATED
         val stale = NOT_MIGRATED - callers
@@ -27,13 +24,11 @@ class NativeMemoryGuardTest {
 
     @Test
     fun RenderRuntime_DoesNotImportLwjglSystem() {
-        val render = File(root, "engine/render")
-        val offenders = render.walkTopDown().filter { it.isFile && it.extension == "kt" }
-            .map { it.relativeTo(root).invariantSeparatorsPath }
+        val render = MainSources.files("engine/render")
+        val offenders = render.map { MainSources.relative(it) }
             .filterNot { it.startsWith("engine/render/rhi/") }
-            .filter { path -> File(root, path).readLines().any { it.trimStart().startsWith("import org.lwjgl.system.") } }
-            .toList()
-        assertTrue(render.isDirectory && offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system (TLG-12 §6): $offenders")
+            .filter { path -> MainSources.file(path).readLines().any { it.trimStart().startsWith("import org.lwjgl.system.") } }
+        assertTrue(render.isNotEmpty() && offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system (TLG-12 §6): $offenders")
     }
 
     private companion object {

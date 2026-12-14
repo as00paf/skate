@@ -81,12 +81,9 @@ class ProjectRelativePathsGuardTest {
 
     @Test
     fun PathKeys_CoverEverySerializableAssetPathField() {
-        val sourceRoot = Paths.get(System.getProperty("user.dir"), "src/main/kotlin/com/pafoid/skate")
         val scanned = listOf("engine/ecs", "engine/assets/data", "engine/ui", "engine/render/material", "engine/project/Project.kt")
-        val found = scanned.flatMap { rel ->
-            Files.walk(sourceRoot.resolve(rel)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
-        }.map { it to it.readText() }.filter { (_, text) -> text.contains("@Serializable") }.flatMap { (file, text) ->
-            pathFields(text).map { it to sourceRoot.relativize(file).invariantSeparatorsPathString }
+        val found = scanned.flatMap { rel -> MainSources.paths(rel) }.map { it to it.readText() }.filter { (_, text) -> text.contains("@Serializable") }.flatMap { (file, text) ->
+            pathFields(text).map { it to MainSources.relative(file) }
         }
         val missing = found.filter { (name, _) -> name !in AssetPaths.PATH_KEYS }
         assertTrue(found.isNotEmpty())

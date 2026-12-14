@@ -1,13 +1,14 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import java.nio.file.Files
+import java.nio.file.Paths
+import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Paths
-import kotlin.io.path.readText
 
 class InputReaderTest {
 
@@ -200,10 +201,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_ApiFileHasNoEditorOrBackendImports() {
-        val src = Paths.get(System.getProperty("user.dir"))
-            .resolve("src/main/kotlin/com/pafoid/skate/engine/input").let { dir ->
-                listOf("InputReader.kt", "ActionMap.kt").map { dir.resolve(it).readText() }
-            }
+        val src = listOf("InputReader.kt", "ActionMap.kt").map { MainSources.path("engine/input/$it").readText() }
         listOf("org.lwjgl", "imgui", "com.pafoid.skate.editor").forEach { banned ->
             src.forEach { assertFalse(it.contains("import $banned"), "Action API must not import $banned") }
         }

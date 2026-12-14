@@ -79,7 +79,8 @@ ANDROID_VERBS = {
 LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400}
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
-MODULES = {"": "", "tools:cli": ":tools:cli", "tools:mcp": ":tools:mcp"}
+MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
+           "tools:mcp": ":tools:mcp"}
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
 # Where the Vulkan loader finds explicit layers on Windows (LunarG SDK and driver installs register their manifests here).

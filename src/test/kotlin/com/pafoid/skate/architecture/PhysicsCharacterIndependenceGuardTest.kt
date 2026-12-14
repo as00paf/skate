@@ -7,12 +7,10 @@ import kotlin.io.path.readText
 
 /** Ground probing belongs to `GroundProbeSystem`; the physics system knows nothing about characters. */
 class PhysicsCharacterIndependenceGuardTest {
-    private val systems = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        .resolve("src/main/kotlin/com/pafoid/skate/engine/ecs/systems")
 
     @Test
     fun PhysicsSystem_DoesNotKnowPlayerController() {
-        val source = systems.resolve("PhysicsSystem.kt").readText()
+        val source = MainSources.path("engine/ecs/systems/PhysicsSystem.kt").readText()
         assertTrue(!source.contains("PlayerController"), "PhysicsSystem must not reference PlayerController")
         assertTrue(!source.contains("GroundDetector"), "Ground probing lives in GroundProbeSystem")
     }

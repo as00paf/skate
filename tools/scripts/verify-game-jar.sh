@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 if command -v cmd.exe >/dev/null 2>&1 && [ -f gradlew.bat ]; then gradle() { cmd.exe /c gradlew.bat "$@"; }; else gradle() { ./gradlew "$@"; }; fi
 
 token="probe$(date +%s%N)"
-probe=src/main/kotlin/com/pafoid/skate/game/GameJarProbe.kt
+probe=engine-runtime/src/main/kotlin/com/pafoid/skate/game/GameJarProbe.kt
 trap 'rm -f "$probe"' EXIT
 cat > "$probe" <<KT
 package com.pafoid.skate.game

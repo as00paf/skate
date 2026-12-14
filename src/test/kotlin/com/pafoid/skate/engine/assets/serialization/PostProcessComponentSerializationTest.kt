@@ -1,20 +1,21 @@
 package com.pafoid.skate.engine.assets.serialization
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import java.nio.file.Files
+import java.nio.file.Paths
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 class PostProcessComponentSerializationTest {
     private val serializer = Serializer()
@@ -56,14 +57,11 @@ class PostProcessComponentSerializationTest {
     fun EverySerializableSceneComponent_IsRegistered() {
         // ComponentRegistrationGuardTest only scans `: Component()` declarations; scene components extend
         // SceneComponent, which is how PostProcessComponent was missed.
-        val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
-        val registry = root.resolve("engine/assets/serialization/Serializer.kt").readText()
+        val registry = MainSources.path("engine/assets/serialization/Serializer.kt").readText()
         val registered = Regex("""subclass\(([\w.]+)::class\)""").findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
         val declaration = Regex("""@Serializable\s+(?:data\s+)?class\s+(\w+)[^{@]*?\)\s*:\s*SceneComponent\(\)""")
-        val sceneComponents = Files.walk(root.resolve("engine")).use { paths ->
-            paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }.toList()
-                .flatMap { declaration.findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }
-        }
+        val sceneComponents = MainSources.paths("engine")
+            .flatMap { declaration.findAll(it.readText()).map { m -> m.groupValues[1] }.toList() }
 
         assertTrue("PostProcessComponent" in sceneComponents, "scan found $sceneComponents")
         assertEquals(emptyList<String>(), sceneComponents.filter { it !in registered })

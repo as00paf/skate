@@ -10,13 +10,11 @@ import java.io.File
  * name in code. Comments and strings may mention editor classes.
  */
 class RuntimeEditorIndependenceGuardTest {
-    private val root = File("src/main/kotlin/com/pafoid/skate")
 
     @Test
     fun RuntimeSources_ReferenceNoEditorPackage() {
-        val runtime = RUNTIME_DIRS.map { File(root, it) }
-        runtime.forEach { assertTrue(it.isDirectory, "missing runtime source folder $it") }
-        val files = runtime.flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+        RUNTIME_DIRS.forEach { assertTrue(MainSources.dirs(it).isNotEmpty(), "missing runtime source folder $it") }
+        val files = RUNTIME_DIRS.flatMap { MainSources.files(it) }
         assertTrue(files.size > 100, "expected the runtime sources, found ${files.size} files")
         val offenders = files.flatMap { file -> editorReferences(file.readText()).map { "${file.invariantSeparatorsPath}:$it" } }
         assertTrue(offenders.isEmpty(), "runtime code must not use com.pafoid.skate.editor (TLG-12 §6):\n" + offenders.joinToString("\n"))

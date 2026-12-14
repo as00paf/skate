@@ -1,12 +1,13 @@
 package com.pafoid.skate.engine.assets.cooked
 
+import com.pafoid.skate.architecture.MainSources
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.io.File
 
 /** The cooked readers run on every platform, so nothing in them may reach Assimp, AWT or ImageIO. */
 class CookedRuntimeOffAssimpTest {
-    private val sources = File("src/main/kotlin/com/pafoid/skate/engine/assets/cooked").walkTopDown().filter { it.isFile && it.extension == "kt" }
+    private val sources = MainSources.files("engine/assets/cooked")
 
     @Test
     fun NoCookedFile_ImportsAssimpAwtOrImageIo() {
@@ -18,8 +19,7 @@ class CookedRuntimeOffAssimpTest {
 
     @Test
     fun RuntimeAssetCode_DecodesWebpOnlyThroughTheDesktopDecoder() {
-        val root = File("src/main/kotlin/com/pafoid/skate/engine/assets")
-        val users = root.walkTopDown().filter { it.isFile && it.extension == "kt" && "decode/desktop" !in it.invariantSeparatorsPath }
+        val users = MainSources.files("engine/assets").filter { "decode/desktop" !in MainSources.relative(it) }
             .filter { f -> f.readText().contains("WebpDecoder") }.map { it.name }.toList()
         assertEquals(emptyList<String>(), users)
     }

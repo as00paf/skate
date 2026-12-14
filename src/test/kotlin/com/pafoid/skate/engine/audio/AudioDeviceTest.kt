@@ -1,23 +1,23 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.loaders.SoundLoader
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
+import java.nio.ByteBuffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.openal.AL10
-import java.io.File
-import java.nio.ByteBuffer
 
 /** Every AL, ALC and EFX call goes through AudioDevice. */
 class AudioDeviceTest {
     private val logger = mockk<LoggerService>(relaxed = true)
-    private val engineRoot = File("src/main/kotlin/com/pafoid/skate/engine")
 
     @Test
     fun alConstants_MatchOpenAl() {
@@ -86,14 +86,14 @@ class AudioDeviceTest {
 
     @Test
     fun audioRuntime_OpenAlOnlyInLwjglAudioDevice() {
-        val files = File(engineRoot, "audio").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
+        val files = MainSources.files("engine/audio") +
             listOf(
                 "ecs/systems/AudioSystem.kt", "ecs/components/AudioComponent.kt", "events/AudioEvents.kt",
                 "assets/data/SoundSource.kt", "assets/loaders/SoundLoader.kt",
-            ).map { File(engineRoot, it) }
+            ).map { MainSources.file("engine/$it") }
         assertTrue(files.size > 5, "audio sources not found from ${File(".").absolutePath}")
         val offenders = files.filter { it.name != "LwjglAudioDevice.kt" && it.readText().contains("org.lwjgl.openal") }
-            .map { it.relativeTo(engineRoot).invariantSeparatorsPath }
+            .map { MainSources.relative(it).removePrefix("engine/") }
         assertTrue(offenders.isEmpty(), "call OpenAL through AudioDevice: $offenders")
     }
 }

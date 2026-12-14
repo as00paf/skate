@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.architecture.MainSources
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
 
 class EditorPathsTest {
 
@@ -53,8 +54,7 @@ class EditorPathsTest {
     fun EditorCode_DoesNotOpenUserFilesInTheWorkingDirectory() {
         val names = listOf(EditorPaths.SETTINGS_FILE, EditorPaths.IMGUI_INI, EditorPaths.OPEN_WINDOWS_FILE, EditorPaths.SEARCH_HISTORY_FILE)
         val bare = Regex("""File\(\s*"(${names.joinToString("|") { Regex.escape(it) }})"\s*\)""")
-        val offenders = File("src/main/kotlin/com/pafoid/skate").walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
+        val offenders = MainSources.files()
             .filter { bare.containsMatchIn(it.readText()) }
             .map { it.path }.toList()
         assertTrue(offenders.isEmpty(), "Use EditorPaths.file(...) for per-user files: $offenders")
