@@ -5,8 +5,10 @@
     <!-- GL ES 3.0 or newer; 3.2 runs the full renderer, 3.0 the fallbacks (TLG-12 §9 Q2, revised 2026-12-09) -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
+    <!-- largeHeap: the engine's buffers and decoded textures live on the Java heap on Android (direct buffers too) -->
     <application
         android:allowBackup="false"
+        android:largeHeap="true"
         android:enableOnBackInvokedCallback="true"
         android:label="Skate"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">

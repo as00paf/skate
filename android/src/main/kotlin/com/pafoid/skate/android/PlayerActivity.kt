@@ -8,6 +8,7 @@ import android.view.SurfaceView
 import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.host.AndroidEgl
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.host.SafeArea
@@ -87,6 +88,6 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
 
         /** The game the next activity runs; tests put theirs here. */
         @Volatile
-        var gameFactory: () -> PlayerGame = { PlaceholderGame() }
+        var gameFactory: () -> PlayerGame = { EngineGame() }
     }
 }

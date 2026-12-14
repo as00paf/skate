@@ -1,5 +1,8 @@
 // Included only with -Pskate.android=true (settings.gradle); build through tools/herdr/build.sh android. AGP and the
 // Kotlin plugin come from the root build script's class path, so neither carries a version here.
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -26,6 +29,11 @@ android {
         // Phones (arm64) and the x86_64 emulator; 32-bit ABIs would only grow the APK
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
+
+    // Jar metadata the engine's dependencies (Netty, LWJGL) each carry; none of it is read at run time
+    packaging.resources.excludes += listOf("META-INF/INDEX.LIST", "META-INF/io.netty.versions.properties", "META-INF/DEPENDENCIES")
+    // Jolt's class jar and its AAR both carry its Metal and Vulkan shaders
+    packaging.resources.pickFirsts += listOf("mtl/**", "vk/**")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -56,55 +64,40 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
-// Until the engine runtime is a module this app can depend on, the app compiles from their sources the parts
-// of the engine it uses: the platform host seam, the pack reader, the game loop, and the GL ES backend with the RHI it
-// implements and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
-// The engine sources sit in two modules (GameLoop and GameView are desktop-home, the rest runtime)
-val engineSourceRoots = listOf("engine-runtime", "engine-desktop").map { rootProject.file("$it/src/main/kotlin") }
+// The engine runtime. Its physics jars are Bullet's and Jolt's classes (their Windows natives are separate jars); the
+// AARs above add the Android natives. Excluded: the Kotlin compiler, which only compiles .kts in the editor and has no
+// use on a phone: exported games run their scripts precompiled. The interim LWJGL class
+// jars come along; nothing on the Android path calls them.
+dependencies {
+    implementation(project(":engine-runtime")) {
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-scripting-compiler-embeddable")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-compiler-embeddable")
+        exclude(group = "org.jetbrains.kotlin", module = "kotlin-scripting-dependencies")
+    }
+    // The compiler stand-ins (org/jetbrains/kotlin/scripting/compiler/plugin) name its types; the engine brings it at run time
+    compileOnly("org.jetbrains.kotlin:kotlin-scripting-common:${libs.versions.kotlin.get()}")
+}
+
+// GameLoop and GameView live in :engine-desktop but use no desktop API: the app compiles them from their sources
 val engineSources = tasks.register<Sync>("engineSources") {
-    from(engineSourceRoots) {
-        include("com/pafoid/skate/engine/platform/host/PlatformHost.kt", "com/pafoid/skate/engine/assets/pack/PackSource.kt")
+    from(rootProject.file("engine-desktop/src/main/kotlin")) {
         include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
-        include("com/pafoid/skate/engine/render/rhi/*.kt", "com/pafoid/skate/engine/render/rhi/glcommon/**")
-        include("com/pafoid/skate/engine/render/rhi/gles/**", "com/pafoid/skate/engine/render/EngineStats.kt")
-        include("com/pafoid/skate/engine/render/shader/ShaderPreprocessor.kt")
-        // The decoder seams (AndroidAudioDecoder)
-        include("com/pafoid/skate/engine/assets/decode/*.kt")
-        // kotlinx.serialization, and not used by the GL ES backend
-        exclude("com/pafoid/skate/engine/render/rhi/GraphicsBackend.kt")
     }
     into(layout.buildDirectory.dir("generated/engineSources"))
 }
 android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineSources"))
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach { dependsOn(engineSources) }
 
-// AudioDecoder names PcmStreamDecoder, which is declared in StreamingPlayer.kt next to LWJGL code: the app takes only
-// the interface, copied as it is. The build fails if the declaration moves or its shape changes.
-val pcmStreamDecoderSource = tasks.register("pcmStreamDecoderSource") {
-    val source = rootProject.file("engine-runtime/src/main/kotlin/com/pafoid/skate/engine/audio/StreamingPlayer.kt")
-    val output = layout.buildDirectory.file("generated/engineInterfaces/com/pafoid/skate/engine/audio/PcmStreamDecoder.kt")
-    inputs.file(source)
-    outputs.file(output)
-    doLast {
-        val declaration = Regex("""(?ms)^(/\*\*[^\n]*\*/\n)?interface PcmStreamDecoder\b.*?^}\n""").find(source.readText().replace("\r\n", "\n"))
-            ?: throw GradleException("interface PcmStreamDecoder not found in $source")
-        output.get().asFile.apply { parentFile.mkdirs() }.writeText("package com.pafoid.skate.engine.audio\n\n${declaration.value}")
-    }
+// The engine's classpath copies of its shaders and skater configs (EngineDefaults.classpathResource), which the root
+// build puts in the editor's jar and :engine-runtime does not carry yet
+val engineClasspathResources = tasks.register<Sync>("engineClasspathResources") {
+    from(rootProject.file("assets/Shaders")) { into("shaders") }
+    from(rootProject.file("assets/Data")) { include("*.character.json"); into("configs") }
+    from(rootProject.file("assets/Animations")) { include("*.controller.json"); into("configs") }
+    into(layout.buildDirectory.dir("generated/engineResources"))
 }
-android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineInterfaces"))
-
-// The instrumented tests also compile the engine's native loader and its cooked-texture codecs (KTX2, ASTC, ETC2)
-val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
-    from(rootProject.file("engine-runtime/src/main/kotlin")) {
-        include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
-        include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
-        include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")
-    }
-    into(layout.buildDirectory.dir("generated/engineNativeLoader"))
-}
-android.sourceSets.getByName("androidTest").kotlin.srcDir(layout.buildDirectory.dir("generated/engineNativeLoader"))
-tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
-    dependsOn(engineSources, engineNativeLoaderSources, pcmStreamDecoderSource)
-}
+android.sourceSets.getByName("main").resources.srcDir(layout.buildDirectory.dir("generated/engineResources"))
+tasks.matching { it.name.startsWith("process") && it.name.endsWith("JavaRes") }.configureEach { dependsOn(engineClasspathResources) }
 
 // The pack is read in place from the APK (PlayerFiles), which needs it stored, not deflated
 android.androidResources.noCompress += "bin"
@@ -116,3 +109,88 @@ val engineShaderAssets = tasks.register<Sync>("engineShaderAssets") {
 }
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/engineShaders"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(engineShaderAssets) }
+
+// The FeatureShowcase pack the player's instrumented test plays (ShowcasePlayerTest): the CLI generates the sample and
+// packs it as an export does, on the build host's JVM, then the pack is a test asset (`showcase.bin`, stored).
+val skateCli: Configuration = configurations.create("skateCli") {
+    isCanBeConsumed = false
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+    }
+}
+dependencies { skateCli(project(":tools:cli")) }
+
+abstract class ShowcasePack @Inject constructor(
+    private val exec: ExecOperations,
+    private val files: FileSystemOperations,
+) : DefaultTask() {
+    @get:Classpath
+    abstract val cli: ConfigurableFileCollection
+
+    /** The engine's bundled assets, which the sample copies. */
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val engineAssets: DirectoryProperty
+
+    /** The CLI resolves bundled assets from the repository root. */
+    @get:Internal
+    abstract val repository: DirectoryProperty
+
+    @get:Internal
+    abstract val work: DirectoryProperty
+
+    /** The root test JVMs' compiled .kts jars: packing cooks the showcase's scripts. Never changes a result. */
+    @get:Internal
+    abstract val scriptCache: DirectoryProperty
+
+    @get:Nested
+    abstract val launcher: Property<JavaLauncher>
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        val work = work.get().asFile.apply { deleteRecursively(); mkdirs() }
+        skate("sample", "feature-showcase", "--dir", work.absolutePath)
+        val project = work.walk().firstOrNull { it.extension == "skateproject" }
+            ?: throw GradleException("skate sample wrote no .skateproject under $work")
+        skate("pack", project.absolutePath)
+        val bin = File(project.parentFile, "Builds/game.bin")
+        if (!bin.isFile) throw GradleException("skate pack wrote no $bin")
+        files.sync {
+            from(bin)
+            into(output)
+            rename { "showcase.bin" }
+        }
+        logger.lifecycle("Showcase pack: ${bin.length() / 1024} KiB")
+    }
+
+    private fun skate(vararg arguments: String) {
+        exec.javaexec {
+            executable = launcher.get().executablePath.asFile.absolutePath
+            classpath = cli
+            mainClass.set("com.pafoid.skate.cli.SkateCliKt")
+            workingDir = repository.get().asFile
+            maxHeapSize = "3g"
+            jvmArgs("-Dskate.scripts.compileCache=${scriptCache.get().asFile.absolutePath}")
+            args(*arguments)
+        }
+    }
+}
+
+val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
+    cli.from(skateCli)
+    engineAssets.set(rootProject.layout.projectDirectory.dir("assets"))
+    repository.set(rootProject.layout.projectDirectory)
+    work.set(layout.buildDirectory.dir("showcase/project"))
+    scriptCache.set(rootProject.layout.buildDirectory.dir("kts-cache"))
+    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    output.set(layout.buildDirectory.dir("generated/showcasePack"))
+}
+android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcasePack"))
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcasePack) }
