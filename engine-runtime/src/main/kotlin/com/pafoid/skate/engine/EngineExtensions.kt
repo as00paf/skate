@@ -169,19 +169,39 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.UI_TEXT -> getComponent<UITextComponent>()
     }
 
-fun GameObject.getAllChildren(): List<GameObject> {
-    return children.flatMap { child ->
-        listOf(child) + child.getAllChildren()
+/** Every descendant, depth first, each before its own children. One list: renderers call it every frame. */
+fun GameObject.getAllChildren(): List<GameObject> = ArrayList<GameObject>().also { addDescendants(this, it) }
+
+private fun addDescendants(go: GameObject, out: MutableList<GameObject>) {
+    val children = go.children
+    for (i in children.indices) {
+        val child = children[i]
+        out.add(child)
+        addDescendants(child, out)
     }
 }
 
+/** The first [T]; no allocation (called many times a frame). */
 inline fun <reified T : Component> GameObject.getComponent(): T? {
-    return components.filterIsInstance<T>().firstOrNull()
+    val components = components
+    for (i in components.indices) {
+        val c = components[i]
+        if (c is T) return c
+    }
+    return null
 }
 
+/** Each descendant's [T]s, in [getAllChildren] order. */
 inline fun <reified T : Component> GameObject.getAllComponents(): List<T> {
-    val descendants = getAllChildren()
-    return descendants.flatMap { it.components.filterIsInstance<T>() }
+    val out = ArrayList<T>()
+    for (go in getAllChildren()) {
+        val components = go.components
+        for (i in components.indices) {
+            val c = components[i]
+            if (c is T) out.add(c)
+        }
+    }
+    return out
 }
 
 inline fun <reified T : Component> GameObject.addComponent(component: T): GameObject = addComponent(T::class, component)
