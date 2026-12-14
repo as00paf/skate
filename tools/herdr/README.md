@@ -134,6 +134,8 @@ tools/herdr/build.sh android compile | test | clean | assemble | device         
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon) are retried once with the matching fix. A foreign `--stop` prints an `ALERT` line in the
   `builder` tab.
+- A result warns when the working tree changed during the run (HEAD, or a changed file's size or mtime). Edits
+  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
   (kept 24 h), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.

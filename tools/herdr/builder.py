@@ -346,21 +346,42 @@ def classify(log: str) -> str | None:
     return None
 
 
+# Paths that cannot change a build: editing them during a run does not make the result stale.
+def build_relevant(path: str) -> bool:
+    return not (path.startswith("docs/") or path.lower().endswith(".md"))
+
+
+def changed_paths(status: bytes) -> list[str]:
+    """The paths in `git status --porcelain -z`; a rename or copy entry is followed by its source path."""
+    entries, paths, i = status.split(b"\0"), [], 0
+    while i < len(entries):
+        entry = entries[i]
+        i += 1
+        if len(entry) <= 3:
+            continue
+        paths.append(entry[3:].decode("utf-8", "replace"))
+        if b"R" in entry[:2] or b"C" in entry[:2]:
+            if i < len(entries) and entries[i]:
+                paths.append(entries[i].decode("utf-8", "replace"))
+            i += 1
+    return paths
+
+
 def tree_state(worktree: str) -> str:
     def git(*a: str) -> bytes:
         return subprocess.run(["git", "-C", worktree, *a], capture_output=True).stdout
     # HEAD, the changed paths, and each changed file's size and mtime: a full `git diff` stalls the loop on a big repo.
+    # Docs and Markdown are left out (TLG-77): an agent writing its notes during a run does not invalidate the result.
     h = hashlib.sha1(git("rev-parse", "HEAD"))
     status = git("status", "--porcelain", "-z", "--untracked-files=all")
-    h.update(status)
-    for entry in status.split(b"\0"):
-        if len(entry) > 3:
-            path = entry[3:].decode("utf-8", "replace")
-            try:
-                st = os.stat(os.path.join(worktree, path))
-                h.update(f"{path}:{st.st_size}:{st.st_mtime_ns}".encode())
-            except OSError:
-                h.update(f"{path}:gone".encode())
+    for path in changed_paths(status):
+        if not build_relevant(path):
+            continue
+        try:
+            st = os.stat(os.path.join(worktree, path))
+            h.update(f"{path}:{st.st_size}:{st.st_mtime_ns}".encode())
+        except OSError:
+            h.update(f"{path}:gone".encode())
     return h.hexdigest()[:16]
 
 
