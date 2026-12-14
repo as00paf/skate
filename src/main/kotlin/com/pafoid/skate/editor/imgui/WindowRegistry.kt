@@ -19,10 +19,9 @@ import com.pafoid.skate.editor.ui.windows.assets.FontImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.SoundImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.ModelImportPanel
 import com.pafoid.skate.editor.ui.windows.assets.TextureImportPanel
-import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
-import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
-import com.pafoid.skate.editor.commands.project.SaveModelImportSettingsCommand
-import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
+import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.runInEditor
+import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
 import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
 import com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow
@@ -62,12 +61,18 @@ class WindowRegistry(
     projectManager: ProjectManager,
 ) {
     private val osmMap = OsmMapServices({ editor.settingsManager.editorSettings })
+    private val session = editor.editorSession
+
+    /** The Properties window's data file inspectors write through the save config file operation. */
+    private val saveConfig: (java.io.File, String) -> Boolean = { file, text ->
+        AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
+    }
 
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
     val windows: List<EditorWindow> = listOf(
         SceneHierarchyWindow(engine, editor.clipboardService, projectManager::hasProject),
-        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand) { _, kind -> if (kind == ConfigFileKind.ACTIONS) engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() }, MaterialFileInspector(engine, editor.editorSession), ItemFileInspector(engine, editor.undoRedoManager::executeCommand), DamageTypeFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), AiProfileFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), FractureFileInspector(engine.stringManager, editor.undoRedoManager::executeCommand), SoundImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, projectManager.assetRegistry()) }, TextureImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveTextureImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportTexture) }, ModelImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveModelImportSettingsCommand(file, value, projectManager.assetRegistry(), engine.assetsManager::reimportModel) }, FontImportPanel(engine.stringManager, editor.undoRedoManager::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, projectManager.assetRegistry()) })),
+        PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, saveConfig) { _, kind -> if (kind == ConfigFileKind.ACTIONS) engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() }, MaterialFileInspector(engine, editor.editorSession), ItemFileInspector(engine, saveConfig), DamageTypeFileInspector(engine.stringManager, saveConfig), AiProfileFileInspector(engine.stringManager, saveConfig), FractureFileInspector(engine.stringManager, saveConfig), SoundImportPanel(engine.stringManager) { file, value -> AssetOps.setSoundImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, TextureImportPanel(engine.stringManager) { file, value -> AssetOps.setTextureImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, ModelImportPanel(engine.stringManager) { file, value -> AssetOps.setModelImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, FontImportPanel(engine.stringManager) { file, value -> AssetOps.setFontImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded })),
         GameViewWindow(engine, editor, projectManager::hasProject, projectManager::getProjectDirectory),
         AssetBrowserWindow(engine, editor.undoRedoManager),
         ProfilerWindow(engine.stringManager),

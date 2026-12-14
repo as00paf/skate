@@ -51,12 +51,12 @@ class EditorActionHandler(
         dialogs = TinyMaterialFileDialogs(engine.stringManager),
         resolveModel = engine.assetsManager::loadModel,
     )
-    val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, undoRedoManager)
+    val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, session)
     val terrainActionHandler = TerrainActionHandler(
         engine.eventSystem, session, engine.sceneManager, stringManager, engine.logger,
     )
     val cityImportActionHandler = CityImportActionHandler(
-        engine.eventSystem, undoRedoManager, engine.serializer, engine.gameObjectManager,
+        engine.eventSystem, session, engine.serializer, engine.gameObjectManager,
         scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
         register = { file -> projectManager.assetRegistry()?.register(file) },
         resolve = engine.sceneManager::resolveReferences,
@@ -72,7 +72,7 @@ class EditorActionHandler(
     )
     val fractureActionHandler = FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
     val engineAssetActionHandler = EngineAssetActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
+        engine.eventSystem, session, engine.logger, engine.stringManager,
         projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
         register = { file -> projectManager.assetRegistry()?.register(file) },
         delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },

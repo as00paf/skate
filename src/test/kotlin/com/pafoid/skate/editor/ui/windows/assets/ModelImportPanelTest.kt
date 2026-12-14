@@ -62,8 +62,8 @@ class ModelImportPanelTest {
         val model = assets.loadModel(obj.absolutePath)
         assertEquals(200f, maxCoord(assets, obj, 2), 1e-3f)
         val history = UndoRedoManager(EventSystem(), LoggerService())
-        val panel = ModelImportPanel(mockk(relaxed = true), history::executeCommand) { file, value ->
-            SaveModelImportSettingsCommand(file, value, registry, assets::reimportModel)
+        val panel = ModelImportPanel(mockk(relaxed = true)) { file, value ->
+            executed(history::executeCommand, SaveModelImportSettingsCommand(file, value, registry, assets::reimportModel))
         }
 
         panel.editing.show(obj, ModelImportSettings.read(obj))
@@ -93,8 +93,8 @@ class ModelImportPanelTest {
     fun Apply_WithoutAProjectSavesNothingAndKeepsNoHistory() {
         val obj = projectModel()
         val history = UndoRedoManager(EventSystem(), LoggerService())
-        val panel = ModelImportPanel(mockk(relaxed = true), history::executeCommand) { file, value ->
-            SaveModelImportSettingsCommand(file, value, null) { true }
+        val panel = ModelImportPanel(mockk(relaxed = true)) { file, value ->
+            executed(history::executeCommand, SaveModelImportSettingsCommand(file, value, null) { true })
         }
         panel.editing.show(obj, ModelImportSettings())
         panel.editing.value = zUpCentimetres

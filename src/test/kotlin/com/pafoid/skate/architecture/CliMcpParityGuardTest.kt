@@ -49,15 +49,6 @@ class CliMcpParityGuardTest {
 
     /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = mapOf(
-        "AddCityCommand" to "EDT-182",
-        "CopyEngineAssetCommand" to "EDT-182",
-        "ImportStoreAssetCommand" to "EDT-182",
-        "ReplaceWithEngineVersionCommand" to "EDT-182",
-        "SaveConfigFileCommand" to "EDT-182",
-        "SaveFontImportSettingsCommand" to "EDT-182",
-        "SaveModelImportSettingsCommand" to "EDT-182",
-        "SaveSoundImportSettingsCommand" to "EDT-182",
-        "SaveTextureImportSettingsCommand" to "EDT-182",
     )
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
