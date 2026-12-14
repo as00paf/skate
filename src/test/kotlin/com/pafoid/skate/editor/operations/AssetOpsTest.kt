@@ -144,6 +144,20 @@ class AssetOpsTest {
     }
 
     @Test
+    fun RelativePath_ShortAndLongSpellingsOfTheRoot_StayInsideTheProject() {
+        // GitHub's Windows runner: TEMP is C:\Users\RUNNER~1\..., a canonical lookup returns C:\Users\runneradmin\...
+        val short = File(dir, "RUNNER~1/Temp/AssetOps")
+        val long = File(dir, "runneradmin/Temp/AssetOps")
+        val canonical = { f: File -> File(f.absolutePath.replace("RUNNER~1", "runneradmin")) }
+
+        assertEquals("Assets/Materials/rock.skmat", AssetOps.relativePath(File(long, "Assets/Materials/rock.skmat"), short, canonical))
+        assertEquals("Assets/Materials/rock.skmat", AssetOps.relativePath(File(short, "Assets/Materials/rock.skmat"), long, canonical))
+        assertEquals("Assets/a.png", AssetOps.relativePath(File(short, "Assets/a.png"), short, canonical), "same spelling: no lookup needed")
+        val outside = File(dir, "elsewhere/b.png")
+        assertEquals(outside.relativeTo(short).invariantSeparatorsPath, AssetOps.relativePath(outside, short, canonical), "a file outside stays ../")
+    }
+
+    @Test
     fun StoreImport_CopiesTheStagedFilesIntoAssets_AndUndoes() {
         val staging = StorePaths.stagingDir(root, "polyhaven", "OpsTable", "gltf-1k")
         File(staging, "a.gltf").apply { parentFile.mkdirs(); writeText("gltf") }

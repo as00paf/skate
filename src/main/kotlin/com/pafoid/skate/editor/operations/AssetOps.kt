@@ -73,6 +73,18 @@ object AssetOps {
         return file
     }
 
+    /**
+     * [file] relative to [dir], `/`-separated. Falls back to canonical forms when the two spell the root differently
+     * (an 8.3 short name like `RUNNER~1` against the long name a canonical lookup returns, a symlink or junction).
+     */
+    internal fun relativePath(file: File, dir: File, canonical: (File) -> File = { it.canonicalFile }): String {
+        fun escapes(relative: String) = relative == ".." || relative.startsWith("../")
+        val plain = runCatching { file.absoluteFile.relativeTo(dir.absoluteFile).invariantSeparatorsPath }.getOrNull()
+        if (plain != null && !escapes(plain)) return plain
+        val resolved = runCatching { canonical(file).relativeTo(canonical(dir)).invariantSeparatorsPath }.getOrNull()
+        return resolved?.takeUnless { escapes(it) } ?: plain ?: file.absoluteFile.invariantSeparatorsPath
+    }
+
     private fun EditorSession.existing(path: String): File =
         projectFile(path).also { if (!it.isFile) throw OpFailure("File not found: $path") }
 
@@ -209,7 +221,7 @@ object AssetOps {
             session.execute(command)
             val file = command.file ?: throw OpFailure("${args.reference} was not copied")
             return OpResult.Ok(buildJsonObject {
-                put("file", file.relativeTo(dir).invariantSeparatorsPath)
+                put("file", relativePath(file, dir))
                 put("absolutePath", file.absolutePath)
             })
         }
@@ -237,7 +249,7 @@ object AssetOps {
             session.execute(command)
             val dir = hooks.projectDir ?: session.projectFile.parentFile
             return OpResult.Ok(buildJsonObject {
-                put("replaced", buildJsonArray { command.replaced.forEach { add(JsonPrimitive(it.relativeTo(dir).invariantSeparatorsPath)) } })
+                put("replaced", buildJsonArray { command.replaced.forEach { add(JsonPrimitive(relativePath(it, dir))) } })
             })
         }
     }
@@ -322,7 +334,7 @@ object AssetOps {
             runBlocking { withTimeoutOrNull(args.timeoutMillis) { job.join() } } ?: throw OpFailure("The import did not finish in ${args.timeoutMillis / 1000} s")
             if (!command.didCompleteSuccessfully()) throw OpFailure(command.getFailureReason() ?: "The import failed")
             return OpResult.Ok(buildJsonObject {
-                command.importedFolder?.let { put("folder", it.relativeTo(projectDir).invariantSeparatorsPath) }
+                command.importedFolder?.let { put("folder", relativePath(it, projectDir)) }
             })
         }
     }
