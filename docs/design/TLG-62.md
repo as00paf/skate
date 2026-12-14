@@ -1,6 +1,7 @@
 # TLG-62: CLI and MCP parity with the editor (audit and design)
 
 Status: **approved by skate-lead, 2026-12-10: Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a).** Author: skate-tooling.
+Q1 revised by the human, 2026-12-13: slices 4 to 9 go to the agents owning each area (EDT-177 ecs, EDT-178 gameplay, EDT-179 vulkan, EDT-180 online, EDT-181 animation, EDT-182 assets, EDT-183 physics) to remove the single-editor bottleneck; they may edit their area's operation file in `editor/operations` and the editor call sites of the commands they route; skate-editor keeps slice 3 and the shared editor code.
 Slices filed: TLG-70 (1), AST-78 (2), EDT-175..183 (3-9), TLG-71 (10). Lead's notes for slice 1: the headless
 factory is a top-level function or a plain object factory, not a companion (rule 14c); comments follow rule 13
 (no task IDs).
