@@ -26,21 +26,23 @@ Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physic
 ## Requirements
 
 - A running herdr server (`herdr status server`), plus `jq`, `git` and `python3` (the build queue).
-- `copilot` (default), `opencode`, `claude` or `kiro` on `PATH`.
+- `claude`, `copilot`, `opencode`, `kiro` or `agy` on `PATH` (the kind `herd.sh` starts; see below).
 - Run from WSL. Agents build with `cmd.exe /c gradlew.bat ...` because the LWJGL/Bullet natives are Windows-only.
 - New panes must reach a shell prompt without waiting for input. If your shell startup prompts (for example `ssh-add` asking for a passphrase), skip that step inside herdr with `[[ $HERDR_ENV == 1 ]] || ssh-add ...`.
 
 ## Usage
 
 ```bash
-tools/herdr/herd.sh                          # lead + all domains, tabs in the "skate" workspace
+tools/herdr/herd.sh                          # lead + all missing domains, started like the running herd
 tools/herdr/herd.sh render physics           # lead + selected domains
 tools/herdr/herd.sh --no-lead qa             # one domain agent only
-tools/herdr/herd.sh --kind opencode ecs      # OpenCode instead of Copilot CLI
-tools/herdr/herd.sh --kind claude ecs        # Claude Code instead of Copilot CLI
-tools/herdr/herd.sh --kind kiro ecs          # Kiro instead of Copilot CLI
-tools/herdr/herd.sh --kind agy ecs           # Antigravity CLI (agy) instead of Copilot CLI
+tools/herdr/herd.sh --builder-only           # only the skate-builder build queue
+tools/herdr/herd.sh --kind opencode ecs      # OpenCode
+tools/herdr/herd.sh --kind copilot ecs       # Copilot CLI
+tools/herdr/herd.sh --kind kiro ecs          # Kiro
+tools/herdr/herd.sh --kind agy ecs           # Antigravity CLI (agy)
 tools/herdr/herd.sh --worktrees render ecs   # isolated git worktree per domain
+tools/herdr/herd.sh --no-worktrees render    # tab in the main checkout instead
 tools/herdr/herd.sh --no-start               # layout only
 tools/herdr/herd.sh --no-builder ecs         # don't start the skate-builder build queue
 tools/herdr/herd.sh --no-auto render           # Copilot without autopilot/allow-all
@@ -48,6 +50,12 @@ tools/herdr/herd.sh render -- --model gpt-5       # extra args for the agent CLI
 ```
 
 The script is idempotent: agents that are already running (by herdr name) are skipped.
+
+**Kind and worktree mode.** Without `--kind` and `--worktrees`/`--no-worktrees`, new agents start like the
+`skate-*` agents already running: their kind (`herdr agent list`), and in worktrees if the running domain agents
+work under `../skate-worktrees/`. With no herd running, `tools/herdr/herd.conf` decides (committed: `kind=claude`,
+`worktrees=1`). If the running agents disagree (two kinds, or some in worktrees and some not), `herd.sh` stops and
+asks for the flag. The first output line names the source, e.g. `kind=claude (running herd), worktrees=1 (herd.conf)`.
 
 - **Copilot CLI:** started as `copilot --agent skate-<domain> --autopilot --allow-all --max-autopilot-continues 50` so agents never stall on approval prompts (`--no-auto` disables; `--deny-tool` rules still win).
 - **OpenCode:** The TUI has no `--agent` flag, so the script sets `OPENCODE_CONFIG_CONTENT='{"default_agent":"skate-<domain>"}'` in the pane and starts `opencode --standalone`. The standalone private server reads that environment variable; the shared background service would not.
