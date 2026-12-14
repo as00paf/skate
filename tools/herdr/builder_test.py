@@ -748,6 +748,87 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("lane 'hologram' is unknown to this builder", res["note"])
         self.assertNotIn("merge master", res["note"])
 
+    # ---- stale builder (TLG-78: report and refuse a server older than master's builder.py)
+    def test_state_publishes_the_code_hash_read_at_start_and_the_request_fields(self):
+        self.server.write_state(time.time())
+        st = builder.read_json(self.spool / "state.json")
+        self.assertEqual(builder.code_sha256(), st["code_sha256"])
+        self.assertEqual(sorted(builder.REQUEST_FIELDS), st["fields"])
+        self.assertLessEqual(st["started"], time.time())
+
+    def test_every_field_of_a_request_is_one_the_server_reads(self):
+        wt = self.worktree("tooling")
+        reqs = [builder.build_request("test", wt, tests=["a.*"], rerun=True, rhi="vulkan", ci=True),
+                builder.build_request("test", wt, profile=True),
+                builder.build_request("android", wt, android="device", serial="emulator-5554")]
+        for req in reqs:
+            self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS), req)
+            self.assertEqual([], builder.unknown_fields(req, builder.LEGACY_REQUEST_FIELDS), req)
+
+    def test_hash_mismatch_with_master_warns_and_names_the_restart(self):
+        state = {"code_sha256": "a" * 64}
+        self.assertEqual("", builder.server_drift(state, "a" * 64))
+        self.assertEqual("", builder.server_drift(state, ""))  # no master ref: nothing to compare
+        warn = builder.server_drift(state, "b" * 64)
+        self.assertIn("aaaaaaaaaaaa", warn)
+        self.assertIn("bbbbbbbbbbbb", warn)
+        self.assertIn("builder.sh serve", warn)
+        self.assertIn("older than TLG-78", builder.server_drift({}, "b" * 64))
+
+    def test_master_code_sha_reads_masters_builder_py(self):
+        repo = Path(self.tmp.name) / "repo"
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        (repo / "tools" / "herdr").mkdir(parents=True)
+        (repo / "tools" / "herdr" / "builder.py").write_bytes(b"print('master')\n")
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "init"], check=True)
+        subprocess.run(git + ["branch", "-M", "master"], check=True)
+        self.assertEqual(builder.code_sha256(b"print('master')\n"), builder.master_code_sha(repo))
+        self.assertEqual("", builder.master_code_sha(self.worktree("tooling")))  # no master branch with the file
+
+    def test_client_refuses_a_field_the_running_builder_does_not_read(self):
+        req = builder.build_request("test", self.worktree("tooling"), rhi="vulkan")
+        req["shiny"] = {"x": 1}  # a field from newer code
+        self.assertEqual("", builder.server_refusal({"fields": sorted(builder.REQUEST_FIELDS)},
+                                                   {**req, "shiny": {}}))  # an empty value drops nothing
+        note = builder.server_refusal({"fields": sorted(builder.REQUEST_FIELDS)}, req)
+        self.assertIn("would drop shiny", note)
+        self.assertIn("builder.sh serve", note)
+        self.assertIn("shiny", builder.server_refusal({}, req))  # a pre-TLG-78 builder reads the legacy set
+        old = sorted(builder.REQUEST_FIELDS - {"env"})
+        self.assertIn("would drop env", builder.server_refusal({"fields": old}, {**req, "shiny": None}))
+        self.assertEqual("", builder.server_refusal({"fields": old}, builder.build_request("test", self.worktree("tooling"))))
+
+    def test_client_refuses_before_queueing_when_the_builder_cannot_apply_the_test_environment(self):
+        builder.write_json(self.spool / "state.json", {"v": 1, "pid": os.getpid(), "heartbeat": time.time(),
+                                                       "slots": 3, "running": [], "queue": [],
+                                                       "fields": sorted(builder.REQUEST_FIELDS - {"env"})})
+        r = self.cli("test", "--rhi", "vulkan")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("would drop env", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_server_refuses_a_queued_request_with_a_field_it_does_not_read(self):
+        job = self.submit("a")
+        p = self.spool / "queue" / f"{job}.json"
+        data = json.loads(p.read_text())
+        data["shiny"] = True
+        p.write_text(json.dumps(data))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", 2), (res["status"], res["exit"]))
+        self.assertIn("would drop shiny", res["note"])
+        self.assertEqual([], self.calls("a"))
+
+    def test_status_shows_the_drift(self):
+        self.server.write_state(time.time())
+        out = []
+        self.assertEqual(0, builder.print_status(self.spool, None, out.append, master_sha="c" * 64))
+        self.assertIn("not master's (cccccccccccc)", out[-1])
+        out.clear()
+        builder.print_status(self.spool, None, out.append, master_sha=builder.code_sha256())
+        self.assertNotIn("warning", "\n".join(out))
+
     # ---- liveness (TLG-38: a busy builder is not a dead one)
     def write_state(self, pid, age):
         builder.write_json(self.spool / "state.json", {"v": 1, "pid": pid, "heartbeat": time.time() - age,

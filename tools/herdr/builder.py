@@ -59,7 +59,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 PROTOCOL = 1
-LANES = ("unit", "gpu", "full", "android", "apk", "device")
+# TLG-78: every request field this builder reads (the server adds the rest). A request that sets a field outside this
+# set comes from newer code: the server would drop it without a word, so the client and the server refuse it instead.
+# A new request field goes here, in the same commit that teaches the server to apply it.
+REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
+                            "profile", "priority"})
+SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
+LANES =("unit", "gpu", "full", "android", "apk", "device")
 ANDROID_LANES = ("android", "apk", "device")
 # build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
 ANDROID_VERBS = {
@@ -112,6 +118,17 @@ def env_float(name: str, default: float) -> float:
         return float(os.environ.get(name, default))
     except ValueError:
         return default
+
+
+def code_sha256(data: bytes | None = None) -> str:
+    """sha256 of builder.py: the file on disk now, or the given bytes (master's copy)."""
+    return hashlib.sha256(Path(__file__).resolve().read_bytes() if data is None else data).hexdigest()
+
+
+def unknown_fields(req: dict, known) -> list[str]:
+    """Fields the request sets (a non-empty value) that a builder reading only `known` would silently drop."""
+    return sorted(k for k, v in req.items() if v not in (None, False, "", [], {}) and k not in known
+                  and k not in SERVER_FIELDS)
 
 
 def spool() -> Path:
@@ -484,6 +501,9 @@ class Server:
         # state.json is refreshed by its own thread from the last snapshot tick() wrote.
         self.state_lock = threading.Lock()
         self.state: dict = {}
+        # TLG-78: the code this server runs, read once at start; the client compares it with master's builder.py.
+        self.code_sha = code_sha256()
+        self.started = time.time()
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -579,6 +599,11 @@ class Server:
                         f"lane '{job.get('lane')}' is unknown to this builder, which runs older code: report it to "
                         "skate-lead, who restarts the builder")
                 self.finish_record(job, "refused", started=now, note=note)
+                continue
+            unknown = unknown_fields(job, REQUEST_FIELDS)
+            if unknown:
+                (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
+                self.finish_record(job, "refused", started=now, note=stale_server_note(unknown))
                 continue
             if self.can_start(job):
                 self.start(job, now)
@@ -765,6 +790,7 @@ class Server:
             # The write time, not tick()'s start: a tick that blocked would otherwise stamp a stale heartbeat
             # over the heartbeat thread's fresh one.
             "v": PROTOCOL, "pid": os.getpid(), "heartbeat": time.time(), "slots": self.slots,
+            "code_sha256": self.code_sha, "started": self.started, "fields": sorted(REQUEST_FIELDS),
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
                          "attempt": r.job["attempts"], "running_s": round(now - r.started)}
                         for r in self.running.values()],
@@ -836,6 +862,47 @@ def server_health(root: Path) -> str:
 
 def server_alive(root: Path) -> bool:
     return server_health(root) != "down"
+
+
+# A builder older than TLG-78 publishes no "fields": it reads these (the set when TLG-78 landed). Never extend it.
+LEGACY_REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun",
+                                   "env", "profile", "priority"})
+RESTART_HINT = "skate-lead restarts it with tools/herdr/builder.sh serve in the builder tab"
+
+
+def stale_server_note(unknown: list[str]) -> str:
+    return (f"the running skate-builder is older than this request and would drop {', '.join(unknown)}: report "
+            f"BLOCKED <task>: builder runs old code ({RESTART_HINT}); nothing was queued")
+
+
+def master_code_sha(worktree: Path) -> str:
+    """sha256 of master's tools/herdr/builder.py as the worktree's git sees it; empty when there is no master."""
+    try:
+        r = subprocess.run(["git", "-C", str(worktree), "show", "master:tools/herdr/builder.py"], capture_output=True,
+                           timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return code_sha256(r.stdout) if r.returncode == 0 else ""
+
+
+def server_drift(state: dict, master_sha: str) -> str:
+    """A warning when the builder runs another builder.py than master's (TLG-78); empty when they match or master is
+    unknown. The job still runs: only a request field the builder cannot apply is refused."""
+    if not master_sha:
+        return ""
+    running = state.get("code_sha256")
+    if running == master_sha:
+        return ""
+    what = f"builder.py {running[:12]}" if running else "a builder.py older than TLG-78"
+    return (f"warning: skate-builder runs {what}, not master's ({master_sha[:12]}): it was started before master "
+            f"changed, so newer builder fixes are missing; {RESTART_HINT} between jobs")
+
+
+def server_refusal(state: dict, req: dict) -> str:
+    """Why the running builder cannot take this request (a field it would silently drop), or empty."""
+    known = state.get("fields")
+    unknown = unknown_fields(req, set(known) if isinstance(known, list) else LEGACY_REQUEST_FIELDS)
+    return stale_server_note(unknown) if unknown else ""
 
 
 def submit(root: Path, req: dict) -> str:
@@ -957,7 +1024,7 @@ def wait_for(root: Path, job_id: str, wait_max: float, out=print) -> int:
         time.sleep(poll)
 
 
-def print_status(root: Path, job_id: str | None, out=print) -> int:
+def print_status(root: Path, job_id: str | None, out=print, master_sha: str = "") -> int:
     if job_id:
         phase = job_phase(root, job_id)
         if phase in ("queued", "running") and not server_alive(root):
@@ -976,6 +1043,9 @@ def print_status(root: Path, job_id: str | None, out=print) -> int:
         out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s")
     for i, j in enumerate(state["queue"], 1):
         out(f"  queued  #{i} {j['id']} {j['requester']} {j['lane']}")
+    drift = server_drift(state, master_sha)
+    if drift:
+        out(drift)
     return EXIT_OK
 
 
@@ -1228,7 +1298,8 @@ def client(argv: list[str], out=print) -> int:
         out("skate-builder is running" if alive else "skate-builder is not running")
         return EXIT_OK if alive else EXIT_DOWN
     if verb == "status":
-        return print_status(root, positional[0] if positional else None, out)
+        job = positional[0] if positional else None
+        return print_status(root, job, out, master_sha="" if job else master_code_sha(Path.cwd()))
     if verb in ("wait", "log", "cancel"):
         if len(positional) != 1:
             out(f"{verb} takes one job id")
@@ -1267,6 +1338,14 @@ def client(argv: list[str], out=print) -> int:
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
+    state = read_json(root / "state.json") or {}
+    refusal = server_refusal(state, req)
+    if refusal:
+        out(f"refused: {refusal}")
+        return EXIT_USAGE
+    drift = server_drift(state, master_code_sha(Path(req["worktree"])))
+    if drift:
+        out(drift)
     job_id = submit(root, req)
     out(f"job {job_id} submitted")
     return wait_for(root, job_id, wait_max, out)

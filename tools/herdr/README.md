@@ -115,6 +115,7 @@ tools/herdr/build.sh android compile | test | clean | assemble | device         
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
   `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
 
+- Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab between jobs (lead only).
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
   `gpu` and `full`. `--profile` (`test`, `gpu`) sets `JAVA_TOOL_OPTIONS` to a JFR recording into
   `<worktree>/build/jfr/<job id>/`, runs without a daemon and implies `--rerun`; the result names the directory. The
