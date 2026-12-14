@@ -1,8 +1,8 @@
 id: AND-14
 title: Device check: float readback with only half-float or packed-float extensions
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-android
 deps: 
 note: 
 created: 2026-12-13

@@ -1,6 +1,6 @@
 id: TLG-74
 title: Headless EditorSession gets an InputSystem with the built-in actions
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
