@@ -32,6 +32,26 @@ dependencies {
     testImplementation(libs.junit.jupiter)
 }
 
+// The engine's runtime classpath carries only Windows' LWJGL natives (root build.gradle.kts). The CLI runs on the
+// build host too (android-smoke.yml's showcasePack on ubuntu, CLI-2), so it adds the host's own when it is not Windows.
+val hostLwjglNatives: String? = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arm64 = System.getProperty("os.arch").lowercase().let { it == "aarch64" || it == "arm64" }
+    when {
+        os.startsWith("windows") -> null
+        os.startsWith("mac") || os.contains("darwin") -> if (arm64) "natives-macos-arm64" else "natives-macos"
+        else -> if (arm64) "natives-linux-arm64" else "natives-linux"
+    }
+}
+if (hostLwjglNatives != null) {
+    dependencies {
+        val lwjglVersion = libs.versions.lwjgl.get()
+        for (module in listOf("lwjgl", "lwjgl-assimp", "lwjgl-glfw", "lwjgl-openal", "lwjgl-opengl", "lwjgl-stb", "lwjgl-tinyfd", "lwjgl-shaderc", "lwjgl-vma")) {
+            runtimeOnly("org.lwjgl:$module:$lwjglVersion:$hostLwjglNatives")
+        }
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
     // Bundled engine assets copied into generated samples resolve from the repository root

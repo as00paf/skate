@@ -22,8 +22,10 @@ Commands:
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
   export <project> --out <folder> [--target windows|linux|macos|android|pack_only]
-                                            Export the game into <folder> as the editor does (project.export);
-                                            default target pack_only (game.bin only, no game jar)
+         [--android-sdk <folder>]           Export the game into <folder> as the editor does (project.export);
+                                            default target pack_only (game.bin only, no game jar); android
+                                            writes a signed <name>.apk (needs the Android SDK and the player
+                                            template, see docs/android.md)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                             Run a copy of a scene headless and print engine stats (scene.run)
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing] [--dir <folder>]

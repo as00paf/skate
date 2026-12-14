@@ -1,6 +1,6 @@
 id: TLG-82
 title: Pre-push hook: refuse non-fast-forward pushes to integration/* and master
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 
