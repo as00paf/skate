@@ -245,7 +245,8 @@ class AndroidExportTest {
 
         val noTemplate = packaging.assemble(uploadProject(), packed(), sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
         assertEquals(ExportFailure.ANDROID_FAILED, noTemplate.failure)
-        assertTrue(noTemplate.detailArgs.single().contains(AndroidExport.BUNDLE_TEMPLATE_NAME) && noTemplate.detailArgs.single().contains(searched.path))
+        assertEquals(ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING, noTemplate.detail)
+        assertEquals(listOf(searched.path), noTemplate.detailArgs)
     }
 
     @Test
