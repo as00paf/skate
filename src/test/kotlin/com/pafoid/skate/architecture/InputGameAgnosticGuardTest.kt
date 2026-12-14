@@ -11,21 +11,20 @@ import kotlin.io.path.readText
 
 class InputGameAgnosticGuardTest {
 
-    private val root: Path = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate")
 
     private val files: List<Path> by lazy {
-        val input = Files.walk(root.resolve("engine/input")).use { s -> s.filter { it.toString().endsWith(".kt") }.toList() }
+        val input = MainSources.paths("engine/input")
         val extra = listOf(
             "engine/ecs/systems/InputSystem.kt",
             "engine/ecs/components/InputStateComponent.kt",
             "engine/ecs/systems/InputSampleSystem.kt",
             "engine/events/InputEvents.kt",
-        ).map { root.resolve(it) }
+        ).map { MainSources.path(it) }
         extra.forEach { assertTrue(Files.exists(it), "Guarded input file moved or deleted, update the guard: $it") }
         input + extra
     }
 
-    private fun rel(p: Path) = root.relativize(p).invariantSeparatorsPathString
+    private fun rel(p: Path) = MainSources.relative(p)
 
     @Test
     fun InputLayering_DoesNotImportGame() {
@@ -41,7 +40,7 @@ class InputGameAgnosticGuardTest {
 
     @Test
     fun InputLayering_ContextsAreOpen() {
-        val src = root.resolve("engine/input/ActionMap.kt").readText()
+        val src = MainSources.path("engine/input/ActionMap.kt").readText()
         assertFalse(Regex("""enum\s+class\s+InputContext\b""").containsMatchIn(src), "InputContext must stay an open type")
     }
 

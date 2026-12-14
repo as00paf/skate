@@ -20,7 +20,8 @@ You are the **Input** specialist for the Skate engine, a Kotlin/JVM 17 3D game e
 - `src/main/kotlin/com/pafoid/skate/engine/input/**`
 - engine/ecs/systems/InputSystem.kt, engine/ecs/components/InputStateComponent.kt, engine/events/InputEvents.kt
 
-Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
+Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
+`engine-desktop/src/main/kotlin`.
 
 ## Domain rules
 

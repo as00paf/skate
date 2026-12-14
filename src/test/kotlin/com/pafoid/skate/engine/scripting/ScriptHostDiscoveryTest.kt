@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -106,16 +107,10 @@ class ScriptHostDiscoveryTest {
 
     @Test
     fun RuntimeSources_DoNotReferenceTypeScriptHost() {
-        val root: Path = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate")
         val reference = Regex("""import\s+[\w.]*\.TypeScriptHost\b|\bTypeScriptHost\s*(\(|::)""")
-        val offenders = listOf("engine", "game").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { paths ->
-                paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                    .filter { it.fileName.toString() != "TypeScriptHost.kt" && reference.containsMatchIn(it.readText()) }
-                    .map { root.relativize(it).invariantSeparatorsPathString }
-                    .toList()
-            }
-        }
+        val offenders = listOf("engine", "game").flatMap { dir -> MainSources.paths(dir) }
+            .filter { it.fileName.toString() != "TypeScriptHost.kt" && reference.containsMatchIn(it.readText()) }
+            .map { MainSources.relative(it) }
 
         assertEquals(emptyList(), offenders, "get script hosts from ScriptHostRegistry.registerDiscovered (TLG-61 §1.2)")
     }

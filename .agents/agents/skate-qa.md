@@ -22,7 +22,8 @@ You are the **Quality** specialist for the Skate engine, a Kotlin/JVM 17 3D game
 - docs/bugs.md, docs/design/QA-*.md
 - `.github/workflows/**`
 
-Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
+Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
+`engine-desktop/src/main/kotlin`.
 
 ## Domain rules
 

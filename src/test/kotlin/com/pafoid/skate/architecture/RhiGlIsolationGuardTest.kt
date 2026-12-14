@@ -17,14 +17,7 @@ import kotlin.io.path.readText
  */
 class RhiGlIsolationGuardTest {
 
-    private val sourceRoot: Path =
-        Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
-
-    private fun mainFiles(): List<Pair<String, String>> = Files.walk(sourceRoot).use { paths ->
-        paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-            .map { sourceRoot.relativize(it).invariantSeparatorsPathString to it.readText() }
-            .toList()
-    }
+    private fun mainFiles(): List<Pair<String, String>> = MainSources.paths().map { MainSources.relative(it) to it.readText() }
 
     private fun glUsers(): Set<String> = mainFiles().filter { (_, text) -> usesGl(text) }.map { it.first }.toSet()
 

@@ -17,17 +17,14 @@ import kotlin.io.path.readText
  */
 class GlBufferReachabilityGuardTest {
 
-    private val backendRoot: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        .resolve("src/main/kotlin/com/pafoid/skate/engine/render/rhi/opengl")
+    private val backend = "engine/render/rhi/opengl"
 
     @Test
     fun GlBackend_BufferParametersPassedToGl_AreFenced() {
-        val files = Files.walk(backendRoot).use { paths ->
-            paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }.toList()
-        }
-        assertTrue(files.isNotEmpty(), "no sources under $backendRoot")
+        val files = MainSources.paths(backend)
+        assertTrue(files.isNotEmpty(), "no sources under $backend")
         val unfenced = files.flatMap { file ->
-            unfencedBufferParameters(file.readText()).map { "${backendRoot.relativize(file).invariantSeparatorsPathString}: $it" }
+            unfencedBufferParameters(file.readText()).map { "${MainSources.relative(file).removePrefix("$backend/")}: $it" }
         }
         assertTrue(unfenced.isEmpty(), "add Reference.reachabilityFence(<param>) after the GL call: $unfenced")
     }

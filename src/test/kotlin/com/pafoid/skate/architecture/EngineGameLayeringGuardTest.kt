@@ -14,24 +14,18 @@ class EngineGameLayeringGuardTest {
 
     @Test
     fun EngineLayering_EventsDoNotImportGame() {
-        val root = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate/engine/events")
-        val offenders = Files.walk(root).use { paths ->
-            paths.filter { it.toString().endsWith(".kt") }.toList().filter { f ->
-                Files.readAllLines(f).any { it.trimStart().startsWith("import com.pafoid.skate.game.") }
-            }.map { it.fileName.toString() }
-        }
+        val offenders = MainSources.paths("engine/events").filter { f ->
+            Files.readAllLines(f).any { it.trimStart().startsWith("import com.pafoid.skate.game.") }
+        }.map { it.fileName.toString() }
         assertTrue(offenders.isEmpty(), "engine/events must not import game: $offenders")
     }
 
     @Test
     fun EngineLayering_NoNewEngineToGameImports() {
-        val root = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate/engine")
-        val offenders = Files.walk(root).use { paths ->
-            paths.filter { it.toString().endsWith(".kt") }.toList().filter { f ->
-                f.fileName.toString() !in legacy &&
-                    Files.readAllLines(f).any { it.trimStart().startsWith("import com.pafoid.skate.game.") }
-            }.map { it.fileName.toString() }
-        }
+        val offenders = MainSources.paths("engine").filter { f ->
+            f.fileName.toString() !in legacy &&
+                Files.readAllLines(f).any { it.trimStart().startsWith("import com.pafoid.skate.game.") }
+        }.map { it.fileName.toString() }
         assertTrue(offenders.isEmpty(), "engine must not import game: $offenders")
     }
 }

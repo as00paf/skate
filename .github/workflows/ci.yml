@@ -39,9 +39,12 @@ jobs:
       - name: Compile
         run: bash ./gradlew :testClasses :tools:cli:testClasses :tools:mcp:testClasses -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
+      # Every Gradle project's classes: the jobs below skip the compile tasks, so a module left out runs as empty.
       - name: Pack classes
         shell: bash
-        run: tar -cf classes.tar build/classes tools/cli/build/classes tools/mcp/build/classes
+        run: |
+          tar -cf classes.tar build/classes engine-runtime/build/classes engine-desktop/build/classes \
+            tools/cli/build/classes tools/mcp/build/classes
 
       - uses: actions/upload-artifact@v4
         with:
@@ -129,9 +132,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: build/kts-cache
-          key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
+          key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
           restore-keys: |
-            kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
+            kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
 
       # A test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the JVM's
       # crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of every

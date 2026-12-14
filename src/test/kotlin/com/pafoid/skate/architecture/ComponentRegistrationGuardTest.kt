@@ -14,17 +14,10 @@ import kotlin.io.path.readText
  */
 class ComponentRegistrationGuardTest {
 
-    private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        .resolve("src/main/kotlin/com/pafoid/skate")
-
     @Test
     fun Serialization_EveryConcreteSerializableComponentIsRegistered() {
-        val registered = registeredNames(root.resolve("engine/assets/serialization/Serializer.kt").readText())
-        val declared = Files.walk(root.resolve("engine")).use { paths ->
-            paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .toList()
-                .flatMap { serializableComponents(it.readText()) }
-        }
+        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText())
+        val declared = MainSources.paths("engine").flatMap { serializableComponents(it.readText()) }
 
         // A parser regression would otherwise pass vacuously.
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")

@@ -26,13 +26,7 @@ private val INPUT_FILES = setOf(
 
 class InputBackendIsolationGuardTest {
 
-    private val root: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
-
-    private fun files(): List<Pair<String, String>> = Files.walk(root).use { paths ->
-        paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-            .map { root.relativize(it).invariantSeparatorsPathString to it.readText() }
-            .toList()
-    }
+    private fun files(): List<Pair<String, String>> = MainSources.paths().map { MainSources.relative(it) to it.readText() }
 
     private fun code(text: String) = text.lines()
         .filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/*") } }
