@@ -30,6 +30,8 @@ KEYWORDS = [
 def owner(rel):
     p = rel
     name = os.path.basename(p)
+    if p.startswith("tools/cli/") or p.startswith("tools/mcp/"):
+        return "CLI"
     if p.startswith("tools/"):
         return "TLG"
     if p.startswith("android/"):
@@ -50,7 +52,7 @@ def owner(rel):
     if under("engine/scripting"): return "SCR"
     if under("engine/net", "engine/platform"): return "NET"
     if under("engine/ui"): return "GUI"
-    if under("game/samples", "templates"): return "TLG"
+    if under("game/samples", "templates"): return "SMP"
     if under("game", "engine/gameplay"): return "GPL"
     if under("editor", "app") or p == "Main.kt": return "EDT"
     if under("engine/ecs", "engine/editor"):

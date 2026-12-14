@@ -47,7 +47,7 @@ class GraphicsBackendSettingTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline))
+        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
     }
 
     @AfterEach

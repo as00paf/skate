@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # GameEngine.md rule 13: rejects staged added lines in .kt/.kts files that are comments naming a task ID or design
-# section, banners, or commented-out code. Removed lines and unchanged context never fail. Patterns:
+# section, banners, or commented-out code. Removed lines and unchanged context never fail, nor do lines a merge takes
+# unchanged from its other parents. Patterns:
 # tools/herdr/comment_rules.py (shared with comment-scan.sh). Installed for every worktree by herd.sh (core.hooksPath).
 set -euo pipefail
 top=$(git rev-parse --show-toplevel)
@@ -10,7 +11,7 @@ if ! python3 -c "" >/dev/null 2>&1; then
   exit 0
 fi
 exec python3 -I -B - "$top" <<'EOF'
-import re, subprocess, sys
+import os, re, subprocess, sys
 
 top = sys.argv[1]
 sys.path.insert(0, top + "/tools/herdr")
@@ -38,13 +39,33 @@ for raw in diff.splitlines():
         added[path].add(line)
         line += 1
 
+def merge_heads():
+    """The other parents of a merge being committed; HEAD, the first parent, is what the diff is against."""
+    head_file = git("rev-parse", "--git-path", "MERGE_HEAD").decode().strip()
+    if not os.path.isabs(head_file):
+        head_file = os.path.join(top, head_file)
+    try:
+        with open(head_file) as f:
+            return [s.strip() for s in f if s.strip()]
+    except OSError:
+        return []
+
+def lines_at(rev, path):
+    try:
+        return set(git("show", f"{rev}:{path}").decode("utf-8", errors="ignore").splitlines())
+    except subprocess.CalledProcessError:
+        return set()
+
+others = merge_heads()
 problems = []
 for path, lines in added.items():
     if not lines:
         continue
     staged = git("show", ":" + path).decode("utf-8", errors="ignore").splitlines()
+    # A merge brings in its other parents' lines as they are; only lines the resolution itself writes are checked.
+    inherited = set().union(*(lines_at(rev, path) for rev in others)) if others else set()
     for i, kind, text in classify(staged):
-        if i in lines and kind in FORBIDDEN:
+        if i in lines and kind in FORBIDDEN and staged[i - 1] not in inherited:
             problems.append(f"  {path}:{i}: {LABEL[kind]}: {text[:120]}")
 
 if problems:

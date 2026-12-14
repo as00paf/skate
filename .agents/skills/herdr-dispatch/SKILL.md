@@ -12,8 +12,10 @@ description: Start, dispatch to, poll and read results from the Skate domain age
 ## Dispatch
 
 ```bash
-herdr agent prompt skate-<domain> "Work on **<ID>** (<title>; `issues show <ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line."
+tools/herdr/dispatch.sh skate-<domain> "Work on **<ID>** (<title>; `issues show <ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line."
 ```
+
+Every new task starts with a fresh context (human, 2026-12-13, to save tokens): `dispatch.sh` sends `/clear`, waits for the agent to be idle, then sends the prompt, and refuses a working or blocked agent. The prompt must stand on its own: name the task ID, the branch state the agent needs (merge master, a commit to keep) and any decision it would otherwise remember. Use `dispatch.sh --keep` (same session) only for a follow-up on the task the agent just reported: an answer to its BLOCKED line, a fix after review, a merge to finish.
 
 One task per agent at a time. Mark the task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
 

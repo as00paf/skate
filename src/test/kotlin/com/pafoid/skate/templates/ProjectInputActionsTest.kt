@@ -89,7 +89,7 @@ class ProjectInputActionsTest {
             every { it.currentProject } returns project
             every { it.getProjectDirectory() } returns projectDir
         }
-        KeyBindingsActionHandler(events, projects, UndoRedoManager(events, logger), { input.projectActions }) { input.actionMap }
+        KeyBindingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, UndoRedoManager(events, logger)), { input.projectActions }) { input.actionMap }
         events.publish(KeyBindingsAction.EditProjectActions(ProjectActionSet(actions = listOf(ProjectAction("jump", "Jump"))), "command.project_actions.add", listOf("jump")))
 
         assertEquals(ActionOrigin.PROJECT, input.actionMap.definition("jump")?.origin)
