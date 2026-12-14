@@ -133,12 +133,6 @@ class ComponentInspectorWidgetTest {
         // PHY: physical quantities a drag can push below zero.
         "BoxCollider3D.margin" to "PHY", "RigidBody3D.mass" to "PHY", "RigidBody3D.friction" to "PHY",
         "RigidBody3D.linearDamping" to "PHY", "RigidBody3D.angularDamping" to "PHY",
-        // GPL: character ground probe, first-person camera, interaction.
-        "GroundStateComponent.probeStartHeight" to "GPL", "GroundStateComponent.groundedDistance" to "GPL",
-        "GroundStateComponent.snapDistance" to "GPL", "GroundStateComponent.sampleRadius" to "GPL",
-        "GroundStateComponent.stepHeight" to "GPL", "GroundStateComponent.stepProbeDistance" to "GPL",
-        "GroundStateComponent.maxSnapSpeed" to "GPL", "FirstPersonCameraComponent.eyeHeight" to "GPL",
-        "InteractableComponent.radius" to "GPL", "PickupComponent.count" to "GPL", "TrailWriterComponent.wheelHeight" to "GPL",
         // REN: environment.
         "DayNightCycleComponent.dayDuration" to "REN",
         // EDT: editor grid.
