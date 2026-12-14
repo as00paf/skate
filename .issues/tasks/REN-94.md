@@ -1,6 +1,6 @@
 id: REN-94
 title: GL ES 3.0 picking without float color buffers returns a wrong entity
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 
