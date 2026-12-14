@@ -26,7 +26,7 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
-Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|device|clean` runs the
+Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
 an emulator, booting the AVD headless when none is up (the builder owns that process; it stays up
@@ -74,6 +74,7 @@ ANDROID_VERBS = {
     "test": ("android", [":android:testDebugUnitTest"]),
     "clean": ("android", [":android:clean"]),
     "assemble": ("apk", [":android:assembleDebug"]),
+    "template": ("apk", [":android:playerTemplate"]),  # release APK -> build/libs/skate-player.apk
     "device": ("device", [":android:connectedDebugAndroidTest"]),
 }
 LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400}
@@ -970,6 +971,7 @@ def android_outputs(job: dict, job_dir: Path, since: float | None) -> dict:
     out: dict = {}
     if since is not None and job.get("lane") == "apk":
         apks = sorted(Path(job["worktree"]).glob("android/build/outputs/apk/*/*.apk"))
+        apks += sorted(Path(job["worktree"]).glob("build/libs/skate-player.apk"))  # the Android export template
         out["apks"] = [str(a) for a in apks if a.stat().st_mtime >= since]
     dev = read_json(job_dir / "device.json")
     if dev:
@@ -1236,8 +1238,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   full                                                                   test testGpu, runs alone
-  android compile|test|assemble|device|clean [--tests P]...             the :android module (AND-1):
+  android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
+      template = unsigned release APK copied to build/libs/skate-player.apk, the Android export template;
       device = runs on the emulator (booted if needed), or on --serial S (ANDROID_SERIAL, e.g. a phone); reports its GL ES version, runs the connected tests (--tests a.Class or
       a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping

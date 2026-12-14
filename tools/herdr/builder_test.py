@@ -66,6 +66,12 @@ FAKE_GRADLE = textwrap.dedent(r'''
         d = wt / "android/build/outputs/apk/debug"
         d.mkdir(parents=True, exist_ok=True)
         (d / "android-debug.apk").write_bytes(b"PK"); record(); sys.exit(0)
+    if kind == "template":
+        d = wt / "android/build/outputs/apk/release"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "android-release-unsigned.apk").write_bytes(b"PK")
+        (wt / "build/libs").mkdir(parents=True, exist_ok=True)
+        (wt / "build/libs/skate-player.apk").write_bytes(b"PK"); record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
     if kind == "touch":
@@ -499,6 +505,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("android", req("compile")["lane"])
         self.assertIn(":android:compileDebugAndroidTestKotlin", req("compile")["tasks"])
         self.assertEqual(("apk", [":android:assembleDebug"]), (req("assemble")["lane"], req("assemble")["tasks"]))
+        self.assertEqual(("apk", [":android:playerTemplate"]), (req("template")["lane"], req("template")["tasks"]))
         self.assertEqual(("device", [":android:connectedDebugAndroidTest"]), (req("device")["lane"], req("device")["tasks"]))
         for bad in (dict(android="installDebug"), dict(android=""), dict(android="test", module="tools:cli"),
                     dict(android="assemble", tests=["a.B"]), dict(android="device", tests=["a.*"]),
@@ -543,6 +550,13 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(1, len(res["apks"]))
         self.assertTrue(res["apks"][0].endswith("android/build/outputs/apk/debug/android-debug.apk"))
         self.assertIn("apk: ", builder.format_result(res))
+
+    def test_template_reports_the_release_apk_and_the_export_template(self):
+        res, = self.run_all(self.android("android", "template", plan=["template"]))
+        self.assertEqual("passed", res["status"])
+        self.assertEqual(2, len(res["apks"]))
+        self.assertTrue(res["apks"][0].endswith("android/build/outputs/apk/release/android-release-unsigned.apk"))
+        self.assertTrue(res["apks"][1].endswith("build/libs/skate-player.apk"))
 
     def test_device_boots_the_emulator_reports_gles_runs_the_connected_tests_and_keeps_logcat_and_a_screenshot(self):
         res, = self.run_all(self.android("android", "device", plan=["android-xml connected"], tests=["a.GlTest"]))
