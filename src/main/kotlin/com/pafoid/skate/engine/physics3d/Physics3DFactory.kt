@@ -33,14 +33,14 @@ object Physics3DFactory {
     internal var loadJolt: () -> String? = { if (JoltRuntime.ensureLoaded()) null else JoltRuntime.failure ?: "unknown error" }
 
     fun create(
-        debugRenderer: DebugRenderer,
+        debugRenderer: DebugRenderer?,
         backend: PhysicsBackend = defaultBackend,
         onFallback: ((PhysicsBackendFallback) -> Unit)? = null,
     ): IPhysics3D =
         createWorld(debugRenderer, backend, onFallback).also { it.solverIterations = solverIterations }
 
     private fun createWorld(
-        debugRenderer: DebugRenderer,
+        debugRenderer: DebugRenderer?,
         backend: PhysicsBackend,
         onFallback: ((PhysicsBackendFallback) -> Unit)?,
     ): IPhysics3D =
