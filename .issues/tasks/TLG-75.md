@@ -1,6 +1,6 @@
 id: TLG-75
 title: Marble Run, Tetris, Big Island, Parkour scripts use project actions instead of raw keys
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 

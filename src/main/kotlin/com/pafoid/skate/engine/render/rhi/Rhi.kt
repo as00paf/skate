@@ -19,6 +19,8 @@ data class RhiCaps(
     val timerQueries: Boolean,
     /** Whether COMPRESSED textures are stored block compressed (BC3, RGBA and sRGB); otherwise uncompressed. */
     val blockCompression: Boolean = false,
+    /** Block formats [RhiTexture.uploadBlocks] takes as they are, cooked offline; empty on desktop. */
+    val blockFormats: Set<BlockFormat> = emptySet(),
 )
 
 interface RhiDevice : AutoCloseable {
@@ -125,6 +127,13 @@ interface RhiTexture : RhiResource {
     fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer)
 
     fun generateMips()
+
+    /**
+     * One level of a texture created with [TextureDesc.blocks]: the blocks in rows from the top, as cooked. Its devices
+     * list that format in [RhiCaps.blockFormats]; they build no mips, so every level is uploaded.
+     */
+    fun uploadBlocks(level: Int, data: ByteBuffer): Unit =
+        throw UnsupportedOperationException("This device stores no ${desc.blocks} blocks")
 
     fun setSampler(sampler: SamplerDesc)
 
