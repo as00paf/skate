@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
-import com.pafoid.skate.editor.commands.animation.SaveAnimationClipCommand
+import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.engine.animation.edit.ClipEditing
 import com.pafoid.skate.engine.animation.edit.ClipEvaluator
 import com.pafoid.skate.engine.animation.edit.ClipMirror
@@ -106,7 +106,7 @@ class AnimationEditorController(
         val base = animation.name.ifBlank { source.nameWithoutExtension }
         val target = CreateAnimationClipCommand.freeFile(source.absoluteFile.parentFile, base)
         val copy = SkAnimFormat.fromAnimation(animation).copy(name = target.nameWithoutExtension)
-        execute(CreateAnimationClipCommand(copy, target))
+        AnimationOps.createClip(copy, target, execute)
         return target.isFile && open(target)
     }
 
@@ -742,8 +742,7 @@ class AnimationEditorController(
     }
 
     fun save(doc: ClipDocument) {
-        val command = SaveAnimationClipCommand(doc)
-        execute(command)
+        val command = AnimationOps.saveClip(doc, execute)
         error = command.getFailureReason()
     }
 
@@ -779,7 +778,7 @@ class AnimationEditorController(
     private fun commit(before: SkClip, after: SkClip, action: String) {
         val doc = document ?: return
         if (before == after) return
-        execute(ClipEditCommand(doc, before, after, action))
+        AnimationOps.editClip(doc, before, after, action, execute)
         pruneSelection()
     }
 
