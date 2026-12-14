@@ -35,6 +35,7 @@ A code graph of master is at `graphify-out/` (`tools/herdr/graph.sh`; code-only,
 | `AUD` | `skate-audio` | `TLG` | `skate-tooling` |
 | `INP` | `skate-input` | `QA` | `skate-qa` |
 | `VK` | `skate-vulkan` | `AND` | `skate-android` |
+| `CLI` | `skate-cli` | `SMP` | `skate-samples` |
 | (none) | `skate-integrator`: integration only, no tasks | | |
 
 They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in its own tab or its own git worktree (branch `agents/<domain>`).
