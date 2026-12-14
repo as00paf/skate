@@ -1,4 +1,4 @@
-// @skate-contract 1
+// @skate-contract 2
 // ----------------------------------------------------------------------------
 // Shared scene lighting (REN-28 task 1): sun with cascaded shadows, point/spot lights from the LightBlock UBO with
 // local shadow maps, image-based lighting (REN-27) and the Cook-Torrance BRDF.
@@ -36,7 +36,6 @@ uniform sampler2D uEnvBrdfLut;     // split-sum (A, B) by (NdotV, roughness)
 uniform sampler2DArrayShadow uCascadeShadowMap; // one layer per cascade, hardware depth compare
 uniform sampler2DArrayShadow uLocalShadowMap;   // spot: 1 layer, point: 6 cube-face layers
 uniform int uCascadeCount;                      // 0 disables sun shadows
-uniform mat4 uCascadeMatrices[MAX_CASCADES];
 uniform vec4 uCascadeSplits;                    // far view depth of each cascade
 uniform vec4 uCascadeNormalOffset;              // world normal offset at grazing angles
 uniform vec4 uCascadeDepthBias;                 // receiver bias in [0,1] depth units
@@ -48,8 +47,14 @@ uniform int uShadowedLightCount;
 uniform int uShadowLightIndex[MAX_SHADOWED_LIGHTS]; // index into uLights
 uniform int uShadowLightBase[MAX_SHADOWED_LIGHTS];  // first layer in uLocalShadowMap
 uniform float uShadowLightTexel[MAX_SHADOWED_LIGHTS]; // texel world size per metre from the light
-uniform mat4 uLocalShadowMatrices[MAX_LOCAL_SHADOW_LAYERS];
 uniform float uLocalShadowTexelSize;
+
+// Light-space matrices live in a uniform buffer (ShadowMatrixUbo): as plain uniforms their 88 vectors pushed the default
+// shader past the 224 fragment uniform vectors GL ES 3.0 guarantees.
+layout(std140) uniform ShadowBlock {
+    mat4 uCascadeMatrices[MAX_CASCADES];
+    mat4 uLocalShadowMatrices[MAX_LOCAL_SHADOW_LAYERS];
+};
 
 const float PI = 3.14159265359;
 

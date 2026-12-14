@@ -19,6 +19,9 @@ object EngineStats {
     /** Performed / avoided (palette unchanged) this frame. */
     val skinUploads = AtomicInteger(0)
     val skinUploadsSkipped = AtomicInteger(0)
+
+    /** ShadowBlock uploads (ShadowMatrixUbo); programs sharing unchanged matrices add none. */
+    val shadowMatrixUploads = AtomicInteger(0)
     val physicsStepTime = AtomicLong(0) // Nanoseconds
 
     /** Instanced draw calls and the instances they drew this frame. */
