@@ -1,6 +1,6 @@
 id: REN-97
 title: Inspector @Range lower bound for DayNightCycleComponent.dayDuration
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: QA-21

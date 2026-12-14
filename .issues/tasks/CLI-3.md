@@ -1,6 +1,6 @@
 id: CLI-3
 title: skate export --target android --bundle (Google Play .aab)
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: EDT-190

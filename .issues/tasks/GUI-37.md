@@ -1,6 +1,6 @@
 id: GUI-37
 title: UI inspector: @Range bounds and @AssetRef pickers for UI components
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: QA-21
