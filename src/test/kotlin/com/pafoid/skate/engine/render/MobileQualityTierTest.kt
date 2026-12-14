@@ -1,0 +1,93 @@
+package com.pafoid.skate.engine.render
+
+import com.pafoid.skate.engine.render.lod.LodSettings
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessQualityCap
+import com.pafoid.skate.engine.render.renderer.passes.PostEffect
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
+import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.terrain.streaming.StreamingRings
+import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+class MobileQualityTierTest {
+    private val tier = MobileQualityTier.DEFAULT
+
+    private var savedShadow = ShadowSettings.quality
+    private var savedMsaa = MsaaSettings.samples
+    private var savedRings = TerrainStreamingSettings.rings
+
+    @BeforeEach
+    fun save() {
+        savedShadow = ShadowSettings.quality
+        savedMsaa = MsaaSettings.samples
+        savedRings = TerrainStreamingSettings.rings
+    }
+
+    @AfterEach
+    fun restore() {
+        ShadowSettings.quality = savedShadow
+        MsaaSettings.samples = savedMsaa
+        TerrainStreamingSettings.rings = savedRings
+        LodSettings.reset()
+    }
+
+    @Test
+    fun ultraProject_IsCappedToTheMobileTier() {
+        val r = tier.resolve(PostProcessQuality.ULTRA, ShadowQualityLevel.HIGH, projectMsaaSamples = 8)
+
+        assertEquals(1, r.shadow.cascadeCount, "one shadow cascade")
+        assertEquals(0, r.msaaSamples, "no MSAA on the HDR target")
+        assertEquals(PostProcessQuality.MEDIUM, r.postProcess)
+        assertFalse(PostProcessQualityCap.allows(r.postProcess, PostEffect.SSAO), "no SSAO")
+        assertTrue(PostProcessQualityCap.allows(r.postProcess, PostEffect.BLOOM), "bloom stays")
+        assertEquals(2f, r.lodErrorScale, "Ultra's 0.75 is raised to the mobile floor")
+        assertEquals(PostProcessQuality.LOW, r.terrainQuality)
+        assertNull(r.lodBias)
+    }
+
+    @Test
+    fun lowerProjectSettings_AreKept() {
+        val r = tier.resolve(PostProcessQuality.LOW, ShadowQualityLevel.LOW, projectMsaaSamples = 0, projectLodErrorScale = 4f, projectLodBias = 2)
+
+        assertEquals(PostProcessQuality.LOW, r.postProcess, "the tier never raises the quality")
+        assertEquals(4f, r.lodErrorScale, "a coarser project scale wins")
+        assertEquals(2, r.lodBias)
+    }
+
+    @Test
+    fun brokenOrOutOfRangeLodScale_IsSanitised() {
+        assertEquals(2f, tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.MEDIUM, 4, projectLodErrorScale = Float.NaN).lodErrorScale)
+        assertEquals(LodSettings.MAX_SCALE, tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.MEDIUM, 4, projectLodErrorScale = 100f).lodErrorScale)
+    }
+
+    @Test
+    fun customTier_IsATunable() {
+        val tuned = MobileQualityTier(maxShadow = ShadowQualityLevel.MEDIUM, maxMsaaSamples = 2, minLodErrorScale = 1f)
+        val r = tuned.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, projectMsaaSamples = 4)
+
+        assertEquals(ShadowQualityLevel.MEDIUM, r.shadow)
+        assertEquals(2, r.msaaSamples)
+        assertEquals(1f, r.lodErrorScale)
+        assertEquals(0, MobileQualityTier(maxMsaaSamples = -3).resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, 4).msaaSamples)
+    }
+
+    @Test
+    fun apply_WritesTheEngineSettings() {
+        val config = PostProcessConfig()
+        MobileQualityTier.apply(tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, projectMsaaSamples = 4, projectLodBias = 1), config)
+
+        assertEquals(ShadowQualityLevel.LOW, ShadowSettings.quality)
+        assertEquals(PostProcessQuality.MEDIUM, config.quality)
+        assertEquals(0, MsaaSettings.samples)
+        assertEquals(LodSettings.Values(2f, 1), LodSettings.current())
+        assertEquals(StreamingRings.forQuality("LOW"), TerrainStreamingSettings.rings)
+    }
+}
