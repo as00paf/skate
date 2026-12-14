@@ -143,6 +143,9 @@ data class TextureDesc(
 ) {
     init {
         require(blocks == null || type == TextureType.TEXTURE_2D) { "Block textures are 2D, got $type" }
+        require(blocks == null || format == PixelFormat.RGBA8 || format == PixelFormat.SRGBA8) {
+            "Block textures say RGBA8 or SRGBA8 (sRGB or not), got $format"
+        }
         require(width > 0 && height > 0) { "Texture size must be positive, got ${width}x$height" }
         require(layers >= 1 && mipLevels >= 1) { "Texture needs at least one layer and one mip level" }
         require(type == TextureType.TEXTURE_2D_ARRAY || layers == 1 || (type == TextureType.CUBE && layers == 6)) {

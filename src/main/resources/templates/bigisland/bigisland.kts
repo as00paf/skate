@@ -1,10 +1,11 @@
-// Big Island stateful props (TLG-20): break and throw the crates scattered on the plateau, save and load the game.
+// Big Island stateful props: break and throw the crates scattered on the plateau, save and load the game.
 // Attach to one entity of the BigIsland scene. It needs the free-fly "Camera", the scattered "BreakableCrate" entities,
 // and the texts "StatusText" (aim help) and "MessageText" (short confirmations).
-// Controls (the camera itself flies with W A S D, E / Q, Shift and the right mouse button):
-//   B  break the crate under the crosshair: it stays gone when its chunk reloads and in saves
-//   T  throw it forward (the way the camera faces): it flies in an arc and lands on the ground, where it stays when its chunk unloads
-//   F6 save the game (not F5: the editor's Play toggle) in slot "bigisland",  F9 load it
+// Controls are the project's input actions (Project Settings > Input); the camera itself flies with the free-fly camera:
+//   bigisland.break  break the crate under the crosshair: it stays gone when its chunk reloads and in saves
+//   bigisland.throw  throw it forward (the way the camera faces): it flies in an arc and lands on the ground, where it
+//                    stays when its chunk unloads
+//   bigisland.save   save the game in slot "bigisland",  bigisland.load  load it
 // Throwing moves the crate by script along a ballistic arc: scattered entities live under the terrain, where the
 // physics world does not simulate them.
 
@@ -13,10 +14,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-val KEY_B = 66
-val KEY_T = 84
-val KEY_F6 = 295
-val KEY_F9 = 298
+val BREAK = "bigisland.break"
+val THROW = "bigisland.throw"
+val SAVE = "bigisland.save"
+val LOAD = "bigisland.load"
 
 val CRATE = "BreakableCrate"
 val SLOT = "bigisland"
@@ -116,19 +117,22 @@ onUpdate { ctx, dt ->
         }
     }
 
-    if (target != null && ctx.input.isKeyPressed(KEY_B)) {
+    // Read every frame, aimed or not: an action's first read never counts as a press
+    val breakPressed = ctx.input.wasActionPressed(BREAK)
+    val throwPressed = ctx.input.wasActionPressed(THROW)
+    if (target != null && breakPressed) {
         if (ctx.scene.destroy(target)) message(ctx, "bigisland.broken")
-    } else if (target != null && ctx.input.isKeyPressed(KEY_T)) {
+    } else if (target != null && throwPressed) {
         // Forward along the ground in the view's heading, with some lift
         val yaw = Math.toRadians(camera.transform.rotation.y.toDouble())
         flights += Flight(target, Vector3f(sin(yaw).toFloat() * THROW_SPEED, THROW_LIFT, -cos(yaw).toFloat() * THROW_SPEED))
         message(ctx, "bigisland.thrown")
     }
 
-    if (ctx.input.isKeyPressed(KEY_F6)) {
+    if (ctx.input.wasActionPressed(SAVE)) {
         if (ctx.saves.save(SLOT)) message(ctx, "bigisland.saved")
     }
-    if (ctx.input.isKeyPressed(KEY_F9)) {
+    if (ctx.input.wasActionPressed(LOAD)) {
         // The loaded state respawns every crate: the ones in flight belong to the old state
         flights.clear()
         message(ctx, if (ctx.saves.load(SLOT)) "bigisland.loaded" else "bigisland.nosave")

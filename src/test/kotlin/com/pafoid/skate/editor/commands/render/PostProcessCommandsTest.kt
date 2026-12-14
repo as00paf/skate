@@ -106,8 +106,9 @@ class PostProcessCommandsTest {
         val events = EventSystem()
         val undo = mockk<UndoRedoManager>()
         every { undo.executeCommand(any()) } answers { firstArg<Command>().execute() }
+        every { undo.getUndoCount() } returns 0
         val config = PostProcessConfig()
-        PostProcessActionHandler(events, undo, config)
+        PostProcessActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), config)
         val scene = Scene("s")
 
         events.publish(PostProcessAction.SetDefaults(PostProcessProfile(), PostProcessProfile()))

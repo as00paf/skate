@@ -1,4 +1,4 @@
-// Marble Run platformer (TLG-29) as a Skate Kotlin script. Attach to one entity of the MarbleRun scene.
+// Marble Run platformer as a Skate Kotlin script. Attach to one entity of the MarbleRun scene.
 // The scene holds three levels side by side. Names the script uses:
 //   Marble (dynamic sphere body), Camera,
 //   Start_N (where level N starts), Goal_N (glowing pad that ends level N), Gem_N_k (collectibles),
@@ -6,7 +6,8 @@
 //   Crusher_N_k (bars moving up and down), Pusher_N_k (blocks sliding along X): touching one costs a life,
 //   texts LevelText, LivesText, GemsText, TimeText, BannerText, DetailText, HintText,
 //   sounds SfxJump, SfxGem, SfxLose, SfxGoal, SfxWin, SfxOver.
-// Controls: W A S D or the arrows roll (W / Up away from the camera), Space jumps, R starts again from level 1.
+// Controls are the project's input actions (Project Settings > Input): marble.move_x and marble.move_y roll
+// (move_y away from the camera), marble.jump jumps, marble.restart starts again from level 1.
 // Falling below KILL_HEIGHT or touching a hazard costs a life and puts the marble back at the level's start.
 // No lives left: game over. The level 3 goal: you win, with your time and gems.
 
@@ -17,10 +18,10 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-val KEY_W = 87; val KEY_A = 65; val KEY_S = 83; val KEY_D = 68
-val KEY_UP = 265; val KEY_DOWN = 264; val KEY_LEFT = 263; val KEY_RIGHT = 262
-val KEY_SPACE = 32
-val KEY_R = 82
+val MOVE_X = "marble.move_x"
+val MOVE_Y = "marble.move_y"
+val JUMP = "marble.jump"
+val RESTART = "marble.restart"
 
 val LEVELS = listOf("Basics", "Hazards", "Heights")
 val START_LIVES = 3
@@ -143,13 +144,11 @@ fun grounded(ctx: ScriptContext, marble: ScriptEntity): Boolean {
 }
 
 fun roll(ctx: ScriptContext, marble: ScriptEntity, body: ScriptRigidBody, dt: Float) {
-    var x = 0f; var z = 0f
-    if (ctx.input.isKeyDown(KEY_W) || ctx.input.isKeyDown(KEY_UP)) z -= 1f
-    if (ctx.input.isKeyDown(KEY_S) || ctx.input.isKeyDown(KEY_DOWN)) z += 1f
-    if (ctx.input.isKeyDown(KEY_A) || ctx.input.isKeyDown(KEY_LEFT)) x -= 1f
-    if (ctx.input.isKeyDown(KEY_D) || ctx.input.isKeyDown(KEY_RIGHT)) x += 1f
+    // Analog: a half-tilted stick rolls at half speed; two keys at once are capped to full speed
+    var x = ctx.input.action(MOVE_X)
+    var z = -ctx.input.action(MOVE_Y)
     val len = sqrt(x * x + z * z)
-    if (len > 0f) { x /= len; z /= len }
+    if (len > 1f) { x /= len; z /= len }
     val onGround = grounded(ctx, marble)
     val v = body.linearVelocity
     if (len > 0f) {
@@ -160,7 +159,7 @@ fun roll(ctx: ScriptContext, marble: ScriptEntity, body: ScriptRigidBody, dt: Fl
         val k = exp(-DRAG * dt)
         v.x *= k; v.z *= k
     }
-    val jumpDown = ctx.input.isKeyDown(KEY_SPACE)
+    val jumpDown = ctx.input.isActionDown(JUMP)
     if (jumpDown && !jumpWasDown && onGround) {
         v.y = JUMP_SPEED
         play(ctx, "SfxJump")
@@ -207,7 +206,7 @@ onUpdate { ctx, dt ->
     moveHazards(ctx)
     numbered(ctx, "Gem").forEach { it.transform.rotation.y += 120f * dt }
 
-    if (ctx.input.isKeyPressed(KEY_R)) restart(ctx)
+    if (ctx.input.wasActionPressed(RESTART)) restart(ctx)
     when (state) {
         PLAYING -> {
             time += dt

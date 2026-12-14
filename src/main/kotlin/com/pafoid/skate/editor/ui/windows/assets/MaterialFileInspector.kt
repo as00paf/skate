@@ -1,22 +1,19 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.objects.MaterialState
-import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.materialValueRows
 import com.pafoid.skate.editor.imgui.components.textureRefRow
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import imgui.ImGui
 import imgui.type.ImString
@@ -86,7 +83,8 @@ class MaterialFileDraft {
  */
 class MaterialFileInspector(
     private val engine: Engine,
-    private val execute: (Command) -> Unit = { it.execute() },
+    /** The editor's one session (Editor.kt): Apply runs material.saveFile on it. */
+    private val session: EditorSession,
 ) : FileInspector {
     internal val draft = MaterialFileDraft()
     private var loadedFor: Pair<File, Long>? = null
@@ -103,18 +101,13 @@ class MaterialFileInspector(
 
     internal fun apply(file: File): Boolean {
         val paths = engine.assetsManager.paths
-        val command = SaveMaterialFileCommand(file, draft.text(paths::relativize)) { reloadLinked(file) }
-        execute(command)
-        if (!command.wasSuccessful()) return false
+        val result = MaterialOps.saveFile.runInEditor(session, MaterialOps.MaterialFile(file, draft.text(paths::relativize)))
+        if (result !is OpResult.Ok) return false
         draft.applied()
         loadedFor = file to file.lastModified()
         return true
     }
 
-    private fun reloadLinked(file: File) {
-        reloadLinkedMaterials(engine.sceneManager.openScenes, file, engine.assetsManager.paths::absolute,
-            { f -> runCatching { f.readText() }.getOrNull() }, engine.assetsManager::getTexture)
-    }
 
     override fun render(file: File) {
         refresh(file)
@@ -157,27 +150,3 @@ class MaterialFileInspector(
 }
 
 private fun isMaterialFile(file: File): Boolean = file.extension.equals(MaterialAsset.EXTENSION, ignoreCase = true)
-
-/**
- * Reloads [file] into the material of every RenderComponent of [scenes] linked to it ([absolute] turns a
- * saved `materialPath` into a file path), in place so open undo steps keep their material; returns how many.
- */
-private fun reloadLinkedMaterials(scenes: List<Scene>, file: File, absolute: (String) -> String, readText: (File) -> String?, resolveTexture: (String) -> Texture?): Int {
-    val target = file.absoluteFile.normalize()
-    val values by lazy { readText(file)?.let { text -> runCatching { MaterialAsset.fromJson(text).toMaterial(resolveTexture) }.getOrNull() } }
-    var count = 0
-    fun walk(obj: GameObject) {
-        obj.getComponent<RenderComponent>()?.let { render ->
-            val path = render.materialPath
-            val loaded = values
-            if (path != null && loaded != null && File(absolute(path)).absoluteFile.normalize() == target) {
-                val material = render.material ?: Material().also { render.material = it }
-                MaterialState.of(loaded).applyTo(material)
-                count++
-            }
-        }
-        obj.children.forEach(::walk)
-    }
-    scenes.forEach { scene -> scene.children.forEach(::walk) }
-    return count
-}

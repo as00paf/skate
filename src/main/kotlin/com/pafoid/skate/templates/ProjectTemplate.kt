@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.project.ProjectStructureItem
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.input.ProjectActionSet
 import java.io.File
 
 /**
@@ -35,6 +36,9 @@ interface ProjectTemplate {
 
     /** [prefabs] loads assets in the editor and keeps paths only headless. */
     fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene>
+
+    /** Written to [ProjectActionSet.DEFAULT_PATH], the project's input actions; null keeps the empty default. */
+    val inputActions: ProjectActionSet? get() = null
 
     /** What the new project's pause menu shows. */
     val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC

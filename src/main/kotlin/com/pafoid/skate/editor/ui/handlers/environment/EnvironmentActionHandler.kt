@@ -1,174 +1,35 @@
 package com.pafoid.skate.editor.ui.handlers.environment
 
-import com.pafoid.skate.editor.commands.environment.EnvironmentPropertyCommand
-import com.pafoid.skate.editor.commands.environment.EnvironmentToggleCommand
 import com.pafoid.skate.editor.events.environment.EnvironmentAction
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.operations.LookOps.EnvironmentProperty
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
-import org.joml.Vector3f
+import com.pafoid.skate.engine.ecs.components.Component
 
 class EnvironmentActionHandler(
-    private val undoRedoManager: UndoRedoManager,
+    private val session: EditorSession,
     private val eventSystem: EventSystem,
 ) {
+    private fun set(property: EnvironmentProperty, target: Component?, before: Any, after: Any) {
+        LookOps.setEnvironment.runInEditor(session, LookOps.EnvironmentEdit(property, after, target = target, before = before))
+    }
+
     init {
-        eventSystem.subscribe<EnvironmentAction.SetTimeOfDayRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_time_of_day",
-                    targetName = null,
-                    setter = { t ->
-                        event.dayNightCycle?.timeOfDay = t
-                    },
-                    oldValue = event.oldTime,
-                    newValue = event.newTime,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetAutoAmbientRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentToggleCommand(
-                    displayNameKey = "command.environment.toggle_auto_ambient",
-                    setter = { enabled -> event.dayNightCycle.autoAmbient = enabled },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetSunDirectionRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_sun_direction",
-                    targetName = null,
-                    setter = { direction: Vector3f ->
-                        event.lightConfig.direction.set(direction).normalize()
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetSunColorRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_sun_color",
-                    targetName = null,
-                    setter = { color: Vector3f ->
-                        event.lightConfig.color.set(color)
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetSunIntensityRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_sun_intensity",
-                    targetName = null,
-                    setter = { intensity: Float ->
-                        event.lightConfig.intensity = intensity
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetShadowDistanceRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_shadow_distance",
-                    targetName = null,
-                    setter = { distance: Float ->
-                        event.lightConfig.shadowDistance = distance
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetAutoCalculateBoundsRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentToggleCommand(
-                    displayNameKey = "command.environment.toggle_auto_calculate_bounds",
-                    setter = { enabled -> event.lightConfig.autoCalculateBounds = enabled },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetStabilizeProjectionRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentToggleCommand(
-                    displayNameKey = "command.environment.toggle_stabilize_projection",
-                    setter = { enabled -> event.lightConfig.stabilizeProjection = enabled },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetDepthBiasRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_depth_bias",
-                    targetName = null,
-                    setter = { depthBias: Float ->
-                        event.lightConfig.depthBias = depthBias
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetSlopeScaledBiasRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_slope_scaled_bias",
-                    targetName = null,
-                    setter = { slopeBias: Float ->
-                        event.lightConfig.slopeScaledBias = slopeBias
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetAmbientLightRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_ambient_light",
-                    targetName = null,
-                    setter = { ambient: Vector3f ->
-                        event.environment.ambientColor.set(ambient)
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
-        }
-
-        eventSystem.subscribe<EnvironmentAction.SetAmbientIntensityRequested> { event ->
-            undoRedoManager.executeCommand(
-                EnvironmentPropertyCommand(
-                    displayNameKey = "command.environment.set_ambient_intensity",
-                    targetName = null,
-                    setter = { intensity: Float ->
-                        event.environment.ambientIntensity = intensity
-                    },
-                    oldValue = event.oldValue,
-                    newValue = event.newValue,
-                )
-            )
+        with(eventSystem) {
+            subscribe<EnvironmentAction.SetTimeOfDayRequested> { set(EnvironmentProperty.TIME_OF_DAY, it.dayNightCycle, it.oldTime, it.newTime) }
+            subscribe<EnvironmentAction.SetAutoAmbientRequested> { set(EnvironmentProperty.AUTO_AMBIENT, it.dayNightCycle, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetSunDirectionRequested> { set(EnvironmentProperty.SUN_DIRECTION, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetSunColorRequested> { set(EnvironmentProperty.SUN_COLOR, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetSunIntensityRequested> { set(EnvironmentProperty.SUN_INTENSITY, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetShadowDistanceRequested> { set(EnvironmentProperty.SHADOW_DISTANCE, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetAutoCalculateBoundsRequested> { set(EnvironmentProperty.AUTO_CALCULATE_BOUNDS, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetStabilizeProjectionRequested> { set(EnvironmentProperty.STABILIZE_PROJECTION, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetDepthBiasRequested> { set(EnvironmentProperty.DEPTH_BIAS, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetSlopeScaledBiasRequested> { set(EnvironmentProperty.SLOPE_SCALED_BIAS, it.lightConfig, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetAmbientLightRequested> { set(EnvironmentProperty.AMBIENT_LIGHT, it.environment, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.SetAmbientIntensityRequested> { set(EnvironmentProperty.AMBIENT_INTENSITY, it.environment, it.oldValue, it.newValue) }
         }
     }
 }
