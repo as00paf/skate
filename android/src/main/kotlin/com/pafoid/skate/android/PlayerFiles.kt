@@ -23,6 +23,13 @@ class PlayerFiles(private val context: Context) {
         return descriptor.use { FileChannelPackSource(File(context.packageCodePath), it.startOffset, it.length) }
     }
 
+    /** An APK asset's bytes (the scripts' dex beside the pack), or null when the APK has none at [path]. */
+    fun readAsset(path: String): ByteArray? = try {
+        context.assets.open(path).use { it.readBytes() }
+    } catch (_: FileNotFoundException) {
+        null
+    }
+
     /** A game's save folder: removed with the app, never backed up (allowBackup is off). */
     fun saves(gameName: String): File = File(context.filesDir, "saves/$gameName")
 

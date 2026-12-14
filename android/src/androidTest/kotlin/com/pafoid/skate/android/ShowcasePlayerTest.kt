@@ -8,8 +8,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -22,8 +24,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The player plays the FeatureShowcase pack (the test APK's `showcase.bin`, packed by the CLI at build time) through
- * the engine runtime: the default scene loads and renders to the window, and keeps rendering the same scene after a
- * pause, a stop (the window goes away) and a context loss.
+ * the engine runtime: the default scene loads, its Kotlin scripts load from the dex beside the pack, and the scene
+ * renders to the window. It keeps rendering the same scene after a pause, a stop (the window goes away) and a context
+ * loss.
  */
 @RunWith(AndroidJUnit4::class)
 class ShowcasePlayerTest {
@@ -33,7 +36,13 @@ class ShowcasePlayerTest {
     @Before
     fun setUp() {
         val testApk = InstrumentationRegistry.getInstrumentation().context
-        PlayerActivity.gameFactory = { EngineGame(openPack = { PlayerFiles(testApk).openPack(PACK) }, onFrame = record::frame) }
+        PlayerActivity.gameFactory = {
+            EngineGame(
+                openPack = { PlayerFiles(testApk).openPack(PACK) },
+                readScriptAsset = { _, path -> PlayerFiles(testApk).readAsset(path) },
+                onFrame = record::frame,
+            )
+        }
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
     }
 
@@ -53,6 +62,9 @@ class ShowcasePlayerTest {
             "${first.width}x${first.height}, ${first.colours} colours")
         assertTrue("the scene has objects", objects.isNotEmpty())
         assertRendered(first, "at start")
+        record.await("the showcase's $KOTLIN_SCRIPTS Kotlin scripts to load from dex (${record.kotlinLoads} so far)") {
+            record.kotlinLoads >= KOTLIN_SCRIPTS
+        }
 
         scenario.moveToState(Lifecycle.State.STARTED)
         record.awaitIdle()
@@ -96,11 +108,14 @@ class ShowcasePlayerTest {
         @Volatile var frames = 0
         @Volatile var scene: Scene? = null
         @Volatile var backend = ""
+        @Volatile var kotlinLoads = 0
         @Volatile private var request: CopyOnWriteArrayList<Capture>? = null
 
         fun frame(frame: EngineGame.Frame) {
             backend = "${frame.device.caps.backend} (${frame.device.caps.version})"
             scene = frame.engine.sceneManager.currentScene
+            val kotlin = frame.engine.systemManager.getSystem<ScriptingSystem>()?.hostFor("any.kts")
+            kotlinLoads = (kotlin as? PrecompiledKotlinScriptHost)?.precompiledLoads ?: 0
             request?.let { out -> if (out.isEmpty()) out += read(frame) }
             frames++
         }
@@ -156,5 +171,8 @@ class ShowcasePlayerTest {
         /** The showcase loads its scene, terrain and textures before the first frame; a cold emulator is slow. */
         const val LOAD_TIMEOUT_SECONDS = 300L
         const val MIN_COLOURS = 64
+
+        /** The showcase's three and the instructions' one, as `ShowcaseScriptsTest` counts them. */
+        const val KOTLIN_SCRIPTS = 4
     }
 }

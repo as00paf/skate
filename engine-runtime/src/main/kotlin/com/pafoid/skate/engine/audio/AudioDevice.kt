@@ -96,6 +96,8 @@ object Al {
     const val STOPPED = 0x1014
     const val BUFFERS_QUEUED = 0x1015
     const val BUFFERS_PROCESSED = 0x1016
+    /** OpenAL 1.1: the playback position in sample frames. */
+    const val SAMPLE_OFFSET = 0x1025
     const val FORMAT_MONO8 = 0x1100
     const val FORMAT_MONO16 = 0x1101
     const val FORMAT_STEREO8 = 0x1102

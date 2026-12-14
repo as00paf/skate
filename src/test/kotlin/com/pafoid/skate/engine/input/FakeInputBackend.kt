@@ -19,6 +19,11 @@ class FakeInputBackend(override val joystickSlots: Int = 4) : InputBackend {
     var cursor = CursorMode.NORMAL
     var cursorSets = 0
     private var connection: (Int, Boolean) -> Unit = { _, _ -> }
+    /** Runs in [pollEvents], as a backend delivering queued events would. */
+    var onPoll: () -> Unit = {}
+    override var rumble: RumbleBackend = NoOpRumbleBackend
+
+    override fun pollEvents() = onPoll()
 
     override fun attach(keys: KeyListener, mouse: MouseListener) {
         this.keys = keys
