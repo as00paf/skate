@@ -34,20 +34,16 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.put
 import org.joml.Vector2f
 import org.joml.Vector3f
 
 private val SCENE = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
 
-private fun changedResult(changed: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", changed) })
-
 private fun EditorSession.run(command: Command): OpResult {
     execute(command)
-    return changedResult(true)
+    return edited(true)
 }
 
 private fun <T> decodeJson(name: String, value: JsonElement?, serializer: KSerializer<T>): T = try {
@@ -162,13 +158,13 @@ object LookOps {
                     Holder.SUN -> scene.find<DirectionalLightComponent>()
                     Holder.ENVIRONMENT -> scene.find<EnvironmentComponent>()
                 } ?: throw OpFailure("Scene '$name' has no ${property.holder.name.lowercase().replace('_', ' ')} component for '${property.id}'")
-            } ?: return changedResult(false)
+            } ?: return edited(false)
             val before = args.before ?: read(property, target)
             val command: Command = if (property.type == ValueType.BOOL) {
-                if (before == args.value && args.before == null) return changedResult(false)
+                if (before == args.value && args.before == null) return edited(false)
                 EnvironmentToggleCommand(property.labelKey, null, { v -> write(property, target, v) }, before as Boolean, args.value as Boolean)
             } else {
-                if (before == args.value && args.before == null) return changedResult(false)
+                if (before == args.value && args.before == null) return edited(false)
                 EnvironmentPropertyCommand(property.labelKey, null, { v: Any -> write(property, target, v) }, before, args.value)
             }
             return session.run(command)
@@ -181,11 +177,11 @@ object LookOps {
         "postprocess.setDefaults", "The project's default post-processing profile (the whole profile)", OpKind.EDIT,
         listOf(OpParam("profile", OpParamType.JSON, required = true, doc = "The whole post-processing profile")),
     ) {
-        override fun parse(args: OpArgs) = Defaults(decodeJson("profile", args.json("profile"), PostProcessProfile.serializer()))
+        override fun parse(args: OpArgs) = Defaults(args.decode("profile", PostProcessProfile.serializer()))
 
         override fun run(session: EditorSession, args: Defaults): OpResult {
             val command = SetPostProcessDefaultsCommand(args.config, args.before ?: args.config.projectDefaults, args.after)
-            if (command.isNoOp) return changedResult(false)
+            if (command.isNoOp) return edited(false)
             return session.run(command)
         }
     }
@@ -217,7 +213,7 @@ object LookOps {
             val scene = args.scene ?: session.scene(args.sceneName ?: throw OpFailure("No scene given"))
             val before = if (args.hasBefore) args.before else scene.getComponent<PostProcessComponent>()?.state()
             val command = SetScenePostProcessCommand(scene, before, args.after)
-            if (command.isNoOp) return changedResult(false)
+            if (command.isNoOp) return edited(false)
             return session.run(command)
         }
     }
@@ -246,7 +242,7 @@ object LookOps {
     ) {
         override fun parse(args: OpArgs) = Waves(
             EntityRef(args.string("scene"), args.string("entity")),
-            args.json("waves")?.let { decodeJson("waves", it, ListSerializer(GerstnerWave.serializer())) },
+            args.json("waves")?.let { args.decode("waves", ListSerializer(GerstnerWave.serializer())) },
             args.json("flow")?.let { f -> vector("flow", f, 2).let { Vector2f(it[0], it[1]) } },
             args.optString("material"),
         )
@@ -263,10 +259,10 @@ object LookOps {
                 material = args.material ?: before.material,
             )
             val command = EditWaterWavesCommand(water, before, after)
-            if (command.isNoOp) return changedResult(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
             scene?.isDirty = true
-            return changedResult(true)
+            return edited(true)
         }
     }
 
@@ -282,11 +278,11 @@ object LookOps {
         override fun run(session: EditorSession, args: FarPlane): OpResult {
             val scene = args.scene ?: args.sceneName?.let(session::scene)
             val low = (listOf(DrawDistance.sceneCamera(scene)) + args.extraCameras).filterNotNull().distinct().filter { it.farPlane < DrawDistance.FAR_PLANE }
-            if (low.isEmpty()) return changedResult(false)
+            if (low.isEmpty()) return edited(false)
             val command = RaiseFarPlaneCommand(low)
             session.execute(command)
             if (command.cameras.any { it.gameObject != null }) scene?.isDirty = true
-            return changedResult(true)
+            return edited(true)
         }
     }
 

@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -34,8 +33,6 @@ import java.io.File
 
 private val SCENE = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
 private val ENTITY = OpParam("entity", OpParamType.ENTITY, required = true, doc = "Entity path in the scene, Parent/Child")
-
-private fun lookEdited(changed: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", changed) })
 
 private fun OpArgs.entityRef() = EntityRef(string("scene"), string("entity"))
 
@@ -83,9 +80,9 @@ object MaterialOps {
             val before = args.before ?: MaterialState.of(material)
             val after = args.after ?: patch(before, args.values ?: JsonObject(emptyMap())) { session.engine.assetsManager.getTexture(it) }
             val command = EditMaterialCommand(material, before, after, args.targetName ?: target?.gameObject?.name)
-            if (command.isNoOp) return lookEdited(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return lookEdited(true)
+            return edited(true)
         }
     }
 
@@ -143,9 +140,9 @@ object MaterialOps {
                 AssignMaterialCommand.Kind.ASSIGN -> throw OpFailure("Use override, load or link")
             }
             val command = AssignMaterialCommand(component, material, path, args.kind)
-            if (command.isNoOp) return lookEdited(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return lookEdited(true)
+            return edited(true)
         }
     }
 
@@ -192,9 +189,9 @@ object MaterialOps {
                 runCatching { session.engine.assetsManager.loadModel(p) }.getOrElse { throw OpFailure("Cannot load model $p: ${it.message}") }
             } ?: throw OpFailure("No model given")
             val command = SetRenderModelCommand(component, model)
-            if (command.isNoOp) return lookEdited(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return lookEdited(true)
+            return edited(true)
         }
     }
 
@@ -212,7 +209,7 @@ object MaterialOps {
             if (gameObject.getComponent<RenderComponent>() == null) throw OpFailure("'${gameObject.name}' has no RenderComponent")
             session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager, session.engine.eventSystem))
             scene?.isDirty = true
-            return lookEdited(true)
+            return edited(true)
         }
     }
 
@@ -313,15 +310,4 @@ internal fun reloadLinkedMaterials(scenes: List<Scene>, file: File, absolute: (S
     }
     scenes.forEach { scene -> scene.children.forEach(::walk) }
     return count
-}
-
-/**
- * The editor's entry point for the look operations: the typed [Operation.run], with a reported failure logged and
- * returned as [OpResult.Failed] so a handler never throws into the event bus.
- */
-internal fun <A> Operation<A>.runFromEditor(session: EditorSession, args: A): OpResult = try {
-    run(session, args)
-} catch (e: OpFailure) {
-    session.engine.logger.log("$id: ${e.message}", LogLevel.WARN)
-    OpResult.Failed(e.message.orEmpty())
 }

@@ -10,7 +10,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
@@ -101,7 +101,7 @@ class MaterialFileInspector(
 
     internal fun apply(file: File): Boolean {
         val paths = engine.assetsManager.paths
-        val result = MaterialOps.saveFile.runFromEditor(session, MaterialOps.MaterialFile(file, draft.text(paths::relativize)))
+        val result = MaterialOps.saveFile.runInEditor(session, MaterialOps.MaterialFile(file, draft.text(paths::relativize)))
         if (result !is OpResult.Ok) return false
         draft.applied()
         loadedFor = file to file.lastModified()

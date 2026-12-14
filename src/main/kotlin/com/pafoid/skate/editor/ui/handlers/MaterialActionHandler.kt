@@ -7,7 +7,7 @@ import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -60,7 +60,7 @@ class MaterialActionHandler(
 ) {
     init {
         eventSystem.subscribe<MaterialAction.Edit> { e ->
-            MaterialOps.edit.runFromEditor(session, MaterialOps.Edit(material = e.material, before = e.before, after = e.after, targetName = e.targetName))
+            MaterialOps.edit.runInEditor(session, MaterialOps.Edit(material = e.material, before = e.before, after = e.after, targetName = e.targetName))
         }
         eventSystem.subscribe<MaterialAction.CreateOverride> { e -> assign(e.component, AssignMaterialCommand.Kind.OVERRIDE) }
         eventSystem.subscribe<MaterialAction.RemoveOverride> { e -> assign(e.component, AssignMaterialCommand.Kind.REMOVE_OVERRIDE) }
@@ -77,13 +77,13 @@ class MaterialActionHandler(
                 logger.logEditor("Failed to load model ${e.path}: ${ex.message}", LogLevel.ERROR)
                 null
             } ?: return@subscribe
-            MaterialOps.setModel.runFromEditor(session, MaterialOps.Model(component = e.component, model = model))
+            MaterialOps.setModel.runInEditor(session, MaterialOps.Model(component = e.component, model = model))
         }
         eventSystem.subscribe<MaterialAction.Load> { e -> load(e.component, e.path) }
     }
 
     private fun assign(component: RenderComponent, kind: AssignMaterialCommand.Kind, path: String? = null): OpResult =
-        MaterialOps.assign.runFromEditor(session, MaterialOps.Assign(kind, path = path, component = component, resolveTexture = resolveTexture))
+        MaterialOps.assign.runInEditor(session, MaterialOps.Assign(kind, path = path, component = component, resolveTexture = resolveTexture))
 
     private fun materialsDir(): File? = projectDir()?.let { File(ProjectLayout.assetsDir(it), "Materials") }
 

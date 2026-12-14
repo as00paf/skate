@@ -3,7 +3,7 @@ package com.pafoid.skate.editor.ui.handlers
 import com.pafoid.skate.editor.events.OceanAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.LookOps
-import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -17,7 +17,7 @@ class OceanActionHandler(
 ) {
     init {
         eventSystem.subscribe<OceanAction.RaiseDrawDistance> {
-            LookOps.raiseFarPlane.runFromEditor(session, LookOps.FarPlane(scene = sceneManager.currentScene, extraCameras = listOf(viewportCamera())))
+            LookOps.raiseFarPlane.runInEditor(session, LookOps.FarPlane(scene = sceneManager.currentScene, extraCameras = listOf(viewportCamera())))
         }
     }
 }

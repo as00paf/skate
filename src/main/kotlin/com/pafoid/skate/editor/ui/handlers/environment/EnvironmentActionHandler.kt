@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.events.environment.EnvironmentAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.LookOps
 import com.pafoid.skate.editor.operations.LookOps.EnvironmentProperty
-import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.Component
 
@@ -13,7 +13,7 @@ class EnvironmentActionHandler(
     private val eventSystem: EventSystem,
 ) {
     private fun set(property: EnvironmentProperty, target: Component?, before: Any, after: Any) {
-        LookOps.setEnvironment.runFromEditor(session, LookOps.EnvironmentEdit(property, after, target = target, before = before))
+        LookOps.setEnvironment.runInEditor(session, LookOps.EnvironmentEdit(property, after, target = target, before = before))
     }
 
     init {
