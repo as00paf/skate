@@ -94,7 +94,7 @@ class RacingTemplateTest {
 
     @Test
     fun `the project's actions drive, steer and restart from keys and the gamepad`() {
-        val actions = RacingTemplate.inputActions().actions.associateBy { it.id }
+        val actions = RacingTemplate.inputActions.actions.associateBy { it.id }
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.DRIVE_ACTION).kind)
         assertEquals(ActionKind.AXIS, actions.getValue(RacingTemplate.STEER_ACTION).kind)
         val ids = listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION)
