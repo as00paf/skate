@@ -6,16 +6,6 @@ import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.IOException
 import java.nio.ShortBuffer
 
-/** Incremental PCM (16-bit interleaved) source. */
-interface PcmStreamDecoder : AutoCloseable {
-    val channels: Int
-    val sampleRate: Int
-
-    /** Fills [out] and returns the number of samples written (frames x channels); 0 at end of stream. */
-    fun read(out: ShortArray): Int
-    fun rewind()
-}
-
 /** The queue side of an audio source, abstracted from OpenAL for testing. */
 interface StreamSink {
     fun createBuffers(count: Int): IntArray
