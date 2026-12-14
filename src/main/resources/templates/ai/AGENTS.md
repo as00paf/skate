@@ -37,7 +37,7 @@ onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }
 |---|---|
 | `ctx.entity` | The entity the script is on: `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`. |
 | `ctx.scene.find(name)` / `findAll(name)` | Other entities. |
-| `ctx.input` | `isKeyDown`, `isKeyPressed`, `action`, `isActionDown`, `wasActionPressed` (GLFW key codes, Space = 32). |
+| `ctx.input` | `action`, `isActionDown`, `wasActionPressed` read the project's input actions (Project Settings > Input), so keyboard and gamepad both work; `isKeyDown`, `isKeyPressed` read raw GLFW key codes (Space = 32). |
 | `ctx.physics` | `gravity`, `raycast`. |
 | `ctx.events` | `on`, `emit`: string-keyed events between scripts. |
 | `ctx.time` | `deltaTime`, `fixedDeltaTime`, `elapsed`. |

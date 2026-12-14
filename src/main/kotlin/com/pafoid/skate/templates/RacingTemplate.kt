@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -60,11 +61,6 @@ object RacingTemplate : ProjectTemplate {
     const val STEER_ACTION = "racing.steer"
     const val RESET_ACTION = "racing.reset"
     const val HANDBRAKE_ACTION = "racing.handbrake"
-    private const val GAMEPAD_B = 1
-    private const val GAMEPAD_Y = 3
-    private const val GAMEPAD_LEFT_X = 0
-    private const val GAMEPAD_LEFT_TRIGGER = 4
-    private const val GAMEPAD_RIGHT_TRIGGER = 5
 
     const val LAPS = 3
 
@@ -151,14 +147,15 @@ object RacingTemplate : ProjectTemplate {
     override val pauseMenu = TemplatePauseMenu.ARCADE
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
-    fun inputActions(): ProjectActionSet = ProjectActionSet(
+    override val inputActions = ProjectActionSet(
         actions = listOf(
             ProjectAction(
                 id = DRIVE_ACTION, name = "Drive", category = "Racing", kind = ActionKind.AXIS,
                 defaults = listOf(
                     ActionBinding.Key(Keys.W), ActionBinding.Key(Keys.S, -1f),
                     ActionBinding.Key(Keys.UP), ActionBinding.Key(Keys.DOWN, -1f),
-                    ActionBinding.GamepadAxis(GAMEPAD_RIGHT_TRIGGER), ActionBinding.GamepadAxis(GAMEPAD_LEFT_TRIGGER, -1f),
+                    ActionBinding.GamepadAxis(GamepadConstants.AXIS_RIGHT_TRIGGER),
+                    ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_TRIGGER, -1f),
                 ),
             ),
             ProjectAction(
@@ -166,16 +163,16 @@ object RacingTemplate : ProjectTemplate {
                 defaults = listOf(
                     ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f),
                     ActionBinding.Key(Keys.RIGHT), ActionBinding.Key(Keys.LEFT, -1f),
-                    ActionBinding.GamepadAxis(GAMEPAD_LEFT_X),
+                    ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X),
                 ),
             ),
             ProjectAction(
                 id = HANDBRAKE_ACTION, name = "Hand brake", category = "Racing",
-                defaults = listOf(ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(GAMEPAD_B)),
+                defaults = listOf(ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(GamepadConstants.BUTTON_B)),
             ),
             ProjectAction(
                 id = RESET_ACTION, name = "Restart", category = "Racing",
-                defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GAMEPAD_Y)),
+                defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y)),
             ),
         ),
     )
@@ -184,7 +181,6 @@ object RacingTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
-        File(ctx.projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(inputActions().toJson())
         File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
     }
 
@@ -193,7 +189,6 @@ object RacingTemplate : ProjectTemplate {
 
     override fun configure(project: Project) {
         project.description = "Car racing time trial: three laps through the gates of a closed circuit"
-        project.gameplaySettings.inputMappings.actionsPath = ProjectActionSet.DEFAULT_PATH
     }
 
     private fun material(color: Vector4f, glow: Float = 0f) = Material(

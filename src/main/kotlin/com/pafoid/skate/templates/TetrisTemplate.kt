@@ -13,6 +13,9 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.*
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.joml.Vector3f
 import org.joml.Vector4f
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -33,6 +36,15 @@ object TetrisTemplate : ProjectTemplate {
     const val COLS = 10
     const val ROWS = 20
     const val POOL_SIZE = COLS * ROWS + 4
+
+    const val LEFT_ACTION = "tetris.left"
+    const val RIGHT_ACTION = "tetris.right"
+    const val SOFT_DROP_ACTION = "tetris.soft_drop"
+    const val HARD_DROP_ACTION = "tetris.hard_drop"
+    const val ROTATE_ACTION = "tetris.rotate"
+    const val ROTATE_BACK_ACTION = "tetris.rotate_back"
+    const val PAUSE_ACTION = "tetris.pause"
+    const val RESTART_ACTION = "tetris.restart"
 
     private val SFX = linkedMapOf(
         "SfxMove" to Tone(880.0, 880.0, 0.03, 0.15f),
@@ -58,8 +70,22 @@ object TetrisTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME, GAME_OVER_SCENE)
     // Fixed-step block game: a frame-rate cap changes nothing a player would notice.
     override val pauseMenu = TemplatePauseMenu(TemplatePauseMenu.ARCADE.entries, emptySet())
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE") +
+    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) +
         SFX.keys.map { "Assets/Sounds/$it.wav" }
+
+    // Start opens the pause menu, so the game's own pause is on Back
+    override val inputActions = ProjectActionSet(
+        actions = listOf(
+            buttonAction(LEFT_ACTION, "Move left", "Tetris", listOf(Keys.LEFT), listOf(GamepadConstants.BUTTON_DPAD_LEFT)),
+            buttonAction(RIGHT_ACTION, "Move right", "Tetris", listOf(Keys.RIGHT), listOf(GamepadConstants.BUTTON_DPAD_RIGHT)),
+            buttonAction(SOFT_DROP_ACTION, "Soft drop", "Tetris", listOf(Keys.DOWN), listOf(GamepadConstants.BUTTON_DPAD_DOWN)),
+            buttonAction(HARD_DROP_ACTION, "Hard drop", "Tetris", listOf(Keys.SPACE), listOf(GamepadConstants.BUTTON_DPAD_UP)),
+            buttonAction(ROTATE_ACTION, "Rotate", "Tetris", listOf(Keys.UP, 'X'.code), listOf(GamepadConstants.BUTTON_A)),
+            buttonAction(ROTATE_BACK_ACTION, "Rotate back", "Tetris", listOf('Z'.code), listOf(GamepadConstants.BUTTON_B)),
+            buttonAction(PAUSE_ACTION, "Pause", "Tetris", listOf('P'.code), listOf(GamepadConstants.BUTTON_BACK)),
+            buttonAction(RESTART_ACTION, "Restart", "Tetris", listOf(Keys.R), listOf(GamepadConstants.BUTTON_Y)),
+        ),
+    )
 
     private val strings = listOf(
         "tetris.score=Score  %s",
