@@ -7,8 +7,13 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import java.io.File
 
 /**
@@ -37,6 +42,21 @@ internal fun headlessInputSystem(engine: Engine): InputSystem = engine.createInp
     CharacterActions.register(input.actionMap)
     EngineWiring.registerInteraction()
     ActionPresets.applyTo(input.actionMap)
+}
+
+/**
+ * A physics world with no window or GL (no debug renderer), for the operations that query the scene's colliders
+ * (`navigation.bake`): transforms and physics on their own [SystemManager], started, with no scene loaded yet.
+ */
+internal fun headlessPhysicsSystems(): SystemManager {
+    NativeLibraryLoader().loadNativeLibrary()
+    val physics = PhysicsSystem(debugRenderer = null)
+    return SystemManager().apply {
+        addSystem(TransformSystem())
+        addSystem(physics)
+        addSystem(PhysicsFrameSystem(physics))
+        start()
+    }
 }
 
 /** [path] itself, or the project file in the folder [path]. */

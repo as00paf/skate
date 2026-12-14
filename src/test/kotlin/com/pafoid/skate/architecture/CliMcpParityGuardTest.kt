@@ -81,7 +81,6 @@ class CliMcpParityGuardTest {
         "ResetComponentCommand" to "EDT-178",
         "RevertPrefabOverrideCommand" to "EDT-178",
         "SetComponentEnabledCommand" to "EDT-178",
-        "SetComponentFieldCommand" to "EDT-178",
         "SpawnPrefabCommand" to "EDT-178",
         "ApplyTextureCommand" to "EDT-179",
         "AssignMaterialCommand" to "EDT-179",
@@ -134,7 +133,10 @@ class CliMcpParityGuardTest {
     )
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
-    private val migrating: Map<String, String> = emptyMap()
+    private val migrating: Map<String, String> = mapOf(
+        // navigation.bake sets navData with it; the component field handler still builds it until its slice lands
+        "SetComponentFieldCommand" to "EDT-178",
+    )
 
     private val forbiddenImports = listOf("imgui.", "org.lwjgl.glfw", "org.lwjgl.opengl", "org.lwjgl.util.tinyfd", "javax.swing", "java.awt")
 

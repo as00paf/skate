@@ -9,6 +9,9 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
@@ -62,7 +65,32 @@ class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRe
         savedUndoCount = undoRedo.getUndoCount()
     }
 
+    private var headlessPhysics: SystemManager? = null
+    private var physicsScene: Scene? = null
+
+    /**
+     * Physics queries on [scene]'s colliders. The editor's engine has a physics world, which holds the open scene; a
+     * headless session builds its own world ([headlessPhysicsSystems], no debug renderer) on first use and keeps it,
+     * loading [scene] into it and stepping one edit-mode frame so it follows the edits made since.
+     */
+    fun physicsQueries(scene: Scene): ScenePhysicsQueries {
+        engine.systemManager.getSystem<PhysicsSystem>()?.let { physics ->
+            if (scene !== engine.sceneManager.currentScene) throw OpFailure("Scene '${scene.name}' is not the open scene: switch to it first")
+            return physics.queries
+        }
+        val systems = headlessPhysics ?: headlessPhysicsSystems().also { headlessPhysics = it }
+        if (physicsScene !== scene) {
+            systems.loadScene(scene)
+            physicsScene = scene
+        }
+        systems.update(systems.fixedTimeStep)
+        return systems.getSystem<PhysicsSystem>()!!.queries
+    }
+
     fun close() {
         if (projects.hasProject()) projects.closeProject()
+        headlessPhysics?.destroy()
+        headlessPhysics = null
+        physicsScene = null
     }
 }
