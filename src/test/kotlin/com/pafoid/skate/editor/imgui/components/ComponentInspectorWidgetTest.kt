@@ -108,7 +108,8 @@ class ComponentInspectorWidgetTest {
     /** The reference annotations the inspector that draws [row] turns into a picker. */
     private fun honouredPickers(row: Row): List<Class<out Annotation>> = when (row.context) {
         Context.GENERIC -> pickerAnnotations
-        Context.UI, Context.NESTED -> listOf(GameObjectRef::class.java)
+        Context.UI -> listOf(GameObjectRef::class.java, AssetRef::class.java)
+        Context.NESTED -> listOf(GameObjectRef::class.java)
     }
 
     /** The last camelCase word of a field name, lower case (`maxDistance` → `distance`). */
@@ -143,10 +144,6 @@ class ComponentInspectorWidgetTest {
         "DayNightCycleComponent.dayDuration" to "REN",
         // EDT: editor grid.
         "GridLines.centerMarkerDistance" to "EDT",
-        // GUI: runtime-UI sizes, and asset paths the UI inspector shows as plain text (it honours only @GameObjectRef).
-        "UIButtonComponent.fontSize" to "GUI", "UITextComponent.fontSize" to "GUI", "UICanvasComponent.referenceWidth" to "GUI",
-        "UICanvasComponent.referenceHeight" to "GUI", "UIElementComponent.width" to "GUI", "UIElementComponent.height" to "GUI",
-        "UIListComponent.itemHeight" to "GUI", "UIImageComponent.texturePath" to "GUI", "UITextComponent.fontPath" to "GUI",
     )
 
     private fun open(found: List<Pair<Row, String>>): List<String> =
