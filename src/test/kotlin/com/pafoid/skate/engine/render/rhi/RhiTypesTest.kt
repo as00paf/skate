@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.nio.ByteBuffer
 
 class RhiTypesTest {
 
@@ -95,5 +96,35 @@ class RhiTypesTest {
     fun BufferDesc_NeedsAPositiveSize() {
         assertThrows<IllegalArgumentException> { BufferDesc(BufferUsage.VERTEX, 0) }
         assertEquals(BufferUpdate.STATIC, BufferDesc(BufferUsage.INDEX, 4).update)
+    }
+
+    private val etc2Caps = RhiCaps("es", "phone", "3.2", 4096, 256, 1f, false, blockFormats = setOf(BlockFormat.ETC2_RGB8))
+
+    private fun blockDesc(blocks: BlockFormat?, format: PixelFormat = PixelFormat.RGBA8) =
+        TextureDesc(TextureType.TEXTURE_2D, format, 8, 8, blocks = blocks)
+
+    @Test
+    fun RequireBlocks_RefusesAFormatTheDeviceDoesNotStore_AcceptsListedAndUncompressed() {
+        assertThrows<IllegalArgumentException> { etc2Caps.requireBlocks(blockDesc(BlockFormat.ASTC_4X4)) }
+        assertThrows<IllegalArgumentException> { etc2Caps.copy(blockFormats = emptySet()).requireBlocks(blockDesc(BlockFormat.ETC2_RGB8)) }
+        etc2Caps.requireBlocks(blockDesc(BlockFormat.ETC2_RGB8))
+        etc2Caps.copy(blockFormats = emptySet()).requireBlocks(blockDesc(null))
+    }
+
+    @Test
+    fun BlockDesc_OnlySaysRgba8OrSrgba8() {
+        blockDesc(BlockFormat.ETC2_RGB8, PixelFormat.SRGBA8)
+        for (format in listOf(PixelFormat.RGB32F, PixelFormat.DEPTH32F, PixelFormat.COMPRESSED_RGBA, PixelFormat.COMPRESSED_SRGBA)) {
+            assertThrows<IllegalArgumentException> { blockDesc(BlockFormat.ETC2_RGB8, format) }
+        }
+    }
+
+    @Test
+    fun UploadBlocks_Default_RefusesAnUncompressedTexture_AndBlocksItCannotStore() {
+        val device = FakeRhiDevice()
+        val plain = device.createTexture(blockDesc(null))
+        val e = assertThrows<IllegalArgumentException> { plain.uploadBlocks(0, ByteBuffer.allocate(16)) }
+        assertTrue(e.message.orEmpty().startsWith("Not a block texture"), e.message)
+        assertThrows<UnsupportedOperationException> { device.Texture(blockDesc(BlockFormat.ETC2_RGB8)).uploadBlocks(0, ByteBuffer.allocate(32)) }
     }
 }

@@ -7,6 +7,9 @@ behave with these additions.
 
 AND-12 is not on master yet, so `agents/render` cannot hold the fixes. Each finding below says who fixes it and when.
 
+Status (REN-90): F1 to F4 fixed in `rhi/`, `rhi/opengl` and `rhi/gles`; the `VulkanDevice.createTexture` call and its
+test are left to skate-vulkan.
+
 ## Verdict
 
 The additions match the RHI's shape: an additive capability set on `RhiCaps`, a desc field, and one new texture
