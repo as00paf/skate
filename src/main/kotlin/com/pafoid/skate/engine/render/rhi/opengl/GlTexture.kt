@@ -54,6 +54,9 @@ internal class GlTexture(
     val id: Int = glGenTextures()
     private val target = GlFormats.textureTarget(desc.type)
     private val layersAllocated = BooleanArray(desc.mipLevels)
+
+    /** Level 0 of a 2D texture has storage: a region upload before any [upload] allocates it first. */
+    private var level0Allocated = false
     private var closed = false
 
     override var sampler: SamplerDesc = desc.sampler
@@ -84,7 +87,10 @@ internal class GlTexture(
         val (internal, format, type) = GlFormats.texture(desc.format)
         withBound {
             when (desc.type) {
-                TextureType.TEXTURE_2D -> glTexImage2D(GL_TEXTURE_2D, level, internal, w, h, 0, format, type, data)
+                TextureType.TEXTURE_2D -> {
+                    glTexImage2D(GL_TEXTURE_2D, level, internal, w, h, 0, format, type, data)
+                    if (level == 0) level0Allocated = true
+                }
                 TextureType.CUBE -> glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, 0, format, type, data)
                 TextureType.TEXTURE_2D_ARRAY -> {
                     if (!layersAllocated[level]) {
@@ -104,8 +110,13 @@ internal class GlTexture(
         require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }
         require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
         if (width <= 0 || height <= 0) return
-        val (_, format, type) = GlFormats.texture(desc.format)
+        val (internal, format, type) = GlFormats.texture(desc.format)
         withBound {
+            // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
+            if (!level0Allocated) {
+                glTexImage2D(GL_TEXTURE_2D, 0, internal, desc.width, desc.height, 0, format, type, null as ByteBuffer?)
+                level0Allocated = true
+            }
             // Rows of R8 regions are not 4-byte aligned
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
             glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, format, type, data)
