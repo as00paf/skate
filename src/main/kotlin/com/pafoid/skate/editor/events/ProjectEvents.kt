@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.KeystorePasswords
 import java.io.File
 
@@ -86,6 +87,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class ExportRequested(
         val options: ExportOptions = ExportOptions(),
         val keystorePasswords: KeystorePasswords? = null,
+        val androidFormat: AndroidFormat = AndroidFormat.APK,
     ) : ProjectEvent("project.action.export_project_requested")
     /** Published on the main thread for every export step while an export runs. */
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
