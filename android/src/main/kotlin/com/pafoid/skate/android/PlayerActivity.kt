@@ -10,6 +10,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.WindowManager
 import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -50,6 +51,8 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
             v.onApplyWindowInsets(insets)
         }
         setContentView(view)
+        // A game played with a gamepad never touches the screen: without this the phone sleeps mid-game
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
 
         val game = gameFactory()

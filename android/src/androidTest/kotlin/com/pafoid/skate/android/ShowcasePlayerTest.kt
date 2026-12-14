@@ -47,6 +47,7 @@ class ShowcasePlayerTest {
                 onFrame = record::frame,
             )
         }
+        ScreenAwake.wake()
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
     }
 
