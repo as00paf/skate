@@ -132,7 +132,11 @@ tools/herdr/build.sh android compile | test | clean | assemble | device         
 - Up to 3 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap, in-process Kotlin
   and 2 test forks (`-Pskate.testForks=2`); the full suite runs alone without the fork cap.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
-  unreachable daemon) are retried once with the matching fix. A foreign `--stop` prints an `ALERT` line in the
+  unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix. A Smart App
+  Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
+  classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
+  delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so
+  `testGpu` still runs and reports when `:test` fails. A foreign `--stop` prints an `ALERT` line in the
   `builder` tab.
 - A result warns when the working tree changed during the run (HEAD, or a changed file's size or mtime). Edits
   under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build.

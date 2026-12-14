@@ -13,7 +13,7 @@ Stdlib only. Environment:
                           when the default Gradle command is used, nothing otherwise)
   SKATE_BUILDER_POLL      server loop period in seconds (default 1)
   SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200)
-  SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon (default 30)
+  SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon or a Smart App Control block (default 30)
   SKATE_BUILDER_REQUESTER override the requester derived from the worktree (tests)
   SKATE_BUILDER_VK_LAYER  1/0: whether the Khronos validation layer is installed on the build host (default: asks the
                           Windows registry on each Vulkan job; tests and manual overrides set it)
@@ -90,7 +90,13 @@ STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILE
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
 # Order matters: the first match names the failure.
+SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
+# Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
+# makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
 INFRA_SIGNATURES = [
+    # Windows Smart App Control blocks an unsigned DLL (joltjni.dll) while its cloud reputation check has not answered
+    # (PHY-42, docs/bugs.md); the same file loads moments later.
+    ("smart_app_control", SMART_APP_CONTROL),
     ("stop_command_received", re.compile(r"Gradle build daemon has been stopped: stop command received")),
     ("compiler_broken", re.compile(r"Could not initialize class \S*FirErrors|NoClassDefFoundError: \S*org/jetbrains/kotlin|NoClassDefFoundError: Could not initialize class org\.jetbrains\.kotlin")),
     ("compile_oom", re.compile(r"OutOfMemoryError: GC overhead limit exceeded|Not enough memory to run compilation|OutOfMemoryError: Java heap space")),
@@ -242,6 +248,8 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
             "-Pkotlin.compiler.execution.strategy=in-process"]
     if req["lane"] != "full":
         args.append("-Pskate.testForks=2")
+    else:
+        args.append("--continue")  # testGpu runs (and reports) even when :test fails (TLG-76)
     if req["lane"] in ANDROID_LANES:
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
@@ -658,8 +666,14 @@ class Server:
             self.complete(r, "failed")
             return
         r.job["infra"].append(infra)
+        if infra == "smart_app_control":
+            r.job["blocked_native_loads"] = r.job.get("blocked_native_loads", 0) + len(SMART_APP_CONTROL.findall(log_text))
         if last:
-            self.complete(r, "infra_failed", note=f"build host failure ({infra}) on every attempt")
+            note = f"build host failure ({infra}) on every attempt"
+            if r.job.get("blocked_native_loads"):
+                note += (f"; Smart App Control blocked {r.job['blocked_native_loads']} native library loads"
+                         " (docs/bugs.md, PHY-42)")
+            self.complete(r, "infra_failed", note=note)
             return
         if infra == "compile_oom":
             r.flags["heap"] = "6g"
@@ -669,7 +683,7 @@ class Server:
             r.flags["clean_first"] = True
         elif infra == "locked_results":
             kill_windows_gradle(r.job["worktree"])
-        if infra == "daemon_unreachable":
+        if infra in ("daemon_unreachable", "smart_app_control"):  # give the reputation check time to answer
             r.not_before = now + env_float("SKATE_BUILDER_RETRY_DELAY", 30)
         if infra == "stop_command_received":
             self.log(f"ALERT  {r.id}: a foreign 'gradlew --stop' killed the run; retrying (agents must never --stop)")
@@ -717,7 +731,7 @@ class Server:
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
             "tests": job.get("tests"), "env": job.get("env", {}), "attempts": job.get("attempts", 0),
-            "infra": job.get("infra", []),
+            "infra": job.get("infra", []), "blocked_native_loads": job.get("blocked_native_loads", 0),
             "queued_s": job.get("queued_s", 0), "run_s": round(time.time() - started, 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],

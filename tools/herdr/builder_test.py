@@ -49,6 +49,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
         "stale": "java.lang.NoSuchMethodError: 'void a.Foo.bar()'",
         "locked": "Unable to delete directory 'C:\\x\\build\\test-results\\test'",
         "unreachable": "Could not connect to the Gradle daemon.",
+        "sac": "java.lang.UnsatisfiedLinkError: C:\\x\\joltjni.dll: An Application Control policy has blocked this file\n"
+               "java.lang.UnsatisfiedLinkError: C:\\x\\joltjni.dll: An Application Control policy has blocked this file\n"
+               "java.lang.NoClassDefFoundError: Could not initialize class com.github.stephengold.joltjni.PhysicsSystem",
     }
     def android_xml(kind):
         d = wt / ("android/build/test-results/testDebugUnitTest" if kind == "unit" else
@@ -262,6 +265,8 @@ class BuilderTest(unittest.TestCase):
                           ":test", "--tests", "a.B", "--rerun"], args)
         full = builder.gradle_args(builder.build_request("full", wt), {})
         self.assertNotIn("-Pskate.testForks=2", full)
+        self.assertIn("--continue", full)  # testGpu still runs when :test fails (TLG-76)
+        self.assertNotIn("--continue", args)
         self.assertNotIn("--stop", full)
 
     # ---- test environment (--rhi, --ci, --profile)
@@ -449,6 +454,24 @@ class BuilderTest(unittest.TestCase):
         first, second = self.calls("tooling")
         self.assertEqual("passed", res["status"])
         self.assertGreaterEqual(second["start"] - first["end"], 0.2)
+
+    def test_smart_app_control_block_is_retried_after_a_delay(self):
+        res, = self.run_all(self.submit("tooling", plan=["sac", "pass"]))
+        first, second = self.calls("tooling")
+        self.assertEqual(("passed", ["smart_app_control"], 2), (res["status"], res["infra"], res["blocked_native_loads"]))
+        self.assertGreaterEqual(second["start"] - first["end"], 0.2)
+
+    def test_smart_app_control_block_on_every_attempt_is_a_host_failure_not_the_agents(self):
+        res, = self.run_all(self.submit("tooling", plan=["sac", "sac"]))
+        self.assertEqual(("infra_failed", 70, ["smart_app_control", "smart_app_control"], 4),
+                         (res["status"], res["exit"], res["infra"], res["blocked_native_loads"]))
+        self.assertIn("Smart App Control blocked 4 native library loads", builder.format_result(res))
+        self.assertIn("not your code", builder.format_result(res))
+
+    def test_smart_app_control_wins_over_the_no_class_def_found_errors_it_causes(self):
+        log = "UnsatisfiedLinkError: joltjni.dll: An Application Control policy has blocked this file\n" \
+              "java.lang.NoClassDefFoundError: Could not initialize class com.github.stephengold.joltjni.Body"
+        self.assertEqual("smart_app_control", builder.classify(log))
 
     def test_host_failure_on_every_attempt_is_reported_as_infra_failed(self):
         res, = self.run_all(self.submit("tooling", plan=["stop", "oom"]))
