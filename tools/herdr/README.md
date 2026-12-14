@@ -158,6 +158,7 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
 ## Integration and PRs
 
 - `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
+- `tools/herdr/verify-stack.sh <part...>` verifies a stacked PR part by part (TLG-81): it checks each part out (bottom first, detached) in `../skate-worktrees/verify-stack` and runs `build.sh compile`, then `build.sh test` with the guard patterns (`GUARDS`, default `com.pafoid.skate.architecture.* *CoverageTest`). It stops at the first failing part and names the part and the step (exit 1). Exit 75 prints the job to `build.sh wait` and the command that resumes from the running part; 69/70 pass through. `WAIT_MAX` works as in `integrate.sh`. Test: `tools/herdr/verify-stack.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.
 
