@@ -62,17 +62,34 @@ jobs:
         env:
           QEMU_AUDIO_DRV: none
         run: |
-          echo no | avdmanager create avd --force -n smoke -k "$SYSTEM_IMAGE" -d pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
+          # avdmanager and the emulator do not agree on the default AVD folder on the runner (run 49352873746:
+          # "Unknown AVD name [smoke]"), so both get it explicitly.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force -n smoke -k "$SYSTEM_IMAGE" -d pixel_6 -p "$ANDROID_AVD_HOME/smoke.avd"
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds
+          if ! "$emulator" -list-avds | grep -qx smoke; then
+            echo "::error::the smoke AVD was not created"; ls -la "$ANDROID_AVD_HOME" "$HOME/.android" || true; exit 1
+          fi
+          ls -l /dev/kvm
+          "$emulator" -accel-check || true
+          nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
+          emulator_pid=$!
           adb="$ANDROID_HOME/platform-tools/adb"
-          timeout 600 "$adb" wait-for-device
-          for _ in $(seq 1 120); do
-            [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+          # Up to 15 minutes for the first boot of a cold image; stop at once if the emulator process exits.
+          booted=0
+          for _ in $(seq 1 180); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "::error::the emulator exited before it booted"; tail -80 emulator.log; exit 1
+            fi
+            if [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
             sleep 5
           done
-          if [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]; then
-            echo "::error::the emulator did not boot within 10 minutes"; tail -50 emulator.log; exit 1
+          if [ "$booted" != 1 ]; then
+            echo "::error::the emulator did not boot within 15 minutes"; tail -80 emulator.log; exit 1
           fi
           "$adb" shell settings put global window_animation_scale 0
           "$adb" shell settings put global transition_animation_scale 0
