@@ -28,9 +28,22 @@ class EditorSettingsManager(
     var onMsaaChanged: ((samples: Int) -> Unit)? = null
 
     val recentProjects: List<Project>
-        get() = editorSettings.recentProjects.mapNotNull { path -> ProjectFileReader.readOrNull(serializer, File(path)) }.take(5)
+        get() = recentProjectPaths().mapNotNull { path -> ProjectFileReader.readOrNull(serializer, File(path)) }.take(5)
 
-    fun lastProjectFile(): File? = editorSettings.recentProjects.asSequence().map(::File).firstOrNull { it.isFile }
+    fun lastProjectFile(): File? = recentProjectPaths().firstOrNull()?.let(::File)
+
+    /**
+     * The recent project files that still exist, newest first. Missing ones (folder or .skateproject deleted or moved)
+     * are pruned from the editor settings, which are saved only when something was removed.
+     */
+    fun recentProjectPaths(): List<String> {
+        val pruned = editorSettings.withoutMissingRecentProjects()
+        if (pruned.recentProjects.size != editorSettings.recentProjects.size) {
+            editorSettings = pruned
+            saveSettings()
+        }
+        return editorSettings.recentProjects
+    }
 
     init {
         eventSystem.subscribe<ProjectEvent.Closed> { event -> setLastClosedProjectPath(event.project.projectPath) }
@@ -53,6 +66,7 @@ class EditorSettingsManager(
                 editorSettingsFile.writeText(serializer.encode(EditorSettings()))
             }
             editorSettings = serializer.decode<EditorSettings>(editorSettingsFile.readText())
+            recentProjectPaths()
             logger.logEditor("Engine settings loaded")
         } catch (e: Exception) {
             logger.logEditor("Error loading engine settings: ${e.message}", LogLevel.ERROR)

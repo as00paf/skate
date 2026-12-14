@@ -75,6 +75,10 @@ data class EditorSettings(
         updatedList.addAll(recentProjects.filter { it != projectPath }.take(4))
         return copy(recentProjects = updatedList)
     }
+
+    /** Drops recent project files that no longer exist (folder or .skateproject deleted or moved). */
+    fun withoutMissingRecentProjects(exists: (String) -> Boolean = { java.io.File(it).isFile }): EditorSettings =
+        copy(recentProjects = recentProjects.filter(exists))
 }
 
 @Serializable

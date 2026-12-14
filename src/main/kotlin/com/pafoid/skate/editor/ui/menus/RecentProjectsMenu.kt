@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * The menu under the project name in the menu bar (it replaces the Switch Project window): the recent projects, newest
- * first, each with its folder; picking one opens it.
+ * first, each with its folder; picking one opens it. Projects whose file no longer exists are not listed.
  */
 class RecentProjectsMenu(
     private val strings: StringManager,
@@ -74,8 +74,9 @@ class RecentProjectsMenu(
 
         fun entries(paths: List<String>, currentPath: String?, read: (File) -> Project?): List<Entry> {
             val current = currentPath?.let { File(it).absoluteFile }
-            return paths.map { File(it).absoluteFile }.distinct().map { file ->
-                val project = if (file.isFile) read(file) else null
+            // A missing file (project folder or .skateproject deleted or moved) is skipped; an unreadable one is greyed.
+            return paths.map { File(it).absoluteFile }.distinct().filter { it.isFile }.map { file ->
+                val project = read(file)
                 Entry(
                     name = project?.name?.takeIf { it.isNotBlank() } ?: file.nameWithoutExtension,
                     path = file.path,

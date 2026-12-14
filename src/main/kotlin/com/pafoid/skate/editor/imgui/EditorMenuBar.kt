@@ -57,7 +57,7 @@ class EditorMenuBar(
     private val helpMenu = HelpMenuBuilder(stringManager, aboutModal)
     private val recentProjectsMenu = RecentProjectsMenu(
         stringManager, eventSystem,
-        recentPaths = { settingsManager.editorSettings.recentProjects },
+        recentPaths = settingsManager::recentProjectPaths,
         currentPath = { projectManager.currentProject?.projectPath },
         read = { ProjectFileReader.readOrNull(engine.serializer, it) },
     )
