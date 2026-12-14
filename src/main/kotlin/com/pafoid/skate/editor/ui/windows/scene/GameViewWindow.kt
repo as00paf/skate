@@ -41,7 +41,7 @@ class GameViewWindow(
 
     private val viewportRenderer = ViewportRenderer(engine) { ScreenshotFolder.resolve(projectDir()) }
     private val uiRectGizmo = UiRectGizmo(
-        engine, editor.undoRedoManager, viewportRenderer,
+        engine, viewportRenderer,
         snap = { editor.gizmoSystem.uiSnap },
         selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
@@ -62,7 +62,8 @@ class GameViewWindow(
         clipboardService = editor.clipboardService,
         editorCamera = editor.editorCamera,
         viewportRenderer = viewportRenderer,
-        gizmoSystem = editor.gizmoSystem
+        gizmoSystem = editor.gizmoSystem,
+        session = editor.editorSession,
     )
 
     private val gamepadOverlay = GamepadOverlay(

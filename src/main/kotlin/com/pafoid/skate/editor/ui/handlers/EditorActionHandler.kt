@@ -30,33 +30,33 @@ class EditorActionHandler(
     val sceneActionHandler = SceneActionHandler(engine, projectManager, undoRedoManager, editorCamera, loading, session)
     val projectActionHandler =
         ProjectActionHandler(engine, projectManager, settingsManager, undoRedoManager, stringManager, loading, closeGuard, session)
-    val environmentActionHandler = EnvironmentActionHandler(undoRedoManager, engine.eventSystem)
+    val environmentActionHandler = EnvironmentActionHandler(session, engine.eventSystem)
     val consoleActionHandler = ConsoleActionHandler(engine.eventSystem, engine.logger, undoRedoManager)
     val renderGraphActionHandler = RenderGraphActionHandler(engine.eventSystem, undoRedoManager, { engine.renderer.renderGraph }) { engine.sceneManager.currentScene }
     val inputSettingsActionHandler = InputSettingsActionHandler(engine.eventSystem, session)
-    val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
-    val jointActionHandler = JointActionHandler(engine.eventSystem, undoRedoManager)
-    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger, engine.gameObjectManager, engine.systemManager)
-    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, undoRedoManager, engine.serializer, engine.sceneManager)
-    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
-    val transformActionHandler = TransformActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
-    val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
-    val waterActionHandler = WaterActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager)
-    val oceanActionHandler = OceanActionHandler(engine.eventSystem, undoRedoManager, engine.sceneManager) { editorCamera.camera }
-    val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, undoRedoManager)
+    val transformActionHandler = TransformActionHandler(engine.eventSystem, session)
+    val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
+    val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
+    val waterActionHandler = WaterActionHandler(engine.eventSystem, session)
+    val oceanActionHandler = OceanActionHandler(engine.eventSystem, session, engine.sceneManager) { editorCamera.camera }
+    val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, session)
+    val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, session)
+    val jointActionHandler = JointActionHandler(engine.eventSystem, session)
+    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, session, engine.systemManager)
+    val audioActionHandler = AudioActionHandler(engine.eventSystem, session)
     val materialActionHandler = MaterialActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger,
+        engine.eventSystem, session, engine.logger,
         projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         resolveTexture = engine.assetsManager::getTexture,
         dialogs = TinyMaterialFileDialogs(engine.stringManager),
         resolveModel = engine.assetsManager::loadModel,
     )
-    val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, undoRedoManager)
+    val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, session)
     val terrainActionHandler = TerrainActionHandler(
         engine.eventSystem, session, engine.sceneManager, stringManager, engine.logger,
     )
     val cityImportActionHandler = CityImportActionHandler(
-        engine.eventSystem, undoRedoManager, engine.serializer, engine.gameObjectManager,
+        engine.eventSystem, session, engine.serializer, engine.gameObjectManager,
         scene = { engine.sceneManager.currentScene?.takeIf { it.prefabSource == null } },
         register = { file -> projectManager.assetRegistry()?.register(file) },
         resolve = engine.sceneManager::resolveReferences,
@@ -72,7 +72,7 @@ class EditorActionHandler(
     )
     val fractureActionHandler = FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
     val engineAssetActionHandler = EngineAssetActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
+        engine.eventSystem, session, engine.logger, engine.stringManager,
         projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
         register = { file -> projectManager.assetRegistry()?.register(file) },
         delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },

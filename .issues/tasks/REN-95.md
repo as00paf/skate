@@ -1,8 +1,8 @@
 id: REN-95
 title: GlslToGles sampler-array rewrite covers every call form
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-13

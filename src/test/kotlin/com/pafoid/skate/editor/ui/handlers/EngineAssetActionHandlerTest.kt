@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.project.EngineAssetCopier
@@ -51,7 +52,7 @@ class EngineAssetActionHandlerTest {
     private val printed get() = logger.logs.map { it.message to it.level }
 
     private fun handler() = EngineAssetActionHandler(
-        events, undo, logger, strings,
+        events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, strings,
         projectDir = { project.takeIf { hasProject } },
         register = { registry.register(it) },
         delete = { registry.delete(it) },

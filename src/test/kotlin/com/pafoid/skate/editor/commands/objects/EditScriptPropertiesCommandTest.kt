@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
@@ -37,7 +38,7 @@ class EditScriptPropertiesCommandTest {
         val events = EventSystem()
         val logger = LoggerService()
         val undo = UndoRedoManager(events, logger)
-        ScriptEditorActionHandler(events, undo, logger)
+        ScriptEditorActionHandler(events, mockEditorSession(undo, logger))
         val component = ScriptComponent("a.kts")
 
         events.publish(ScriptEditorAction.EditProperties(component, mapOf("speed" to "4.0")))

@@ -1,8 +1,8 @@
 id: CLI-1
 title: Headless navigation.bake operation
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: PHY-65
 note: 
 created: 2026-12-13

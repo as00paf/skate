@@ -1,6 +1,6 @@
 id: AND-9
 title: Android AudioDecoder: Ogg Vorbis via MediaCodec; KTX2 ASTC upload emulator test
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: AST-73, AND-1

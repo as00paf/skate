@@ -22,7 +22,8 @@ class EnvironmentActionHandlerTest {
         every { undoRedoManager.executeCommand(any()) } answers {
             firstArg<Command>().execute()
         }
-        val handler = EnvironmentActionHandler(undoRedoManager, eventSystem)
+        every { undoRedoManager.getUndoCount() } returns 0
+        val handler = EnvironmentActionHandler(com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undoRedoManager), eventSystem)
 
         val lightConfig = DirectionalLightComponent(direction = Vector3f(0f, -1f, 0f))
         eventSystem.publish(
@@ -46,7 +47,8 @@ class EnvironmentActionHandlerTest {
         every { undoRedoManager.executeCommand(any()) } answers {
             firstArg<Command>().execute()
         }
-        val handler = EnvironmentActionHandler(undoRedoManager, eventSystem)
+        every { undoRedoManager.getUndoCount() } returns 0
+        val handler = EnvironmentActionHandler(com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undoRedoManager), eventSystem)
 
         val lightingState = EnvironmentComponent(ambientColor = Vector3f(0.2f, 0.2f, 0.2f), ambientIntensity = 0.5f)
 

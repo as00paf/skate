@@ -17,7 +17,6 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotSame
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class TransformCommandTest {
@@ -74,7 +73,7 @@ class TransformCommandTest {
         b.t().translation.add(10f, 0f, 0f)
         b.t().scale.set(2f, 2f, 2f)
 
-        manager.pushCommand(Gizmo.buildCommand(snapshots)!!)
+        manager.pushCommand(TransformCommand(Gizmo.changedEntries(snapshots)))
         assertEquals(1, manager.getUndoCount())
 
         manager.undo()
@@ -91,15 +90,15 @@ class TransformCommandTest {
     }
 
     @Test
-    fun gizmoBuildCommandIsNullWhenNothingMoved() {
+    fun gizmoHasNoEntriesWhenNothingMoved() {
         val a = obj("A")
-        assertNull(Gizmo.buildCommand(listOf(a to TransformCommand.snapshot(a.t()))))
+        assertEquals(emptyList<TransformCommand.Entry>(), Gizmo.changedEntries(listOf(a to TransformCommand.snapshot(a.t()))))
     }
 
     @Test
     fun inspectorEditEventIsRecordedAndRoundTrips() {
         val events = EventSystem()
-        TransformActionHandler(events, manager, mockk(relaxed = true))
+        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager))
         val go = obj("Box")
         val start = TransformCommand.snapshot(go.t())
         go.t().scale.set(3f, 3f, 3f) // inspector edited the live vectors
@@ -128,10 +127,10 @@ class TransformCommandTest {
         val snapshots = listOf(loadedBoard, loadedVisual).map { it to TransformCommand.snapshot(it.t()) }
         loadedBoard.t().translation.set(2f, 0f, 0f)
         loadedVisual.t().rotation.set(0f, 45f, 0f)
-        manager.pushCommand(Gizmo.buildCommand(snapshots)!!)
+        manager.pushCommand(TransformCommand(Gizmo.changedEntries(snapshots)))
 
         val events = EventSystem()
-        TransformActionHandler(events, manager, mockk(relaxed = true))
+        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), manager))
         val tracker = TransformEditTracker()
         tracker.beforeDraw(loadedVisual.t())
         loadedVisual.t().scale.set(0.5f, 0.5f, 0.5f)

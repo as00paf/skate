@@ -54,7 +54,7 @@ class ProjectOpenLoadingTest {
     private val openedOnThreads = mutableListOf<String>()
 
     init {
-        ProjectActionHandler(engine, projects, settings, UndoRedoManager(events, mockk(relaxed = true)), mockk(relaxed = true), loading, session = mockk(relaxed = true))
+        UndoRedoManager(events, mockk(relaxed = true)).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), loading, session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
         events.subscribe<LoadingEvent.Started> { loadingEvents += it }
         events.subscribe<LoadingEvent.Progressed> { loadingEvents += it }
         events.subscribe<LoadingEvent.Finished> { loadingEvents += it }

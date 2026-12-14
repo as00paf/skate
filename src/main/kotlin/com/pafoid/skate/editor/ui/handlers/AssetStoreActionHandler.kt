@@ -4,16 +4,18 @@ import com.pafoid.skate.editor.assetstore.StoreImporter
 import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.commands.assetstore.ImportRunner
 import com.pafoid.skate.editor.commands.assetstore.ImportStoreAssetCommand
+import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.commands.assetstore.ImportStoreAssetCommand.Change
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.JobSystem
-import java.io.File
 
 /**
  * Runs asset store imports as undoable async commands: copies on an IO worker, registry and ledger on the main thread.
@@ -22,7 +24,7 @@ class AssetStoreActionHandler(
     private val eventSystem: EventSystem,
     private val jobSystem: JobSystem,
     private val projectManager: ProjectManager,
-    private val undoRedoManager: UndoRedoManager,
+    private val session: EditorSession,
 ) {
     private val runner = ImportRunner { io, main ->
         jobSystem.runIO {
@@ -45,20 +47,13 @@ class AssetStoreActionHandler(
                 eventSystem.publish(AssetStoreEvent.ImportFinished(request.title, false, reason))
                 return@subscribe
             }
-            val command = ImportStoreAssetCommand(
-                StoreImporter(projectDir!!, registry!!), request, runner,
-                projectStillOpen = { sameProject(projectDir) },
-                onChange = ::onChange,
-            )
-            undoRedoManager.executeCommand(command)
+            val result = AssetOps.importStoreAsset.runInEditor(session, AssetOps.StoreImport(request, runner, ::onChange))
+            if (result is OpResult.Failed) eventSystem.publish(AssetStoreEvent.ImportFinished(request.title, false, result.message))
         }
         eventSystem.subscribe<ProjectEvent.Closing> { event ->
             runCatching { StoreImporter.pruneAllBackups(event.project.getProjectDirectory()) }
         }
     }
-
-    private fun sameProject(dir: File): Boolean =
-        projectManager.getProjectDirectory()?.let { it.canonicalFile == dir.canonicalFile } == true
 
     private fun onChange(command: ImportStoreAssetCommand, change: Change) {
         if (change != Change.FAILED) {

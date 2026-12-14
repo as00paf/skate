@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.commands.objects.UiRectCommand
+import com.pafoid.skate.editor.events.TransformAction
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.systems.SelectionLogic
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
@@ -23,7 +23,6 @@ import imgui.ImGui
  */
 class UiRectGizmo(
     private val engine: Engine,
-    private val undoRedoManager: UndoRedoManager,
     private val viewport: ViewportRenderer,
     /** Rect snap step in canvas units; 0 while the toolbar's Snap is off. */
     private val snap: () -> Float = { 0f },
@@ -80,8 +79,7 @@ class UiRectGizmo(
                     val before = dragBefore
                     val after = UiRectCommand.Rect.of(element)
                     if (before != null && before != after) {
-                        undoRedoManager.pushCommand(UiRectCommand(selected, element, before, after))
-                        scene.isDirty = true
+                        engine.eventSystem.publish(TransformAction.UiRectEdited(selected, element, before, after))
                     }
                     dragHandle = null
                     dragStart = null
