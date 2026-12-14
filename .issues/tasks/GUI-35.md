@@ -1,8 +1,8 @@
 id: GUI-35
 title: Game UI text shows an action's current bindings: {action:<id>} placeholder
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-gameui
 deps: INP-28
 note: 
 created: 2026-12-13

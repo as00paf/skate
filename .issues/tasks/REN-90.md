@@ -1,6 +1,6 @@
 id: REN-90
 title: RHI: refuse block-compressed texture descs at createTexture on desktop GL and Vulkan
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: 

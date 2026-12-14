@@ -111,6 +111,14 @@ only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
 - **Format fallbacks.** GL ES has no S3TC, so BC1/BC3 textures are stored decompressed as RGBA8 or SRGB8_ALPHA8. An
   RGB32F attachment becomes RGBA32F. Float textures sample NEAREST without `OES_texture_float_linear`. Readback
   reads RGBA and repacks it. GPU timers use `EXT_disjoint_timer_query` when it is present, and are off otherwise.
+- **Cooked textures.** Exported packs carry each image cooked twice: `<image>.ktx2` (ASTC 4x4) and
+  `<image>.etc2.ktx2` (ETC2). A texture created with `TextureDesc.blocks` takes each cooked level as it is, through
+  `RhiTexture.uploadBlocks` and `glCompressedTexImage2D`, keeps it on the CPU for context loss, and builds no mips.
+  `RhiCaps.blockFormats` lists what the device reads: ETC2 always (core since GL ES 3.0), ASTC 4x4 only when the
+  driver lists it in `GL_COMPRESSED_TEXTURE_FORMATS` and accepts a probe upload of one block. The probe is needed:
+  the Intel Arc desktop driver lists ASTC and refuses it with `GL_INVALID_ENUM`. The loader picks the file with
+  `TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in caps.blockFormats)`. Desktop backends list nothing and
+  keep decoding to RGBA8.
 - **Context loss.** `GlesDevice.onContextLost()` drops every GL name. `restore()` rebuilds every live object, in
   creation order, on the new context:
   - buffers, from a CPU copy;
@@ -127,3 +135,31 @@ only; dependency `lwjgl-opengles`, BSD-3-Clause, test scope).
   2026-12-13, every view matched exactly, except on the cube of the colour chart imported as "Compressed": desktop GL
   compresses it to S3TC, and GL ES keeps it uncompressed. The same test class also checks that
   frames rendered after a context loss match frames rendered without one. Steps: `docs/testing/AND-2.md`.
+
+## The GL ES 3.0 path (AND-10)
+
+The backend runs on GL ES 3.0 and 3.1 as well. It chooses at context creation from the version and the extensions,
+in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulators on the build host are GL ES 3.0.
+
+- **Shaders** are translated to `#version 300 es`. The engine's shaders use nothing from GLSL ES 3.10 or 3.20, except
+  dynamic indexing into a sampler array (`texture(uTextures[id], uv)` in the 2D batch, 3D texture and picking
+  shaders), which 3.00 forbids: the translator turns it into a helper that switches over constant indices. On both
+  versions the `#version` line now comes first; the emulator's compiler rejects even a blank line before it.
+- **Float render targets.** An RGBA16F attachment is RGBA16F with `EXT_color_buffer_float` or
+  `EXT_color_buffer_half_float`, else R11F_G11F_B10F with `APPLE_color_buffer_packed_float` (no alpha), else RGBA8.
+  Readback turns an RGBA8 stand-in back into floats. The engine's scene target is RGBA8 on every backend and
+  tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F (the editor's picking target)
+  is RGBA32F, else RGBA16F, else RGBA8 with a warning: without a float colour buffer, picking ids do not fit.
+- **Depth clamp, timers, ASTC.** Unchanged rules: `EXT_depth_clamp` else the vertex-shader clamp,
+  `EXT_disjoint_timer_query` else no GPU timings, ASTC only after the probe upload (GL ES 3.0 does not know
+  `GL_DEBUG_OUTPUT` without `KHR_debug`, so the probe leaves it alone there). ETC2 is core.
+- **The emulator** (measured 2026-12-13): GL ES 3.0 with `EXT_color_buffer_float` (RGBA16F targets), ASTC and ETC2,
+  no depth clamp extension, no timer queries.
+- **Tests.** On the desktop, `GlesDevice.create(api, withoutExtensions, forceEs30 = true)` takes the 3.0 path on the
+  driver's 3.2 context. `GlesShowcaseParityGpuTest` renders every QA-16 view on the bare 3.0 path (no extension at
+  all) and matches GL 3.3 as closely as the 3.2 path does (report in `build/and10/`). On the emulator,
+  `GlesBackendDeviceTest` runs the real `GlesDevice` on the device's driver through `AndroidGlesApi`: it compiles
+  every engine shader, renders a scene with known texels, and renders it again after a real EGL context loss. The
+  instrumented tests compile the RHI, GL ES backend and shader preprocessor from the engine's sources until the
+  engine runtime is a module. Showing the showcase scene on the emulator needs the player app (AND-3). Steps:
+  `docs/testing/AND-10.md`.

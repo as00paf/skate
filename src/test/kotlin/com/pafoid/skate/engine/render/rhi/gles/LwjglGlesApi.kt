@@ -11,8 +11,10 @@ object LwjglGlesApi : GlesApi {
     override fun getString(name: Int): String? = GLES20.glGetString(name)
     override fun getStringi(name: Int, index: Int): String? = GLES30.glGetStringi(name, index)
     override fun getInteger(pname: Int) = GLES20.glGetInteger(pname)
+    override fun getIntegers(pname: Int, count: Int) = IntArray(count).also { if (count > 0) GLES20.glGetIntegerv(pname, it) }
     override fun getFloat(pname: Int) = GLES20.glGetFloat(pname)
 
+    override fun isEnabled(cap: Int) = GLES20.glIsEnabled(cap)
     override fun enable(cap: Int) = GLES20.glEnable(cap)
     override fun disable(cap: Int) = GLES20.glDisable(cap)
     override fun depthFunc(func: Int) = GLES20.glDepthFunc(func)
@@ -62,6 +64,11 @@ object LwjglGlesApi : GlesApi {
     override fun texParameterf(target: Int, pname: Int, value: Float) = GLES20.glTexParameterf(target, pname, value)
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
         GLES20.glTexImage2D(target, level, internalFormat, width, height, 0, format, type, data)
+        Reference.reachabilityFence(data)
+    }
+
+    override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
+        GLES20.glCompressedTexImage2D(target, level, internalFormat, width, height, 0, data)
         Reference.reachabilityFence(data)
     }
     override fun texImage3D(

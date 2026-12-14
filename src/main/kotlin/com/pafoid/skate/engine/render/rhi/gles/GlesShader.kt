@@ -14,8 +14,9 @@ import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
 internal class GlesShader(private val device: GlesDevice, override val desc: ShaderDesc) : RhiShader, GlesObject {
     private val api get() = device.api
     private val depthClampFallback = !device.features.depthClamp
-    private val vertexSource = GlslToGles.translate(desc.vertexSource, depthClampFallback)
-    private val fragmentSource = GlslToGles.translate(desc.fragmentSource)
+    private val version = if (device.features.es32) GlslToGles.VERSION else GlslToGles.VERSION_300
+    private val vertexSource = GlslToGles.translate(desc.vertexSource, depthClampFallback, version)
+    private val fragmentSource = GlslToGles.translate(desc.fragmentSource, glslVersion = version)
 
     var program: Int = build()
         private set

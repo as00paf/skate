@@ -1,6 +1,6 @@
 id: TLG-66
 title: Feature Showcase city: textured, larger, in the background but reachable
-status: todo
+status: done
 priority: P2
 assignee: skate-samples
 deps: 

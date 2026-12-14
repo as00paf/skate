@@ -81,7 +81,7 @@ class ExportDialogSettingsTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline))
+        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
         events.publish(ProjectEvent.CreateProjectRequested("P", dir.absolutePath))
         val project = projects.currentProject!!
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }

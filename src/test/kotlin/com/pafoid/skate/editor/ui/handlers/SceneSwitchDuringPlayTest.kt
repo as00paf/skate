@@ -59,7 +59,7 @@ class SceneSwitchDuringPlayTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline))
+        SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))
     }
 
     private fun scene(name: String, y: Float) = Scene(name).apply {
