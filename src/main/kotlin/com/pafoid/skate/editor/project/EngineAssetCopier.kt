@@ -10,7 +10,20 @@ import java.io.File
 
 class EngineAssetCopier(
     private val engineRoot: File = File(System.getProperty("user.dir")),
+    /**
+     * The logical paths among the given ones that the project directory already overrides. Called once per
+     * [copyEngineDefaults] batch: each call is one scan of the project's sidecars (tests count the calls).
+     */
+    private val overriddenIn: (projectDir: File, logicalPaths: List<String>) -> Set<String> = overridesScan(engineRoot),
 ) {
+    companion object {
+        /** One [EngineDefaultResolver] per call, queried without invalidation: a single sidecar scan. */
+        fun overridesScan(engineRoot: File): (File, List<String>) -> Set<String> = { projectDir, logicalPaths ->
+            val projectResolver = EngineDefaultResolver(engineRoot) { projectDir }
+            logicalPaths.filterTo(LinkedHashSet()) { projectResolver.overrideFile(it) != null }
+        }
+    }
+
     private val resolver = EngineDefaultResolver(engineRoot)
 
     data class Report(val copied: List<File>, val missing: List<String>)
@@ -20,8 +33,11 @@ class EngineAssetCopier(
 
     fun copyEngineDefaults(projectDir: File, copyAll: Boolean = true): Result<Report> = runCatching {
         val entries = if (copyAll) EngineDefaults.CATALOG else EngineDefaults.ALWAYS_COPIED
-        val projectResolver = EngineDefaultResolver(engineRoot) { projectDir }
-        val copied = entries.mapNotNull { ref -> copy(projectDir, ref, projectResolver) }
+        // One sidecar scan for the batch: invalidating the override index after each copy rescanned every sidecar
+        // per file. The catalog's logical paths are distinct, so a copy made here never overrides a later entry.
+        val logicalPaths = entries.mapNotNull(EngineDefaults::logicalPath).distinct()
+        val overridden = overriddenIn(projectDir, logicalPaths)
+        val copied = logicalPaths.filterNot(overridden::contains).mapNotNull { copyFile(projectDir, it) }
         val missing = missingSources(entries)
         if (missing.isNotEmpty()) throw IllegalStateException("Missing engine defaults (copied the other ${copied.size}): $missing")
         Report(copied, missing)
@@ -33,8 +49,14 @@ class EngineAssetCopier(
      */
     fun copy(projectDir: File, reference: String, projectResolver: EngineDefaultResolver = EngineDefaultResolver(engineRoot) { projectDir }): File? {
         val logical = EngineDefaults.logicalPath(reference) ?: return null
-        val source = resolver.engineFile(logical) ?: return null
+        if (resolver.engineFile(logical) == null) return null
         if (projectResolver.overrideFile(logical) != null) return null
+        return copyFile(projectDir, logical)?.also { projectResolver.invalidate() }
+    }
+
+    /** Copies the engine file of [logical] with its sidecar; null when the engine has no source. Does not check overrides. */
+    private fun copyFile(projectDir: File, logical: String): File? {
+        val source = resolver.engineFile(logical) ?: return null
         val target = freeTarget(File(ProjectLayout.assetsDir(projectDir), logical))
         target.parentFile.mkdirs()
         // Streamed: engine assets reach tens of MB, a whole-file array per copy is avoidable heap
@@ -44,7 +66,6 @@ class EngineAssetCopier(
             importer = AssetMeta.importerFor(target),
             settings = mapOf(EngineDefaults.META_SOURCE to logical, EngineDefaults.META_SHA256 to sha256),
         ))
-        projectResolver.invalidate()
         return target
     }
 

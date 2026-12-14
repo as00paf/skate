@@ -1,31 +1,21 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
-import com.pafoid.skate.editor.commands.input.SetRumbleProfilesCommand
 import com.pafoid.skate.editor.events.InputSettingsAction
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.InputSettingsOps
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 
-class InputSettingsActionHandler(
-    eventSystem: EventSystem,
-    private val projectManager: ProjectManager,
-    private val undoRedoManager: UndoRedoManager,
-) {
+/** Project Settings › Input: each edit runs its operation (saved to the project at once). */
+class InputSettingsActionHandler(eventSystem: EventSystem, private val session: EditorSession) {
     init {
         eventSystem.subscribe<InputSettingsAction.SetDeadZones> { event ->
-            val target = projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
-                ?: return@subscribe
-            val command = SetDeadZonesCommand(target, event.before, event.after, event.label)
-            if (command.isNoOp()) return@subscribe
-            undoRedoManager.executeCommand(command)
-            projectManager.saveProject()
+            if (session.projects.currentProject == null) return@subscribe
+            InputSettingsOps.setDeadZones.runInEditor(session, InputSettingsOps.DeadZones(event.after, event.label, event.before))
         }
         eventSystem.subscribe<InputSettingsAction.SetRumbleProfiles> { event ->
-            val target = projectManager.currentProject?.gameplaySettings?.inputMappings ?: return@subscribe
-            if (event.before == event.after) return@subscribe
-            undoRedoManager.executeCommand(SetRumbleProfilesCommand(target, event.before, event.after, event.labelKey))
-            projectManager.saveProject()
+            if (session.projects.currentProject == null) return@subscribe
+            InputSettingsOps.setRumbleProfiles.runInEditor(session, InputSettingsOps.Rumble(event.after, event.labelKey, event.before))
         }
     }
 }

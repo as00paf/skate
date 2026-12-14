@@ -1,6 +1,6 @@
 id: INP-28
 title: Friendly binding names for keys and gamepad buttons, EN/FR
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: 

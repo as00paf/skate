@@ -32,7 +32,7 @@ internal class LoaderAssetCodec(
     private val animations: AnimationLoader,
     private val builder: ModelBuilder,
 ) : AssetCodec {
-    override fun decodeTexture(path: String): TextureData = textures.decodeFromFile(path)
+    override fun decodeTexture(path: String): TextureData = textures.decodeFromFile(path, forUpload = true)
     override fun uploadTexture(data: TextureData): Texture = textures.upload(data)
     override fun discardTexture(data: TextureData) = textures.discard(data)
 
