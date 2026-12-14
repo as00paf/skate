@@ -66,8 +66,8 @@ class InputSystem(
     val history = InputHistory()
     private var time = 0f
 
-    /** A no-op until a backend is assigned: GLFW has no haptics API. */
-    val rumble = RumbleManager()
+    /** The platform's motors ([InputBackend.rumble]): a no-op on desktop, where GLFW has no haptics API. */
+    val rumble = RumbleManager(inputProvider.backend.rumble)
 
     /** Mouse look without a held button in player scenes; a game that manages the cursor itself turns it off. */
     val cursorCapture = CursorCapture()

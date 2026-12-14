@@ -5,12 +5,14 @@ import com.pafoid.skate.android.PlayerActivity
 import com.pafoid.skate.android.PlayerFiles
 import com.pafoid.skate.android.PlayerGame
 import com.pafoid.skate.android.createGlesDevice
+import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.PlatformRuntime
@@ -40,13 +42,15 @@ import com.pafoid.skate.game.player.SkateGameplay
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
  * desktop's `GameMain` does with a window. No Steam (the platform runtime finds no provider and runs without), no
- * input or audio device until the Android backends register theirs.
+ * audio device until the Android backend registers one. Input is the Android backend's (`AndroidInputBackend`, a service): gamepads, and touch as the UI pointer.
  *
  * [openPack] is the APK's `game.bin` by default; tests read theirs. [onFrame] runs on the frame thread after each
  * frame is presented and before it is ended, with the device still able to read the window back.
  */
 class EngineGame(
     private val openPack: (PlayerFiles) -> PackSource? = { it.openPack() },
+    /** The precompiled scripts' dex files, APK assets beside the pack. */
+    private val readScriptAsset: (PlayerFiles, String) -> ByteArray? = { files, path -> files.readAsset(path) },
     private val onFrame: ((Frame) -> Unit)? = null,
 ) : PlayerGame {
     /** What a frame hook sees. */
@@ -70,8 +74,12 @@ class EngineGame(
             it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))
         }
 
-        // 0: no GLFW window; the input backend is the platform's (none registered yet on Android)
+        // 0: no GLFW window; the input backend is the platform's (AndroidInputBackend)
         engine.start(0L, device)
+        // Before the scene opens: its scripts load as it does
+        engine.systemManager.getSystem<ScriptingSystem>()?.registerHost(
+            DexScriptLoader.host(engine.serializer.assetPaths::readBytes) { path -> readScriptAsset(files, path) },
+        )
         if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
         SkateGameplay.install(engine)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }

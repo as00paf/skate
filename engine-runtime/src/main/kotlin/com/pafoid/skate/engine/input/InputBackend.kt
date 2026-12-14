@@ -49,6 +49,16 @@ interface InputBackend {
 
     /** False when there is no window to apply it to. */
     fun setCursorMode(mode: CursorMode): Boolean
+
+    /**
+     * Delivers the events gathered since the last call, on the frame thread, before the frame reads input. A backend
+     * whose events arrive on another thread (Android's UI thread) queues them and pushes them here; GLFW's callbacks
+     * already run on the frame thread, so the default does nothing.
+     */
+    fun pollEvents() {}
+
+    /** The pads' motors; [NoOpRumbleBackend] when the platform has no haptics API (GLFW has none). */
+    val rumble: RumbleBackend get() = NoOpRumbleBackend
 }
 
 /**

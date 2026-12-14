@@ -82,6 +82,26 @@ class InputBackendTest {
     }
 
     @Test
+    fun RefreshGamepadState_DeliversTheBackendsQueuedEventsFirst() {
+        input.attach()
+        input.initializeGamepad()
+        val pad = FakeInputBackend.Pad("Queued").apply { buttons[GamepadConstants.BUTTON_A] = true }
+        backend.onPoll = {
+            backend.plug(0, pad)
+            backend.mouse!!.mouseButtonCallback(0L, MouseButtons.LEFT, KeyAction.PRESS, 0)
+            backend.onPoll = {}
+        }
+        input.refreshGamepadState()
+        assertTrue(input.buttonBeginPress(0, GamepadConstants.BUTTON_A), "the pad plugged during the poll reads this frame")
+        assertTrue(input.leftMouseButtonBeginPress())
+    }
+
+    @Test
+    fun NoInputBackend_HasNoMotors() {
+        assertFalse(NoInputBackend.rumble.supported)
+    }
+
+    @Test
     fun CursorMode_GoesThroughTheBackend_AndDiscardsTheNextDeltaOnlyWhenApplied() {
         input.setCursorMode(CursorMode.CAPTURED)
         assertEquals(CursorMode.CAPTURED, backend.cursor)

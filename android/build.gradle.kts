@@ -28,6 +28,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Phones (arm64) and the x86_64 emulator; 32-bit ABIs would only grow the APK
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // OpenAL Soft is C++ and only libopenal.so uses it: the static STL keeps libc++_shared.so out of the APK
+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
+    }
+
+    // OpenAL Soft with its Oboe (AAudio) backend and the JNI binding AndroidAudioDevice calls (src/main/cpp)
+    ndkVersion = "30.0.16248370"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "4.1.2"
+            // Not android/.cxx: the downloaded sources hold Kotlin samples, which the repository's source guards
+            // would scan. Under build/ they go with a clean (AGP warns), and are downloaded again.
+            buildStagingDirectory = layout.buildDirectory.dir("cxx").get().asFile
+        }
     }
 
     // Jar metadata the engine's dependencies (Netty, LWJGL) each carry; none of it is read at run time
@@ -58,6 +72,7 @@ dependencies {
     }
 
     testImplementation(libs.junit4)
+    testImplementation(libs.mockk)
     // DeviceToolchainTest loads the natives through the engine's NativeLibraryLoader, which needs snaploader
     androidTestImplementation(libs.snaploader)
     androidTestImplementation(libs.androidx.test.runner)
@@ -74,8 +89,6 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-compiler-embeddable")
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-scripting-dependencies")
     }
-    // The compiler stand-ins (org/jetbrains/kotlin/scripting/compiler/plugin) name its types; the engine brings it at run time
-    compileOnly("org.jetbrains.kotlin:kotlin-scripting-common:${libs.versions.kotlin.get()}")
 }
 
 // GameLoop and GameView live in :engine-desktop but use no desktop API: the app compiles them from their sources
@@ -110,8 +123,9 @@ val engineShaderAssets = tasks.register<Sync>("engineShaderAssets") {
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/engineShaders"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(engineShaderAssets) }
 
-// The FeatureShowcase pack the player's instrumented test plays (ShowcasePlayerTest): the CLI generates the sample and
-// packs it as an export does, on the build host's JVM, then the pack is a test asset (`showcase.bin`, stored).
+// The FeatureShowcase pack the player's instrumented tests play (ShowcasePlayerTest, ShowcaseScriptsTest): the CLI
+// generates the sample and packs it as an export does, on the build host's JVM, then the pack is a test asset
+// (`showcase.bin`, stored) and its scripts' dex files are test assets beside it.
 val skateCli: Configuration = configurations.create("skateCli") {
     isCanBeConsumed = false
     attributes {
@@ -150,6 +164,10 @@ abstract class ShowcasePack @Inject constructor(
     @get:Nested
     abstract val launcher: Property<JavaLauncher>
 
+    /** d8 (build-tools) and android.jar, which dex the pack's scripts. */
+    @get:Internal
+    abstract val sdk: DirectoryProperty
+
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -168,13 +186,17 @@ abstract class ShowcasePack @Inject constructor(
             rename { "showcase.bin" }
         }
         logger.lifecycle("Showcase pack: ${bin.length() / 1024} KiB")
+        // The scripts' dex files, assets beside the pack at their pack paths (skate/scripts/<key>.dex), as an APK export adds them
+        java("com.pafoid.skate.engine.export.android.ScriptDexerKt", bin.absolutePath, output.get().asFile.absolutePath, sdk.get().asFile.absolutePath)
     }
 
-    private fun skate(vararg arguments: String) {
+    private fun skate(vararg arguments: String) = java("com.pafoid.skate.cli.SkateCliKt", *arguments)
+
+    private fun java(main: String, vararg arguments: String) {
         exec.javaexec {
             executable = launcher.get().executablePath.asFile.absolutePath
             classpath = cli
-            mainClass.set("com.pafoid.skate.cli.SkateCliKt")
+            mainClass.set(main)
             workingDir = repository.get().asFile
             maxHeapSize = "3g"
             jvmArgs("-Dskate.scripts.compileCache=${scriptCache.get().asFile.absolutePath}")
@@ -190,6 +212,7 @@ val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
     work.set(layout.buildDirectory.dir("showcase/project"))
     scriptCache.set(rootProject.layout.buildDirectory.dir("kts-cache"))
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    sdk.set(androidComponents.sdkComponents.sdkDirectory)
     output.set(layout.buildDirectory.dir("generated/showcasePack"))
 }
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcasePack"))
