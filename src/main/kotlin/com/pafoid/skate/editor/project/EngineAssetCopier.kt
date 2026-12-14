@@ -15,6 +15,8 @@ class EngineAssetCopier(
      * [copyEngineDefaults] batch: each call is one scan of the project's sidecars (tests count the calls).
      */
     private val overriddenIn: (projectDir: File, logicalPaths: List<String>) -> Set<String> = overridesScan(engineRoot),
+    /** Writes the engine file `source` to `target` and returns its SHA-256 (tests share one cached copy per JVM). */
+    private val transfer: (source: File, target: File) -> String = Hashing::copyWithSha256,
 ) {
     companion object {
         /** One [EngineDefaultResolver] per call, queried without invalidation: a single sidecar scan. */
@@ -60,7 +62,7 @@ class EngineAssetCopier(
         val target = freeTarget(File(ProjectLayout.assetsDir(projectDir), logical))
         target.parentFile.mkdirs()
         // Streamed: engine assets reach tens of MB, a whole-file array per copy is avoidable heap
-        val sha256 = Hashing.copyWithSha256(source, target)
+        val sha256 = transfer(source, target)
         AssetMeta.write(target, AssetMeta(
             guid = AssetId.generate(),
             importer = AssetMeta.importerFor(target),

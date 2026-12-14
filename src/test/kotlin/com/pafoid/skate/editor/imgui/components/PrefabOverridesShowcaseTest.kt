@@ -31,8 +31,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.game.samples.FeatureShowcase
-import com.pafoid.skate.templates.FeatureShowcaseTemplate
-import com.pafoid.skate.templates.NewProjectSettings
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import io.mockk.every
@@ -101,10 +99,11 @@ class PrefabOverridesShowcaseTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun createShowcase(name: String = "P"): GameObject {
+    private fun openShowcase(name: String = "P"): GameObject {
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
-        val created = ProjectManager(engine).createProject(name, dir, NewProjectSettings(template = FeatureShowcaseTemplate.ID))
-        assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
+        // A copy of the JVM's one showcase project: these tests change the project, never the shared one.
+        val projectFile = SharedShowcaseProject.copyTo(File(dir, name))
+        assertTrue(ProjectManager(engine).openProjectFile(projectFile), "could not open the showcase copy")
         return sceneManager.currentScene!!.getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
     }
 
@@ -139,7 +138,7 @@ class PrefabOverridesShowcaseTest {
 
     @Test
     fun ShowcaseInstance_InspectorListsItsOverridesAndRevertIsUndoable() {
-        val instance = createShowcase()
+        val instance = openShowcase()
         val marker = instance.getComponent<PrefabInstance>()!!
         assertTrue(File(dir, "P/Assets/${FeatureShowcase.PREFAB_FILE}").isFile, "the showcase prefab file was not written")
 
@@ -173,7 +172,7 @@ class PrefabOverridesShowcaseTest {
 
     @Test
     fun ShowcaseInstance_ApplyIsUndoableAndThePrefabOpensInAStage() {
-        val instance = createShowcase("Stage")
+        val instance = openShowcase("Stage")
         val marker = instance.getComponent<PrefabInstance>()!!
         val level = sceneManager.currentScene!!
         val prefabFile = File(dir, "Stage/Assets/${FeatureShowcase.PREFAB_FILE}")

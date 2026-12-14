@@ -44,9 +44,9 @@ class PreparedProject(val project: Project, val scenes: DecodedScenes, val paths
 class ProjectManager(
     private val engine: Engine,
     private val postProcessConfig: PostProcessConfig = PostProcessConfig.shared,
+    private val engineAssetCopier: EngineAssetCopier = EngineAssetCopier(),
 ) {
     private val runtime = ProjectRuntime(engine, postProcessConfig)
-    private val engineAssetCopier = EngineAssetCopier()
     private val projectCreator = ProjectCreator(engine.serializer, engineAssetCopier)
 
     var vcsSettings: () -> VcsSettings = { VcsSettings() }

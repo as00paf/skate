@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.project.SharedEngineDefaults
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
@@ -121,7 +122,7 @@ class ProjectLifecycleEndToEndTest {
         every { it.systemManager } returns systems
         every { it.jobSystem } returns jobs
     }
-    private val projects = ProjectManager(engine)
+    private val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
     private val settings = EditorSettingsManager(serializer, events, logger, mockk(relaxed = true), settingsFile)
     private val wizard = ExportWizard()
 
@@ -260,8 +261,7 @@ class ProjectLifecycleEndToEndTest {
     fun Lifecycle_4_MoveTheProjectFolderAndOpenIt() {
         projects.closeProject()
         val moved = File(dir, "Moved").also { it.mkdirs() }
-        File(workspace, projectName).copyRecursively(File(moved, projectName))
-        File(workspace, projectName).deleteRecursively()
+        assertTrue(File(workspace, projectName).renameTo(File(moved, projectName)), "a move, as the user does in Explorer")
         assertFalse(projectFile.exists())
         assertTrue(restartedSettings().recentProjects.isEmpty(), "the old location is gone")
 
@@ -468,7 +468,7 @@ class ProjectLifecycleEndToEndTest {
         engine.logger.clearLogs()
         try {
             engine.start(window.glfwWindow, window.device)
-            assertTrue(ProjectManager(engine).openProject(packed, bin, atlas, headerSize), "the exported game could not open its project")
+            assertTrue(ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier()).openProject(packed, bin, atlas, headerSize), "the exported game could not open its project")
             assertEquals("MainScene", engine.sceneManager.currentScene?.name)
             engine.runtimePlaying = true
             val disabled = engine.renderer.renderGraph.getAllPasses().filter { !it.isEnabled }.map { it.name }
