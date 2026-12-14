@@ -1,16 +1,16 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class TooltipKeysTest {
     private val keys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()
-    private val code = File("src/main/kotlin/com/pafoid/skate").walkTopDown()
-        .filter { it.isFile && it.extension == "kt" }.joinToString("\n") { it.readText() }
+    private val code = MainSources.files().joinToString("\n") { it.readText() }
 
     @Test
     fun EveryComponentAndUiInspectorField_HasATooltip() {

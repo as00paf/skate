@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.decode
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.data.CubeMap
 import com.pafoid.skate.engine.assets.foliage.FoliageMasks
 import com.pafoid.skate.engine.assets.loaders.SoundLoader
@@ -7,6 +8,9 @@ import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,9 +19,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.lwjgl.openal.AL10.AL_FORMAT_MONO8
 import org.lwjgl.openal.AL10.AL_FORMAT_STEREO16
-import java.io.File
-import java.io.IOException
-import java.nio.ByteBuffer
 
 class LoadersUseTheSeamsTest {
     @TempDir
@@ -78,10 +79,9 @@ class LoadersUseTheSeamsTest {
 
     @Test
     fun Loaders_ImportNoDesktopDecoder() {
-        val root = File("src/main/kotlin/com/pafoid/skate/engine/assets")
         val desktop = Regex("""^import (org\.lwjgl\.stb|javax\.sound|javax\.imageio|java\.awt)""")
         val offenders = listOf("loaders/TextureLoader.kt", "loaders/SoundLoader.kt", "data/CubeMap.kt")
-            .filter { f -> File(root, f).readLines().any(desktop::containsMatchIn) }
+            .filter { f -> MainSources.file("engine/assets/$f").readLines().any(desktop::containsMatchIn) }
         assertEquals(emptyList<String>(), offenders)
     }
 }

@@ -1,24 +1,24 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.architecture.MainSources
+import java.io.File
+import java.io.IOException
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.io.IOException
 
 /** The audio runtime allocates through NativeMemory, not org.lwjgl.system. */
 class AudioNativeMemoryTest {
-    private val root = File("src/main/kotlin/com/pafoid/skate/engine")
 
     @Test
     fun audioRuntime_DoesNotImportLwjglSystem() {
-        val files = File(root, "audio").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() +
+        val files = MainSources.files("engine/audio") +
             listOf("ecs/systems/AudioSystem.kt", "ecs/components/AudioComponent.kt", "events/AudioEvents.kt")
-                .map { File(root, it) }
+                .map { MainSources.file("engine/$it") }
         assertTrue(files.size > 3, "audio sources not found from ${File(".").absolutePath}")
         val offenders = files.filter { f -> f.readLines().any { it.trimStart().startsWith("import org.lwjgl.system") } }
-            .map { it.relativeTo(root).invariantSeparatorsPath }
+            .map { MainSources.relative(it).removePrefix("engine/") }
         assertTrue(offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system: $offenders")
     }
 

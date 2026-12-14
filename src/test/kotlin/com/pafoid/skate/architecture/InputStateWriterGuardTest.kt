@@ -14,7 +14,6 @@ import kotlin.io.path.readText
  */
 class InputStateWriterGuardTest {
 
-    private val root: Path = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate")
     private val writer = "engine/ecs/systems/InputSampleSystem.kt"
     private val component = "engine/ecs/components/InputStateComponent.kt"
 
@@ -28,12 +27,12 @@ class InputStateWriterGuardTest {
         Regex("""(?i)input\w*\s*\??\.reset\(\)"""),
     )
 
-    private fun rel(p: Path) = root.relativize(p).invariantSeparatorsPathString
+    private fun rel(p: Path) = MainSources.relative(p)
 
     @Test
     fun InputStateComponent_IsWrittenOnlyByInputSampleSystem() {
-        assertTrue(Files.exists(root.resolve(writer)), "The input writer moved; update the guard: $writer")
-        val files = Files.walk(root).use { s -> s.filter { it.toString().endsWith(".kt") }.toList() }
+        assertTrue(Files.exists(MainSources.path(writer)), "The input writer moved; update the guard: $writer")
+        val files = MainSources.paths()
             .filter { rel(it) != writer && rel(it) != component }
             .filter { it.readText().contains("InputStateComponent") }
         val violations = files.flatMap { f ->

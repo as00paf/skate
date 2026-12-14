@@ -11,8 +11,7 @@ import kotlin.io.path.readText
  * for every game; games must not add their own water wiring.
  */
 class EngineWaterWiringGuardTest {
-    private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
-    private val engine = root.resolve("engine/core/Engine.kt").readText()
+    private val engine = MainSources.path("engine/core/Engine.kt").readText()
 
     @Test
     fun EngineWiring_RegistersTheFrameRateRow() {
@@ -34,7 +33,7 @@ class EngineWaterWiringGuardTest {
 
     @Test
     fun EngineWiring_GameCodeDoesNotWireWaterItself() {
-        val game = root.resolve("game").toFile().walkTopDown().filter { it.isFile && it.extension == "kt" }
+        val game = MainSources.files("game")
         val offenders = game.filter { Regex("""RespawnSystem[^\n]*\.listenTo\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()
         assertFalse(offenders.isNotEmpty(), "Water wiring belongs in Engine (ECS-18): $offenders")
     }

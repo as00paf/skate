@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.architecture.MainSources
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class ContextPopupIdTest {
     @Test
@@ -21,8 +22,7 @@ class ContextPopupIdTest {
 
     @Test
     fun ContextPopupId_NoItemPopupWithoutExplicitId() {
-        val root = File("src/main/kotlin")
-        val offenders = root.walkTopDown().filter { it.extension == "kt" }
+        val offenders = MainSources.files()
             .filter { Regex("beginPopupContextItem\\(\\s*\\)").containsMatchIn(it.readText()) }
             .map { it.name }.toList()
         assertTrue(offenders.isEmpty(), "beginPopupContextItem() without id in: $offenders")

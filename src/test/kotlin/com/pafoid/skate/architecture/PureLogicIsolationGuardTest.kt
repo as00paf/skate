@@ -11,11 +11,8 @@ import kotlin.io.path.readText
 
 class PureLogicIsolationGuardTest {
 
-    private val sourceRoot: Path =
-        Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
-
     private fun importsOf(relative: String): List<String> {
-        val file = sourceRoot.resolve(relative)
+        val file = MainSources.path(relative)
         assertTrue(Files.exists(file), "Pure-logic file moved or deleted, update the guard: $relative")
         return file.readText().lineSequence().map { it.trim() }.filter { it.startsWith("import ") }.toList()
     }
@@ -94,9 +91,7 @@ class PureLogicIsolationGuardTest {
 
     @Test
     fun PureLogic_NetworkingAndShaderCoreStayPlatformFree() {
-        val netFiles = sourceRoot.resolve("engine/net").let { dir ->
-            Files.list(dir).use { it.filter { f -> f.fileName.toString().endsWith(".kt") }.toList() }
-        }.map { sourceRoot.relativize(it).invariantSeparatorsPathString }
+        val netFiles = ktFilesIn("engine/net")
         val files = netFiles + listOf(
             "engine/render/shader/ShaderPreprocessor.kt",
             "engine/render/shader/ShaderLibrary.kt",
@@ -117,8 +112,9 @@ class PureLogicIsolationGuardTest {
     }
 
     private fun ktFilesIn(relativeDir: String): List<String> =
-        Files.list(sourceRoot.resolve(relativeDir)).use { it.filter { f -> f.fileName.toString().endsWith(".kt") }.toList() }
-            .map { sourceRoot.relativize(it).invariantSeparatorsPathString }
+        MainSources.dirs(relativeDir).flatMap { dir ->
+            Files.list(dir.toPath()).use { it.filter { f -> f.fileName.toString().endsWith(".kt") }.toList() }
+        }.map { MainSources.relative(it) }.sorted()
 
     @Test
     fun PureLogic_ShadowParticleAndCameraMathsStayPlatformFree() {
@@ -135,7 +131,7 @@ class PureLogicIsolationGuardTest {
         val forbidden = listOf("org.lwjgl.", "com.pafoid.skate.editor.", "imgui.")
         val violations = files.flatMap { f ->
             importsOf(f)
-            sourceRoot.resolve(f).readText().lineSequence().map { it.trim() }
+            MainSources.path(f).readText().lineSequence().map { it.trim() }
                 .filter { line -> !line.startsWith("//") && !line.startsWith("*") && forbidden.any { line.contains(it) } }
                 .map { "$f -> $it" }
                 .toList()
@@ -150,13 +146,9 @@ class PureLogicIsolationGuardTest {
 
     @Test
     fun EngineLayering_EngineDoesNotImportEditor() {
-        val violators = Files.walk(sourceRoot.resolve("engine")).use { paths ->
-            paths
-                .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .filter { it.readText().contains("import com.pafoid.skate.editor.") }
-                .map { sourceRoot.relativize(it).invariantSeparatorsPathString }
-                .toList()
-        }
+        val violators = MainSources.paths("engine")
+            .filter { it.readText().contains("import com.pafoid.skate.editor.") }
+            .map { MainSources.relative(it) }
         assertTrue(violators.isEmpty(), "New engine -> editor imports: $violators")
     }
 }

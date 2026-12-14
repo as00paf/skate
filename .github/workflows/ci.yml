@@ -129,9 +129,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: build/kts-cache
-          key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
+          key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
           restore-keys: |
-            kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
+            kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
 
       # A test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the JVM's
       # crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of every

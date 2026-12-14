@@ -1,24 +1,23 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
+import com.pafoid.skate.architecture.MainSources
 import java.nio.file.Files
 import java.nio.file.Paths
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /**
  * Once only the raw address of a caller's buffer is left, a GC can free a GC-managed direct buffer mid-copy, so every
  * function that takes `memAddress(<buffer parameter>)` must fence that parameter with `Reference.reachabilityFence`.
  */
 class VkBufferReachabilityTest {
-    private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        .resolve("src/main/kotlin/com/pafoid/skate/engine/render/rhi/vulkan")
 
     @Test
     fun VulkanBackend_BufferAddressesTaken_AreFenced() {
-        val files = Files.walk(root).use { p -> p.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
+        val files = MainSources.paths("engine/render/rhi/vulkan")
         assertTrue(files.isNotEmpty())
         val unfenced = files.flatMap { f -> unfenced(f.readText()).map { "${f.fileName}: $it" } }
         assertTrue(unfenced.isEmpty(), "add Reference.reachabilityFence(<param>) after the copy: $unfenced")

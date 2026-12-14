@@ -1,21 +1,22 @@
 package com.pafoid.skate.engine.render.ui
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.decode.FontFace
 import com.pafoid.skate.engine.assets.decode.FontSource
 import com.pafoid.skate.engine.assets.decode.PlacedGlyph
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertArrayEquals
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 import java.awt.Color
 import java.awt.Font
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 /** SDF atlases built through `PlatformDecoders.fonts` match the Java2D generator byte for byte. */
 class SdfFontPlatformTest {
@@ -69,8 +70,7 @@ class SdfFontPlatformTest {
 
     @Test
     fun noRuntimeUiFile_ImportsJavaAwt() {
-        val root = File("src/main/kotlin/com/pafoid/skate/engine")
-        val files = listOf("ui", "render/ui").flatMap { dir -> root.resolve(dir).walk().filter { it.extension == "kt" }.toList() }
+        val files = listOf("ui", "render/ui").flatMap { dir -> MainSources.files("engine/$dir") }
         assertTrue(files.size > 10, "the runtime UI sources are found")
         val offenders = files.filter { f -> f.readLines().any { it.trimStart().startsWith("import java.awt") } }.map { it.name }
         assertEquals(emptyList<String>(), offenders, "fonts come from PlatformDecoders.fonts, not Java2D")

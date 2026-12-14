@@ -15,9 +15,8 @@ class GameLoggingAndPathsGuardTest {
 
     @Test
     fun GameLayer_NoConsolePrintingOrHardCodedPaths() {
-        val root = Paths.get(System.getProperty("user.dir")).resolve("src/main/kotlin/com/pafoid/skate/game")
-        val offenders = Files.walk(root).use { paths ->
-            paths.filter { it.toString().endsWith(".kt") }.toList().flatMap { file -> offenders(root.relativize(file), Files.readString(file)) }
+        val offenders = MainSources.paths("game").flatMap { file ->
+            offenders(Paths.get(MainSources.relative(file).removePrefix("game/")), Files.readString(file))
         }
         assertTrue(offenders.isEmpty(), "Use LoggerService and Assets/AssetsPacker/project path APIs in game/: $offenders")
     }

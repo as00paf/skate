@@ -1,14 +1,15 @@
 package com.pafoid.skate.engine.assets
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.loaders.SoundLoader
 import com.pafoid.skate.engine.audio.AudioDevice
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import io.mockk.verify
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class AssetsAudioDeviceTest {
     private val device = mockk<AudioDevice>(relaxed = true)
@@ -33,10 +34,9 @@ class AssetsAudioDeviceTest {
 
     @Test
     fun NoAssetFile_ImportsOpenAl() {
-        val root = File("src/main/kotlin/com/pafoid/skate/engine")
-        val offenders = (File(root, "assets").walkTopDown().filter { it.isFile && it.extension == "kt" } +
-            listOf("AssetsPacker.kt", "AssetsResolver.kt", "ProjectExporter.kt").map { File(root, "utils/$it") })
-            .filter { "org.lwjgl.openal" in it.readText() }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
+        val offenders = (MainSources.files("engine/assets") +
+            listOf("AssetsPacker.kt", "AssetsResolver.kt", "ProjectExporter.kt").map { MainSources.file("engine/utils/$it") })
+            .filter { "org.lwjgl.openal" in it.readText() }.map { MainSources.relative(it).removePrefix("engine/") }
         assertEquals(emptyList<String>(), offenders)
     }
 }

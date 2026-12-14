@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.MaterialData
@@ -21,6 +22,10 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.Base64
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,10 +35,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.Base64
 
 class CookedCollisionMeshTest {
     @TempDir
@@ -155,7 +156,7 @@ class CookedCollisionMeshTest {
 
     @Test
     fun CookedReader_ImportsNoAssimp() {
-        val source = File("src/main/kotlin/com/pafoid/skate/engine/physics3d/CookedCollisionMeshReader.kt").readLines()
+        val source = MainSources.file("engine/physics3d/CookedCollisionMeshReader.kt").readLines()
         assertEquals(emptyList<String>(), source.filter { it.startsWith("import") && it.contains("ssimp") })
     }
 

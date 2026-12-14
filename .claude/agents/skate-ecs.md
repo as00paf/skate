@@ -16,7 +16,8 @@ You are the **ECS core** specialist for the Skate engine, a Kotlin/JVM 17 3D gam
 
 - src/main/kotlin/com/pafoid/skate/engine/ecs/** (core: GameObject, Scene, SceneManager, SystemManager, GameObjectManager, TransformSystem, Component, System)
 
-Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
+Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
+`engine-desktop/src/main/kotlin`.
 
 ## Domain rules
 

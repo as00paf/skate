@@ -13,8 +13,7 @@ class EngineLayeringGuardTest {
 
     @Test
     fun EngineLayering_SceneDoesNotConstructBulletPhysicsDirectly() {
-        val projectRoot = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        val sceneFile = projectRoot.resolve("src/main/kotlin/com/pafoid/skate/engine/ecs/Scene.kt")
+        val sceneFile = MainSources.path("engine/ecs/Scene.kt")
         val contents = sceneFile.readText()
 
         assertFalse(
@@ -29,48 +28,33 @@ class EngineLayeringGuardTest {
 
     @Test
     fun EngineLayering_OnlyPhysics3DFactoryConstructsBulletPhysics() {
-        val projectRoot = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        val sourceRoot = projectRoot.resolve("src/main/kotlin")
         val allowed = setOf("Physics3DFactory.kt", "BulletPhysics3D.kt")
-        val violations = Files.walk(sourceRoot).use { paths ->
-            paths
-                .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .filter { it.fileName.toString() !in allowed }
-                .filter { Regex("""\bBulletPhysics3D\(""").containsMatchIn(it.readText()) }
-                .map { it.invariantSeparatorsPathString }
-                .toList()
-        }
+        val violations = MainSources.paths()
+            .filter { it.fileName.toString() !in allowed }
+            .filter { Regex("""\bBulletPhysics3D\(""").containsMatchIn(it.readText()) }
+            .map { MainSources.relative(it) }
         assertTrue(violations.isEmpty(), "Only Physics3DFactory may construct BulletPhysics3D: $violations")
     }
 
     @Test
     fun EngineLayering_OnlyBulletBackendPackageImportsBulletTypes() {
-        val projectRoot = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        val sourceRoot = projectRoot.resolve("src/main/kotlin")
-        val violations = Files.walk(sourceRoot).use { paths ->
-            paths
-                .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .filter { !it.invariantSeparatorsPathString.contains("/engine/physics3d/bullet/") }
-                .filter { Regex("""\bcom\.jme3\.""").containsMatchIn(it.readText()) }
-                .map { it.invariantSeparatorsPathString.substringAfter("src/main/kotlin/") }
-                .toList()
-        }
+        val violations = MainSources.paths()
+            .filter { !MainSources.relative(it).startsWith("engine/physics3d/bullet/") }
+            .filter { Regex("""\bcom\.jme3\.""").containsMatchIn(it.readText()) }
+            .map { MainSources.relative(it) }
         assertTrue(violations.isEmpty(), "Only engine/physics3d/bullet may reference com.jme3: $violations")
     }
 
     @Test
     fun EngineLayering_CriticalEnginePathsDoNotImportEditorPackage() {
         val projectRoot = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        val engineRoot = projectRoot.resolve("src/main/kotlin/com/pafoid/skate/engine")
-        assertTrue(Files.exists(engineRoot), "Expected engine source root to exist")
+        assertTrue(MainSources.dirs("engine").isNotEmpty(), "Expected engine source root to exist")
         val guardedFileNames = setOf("InputSystem.kt", "AudioSystem.kt", "SceneManager.kt")
 
         val guardedFiles = mutableListOf<java.nio.file.Path>()
         val violations = mutableListOf<String>()
-        Files.walk(engineRoot).use { paths ->
+        MainSources.paths("engine").let { paths ->
             paths
-                .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .sorted()
                 .forEach { file ->
                     if (file.fileName.toString() !in guardedFileNames) {
                         return@forEach

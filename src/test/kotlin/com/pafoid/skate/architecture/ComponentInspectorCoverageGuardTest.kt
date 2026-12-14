@@ -29,8 +29,7 @@ import kotlin.reflect.KClass
 class ComponentInspectorCoverageGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-    private val src = root.resolve("src/main/kotlin/com/pafoid/skate")
-    private val inspectorDir = src.resolve("editor/imgui/components")
+    private val inspectorDir = MainSources.path("editor/imgui/components")
     private val headerFields = setOf("enabled", "name")
 
     private class Gap(val component: String, val field: String, val problem: String) {

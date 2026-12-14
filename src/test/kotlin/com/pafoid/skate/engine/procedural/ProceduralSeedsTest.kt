@@ -1,12 +1,13 @@
 package com.pafoid.skate.engine.procedural
 
+import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.streamSeed
+import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class ProceduralSeedsTest {
 
@@ -62,7 +63,7 @@ class ProceduralSeedsTest {
 
     @Test
     fun proceduralPackage_HasNoGlEditorOrRenderDependencies() {
-        val files = File("src/main/kotlin/com/pafoid/skate/engine/procedural").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val files = MainSources.files("engine/procedural")
         assertTrue(files.size >= 4, "found $files")
         val forbidden = listOf("org.lwjgl.", "imgui.", "com.pafoid.skate.editor.", "com.pafoid.skate.engine.render.")
         for (f in files) {
