@@ -6,7 +6,7 @@ package com.pafoid.skate.editor.operations
  */
 object EditorOperations {
     val all: List<Operation<*>> = QueryOps.all + SaveOps.all + ProjectSettingsOps.all + InputSettingsOps.all +
-        FractureOps.all
+        FractureOps.all + ProjectLifecycleOps.all + ProjectFileOps.all + ExportOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys
