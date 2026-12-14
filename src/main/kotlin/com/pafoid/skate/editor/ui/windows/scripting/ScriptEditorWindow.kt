@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
+import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
@@ -295,7 +296,7 @@ class ScriptEditorWindow(
             openCloseConfirm = false
             ImGui.openPopup(id)
         }
-        if (!ImGui.beginPopupModal(id, null, ImGuiWindowFlags.AlwaysAutoResize)) return
+        if (!ModalPopup.begin(id, ImGuiWindowFlags.AlwaysAutoResize) { tabs.cancelPending() }) return
         val doc = tabs.pendingClose
         if (doc == null) {
             ImGui.closeCurrentPopup()
