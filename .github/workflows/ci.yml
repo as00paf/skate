@@ -39,9 +39,12 @@ jobs:
       - name: Compile
         run: bash ./gradlew :testClasses :tools:cli:testClasses :tools:mcp:testClasses -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
+      # Every Gradle project's classes: the jobs below skip the compile tasks, so a module left out runs as empty.
       - name: Pack classes
         shell: bash
-        run: tar -cf classes.tar build/classes tools/cli/build/classes tools/mcp/build/classes
+        run: |
+          tar -cf classes.tar build/classes engine-runtime/build/classes engine-desktop/build/classes \
+            tools/cli/build/classes tools/mcp/build/classes
 
       - uses: actions/upload-artifact@v4
         with:
