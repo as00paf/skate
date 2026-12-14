@@ -3,6 +3,7 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.TemplateRegistry
@@ -30,6 +31,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         put("outputDir", File(output).absolutePath)
         put("target", (target ?: ExportTarget.PACK_ONLY).name)
         androidSdk?.let { put("androidSdk", File(it).absolutePath) }
+        if (bundle) put("androidFormat", AndroidFormat.AAB.name)
     })
     is CliCommand.Run -> OperationCall(QueryOps.sceneRun.id, project, buildJsonObject {
         scene?.let { put("scene", it) }
