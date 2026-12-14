@@ -1,6 +1,6 @@
 id: TLG-60
 title: GPL-74 TLG: Feature Showcase [AI] area
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GPL-77, ANI-57, EDT-167

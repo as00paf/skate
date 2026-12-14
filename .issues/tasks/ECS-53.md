@@ -1,6 +1,6 @@
 id: ECS-53
 title: Review AND-20's EngineExtensions allocation-free traversal
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 

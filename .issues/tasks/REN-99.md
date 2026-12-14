@@ -1,6 +1,6 @@
 id: REN-99
 title: Review AND-20's render changes (shadow budget, GL ES heap-buffer textures, terrain/caster caching)
-status: doing
+status: done
 priority: P1
 assignee: skate-render
 deps: 
