@@ -121,6 +121,39 @@ try "worktree commit is checked too" reject "$work/wt" src/W.kt 'package a
 // TODO(QA-7) later
 fun w() = 1' "src/W.kt:2"
 
+# merge_commit <name> <expect: pass|reject> [pattern]: commits the merge in progress in the worktree.
+merge_commit() {
+  local name=$1 expect=$2 pattern=${3:-} out rc=0
+  out=$(git -C "$work/wt" commit -q --no-edit 2>&1) || rc=$?
+  if [[ $expect == pass ]]; then
+    ((rc == 0)) && pass "$name" || fail "$name: rejected: $out"
+  elif ((rc == 0)); then
+    fail "$name: merge commit was accepted"
+  elif [[ $out != *"rule 13"* || $out != *"$pattern"* ]]; then
+    fail "$name: message lacks 'rule 13' or '$pattern': $out"
+  else
+    pass "$name"
+  fi
+}
+
+printf 'package a\n\n// PHY-9: master already has this\nfun m() = 1\n' >"$repo/src/M.kt"
+git -C "$repo" add -A
+git -C "$repo" commit -q --no-verify -m "master: offending line"
+git -C "$work/wt" merge -q --no-ff --no-commit master >/dev/null 2>&1 || true
+merge_commit "merge bringing in master's existing offending line" pass
+
+printf 'package a\n\nfun s() = 1\n' >"$repo/src/S.kt"
+git -C "$repo" add -A
+git -C "$repo" commit -q --no-verify -m "master: S"
+printf 'package a\n\nfun s() = 2\n' >"$work/wt/src/S.kt"
+git -C "$work/wt" add -A
+git -C "$work/wt" commit -q -m "branch: S"
+git -C "$work/wt" merge -q master >/dev/null 2>&1 && fail "conflict merge did not conflict"
+printf 'package a\n\n// Resolved per AND-13\nfun s() = 3\n' >"$work/wt/src/S.kt"
+git -C "$work/wt" add -A
+merge_commit "merge resolution adding an offending line" reject "src/S.kt:3: task ID or design section"
+git -C "$work/wt" merge --abort
+
 echo
 if ((fails)); then echo "$fails failure(s)" >&2; exit 1; fi
 echo "all pre-commit tests passed"

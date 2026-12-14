@@ -123,6 +123,16 @@ jobs:
         shell: bash
         run: tar -xf classes.tar && rm classes.tar
 
+      # Compiled .kts jars from this shard's last run (build.gradle.kts points the test JVMs at build/kts-cache), so
+      # script tests skip the Kotlin compiler's warm-up. Saved under a new key every run and restored by prefix; a jar
+      # compiled against another script API misses on its fingerprint, so a stale one only costs disk.
+      - uses: actions/cache@v4
+        with:
+          path: build/kts-cache
+          key: kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
+          restore-keys: |
+            kts-${{ runner.os }}-shard${{ matrix.shard }}-${{ hashFiles('src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
+
       # A test fork that dies with 0xC0000409 (a native __fastfail: abort(), std::terminate, /GS) skips the JVM's
       # crash handler, so it leaves no hs_err file. Windows Error Reporting still sees it: keep a minidump of every
       # crashing java.exe (all thread stacks, enough for WinDbg's !analyze -v to name the native module and function).
