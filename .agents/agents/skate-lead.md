@@ -48,7 +48,9 @@ They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in 
 ```bash
 herdr agent list                                             # who is running, and status
 herdr agent get skate-render                                 # one agent's status
-herdr agent prompt skate-render "<prompt>"                   # dispatch (non-blocking)
+tools/herdr/dispatch.sh skate-render "<prompt>"             # dispatch a new task with a fresh context (/clear first)
+tools/herdr/dispatch.sh --keep skate-render "<prompt>"      # follow-up on the task it just reported (same session)
+herdr agent prompt skate-render "<prompt>"                   # raw prompt (non-blocking)
 herdr agent prompt skate-render "<prompt>" --wait --timeout 3600000   # dispatch and wait
 herdr agent wait skate-render --until idle --until done --until blocked --timeout 3600000
 herdr agent read skate-render --source recent-unwrapped --lines 200   # read the result
@@ -64,7 +66,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 ## Loop
 
 1. **Plan:** `issues ready` lists todo tasks whose deps are done, ordered by priority then ID (`issues ready -p P0,P1`, `issues ready REN`). `issues list -s doing` shows who works on what.
-2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it with `issues start <ID>` (assigns the prefix owner; pass an agent name for a lead-assigned task). Use this prompt template:
+2. **Dispatch:** Give at most one task per agent at a time, and prefer parallel work across domains. Mark it with `issues start <ID>` (assigns the prefix owner; pass an agent name for a lead-assigned task). Send every new task with `tools/herdr/dispatch.sh`, which clears the agent's context first (human, 2026-12-13: a fresh context per task saves tokens), so the prompt must carry everything the agent needs. Use this prompt template:
 
    > Work on **<TASK-ID>** (<title>; `issues show <TASK-ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line.
 
@@ -75,7 +77,7 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - A review finding framed as compatibility ("regression for existing games", "older projects"): grep for a live user of that path before relaying it. With none, rule 8 applies: ask for deletion, not preservation.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `herdr agent prompt skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `tools/herdr/dispatch.sh skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
    Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full suite once for the round with `tools/herdr/build.sh full` from the integration worktree, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 
