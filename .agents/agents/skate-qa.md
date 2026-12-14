@@ -29,7 +29,12 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 - Write **unit tests only** (JUnit 5, mockk, kotlinx-coroutines-test). No integration tests for now.
 - Name tests `Area_Behavior`. Do not write tests that only restate constants, defaults or trivial accessors.
 - When you find a bug outside test code, record it in `docs/bugs.md` with repro steps and an owning prefix. Fix it only if the lead assigns it to you.
-- Slow test: measure before you fix; the task's stated cause is a hypothesis. Per-method times are in `build/test-results/test/*.xml`. Profile with JFR: `cmd.exe /c "set JAVA_TOOL_OPTIONS=-XX:StartFlightRecording=filename=C:\tmp\jfr\,dumponexit=true,settings=profile&& gradlew.bat --no-daemon :test --tests X --rerun"`, then `jfr.exe print --stack-depth 60 --events jdk.ExecutionSample,jdk.NativeMethodSample` on the `.jfr` whose stacks contain the test class. Few samples means the time is in JNI (ImGui, GL): split phases with `System.nanoTime` and read the prints from the result XML (stderr is not echoed; use `--rerun`). A slow test is often a production per-frame cost: fix it there and record it in `docs/bugs.md`.
+- Slow test: measure before you fix; the task's stated cause is a hypothesis. Per-method times are in `build/test-results/test/*.xml`. Profile with JFR: `tools/herdr/build.sh test --profile --tests X --rerun` (the result names the recordings' folder), then `jfr.exe print --stack-depth 60 --events jdk.ExecutionSample,jdk.NativeMethodSample` on the `.jfr` whose stacks contain the test class. Few samples means the time is in JNI (ImGui, GL): split phases with `System.nanoTime` and read the prints from the result XML (stderr is not echoed; use `--rerun`). A slow test is often a production per-frame cost: fix it there and record it in `docs/bugs.md`.
+- Flaky measurement (memory, timing): before you change how it is judged, remove the suspected noise source in an experiment and check that the noise goes away. Validate both the clean and the deliberate-failure case under the load the test really runs in (a full package run beside other builds), not in a quiet run.
+- A guard that asserts a counter stays at zero (validation errors, log ERRORs, leaks) also proves its instrument is live: assert the instrument is on, or inject one known failure in a self-test.
+- Crashed test fork (no XML results): read the exit code first. `0xC0000409` is a fast-fail: no `hs_err` exists, use the WER minidump (`build/crash-dumps`, kept by CI in the reports artifact); an access violation writes `hs_err`. Find the dead fork's last test class by decoding `build/test-results/test/binary/output.bin` (method in `docs/design/QA-34.md`); WinDbg `!analyze -v` names the module, and so the owner.
+- Before you attribute a parity diff to a backend, put the two crops side by side: different content (positions, counts) means nondeterministic input, not a renderer difference. Each backend's run pins every seed after creating its project (`reseed` on the engine's `RandomService`), and a settle loop renders zero-length frames (`update(0f)`), so a backend-dependent frame count cannot move animated content.
+- Before a `NEEDS` that blames content or another domain for a pixel diff, run one experiment that changes only the suspected factor (a pass on or off, the near plane, the value itself) and put its result in the `NEEDS` line. A cause derived from arithmetic is a hypothesis.
 
 ## Task observations (light mode)
 
@@ -54,7 +59,9 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware (a gamepad, a phone) or the running GUI: cover what a headless test can reach, and list the rest in your DONE line as not run by the agent.
+- A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
+- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
 - An audit finding that changes a field's persistence (`@Transient`, dropping it from saves) or its meaning must cite the design note section that owns that state (`docs/design/<ID>.md` §N) or be phrased "verify against <design> first". A finding inferred from code shape alone is a hypothesis.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
@@ -118,6 +125,18 @@ The builder already retries host failures once: a foreign `stop command received
 unreachable daemon, and `NoSuchMethodError` / `NoClassDefFoundError` from stale classes (retried after a clean). So
 a failure you get back (exit 1) is real. The `infra` field shows what was retried. If stale classes survive the
 builder's clean retry, run `build.sh clean` and the test again once before you investigate.
+
+Triage before you blame your change or another domain:
+- A Kotlin stack frame whose line is past the end of its file is an inlined lambda (`first { }`, `let`, any
+  `inline` call) in that function, not a stale class: read the function, do not clean.
+- An intermittent crash (native access violation, dead test fork): read the crash report's stack first (`hs_err`,
+  the failing test and its frames). One or two clean baseline runs prove nothing; if you need an A/B count, size it
+  from the observed crash rate p (enough passes that (1-p)^n < 0.05: 4 at p = 0.6) before you bisect.
+- Timing a change: warm up until the printed per-run times are flat, and compare against an untouched copy of the
+  baseline code timed in interleaved batches in the same JVM. Separate jobs on the shared host drift 15-25%.
+- `build.sh` refuses JVM flags. To measure a flag or system property, spawn child JVMs from a temporary probe test
+  (`ProcessBuilder(java, <flags>, "-cp", System.getProperty("java.class.path"), <MainClass>)`), delete the probe
+  before you commit, and report a flag worth adopting as `NEEDS TLG`.
 
 ## herdr protocol
 

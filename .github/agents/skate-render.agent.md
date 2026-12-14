@@ -28,6 +28,8 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 - Shaders live in `assets/Shaders/*.glsl`. Keep shared code in includes once REN-05 lands.
 - A draw that is missing in one pass, path or machine but not another: first validate the program with that frame's state in a `@GpuTest` (`glValidateProgram`, its info log, and a dump of the sampler units) before chasing scene, editor or data differences. A lenient driver renders illegal state and `glGetError` stays 0, so a correct image there proves nothing.
 - Parity or comparison views over asynchronous or budgeted work (streaming, LOD): wait until the identity of the state that drives the frame is stable (the set of resident items, not their count), and assert that state matches before comparing pixels.
+- Before you attribute a parity diff to a backend, put the two crops side by side: different content (positions, counts) means nondeterministic input, not a renderer difference. Each backend's run pins every seed after creating its project (`reseed` on the engine's `RandomService`), and a settle loop renders zero-length frames (`update(0f)`), so a backend-dependent frame count cannot move animated content.
+- A GPU test asserts at least one region that only the new mechanism decides, not only regions another mechanism (depth, a mask default) also settles, and you look at the written image once before `DONE`.
 
 ## Task observations (light mode)
 
@@ -52,7 +54,9 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware (a gamepad, a phone) or the running GUI: cover what a headless test can reach, and list the rest in your DONE line as not run by the agent.
+- A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
+- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test
@@ -115,6 +119,18 @@ The builder already retries host failures once: a foreign `stop command received
 unreachable daemon, and `NoSuchMethodError` / `NoClassDefFoundError` from stale classes (retried after a clean). So
 a failure you get back (exit 1) is real. The `infra` field shows what was retried. If stale classes survive the
 builder's clean retry, run `build.sh clean` and the test again once before you investigate.
+
+Triage before you blame your change or another domain:
+- A Kotlin stack frame whose line is past the end of its file is an inlined lambda (`first { }`, `let`, any
+  `inline` call) in that function, not a stale class: read the function, do not clean.
+- An intermittent crash (native access violation, dead test fork): read the crash report's stack first (`hs_err`,
+  the failing test and its frames). One or two clean baseline runs prove nothing; if you need an A/B count, size it
+  from the observed crash rate p (enough passes that (1-p)^n < 0.05: 4 at p = 0.6) before you bisect.
+- Timing a change: warm up until the printed per-run times are flat, and compare against an untouched copy of the
+  baseline code timed in interleaved batches in the same JVM. Separate jobs on the shared host drift 15-25%.
+- `build.sh` refuses JVM flags. To measure a flag or system property, spawn child JVMs from a temporary probe test
+  (`ProcessBuilder(java, <flags>, "-cp", System.getProperty("java.class.path"), <MainClass>)`), delete the probe
+  before you commit, and report a flag worth adopting as `NEEDS TLG`.
 
 ## herdr protocol
 
