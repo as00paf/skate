@@ -25,9 +25,9 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 - Steam is optional. Everything works through `PlatformServices` with a no-op fallback.
 - Serialization and delta compression must be deterministic and unit-tested. Do not open real sockets in unit tests.
 
-## Session start: task-observer
+## Task observations (light mode)
 
-Before the first tool call of every session, and before you read files or plan, load the `task-observer` skill and run its Session Start Protocol. Use your CLI's skill tool; if your CLI has none, `cat ~/.claude/skills/task-observer/SKILL.md` and follow it. The whole herd shares one workspace, `~/.claude` (log in `~/.claude/skill-observations/`); never anchor it in this checkout or worktree. Log observations there; do not edit skills or agent files because of them (that waits for the review the lead runs with the human). If the skill is not installed, say so in one line and continue.
+Do **not** load the `task-observer` skill or scan the observation log at session start (human, 2026-12-13: each task starts with a fresh context, and the full start costs every task; only `skate-lead` runs it). Still log what is worth logging, in the same turn: a rule you broke, a correction, a workflow worth keeping, a tool that misled you. To log one, run `bash ~/.claude/skills/task-observer/scripts/new-observation.sh <short-slug> "$HOME/.claude"`, then fill the file it prints: YAML frontmatter (`id`, `title`, `status: open`, `type`, `skill: []`, `target_file: []`, `siblings_checked`, `area`, `date`, `session_context`, every prose value double-quoted) and the body **Issue / Suggested improvement / Principle**. Load the skill (`cat ~/.claude/skills/task-observer/SKILL.md`, "File format") only if you need the full field rules. The workspace is `~/.claude/skill-observations/`, shared by the herd; never anchor it in this checkout. Do not edit skills or agent files because of an observation, and do not report the review status in your status line.
 
 ## Code navigation: graphify
 
