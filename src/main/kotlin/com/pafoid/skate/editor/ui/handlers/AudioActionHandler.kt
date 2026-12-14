@@ -1,45 +1,29 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.objects.EditAudioBusesCommand
-import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
-import com.pafoid.skate.editor.commands.objects.EditReverbZoneCommand
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.audio.AudioEngine
+import com.pafoid.skate.editor.operations.AudioOps
+import com.pafoid.skate.editor.operations.ComponentEdit
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpTargets.runInEditorSession
+import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.engine.core.EventSystem
 
-class AudioActionHandler(
-    eventSystem: EventSystem,
-    private val projectManager: ProjectManager,
-    private val undoRedoManager: UndoRedoManager,
-    private val audioEngine: AudioEngine,
-) {
+/** The Audio Source and Reverb Zone inspectors and the mixer: each edit runs its audio operation. */
+class AudioActionHandler(eventSystem: EventSystem, session: EditorSession) {
     init {
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
-            audioEngine.applyConfig(event.project.gameplaySettings.audio.toConfig())
+            session.engine.audioEngine.applyConfig(event.project.gameplaySettings.audio.toConfig())
         }
         eventSystem.subscribe<AudioAction.EditReverbZone> { event ->
-            val command = EditReverbZoneCommand(event.zone, event.settings)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            AudioOps.editReverbZone.runInEditorSession(session, ComponentEdit(Ref.live(event.zone)) { _, _ -> event.settings })
         }
         eventSystem.subscribe<AudioAction.EditComponent> { event ->
-            val command = EditAudioComponentCommand(event.component, event.settings)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            AudioOps.editComponent.runInEditorSession(session, ComponentEdit(Ref.live(event.component)) { _, _ -> event.settings })
         }
         eventSystem.subscribe<AudioAction.EditBuses> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = EditAudioBusesCommand(
-                read = { project.gameplaySettings.audio },
-                write = { settings ->
-                    project.gameplaySettings = project.gameplaySettings.copy(audio = settings)
-                    audioEngine.applyConfig(settings.toConfig())
-                    projectManager.saveProject()
-                },
-                settings = event.settings,
-            )
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            if (session.projects.currentProject == null) return@subscribe
+            AudioOps.editBuses.runInEditorSession(session, event.settings)
         }
     }
 }

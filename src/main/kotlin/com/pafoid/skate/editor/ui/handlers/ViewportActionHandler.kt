@@ -2,9 +2,9 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
-import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
+import com.pafoid.skate.editor.operations.AnimationOps
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
@@ -63,7 +63,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -434,9 +433,7 @@ class ViewportActionHandler(
         val audioComponent = gameObject.getComponent<AudioComponent>()
         if (audioComponent?.soundFilePath == soundPath) return
 
-        undoRedoManager.executeCommand(
-            AddAudioComponentCommand(gameObject, soundPath, readSoundImportSettings(File(engine.assetsManager.paths.absolute(soundPath))).defaultBus)
-        )
+        AudioOps.addComponent(gameObject, soundPath, bus = null, engine.assetsManager.paths, undoRedoManager::executeCommand)
         sceneManager.currentScene?.isDirty = true
 
         if (audioComponent != null) {
@@ -448,7 +445,7 @@ class ViewportActionHandler(
 
     private fun applyAnimationToObject(gameObject: GameObject, animation: Animation) {
         // The command adds an Animator when the object has none; undo removes it again.
-        undoRedoManager.executeCommand(ApplyAnimationCommand(gameObject, animation, logger))
+        AnimationOps.applyAnimation(gameObject, animation, logger, undoRedoManager::executeCommand)
         sceneManager.currentScene?.isDirty = true
     }
 }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
@@ -29,7 +30,7 @@ class SetScriptPathCommandTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        ScriptEditorActionHandler(events, undo, logger)
+        ScriptEditorActionHandler(events, mockEditorSession(undo, logger))
         val component = ScriptComponent("Scripts/a.kts")
 
         events.publish(ScriptEditorAction.SetPath(component, "Scripts/b.kts"))

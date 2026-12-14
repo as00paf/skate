@@ -34,16 +34,16 @@ class EditorActionHandler(
     val consoleActionHandler = ConsoleActionHandler(engine.eventSystem, engine.logger, undoRedoManager)
     val renderGraphActionHandler = RenderGraphActionHandler(engine.eventSystem, undoRedoManager, { engine.renderer.renderGraph }) { engine.sceneManager.currentScene }
     val inputSettingsActionHandler = InputSettingsActionHandler(engine.eventSystem, session)
-    val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, undoRedoManager, engine.logger)
-    val jointActionHandler = JointActionHandler(engine.eventSystem, undoRedoManager)
-    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, undoRedoManager, engine.logger, engine.gameObjectManager, engine.systemManager)
     val transformActionHandler = TransformActionHandler(engine.eventSystem, session)
     val prefabActionHandler = PrefabActionHandler(engine.eventSystem, session)
     val componentFieldActionHandler = ComponentFieldActionHandler(engine.eventSystem, session)
-    val audioActionHandler = AudioActionHandler(engine.eventSystem, projectManager, undoRedoManager, engine.audioEngine)
     val waterActionHandler = WaterActionHandler(engine.eventSystem, session)
     val oceanActionHandler = OceanActionHandler(engine.eventSystem, session, engine.sceneManager) { editorCamera.camera }
     val postProcessActionHandler = PostProcessActionHandler(engine.eventSystem, session)
+    val scriptEditorActionHandler = ScriptEditorActionHandler(engine.eventSystem, session)
+    val jointActionHandler = JointActionHandler(engine.eventSystem, session)
+    val animatorActionHandler = AnimatorActionHandler(engine.eventSystem, session, engine.systemManager)
+    val audioActionHandler = AudioActionHandler(engine.eventSystem, session)
     val materialActionHandler = MaterialActionHandler(
         engine.eventSystem, session, engine.logger,
         projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
