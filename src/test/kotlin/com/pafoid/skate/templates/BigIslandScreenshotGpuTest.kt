@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -83,6 +84,9 @@ class BigIslandScreenshotGpuTest {
             // Every new project gets a random seed: pinned, so the screenshots compare from run to run
             engine.random.reseed(SEED)
             engine.sceneManager.switchScene(engine.sceneManager.openScenes.first { it.name == BigIslandTemplate.SCENE_NAME })
+            // The how-to-play panel covers the lower right, where the ground shares are measured: hidden
+            engine.sceneManager.currentScene!!.children.first { it.name == Instructions.CANVAS }
+                .getComponent<UICanvasComponent>()!!.visible = false
             return views.associate { view ->
                 engine.settle(view)
                 val pixels = ByteBuffer.allocateDirect(WIDTH * HEIGHT * 4)
