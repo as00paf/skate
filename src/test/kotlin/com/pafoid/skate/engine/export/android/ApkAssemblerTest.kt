@@ -101,6 +101,38 @@ class ApkAssemblerTest {
     }
 
     @Test
+    fun Assemble_WithIcon_ReplacesTheShortenedIconsTheResourceTableNames() {
+        // The release player's table: mipmap/ic_launcher is res/9w.png (mdpi) ... res/o-.png (xxxhdpi)
+        val arsc = checkNotNull(javaClass.getResourceAsStream("/export/android/player-release.arsc")).use { it.readBytes() }
+        val sizes = mapOf("res/9w.png" to 48, "res/yn.png" to 72, "res/FS.png" to 96, "res/RJ.png" to 144, "res/o-.png" to 192)
+        val other = png(10, 10)
+        val template = template(icon = false, arsc = arsc, extra = sizes.mapValues { (_, size) -> blankPng(size) } + ("res/Ab.png" to other))
+        val out = File(dir, "a.apk")
+
+        assembler.assemble(template, pack(emptyMap()), AndroidApp(app.packageId, app.label, 1, "1", png(512, 512)), ApkSigning.debug(File(dir, "k")), out)
+
+        ZipFile(out).use { zip ->
+            for ((name, size) in sizes) {
+                val image = assertNotNull(ImageIO.read(ByteArrayInputStream(zip.bytes(name))), name)
+                assertEquals(size to size, image.width to image.height, name)
+                assertEquals(0xFF2080C0.toInt(), image.getRGB(size / 2, size / 2), "$name is not the app icon")
+            }
+            assertContentEquals(other, zip.bytes("res/Ab.png"), "a resource the table does not name as the icon stays")
+            assertContentEquals(arsc, zip.bytes("resources.arsc"))
+        }
+    }
+
+    @Test
+    fun HasLauncherIcons_NamedOrThroughTheResourceTable() {
+        assertTrue(ApkAssembler.hasLauncherIcons(template()), "res/mipmap-hdpi-v4/ic_launcher.png")
+        assertFalse(ApkAssembler.hasLauncherIcons(template(icon = false)))
+        val arsc = checkNotNull(javaClass.getResourceAsStream("/export/android/player-release.arsc")).use { it.readBytes() }
+        assertTrue(ApkAssembler.hasLauncherIcons(template(icon = false, arsc = arsc, extra = mapOf("res/yn.png" to ICON_BYTES))), "shortened")
+        assertFalse(ApkAssembler.hasLauncherIcons(template(icon = false, arsc = arsc)), "the table names files the APK lacks")
+        assertFalse(ApkAssembler.hasLauncherIcons(File(dir, "missing.apk")))
+    }
+
+    @Test
     fun Assemble_TypeScriptInThePack_FailsBeforeWriting() {
         val pack = pack(mapOf("Assets/Scripts/b.ts" to ByteArray(1), "Assets/Scripts/a.js" to ByteArray(1), "Assets/Scripts/c.lua" to ByteArray(1)))
         val out = File(dir, "a.apk")
@@ -190,7 +222,7 @@ class ApkAssemblerTest {
 
     private fun ZipFile.bytes(name: String): ByteArray = getInputStream(assertNotNull(getEntry(name), name)).use { it.readBytes() }
 
-    private fun template(icon: Boolean = true, extra: Map<String, ByteArray> = emptyMap()): File {
+    private fun template(icon: Boolean = true, extra: Map<String, ByteArray> = emptyMap(), arsc: ByteArray = ByteArray(40)): File {
         val file = File(dir, "template.apk")
         ZipOutputStream(file.outputStream()).use { zip ->
             fun put(name: String, bytes: ByteArray, stored: Boolean) {
@@ -208,7 +240,7 @@ class ApkAssemblerTest {
             put("AndroidManifest.xml", manifest, stored = false)
             put("classes.dex", "dex\n035".toByteArray(), stored = true)
             put("lib/x86_64/libgame.so", ByteArray(100), stored = true)
-            put("resources.arsc", ByteArray(40), stored = true)
+            put("resources.arsc", arsc, stored = true)
             put("kotlin/kotlin.kotlin_builtins", ByteArray(500), stored = false)
             if (icon) put("res/mipmap-hdpi-v4/ic_launcher.png", ICON_BYTES, stored = false)
             put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0".toByteArray(), stored = false)
@@ -219,6 +251,9 @@ class ApkAssemblerTest {
         }
         return file
     }
+
+    private fun blankPng(size: Int): ByteArray =
+        ByteArrayOutputStream().also { ImageIO.write(BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB), "png", it) }.toByteArray()
 
     private fun png(width: Int, height: Int): ByteArray {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
