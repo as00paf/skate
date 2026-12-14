@@ -40,11 +40,16 @@ class GlesShowcaseParityGpuTest {
         RhiContext.device = null
     }
 
-    private fun gles(harness: BackendParityHarness, views: List<ParityView>, created: (GlesDevice) -> Unit = {}): Map<String, ByteArray> =
-        harness.renderAll(
-            { GlesTestContext.loadFunctions(); GlesDevice.create(LwjglGlesApi).also(created) },
-            gl = false, views, contextHints = GlesTestContext::hints,
-        )
+    private fun gles(
+        harness: BackendParityHarness, views: List<ParityView>, es30: Boolean = false, created: (GlesDevice) -> Unit = {},
+    ): Map<String, ByteArray> = harness.renderAll(
+        {
+            GlesTestContext.loadFunctions()
+            val without = if (es30) BARE_ES30 else emptySet()
+            GlesDevice.create(LwjglGlesApi, withoutExtensions = without, forceEs30 = es30).also(created)
+        },
+        gl = false, views, contextHints = GlesTestContext::hints,
+    )
 
     private fun tolerance(view: ParityView): FrameDiff.Tolerance = when (view.name) {
         "showcase-materials" -> CHART_CLOSE_UP
@@ -63,6 +68,20 @@ class GlesShowcaseParityGpuTest {
         val es = gles(harness, views)
         assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
         val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es, ::tolerance)
+        assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
+        assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
+    }
+
+    @Test
+    fun FullFrame_Es30PathWithoutExtensions_EveryShowcaseAreaAndMainScene_MatchesOpenGl() {
+        val views = showcase.views
+        val harness = BackendParityHarness(File("build/and10"), candidate = "OpenGL ES 3.0")
+        val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
+        var device: GlesDevice? = null
+        val es = gles(harness, views, es30 = true) { device = it }
+        val features = checkNotNull(device).features
+        assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
+        val (report, failures) = harness.compare("GL ES 3.0 path full-frame parity (every pass)", views, gl, es, ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
@@ -87,7 +106,7 @@ class GlesShowcaseParityGpuTest {
         val out = File("build/and2-loss")
         val plain = gles(BackendParityHarness(out), listOf(warmUp) + base)
         val harness = BackendParityHarness(out, reference = "GL ES never lost", candidate = "GL ES restored")
-        val restored = gles(harness, listOf(warmUp) + lossFirst) { device = it }
+        val restored = gles(harness, listOf(warmUp) + lossFirst, created = { device = it })
         val (report, failures) = harness.compare("GL ES context loss", base, plain, restored) { RESTORED }
         val lost = checkNotNull(device).targetsReadWithLostContents
         assertTrue(failures.isEmpty(), "views that changed after the context loss: $failures\n$report\ntargets read before re-rendering: $lost")
@@ -100,6 +119,12 @@ class GlesShowcaseParityGpuTest {
         val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)
+
+        /** A GL ES 3.0 device with none of the extensions the backend can use: the emulator's worst case. */
+        val BARE_ES30 = setOf(
+            GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET,
+            GlesFeatures.DEPTH_CLAMP, GlesFeatures.TIMER_QUERY, GlesFeatures.ASTC_LDR, GlesFeatures.FLOAT_LINEAR,
+        )
 
         /** Restoring rebuilds the same resources, so at most one rounding step apart. */
         val RESTORED = FrameDiff.Tolerance(0.01, 1, 1.0)

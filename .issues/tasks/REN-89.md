@@ -1,6 +1,6 @@
 id: REN-89
 title: Review AND-12's RHI additions for compressed block uploads
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: AND-12

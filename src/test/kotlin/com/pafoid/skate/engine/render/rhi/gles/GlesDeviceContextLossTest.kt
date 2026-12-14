@@ -50,11 +50,11 @@ class GlesDeviceContextLossTest {
     private fun direct(bytes: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
     @Test
-    fun Create_BecomesTheContextDevice_AndRejectsGlEsBelow32() {
+    fun Create_BecomesTheContextDevice_AndRejectsGlEsBelow30() {
         assertSame(device, RhiContext.device)
         assertEquals(GlesDevice.BACKEND, device.caps.backend)
-        val error = assertThrows<IllegalStateException> { GlesDevice.create(FakeGlesApi(version = "OpenGL ES 3.1 Fake")) }
-        assertTrue(error.message!!.contains("3.2"), error.message)
+        val error = assertThrows<IllegalStateException> { GlesDevice.create(FakeGlesApi(version = "OpenGL ES 2.0 Fake")) }
+        assertTrue(error.message!!.contains("3.0"), error.message)
         assertThrows<IllegalStateException> { GlesDevice.create(FakeGlesApi(version = "4.6.0 NVIDIA")) }
     }
 

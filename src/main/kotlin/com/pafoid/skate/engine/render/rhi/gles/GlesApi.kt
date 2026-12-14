@@ -11,8 +11,11 @@ interface GlesApi {
     fun getString(name: Int): String?
     fun getStringi(name: Int, index: Int): String?
     fun getInteger(pname: Int): Int
+    /** `glGetIntegerv` into [count] values. */
+    fun getIntegers(pname: Int, count: Int): IntArray
     fun getFloat(pname: Int): Float
 
+    fun isEnabled(cap: Int): Boolean
     fun enable(cap: Int)
     fun disable(cap: Int)
     fun depthFunc(func: Int)
@@ -57,6 +60,7 @@ interface GlesApi {
     fun texSubImage3D(
         target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer,
     )
+    fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer)
     fun generateMipmap(target: Int)
 
     fun genFramebuffer(): Int
