@@ -2,6 +2,10 @@
 // Kotlin plugin come from the root build script's class path, so neither carries a version here.
 import com.android.build.api.artifact.SingleArtifact
 import org.gradle.process.ExecOperations
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import javax.inject.Inject
 
 plugins {
@@ -86,8 +90,33 @@ val playerTemplate = tasks.register<PlayerTemplate>("playerTemplate") {
     description = "Builds the unsigned release player APK into build/libs/skate-player.apk, the Android export's template."
     template.set(rootProject.layout.buildDirectory.file("libs/skate-player.apk"))
 }
+// The Play Store export's template: the release App Bundle, unsigned, as build/libs/skate-player.aab
+// (AabAssembler patches it per game and signs it with the upload key). Built with the APK template.
+abstract class PlayerBundleTemplate : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bundle: RegularFileProperty
+
+    @get:OutputFile
+    abstract val template: RegularFileProperty
+
+    @TaskAction
+    fun copy() {
+        bundle.get().asFile.copyTo(template.get().asFile, overwrite = true)
+        logger.lifecycle("Android bundle template: ${template.get().asFile} (${bundle.get().asFile.length() / 1024} KiB)")
+    }
+}
+
+val playerBundleTemplate = tasks.register<PlayerBundleTemplate>("playerBundleTemplate") {
+    group = "skate"
+    description = "Builds the unsigned release App Bundle into build/libs/skate-player.aab, the Play Store export's template."
+    template.set(rootProject.layout.buildDirectory.file("libs/skate-player.aab"))
+}
+playerTemplate.configure { dependsOn(playerBundleTemplate) }
+
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
     playerTemplate.configure { apks.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)) }
+    playerBundleTemplate.configure { bundle.set(variant.artifacts.get(SingleArtifact.BUNDLE)) }
 }
 
 dependencies {
@@ -306,3 +335,134 @@ android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcaseApk) }
 // The test streams the exported APK to `pm install`, which needs its size: stored, so openFd works
 android.androidResources.noCompress += "apk"
+
+// The FeatureShowcase exported as an App Bundle for Google Play (ExportedBundleTest): AabAssembler, as a Play
+// export runs it, on the player's release bundle as the template and the showcase pack, signed with a throwaway
+// upload key made here (never a real one, never in git). bundletool then validates the bundle, checks its package id
+// and makes the universal APK Google Play would serve, signed with the same test key. The test APK carries it, stored.
+val bundletoolClasspath: Configuration = configurations.create("bundletool") {
+    isCanBeConsumed = false
+    // As skateCli: a plain JVM runtime class path (Guava's jre variant, not its Android one)
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.STANDARD_JVM))
+    }
+}
+dependencies { bundletoolClasspath(libs.bundletool) }
+
+abstract class ShowcaseBundle @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:Classpath
+    abstract val cli: ConfigurableFileCollection
+
+    @get:Classpath
+    abstract val bundletool: ConfigurableFileCollection
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val template: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val pack: RegularFileProperty
+
+    @get:Nested
+    abstract val launcher: Property<JavaLauncher>
+
+    /** d8 for the scripts, aapt2 for bundletool. */
+    @get:Internal
+    abstract val sdk: DirectoryProperty
+
+    @get:Input
+    abstract val buildTools: Property<String>
+
+    @get:Internal
+    abstract val work: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun assemble() {
+        val work = work.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val out = output.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val javaExe = launcher.get().executablePath.asFile
+        val windows = javaExe.name.endsWith(".exe")
+        val keytool = File(javaExe.parentFile, if (windows) "keytool.exe" else "keytool")
+        val aapt2 = sdk.get().asFile.resolve("build-tools/${buildTools.get()}/" + if (windows) "aapt2.exe" else "aapt2")
+        val keystore = File(work, "test-upload.p12")
+        val passwords = mapOf("SKATE_APK_STORE_PASSWORD" to TEST_PASSWORD, "SKATE_APK_KEY_PASSWORD" to TEST_PASSWORD)
+        exec.exec {
+            commandLine(keytool.absolutePath, "-genkeypair", "-keystore", keystore.absolutePath, "-storetype", "PKCS12",
+                "-alias", ALIAS, "-keyalg", "RSA", "-keysize", "2048", "-validity", "2", "-dname", "CN=Skate test upload key",
+                "-storepass:env", "SKATE_APK_STORE_PASSWORD", "-keypass:env", "SKATE_APK_KEY_PASSWORD")
+            environment(passwords)
+        }
+        val aab = File(work, "showcase.aab")
+        exec.javaexec {
+            executable = javaExe.absolutePath
+            classpath = cli
+            mainClass.set("com.pafoid.skate.engine.export.android.AabAssemblerKt")
+            maxHeapSize = "1g"
+            environment(passwords)
+            args(template.get().asFile.absolutePath, pack.get().asFile.absolutePath, aab.absolutePath, PACKAGE, "Feature Showcase",
+                "10204", "1.2.4", keystore.absolutePath, ALIAS, sdk.get().asFile.absolutePath)
+        }
+        runBundletool("validate", "--bundle=${aab.absolutePath}")
+        val manifest = ByteArrayOutputStream()
+        runBundletool("dump", "manifest", "--bundle=${aab.absolutePath}", "--xpath=/manifest/@package", stdout = manifest)
+        val pkg = manifest.toString(Charsets.UTF_8).trim()
+        if (pkg != PACKAGE) throw GradleException("bundletool reads package '$pkg' from the bundle, expected $PACKAGE")
+        val passFile = File(work, "pass.txt").apply { writeText(TEST_PASSWORD) }
+        val apks = File(work, "showcase.apks")
+        runBundletool("build-apks", "--bundle=${aab.absolutePath}", "--output=${apks.absolutePath}", "--mode=universal",
+            "--aapt2=${aapt2.absolutePath}", "--ks=${keystore.absolutePath}", "--ks-key-alias=$ALIAS",
+            "--ks-pass=file:${passFile.absolutePath}", "--key-pass=file:${passFile.absolutePath}")
+        val apk = File(out, "showcase-bundle.apk")
+        ZipFile(apks).use { zip ->
+            val universal = zip.getEntry("universal.apk") ?: throw GradleException("bundletool wrote no universal.apk in $apks")
+            zip.getInputStream(universal).use { input -> apk.outputStream().use { input.copyTo(it) } }
+        }
+        ZipFile(apk).use { zip ->
+            val bin = zip.getEntry("assets/game.bin") ?: throw GradleException("the universal APK has no assets/game.bin")
+            if (bin.method != ZipEntry.STORED) throw GradleException("bundletool compressed assets/game.bin: the player cannot read it in place")
+        }
+        logger.lifecycle("Showcase bundle: ${aab.length() / 1024} KiB, universal APK ${apk.length() / 1024} KiB")
+    }
+
+    private fun runBundletool(vararg arguments: String, stdout: OutputStream? = null) {
+        exec.javaexec {
+            executable = launcher.get().executablePath.asFile.absolutePath
+            classpath = bundletool
+            mainClass.set("com.android.tools.build.bundletool.BundleToolMain")
+            maxHeapSize = "2g"
+            args(*arguments)
+            stdout?.let { standardOutput = it }
+        }
+    }
+
+    companion object {
+        const val PACKAGE = "com.skate.featureshowcase.bundle"
+        const val ALIAS = "upload"
+        /** The throwaway test key's password; the keystore lives under android/build only. */
+        const val TEST_PASSWORD = "skate-test-only"
+    }
+}
+
+val showcaseBundle = tasks.register<ShowcaseBundle>("showcaseBundle") {
+    cli.from(skateCli)
+    bundletool.from(bundletoolClasspath)
+    pack.set(showcasePack.flatMap { it.output.file("showcase.bin") })
+    launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    sdk.set(androidComponents.sdkComponents.sdkDirectory)
+    buildTools.set(android.buildToolsVersion)
+    work.set(layout.buildDirectory.dir("showcaseBundle/work"))
+    output.set(layout.buildDirectory.dir("generated/showcaseBundle"))
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    showcaseBundle.configure { template.set(variant.artifacts.get(SingleArtifact.BUNDLE)) }
+}
+android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcaseBundle"))
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcaseBundle) }

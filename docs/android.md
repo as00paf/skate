@@ -347,3 +347,78 @@ and waits up to 120 s for the process) and waits for the player's `Playing 'Feat
 game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
 unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
 the export's front ends.
+
+## Google Play: the App Bundle (AND-8)
+
+Design and the questions that need the human's account: [docs/design/AND-8.md](design/AND-8.md).
+
+Google Play takes an Android App Bundle (`.aab`), signed with the developer's upload key. `AabAssembler`
+(`engine-desktop/.../engine/export/android/`) makes one, as `ApkAssembler` makes an APK:
+
+- **Template.** `build/libs/skate-player.aab`, the player's unsigned release bundle. `build.sh android template`
+  (`:android:playerTemplate`) builds it next to `skate-player.apk` (`:android:playerBundleTemplate`).
+- **Manifest and icon.** A bundle's manifest and resource table are aapt2's protocol buffers
+  (`base/manifest/AndroidManifest.xml`, `base/resources.pb`), so `ProtoManifest` and `ProtoResources` edit them (the
+  same edits as `BinaryManifest` and `ResourceTable`), through `ProtoMessage`, a small wire-format reader and writer.
+  No protobuf library, no aapt2.
+- **Game.** `base/assets/game.bin` (stored) and the scripts' dex at `base/assets/skate/scripts/<key>.dex`.
+  `BundleConfig.pb` must keep `assets/game.bin` uncompressed in the APKs Play makes, or the player cannot read the
+  pack in place: AGP's config already does (`noCompress "bin"`), and `BundleConfigs.keepUncompressed` adds the path
+  if a template lacks it.
+- **Refused.** A debuggable template (Play rejects it), an APK given as the template, TypeScript or JavaScript
+  scripts, an invalid app identity.
+- **Signing.** `BundleSigner` runs the JDK's `jarsigner` (a JAR signature, which is what Play reads on a bundle),
+  found in the running JDK, else `$JAVA_HOME`. The passwords go through `SKATE_APK_STORE_PASSWORD` and
+  `SKATE_APK_KEY_PASSWORD`, never the command line. A JRE without `jarsigner` cannot sign: `BundleSigner.find()` is
+  null. No zipalign: bundletool aligns the APKs it makes.
+- **Command line.** `AabAssemblerKt.main <template.aab> <game.bin> <out.aab> <package id> <label> <version code>
+  <version name> <keystore> <key alias> [<sdk>]`, passwords from the environment.
+
+Nothing in the repository holds a real key. The engine's tests make throwaway keys with `keytool` in temporary folders.
+
+### The upload key and Play App Signing
+
+Use Play App Signing: Google keeps the key that signs the APKs it serves, and you sign each upload with your
+**upload key**. Make it once, outside the project and the repository, and back it up:
+
+```
+keytool -genkeypair -keystore <private folder>\upload.p12 -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then Project Settings › Android: the keystore path and the alias `upload`. The password is typed in the Export window
+or set in `SKATE_APK_STORE_PASSWORD` (and `SKATE_APK_KEY_PASSWORD` if the key has its own); it is never saved. Never
+upload a bundle signed with the debug keystore: Play refuses it.
+
+### Uploading
+
+1. Play Console › create the app (its package id is permanent: set yours in Project Settings › Android first, not the
+   default `com.skate.<name>`).
+2. Testing › Internal testing › Create release › upload the `.aab`. Play App Signing is on by default for new apps.
+3. Each new upload needs a higher version code: raise the project's version (1.2.3 is 10203).
+4. Play checks the target API level: the template targets API 37 (`android/build.gradle.kts`), above Play's
+   requirement in December 2026. Raise `targetSdk` in the template when Google raises the rule.
+5. Play limits the base module (the game included) to 200 MB compressed. The showcase bundle is 80 MB. Bigger games
+   need Play Asset Delivery, which the export doesn't support yet.
+
+### Store listing
+
+Play Console asks for these on the app's listing page; the export makes only the icon:
+
+| Asset | Rule (Play Console) | Source |
+|---|---|---|
+| App icon | 512x512, 32-bit PNG | `PlayListing.icon(projectIcon)` |
+| Feature graphic | 1024x500, JPEG or 24-bit PNG | by hand |
+| Phone screenshots | at least 2 | from the game (the device lane keeps a `screenshot.png` per run) |
+| Short and full description | 80 and 4000 characters at most | by hand |
+| Data safety form, content rating, target audience, privacy policy | questionnaires in Play Console | by hand. The player requests only `VIBRATE` and sends no data. A game that adds networking or Steam must declare them |
+
+### Tests
+
+- JVM: `AabAssemblerTest` on the real release bundle's `.pb` files (`src/test/resources/export/android/player-bundle-*.pb`)
+  and a real `keytool` + `jarsigner` signature checked with `jarsigner -verify`.
+- Build: `:android:showcaseBundle` runs before the instrumented tests. It makes a throwaway upload key under
+  `android/build/showcaseBundle/work/`, assembles the FeatureShowcase bundle and runs bundletool 1.18.3 (Apache-2.0,
+  the `:android` build's `bundletool` configuration only): `validate`, `dump manifest` (the package id),
+  `build-apks --mode=universal`. It also checks that `assets/game.bin` is stored in the universal APK.
+- Device: `ExportedBundleTest` installs that universal APK, as Play would serve it, and plays it as `ExportedApkTest`
+  does. It passed on the emulator on 2026-12-14: 80 MB bundle, 90 MB universal APK.
