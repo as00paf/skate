@@ -1,6 +1,6 @@
 id: AND-16
 title: Player template keeps ic_launcher resource names so exports get the project icon
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 
