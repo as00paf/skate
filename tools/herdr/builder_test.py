@@ -49,6 +49,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
         "stale": "java.lang.NoSuchMethodError: 'void a.Foo.bar()'",
         "locked": "Unable to delete directory 'C:\\x\\build\\test-results\\test'",
         "unreachable": "Could not connect to the Gradle daemon.",
+        "sac": "java.lang.UnsatisfiedLinkError: C:\\x\\joltjni.dll: An Application Control policy has blocked this file\n"
+               "java.lang.UnsatisfiedLinkError: C:\\x\\joltjni.dll: An Application Control policy has blocked this file\n"
+               "java.lang.NoClassDefFoundError: Could not initialize class com.github.stephengold.joltjni.PhysicsSystem",
     }
     def android_xml(kind):
         d = wt / ("android/build/test-results/testDebugUnitTest" if kind == "unit" else
@@ -262,6 +265,8 @@ class BuilderTest(unittest.TestCase):
                           ":test", "--tests", "a.B", "--rerun"], args)
         full = builder.gradle_args(builder.build_request("full", wt), {})
         self.assertNotIn("-Pskate.testForks=2", full)
+        self.assertIn("--continue", full)  # testGpu still runs when :test fails (TLG-76)
+        self.assertNotIn("--continue", args)
         self.assertNotIn("--stop", full)
 
     # ---- test environment (--rhi, --ci, --profile)
@@ -449,6 +454,24 @@ class BuilderTest(unittest.TestCase):
         first, second = self.calls("tooling")
         self.assertEqual("passed", res["status"])
         self.assertGreaterEqual(second["start"] - first["end"], 0.2)
+
+    def test_smart_app_control_block_is_retried_after_a_delay(self):
+        res, = self.run_all(self.submit("tooling", plan=["sac", "pass"]))
+        first, second = self.calls("tooling")
+        self.assertEqual(("passed", ["smart_app_control"], 2), (res["status"], res["infra"], res["blocked_native_loads"]))
+        self.assertGreaterEqual(second["start"] - first["end"], 0.2)
+
+    def test_smart_app_control_block_on_every_attempt_is_a_host_failure_not_the_agents(self):
+        res, = self.run_all(self.submit("tooling", plan=["sac", "sac"]))
+        self.assertEqual(("infra_failed", 70, ["smart_app_control", "smart_app_control"], 4),
+                         (res["status"], res["exit"], res["infra"], res["blocked_native_loads"]))
+        self.assertIn("Smart App Control blocked 4 native library loads", builder.format_result(res))
+        self.assertIn("not your code", builder.format_result(res))
+
+    def test_smart_app_control_wins_over_the_no_class_def_found_errors_it_causes(self):
+        log = "UnsatisfiedLinkError: joltjni.dll: An Application Control policy has blocked this file\n" \
+              "java.lang.NoClassDefFoundError: Could not initialize class com.github.stephengold.joltjni.Body"
+        self.assertEqual("smart_app_control", builder.classify(log))
 
     def test_host_failure_on_every_attempt_is_reported_as_infra_failed(self):
         res, = self.run_all(self.submit("tooling", plan=["stop", "oom"]))
@@ -724,6 +747,87 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("refused", 2), (res["status"], res["exit"]))
         self.assertIn("lane 'hologram' is unknown to this builder", res["note"])
         self.assertNotIn("merge master", res["note"])
+
+    # ---- stale builder (TLG-78: report and refuse a server older than master's builder.py)
+    def test_state_publishes_the_code_hash_read_at_start_and_the_request_fields(self):
+        self.server.write_state(time.time())
+        st = builder.read_json(self.spool / "state.json")
+        self.assertEqual(builder.code_sha256(), st["code_sha256"])
+        self.assertEqual(sorted(builder.REQUEST_FIELDS), st["fields"])
+        self.assertLessEqual(st["started"], time.time())
+
+    def test_every_field_of_a_request_is_one_the_server_reads(self):
+        wt = self.worktree("tooling")
+        reqs = [builder.build_request("test", wt, tests=["a.*"], rerun=True, rhi="vulkan", ci=True),
+                builder.build_request("test", wt, profile=True),
+                builder.build_request("android", wt, android="device", serial="emulator-5554")]
+        for req in reqs:
+            self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS), req)
+            self.assertEqual([], builder.unknown_fields(req, builder.LEGACY_REQUEST_FIELDS), req)
+
+    def test_hash_mismatch_with_master_warns_and_names_the_restart(self):
+        state = {"code_sha256": "a" * 64}
+        self.assertEqual("", builder.server_drift(state, "a" * 64))
+        self.assertEqual("", builder.server_drift(state, ""))  # no master ref: nothing to compare
+        warn = builder.server_drift(state, "b" * 64)
+        self.assertIn("aaaaaaaaaaaa", warn)
+        self.assertIn("bbbbbbbbbbbb", warn)
+        self.assertIn("builder.sh serve", warn)
+        self.assertIn("older than TLG-78", builder.server_drift({}, "b" * 64))
+
+    def test_master_code_sha_reads_masters_builder_py(self):
+        repo = Path(self.tmp.name) / "repo"
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        (repo / "tools" / "herdr").mkdir(parents=True)
+        (repo / "tools" / "herdr" / "builder.py").write_bytes(b"print('master')\n")
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "init"], check=True)
+        subprocess.run(git + ["branch", "-M", "master"], check=True)
+        self.assertEqual(builder.code_sha256(b"print('master')\n"), builder.master_code_sha(repo))
+        self.assertEqual("", builder.master_code_sha(self.worktree("tooling")))  # no master branch with the file
+
+    def test_client_refuses_a_field_the_running_builder_does_not_read(self):
+        req = builder.build_request("test", self.worktree("tooling"), rhi="vulkan")
+        req["shiny"] = {"x": 1}  # a field from newer code
+        self.assertEqual("", builder.server_refusal({"fields": sorted(builder.REQUEST_FIELDS)},
+                                                   {**req, "shiny": {}}))  # an empty value drops nothing
+        note = builder.server_refusal({"fields": sorted(builder.REQUEST_FIELDS)}, req)
+        self.assertIn("would drop shiny", note)
+        self.assertIn("builder.sh serve", note)
+        self.assertIn("shiny", builder.server_refusal({}, req))  # a pre-TLG-78 builder reads the legacy set
+        old = sorted(builder.REQUEST_FIELDS - {"env"})
+        self.assertIn("would drop env", builder.server_refusal({"fields": old}, {**req, "shiny": None}))
+        self.assertEqual("", builder.server_refusal({"fields": old}, builder.build_request("test", self.worktree("tooling"))))
+
+    def test_client_refuses_before_queueing_when_the_builder_cannot_apply_the_test_environment(self):
+        builder.write_json(self.spool / "state.json", {"v": 1, "pid": os.getpid(), "heartbeat": time.time(),
+                                                       "slots": 3, "running": [], "queue": [],
+                                                       "fields": sorted(builder.REQUEST_FIELDS - {"env"})})
+        r = self.cli("test", "--rhi", "vulkan")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("would drop env", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_server_refuses_a_queued_request_with_a_field_it_does_not_read(self):
+        job = self.submit("a")
+        p = self.spool / "queue" / f"{job}.json"
+        data = json.loads(p.read_text())
+        data["shiny"] = True
+        p.write_text(json.dumps(data))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", 2), (res["status"], res["exit"]))
+        self.assertIn("would drop shiny", res["note"])
+        self.assertEqual([], self.calls("a"))
+
+    def test_status_shows_the_drift(self):
+        self.server.write_state(time.time())
+        out = []
+        self.assertEqual(0, builder.print_status(self.spool, None, out.append, master_sha="c" * 64))
+        self.assertIn("not master's (cccccccccccc)", out[-1])
+        out.clear()
+        builder.print_status(self.spool, None, out.append, master_sha=builder.code_sha256())
+        self.assertNotIn("warning", "\n".join(out))
 
     # ---- liveness (TLG-38: a busy builder is not a dead one)
     def write_state(self, pid, age):
