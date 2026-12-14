@@ -134,16 +134,20 @@ class NavBakesTest {
     fun Frames_WithAZeroBudget_ServeAtMostOneQueryEach() {
         bakes.start(scene, navObject)
         var most = 0
-        var frames = 0
+        var serving = 0
         while (bakes.job(nav) != null) {
             val before = queries.get()
             bakes.update(scene, 0L)
-            most = maxOf(most, queries.get() - before)
-            frames++
-            check(frames < 1_000_000) { "the bake did not end" }
+            val served = queries.get() - before
+            most = maxOf(most, served)
+            // Only frames that served a query count: an empty frame (the worker not yet scheduled) costs ~2 µs, so a
+            // bound on all frames was a wall-clock bound that a loaded host ran out of.
+            // A worker that never ends hangs here: the build's test time limit catches it.
+            if (served > 0) serving++
+            check(serving < 1_000_000) { "the bake did not end" }
         }
         assertEquals(1, most)
-        assertTrue(frames > 10, "spread over frames: $frames")
+        assertTrue(serving > 10, "spread over frames: $serving")
         assertNotNull(nav.grid)
     }
 
