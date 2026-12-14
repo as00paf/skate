@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.render.rhi.AttributeType
@@ -56,7 +57,7 @@ class PlayerActivityTest {
     @After
     fun tearDown() {
         runCatching { scenario.close() }
-        PlayerActivity.gameFactory = { PlaceholderGame() }
+        PlayerActivity.gameFactory = { EngineGame() }
     }
 
     @Test
