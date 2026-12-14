@@ -1,6 +1,6 @@
 id: AND-4
 title: d8 of cooked scripts, InMemoryDexClassLoader, LuaJ check
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: AND-3, SCR-19

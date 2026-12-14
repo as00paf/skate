@@ -129,7 +129,7 @@ Each prefix above maps to an agent definition:
 
 ```bash
 # from WSL, at the repo root (herdr server running)
-tools/herdr/herd.sh                          # lead + all domain agents (copilot)
+tools/herdr/herd.sh                          # lead + all domain agents (kind and worktree mode: the running herd, else tools/herdr/herd.conf)
 tools/herdr/herd.sh render physics editor    # lead + selected domains
 tools/herdr/herd.sh --kind opencode render   # use OpenCode instead
 tools/herdr/herd.sh --worktrees render ecs   # one git worktree per domain agent

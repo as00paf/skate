@@ -1,6 +1,6 @@
 id: AND-5
 title: Android input backend (gamepads, touch as UI pointer)
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: AND-3, INP-24

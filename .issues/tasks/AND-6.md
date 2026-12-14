@@ -1,6 +1,6 @@
 id: AND-6
 title: OpenAL Soft (NDK, AAudio) behind AudioDevice
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: AND-3, AUD-25
