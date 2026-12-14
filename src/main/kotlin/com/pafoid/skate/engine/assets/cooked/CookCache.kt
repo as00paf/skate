@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.assets.cooked
 
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
 
 /**
  * Cooked output for the life of the process, so exporting again only cooks what changed. Least recently used
@@ -19,15 +21,41 @@ class CookCache<V : Any>(private val maxBytes: Long, private val weight: (V) -> 
         @Synchronized get
         private set
 
-    /** A null [key] always cooks. A null result is not kept. */
+    /** Cooks running now, so a second caller for the same key waits for the first instead of cooking it again. */
+    private val inFlight = HashMap<String, CompletableFuture<V?>>()
+
+    /**
+     * A null [key] always cooks. A null result is not kept. Concurrent calls for one key cook once: the others wait
+     * and count as hits.
+     */
     fun getOrCook(key: String?, cook: () -> V?): V? {
         if (key == null) return cook()
-        synchronized(this) {
+        val pending = CompletableFuture<V?>()
+        val running = synchronized(this) {
             entries[key]?.let { hits++; return it }
-            misses++
+            inFlight[key]?.also { hits++ } ?: run { misses++; inFlight[key] = pending; null }
         }
-        val cooked = cook() ?: return null
+        if (running != null) {
+            return try {
+                running.join()
+            } catch (e: CompletionException) {
+                throw e.cause ?: e
+            }
+        }
+        val cooked = try {
+            cook()
+        } catch (e: Throwable) {
+            synchronized(this) { inFlight.remove(key) }
+            pending.completeExceptionally(e)
+            throw e
+        }
+        if (cooked == null) {
+            synchronized(this) { inFlight.remove(key) }
+            pending.complete(null)
+            return null
+        }
         synchronized(this) {
+            inFlight.remove(key)
             entries.put(key, cooked)?.let { size -= weight(it) }
             size += weight(cooked)
             val oldest = entries.entries.iterator()
@@ -38,6 +66,7 @@ class CookCache<V : Any>(private val maxBytes: Long, private val weight: (V) -> 
                 oldest.remove()
             }
         }
+        pending.complete(cooked)
         return cooked
     }
 

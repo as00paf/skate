@@ -4,9 +4,15 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class CookCacheTest {
     @TempDir
@@ -19,6 +25,51 @@ class CookCacheTest {
         var cooks = 0
         repeat(3) { assertEquals(1, cache.getOrCook("a") { cooks++; ByteArray(1) }!!.size) }
         assertEquals(1, cooks)
+    }
+
+    @Test
+    fun ConcurrentCallsForOneKey_CookOnce_AndTheOthersCountAsHits() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val cooks = AtomicInteger()
+        val pool = Executors.newFixedThreadPool(4)
+        try {
+            val first = pool.submit<ByteArray?> {
+                cache.getOrCook("a") { cooks.incrementAndGet(); started.countDown(); release.await(); ByteArray(2) }
+            }
+            started.await()
+            val others = (0 until 3).map { pool.submit<ByteArray?> { cache.getOrCook("a") { cooks.incrementAndGet(); ByteArray(2) } } }
+            while (cache.hits < 3) Thread.onSpinWait()
+            release.countDown()
+            (others + first).forEach { assertEquals(2, it.get(5, TimeUnit.SECONDS)!!.size) }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(1, cooks.get())
+        assertEquals(1, cache.misses)
+        assertEquals(3, cache.hits)
+    }
+
+    @Test
+    fun AFailedCook_ReachesTheWaiters_AndIsNotKept() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val first = pool.submit<ByteArray?> { cache.getOrCook("a") { started.countDown(); release.await(); error("boom") } }
+            started.await()
+            val waiter = pool.submit<ByteArray?> { cache.getOrCook("a") { ByteArray(1) } }
+            while (cache.hits < 1) Thread.onSpinWait()
+            release.countDown()
+            listOf(first, waiter).forEach { f ->
+                val e = assertThrows(ExecutionException::class.java) { f.get(5, TimeUnit.SECONDS) }
+                assertEquals("boom", e.cause!!.message)
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(1, cache.getOrCook("a") { ByteArray(1) }!!.size)
+        assertEquals(1, cache.count)
     }
 
     @Test
