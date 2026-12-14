@@ -118,6 +118,47 @@ class GameJarLocatorTest {
     }
 
     @Test
+    fun Locate_DevRunFromAModuleJarUsesTheRootBuildLibs() {
+        splitRepo()
+        val engineJar = jar("repo/engine-runtime/build/libs/engine-runtime.jar")
+        val expected = jar("repo/build/libs/skate-game.jar")
+        val search = locator(engineJar).locate()
+        assertEquals(expected.absoluteFile, search.jar?.absoluteFile)
+        assertEquals(File(dir, "repo/build/libs").absoluteFile.normalize(), search.searched.first())
+    }
+
+    @Test
+    fun Locate_DistributionInsideTheRepoUsesItsOwnLibFolder() {
+        splitRepo()
+        val engineJar = jar("repo/tools/cli/build/install/skate/lib/engine-runtime.jar")
+        val template = jar("repo/tools/cli/build/install/skate/lib/${GameJarLocator.ANDROID_TEMPLATE_NAME}")
+        jar("repo/build/libs/${GameJarLocator.ANDROID_TEMPLATE_NAME}")
+        assertEquals(template.absoluteFile, locator(engineJar).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile)
+    }
+
+    @Test
+    fun Locate_FindsTheAndroidTemplateBesideTheGameJars() {
+        val classes = File(dir, "repo/build/classes/kotlin/main").also { it.mkdirs() }
+        jar("repo/build/libs/skate-game.jar")
+        assertNull(locator(classes).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar, "no template until :android:playerTemplate ran")
+        val apk = jar("repo/build/libs/${GameJarLocator.ANDROID_TEMPLATE_NAME}")
+        assertEquals(apk.absoluteFile, locator(classes).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile)
+        assertEquals(File(dir, "repo/build/libs/skate-game.jar").absoluteFile, locator(classes).locate().jar?.absoluteFile,
+            "the template is never taken for the game jar")
+
+        val installed = jar("install/lib/skate.jar")
+        val installedApk = jar("install/lib/${GameJarLocator.ANDROID_TEMPLATE_NAME}")
+        assertEquals(installedApk.absoluteFile, locator(installed).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile)
+
+        val configured = jar("custom/my-game.jar")
+        val configuredApk = jar("custom/${GameJarLocator.ANDROID_TEMPLATE_NAME}")
+        assertEquals(configuredApk.absoluteFile, locator(null, configured.path).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile,
+            "beside a configured game jar")
+        assertTrue(locator(classes, built = System.currentTimeMillis() + 60_000).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).stale,
+            "a template older than the editor build is stale")
+    }
+
+    @Test
     fun BuildTime_DevRunIsTheNewestMainClassAcrossModules() {
         splitRepo()
         val now = System.currentTimeMillis()

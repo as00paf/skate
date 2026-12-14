@@ -108,14 +108,15 @@ tools/herdr/build.sh compile | clean [--module M] | full               # full = 
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
-tools/herdr/build.sh android compile | test | clean | assemble | device                   # the :android module (AND-1)
+tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
 ```
 
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
-  `clean` use the normal slots; `assemble` runs one at a time and names the APK; `device` runs one at a time and never
-  beside a GPU job. Its target is an emulator (it boots the AVD `Medium_Phone_API_37.0` headless when none is
+  `clean` use the normal slots; `assemble` runs one at a time and names the APK; `template` (TLG-84) builds the
+  unsigned release APK and copies it to `build/libs/skate-player.apk`, the Android export's template, one at a time;
+  `device` runs one at a time and never beside a GPU job. Its target is an emulator (it boots the AVD `Medium_Phone_API_37.0` headless when none is
   online), or a phone named with `--serial S`. It leaves an emulator it booted running for the next job. adb comes from the
   SDK, never from `PATH`. It reports the device's GL ES version (`android device: ...`), runs the connected tests
   (`--tests a.Class` or `a.Class#method`) and keeps `logcat.txt` and `screenshot.png` in the job directory. An
