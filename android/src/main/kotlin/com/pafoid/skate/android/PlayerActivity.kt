@@ -1,50 +1,92 @@
 package com.pafoid.skate.android
 
 import android.app.Activity
-import android.opengl.GLES20
-import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.util.Log
-import javax.microedition.khronos.egl.EGLConfig
-import javax.microedition.khronos.opengles.GL10
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.WindowInsets
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import com.pafoid.skate.android.host.AndroidEgl
+import com.pafoid.skate.android.host.AndroidPlatformHost
+import com.pafoid.skate.android.host.SafeArea
 
-/** Placeholder: logs the driver's GL ES version and clears the surface to a colour. */
-class PlayerActivity : Activity() {
-    private lateinit var view: GLSurfaceView
+/**
+ * The player: a full-screen surface and the game's frame thread. The activity only reports to [host]: its surface,
+ * pause and resume, the back button (the game's pause menu) and the safe area. The game runs, and its GL ES context
+ * lives, on the frame thread; the context survives pauses.
+ */
+class PlayerActivity : Activity(), SurfaceHolder.Callback {
+    lateinit var host: AndroidPlatformHost
+        private set
+    private var frameThread: Thread? = null
+
+    /** The back button and gesture: the game's pause menu. */
+    internal val back = OnBackInvokedCallback { host.backPressed() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        view = GLSurfaceView(this).apply {
-            setEGLContextClientVersion(3)
-            setRenderer(ClearRenderer())
+        host = AndroidPlatformHost(AndroidEgl())
+        host.onClosed = { runOnUiThread { if (!isFinishing) finish() } }
+        val view = SurfaceView(this)
+        view.holder.addCallback(this)
+        view.setOnApplyWindowInsetsListener { v, insets ->
+            val safe = insets.getInsets(WindowInsets.Type.displayCutout() or WindowInsets.Type.systemBars())
+            host.safeArea = SafeArea(safe.left, safe.top, safe.right, safe.bottom)
+            v.onApplyWindowInsets(insets)
         }
         setContentView(view)
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
+
+        val game = gameFactory()
+        val files = PlayerFiles(this)
+        frameThread = Thread({
+            try {
+                host.attach()
+                game.run(host, files)
+            } catch (e: Throwable) {
+                Log.e(TAG, "The game stopped", e)
+                runOnUiThread { finish() }
+            }
+        }, "skate-frame").also { it.start() }
     }
 
     override fun onPause() {
         super.onPause()
-        view.onPause()
+        host.paused()
     }
 
     override fun onResume() {
         super.onResume()
-        view.onResume()
+        host.resumed()
     }
 
-    private class ClearRenderer : GLSurfaceView.Renderer {
-        override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-            val version = GLES20.glGetString(GLES20.GL_VERSION)
-            Log.i(TAG, "GL_VERSION $version (GL ES ${GlesVersion.parse(version) ?: "unknown"}), " +
-                "GL_RENDERER ${GLES20.glGetString(GLES20.GL_RENDERER)}")
-            GLES20.glClearColor(0.10f, 0.12f, 0.16f, 1f)
-        }
+    override fun onDestroy() {
+        onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back)
+        host.requestClose()
+        frameThread?.join(CLOSE_TIMEOUT_MILLIS)
+        if (frameThread?.isAlive == true) Log.w(TAG, "The frame thread is still busy after ${CLOSE_TIMEOUT_MILLIS} ms")
+        super.onDestroy()
+    }
 
-        override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) = GLES20.glViewport(0, 0, width, height)
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        val frame = holder.surfaceFrame
+        host.surfaceCreated(holder.surface, frame.width(), frame.height())
+    }
 
-        override fun onDrawFrame(gl: GL10?) = GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = host.surfaceChanged(width, height)
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        if (!host.surfaceDestroyed()) Log.w(TAG, "The frame thread did not release the window in time")
     }
 
     companion object {
         const val TAG = "SkateGles"
+        private const val CLOSE_TIMEOUT_MILLIS = 5_000L
+
+        /** The game the next activity runs; tests put theirs here. */
+        @Volatile
+        var gameFactory: () -> PlayerGame = { PlaceholderGame() }
     }
 }

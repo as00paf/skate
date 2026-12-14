@@ -163,3 +163,35 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
   instrumented tests compile the RHI, GL ES backend and shader preprocessor from the engine's sources until the
   engine runtime is a module. Showing the showcase scene on the emulator needs the player app (AND-3). Steps:
   `docs/testing/AND-10.md`.
+
+## The player app (AND-3)
+
+`PlayerActivity` is a full-screen `SurfaceView` and the game's frame thread (`skate-frame`). The game, and its GL ES
+context, live on that thread; the activity only reports to the host from the UI thread.
+
+- **`AndroidPlatformHost`** (`android/.../host/`) implements the engine's `PlatformHost`. The frame thread calls
+  `attach()` (a GL ES 3 context, current on a 1x1 pbuffer), builds the device and the game, then `run(app)`:
+  - frames only while the activity is resumed and has a window; going to the background calls `HostApp.paused()`
+    (the game opens its pause menu), coming back calls `resumed()`, and the next frame's time step is 0;
+  - the context is kept across pauses and stops. When EGL reports `EGL_CONTEXT_LOST`, or `loseContext()` asks,
+    `Graphics.contextLost()` runs, a new context is made current, then `Graphics.contextRestored()` rebuilds the
+    GPU resources (`createGlesDevice()` wires these to `GlesDevice.onContextLost()` and `restore()`);
+  - `surfaceDestroyed` waits (2 s at most) until the frame thread has released the window, as Android requires; a
+    surface lost at swap is dropped until the next window;
+  - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
+  - `safeArea`: the display cutout and system bar insets, in pixels;
+  - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
+    context current, then destroys it and finishes the activity.
+- **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
+  as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
+- **`PlayerGame`**: what the frame thread runs. Until the engine runtime builds for Android, the default,
+  `PlaceholderGame`, clears the screen and logs whether the APK carries a pack. `NoOpPlatformServices` (no Steam)
+  comes with the engine's game startup.
+
+Still to come: the engine runtime on Android. The app compiles only the engine sources it uses (the host seam, the
+pack reader, the game loop and the GL ES backend), synced from `src/main/kotlin` by the `engineSources` task. Loading
+the showcase pack needs the runtime as a module without desktop APIs.
+
+The JVM tests (`android test`) run the host's loop over a fake EGL. The emulator tests (`PlayerActivityTest`,
+`PlayerFilesTest`) run the activity with a test game: frames, pause, stop (the window goes away), a context loss,
+back and closing, with the rendered texels checked each time; and the pack read from the test APK.

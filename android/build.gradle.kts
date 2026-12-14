@@ -56,24 +56,39 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
-// Until the engine runtime is a module this app can depend on, the instrumented tests compile from their sources the
-// engine's native loader, its cooked-texture codecs (KTX2, ASTC, ETC2) and the GL ES backend with the RHI it implements
-// and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
-val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
+// Until the engine runtime is a module this app can depend on, the app compiles from their sources the parts
+// of the engine it uses: the platform host seam, the pack reader, the game loop, and the GL ES backend with the RHI it
+// implements and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
+val engineSources = tasks.register<Sync>("engineSources") {
     from(rootProject.file("src/main/kotlin")) {
-        include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
-        include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
-        include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")
+        include("com/pafoid/skate/engine/platform/host/PlatformHost.kt", "com/pafoid/skate/engine/assets/pack/PackSource.kt")
+        include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
         include("com/pafoid/skate/engine/render/rhi/*.kt", "com/pafoid/skate/engine/render/rhi/glcommon/**")
         include("com/pafoid/skate/engine/render/rhi/gles/**", "com/pafoid/skate/engine/render/EngineStats.kt")
         include("com/pafoid/skate/engine/render/shader/ShaderPreprocessor.kt")
         // kotlinx.serialization, and not used by the GL ES backend
         exclude("com/pafoid/skate/engine/render/rhi/GraphicsBackend.kt")
     }
+    into(layout.buildDirectory.dir("generated/engineSources"))
+}
+android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineSources"))
+
+// The instrumented tests also compile the engine's native loader and its cooked-texture codecs (KTX2, ASTC, ETC2)
+val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
+    from(rootProject.file("src/main/kotlin")) {
+        include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
+        include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
+        include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")
+    }
     into(layout.buildDirectory.dir("generated/engineNativeLoader"))
 }
 android.sourceSets.getByName("androidTest").kotlin.srcDir(layout.buildDirectory.dir("generated/engineNativeLoader"))
-tasks.matching { it.name.endsWith("AndroidTestKotlin") }.configureEach { dependsOn(engineNativeLoaderSources) }
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+    dependsOn(engineSources, engineNativeLoaderSources)
+}
+
+// The pack is read in place from the APK (PlayerFiles), which needs it stored, not deflated
+android.androidResources.noCompress += "bin"
 
 // The engine's shaders, which the GL ES backend test compiles on the device
 val engineShaderAssets = tasks.register<Sync>("engineShaderAssets") {

@@ -1,0 +1,243 @@
+package com.pafoid.skate.android.host
+
+import com.pafoid.skate.engine.platform.host.FrameClock
+import com.pafoid.skate.engine.platform.host.HostApp
+import com.pafoid.skate.engine.platform.host.PlatformHost
+import com.pafoid.skate.engine.platform.host.SurfaceSize
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/**
+ * The game's [PlatformHost] on Android. The game owns one thread, the frame thread: it calls [attach], builds its
+ * graphics device and scene, then [run]s the frame loop. The activity reports its surface, lifecycle and back button
+ * from the UI thread; the frame thread acts on them between frames.
+ *
+ * - No surface or in the background: no frames. Going to the background calls [HostApp.paused]; coming back calls
+ *   [HostApp.resumed], and the next frame's time step is 0.
+ * - The context is kept across pauses. When the driver loses it anyway, [graphics] hears [Graphics.contextLost], a
+ *   new context is made current, then [Graphics.contextRestored] rebuilds the GPU resources.
+ * - [surfaceDestroyed] waits until the frame thread let go of the window, as Android requires.
+ */
+class AndroidPlatformHost(
+    private val egl: EglBackend,
+    private val now: () -> Double = { System.nanoTime() / 1e9 },
+) : PlatformHost {
+
+    /** What the graphics device must do when the GL ES context is replaced. Both calls come on the frame thread. */
+    interface Graphics {
+        /** The old context is gone: GL names are invalid. */
+        fun contextLost()
+
+        /** The new context is current: rebuild every resource. */
+        fun contextRestored()
+    }
+
+    @Volatile
+    var graphics: Graphics? = null
+
+    /** Called on the frame thread once [run] returned and the context is destroyed (the activity finishes). */
+    @Volatile
+    var onClosed: () -> Unit = {}
+
+    /** Display cutout and system bars, in pixels, that UI should keep clear of. Set by the activity. */
+    @Volatile
+    var safeArea: SafeArea = SafeArea.NONE
+
+    private val start = now()
+    private val lock = ReentrantLock()
+    private val changed = lock.newCondition()
+
+    // Written by the UI thread, read by the frame thread, both under [lock]
+    private var window: Any? = null
+    private var windowChanged = false
+    private var width = 0
+    private var height = 0
+    private var foreground = true
+    private var backPresses = 0
+    private var closeRequested = false
+    private var contextLossRequested = false
+    private var windowReleased = true
+    private var running = false
+
+    // Frame thread only
+    private var hasWindowSurface = false
+    private var toldForeground = true
+
+    override fun time(): Double = now() - start
+
+    override fun surfaceSize(): SurfaceSize = lock.withLock { SurfaceSize(width, height) }
+
+    /** Touch positions arrive in surface pixels. */
+    override fun pointerAreaSize(): SurfaceSize = surfaceSize()
+
+    override fun requestClose() = signal { closeRequested = true }
+
+    /** On the frame thread: a context is current (on a pbuffer until a window comes), so the game can build its device. */
+    fun attach() {
+        if (!egl.hasContext) egl.createContext()
+        check(egl.makeCurrent() == EglResult.OK) { "The new GL ES context can't be made current" }
+    }
+
+    // UI thread
+
+    fun surfaceCreated(window: Any, width: Int, height: Int) = signal {
+        this.window = window
+        this.width = width
+        this.height = height
+        windowChanged = true
+        windowReleased = false
+    }
+
+    fun surfaceChanged(width: Int, height: Int) = signal {
+        this.width = width
+        this.height = height
+    }
+
+    /**
+     * Returns once the frame thread released the window, or after [timeoutMillis] while it is busy (loading); true
+     * when released. Not released, the frame thread finds the surface lost at its next swap.
+     */
+    fun surfaceDestroyed(timeoutMillis: Long = 2_000): Boolean = lock.withLock {
+        window = null
+        windowChanged = true
+        changed.signalAll()
+        if (!running) return true
+        var nanos = TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
+        while (!windowReleased && nanos > 0) nanos = changed.awaitNanos(nanos)
+        windowReleased
+    }
+
+    fun paused() = signal { foreground = false }
+
+    fun resumed() = signal { foreground = true }
+
+    fun backPressed() = signal { backPresses++ }
+
+    /** Replaces the context as if the driver lost it (tests, and a device whose EGL says so). */
+    fun loseContext() = signal { contextLossRequested = true }
+
+    private inline fun signal(change: () -> Unit) = lock.withLock {
+        change()
+        changed.signalAll()
+    }
+
+    // Frame thread
+
+    override fun run(app: HostApp) {
+        attach()
+        lock.withLock { running = true }
+        // Null until the first frame, which has no time step; again after a resume
+        var clock: FrameClock? = null
+        try {
+            while (true) {
+                val events = nextEvents()
+                if (events.close) break
+                if (events.windowChanged) switchWindow(events.window)
+                if (events.foreground != toldForeground) {
+                    toldForeground = events.foreground
+                    if (events.foreground) {
+                        app.resumed()
+                        clock = null
+                    } else {
+                        app.paused()
+                    }
+                }
+                repeat(events.backPresses) { app.backPressed() }
+                if (events.loseContext) replaceContext(events.window)
+                if (events.foreground && hasWindowSurface) {
+                    if (makeCurrent(events.window)) {
+                        val dt = clock?.tick() ?: 0f
+                        if (clock == null) clock = FrameClock(now)
+                        app.frame(dt)
+                        present(events.window)
+                    }
+                }
+            }
+        } finally {
+            close(app)
+        }
+    }
+
+    private class Events(
+        val close: Boolean,
+        val window: Any?,
+        val windowChanged: Boolean,
+        val foreground: Boolean,
+        val backPresses: Int,
+        val loseContext: Boolean,
+    )
+
+    /** Waits while there is nothing to draw and nothing to hear. */
+    private fun nextEvents(): Events = lock.withLock {
+        while (!closeRequested && !windowChanged && backPresses == 0 && !contextLossRequested &&
+            foreground == toldForeground && !(foreground && hasWindowSurface)
+        ) {
+            changed.await()
+        }
+        Events(closeRequested, window, windowChanged, foreground, backPresses, contextLossRequested).also {
+            windowChanged = false
+            backPresses = 0
+            contextLossRequested = false
+        }
+    }
+
+    private fun switchWindow(window: Any?) {
+        if (hasWindowSurface) egl.destroyWindowSurface()
+        hasWindowSurface = window != null && egl.createWindowSurface(window)
+        egl.makeCurrent()
+        if (window == null) signal { windowReleased = true }
+    }
+
+    private fun makeCurrent(window: Any?): Boolean = when (egl.makeCurrent()) {
+        EglResult.OK -> true
+        EglResult.CONTEXT_LOST -> false.also { replaceContext(window) }
+        EglResult.SURFACE_LOST -> false.also { dropWindowSurface() }
+    }
+
+    private fun present(window: Any?) {
+        when (egl.swap()) {
+            EglResult.OK -> Unit
+            EglResult.CONTEXT_LOST -> replaceContext(window)
+            EglResult.SURFACE_LOST -> dropWindowSurface()
+        }
+    }
+
+    /** The window is gone before the UI thread said so: wait for its next surface. */
+    private fun dropWindowSurface() {
+        egl.destroyWindowSurface()
+        hasWindowSurface = false
+        egl.makeCurrent()
+    }
+
+    private fun replaceContext(window: Any?) {
+        graphics?.contextLost()
+        egl.destroyContext()
+        egl.createContext()
+        hasWindowSurface = window != null && egl.createWindowSurface(window)
+        check(egl.makeCurrent() == EglResult.OK) { "The new GL ES context can't be made current" }
+        graphics?.contextRestored()
+    }
+
+    private fun close(app: HostApp) {
+        try {
+            if (egl.hasContext && egl.makeCurrent() == EglResult.OK) app.closing()
+        } finally {
+            if (hasWindowSurface) egl.destroyWindowSurface()
+            hasWindowSurface = false
+            egl.destroyContext()
+            signal {
+                running = false
+                windowReleased = true
+            }
+            onClosed()
+        }
+    }
+}
+
+/** Insets from each edge, in pixels. */
+data class SafeArea(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    companion object {
+        val NONE = SafeArea(0, 0, 0, 0)
+    }
+}
