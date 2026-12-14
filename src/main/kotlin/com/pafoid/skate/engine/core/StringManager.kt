@@ -2,6 +2,10 @@ package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import java.util.IllegalFormatException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Sources are layered in the order they were added ([loadStrings] first, then each [addStrings]): for every source its
@@ -23,18 +27,18 @@ class StringManager(
      */
     private class Snapshot(val locale: String, val table: Map<String, String>) {
         /** Placeholders handed out for missing keys; the first miss of a key is logged, later ones reuse the string. */
-        val missing = java.util.concurrent.ConcurrentHashMap<String, String>()
-        val badFormats: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        val missing = ConcurrentHashMap<String, String>()
+        val badFormats: MutableSet<String> = ConcurrentHashMap.newKeySet()
     }
 
-    private val current = java.util.concurrent.atomic.AtomicReference(Snapshot(initialLocale, emptyMap()))
+    private val current = AtomicReference(Snapshot(initialLocale, emptyMap()))
 
     // Writer-side state, guarded by this manager's monitor (loadStrings / addStrings / setLocale).
     private var targetLocale = initialLocale
     private var base: StringSource? = null
     private val extras = mutableListOf<StringSource>()
     private val sources: List<StringSource> get() = listOfNotNull(base) + extras
-    private val localeListeners = java.util.concurrent.CopyOnWriteArrayList<(String) -> Unit>()
+    private val localeListeners = CopyOnWriteArrayList<(String) -> Unit>()
 
     val locale: String get() = current.get().locale
 
@@ -127,7 +131,7 @@ class StringManager(
 
     private fun format(snap: Snapshot, key: String, fmt: String, args: Array<out Any>): String = try {
         String.format(fmt, *args)
-    } catch (e: java.util.IllegalFormatException) {
+    } catch (e: IllegalFormatException) {
         if (snap.badFormats.add(key)) logger.log("String $key does not match its arguments: '$fmt' (${e.message})", LogLevel.WARN, source = logSource)
         fmt
     }

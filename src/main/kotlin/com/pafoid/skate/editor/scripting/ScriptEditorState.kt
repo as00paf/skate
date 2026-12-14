@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.scripting
 
+import java.io.File
+
 /** UI-free text search for the script editor's find/replace bar. Offsets are 0-based characters. */
 object TextSearch {
     fun findAll(text: String, query: String, matchCase: Boolean = false): List<Int> {
@@ -100,7 +102,7 @@ class ScriptTabs {
         return shown
     }
 
-    fun find(file: java.io.File): ScriptDocument? = open.find { it.file.absoluteFile == file.absoluteFile }
+    fun find(file: File): ScriptDocument? = open.find { it.file.absoluteFile == file.absoluteFile }
 
     fun select(doc: ScriptDocument) {
         if (doc in open) active = doc

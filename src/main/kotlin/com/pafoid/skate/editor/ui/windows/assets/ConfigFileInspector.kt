@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import kotlin.math.abs
 
 data class ConfigField(val path: String, val section: String, val label: String, val value: JsonPrimitive) {
     /** Every number is a [NUMBER]: a file cannot tell an integer setting from a float written as `5`. */
@@ -38,7 +39,7 @@ data class ConfigField(val path: String, val section: String, val label: String,
          * setting, and any other value keeps its fraction (`2.5`), so a float written as `5` can become `2.5`.
          */
         fun number(value: Double): JsonPrimitive =
-            if (value % 1.0 == 0.0 && kotlin.math.abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
+            if (value % 1.0 == 0.0 && abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
     }
 }
 

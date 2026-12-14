@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IkProbes
 import com.pafoid.skate.engine.physics3d.LedgeSearch
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import kotlin.math.abs
+import kotlin.math.cos
 import org.joml.Vector3f
 
 enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN }
@@ -136,7 +138,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
         val search = LedgeSearch(reach = tuning.wallRunReach, minHeight = tuning.wallRunMinHeight, maxHeight = bands.ledgeMaxHeight)
         val edge = probes.findLedge(feet, input.forward, IkProbes.UP, search, input.layerMask, input.exclude) ?: return null
         val facing = -Vector3f(edge.wallNormal).setComponent(1, 0f).normalize().dot(Vector3f(input.forward).setComponent(1, 0f).normalize())
-        if (facing < kotlin.math.cos(Math.toRadians(bands.maxYawDegrees.toDouble())).toFloat() - 1e-4f) return null
+        if (facing < cos(Math.toRadians(bands.maxYawDegrees.toDouble())).toFloat() - 1e-4f) return null
         val distance = Vector3f(edge.point).sub(feet).dot(Vector3f(edge.wallNormal).negate())
         return TraversalResult(TraversalMove.LEDGE, Vector3f(edge.point), Vector3f(edge.wallNormal), edge.height, distance, gameObject = edge.gameObject)
     }
@@ -299,7 +301,7 @@ class TraversalStep(private val queries: ScenePhysicsQueries) {
                 return TraversalEvent.REFUSED
             }
         }
-        if (kotlin.math.abs(strafe) >= tuning.stickThreshold) {
+        if (abs(strafe) >= tuning.stickThreshold) {
             hold.offset = LedgePlanner.shimmy(hold, strafe, tuning, dt)
             c.state = TraversalState.SHIMMY
             c.pose = if (strafe < 0f) TraversalComponent.SHIMMY_LEFT else ""

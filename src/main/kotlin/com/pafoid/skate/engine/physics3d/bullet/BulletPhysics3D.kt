@@ -66,6 +66,7 @@ import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.JomlVector3f
 import com.pafoid.skate.engine.utils.toRadiansF
+import java.util.IdentityHashMap
 import org.joml.Quaternionf
 
 class BulletPhysics3D(
@@ -89,7 +90,7 @@ class BulletPhysics3D(
     private val surfacePoint = JmeVector3f()
 
     /** Highest rolling resistance each dynamic body touched during the step. */
-    private val rolling = java.util.IdentityHashMap<PhysicsRigidBody, Float>()
+    private val rolling = IdentityHashMap<PhysicsRigidBody, Float>()
 
     /** A contact with a surface body takes its friction from [contactSurfaces] at the contact point. */
     private fun surfaceContact(a: PhysicsCollisionObject, b: PhysicsCollisionObject, pointId: Long) {
@@ -631,10 +632,10 @@ class BulletPhysics3D(
     private val contactBodies = ArrayList<PhysicsRigidBody>()
 
     /** Velocities of the contact bodies before the last step, for the backend-neutral impulse ([ContactImpulse]). */
-    private val preStepVelocity = java.util.IdentityHashMap<PhysicsRigidBody, JomlVector3f>()
+    private val preStepVelocity = IdentityHashMap<PhysicsRigidBody, JomlVector3f>()
 
     /** Kinematic bodies' locations at the previous step: Bullet keeps no velocity for them, so it is derived. */
-    private val kinematicLocation = java.util.IdentityHashMap<PhysicsRigidBody, JomlVector3f>()
+    private val kinematicLocation = IdentityHashMap<PhysicsRigidBody, JomlVector3f>()
 
     private fun recordPreStepVelocities(fixedDt: Float) {
         if (contactListener == null) return

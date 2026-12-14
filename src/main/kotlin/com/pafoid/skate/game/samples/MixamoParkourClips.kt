@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import kotlin.math.ceil
 
 /**
  * The raw FBX files are never committed (Mixamo terms): `tools/scripts/mixamo_parkour.sh` copies them from the
@@ -153,7 +154,7 @@ object MixamoParkourClips {
         val v = org.joml.Vector3f()
         var best = 0f
         var bestY = Float.NEGATIVE_INFINITY
-        val steps = kotlin.math.ceil(clip.duration * 120f).toInt().coerceAtLeast(1)
+        val steps = ceil(clip.duration * 120f).toInt().coerceAtLeast(1)
         for (i in 0..steps) {
             val t = clip.duration * i / steps
             offsets.sampleVector3f(t, v)

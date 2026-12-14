@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import java.util.Random
+import kotlin.jvm.Transient as JvmTransient
 
 /**
  * A server and two clients in one process over an [InMemoryNetwork] with simulated [latencyMs] (one way) and
@@ -129,7 +130,7 @@ class LoopbackPredictionComponent(
     @GameObjectRef var predictedView: String = "",
     @GameObjectRef var interpolatedView: String = "",
 ) : Component() {
-    @Transient @kotlin.jvm.Transient var session: LoopbackPredictionSession? = null
+    @Transient @JvmTransient var session: LoopbackPredictionSession? = null
 
     /** Live readouts (inspector): meters from the prediction to the server state, and from the interpolated copy to it. */
     @Transient @Readout var predictionError = 0f

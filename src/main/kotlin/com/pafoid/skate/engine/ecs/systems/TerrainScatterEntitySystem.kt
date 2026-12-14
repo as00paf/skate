@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlinx.serialization.json.Json
 
@@ -135,7 +136,7 @@ class TerrainScatterEntitySystem(
     fun spawned(terrain: TerrainComponent): List<GameObject> = states[terrain]?.items?.values?.map { it.go } ?: emptyList()
 
     override fun update(dt: Float) {
-        val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
         var budget = spawnsPerFrame
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach

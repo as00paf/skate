@@ -20,6 +20,8 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import com.pafoid.skate.engine.terrain.TerrainChunkData
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * After the geometry pass, lit by the frame's [SceneFrame]. Also feeds picking ([drawPicking], LOD 2) and shadows
@@ -154,7 +156,7 @@ class TerrainPass(
         draws.clear()
     }
 
-    private val pickable = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameObject, Boolean>())
+    private val pickable = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
 
     /**
      * At the LOD the camera draws: a coarser caster stands above the drawn surface wherever it is concave, and the

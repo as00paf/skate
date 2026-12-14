@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.render.rhi
 
+import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * Encoded here, not by the driver, so OpenGL and Vulkan sample identical texels; the GPU cannot mip-map compressed
@@ -55,7 +57,7 @@ object BlockCompression {
         var best = 0
         var bestError = Int.MAX_VALUE
         for (i in palette.indices) {
-            val e = kotlin.math.abs(palette[i] - value)
+            val e = abs(palette[i] - value)
             if (e < bestError) { bestError = e; best = i }
         }
         return best
@@ -100,7 +102,7 @@ object BlockCompression {
         var axis = if (cov[widest * 3 + widest] > 0f) FloatArray(3) { cov[widest * 3 + it] } else floatArrayOf(1f, 1f, 1f)
         repeat(8) {
             val next = FloatArray(3) { i -> cov[i * 3] * axis[0] + cov[i * 3 + 1] * axis[1] + cov[i * 3 + 2] * axis[2] }
-            val length = kotlin.math.sqrt(next[0] * next[0] + next[1] * next[1] + next[2] * next[2])
+            val length = sqrt(next[0] * next[0] + next[1] * next[1] + next[2] * next[2])
             if (length < 1e-6f) return@repeat
             axis = FloatArray(3) { next[it] / length }
         }

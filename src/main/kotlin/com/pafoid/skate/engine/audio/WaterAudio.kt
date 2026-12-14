@@ -4,6 +4,7 @@ import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Defaults for every water; a `WaterComponent` overrides any of them with its own audio fields ([withOverrides]). */
 data class WaterAudioConfig(
@@ -66,7 +67,7 @@ object WaterAudio {
      */
     fun splashGain(velocity: Vector3f): Float {
         val down = if (velocity.y < 0f) -velocity.y else 0f
-        val side = kotlin.math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
+        val side = sqrt(velocity.x * velocity.x + velocity.z * velocity.z)
         val speed = down + side * 0.5f
         val t = (speed / FULL_SPLASH_SPEED).coerceIn(0f, 1f)
         return MIN_SPLASH_GAIN + (1f - MIN_SPLASH_GAIN) * t

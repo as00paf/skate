@@ -36,6 +36,7 @@ import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import java.util.IdentityHashMap
+import kotlin.math.abs
 import org.joml.Vector3f
 
 /**
@@ -268,7 +269,7 @@ class DebrisSystem(
 
     private fun prepare(request: ShatterRequest, index: Int, piece: Piece, look: Boolean = true) {
         val fp = request.fracture.pieces[index]
-        val volumeScale = kotlin.math.abs(request.scale.x * request.scale.y * request.scale.z)
+        val volumeScale = abs(request.scale.x * request.scale.y * request.scale.z)
         piece.info = SpawnedPiece(
             mesh = request.meshes?.getOrNull(index), center = Vector3f(fp.center), source = request.fractureRef, index = index,
             family = request.family, familyVolume = request.familyVolume, volume = fp.volume * volumeScale,

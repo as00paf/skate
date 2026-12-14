@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 
 @Serializable
 data class LedgerAuthor(val name: String, val url: String? = null)
@@ -103,4 +104,4 @@ data class AttributionLedger(val schema: Int = CURRENT_SCHEMA, val entries: List
 }
 
 class UnsupportedLedgerException(val schema: Int) :
-    java.io.IOException("Attribution ledger schema $schema is from before typed asset folders and is not supported; remove .skate/attribution.json to import again")
+    IOException("Attribution ledger schema $schema is from before typed asset folders and is not supported; remove .skate/attribution.json to import again")

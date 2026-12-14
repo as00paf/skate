@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.Collections
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -135,7 +136,7 @@ class TerrainScatterRenderer(
     }
 
     fun retain(resident: Collection<TerrainChunkData>) {
-        val keep = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>()).apply { addAll(resident) }
+        val keep = Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>()).apply { addAll(resident) }
         val it = chunks.entries.iterator()
         while (it.hasNext()) { val e = it.next(); if (e.key !in keep) { e.value.rules.forEach { r -> r.batches.forEach { b -> b.close() } }; it.remove() } }
     }

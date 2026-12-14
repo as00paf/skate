@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollMotorTargets
+import java.util.IdentityHashMap
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -140,7 +141,7 @@ class RagdollSystem : System(priority = ExecutionPriority.DEFAULT) {
     private fun jointBindingsFor(ragdoll: RagdollComponent, skeleton: Skeleton): Array<RagdollComponent.JointBinding> {
         if (ragdoll.boundJointCount == ragdoll.joints.size && ragdoll.boundSkeleton === skeleton &&
             ragdoll.boundBodyCount == ragdoll.boneBodies.size && ragdoll.jointBindings.isNotEmpty()) return ragdoll.jointBindings
-        val names = java.util.IdentityHashMap<Any, String>().apply { ragdoll.boneBodies.forEach { (name, body) -> put(body, name) } }
+        val names = IdentityHashMap<Any, String>().apply { ragdoll.boneBodies.forEach { (name, body) -> put(body, name) } }
         fun index(name: String?) = name?.let { skeleton.getBoneByName(it)?.index }?.takeIf { it in 0 until skeleton.boneCount }
         fun offset(name: String) = (ragdoll.bodyOffsets[name] ?: Matrix4f()).getNormalizedRotation(Quaternionf())
         ragdoll.jointBindings = ragdoll.joints.mapIndexedNotNull { i, joint ->

@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.ProjectContext
+import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
@@ -59,7 +60,7 @@ class InputSampleSystem(
 
     private val owners = IdentityHashMap<InputStateComponent, Owners>()
     private val live = HashSet<Any>()
-    private val active = java.util.Collections.newSetFromMap(IdentityHashMap<InputStateComponent, Boolean>())
+    private val active = Collections.newSetFromMap(IdentityHashMap<InputStateComponent, Boolean>())
     private val ids = ArrayList<String>()
     private var appliedPresets = -1
 

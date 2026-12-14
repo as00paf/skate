@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.terrain.ScatterPlacer
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.Collections
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -64,7 +65,7 @@ class ScatterCollider3D(
         val moved = origin != position
         if (moved) origin.set(position)
         var budget = maxChanges
-        val live = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>())
+        val live = Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>())
         for (chunk in runtime.chunks) {
             if (!runtime.isPhysicsChunk(chunk.cx, chunk.cz)) continue
             live += chunk

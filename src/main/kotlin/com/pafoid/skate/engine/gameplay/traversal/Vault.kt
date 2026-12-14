@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -177,7 +178,7 @@ object VaultPlanner {
     /** 1 at the plant, fading out over [HAND_WINDOW] either side. */
     fun handWeight(plan: VaultPlan, time: Float): Float {
         val window = plan.duration * HAND_WINDOW
-        return (1f - kotlin.math.abs(time - plan.plantTime) / window).coerceIn(0f, 1f)
+        return (1f - abs(time - plan.plantTime) / window).coerceIn(0f, 1f)
     }
 
     /** The clip's windows use the same names. */

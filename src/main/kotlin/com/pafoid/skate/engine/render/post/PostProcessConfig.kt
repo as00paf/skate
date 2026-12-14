@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.post
 
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * [shared] is the editor's and game's instance; tests construct their own. The editor sets [projectDefaults] on load
@@ -10,7 +11,7 @@ class PostProcessConfig(
     projectDefaults: PostProcessProfile = PostProcessProfile(),
     @Volatile var quality: PostProcessQuality = PostProcessQuality.DEFAULT,
 ) {
-    private val listeners = java.util.concurrent.CopyOnWriteArrayList<(PostProcessProfile) -> Unit>()
+    private val listeners = CopyOnWriteArrayList<(PostProcessProfile) -> Unit>()
 
     /** Listeners run when it changes to a different profile. */
     @Volatile

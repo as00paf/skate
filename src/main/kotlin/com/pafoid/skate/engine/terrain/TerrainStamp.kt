@@ -1,9 +1,12 @@
 package com.pafoid.skate.engine.terrain
 
+import java.util.TreeSet
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -59,7 +62,7 @@ data class TerrainStamp(
         val target = when (mode) {
             StampMode.FLATTEN -> y
             StampMode.RAISE_TO -> max(height, y)
-            StampMode.LOWER_TO -> kotlin.math.min(height, y)
+            StampMode.LOWER_TO -> min(height, y)
         }
         return height + (target - height) * weight
     }
@@ -90,13 +93,13 @@ class StampIndex(stamps: List<TerrainStamp>, private val cellSize: Float) {
 
     val isEmpty: Boolean get() = ordered.isEmpty()
 
-    private fun cell(v: Float) = kotlin.math.floor(v / cellSize).toInt()
+    private fun cell(v: Float) = floor(v / cellSize).toInt()
     private fun key(cx: Int, cz: Int) = (cx.toLong() shl 32) or (cz.toLong() and 0xFFFFFFFFL)
 
     /** In application order. */
     fun overlapping(minX: Float, minZ: Float, maxX: Float, maxZ: Float): List<TerrainStamp> {
         if (ordered.isEmpty()) return emptyList()
-        val hits = java.util.TreeSet<Int>()
+        val hits = TreeSet<Int>()
         for (cz in cell(minZ)..cell(maxZ)) for (cx in cell(minX)..cell(maxX)) cells[key(cx, cz)]?.let(hits::addAll)
         return hits.map { ordered[it] }
     }

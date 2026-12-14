@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.environment.WaterWaves
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private const val KEY = "component.OceanComponent"
 /** The wave rows and material names are the Water inspector's: same words, one translation. */
@@ -222,7 +223,7 @@ internal object OceanMaskPreview {
             cachedSea = seaFraction(mask)
             cachedMask = mask
         }
-        val n = kotlin.math.sqrt(cachedCells.size.toFloat()).roundToInt()
+        val n = sqrt(cachedCells.size.toFloat()).roundToInt()
         val size = minOf(ImGui.getContentRegionAvailX(), MAX_SIZE).coerceAtLeast(16f)
         val cell = size / n
         val origin = ImGui.getCursorScreenPos()

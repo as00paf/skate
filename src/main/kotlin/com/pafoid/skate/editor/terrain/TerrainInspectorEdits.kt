@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.terrain.CurvePoint
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainStep
+import java.util.Collections
+import kotlin.random.Random
 
 /**
  * Free of ImGui so it can be tested; the inspector writes the results into the component and the inspector edit tracker
@@ -21,7 +23,7 @@ object TerrainInspectorEdits {
 
     fun <T> swap(list: List<T>, a: Int, b: Int): List<T> {
         if (a !in list.indices || b !in list.indices || a == b) return list
-        return list.toMutableList().also { java.util.Collections.swap(it, a, b) }
+        return list.toMutableList().also { Collections.swap(it, a, b) }
     }
 
     fun <T> set(list: List<T>, index: Int, value: T): List<T> = if (index !in list.indices) list else list.toMutableList().also { it[index] = value }
@@ -66,7 +68,7 @@ object TerrainInspectorEdits {
         return swap(biomes, a, b) to climate.copy(grid = climate.grid.map { afterSwap(it, a, b) })
     }
 
-    fun newScatterId(biomes: List<Biome>, random: kotlin.random.Random = kotlin.random.Random.Default): String {
+    fun newScatterId(biomes: List<Biome>, random: Random = Random.Default): String {
         val used = scatterIds(biomes).toSet()
         while (true) {
             val id = SCATTER_ID_PREFIX + random.nextInt(0x1000000).toString(16).padStart(6, '0')
@@ -74,7 +76,7 @@ object TerrainInspectorEdits {
         }
     }
 
-    fun newScatterRule(biomes: List<Biome>, random: kotlin.random.Random = kotlin.random.Random.Default): ScatterRule =
+    fun newScatterRule(biomes: List<Biome>, random: Random = Random.Default): ScatterRule =
         ScatterRule(id = newScatterId(biomes, random))
 
     fun scatterIds(biomes: List<Biome>): List<String> = biomes.flatMap { b -> b.scatter.map { it.id } }
