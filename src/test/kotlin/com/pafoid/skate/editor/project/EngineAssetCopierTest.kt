@@ -54,6 +54,39 @@ class EngineAssetCopierTest {
         assertFalse(File(assets, "EngineDefaults").exists())
     }
 
+    /** A copier whose override lookup counts its calls; each call is one scan of the project's sidecars. */
+    private class CountingCopier {
+        var scans = 0
+        private val scan = EngineAssetCopier.overridesScan(File(System.getProperty("user.dir")))
+        val copier = EngineAssetCopier(overriddenIn = { projectDir, paths -> scans++; scan(projectDir, paths) })
+    }
+
+    @Test
+    fun CopyMode_ScansTheProjectsSidecarsOncePerBatch() {
+        val counting = CountingCopier()
+        val report = counting.copier.copyEngineDefaults(project, copyAll = true).getOrThrow()
+
+        assertEquals(EngineDefaults.CATALOG.size, report.copied.size)
+        assertEquals(1, counting.scans, "one sidecar scan for ${report.copied.size} copies")
+
+        counting.copier.copyEngineDefaults(project, copyAll = false).getOrThrow()
+        assertEquals(2, counting.scans, "a second batch scans once more")
+    }
+
+    @Test
+    fun Batch_SkipsDefaultsTheProjectAlreadyOverrides_WithOneScan() {
+        EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE)!!
+        val counting = CountingCopier()
+
+        val report = counting.copier.copyEngineDefaults(project, copyAll = true).getOrThrow()
+
+        assertEquals(1, counting.scans)
+        assertEquals(EngineDefaults.CATALOG.size - 1, report.copied.size)
+        assertFalse(File(assets, "Models/cube (engine).obj").exists(), "the existing override is not copied again")
+        val again = counting.copier.copyEngineDefaults(project, copyAll = true).getOrThrow()
+        assertEquals(emptyList<File>(), again.copied, "everything is overridden now")
+    }
+
     @Test
     fun ReferenceMode_CopiesOnlyTheBasicShadersAndTheSkaterConfigs() {
         val report = EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()

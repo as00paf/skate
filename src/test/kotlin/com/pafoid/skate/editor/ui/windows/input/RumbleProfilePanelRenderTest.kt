@@ -52,7 +52,7 @@ class RumbleProfilePanelRenderTest {
         val undo = mockk<UndoRedoManager>(relaxed = true)
         val command = slot<Command>()
         every { undo.executeCommand(capture(command)) } answers { commands += command.captured; command.captured.execute() }
-        InputSettingsActionHandler(events, projects, undo)
+        InputSettingsActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), projects, undo))
         val rumble = RumbleManager()
         panel = InputTestPanel(
             strings, events, mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
