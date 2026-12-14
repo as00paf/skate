@@ -1,10 +1,12 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.PickingTexture
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
+import com.pafoid.skate.engine.utils.EntityIdEncoder
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -201,6 +203,26 @@ class GlesEs30Test {
         assertEquals(65024f, GlesReadback.packedChannel(0x7BF, 0), "largest 11-bit float")
         assertEquals(64512f, GlesReadback.packedChannel(0x3DF shl 22, 2), "largest 10-bit float")
         assertEquals(1f / (1 shl 20), GlesReadback.packedChannel(1 shl 11, 1), "smallest 11-bit subnormal")
+    }
+
+    @Test
+    fun PickingTarget_WithoutAFloatColorBuffer_IsRgba8_AndReadsBackTheExactEntity() {
+        val api = es30()
+        val device = GlesDevice.create(api)
+        assertFalse(device.features.colorBufferFloat || device.features.colorBufferHalfFloat || device.features.packedFloatTarget)
+        val picking = PickingTexture(4, 4) { device }
+        assertEquals(Gles.RGBA8, api.internalFormats.getValue(listOf(picking.target.colorTexture().nativeHandle.toInt(), 0)))
+
+        // Ids an RGBA8-clamped float target read as entity 0 and a half-float one rounded to a neighbour
+        for (id in listOf(0, 7, 2049, 70_001)) {
+            val encoded = EntityIdEncoder.encode(id).toInt()
+            api.framebufferBytes = byteArrayOf(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte(), -1)
+            assertEquals(id, picking.readPixel(1, 2), "id $id")
+            assertEquals(Gles.RGBA to Gles.UNSIGNED_BYTE, api.lastRead)
+        }
+        api.framebufferBytes = byteArrayOf(0, 0, 0, 0)
+        assertEquals(EntityIdEncoder.decode(EntityIdEncoder.NO_ENTITY), picking.readPixel(1, 2), "a cleared texel picks nothing")
+        picking.destroy()
     }
 
     private companion object {

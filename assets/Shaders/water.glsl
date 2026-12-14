@@ -1,4 +1,4 @@
-// @skate-contract 1
+// @skate-contract 2
 // ----------------------------------------------------------------------------
 // Water surface (REN-29 §6): Gerstner waves on a chunked grid, refraction of the scene copy, Beer-Lambert absorption,
 // IBL + screen-space reflections (task 8), shore and crest foam, sun and local light speculars, fog.
@@ -141,14 +141,15 @@ bool oceanVisible(vec2 p)
 
 #ifdef PICKING
 
+#include "picking_id.glsl"
 uniform float uEntityId;
-out vec3 color;
+out vec4 color;
 void main()
 {
 #ifdef OCEAN
     if (!oceanVisible(fRestXZ)) discard;
 #endif
-    color = vec3(uEntityId, 0.0, 0.0);
+    color = encodePickId(uEntityId);
 }
 
 #else

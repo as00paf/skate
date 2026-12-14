@@ -137,6 +137,14 @@ class FakeRhiDevice : RhiDevice {
     override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
         events += "read ${(target as Target?)?.name ?: "backbuffer"} $rect $format"
         if (format == PixelFormat.RGB32F) repeat(rect.width * rect.height * 3) { out.putFloat(it * 4, readbackValue) }
+        // RGBA8 holds the value's low, middle and high bytes, like the picking target (picking_id.glsl)
+        if (format == PixelFormat.RGBA8) {
+            val value = Math.round(readbackValue)
+            repeat(rect.width * rect.height) { p ->
+                for (c in 0 until 3) out.put(p * 4 + c, (value shr (8 * c)).toByte())
+                out.put(p * 4 + 3, -1)
+            }
+        }
     }
 
     override fun commandList(): RhiCommandList = object : RhiCommandList {

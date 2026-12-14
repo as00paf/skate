@@ -152,8 +152,9 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
   (`IMPLEMENTATION_COLOR_READ_FORMAT/TYPE`, once per context) and decodes half floats or packed 11/11/10 floats. If
   the query fails or names another pair, it reads RGBA/HALF_FLOAT, the pair `EXT_color_buffer_half_float` adds. The
   emulator refuses the query (`GL_INVALID_OPERATION`) and reads RGBA/HALF_FLOAT cleanly (AND-14). The engine's scene target is RGBA8 on every backend and
-  tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F (the editor's picking target)
-  is RGBA32F, else RGBA16F, else RGBA8 with a warning: without a float colour buffer, picking ids do not fit.
+  tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F is RGBA32F, else RGBA16F, else
+  RGBA8 with a warning. The picking target is RGBA8 on every backend: `picking_id.glsl` writes the entity id's three
+  bytes in R, G and B (REN-94), so picking is exact without a float colour buffer.
 - **Depth clamp, timers, ASTC.** Unchanged rules: `EXT_depth_clamp` else the vertex-shader clamp,
   `EXT_disjoint_timer_query` else no GPU timings, ASTC only after the probe upload (GL ES 3.0 does not know
   `GL_DEBUG_OUTPUT` without `KHR_debug`, so the probe leaves it alone there). ETC2 is core.

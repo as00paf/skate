@@ -8,8 +8,8 @@ package com.pafoid.skate.engine.render.rhi.gles
  * - `#extension` lines move right below the `#version` line (GLSL ES wants them before any declaration);
  * - highp for floats, ints and samplers: ES fragment shaders have no default float precision, most samplers none;
  * - a `#line` directive keeps the driver's error line numbers;
- * - for 3.00, which indexes sampler arrays with constants only, `texture(name[i], uv)` on a `uniform sampler2D name[N]`
- *   calls a helper that switches over the N constant indices (declared on the uniform's line, so lines do not move);
+ * - for 3.00, which indexes sampler arrays with constants only, [SamplerArrays] expands each dynamically indexed call
+ *   over the array's constant indices, and fails with the source line on a use it cannot expand;
  * - with [depthClampFallback], `main` is wrapped to clamp clip-space depth while [DEPTH_CLAMP_UNIFORM] is non-zero,
  *   standing in for EXT_depth_clamp.
  */
@@ -37,34 +37,14 @@ object GlslToGles {
         for (i in version + 1 until lines.size) if (EXTENSION_LINE.matches(lines[i])) out += lines[i].trim()
         out += PRECISION
         if (depthClampFallback) out += "uniform int $DEPTH_CLAMP_UNIFORM;"
+        val lineDirective = out.size
         out += "#line ${version + 2}"
         for (i in version + 1 until lines.size) out += if (EXTENSION_LINE.matches(lines[i])) "" else lines[i]
-        if (glslVersion == VERSION_300) constantSamplerIndices(out)
-        val text = out.joinToString("\n")
+        var text = out.joinToString("\n")
+        if (glslVersion == VERSION_300) text = SamplerArrays.rewrite(text) { line -> version + 1 + line - lineDirective }
         if (!depthClampFallback) return text
         require(MAIN.findAll(text).count() == 1) { "Depth clamp fallback needs exactly one main()" }
         return MAIN.replace(text, "void $RENAMED_MAIN()") + DEPTH_CLAMP_MAIN
-    }
-
-    private val SAMPLER_ARRAY = Regex("""^\s*uniform\s+(?:(?:lowp|mediump|highp)\s+)?sampler2D\s+(\w+)\s*\[\s*(\d+)\s*]\s*;.*$""")
-
-    private fun constantSamplerIndices(lines: MutableList<String>) {
-        val arrays = lines.mapIndexedNotNull { i, line -> SAMPLER_ARRAY.matchEntire(line)?.let { Triple(i, it.groupValues[1], it.groupValues[2].toInt()) } }
-        for ((at, name, size) in arrays) {
-            val helper = "skate_texture_$name"
-            val call = Regex("""\btexture\(\s*$name\s*\[([^\[\]]+)]\s*,""")
-            var used = false
-            for (i in lines.indices) {
-                if (i == at) continue
-                val rewritten = call.replace(lines[i]) { m -> used = true; "$helper(int(${m.groupValues[1]})," }
-                lines[i] = rewritten
-            }
-            if (!used) continue
-            val cases = (0 until size).joinToString(" ") { "case $it: return texture($name[$it], uv);" }
-            val comment = lines[at].indexOf("//").takeIf { it >= 0 } ?: lines[at].length
-            lines[at] = lines[at].substring(0, comment) + " vec4 $helper(int i, vec2 uv) { switch (i) { $cases } return vec4(0.0); } " +
-                lines[at].substring(comment)
-        }
     }
 
     private val DEPTH_CLAMP_MAIN = """

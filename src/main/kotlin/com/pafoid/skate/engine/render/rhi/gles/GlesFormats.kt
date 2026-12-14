@@ -56,6 +56,19 @@ object GlesFormats {
         else -> texture(format)
     }
 
+    /**
+     * What a float attachment loses when stored as [stored] (from [attachment]'s fallbacks), or null when nothing is
+     * lost. The picking target keeps entity ids in RGB32F: RGBA16F holds integers exactly only up to 2048, RGBA8 clamps
+     * every id to 1.
+     */
+    fun fallbackLoss(format: PixelFormat, stored: Int): String? = when {
+        format != PixelFormat.RGB32F && format != PixelFormat.RGBA16F -> null
+        stored == Gles.RGBA8 -> "stored as RGBA8, values clamp to 0..1"
+        format == PixelFormat.RGB32F && stored == Gles.RGBA16F -> "stored as RGBA16F, integers stay exact only up to 2048"
+        format == PixelFormat.RGBA16F && stored == Gles.R11F_G11F_B10F -> "stored as R11F_G11F_B10F, alpha is dropped and values are unsigned"
+        else -> null
+    }
+
     private fun texture(format: PixelFormat): GlesTexFormat = when (format) {
         PixelFormat.R8 -> GlesTexFormat(Gles.R8, Gles.RED, Gles.UNSIGNED_BYTE)
         PixelFormat.RGB8 -> GlesTexFormat(Gles.RGB8, Gles.RGB, Gles.UNSIGNED_BYTE)
