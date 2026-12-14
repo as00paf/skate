@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
+import java.io.Closeable
 import java.io.File
 
 /**
@@ -27,7 +28,7 @@ object GameBin {
         val dir: File = file.absoluteFile.parentFile,
         val settingsDefaults: String? = null,
         val debug: Boolean = false,
-    ) : java.io.Closeable {
+    ) : Closeable {
         val bytes: ByteArray by lazy { source.read(0, Math.toIntExact(source.size)) }
         override fun close() = source.close()
     }

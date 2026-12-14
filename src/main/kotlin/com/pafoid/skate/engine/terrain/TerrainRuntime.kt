@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.terrain
 import com.pafoid.skate.engine.terrain.scatter.ScatterFingerprint
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
 import com.pafoid.skate.engine.terrain.surface.TrailStore
+import java.util.Collections
+import java.util.IdentityHashMap
+import java.util.concurrent.CompletableFuture
 
 /**
  * [ensureBuilt] rebuilds when anything the heights depend on changed ([TerrainKey]); without streaming every chunk is
@@ -16,7 +19,7 @@ class TerrainRuntime {
     var layout: TerrainLayout? = null
         private set
     private var grid: Array<TerrainChunkData?> = emptyArray()
-    private var overviewBuild: java.util.concurrent.CompletableFuture<TerrainOverview>? = null
+    private var overviewBuild: CompletableFuture<TerrainOverview>? = null
 
     /** Baked by the renderer from the splat weights and layer colours; null before. */
     @Volatile var macro: TerrainMacro? = null
@@ -50,7 +53,7 @@ class TerrainRuntime {
     var overview: TerrainOverview? = null
 
     /** Never evicted: unsaved edits. */
-    val pinned: MutableSet<Int> = java.util.Collections.synchronizedSet(HashSet())
+    val pinned: MutableSet<Int> = Collections.synchronizedSet(HashSet())
 
     /**
      * Destroyed, taken, moved and changed items, kept across chunk unloads and saved with the game. Cleared when the
@@ -59,7 +62,7 @@ class TerrainRuntime {
     val scatterState = ScatterStateStore()
 
     /** By owner. */
-    private val scatterCaptures = java.util.IdentityHashMap<Any, () -> Unit>()
+    private val scatterCaptures = IdentityHashMap<Any, () -> Unit>()
 
     /** Null removes it. Main thread. */
     fun setScatterCapture(owner: Any, hook: (() -> Unit)?) {
@@ -97,7 +100,7 @@ class TerrainRuntime {
     }
 
     /** Sculpted or painted since the terrain was built. */
-    val edited: MutableSet<Int> = java.util.Collections.synchronizedSet(HashSet())
+    val edited: MutableSet<Int> = Collections.synchronizedSet(HashSet())
 
     /** The editor warns before a reroll would leave them behind. */
     val hasEdits: Boolean get() = edited.isNotEmpty()
@@ -168,7 +171,7 @@ class TerrainRuntime {
         if (key.streamed) {
             // Chunks arrive through a TerrainStreamer; the overview covers the rest (built on workers)
             overviewBuild?.cancel(true)
-            overviewBuild = java.util.concurrent.CompletableFuture.supplyAsync { TerrainOverview.build(g, parallel = parallel) }
+            overviewBuild = CompletableFuture.supplyAsync { TerrainOverview.build(g, parallel = parallel) }
                 .thenApply { o -> if (this.generator === g) overview = o; o }
         } else {
             for (c in TerrainChunkBuilder.buildAll(g, parallel)) grid[c.cz * l.chunksPerSide + c.cx] = c

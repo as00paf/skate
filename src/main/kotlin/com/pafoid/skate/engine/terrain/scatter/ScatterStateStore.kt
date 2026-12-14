@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.terrain.scatter
 
+import kotlin.math.hypot
+
 /**
  * Only differences from the seed, **never evicted** with their chunk, so a broken crate stays broken however far the
  * player goes. [snapshot] hands workers an immutable copy.
@@ -100,7 +102,7 @@ class ScatterStateStore(
             while (it.hasNext()) {
                 val (ordinal, r) = it.next()
                 val o = placedOrigin(ruleId, ordinal)
-                if (o == null || kotlin.math.hypot((o[0] - r.originX).toDouble(), (o[1] - r.originZ).toDouble()) > MATCH_DISTANCE) { it.remove(); dropped++ }
+                if (o == null || hypot((o[0] - r.originX).toDouble(), (o[1] - r.originZ).toDouble()) > MATCH_DISTANCE) { it.remove(); dropped++ }
             }
             d.fingerprints[ruleId] = now
         }

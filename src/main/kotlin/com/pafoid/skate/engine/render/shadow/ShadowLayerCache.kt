@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.shadow
 
+import java.lang.Float as JFloat
 import org.joml.Matrix4f
 
 /**
@@ -28,7 +29,7 @@ object ShadowSignature {
 
     fun mix(h: Long, v: Long): Long = (h xor v) * PRIME
     fun mix(h: Long, v: Int): Long = mix(h, v.toLong())
-    fun mix(h: Long, v: Float): Long = mix(h, java.lang.Float.floatToRawIntBits(v).toLong())
+    fun mix(h: Long, v: Float): Long = mix(h, JFloat.floatToRawIntBits(v).toLong())
     fun mix(h: Long, v: Boolean): Long = mix(h, if (v) 1L else 0L)
 
     fun mix(h: Long, m: Matrix4f): Long {

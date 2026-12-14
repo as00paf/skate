@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.decode.desktop
 
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
@@ -18,7 +19,7 @@ object WebpDecoder {
         return decode(bytes, flip)
     }
 
-    fun decodeFile(file: java.io.File, flip: Boolean): Decoded? =
+    fun decodeFile(file: File, flip: Boolean): Decoded? =
         runCatching { file.readBytes() }.getOrNull()?.let { decode(it, flip) }
 
     fun decode(bytes: ByteArray, flip: Boolean): Decoded? {

@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.scripting
 
+import java.io.File
+
 enum class TokenKind { PLAIN, KEYWORD, STRING, COMMENT, NUMBER, ANNOTATION }
 
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
@@ -10,7 +12,7 @@ enum class ScriptLanguage {
     companion object {
         private val glslExtensions = setOf("glsl", "vert", "frag", "vs", "fs", "geom", "comp")
 
-        fun of(file: java.io.File): ScriptLanguage = if (file.extension.lowercase() in glslExtensions) GLSL else KOTLIN
+        fun of(file: File): ScriptLanguage = if (file.extension.lowercase() in glslExtensions) GLSL else KOTLIN
     }
 }
 

@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
+import java.util.UUID
 
 class PrefabAsset(val id: String, val template: JsonObject) {
     /** An instance stamped with another hash was captured against an older prefab. */
@@ -291,4 +292,4 @@ private const val TYPE_KEY = "type"
 private const val HASH_BYTES = 8
 
 internal fun instanceChildGuid(rootGuid: String, templateGuid: String): String =
-    java.util.UUID.nameUUIDFromBytes("$rootGuid/$templateGuid".toByteArray()).toString().replace("-", "")
+    UUID.nameUUIDFromBytes("$rootGuid/$templateGuid".toByteArray()).toString().replace("-", "")

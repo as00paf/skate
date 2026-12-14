@@ -16,6 +16,8 @@ import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import java.util.Collections
+import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
@@ -100,7 +102,7 @@ class VegetationPass(
         update(scene)
         if (renderer.draws.isEmpty()) return
         val program = pickingShader() ?: return
-        val pickable = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<GameObject, Boolean>())
+        val pickable = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
         PickingPass.forEachPickable(scene) { pickable += it }
         val camera = cameraManager.camera
         program.start()

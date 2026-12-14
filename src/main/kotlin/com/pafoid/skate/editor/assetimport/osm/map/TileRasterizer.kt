@@ -6,6 +6,7 @@ import java.awt.Font
 import java.awt.RenderingHints
 import java.awt.geom.AffineTransform
 import java.awt.geom.Path2D
+import java.awt.geom.Point2D
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
@@ -75,7 +76,7 @@ object TileRasterizer {
                 l.features.filter { it.type == MvtType.POINT }.forEach { f ->
                     val name = f.tags["name:latin"] as? String ?: f.tags["name"] as? String ?: return@forEach
                     val p = f.parts.firstOrNull() ?: return@forEach
-                    val pt = t.transform(java.awt.geom.Point2D.Float(p[0], p[1]), null)
+                    val pt = t.transform(Point2D.Float(p[0], p[1]), null)
                     g.drawString(name, pt.x.toFloat(), pt.y.toFloat())
                 }
             }

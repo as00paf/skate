@@ -12,6 +12,8 @@ import io.netty.channel.socket.DatagramPacket
 import io.netty.channel.socket.nio.NioDatagramChannel
 import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.TimeUnit
 
 /**
  * UDP transport on Netty. Netty threads only enqueue received datagrams; everything else runs inside
@@ -26,7 +28,7 @@ class UdpTransport(maxConnections: Int = 16) : DatagramTransport(maxConnections 
     val localPort: Int get() = (channel?.localAddress() as? InetSocketAddress)?.port ?: -1
 
     private fun open(bindPort: Int) {
-        val g = NioEventLoopGroup(1, java.util.concurrent.ThreadFactory { r -> Thread(r, "skate-net-io").also { it.isDaemon = true } })
+        val g = NioEventLoopGroup(1, ThreadFactory { r -> Thread(r, "skate-net-io").also { it.isDaemon = true } })
         group = g
         channel = Bootstrap().group(g)
             .channel(NioDatagramChannel::class.java)
@@ -58,7 +60,7 @@ class UdpTransport(maxConnections: Int = 16) : DatagramTransport(maxConnections 
 
     override fun closeSocket() {
         channel?.close()?.syncUninterruptibly()
-        group?.shutdownGracefully(0, 1, java.util.concurrent.TimeUnit.SECONDS)
+        group?.shutdownGracefully(0, 1, TimeUnit.SECONDS)
         channel = null
         group = null
     }

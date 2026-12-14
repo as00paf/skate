@@ -6,6 +6,7 @@ import java.io.File
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 import java.util.zip.ZipFile
 import kotlin.script.experimental.api.CompiledScript
 import kotlin.script.experimental.jvm.impl.KJvmCompiledScript
@@ -84,7 +85,7 @@ internal class SharedScriptCache(val dir: File, private val fingerprint: String)
                 null
             } else {
                 val joml = org.joml.Vector3f::class.java.protectionDomain.codeSource?.location?.path.orEmpty()
-                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                val digest = MessageDigest.getInstance("SHA-256")
                 digest.update("${KotlinVersion.CURRENT}\n$joml\n".toByteArray())
                 classes.sortedBy { it.first }.forEach { (name, bytes) ->
                     digest.update(name.toByteArray())

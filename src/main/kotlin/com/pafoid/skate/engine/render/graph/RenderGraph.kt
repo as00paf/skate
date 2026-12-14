@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.renderer.passes.StagedRenderPass
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiTimer
+import java.util.IdentityHashMap
 
 /**
  * GPU times come from an [RhiTimer], read a few frames late without stalling (-1 while unknown or when the device has
@@ -25,7 +26,7 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
         return passes.find { it.name == name }
     }
 
-    private val gpuTimers = java.util.IdentityHashMap<RenderPass, RhiTimer>()
+    private val gpuTimers = IdentityHashMap<RenderPass, RhiTimer>()
 
     fun execute(scene: Scene) {
         val d = device()

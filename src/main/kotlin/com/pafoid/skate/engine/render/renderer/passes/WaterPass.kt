@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.render.water.WaterRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import kotlin.math.sqrt
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -125,7 +126,7 @@ class WaterPass(
             renderer.uploadSurface(program, water, draw.transform, time)
             renderer.uploadMaterial(program, renderer.material(water.material))
             draw.transform.worldMatrix.getTranslation(boxCenter)
-            sceneFrame.selectObjectLights(program, boxCenter, 0.5f * kotlin.math.sqrt(water.sizeX * water.sizeX + water.sizeZ * water.sizeZ))
+            sceneFrame.selectObjectLights(program, boxCenter, 0.5f * sqrt(water.sizeX * water.sizeX + water.sizeZ * water.sizeZ))
             renderer.drawSurface(program, water, draw.transform, cameraPosition, projectionScale)
             if (debugRenderer != null && SelectionHighlight.stateOf(draw.go, scene) == SelectionHighlight.SELECTED) drawVolume(draw)
         }

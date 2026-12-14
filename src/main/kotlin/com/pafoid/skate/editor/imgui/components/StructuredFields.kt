@@ -14,6 +14,7 @@ import imgui.type.ImDouble
 import imgui.type.ImInt
 import imgui.type.ImLong
 import imgui.type.ImString
+import java.lang.reflect.Array as JArray
 import kotlinx.serialization.json.JsonNull
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -21,6 +22,7 @@ import org.joml.Vector4f
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.Type
+import java.util.Collections
 
 /**
  * The generic inspector's widgets for saved fields that are not plain values: lists (add, remove, reorder),
@@ -116,7 +118,7 @@ object StructuredFields {
             }
             FieldKind.JsonValue -> row { ImGui.textDisabled(value.toString()) }
             is FieldKind.ArrayOf -> row {
-                ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else java.lang.reflect.Array.getLength(value)))
+                ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else JArray.getLength(value)))
             }
             // String lists get the shared List<String> editor, which also edits read-only (`emptyList`) lists.
             is FieldKind.ListOf -> if (kind.element == String::class.java) {
@@ -169,7 +171,7 @@ object StructuredFields {
         if (!canAdd) ImGui.endDisabled()
         runCatching {
             if (remove >= 0) items?.removeAt(remove)
-            if (swap >= 0 && items != null) java.util.Collections.swap(items, swap, swap + 1)
+            if (swap >= 0 && items != null) Collections.swap(items, swap, swap + 1)
         }
         ImGui.treePop()
     }

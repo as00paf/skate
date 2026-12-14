@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import kotlin.math.abs
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -65,7 +66,7 @@ object ClipMirror {
                 val mirroredKeys = keys.mapIndexed { i, k -> k.copy(value = rows[i].toList()) }
                 // A constant translation stays one key.
                 val constant = track.path == AnimationPath.TRANSLATION && track.keys.size == 1 &&
-                    rows.all { r -> (0 until 3).all { kotlin.math.abs(r[it] - rows[0][it]) <= CONSTANT_EPSILON } }
+                    rows.all { r -> (0 until 3).all { abs(r[it] - rows[0][it]) <= CONSTANT_EPSILON } }
                 val interpolation = if (track.keys.size < 2 && mirroredKeys.size > 1) InterpolationType.LINEAR else track.interpolation
                 out += SkTrack(rig.names[b], track.path, interpolation, if (constant) mirroredKeys.take(1) else mirroredKeys)
             }
@@ -80,7 +81,7 @@ object ClipMirror {
      */
     private fun keyTimes(track: SkTrack, rotationTimes: List<Float>): List<SkKey> {
         if (track.path != AnimationPath.TRANSLATION || rotationTimes.isEmpty()) return track.keys
-        val extra = rotationTimes.filter { t -> track.keys.none { kotlin.math.abs(it.time - t) <= KeyEditing.TIME_EPSILON } }
+        val extra = rotationTimes.filter { t -> track.keys.none { abs(it.time - t) <= KeyEditing.TIME_EPSILON } }
         if (extra.isEmpty()) return track.keys
         val mode = if (track.interpolation == InterpolationType.CUBIC_SPLINE) TangentMode.AUTO else track.keys.first().tangentMode
         return (track.keys + extra.map { SkKey(it, track.keys.first().value, mode) }).sortedBy { it.time }

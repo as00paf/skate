@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.input.InputActionRef
+import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -22,17 +23,17 @@ class TakeControlComponent(
     var releaseSource: InputSource = InputSource.NONE,
 ) : Component() {
 
-    @Transient @kotlin.jvm.Transient var controlled = false
+    @Transient @JvmTransient var controlled = false
 
-    @Transient @kotlin.jvm.Transient var requested: Boolean? = null
+    @Transient @JvmTransient var requested: Boolean? = null
 
     /** Button clicks not yet applied (the UI system clicks, the take-control system switches). */
-    @Transient @kotlin.jvm.Transient var pendingClicks = 0
+    @Transient @JvmTransient var pendingClicks = 0
 
-    @Transient @kotlin.jvm.Transient var previousSource: InputSource? = null
-    @Transient @kotlin.jvm.Transient var previousCamera: CameraComponent? = null
-    @Transient @kotlin.jvm.Transient var previousCameraTransform: Transform? = null
-    @Transient @kotlin.jvm.Transient var heldFlyCameras: List<FreeFlyCameraComponent> = emptyList()
+    @Transient @JvmTransient var previousSource: InputSource? = null
+    @Transient @JvmTransient var previousCamera: CameraComponent? = null
+    @Transient @JvmTransient var previousCameraTransform: Transform? = null
+    @Transient @JvmTransient var heldFlyCameras: List<FreeFlyCameraComponent> = emptyList()
 
     fun take() { requested = true }
 

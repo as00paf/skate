@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.help
 import java.text.Collator
 import java.util.Locale
 import com.pafoid.skate.editor.imgui.WindowRegistry
+import java.text.Normalizer
 
 data class HelpTopic(val id: String, val title: String)
 
@@ -43,7 +44,7 @@ object HelpTopics {
     }
 
     private fun normalize(s: String): String =
-        java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+        Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
 }
 
 class HelpNavigation {

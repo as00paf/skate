@@ -73,7 +73,7 @@ object UiTree {
         fun hash(c: GameObject, e: UIElementComponent) {
             h = 31 * h + c.uId
             // Identity too: a reloaded or restored element starts with an empty rect even when its values match.
-            h = 31 * h + java.lang.System.identityHashCode(e)
+            h = 31 * h + System.identityHashCode(e)
             h = 31 * h + e.layout.hashCode()
             for (f in floatArrayOf(
                 e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY, e.pivotX, e.pivotY, e.x, e.y, e.width, e.height,

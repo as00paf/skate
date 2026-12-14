@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -40,8 +39,9 @@ class ScriptingSystem(
     hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
         // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time.
         register(PrecompiledKotlinScriptHost(readBytes, fallback = KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } })))
-        register(TypeScriptHost())
         register(LuaScriptHost())
+        // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
+        registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
     },
 ) : System(priority = ExecutionPriority.DEFAULT) {
 

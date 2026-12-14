@@ -3,12 +3,14 @@ package com.pafoid.skate.editor.assetimport.osm
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.HttpResult
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
+import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -50,8 +52,8 @@ class JdkOsmHttp(
                 // poll the cancel token again
             } catch (_: CancellationException) {
                 throw StoreCancelledException()
-            } catch (e: java.util.concurrent.ExecutionException) {
-                throw (e.cause as? java.io.IOException) ?: java.io.IOException(e.cause?.message ?: "request failed", e.cause)
+            } catch (e: ExecutionException) {
+                throw (e.cause as? IOException) ?: IOException(e.cause?.message ?: "request failed", e.cause)
             }
         }
     }

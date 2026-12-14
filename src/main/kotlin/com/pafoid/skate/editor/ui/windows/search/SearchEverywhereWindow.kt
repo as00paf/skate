@@ -26,10 +26,11 @@ import imgui.type.ImBoolean
 import imgui.type.ImString
 import kotlinx.coroutines.Job
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
+import java.io.File
 
 class SearchEverywhereWindow(
     private val engine: Engine,
-    projectDirectory: () -> java.io.File? = { null },
+    projectDirectory: () -> File? = { null },
 ) : EditorWindow("window.search") {
     private val stringManager = engine.stringManager
 

@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.gameplay.ik.FootPlacement
 import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.Collections
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -53,7 +54,7 @@ class FootIkSystem(private val queries: GroundQueries) : System(priority = Execu
 
     override fun update(dt: Float) {
         if (!scene.isRunning) return
-        val seen = java.util.Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<FootIkComponent, Boolean>())
         characters.forEach { go ->
             val ik = go.getComponent<FootIkComponent>() ?: return@forEach
             val animator = go.getComponent<Animator>() ?: return@forEach

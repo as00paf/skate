@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -47,7 +48,7 @@ object GltfReferences {
     /** `+` stays (URIs, not form data); malformed escapes are kept as written. */
     fun decode(uri: String): String {
         if ('%' !in uri) return uri
-        val bytes = java.io.ByteArrayOutputStream()
+        val bytes = ByteArrayOutputStream()
         var i = 0
         while (i < uri.length) {
             val c = uri[i]

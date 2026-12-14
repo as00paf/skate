@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.input.RumblePattern
 import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
+import kotlin.math.sqrt
 import org.joml.Vector2f
 
 object GamepadLayout {
@@ -30,7 +31,7 @@ object GamepadLayout {
 }
 
 data class StickReadout(val rawX: Float, val rawY: Float, val processed: Vector2f) {
-    val rawMagnitude: Float get() = kotlin.math.sqrt(rawX * rawX + rawY * rawY)
+    val rawMagnitude: Float get() = sqrt(rawX * rawX + rawY * rawY)
     val processedMagnitude: Float get() = processed.length()
 }
 

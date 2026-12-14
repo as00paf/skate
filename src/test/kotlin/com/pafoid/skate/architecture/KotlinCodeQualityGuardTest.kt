@@ -12,8 +12,9 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * GameEngine.md rule 14: no Java sources, no fully qualified `com.pafoid` names in code, no `TODO`. A KDoc link or a
- * class name in a message may stay qualified.
+ * GameEngine.md rule 14: no Java sources, no fully qualified `com.pafoid`, `kotlin` or `java` names in code, no `TODO`.
+ * A KDoc link or a class name in a message may stay qualified. A name that clashes with another import (`kotlin.jvm.Transient`
+ * next to `kotlinx.serialization.Transient`, `java.lang.Long` next to `kotlin.Long`) is imported with an alias.
  */
 class KotlinCodeQualityGuardTest {
 
@@ -28,7 +29,8 @@ class KotlinCodeQualityGuardTest {
 
     private fun javaSources(files: List<Path>) = files.filter { it.extension == "java" }.map(::rel)
 
-    private val qualified = Regex("""\bcom\.pafoid\.""")
+    // `kotlin.` or `java.` followed by a class or a further package segment, so a variable named `kotlin` is not a package.
+    private val qualified = Regex("""(?<![\w.`])(?:com\.pafoid\.|(?:kotlin|java)\.(?:[A-Z]|[a-z_]\w*\.\w))""")
     private val todo = Regex("""\bTODO\b""")
 
     private fun qualifiedNames(text: String): List<String> {
@@ -82,6 +84,23 @@ class KotlinCodeQualityGuardTest {
             val b = "${'$'}{com.pafoid.skate.editor.data.ViewportFocusReport()}"
         """.trimIndent()
         assertEquals(listOf(3, 4), qualifiedNames(text).map { it.substringBefore(':').toInt() })
+    }
+
+    @Test
+    fun Imports_PlantedQualifiedKotlinAndJavaNamesAreReported() {
+        val text = """
+            import java.io.File
+            import kotlin.jvm.Transient as JvmTransient
+            val a = kotlin.math.abs(-1f)
+            val b = java.util.concurrent.ConcurrentHashMap<String, Int>()
+            @kotlin.jvm.Transient var c = 0
+            val d: kotlin.Unit = Unit
+            val e = java.lang.System.nanoTime()
+            val f = Foo::class.java.name
+            val g = kotlin.isEmpty()
+            val h = File(System.getProperty("java.io.tmpdir"))
+        """.trimIndent()
+        assertEquals(listOf(3, 4, 5, 6, 7), qualifiedNames(text).map { it.substringBefore(':').toInt() })
     }
 
     @Test

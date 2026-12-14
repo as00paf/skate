@@ -36,6 +36,7 @@ import imgui.internal.ImGui.sliderFloat
 import imgui.type.ImBoolean
 import imgui.type.ImInt
 import imgui.type.ImString
+import java.io.File
 
 class EditorSettingsWindow(
     private val settingsManager: EditorSettingsManager,
@@ -628,7 +629,7 @@ class EditorSettingsWindow(
         tempVcs.copy(authorName = tempVcsName.get(), authorEmail = tempVcsEmail.get(), defaultBranch = tempVcsBranch.get()).sanitized()
 
     private fun browseBlender() {
-        val chooser = javax.swing.JFileChooser(tempBlenderPath.get().takeIf { it.isNotBlank() }?.let { java.io.File(it).parentFile })
+        val chooser = javax.swing.JFileChooser(tempBlenderPath.get().takeIf { it.isNotBlank() }?.let { File(it).parentFile })
         chooser.fileSelectionMode = javax.swing.JFileChooser.FILES_ONLY
         if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) {
             tempBlenderPath.set(chooser.selectedFile.absolutePath)

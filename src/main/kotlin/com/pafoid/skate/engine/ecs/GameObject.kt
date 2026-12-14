@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.core.MainThread
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -176,7 +178,7 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
 }
 
 /** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects. */
-private val ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
+private val ID_COUNTER = AtomicInteger(0)
 
 fun gameObjectIdCounter(): Int = ID_COUNTER.get()
 
@@ -185,4 +187,4 @@ const val ALL_LAYERS_MASK = -1
 
 fun layerBit(layer: Int): Int = 1 shl layer
 
-fun newGuid(): String = java.util.UUID.randomUUID().toString().replace("-", "")
+fun newGuid(): String = UUID.randomUUID().toString().replace("-", "")

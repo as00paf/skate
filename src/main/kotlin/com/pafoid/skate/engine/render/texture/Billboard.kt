@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.texture
 
 import com.pafoid.skate.engine.utils.WORLD_UP
+import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -29,7 +30,7 @@ object Billboard {
         if (mode == BillboardMode.CYLINDRICAL) forward.y = 0f
         if (forward.lengthSquared() < 1e-12f) forward.set(0f, 0f, 1f)
         forward.normalize()
-        val axisUp = if (mode == BillboardMode.CYLINDRICAL || kotlin.math.abs(forward.y) < 0.999f) WORLD_UP else Vector3f(0f, 0f, -1f)
+        val axisUp = if (mode == BillboardMode.CYLINDRICAL || abs(forward.y) < 0.999f) WORLD_UP else Vector3f(0f, 0f, -1f)
         right.set(axisUp).cross(forward).normalize()
         up.set(forward).cross(right)
         dest.set(
