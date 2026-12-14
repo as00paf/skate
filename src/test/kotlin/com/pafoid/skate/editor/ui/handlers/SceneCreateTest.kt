@@ -42,7 +42,7 @@ class SceneCreateTest {
     private val undo = UndoRedoManager(events, LoggerService())
     private val main = Scene("Main")
 
-    private fun setUp() {
+    private fun setUp(pick: (Scene) -> String? = { null }) {
         val projectManager = mockk<ProjectManager>(relaxed = true).also {
             every { it.getProjectDirectory() } returns projectDir
         }
@@ -54,7 +54,7 @@ class SceneCreateTest {
             override fun background(block: () -> Unit) = block()
             override fun main(block: () -> Unit) = block()
         }
-        SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline))
+        SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo), pick)
         sceneManager.openScene(main)
     }
 
@@ -107,6 +107,27 @@ class SceneCreateTest {
 
         assertEquals(listOf("Main", "NewScene_1"), sceneManager.openScenes.map { it.name })
         assertEquals(listOf("NewScene_1.scene"), entries())
+    }
+
+    @Test
+    fun SceneSaveAs_WritesThePickedFileThroughTheOperation() {
+        val target = File(projectDir, "Other.scene")
+        setUp(pick = { target.path })
+
+        events.publish(SceneAction.SaveAsRequested(main))
+
+        assertTrue(target.isFile)
+        assertEquals("Other", main.name)
+    }
+
+    @Test
+    fun SceneSaveAs_Cancelled_WritesNothing() {
+        setUp(pick = { null })
+
+        events.publish(SceneAction.SaveAsRequested(main))
+
+        assertEquals("Main", main.name)
+        assertEquals(emptyList<String>(), projectDir.listFiles().orEmpty().filter { it.extension == "scene" }.map { it.name })
     }
 
     @Test

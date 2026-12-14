@@ -5,7 +5,7 @@ package com.pafoid.skate.editor.operations
  * area adds its own list here.
  */
 object EditorOperations {
-    val all: List<Operation<*>> = QueryOps.all
+    val all: List<Operation<*>> = QueryOps.all + SaveOps.all + SceneOps.all + EntityOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

@@ -91,7 +91,7 @@ class OpenAssetPrefetchTest {
             every { it.camera } returns CameraComponent()
             every { it.transform } returns Transform()
         }
-        SceneActionHandler(engine, mockk<ProjectManager>(relaxed = true), undo, editorCamera, loading)
+        SceneActionHandler(engine, mockk<ProjectManager>(relaxed = true), undo, editorCamera, loading, mockk(relaxed = true))
     }
 
     private fun projectHandler(projectFile: File, scenes: List<Scene>, opens: Boolean = true) {

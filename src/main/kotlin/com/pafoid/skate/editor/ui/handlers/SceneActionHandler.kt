@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.SaveOps
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.loading.LoadingOperation
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.loading.ScenePrefetch
@@ -9,13 +12,10 @@ import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.commands.project.CloseAllScenesCommand
 import com.pafoid.skate.editor.commands.project.CloseOtherScenesCommand
 import com.pafoid.skate.editor.commands.project.CloseSceneCommand
-import com.pafoid.skate.editor.commands.project.CreateSceneCommand
-import com.pafoid.skate.editor.commands.project.DeleteSceneCommand
 import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
-import com.pafoid.skate.editor.commands.project.RenameSceneCommand
 import com.pafoid.skate.editor.commands.project.ReopenAllScenesCommand
-import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
-import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
 import com.pafoid.skate.editor.events.ViewportAction.TabSelected
 import com.pafoid.skate.editor.events.PlayModeAction
@@ -25,7 +25,6 @@ import com.pafoid.skate.editor.gizmos.EditorCameraMemory
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
@@ -41,6 +40,8 @@ import com.pafoid.skate.engine.events.SceneAction.OpenFailed
 import com.pafoid.skate.engine.events.SceneAction.RenameRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveAsRequested
 import com.pafoid.skate.engine.events.SceneAction.SaveRequested
+import org.lwjgl.system.MemoryUtil
+import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 
 class SceneActionHandler(
@@ -49,6 +50,10 @@ class SceneActionHandler(
     private val undoRedoManager: UndoRedoManager,
     private val editorCamera: EditorCamera,
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
+    /** The editor's one session (Editor.kt): Save runs the scene.save operation on it. */
+    private val session: EditorSession,
+    /** Save As: asks where to write the scene; null when cancelled. */
+    private val pickSceneFile: (Scene) -> String? = { askSceneFile(engine, it) },
     ) {
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
@@ -175,8 +180,7 @@ class SceneActionHandler(
             return
         }
 
-        val command = RenameSceneCommand(scene, newName, oldName, projectManager, sceneManager, eventSystem)
-        undoRedoManager.executeCommand(command)
+        SceneOps.rename.runInEditor(session, SceneOps.Rename(oldName, newName, scene))
         logger.logEditor("Scene rename requested: '$oldName' -> '$newName'")
     }
 
@@ -185,8 +189,7 @@ class SceneActionHandler(
             logger.logEditor("Scene save skipped: stop Play first", LogLevel.WARN)
             return
         }
-        val command = SaveSceneCommand(scene, projectManager, sceneManager)
-        undoRedoManager.executeCommand(command)
+        SaveOps.saveScene.runInEditor(session, SaveOps.SceneTarget(scene.name, scene))
         logger.logEditor("Scene save requested: ${scene.name}")
     }
 
@@ -199,12 +202,8 @@ class SceneActionHandler(
             logger.logEditor("Save As is not available for a prefab: Save writes its .prefab", LogLevel.WARN)
             return
         }
-        val command = SaveSceneAsCommand(
-            scene, serializer, logger,
-            dialogTitle = engine.stringManager.getString("dialog.scene.save_as_title"),
-            filterDescription = engine.stringManager.getString("dialog.scene.filter"),
-        )
-        undoRedoManager.executeCommand(command)
+        val path = pickSceneFile(scene) ?: return
+        SceneOps.saveAs.runInEditor(session, SceneOps.SaveAs(scene.name, path, scene))
         logger.logEditor("Scene save-as requested: ${scene.name}")
     }
 
@@ -233,19 +232,8 @@ class SceneActionHandler(
     }
 
     private fun handleCreateRequested() {
-        val projectDir = projectManager.getProjectDirectory()
-        if (projectDir == null) {
-            logger.logEditor("Cannot create scene: no project directory", LogLevel.WARN)
-            return
-        }
-
-        val sceneFile = File(generateUniqueScenePath(projectDir))
-        val sceneName = sceneFile.nameWithoutExtension
-
-        // createNewScene takes the folder; passing the file path made a "NewScene_1.scene" folder
-        val command = CreateSceneCommand(sceneName, sceneFile.parent, eventSystem, sceneManager)
-        undoRedoManager.executeCommand(command)
-        logger.logEditor("Scene create requested: $sceneName -> ${sceneFile.path}")
+        val result = SceneOps.create.runInEditor(session, SceneOps.Create())
+        if (result is OpResult.Ok) logger.logEditor("Scene create requested: ${result.data}")
     }
 
     private fun handleSceneCreated(scene: Scene) {
@@ -269,32 +257,29 @@ class SceneActionHandler(
         eventSystem.publish(EditorError("error.open_scene.title", reason))
     }
 
-    private fun generateUniqueScenePath(projectDir: File): String {
-        val scenesDir = ProjectLayout.scenesDir(projectDir)
-        scenesDir.mkdirs()
-
-        var counter = 1
-        var candidate = File(scenesDir, "NewScene_$counter.scene")
-        while (candidate.exists()) {
-            counter++
-            candidate = File(scenesDir, "NewScene_$counter.scene")
-        }
-        return candidate.absolutePath
-    }
-
     private fun handleTabSelected(scene: Scene) {
         val command = SwitchSceneCommand(scene, sceneManager)
         undoRedoManager.executeCommand(command)
     }
 
     private fun handleDeleteRequested(scene: Scene) {
-        // Cannot delete if it's the only scene
-        if (sceneManager.openScenes.size <= 1) {
-            logger.logEditor("Cannot delete the last remaining scene")
-            return
-        }
-        val command = DeleteSceneCommand(scene, projectManager, sceneManager, logger)
-        undoRedoManager.executeCommand(command)
+        SceneOps.delete.runInEditor(session, SceneOps.Delete(scene.name, scene))
         logger.logEditor("Scene delete requested: ${scene.name}")
+    }
+}
+
+/** The editor's Save As dialog for a scene file. */
+private fun askSceneFile(engine: Engine, scene: Scene): String? {
+    val filter = MemoryUtil.memUTF8("*.scene")
+    val filters = MemoryUtil.memAllocPointer(1)
+    filters.put(0, filter)
+    return try {
+        TinyFileDialogs.tinyfd_saveFileDialog(
+            engine.stringManager.getString("dialog.scene.save_as_title"), "${scene.name}.scene", filters,
+            engine.stringManager.getString("dialog.scene.filter"),
+        )
+    } finally {
+        MemoryUtil.memFree(filter)
+        MemoryUtil.memFree(filters)
     }
 }
