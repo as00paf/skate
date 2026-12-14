@@ -164,6 +164,11 @@ class EditorSettingsManager(
         saveSettings()
     }
 
+    fun updateAndroidSdkPath(path: String?) {
+        editorSettings = editorSettings.copy(androidSdkPath = path?.trim()?.ifEmpty { null })
+        saveSettings()
+    }
+
     fun updateMocapSettings(settings: MocapSettings) {
         editorSettings = editorSettings.copy(mocap = settings.copy(
             pythonPath = settings.pythonPath.trim().ifEmpty { "python" },

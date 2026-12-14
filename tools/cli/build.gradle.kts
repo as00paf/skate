@@ -8,6 +8,14 @@ application {
     applicationName = "skate"
 }
 
+// The Android export's template, built into the root build/libs by :android:playerTemplate (build.sh android
+// template): the installed CLI finds it in lib/, beside the engine's jars (GameJarLocator.ANDROID_TEMPLATE_NAME).
+// Without it (no -Pskate.android=true build yet) the distribution simply has no template.
+distributions.named("main") { contents { from(rootProject.layout.buildDirectory.file("libs/skate-player.apk")) { into("lib") } } }
+if (findProject(":android") != null) {
+    tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configureEach { dependsOn(":android:playerTemplate") }
+}
+
 // Engine resources and bundled assets are resolved relative to the repository root
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 

@@ -459,6 +459,16 @@ val gameJar = tasks.register<GameJarTask>("gameJar") {
 tasks.named("run") { dependsOn(gameJar) }
 tasks.named("assemble") { dependsOn(gameJar) }
 
+// The Android export's template: :android:playerTemplate writes the unsigned release player APK to
+// build/libs/skate-player.apk, beside the game jars (build.sh android template; :android exists only with
+// -Pskate.android=true). The distribution puts it in lib/, beside the editor's jar, where GameJarLocator looks.
+val androidTemplate = layout.buildDirectory.file("libs/skate-player.apk")
+distributions.named("main") { contents { from(androidTemplate) { into("lib") } } }
+if (findProject(":android") != null) {
+    tasks.named("assemble") { dependsOn(":android:playerTemplate") }
+    tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configureEach { dependsOn(":android:playerTemplate") }
+}
+
 // Runs the standalone game (GameMain) on an exported pack. From classes there is no jar folder to find
 // game.bin in, so the pack is explicit: gradlew runGame -PskateBin=<project>/builds/game.bin (or SKATE_BIN=<path>).
 tasks.register<JavaExec>("runGame") {
