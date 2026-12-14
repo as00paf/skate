@@ -1,6 +1,6 @@
 id: TLG-56
 title: Android export (TLG-12 slice 15): skate export --target android
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: AND-7, TLG-84
