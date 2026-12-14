@@ -130,12 +130,6 @@ class ComponentInspectorWidgetTest {
      * owner's task: fix the field instead.
      */
     private val pendingGaps = mapOf(
-        // GPL: character ground probe, first-person camera, interaction.
-        "GroundStateComponent.probeStartHeight" to "GPL", "GroundStateComponent.groundedDistance" to "GPL",
-        "GroundStateComponent.snapDistance" to "GPL", "GroundStateComponent.sampleRadius" to "GPL",
-        "GroundStateComponent.stepHeight" to "GPL", "GroundStateComponent.stepProbeDistance" to "GPL",
-        "GroundStateComponent.maxSnapSpeed" to "GPL", "FirstPersonCameraComponent.eyeHeight" to "GPL",
-        "InteractableComponent.radius" to "GPL", "PickupComponent.count" to "GPL", "TrailWriterComponent.wheelHeight" to "GPL",
         // REN: environment.
         "DayNightCycleComponent.dayDuration" to "REN",
         // EDT: editor grid.
