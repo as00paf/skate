@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.commands.objects.SetScriptPathCommand
 import com.pafoid.skate.editor.commands.project.SaveScriptCommand
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
-import com.pafoid.skate.editor.operations.OpTargets.changed
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
 import com.pafoid.skate.editor.operations.OpTargets.projectFile
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
@@ -30,7 +29,7 @@ object ScriptOps {
         }
         override fun run(session: EditorSession, args: Save): OpResult {
             session.execute(SaveScriptCommand(args.file.resolve(session), args.text))
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -43,9 +42,9 @@ object ScriptOps {
         override fun parse(args: OpArgs) = SetPath(componentRef(args), args.optString("path").orEmpty())
         override fun run(session: EditorSession, args: SetPath): OpResult {
             val command = SetScriptPathCommand(args.script.resolve(session), args.path)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -62,9 +61,9 @@ object ScriptOps {
         }
         override fun run(session: EditorSession, args: Properties): OpResult {
             val command = EditScriptPropertiesCommand(args.script.resolve(session), args.properties)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 

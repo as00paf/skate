@@ -18,9 +18,7 @@ import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
-import com.pafoid.skate.editor.operations.OpTargets.changed
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
-import com.pafoid.skate.editor.operations.OpTargets.decode
 import com.pafoid.skate.editor.operations.OpTargets.entityRef
 import com.pafoid.skate.editor.operations.OpTargets.projectFile
 import com.pafoid.skate.engine.animation.AnimationLodSettings
@@ -60,9 +58,9 @@ object AnimationOps {
         override fun parse(args: OpArgs) = SetController(componentRef(args), args.optString("controller"))
         override fun run(session: EditorSession, args: SetController): OpResult {
             val command = SetAnimatorControllerCommand(args.animator.resolve(session), args.path, session.engine.logger)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -72,12 +70,12 @@ object AnimationOps {
         "animation.setMask", "An Animator's bone mask (bones outside it keep the base pose)", OpKind.EDIT,
         listOf(SCENE, ENTITY, OpParam("mask", OpParamType.JSON, required = true, doc = "The mask, as entity.get shows it; missing fields take their defaults")),
     ) {
-        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), decode(args, "mask", AnimatorMaskDef.serializer()))
+        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), args.decode("mask", AnimatorMaskDef.serializer()))
         override fun run(session: EditorSession, args: AnimatorValue<AnimatorMaskDef>): OpResult {
             val command = SetAnimatorMaskCommand(args.animator.resolve(session), args.value)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -85,12 +83,12 @@ object AnimationOps {
         "animation.setRootMotion", "An Animator's root motion settings", OpKind.EDIT,
         listOf(SCENE, ENTITY, OpParam("rootMotion", OpParamType.JSON, required = true, doc = "The settings, as entity.get shows them; missing fields take their defaults")),
     ) {
-        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), decode(args, "rootMotion", RootMotionSettings.serializer()))
+        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), args.decode("rootMotion", RootMotionSettings.serializer()))
         override fun run(session: EditorSession, args: AnimatorValue<RootMotionSettings>): OpResult {
             val command = SetAnimatorRootMotionCommand(args.animator.resolve(session), args.value)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -98,12 +96,12 @@ object AnimationOps {
         "animation.setLod", "An Animator's update-rate LOD by distance", OpKind.EDIT,
         listOf(SCENE, ENTITY, OpParam("lod", OpParamType.JSON, required = true, doc = "The LOD settings, as entity.get shows them; missing fields take their defaults")),
     ) {
-        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), decode(args, "lod", AnimationLodSettings.serializer()))
+        override fun parse(args: OpArgs) = AnimatorValue(componentRef<Animator>(args), args.decode("lod", AnimationLodSettings.serializer()))
         override fun run(session: EditorSession, args: AnimatorValue<AnimationLodSettings>): OpResult {
             val command = SetAnimatorLodCommand(args.animator.resolve(session), args.value)
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -152,7 +150,7 @@ object AnimationOps {
         }
         override fun run(session: EditorSession, args: Apply): OpResult {
             applyAnimation(args.entity.resolve(session), args.animation.resolve(session), session.engine.logger, session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -189,7 +187,7 @@ object AnimationOps {
             val file = args.file.resolve(session)
             if (file.exists()) throw OpFailure("${file.name} already exists")
             createClip(args.clip.resolve(session), file, session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -205,10 +203,10 @@ object AnimationOps {
         override fun run(session: EditorSession, args: Pair<String, SkClip>): OpResult {
             val (path, after) = args
             val doc = openClip(projectFile(session, path))
-            if (doc.clip == after) return changed(false)
+            if (doc.clip == after) return edited(false)
             editClip(doc, doc.clip, after, "edit_clip", session::execute)
             saveClip(doc, session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -221,7 +219,7 @@ object AnimationOps {
         override fun parse(args: OpArgs) = args.string("path")
         override fun run(session: EditorSession, args: String): OpResult {
             saveClip(openClip(projectFile(session, args)), session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -238,7 +236,7 @@ object AnimationOps {
         override fun parse(args: OpArgs) = args.string("path") to controllerFrom(args.json("controller") ?: throw OpFailure("Missing 'controller'"))
         override fun run(session: EditorSession, args: Pair<String, AnimationControllerAsset>): OpResult {
             createController(args.second, projectFile(session, args.first), session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -254,10 +252,10 @@ object AnimationOps {
         override fun run(session: EditorSession, args: Pair<String, AnimationControllerAsset>): OpResult {
             val (path, after) = args
             val doc = openController(session, path)
-            if (doc.asset == after) return changed(false)
+            if (doc.asset == after) return edited(false)
             editController(doc, doc.asset, after, ControllerAction.SET_CONTROLLER, session::execute)
             saveController(doc, session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -270,7 +268,7 @@ object AnimationOps {
         override fun parse(args: OpArgs) = args.string("path")
         override fun run(session: EditorSession, args: String): OpResult {
             saveController(openController(session, args), session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 

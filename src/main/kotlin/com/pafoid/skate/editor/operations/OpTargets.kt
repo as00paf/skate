@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
@@ -8,9 +7,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import java.io.File
 
 /**
@@ -50,15 +47,7 @@ internal object OpTargets {
         }
     }
 
-    /** An edit's result: `changed` is false when nothing changed (nothing on the undo history). */
-    fun changed(value: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", value) })
-
     private val json = Json { ignoreUnknownKeys = false }
-
-    fun <T> decode(args: OpArgs, name: String, serializer: KSerializer<T>): T {
-        val value = args.json(name) ?: throw OpFailure("Missing '$name'")
-        return decode(value, name, serializer)
-    }
 
     fun <T> decode(value: JsonElement, name: String, serializer: KSerializer<T>, with: Json = json): T = try {
         with.decodeFromJsonElement(serializer, value)
@@ -84,16 +73,5 @@ internal object OpTargets {
     fun projectFile(session: EditorSession, path: String): File {
         val file = File(path)
         return (if (file.isAbsolute) file else File(session.project.getProjectDirectory(), path)).absoluteFile
-    }
-
-    /**
-     * The editor's entry point for these operations: a reported failure becomes [OpResult.Failed] and a warning, so a
-     * handler never throws into the event bus. The command has already shown it ([com.pafoid.skate.editor.commands.ReportsFailure]).
-     */
-    fun <A> Operation<A>.runInEditorSession(session: EditorSession, args: A): OpResult = try {
-        run(session, args)
-    } catch (e: OpFailure) {
-        session.engine.logger.log("$id: ${e.message}", LogLevel.WARN, "editor")
-        OpResult.Failed(e.message.orEmpty())
     }
 }

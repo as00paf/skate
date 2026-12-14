@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentEdit
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.operations.OpTargets.runInEditorSession
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.engine.core.EventSystem
 
@@ -16,14 +16,14 @@ class AudioActionHandler(eventSystem: EventSystem, session: EditorSession) {
             session.engine.audioEngine.applyConfig(event.project.gameplaySettings.audio.toConfig())
         }
         eventSystem.subscribe<AudioAction.EditReverbZone> { event ->
-            AudioOps.editReverbZone.runInEditorSession(session, ComponentEdit(Ref.live(event.zone)) { _, _ -> event.settings })
+            AudioOps.editReverbZone.runInEditor(session, ComponentEdit(Ref.live(event.zone)) { _, _ -> event.settings })
         }
         eventSystem.subscribe<AudioAction.EditComponent> { event ->
-            AudioOps.editComponent.runInEditorSession(session, ComponentEdit(Ref.live(event.component)) { _, _ -> event.settings })
+            AudioOps.editComponent.runInEditor(session, ComponentEdit(Ref.live(event.component)) { _, _ -> event.settings })
         }
         eventSystem.subscribe<AudioAction.EditBuses> { event ->
             if (session.projects.currentProject == null) return@subscribe
-            AudioOps.editBuses.runInEditorSession(session, event.settings)
+            AudioOps.editBuses.runInEditor(session, event.settings)
         }
     }
 }

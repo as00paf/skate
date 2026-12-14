@@ -9,9 +9,7 @@ import com.pafoid.skate.editor.commands.objects.EditReverbZoneCommand
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
-import com.pafoid.skate.editor.operations.OpTargets.changed
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
-import com.pafoid.skate.editor.operations.OpTargets.decode
 import com.pafoid.skate.editor.operations.OpTargets.entityRef
 import com.pafoid.skate.editor.operations.OpTargets.patch
 import com.pafoid.skate.editor.operations.OpTargets.patched
@@ -51,9 +49,9 @@ object AudioOps {
         override fun run(session: EditorSession, args: AddSource): OpResult {
             val go = args.entity.resolve(session)
             val current = go.components.filterIsInstance<AudioComponent>().firstOrNull()
-            if (current?.soundFilePath == args.sound && (args.bus == null || args.bus == current.bus)) return changed(false)
+            if (current?.soundFilePath == args.sound && (args.bus == null || args.bus == current.bus)) return edited(false)
             addComponent(go, args.sound, args.bus, session.engine.assetsManager.paths, session::execute)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -68,9 +66,9 @@ object AudioOps {
         override fun run(session: EditorSession, args: ComponentEdit<AudioComponent, AudioComponentSettings>): OpResult {
             val component = args.target.resolve(session)
             val command = EditAudioComponentCommand(component, args.settings(session, component))
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -85,9 +83,9 @@ object AudioOps {
         override fun run(session: EditorSession, args: ComponentEdit<ReverbZone, ReverbZoneSettings>): OpResult {
             val zone = args.target.resolve(session)
             val command = EditReverbZoneCommand(zone, args.settings(session, zone))
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -95,7 +93,7 @@ object AudioOps {
         "audio.editBuses", "The project's mixer buses (volumes, mutes); written to the project at once", OpKind.EDIT,
         listOf(OpParam("audio", OpParamType.JSON, required = true, doc = "The project's audio settings, as in the .skateproject file")),
     ) {
-        override fun parse(args: OpArgs) = decode(args, "audio", AudioSettings.serializer())
+        override fun parse(args: OpArgs) = args.decode("audio", AudioSettings.serializer())
         override fun run(session: EditorSession, args: AudioSettings): OpResult {
             val project = session.project
             val command = EditAudioBusesCommand(
@@ -107,9 +105,9 @@ object AudioOps {
                 },
                 settings = args,
             )
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 

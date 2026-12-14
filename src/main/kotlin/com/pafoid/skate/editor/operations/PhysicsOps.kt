@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.objects.EditJointCommand
 import com.pafoid.skate.editor.commands.objects.JointSettings
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
-import com.pafoid.skate.editor.operations.OpTargets.changed
 import com.pafoid.skate.editor.operations.OpTargets.componentRef
 import com.pafoid.skate.editor.operations.OpTargets.patch
 import com.pafoid.skate.editor.operations.OpTargets.patched
@@ -27,9 +26,9 @@ object PhysicsOps {
         override fun run(session: EditorSession, args: ComponentEdit<JointComponent, JointSettings>): OpResult {
             val joint = args.target.resolve(session)
             val command = EditJointCommand(joint, args.settings(session, joint))
-            if (command.isNoOp) return changed(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
-            return changed(true)
+            return edited(true)
         }
     }
 

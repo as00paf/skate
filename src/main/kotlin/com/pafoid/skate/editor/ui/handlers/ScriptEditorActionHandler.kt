@@ -5,7 +5,7 @@ import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.OpTargets.runInEditorSession
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.scripting.ScriptTemplates
@@ -25,15 +25,15 @@ class ScriptEditorActionHandler(
         }
         eventSystem.subscribe<ScriptEditorAction.Create> { event -> create(event.directory, event.input) }
         eventSystem.subscribe<ScriptEditorAction.EditProperties> { event ->
-            ScriptOps.editProperties.runInEditorSession(session, ScriptOps.Properties(Ref.live(event.component), event.properties))
+            ScriptOps.editProperties.runInEditor(session, ScriptOps.Properties(Ref.live(event.component), event.properties))
         }
         eventSystem.subscribe<ScriptEditorAction.SetPath> { event ->
-            ScriptOps.setPath.runInEditorSession(session, ScriptOps.SetPath(Ref.live(event.component), event.path))
+            ScriptOps.setPath.runInEditor(session, ScriptOps.SetPath(Ref.live(event.component), event.path))
         }
     }
 
     private fun save(file: File, text: String): Boolean =
-        ScriptOps.save.runInEditorSession(session, ScriptOps.Save(Ref.live(file), text)) is OpResult.Ok
+        ScriptOps.save.runInEditor(session, ScriptOps.Save(Ref.live(file), text)) is OpResult.Ok
 
     private fun create(directory: File, input: String) {
         val name = ScriptTemplates.fileName(input) ?: run {
