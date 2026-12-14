@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.net.NetConfig
@@ -136,6 +137,23 @@ class SetSteamSettingsCommand(private val project: Project, private val after: S
     }
 
     override fun getDisplayName(): String = "Set Steam Settings"
+    override fun getTargetName(): String = project.name
+}
+
+class SetAndroidSettingsCommand(private val project: Project, private val after: AndroidSettings) : Command {
+    private val before = project.android
+
+    val isNoOp: Boolean get() = before == after
+
+    override fun execute() {
+        project.android = after
+    }
+
+    override fun undo() {
+        project.android = before
+    }
+
+    override fun getDisplayName(): String = "Set Android Settings"
     override fun getTargetName(): String = project.name
 }
 

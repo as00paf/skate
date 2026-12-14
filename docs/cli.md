@@ -21,7 +21,7 @@ Commands:
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
-  export <project> --out <folder> [--target windows|linux|macos|pack_only]
+  export <project> --out <folder> [--target windows|linux|macos|android|pack_only]
                                             Export the game into <folder> as the editor does (project.export);
                                             default target pack_only (game.bin only, no game jar)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
@@ -780,7 +780,7 @@ Saves, validates, packs and exports the game
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--target` | string | no | WINDOWS\|LINUX\|MACOS\|PACK_ONLY (default WINDOWS) |
+| `--target` | string | no | WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS) |
 | `--outputDir` | path | no | Output folder (default: the project's Builds folder) |
 | `--mode` | string | no | RELEASE\|DEBUG |
 | `--launcher` | string | no | EXE\|JAR |
@@ -788,10 +788,21 @@ Saves, validates, packs and exports the game
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--excludedScenes` | string | no | Comma-separated scene paths left out |
+| `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 
 #### `project.info` (query)
 
 Name, file, scenes and missing asset references of the open project
+
+#### `project.installAndroid` (file)
+
+Installs the Android export on the connected device or emulator (adb install)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--apk` | path | no | The APK (default: <project>/Builds/android/<name>.apk) |
+| `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
+| `--device` | string | no | Device serial from `adb devices`; needed only when several are connected |
 
 #### `project.load` (file)
 
@@ -812,6 +823,14 @@ Packs the project's assets into Builds/game.bin, as an export does
 #### `project.save` (file)
 
 Writes the project file (settings, scene list); scenes are saved with scene.save
+
+#### `project.setAndroidSettings` (edit)
+
+Android export: package id, keystore and key alias (passwords are never saved)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole android block, as in the .skateproject file |
 
 #### `project.setCollisionLayers` (edit)
 

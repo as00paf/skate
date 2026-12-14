@@ -21,6 +21,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
+import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
 import com.pafoid.skate.editor.project.ProjectImages
 import com.pafoid.skate.engine.ecs.random.resolveSeed
@@ -28,6 +29,7 @@ import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
@@ -229,6 +231,15 @@ object ProjectSettingsOps {
             session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
+    val setAndroidSettings = object : Operation<AndroidSettings>(
+        "project.setAndroidSettings", "Android export: package id, keystore and key alias (passwords are never saved)", OpKind.EDIT,
+        listOf(required("settings", OpParamType.JSON, "The whole android block, as in the .skateproject file")),
+    ) {
+        override fun parse(args: OpArgs) = args.decode("settings", AndroidSettings.serializer())
+        override fun run(session: EditorSession, args: AndroidSettings) =
+            session.edit(SetAndroidSettingsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
     data class PauseEntry(val entry: String, val shown: Boolean)
 
     val setPauseMenuEntryShown = object : Operation<PauseEntry>(
@@ -315,7 +326,7 @@ object ProjectSettingsOps {
 
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
-        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setPauseMenuEntryShown,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setPauseMenuEntryShown,
         setGameLanguage, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }
