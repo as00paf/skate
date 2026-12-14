@@ -15,9 +15,17 @@ on:
         description: "Instrumented test classes, comma separated (fully qualified), or 'all'; empty runs the smoke set"
         required: false
         default: ""
+      gpu:
+        description: "Emulator -gpu mode"
+        required: false
+        default: "swiftshader_indirect"
+      emulator_flags:
+        description: "Extra emulator flags (e.g. -feature -GLDMA2)"
+        required: false
+        default: ""
 
 concurrency:
-  group: android-smoke-${{ github.ref }}
+  group: android-smoke-${{ github.ref }}-${{ github.event.inputs.gpu }}-${{ github.event.inputs.emulator_flags }}
   cancel-in-progress: true
 
 env:
@@ -61,6 +69,8 @@ jobs:
       - name: Start the emulator
         env:
           QEMU_AUDIO_DRV: none
+          GPU: ${{ github.event.inputs.gpu || 'swiftshader_indirect' }}
+          EMULATOR_FLAGS: ${{ github.event.inputs.emulator_flags }}
         run: |
           # avdmanager and the emulator do not agree on the default AVD folder on the runner (run 49352873746:
           # "Unknown AVD name [smoke]"), so both get it explicitly.
@@ -78,10 +88,12 @@ jobs:
           fi
           ls -l /dev/kvm
           "$emulator" -accel-check || true
-          # -feature -ReadColorBufferDma: with SwiftShader on gfxstream, SurfaceFlinger aborts in the goldfish mapper
-          # ("Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma") and takes system_server down with it.
-          nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-            -feature -ReadColorBufferDma -partition-size 8192 -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
+          strings "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64* "$ANDROID_HOME"/emulator/lib64/*.so 2>/dev/null \
+            | grep -iE '^[A-Za-z0-9]*(dma|colorbuffer)[A-Za-z0-9]*$' | sort -u | head -40 || true
+          echo "gpu=$GPU flags=$EMULATOR_FLAGS"
+          # shellcheck disable=SC2086
+          nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu "$GPU" $EMULATOR_FLAGS \
+            -partition-size 8192 -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
           emulator_pid=$!
           adb="$ANDROID_HOME/platform-tools/adb"
           # Up to 15 minutes for the first boot of a cold image; stop at once if the emulator process exits.
