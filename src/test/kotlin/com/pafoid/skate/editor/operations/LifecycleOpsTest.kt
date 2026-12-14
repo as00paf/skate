@@ -2,8 +2,11 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
 import com.pafoid.skate.editor.project.ApkBuilder
+import com.pafoid.skate.editor.project.BundleBuilder
+import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.utils.AssetsPacker
@@ -185,6 +188,99 @@ class LifecycleOpsTest {
             val pack = zip.getEntry("assets/game.bin")
             assertEquals(java.util.zip.ZipEntry.STORED, pack.method, "the player reads the pack in place")
             assertTrue(zip.getEntry("AndroidManifest.xml") != null)
+        }
+    }
+
+    @Test
+    fun Export_AndroidAppBundle_BuildsTheAab_WithTheUploadKey_AndRefusesTheDebugKeystore() {
+        val out = File(dir, "ExportBundle")
+        val sdk = File(dir, "sdk-aab").apply { mkdirs() }
+        val template = File(dir, "skate-player.aab").apply { writeText("template") }
+        val keystore = File(dir, "upload.p12").apply { writeText("p12") }
+        val aliases = mutableListOf<String>()
+        val bundles = BundleBuilder { t, _, _, signing, output, _ ->
+            assertEquals(template, t, "the bundle template, not the APK's")
+            aliases += signing.alias
+            output.apply { writeText("aab") }
+        }
+        val packaging = AndroidPackaging(
+            { _, _, _, _, _, _ -> error("no APK for a bundle") }, { GameJarSearch(null, emptyList()) },
+            bundles, { GameJarSearch(template, emptyList()) }, { File(dir, "debug.keystore") },
+        ) { null }
+        val args = ExportOps.Export(
+            ExportOptions(target = ExportTarget.ANDROID, outputDir = out.path),
+            androidSdkPath = { sdk.path },
+            android = packaging,
+            androidFormat = AndroidFormat.AAB,
+        )
+        val before = session.project.android
+        try {
+            var refused: ExportResult? = null
+            val failure = assertThrows<OpFailure> { ExportOps.export.run(session, args.copy(onResult = { refused = it })) }
+            assertTrue(failure.message!!.contains("debug keystore"), failure.message)
+            assertEquals(ExportFailure.ANDROID_FAILED, refused!!.failure)
+            assertTrue(aliases.isEmpty())
+
+            session.project.android = AndroidSettings(keystorePath = keystore.path, keyAlias = "upload")
+            val result = ExportOps.export.run(session, args.copy(keystorePasswords = KeystorePasswords("secret".toCharArray())))
+            assertTrue(result is OpResult.Ok, "$result")
+            assertEquals(File(out, "First.aab").path, (result as OpResult.Ok).data.jsonObject["bundle"]!!.jsonPrimitive.content)
+            assertEquals(listOf("upload"), aliases)
+        } finally {
+            session.project.android = before
+        }
+    }
+
+    @Test
+    fun Export_AndroidFormat_IsAnOperationParameter_ForTheCli() {
+        val export = ExportOps.export
+        val aab = JsonObject(mapOf("target" to JsonPrimitive("ANDROID"), "androidFormat" to JsonPrimitive("AAB")))
+        assertEquals(AndroidFormat.AAB, export.parse(OpArgs(export.id, export.params, aab)).androidFormat)
+        assertEquals(AndroidFormat.APK, export.parse(OpArgs(export.id, export.params, JsonObject(emptyMap()))).androidFormat)
+        assertTrue(failed(ExportOps.export, "target" to "ANDROID", "androidFormat" to "IPA").contains("must be one of"))
+    }
+
+    /**
+     * Runs the real d8 and jarsigner where the SDK and the player's bundle template (`build.sh android template`) are:
+     * a throwaway PKCS12 upload key from keytool, then `jarsigner -verify` on the exported `.aab`.
+     */
+    @Test
+    fun Export_AndroidAppBundle_WithTheRealToolchain_WritesASignedAab() {
+        val sdk = AndroidExport.sdkDir(null)
+        val template = AndroidExport.templateSearch(AndroidFormat.AAB).jar?.takeIf { it.isFile }
+        val bin = File(System.getProperty("java.home"), "bin")
+        val exe = if (System.getProperty("os.name").startsWith("Windows")) ".exe" else ""
+        val keytool = File(bin, "keytool$exe")
+        val jarsigner = File(bin, "jarsigner$exe")
+        assumeTrue(sdk != null && template != null && keytool.isFile && jarsigner.isFile, "needs the Android SDK, the bundle template and a JDK")
+        val keystore = File(dir, "real-upload.p12")
+        val made = ProcessBuilder(
+            keytool.path, "-genkeypair", "-keystore", keystore.path, "-storetype", "PKCS12", "-storepass", "test-pass",
+            "-alias", "upload", "-keyalg", "RSA", "-keysize", "2048", "-validity", "2", "-dname", "CN=Skate Test",
+        ).redirectErrorStream(true).start()
+        assertEquals(0, made.waitFor(), made.inputStream.bufferedReader().readText())
+
+        val out = File(dir, "ExportBundleReal")
+        val before = session.project.android
+        try {
+            session.project.android = AndroidSettings(packageId = "com.skate.first", keystorePath = keystore.path, keyAlias = "upload")
+            val args = ExportOps.Export(
+                ExportOptions(target = ExportTarget.ANDROID, outputDir = out.path),
+                keystorePasswords = KeystorePasswords("test-pass".toCharArray()),
+                androidFormat = AndroidFormat.AAB,
+            )
+            val result = ExportOps.export.run(session, args)
+            val aab = File(((result as OpResult.Ok).data.jsonObject["bundle"]!!.jsonPrimitive.content))
+            java.util.zip.ZipFile(aab).use { zip ->
+                assertTrue(zip.getEntry("base/manifest/AndroidManifest.xml") != null)
+                assertTrue(zip.getEntry("base/assets/game.bin") != null)
+            }
+            val verify = ProcessBuilder(jarsigner.path, "-verify", aab.path).redirectErrorStream(true).start()
+            val output = verify.inputStream.bufferedReader().readText()
+            assertEquals(0, verify.waitFor(), output)
+            assertTrue(output.contains("jar verified"), output)
+        } finally {
+            session.project.android = before
         }
     }
 
