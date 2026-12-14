@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
+import kotlin.math.abs
+import kotlin.math.sqrt
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -137,7 +139,7 @@ object DebrisMath {
         )
         if (breakImpulse > 0f) {
             var dx = center.x - point.x; var dy = center.y - point.y; var dz = center.z - point.z
-            val length = kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+            val length = sqrt(dx * dx + dy * dy + dz * dz)
             if (length < 1e-4f) { dx = 0f; dy = 1f; dz = 0f } else { dx /= length; dy /= length; dz /= length }
             dest.add(dx * breakImpulse, dy * breakImpulse, dz * breakImpulse)
         }
@@ -146,7 +148,7 @@ object DebrisMath {
 
     /** Mass of [piece] for a prop of [propMass] kg (or, with none, [DEBRIS_FALLBACK_DENSITY] times its scaled volume). */
     fun pieceMass(fracture: FractureData, piece: FracturePiece, propMass: Float, scale: Vector3f): Float {
-        val volumeScale = kotlin.math.abs(scale.x * scale.y * scale.z)
+        val volumeScale = abs(scale.x * scale.y * scale.z)
         val mass = if (propMass > 0f) fracture.massOf(piece, propMass) else piece.volume * volumeScale * DEBRIS_FALLBACK_DENSITY
         return mass.coerceAtLeast(DEBRIS_MIN_PIECE_MASS)
     }

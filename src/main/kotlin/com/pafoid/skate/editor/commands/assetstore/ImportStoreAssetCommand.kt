@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.assetstore.StoreImporter
 import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
+import java.io.File
 import kotlinx.coroutines.Job
 
 /** Runs [io] on a worker, then [main] on the main thread; the returned job completes after [main] has run. */
@@ -31,7 +32,7 @@ class ImportStoreAssetCommand(
     @Volatile private var job: Job? = null
 
     /** Import folder of the last successful run; kept after undo so views can refresh it. */
-    @Volatile var importedFolder: java.io.File? = null
+    @Volatile var importedFolder: File? = null
         private set
     val title: String get() = request.title
 

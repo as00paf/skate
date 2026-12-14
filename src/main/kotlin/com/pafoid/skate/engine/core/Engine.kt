@@ -117,6 +117,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import java.io.File
 
 /** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
 class Engine(referenceOnlyAssets: Boolean = false) {
@@ -230,7 +231,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         private set
 
     /** Reopening the same game keeps the instance, so its registered participants stay. */
-    fun openGameSaves(gameName: String, directory: java.io.File = defaultSaveDirectory(gameName)): GameSaves {
+    fun openGameSaves(gameName: String, directory: File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
         closeGameSaves()
         return GameSaves(SaveGameStore(directory)).also { saves ->
@@ -429,7 +430,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     )
 
     private fun loadFont(path: String): UiFont? {
-        val file = java.io.File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
+        val file = File(assetsManager.paths.localPath(path)).takeIf { it.isFile }
         if (file == null) { logger.log("UI font not found: $path", LoggerService.LogLevel.WARN); return null }
         return runCatching { SdfFont.create(file, readFontImportSettings(file)) }
             .onFailure { logger.log("UI font $path failed to load: ${it.message}", LoggerService.LogLevel.WARN) }.getOrNull()

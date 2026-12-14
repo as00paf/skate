@@ -29,6 +29,8 @@ import com.pafoid.skate.engine.render.vegetation.SurfaceHits
 import com.pafoid.skate.engine.render.vegetation.SurfaceProbe
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.logging.Logger
+import java.lang.System as JSystem
 import kotlin.math.atan2
 
 /**
@@ -40,7 +42,7 @@ class FoliageSystem(
     private val probeFor: ((GameObject, FoliageComponent, Vector3f) -> SurfaceProbe?)? = null,
     private val physicsQueries: () -> ScenePhysicsQueries? = { null },
     private val warn: (String) -> Unit = { LOG.warning(it) },
-    private val nanoTime: () -> Long = java.lang.System::nanoTime,
+    private val nanoTime: () -> Long = JSystem::nanoTime,
     private val assetPaths: () -> AssetPaths? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
     override val runsWhilePaused: Boolean get() = true
@@ -112,7 +114,7 @@ class FoliageSystem(
                 seed, foliage.resolvedSeedName(), foliage.seedOffset,
                 foliage.maxSlope, foliage.areaHeight, foliage.surfaceLayers, foliage.surfaces,
                 when {
-                    terrain != null -> terrain.let { (t, at) -> listOf(java.lang.System.identityHashCode(t), t.runtime.version, at.x, at.y, at.z) }
+                    terrain != null -> terrain.let { (t, at) -> listOf(JSystem.identityHashCode(t), t.runtime.version, at.x, at.y, at.z) }
                     mesh && queries != null -> listOf(surfaceSignature(queries, foliage, origin, yaw))
                     else -> emptyList()
                 },
@@ -258,7 +260,7 @@ class FoliageSystem(
 
         const val MASK_RECHECK = 1f
 
-        private val LOG = java.util.logging.Logger.getLogger(FoliageSystem::class.java.name)
+        private val LOG = Logger.getLogger(FoliageSystem::class.java.name)
 
         /** Largest patch side in metres (terrain scatter covers larger areas). */
         const val MAX_AREA = 1024f

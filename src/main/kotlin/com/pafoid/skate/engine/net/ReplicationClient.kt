@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.ecs.GameObject
+import java.nio.BufferUnderflowException
 
 /**
  * Client side of replication: spawns/despawns objects through the game supplied [spawner]/[despawner]
@@ -164,7 +165,7 @@ class ReplicationClient(
                 }
             }
         } catch (_: IllegalArgumentException) {
-        } catch (_: java.nio.BufferUnderflowException) {
+        } catch (_: BufferUnderflowException) {
         }
     }
 

@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.render.terrain.SurfaceTintUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.utils.TextureSlots
+import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -36,7 +37,7 @@ class ModelRenderer(
 ) {
 
     private val materialBinder = MaterialBinder { slot, texture -> device().commandList().setTexture(slot, texture.rhi) }
-    private val sinks = java.util.IdentityHashMap<Shader, ShaderUniformSink>()
+    private val sinks = IdentityHashMap<Shader, ShaderUniformSink>()
 
     /** Indexed by `2 * blended + doubleSided`, see [PipelineStates.mesh]. */
     private val pipelines = arrayOf(

@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.terrain
 
+import kotlin.math.acos
 import kotlin.math.ceil
+import kotlin.math.sqrt
 
 /** The average layer colour per [metresPerTexel] (32 m), shading the far field. */
 class TerrainMacro(val width: Int, val height: Int, val metresPerTexel: Float, val rgb: ByteArray) {
@@ -27,8 +29,8 @@ class TerrainMacro(val width: Int, val height: Int, val metresPerTexel: Float, v
                 val h = overview.heightAt(x, z)
                 val dx = overview.heightAt(x + e, z) - overview.heightAt(x - e, z)
                 val dz = overview.heightAt(x, z + e) - overview.heightAt(x, z - e)
-                val ny = 2f * e / kotlin.math.sqrt(dx * dx + 4f * e * e + dz * dz)
-                val slope = Math.toDegrees(kotlin.math.acos(ny.coerceIn(-1f, 1f).toDouble())).toFloat()
+                val ny = 2f * e / sqrt(dx * dx + 4f * e * e + dz * dz)
+                val slope = Math.toDegrees(acos(ny.coerceIn(-1f, 1f).toDouble())).toFloat()
                 if (map != null) {
                     map.weightsAt(x, z, h, biomeWeights)
                     TerrainWeights.layerWeights(generator.biomes, biomeWeights, h, slope, w)

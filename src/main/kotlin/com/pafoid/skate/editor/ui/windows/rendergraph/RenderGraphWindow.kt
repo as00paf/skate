@@ -26,6 +26,7 @@ import imgui.type.ImBoolean
 import imgui.type.ImInt
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * The Render Graph window: passes as boxes in execution order with their resources as labelled edges, per-pass GPU/CPU
@@ -254,7 +255,7 @@ class RenderGraphWindow(
     private fun dashed(dl: ImDrawList, ax: Float, ay: Float, bx: Float, by: Float, color: Int, thickness: Float) {
         val dx = bx - ax
         val dy = by - ay
-        val len = kotlin.math.sqrt(dx * dx + dy * dy)
+        val len = sqrt(dx * dx + dy * dy)
         if (len < 1f) return
         val dash = 6f
         var t = 0f

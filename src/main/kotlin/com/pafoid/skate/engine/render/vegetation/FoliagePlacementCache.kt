@@ -9,6 +9,8 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Saved after a bake so Play loads cells instead of raycasting; another [keyHash] is stale. Big-endian: `SKFC`,
@@ -122,7 +124,7 @@ interface FoliageCacheStore {
                 file.parentFile?.mkdirs()
                 val temp = File(file.parentFile, file.name + ".part")
                 temp.writeBytes(bytes)
-                java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }
 

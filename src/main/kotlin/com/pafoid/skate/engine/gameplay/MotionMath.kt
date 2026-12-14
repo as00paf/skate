@@ -5,7 +5,10 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 object MotionMath {
 
@@ -27,7 +30,7 @@ object MotionMath {
     fun yawOfDirection(direction: Vector3f): Float = atan2(direction.x, direction.z)
 
     fun directionOfYaw(yaw: Float, dest: Vector3f = Vector3f()): Vector3f =
-        dest.set(kotlin.math.sin(yaw), 0f, kotlin.math.cos(yaw))
+        dest.set(sin(yaw), 0f, cos(yaw))
 
     /** 0 = +Z. */
     fun yawOfRotation(q: Quaternionf): Float =
@@ -38,7 +41,7 @@ object MotionMath {
         val m = org.joml.Matrix3f().set(q)
         // JOML names fields column first: m20 is column 2, row 0 (sin of the middle angle for Rx·Ry·Rz).
         // cos of the middle angle from the other terms of its row: atan2 keeps precision where asin(≈1) does not.
-        val cosY = kotlin.math.sqrt(m.m00 * m.m00 + m.m10 * m.m10)
+        val cosY = sqrt(m.m00 * m.m00 + m.m10 * m.m10)
         val y = atan2(m.m20, cosY)
         return if (cosY > 1e-6f) {
             dest.set(atan2(-m.m21, m.m22), y, atan2(-m.m10, m.m00))

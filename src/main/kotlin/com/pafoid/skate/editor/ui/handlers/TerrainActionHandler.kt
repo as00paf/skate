@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import org.joml.Vector3f
 import java.io.File
+import kotlin.math.abs
 
 /**
  * Terrain editing: turns inspector and context-menu requests into undoable commands, owns the [TerrainEditing] service
@@ -87,7 +88,7 @@ class TerrainActionHandler(
         fun terrainUnder(terrains: List<TerrainComponent>, world: Vector3f): TerrainComponent? = terrains.firstOrNull { t ->
             val origin = t.gameObject?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
             val half = (t.runtime.layout?.size ?: t.effectiveSize()) * 0.5f
-            kotlin.math.abs(world.x - origin.x) <= half && kotlin.math.abs(world.z - origin.z) <= half
+            abs(world.x - origin.x) <= half && abs(world.z - origin.z) <= half
         } ?: terrains.firstOrNull()
 
         /** World bounding spheres of the meshes in [target]'s tree; a 0.5 m sphere at [position] when it has none. */

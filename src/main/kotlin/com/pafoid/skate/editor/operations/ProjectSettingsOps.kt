@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.settings.TextureQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -174,7 +175,7 @@ object ProjectSettingsOps {
         override fun run(session: EditorSession, args: String): OpResult {
             val project = session.project
             val path = project.scenesPath.firstOrNull { it == args }
-                ?: project.scenesPath.firstOrNull { java.io.File(it).nameWithoutExtension == args }
+                ?: project.scenesPath.firstOrNull { File(it).nameWithoutExtension == args }
                 ?: throw OpFailure("Scene '$args' is not in the project (${project.scenesPath.joinToString()})")
             return session.edit(SetDefaultSceneCommand(project, path).takeUnless { it.isNoOp })
         }

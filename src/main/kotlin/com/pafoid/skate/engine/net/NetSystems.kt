@@ -3,9 +3,10 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
+import java.lang.System as JSystem
 import kotlin.reflect.KClass
 
-private fun monotonicMs(): Long = java.lang.System.nanoTime() / 1_000_000
+private fun monotonicMs(): Long = JSystem.nanoTime() / 1_000_000
 
 /**
  * Runs the server once per fixed step, after physics: receives packets, applies one input per client through

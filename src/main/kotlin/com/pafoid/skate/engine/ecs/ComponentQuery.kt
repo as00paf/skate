@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs
 
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.reflect.KClass
 
 /**
@@ -8,7 +9,7 @@ import kotlin.reflect.KClass
  */
 object EcsChanges {
     /** Atomic: a scene prepared on a loader thread bumps it too; a lost bump could leave a query stale. */
-    private val counter = java.util.concurrent.atomic.AtomicLong(0L)
+    private val counter = AtomicLong(0L)
 
     val version: Long get() = counter.get()
 

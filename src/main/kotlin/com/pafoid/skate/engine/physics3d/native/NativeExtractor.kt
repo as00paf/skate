@@ -5,6 +5,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 
 /**
@@ -40,7 +41,7 @@ internal object NativeExtractor {
         return target
     }
 
-    private fun moveIntoPlace(temp: java.nio.file.Path, target: File) {
+    private fun moveIntoPlace(temp: Path, target: File) {
         try {
             Files.move(temp, target.toPath(), StandardCopyOption.ATOMIC_MOVE)
         } catch (e: AtomicMoveNotSupportedException) {

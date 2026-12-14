@@ -7,6 +7,7 @@
 // Controls: Left/Right move (hold to repeat), Up or X rotate, Z rotate back, Down soft drop, Space hard drop,
 // P pause, R restart.
 
+import java.util.Random
 import org.joml.Vector3f
 import org.joml.Vector4f
 
@@ -61,7 +62,7 @@ val GHOST = 0.4f
 
 // 0 = empty, otherwise shape index + 1 (the color of the locked cell)
 var board = Array(ROWS) { IntArray(COLS) }
-var rng = java.util.Random(1)
+var rng = Random(1)
 val bag = mutableListOf<Int>()
 var cells: List<Pair<Int, Int>> = emptyList()
 var shape = 0
@@ -284,7 +285,7 @@ fun render() {
 }
 
 onCreate { ctx ->
-    rng = java.util.Random(ctx.properties["seed"]?.toLongOrNull() ?: System.nanoTime())
+    rng = Random(ctx.properties["seed"]?.toLongOrNull() ?: System.nanoTime())
     pool = (0 until POOL).map { ctx.scene.find("Cell_$it") ?: error("Missing Cell_$it") }
     ghosts = (0 until 4).mapNotNull { ctx.scene.find("Ghost_$it") }
     nexts = (0 until 4).mapNotNull { ctx.scene.find("Next_$it") }

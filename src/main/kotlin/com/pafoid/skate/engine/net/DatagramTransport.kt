@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.net
 
+import java.nio.BufferUnderflowException
+import java.util.concurrent.ThreadLocalRandom
+
 /**
  * Shared connection management for datagram based transports: handshake, per-connection
  * [ReliabilityLayer], timeouts. Subclasses only move raw datagrams.
@@ -59,7 +62,7 @@ abstract class DatagramTransport(
     override fun connect(host: String, port: Int) {
         serverMode = false
         pendingRemote = openClient(host, port)
-        pendingSalt = java.util.concurrent.ThreadLocalRandom.current().nextInt()
+        pendingSalt = ThreadLocalRandom.current().nextInt()
         pendingSinceMs = -1L
         lastConnectSendMs = Long.MIN_VALUE
     }
@@ -127,7 +130,7 @@ abstract class DatagramTransport(
                 DISCONNECT -> if (conn != null) drop(conn, "remote closed", listener, notifyPeer = false)
             }
         } catch (_: IllegalArgumentException) {
-        } catch (_: java.nio.BufferUnderflowException) {
+        } catch (_: BufferUnderflowException) {
         }
     }
 

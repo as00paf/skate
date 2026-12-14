@@ -6,6 +6,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
+import java.util.concurrent.atomic.AtomicLong
 
 /** Implementations are thread-safe: streamed terrain chunks are read from the common pool while the main thread loads. */
 interface PackSource : Closeable {
@@ -27,7 +28,7 @@ class FileChannelPackSource(val file: File, private val baseOffset: Long = 0, wi
     private val channel: FileChannel = FileChannel.open(file.toPath(), StandardOpenOption.READ)
 
     /** For tests that check a pack is not read whole. */
-    private val counter = java.util.concurrent.atomic.AtomicLong()
+    private val counter = AtomicLong()
     val bytesRead: Long get() = counter.get()
 
     private val windowLength: Long? = windowLength.takeIf { it >= 0 }

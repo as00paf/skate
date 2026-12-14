@@ -1,12 +1,14 @@
 package com.pafoid.skate.engine.core
 
+import kotlin.math.abs
+
 /** CLDR plural categories for the locales the engine ships; unknown languages use the English rule. */
 enum class PluralCategory(val suffix: String) { ZERO("zero"), ONE("one"), TWO("two"), FEW("few"), MANY("many"), OTHER("other") }
 
 object PluralRules {
     fun category(locale: String, n: Int): PluralCategory {
         val lang = locale.lowercase().substringBefore('_').substringBefore('-')
-        val abs = kotlin.math.abs(n)
+        val abs = abs(n)
         return when (lang) {
             "ja", "zh", "ko", "vi", "th", "id" -> PluralCategory.OTHER
             "fr", "pt" -> if (abs <= 1) PluralCategory.ONE else PluralCategory.OTHER

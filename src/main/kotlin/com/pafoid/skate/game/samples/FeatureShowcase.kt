@@ -187,9 +187,12 @@ import com.pafoid.skate.game.prefabs.PrefabType
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
+import java.util.Locale
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * New features add an area here (GameEngine.md rule 8); see docs/samples.md for what to check in each. Objects are
@@ -284,7 +287,7 @@ object FeatureShowcase {
     private const val SWIM_SLAB = 0.5f
     val SWIM_WATER_LEVEL get() = -SWIM_FREEBOARD
     val SWIM_BOTTOM get() = SWIM_WATER_LEVEL - SWIM_DEPTH
-    val SWIM_SLOPE_DEG get() = Math.toDegrees(kotlin.math.atan2(-SWIM_BOTTOM, SWIM_MAX_X - SWIM_MIN_X).toDouble()).toFloat()
+    val SWIM_SLOPE_DEG get() = Math.toDegrees(atan2(-SWIM_BOTTOM, SWIM_MAX_X - SWIM_MIN_X).toDouble()).toFloat()
 
     const val POOL = "[Nature] Pool"
     const val NATURE_GRASS = "[Nature] Grass (Foliage)"
@@ -553,7 +556,7 @@ object FeatureShowcase {
     /** Each ring's points are shared by its side quads and the cap, so the mesh is closed: runtime fracture refuses open meshes. */
     fun statueObj(): String {
         val sb = StringBuilder("# ShowcaseStatue (TLG-46, generated, do not edit)\no ShowcaseStatue\n")
-        fun f(v: Float) = String.format(java.util.Locale.ROOT, "%.4f", v)
+        fun f(v: Float) = String.format(Locale.ROOT, "%.4f", v)
         val rings = STATUE_PROFILE.size
         for ((r, y) in STATUE_PROFILE) for (k in 0 until STATUE_SECTORS) {
             val a = 2.0 * PI * k / STATUE_SECTORS
@@ -1667,10 +1670,10 @@ object FeatureShowcase {
             add(staticBox(SWIM_EDGE_WALL, Vector3f(SWIM_MAX_X + SWIM_WALL / 2f, bottom - SWIM_SLAB + edgeHalfY, cz), Vector3f(SWIM_WALL / 2f, edgeHalfY, hz), wall))
             // A 0.5 m plank whose top runs from the basin's floor at the west wall to the floor's top.
             val run = SWIM_MAX_X - SWIM_MIN_X; val rise = -bottom
-            val length = kotlin.math.sqrt(run * run + rise * rise)
+            val length = sqrt(run * run + rise * rise)
             val angle = SWIM_SLOPE_DEG; val rad = Math.toRadians(angle.toDouble())
             val plank = 0.25f
-            val slopeCenter = Vector3f(cx + plank * kotlin.math.sin(rad).toFloat(), bottom / 2f - plank * kotlin.math.cos(rad).toFloat(), (SWIM_SLOPE_Z_MIN + SWIM_MAX_Z) / 2f)
+            val slopeCenter = Vector3f(cx + plank * sin(rad).toFloat(), bottom / 2f - plank * cos(rad).toFloat(), (SWIM_SLOPE_Z_MIN + SWIM_MAX_Z) / 2f)
             add(mesh(SWIM_SLOPE, EngineDefaults.Models.CUBE, slopeCenter, Vector3f(length / 2f, plank, (SWIM_MAX_Z - SWIM_SLOPE_Z_MIN) / 2f),
                 Material(baseColor = Vector4f(0.8f, 0.75f, 0.6f, 1f)), castShadow = false, rotation = Vector3f(0f, 0f, angle))
                 .addComponent(RigidBody3D(0f, BodyType.Static))

@@ -12,6 +12,11 @@ import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
 import com.pafoid.skate.editor.commands.objects.ComponentValues
+import java.lang.Boolean as JBoolean
+import java.lang.Double as JDouble
+import java.lang.Float as JFloat
+import java.lang.Integer as JInteger
+import java.lang.Long as JLong
 
 sealed interface FieldKind {
     object IntField : FieldKind
@@ -66,11 +71,11 @@ sealed interface FieldKind {
         fun of(type: Type): FieldKind {
             val raw = rawClass(type) ?: return Unsupported("unresolved type $type")
             return when {
-                raw == Int::class.javaPrimitiveType || raw == java.lang.Integer::class.java -> IntField
-                raw == Long::class.javaPrimitiveType || raw == java.lang.Long::class.java -> LongField
-                raw == Float::class.javaPrimitiveType || raw == java.lang.Float::class.java -> FloatField
-                raw == Double::class.javaPrimitiveType || raw == java.lang.Double::class.java -> DoubleField
-                raw == Boolean::class.javaPrimitiveType || raw == java.lang.Boolean::class.java -> BoolField
+                raw == Int::class.javaPrimitiveType || raw == JInteger::class.java -> IntField
+                raw == Long::class.javaPrimitiveType || raw == JLong::class.java -> LongField
+                raw == Float::class.javaPrimitiveType || raw == JFloat::class.java -> FloatField
+                raw == Double::class.javaPrimitiveType || raw == JDouble::class.java -> DoubleField
+                raw == Boolean::class.javaPrimitiveType || raw == JBoolean::class.java -> BoolField
                 raw == String::class.java -> TextField
                 raw == Vector2f::class.java -> Vec2Field
                 raw == Vector3f::class.java -> Vec3Field

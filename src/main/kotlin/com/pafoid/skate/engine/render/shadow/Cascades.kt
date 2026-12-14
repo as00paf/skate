@@ -6,6 +6,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** Practical split scheme (PSSM); view-space depth, positive. */
@@ -89,7 +90,7 @@ class CascadeFitter {
         var r2 = 0f
         for (c in corners) r2 = maxOf(r2, c.distanceSquared(center))
         // Round up so float noise in the corners never changes the projection size frame to frame.
-        val radius = ceil(kotlin.math.sqrt(r2) * RADIUS_QUANTUM) / RADIUS_QUANTUM
+        val radius = ceil(sqrt(r2) * RADIUS_QUANTUM) / RADIUS_QUANTUM
         return fitSphere(center, radius, lightDirection, resolution, casterExtension, out)
     }
 

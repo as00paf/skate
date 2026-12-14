@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import java.nio.ByteBuffer
 
 /** [gameJar]: `gradlew gameJar` builds one per platform. */
 enum class ExportTarget(val gameJar: String?) {
@@ -280,7 +281,7 @@ class ProjectExporter(
         val index = EmbeddedPack.index(jar) ?: return listOf("${jar.name} has no ${EmbeddedPack.INDEX}")
         return EmbeddedPack.open(jar, index).use { source ->
             val bin = source.read(0, Math.toIntExact(source.size))
-            val headerSize = java.nio.ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
+            val headerSize = ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
             PackBuilder.verify(bin.copyOfRange(headerSize, bin.size), manifest)
         }
     }
@@ -345,7 +346,7 @@ class ProjectExporter(
     private fun verifyPack(outputDir: File): List<String> {
         val manifest = assetsPacker.lastManifest ?: return listOf("no manifest")
         val bin = File(outputDir, AssetsPacker.BIN_FILE).readBytes()
-        val headerSize = java.nio.ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
+        val headerSize = ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
         return PackBuilder.verify(bin.copyOfRange(headerSize, bin.size), manifest)
     }
 

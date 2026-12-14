@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.theme
 
 import com.pafoid.skate.editor.imgui.data.Style
 import com.pafoid.skate.editor.imgui.data.Theme
+import java.io.File
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.joml.Vector2f
@@ -136,7 +137,7 @@ class ThemeLibrary(val themes: List<EditorTheme>, val errors: List<String> = emp
     companion object {
         const val SUFFIX = ".theme.json"
 
-        fun load(dir: java.io.File): ThemeLibrary {
+        fun load(dir: File): ThemeLibrary {
             val files = dir.listFiles { f -> f.isFile && f.name.endsWith(SUFFIX) }.orEmpty().sortedBy { it.name }
             val errors = mutableListOf<String>()
             val themes = files.mapNotNull { f ->

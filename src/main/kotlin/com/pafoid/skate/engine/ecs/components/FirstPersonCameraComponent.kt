@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
@@ -27,7 +28,7 @@ class FirstPersonCameraComponent(
     @Range(min = -89.0, max = 89.0) var maxPitch: Float = 80f,
 ) : Component() {
 
-    @Transient @kotlin.jvm.Transient val state = FirstPersonCameraState()
+    @Transient @JvmTransient val state = FirstPersonCameraState()
 }
 
 /** Per-play state of a [FirstPersonCameraComponent]; [initialized] false makes the next update snap. */

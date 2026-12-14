@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.platform
 
+import java.io.File
 import kotlinx.serialization.Serializable
 
 /** Why [SteamSettings] cannot start Steam, or which achievement entries are wrong. The editor translates each. */
@@ -75,9 +76,9 @@ object SteamAppIdFile {
     const val NAME = "steam_appid.txt"
 
     /** Returns true when [dir] now holds a file with [appId]. */
-    fun ensure(dir: java.io.File, appId: Long): Boolean {
+    fun ensure(dir: File, appId: Long): Boolean {
         if (!isValidSteamAppId(appId)) return false
-        val file = java.io.File(dir, NAME)
+        val file = File(dir, NAME)
         val text = appId.toString()
         if (file.isFile && runCatching { file.readText().trim() }.getOrNull() == text) return true
         return runCatching { file.writeText(text) }.isSuccess
@@ -87,7 +88,7 @@ object SteamAppIdFile {
      * [ensure], or the warning to log when [dir] cannot hold the file (a read-only working folder). Steam
      * still gets a chance to start then: a game launched by the Steam client does not need the file.
      */
-    fun ensureOrWarning(dir: java.io.File, appId: Long): String? =
+    fun ensureOrWarning(dir: File, appId: Long): String? =
         if (ensure(dir, appId)) null
         else "Steam: could not write $NAME with app ID $appId to ${dir.absolutePath} (read-only?). Outside the Steam " +
             "client Steam then cannot start; run from a writable folder, or create that file with the app ID in it."

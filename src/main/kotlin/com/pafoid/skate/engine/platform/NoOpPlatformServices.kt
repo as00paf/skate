@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.platform
 
 import com.pafoid.skate.engine.net.PeerNetwork
+import java.io.File
 
 /**
  * Fallback used when no platform is present. Achievements, stats and the leaderboard live in memory for the
@@ -83,7 +84,7 @@ object PlatformServicesFactory {
         steamEnabled: Boolean = System.getProperty("skate.steam") != "false",
         steam: () -> PlatformServices? = { SteamPlatformServices.tryCreate() },
         /** Writes `steam_appid.txt`; returns a warning when it could not. */
-        writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(java.io.File(".").absoluteFile, it) },
+        writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(File(".").absoluteFile, it) },
         onFallback: (reason: String) -> Unit = {},
         onWarning: (message: String) -> Unit = {},
     ): PlatformServices {

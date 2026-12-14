@@ -38,6 +38,8 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import java.lang.reflect.Field
+import java.util.concurrent.atomic.AtomicInteger
 
 @Serializable
 @Polymorphic
@@ -160,7 +162,7 @@ abstract class Component {
 abstract class SceneComponent : Component()
 
 /** Atomic: components are initialised on loader threads while the main thread creates others. */
-private val COMPONENT_ID_COUNTER = java.util.concurrent.atomic.AtomicInteger(0)
+private val COMPONENT_ID_COUNTER = AtomicInteger(0)
 
 fun initComponentIdCounter(maxId: Int) {
     COMPONENT_ID_COUNTER.set(maxId)
@@ -169,8 +171,8 @@ fun initComponentIdCounter(maxId: Int) {
 fun componentIdCounter(): Int = COMPONENT_ID_COUNTER.get()
 
 /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
-private val fieldCache = mutableMapOf<Class<*>, Array<java.lang.reflect.Field>>()
+private val fieldCache = mutableMapOf<Class<*>, Array<Field>>()
 
-fun getCachedFields(clazz: Class<*>): Array<java.lang.reflect.Field> {
+fun getCachedFields(clazz: Class<*>): Array<Field> {
     return fieldCache.getOrPut(clazz) { clazz.declaredFields }
 }

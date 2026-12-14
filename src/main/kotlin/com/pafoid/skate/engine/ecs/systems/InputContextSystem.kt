@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
+import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
@@ -24,7 +25,7 @@ class InputContextSystem(
     override val runsAfter get() = listOf(InputSystem::class)
 
     private val leases = InputContextLeases(stack)
-    private val live = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+    private val live = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val contexts = query(InputContextComponent::class)
 
     override fun init(scene: Scene) {

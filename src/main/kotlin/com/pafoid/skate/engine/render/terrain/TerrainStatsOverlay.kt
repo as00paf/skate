@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.UiRenderSystem
+import java.lang.System as JSystem
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -98,7 +99,7 @@ class TerrainStatsOverlaySystem(
     private val font: () -> UiFont?,
     terrainLines: () -> List<String> = { emptyList() },
     /** Render systems get no `dt`: the overlay times the frames it draws. */
-    private val nanoTime: () -> Long = java.lang.System::nanoTime,
+    private val nanoTime: () -> Long = JSystem::nanoTime,
 ) : System(priority = ExecutionPriority.LATE) {
     override val phase = SystemPhase.RENDER
     override val runsAfter get() = listOf(UiRenderSystem::class)

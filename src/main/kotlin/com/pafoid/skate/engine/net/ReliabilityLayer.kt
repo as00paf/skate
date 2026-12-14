@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.net
 
+import java.nio.BufferUnderflowException
+
 /**
  * Per-connection reliability on top of an unreliable datagram: packet sequence numbers with a 32-bit ack
  * bitfield, resent reliable-ordered messages and sequenced/unsequenced unreliable messages.
@@ -122,7 +124,7 @@ class ReliabilityLayer(
             }
         } catch (_: IllegalArgumentException) {
             // truncated message: drop the rest of this packet
-        } catch (_: java.nio.BufferUnderflowException) {
+        } catch (_: BufferUnderflowException) {
         }
     }
 

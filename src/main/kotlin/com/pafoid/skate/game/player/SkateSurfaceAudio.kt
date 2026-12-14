@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import java.util.Collections
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -72,7 +73,7 @@ class SkateSurfaceAudioSystem(
 
     override fun fixedUpdate(fixedDt: Float) {
         if (!scene.isRunning) return
-        val riding = java.util.Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
+        val riding = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled && it.mounted } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach

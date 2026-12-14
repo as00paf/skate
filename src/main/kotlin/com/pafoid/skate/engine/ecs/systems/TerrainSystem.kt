@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.terrain.TerrainKey
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailDecay
 import com.pafoid.skate.engine.ui.UIButtonComponent
+import java.util.IdentityHashMap
 
 /**
  * Rebuilds a terrain whose settings, stamps or project seed changed, early in the frame before physics and rendering
@@ -38,8 +39,8 @@ class TerrainSystem(
 
     private class Pending(var key: TerrainKey, var age: Float)
 
-    private val pending = java.util.IdentityHashMap<TerrainComponent, Pending>()
-    private val failed = java.util.IdentityHashMap<TerrainComponent, TerrainKey>()
+    private val pending = IdentityHashMap<TerrainComponent, Pending>()
+    private val failed = IdentityHashMap<TerrainComponent, TerrainKey>()
 
     override fun update(dt: Float) {
         rebuilt = 0

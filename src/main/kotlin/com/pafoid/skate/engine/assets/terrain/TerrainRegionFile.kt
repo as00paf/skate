@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
+import java.util.zip.DataFormatException
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 import kotlin.math.roundToInt
@@ -140,7 +141,7 @@ object TerrainRegionFile {
         val e = header.entries[slot]
         val raw = try {
             inflate(stored, 0, stored.size, e.rawSize)
-        } catch (x: java.util.zip.DataFormatException) {
+        } catch (x: DataFormatException) {
             throw IllegalArgumentException("record $slot is corrupt (${x.message})", x)
         }
         val crc = CRC32().apply { update(raw) }.value.toInt()

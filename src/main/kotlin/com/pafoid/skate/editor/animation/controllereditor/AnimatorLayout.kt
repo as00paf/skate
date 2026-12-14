@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
+import kotlin.math.floor
+
 /**
  * Sizes in the Animator window, from the font size instead of fixed pixels, so the window holds up at every UI scale
  * and spacing density.
@@ -20,13 +22,13 @@ object AnimatorLayout {
     fun panelWidths(available: Float, fontSize: Float, spacing: Float): PanelWidths {
         val room = (available - spacing * 2f).coerceAtLeast(3f)
         // Whole pixels: ImGui rounds item edges, so fractional widths can end a pixel past the panel.
-        val left = kotlin.math.floor(minOf(fontSize * LEFT_EMS, available * LEFT_SHARE)).coerceAtLeast(1f)
-        val right = kotlin.math.floor(minOf(fontSize * RIGHT_EMS, available * RIGHT_SHARE)).coerceAtLeast(1f)
-        val canvas = kotlin.math.floor(room - left - right).coerceAtLeast(1f)
+        val left = floor(minOf(fontSize * LEFT_EMS, available * LEFT_SHARE)).coerceAtLeast(1f)
+        val right = floor(minOf(fontSize * RIGHT_EMS, available * RIGHT_SHARE)).coerceAtLeast(1f)
+        val canvas = floor(room - left - right).coerceAtLeast(1f)
         return PanelWidths(left, canvas, right)
     }
 
-    fun share(available: Float, preferred: Float): Float = kotlin.math.floor(minOf(preferred, available)).coerceAtLeast(1f)
+    fun share(available: Float, preferred: Float): Float = floor(minOf(preferred, available)).coerceAtLeast(1f)
 
     /**
      * [text] broken at spaces into lines no wider than [maxWidth] (as measured by [width]), for a button label that
