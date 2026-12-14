@@ -54,6 +54,7 @@ import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.editor.ui.windows.assetStore.AssetStoreWindow
 import com.pafoid.skate.engine.core.Engine
+import java.io.File
 
 class WindowRegistry(
     engine: Engine,
@@ -64,7 +65,7 @@ class WindowRegistry(
     private val session = editor.editorSession
 
     /** The Properties window's data file inspectors write through the save config file operation. */
-    private val saveConfig: (java.io.File, String) -> Boolean = { file, text ->
+    private val saveConfig: (File, String) -> Boolean = { file, text ->
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
     }
 
