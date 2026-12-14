@@ -1,6 +1,5 @@
 package com.pafoid.skate.mcp
 
-import com.pafoid.skate.cli.SkateCliService
 import com.pafoid.skate.editor.operations.EditorOperations
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -32,9 +31,7 @@ class SkateMcpServerTest {
     fun Mcp_ToolsAreTheOperationsPlusTheSessionTools() {
         val init = rpc("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")
         assertEquals(PROTOCOL_VERSION, init["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
-        val expected = EditorOperations.all.map(::toolName) + SESSION_TOOLS + LEGACY_TOOLS.keys
-        assertEquals(expected.sorted(), toolNames().sorted())
-        assertTrue(LEGACY_TOOLS.values.all { Regex("^[A-Z]{2,4}-\\d+$").matches(it) }, "each legacy tool names the task that replaces it")
+        assertEquals((EditorOperations.all.map(::toolName) + SESSION_TOOLS).sorted(), toolNames().sorted())
     }
 
     @Test
@@ -62,7 +59,7 @@ class SkateMcpServerTest {
     fun Mcp_SessionRunsQueriesAndKeepsTheProjectOpen() {
         val dir = Files.createTempDirectory("skate-mcp").toFile()
         try {
-            val project = SkateCliService(out = {}).createSample("feature-showcase", dir).path.replace("\\", "\\\\")
+            val project = createSample("feature-showcase", dir).path.replace("\\", "\\\\")
             val (e1, scenes) = call(10, "scene_list", """{"project":"$project"}""")
             assertTrue(!e1 && scenes.contains("FeatureShowcase"), scenes)
 
@@ -83,9 +80,31 @@ class SkateMcpServerTest {
             assertTrue(!e5 && info.contains("FeatureShowcase"), info)
 
             val out = dir.resolve("out").path.replace("\\", "\\\\")
-            val (e6, export) = call(20, "export_project", """{"project":"$project","out":"$out"}""")
+            val (e6, export) = call(20, "project_export", """{"project":"$project","outputDir":"$out","target":"PACK_ONLY"}""")
             assertTrue(!e6, export)
             assertTrue(dir.resolve("out").resolve("game.bin").exists())
+
+            val (e7, run) = call(21, "scene_run", """{"frames":2}""")
+            assertTrue(!e7 && run.contains("\"scene\":\"FeatureShowcase\"") && run.contains("\"frames\":2"), run)
+            val (e8, afterRun) = call(22, "undo", "{}")
+            assertTrue(!e8 && afterRun.contains("\"undone\":false"), "a run leaves nothing to undo: $afterRun")
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun Mcp_ProjectCreateWorksWithNoProjectOpen() {
+        val dir = Files.createTempDirectory("skate-mcp").toFile()
+        try {
+            val folder = dir.path.replace("\\", "\\\\")
+            assertTrue(call(1, "project_close", "{}").first, "nothing to close yet")
+            val (e1, created) = call(2, "project_create", """{"name":"Fresh","folder":"$folder","copyEngineDefaults":false}""")
+            assertTrue(!e1 && created.contains("Fresh.skateproject"), created)
+            val (e2, scenes) = call(3, "scene_list", "{}")
+            assertTrue(!e2 && scenes.contains("MainScene"), "the created project is the open one: $scenes")
+            assertTrue(call(4, "project_create", """{"name":"Fresh","folder":"$folder"}""").first, "an existing folder is refused")
+            call(5, "project_close", """{"discard":true}""").let { (e, text) -> assertTrue(!e, text) }
         } finally {
             dir.deleteRecursively()
         }

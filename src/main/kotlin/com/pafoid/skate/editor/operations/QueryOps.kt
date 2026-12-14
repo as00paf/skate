@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -124,7 +126,65 @@ object QueryOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(projectInfo, validate, pack, sceneList, sceneEntities, entityGet, logs)
+    data class Run(val scene: String?, val frames: Int, val dt: Float)
+
+    /**
+     * Plays a copy of a scene with no window, as Play in the editor does on its snapshot: the copy is decoded from the
+     * scene's current state, started and updated [Run.frames] times, then destroyed. The session's scene is not
+     * changed, so a run never leaves edits to save.
+     */
+    val sceneRun = object : Operation<Run>(
+        "scene.run", "Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed", OpKind.QUERY,
+        listOf(
+            OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
+            OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
+            OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): Run {
+            val frames = args.int("frames", DEFAULT_FRAMES).also { if (it <= 0) throw OpFailure("'frames' must be a positive integer") }
+            val dt = args.float("dt", DEFAULT_DT).also { if (it <= 0f) throw OpFailure("'dt' must be a positive number") }
+            return Run(args.optString("scene"), frames, dt)
+        }
+
+        override fun run(session: EditorSession, args: Run): OpResult {
+            val source = args.scene?.let(session::scene) ?: defaultScene(session)
+            val serializer = session.engine.serializer
+            val copy = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
+            session.engine.sceneManager.resolveSceneReferences(copy)
+            val wallMillis = try {
+                copy.start()
+                val start = System.nanoTime()
+                repeat(args.frames) { copy.update(args.dt) }
+                (System.nanoTime() - start) / 1_000_000.0
+            } finally {
+                copy.destroyScene()
+            }
+            return OpResult.Ok(buildJsonObject {
+                put("scene", source.name)
+                put("frames", args.frames)
+                put("simulatedSeconds", args.frames * args.dt)
+                put("wallMillis", wallMillis)
+                put("gameObjects", countObjects(source) - 1)
+                put("components", countComponents(source))
+            })
+        }
+    }
+
+    const val DEFAULT_FRAMES = 60
+    const val DEFAULT_DT = 1f / 60f
+
+    private fun defaultScene(session: EditorSession): Scene {
+        val scenes = session.scenes.ifEmpty { throw OpFailure("The project has no open scenes") }
+        val name = sceneName(session.project.defaultScene)
+        return scenes.firstOrNull { it.name == name } ?: scenes.first()
+    }
+
+    private fun countObjects(obj: GameObject): Int = 1 + obj.children.sumOf { countObjects(it) }
+
+    private fun countComponents(obj: GameObject): Int = obj.components.size + obj.children.sumOf { countComponents(it) }
+
+    val all: List<Operation<*>> = listOf(projectInfo, validate, pack, sceneList, sceneEntities, entityGet, logs, sceneRun)
 
     private fun sceneName(stored: String) = File(stored.replace('\\', '/')).nameWithoutExtension
 

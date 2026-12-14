@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -27,12 +28,12 @@ class SampleExportTest {
     private class Sample(val name: String, val build: (File) -> File)
 
     private val samples = listOf(
-        Sample("tetris") { SkateCliService(out = {}).createSample("tetris", it) },
-        Sample("marble-run") { SkateCliService(out = {}).createSample("marble-run", it) },
-        Sample("parkour") { SkateCliService(out = {}).createSample("parkour", it) },
-        Sample("racing") { SkateCliService(out = {}).createSample("racing", it) },
-        Sample("feature-showcase") { SkateCliService(out = {}).createSample("feature-showcase", it) },
-        Sample("new-project") { SkateCliService(out = {}).createProject("Blank", it) },
+        Sample("tetris") { TestProjects.sample("tetris", it) },
+        Sample("marble-run") { TestProjects.sample("marble-run", it) },
+        Sample("parkour") { TestProjects.sample("parkour", it) },
+        Sample("racing") { TestProjects.sample("racing", it) },
+        Sample("feature-showcase") { TestProjects.sample("feature-showcase", it) },
+        Sample("new-project") { TestProjects.create("Blank", it) },
     )
 
     @Test
@@ -54,8 +55,8 @@ class SampleExportTest {
     @Test
     fun Pack_UsesTheLayoutsBuildsFolder_NotADifferentlyCasedOne() {
         withTempDir { dir ->
-            val projectFile = SkateCliService(out = {}).createProject("Cased", dir)
-            val bin = SkateCliService(out = {}).pack(projectFile.path)
+            val projectFile = TestProjects.create("Cased", dir)
+            val bin = File(TestProjects.call(CliCommand.Pack(projectFile.path)).getValue("pack").jsonPrimitive.content)
             assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
             assertEquals(projectFile.parentFile.canonicalFile, bin.parentFile.parentFile.canonicalFile)
             val names = projectFile.parentFile.list()!!.toList()
@@ -70,7 +71,7 @@ class SampleExportTest {
             samples.forEach { sample ->
                 val projectFile = sample.build(File(dir, "src-${sample.name}").also { it.mkdirs() })
                 val out = File(dir, "out-${sample.name}")
-                SkateCliService(out = {}).export(projectFile.path, out)
+                TestProjects.call(CliCommand.Export(projectFile.path, out.path))
                 projectFile.parentFile.deleteRecursively()
 
                 val resolver = openPack(File(out, "game.bin"))

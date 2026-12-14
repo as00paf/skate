@@ -30,7 +30,7 @@ class InputOperationsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun showcase(): String = SkateCliService(out = {}).createSample("feature-showcase", dir).path
+    private fun showcase(): String = TestProjects.sample("feature-showcase", dir).path
 
     /** Reopens [project] the way a later `skate op` would, and reads its input system. */
     private fun <T> reopened(project: String, read: (InputSystem) -> T): T {

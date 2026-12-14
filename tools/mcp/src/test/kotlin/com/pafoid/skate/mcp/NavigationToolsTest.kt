@@ -1,6 +1,5 @@
 package com.pafoid.skate.mcp
 
-import com.pafoid.skate.cli.SkateCliService
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
@@ -54,7 +53,7 @@ class NavigationToolsTest {
 
     @Test
     fun NavigationBakeTool_BakesUndoesAndSaves() {
-        val project = SkateCliService(out = {}).createSample("feature-showcase", dir)
+        val project = createSample("feature-showcase", dir)
         val sceneName = session(project) { s ->
             val scene = s.scenes.first()
             scene.addChild(

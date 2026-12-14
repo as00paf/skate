@@ -17,7 +17,6 @@ repositories {
 
 dependencies {
     implementation(project(":"))
-    implementation(project(":tools:cli"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.joml)
 
