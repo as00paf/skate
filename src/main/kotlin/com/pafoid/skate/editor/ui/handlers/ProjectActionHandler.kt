@@ -1,29 +1,17 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
+import com.pafoid.skate.editor.operations.SaveOps
+import com.pafoid.skate.editor.operations.changed
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
-import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
-import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
-import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
-import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
-import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
-import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
-import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
-import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
-import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
-import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
-import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.project.CloseProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
-import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
-import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
-import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
-import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
-import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
-import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
-import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
-import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.CreateFileCommand
 import com.pafoid.skate.editor.commands.project.CreateProjectCommand
 import com.pafoid.skate.editor.commands.project.DeleteFileCommand
@@ -31,7 +19,6 @@ import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
-import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -62,7 +49,6 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportResult
@@ -72,7 +58,6 @@ import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
 import javax.swing.filechooser.FileFilter
-import com.pafoid.skate.editor.project.ProjectImages
 
 class ProjectActionHandler(
     private val engine: Engine,
@@ -82,10 +67,11 @@ class ProjectActionHandler(
     private val stringManager: StringManager,
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
     private val closeGuard: CloseGuard? = null,
+    /** The editor's one session (Editor.kt): settings edits run their operation on it. */
+    private val session: EditorSession,
 ) {
     private val jobSystem = engine.jobSystem
     private val eventSystem = engine.eventSystem
-    private val random by lazy { engine.random }
     private val logger = engine.logger
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
@@ -118,102 +104,37 @@ class ProjectActionHandler(
         eventSystem.subscribe<CreateProjectRequested> { event ->
             executeOnMainThread { createWithLoading(event) }
         }
-        eventSystem.subscribe<ProjectEvent.SetGraphicsBackendRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetGraphicsBackendCommand(project, event.backend)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+        // Project Settings and the export dialog: each runs its operation, the same one the CLI and MCP run.
+        val ops = ProjectSettingsOps
+        fun <A> edit(op: Operation<A>, args: A): OpResult? = if (projectManager.currentProject != null) op.runInEditor(session, args) else null
+        eventSystem.subscribe<ProjectEvent.SetGraphicsBackendRequested> { edit(ops.setGraphicsBackend, it.backend) }
+        // Export dialog, Game section. An image picked outside the project is copied into Assets/Textures.
+        eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { edit(ops.setIcon, it.iconPath) }
+        eventSystem.subscribe<ProjectEvent.SetProjectSplashRequested> { edit(ops.setSplash, ProjectSettingsOps.Splash(it.splashPath, it.seconds)) }
+        eventSystem.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { edit(ops.setTargetFps, it.fps) }
+        eventSystem.subscribe<ProjectEvent.SetProjectPhysicsBackendRequested> { edit(ops.setPhysicsBackend, it.backend) }
+        eventSystem.subscribe<ProjectEvent.SetRandomSeedRequested> { edit(ops.setRandomSeed, it.seed) }
+        eventSystem.subscribe<ProjectEvent.SetDefaultSceneRequested> { edit(ops.setDefaultScene, it.scenePath) }
+        eventSystem.subscribe<ProjectEvent.SetPhysicsRateRequested> { edit(ops.setPhysicsRate, it.stepsPerSecond) }
+        eventSystem.subscribe<ProjectEvent.SetPhysicsSolverIterationsRequested> { edit(ops.setSolverIterations, it.iterations) }
+        eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { edit(ops.setCollisionLayers, it.table) }
+        eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { edit(ops.setNetConfig, it.config) }
+        eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { edit(ops.setSteamSettings, it.settings) }
+        eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> {
+            edit(ops.setPauseMenuEntryShown, ProjectSettingsOps.PauseEntry(it.entry, it.shown))
         }
-        // Export dialog, Game section.
-        eventSystem.subscribe<ProjectEvent.SetProjectIconRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            // An image picked outside the project is copied into Assets/Textures, so the project stays portable.
-            val icon = ProjectImages.inProject(project.getProjectDirectory(), event.iconPath)
-            SetProjectIconCommand(project, icon).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetProjectSplashRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val splash = ProjectImages.inProject(project.getProjectDirectory(), event.splashPath)
-            SetProjectSplashCommand(project, splash, event.seconds).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetProjectTargetFpsCommand(project, event.fps).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetProjectPhysicsBackendRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetProjectPhysicsBackendCommand(project, event.backend).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetRandomSeedRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetRandomSeedCommand(project, event.seed) { random.reseed(resolveSeed(it)) }
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
-        eventSystem.subscribe<ProjectEvent.SetDefaultSceneRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetDefaultSceneCommand(project, event.scenePath)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
-        eventSystem.subscribe<ProjectEvent.SetPhysicsRateRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetPhysicsRateCommand(project, event.stepsPerSecond, ::applyPhysicsRate)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
-        eventSystem.subscribe<ProjectEvent.SetPhysicsSolverIterationsRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetPhysicsSolverIterationsCommand(project, event.iterations).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetCollisionLayersCommand(project, event.table).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetNetConfigCommand(project, event.config).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            SetSteamSettingsCommand(project, event.settings).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> { event ->
-            val store = engine.gameLocale.store ?: return@subscribe
-            SetPauseMenuEntryShownCommand(store, event.entry, event.shown).takeUnless { it.isNoOp }?.let { undoRedoManager.executeCommand(it) }
-        }
-        eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetGameLanguageCommand(project.name, engine.gameLocale.strings.locale, event.locale, engine.gameLocale::set)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
+        eventSystem.subscribe<ProjectEvent.SetGameLanguageRequested> { edit(ops.setGameLanguage, it.locale) }
         // The project's physics rate drives the engine's fixed step while it is open.
         eventSystem.subscribe<ProjectEvent.Opened> { applyPhysicsRate(it.project.physicsFPS) }
         eventSystem.subscribe<ProjectEvent.Created> { applyPhysicsRate(it.project.physicsFPS) }
-        eventSystem.subscribe<ProjectEvent.SetGraphicsQualityRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetProjectGraphicsQualityCommand(project, event.quality)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
+        eventSystem.subscribe<ProjectEvent.SetGraphicsQualityRequested> { edit(ops.setGraphicsQuality, it.quality) }
         eventSystem.subscribe<ProjectEvent.SetMsaaSamplesRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetProjectMsaaSamplesCommand(project, event.samples)
-            if (!command.isNoOp) {
-                undoRedoManager.executeCommand(command)
-                settingsManager.onMsaaChanged?.invoke(event.samples)
-            }
+            // The window's sample count follows at once (editor only).
+            if (edit(ops.setMsaaSamples, event.samples)?.changed == true) settingsManager.onMsaaChanged?.invoke(event.samples)
         }
-        eventSystem.subscribe<ProjectEvent.SetTextureQualityRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetProjectTextureQualityCommand(project, event.quality)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
-        eventSystem.subscribe<ProjectEvent.SetShadowQualityRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetProjectShadowQualityCommand(project, event.quality)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
-        eventSystem.subscribe<ProjectEvent.SetLodRequested> { event ->
-            val project = projectManager.currentProject ?: return@subscribe
-            val command = SetProjectLodCommand(project, event.errorScale, event.bias)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
-        }
+        eventSystem.subscribe<ProjectEvent.SetTextureQualityRequested> { edit(ops.setTextureQuality, it.quality) }
+        eventSystem.subscribe<ProjectEvent.SetShadowQualityRequested> { edit(ops.setShadowQuality, it.quality) }
+        eventSystem.subscribe<ProjectEvent.SetLodRequested> { edit(ops.setLod, ProjectSettingsOps.Lod(it.errorScale, it.bias)) }
         eventSystem.subscribe<ProjectEvent.SetFullscreenRequested> { event ->
             val project = projectManager.currentProject ?: return@subscribe
             project.fullscreen = event.enabled
@@ -251,10 +172,7 @@ class ProjectActionHandler(
             eventSystem.publish(WindowAction.Show("window.project_wizard"))
         }
         eventSystem.subscribe<SaveRequested> {
-            executeOnMainThread {
-                val command = SaveProjectCommand(projectManager)
-                undoRedoManager.executeCommand(command)
-            }
+            executeOnMainThread { SaveOps.saveProject.runInEditor(session, Unit) }
         }
         eventSystem.subscribe<LoadLastProjectRequested> {
             executeOnMainThread {

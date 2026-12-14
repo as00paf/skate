@@ -1,0 +1,188 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.editor.commands.input.BindingOperation
+import com.pafoid.skate.editor.commands.input.snapshot
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.DeadZoneSettings
+import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenu
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.templates.ProjectCreator
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+/** The project settings, input settings and save operations on a headless session. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class SettingsOpsTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-settings-ops").toFile()
+    private val projectFile: File = run {
+        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val project = ProjectCreator(Serializer()).create("Ops", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()
+        File(project.projectPath)
+    }
+    private val session by lazy { headlessEditorSession(projectFile.parentFile) }
+    private val project get() = session.project
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
+
+    /** Runs [op] and returns whether it changed anything. */
+    private fun ok(op: Operation<*>, args: String): Boolean {
+        val result = call(op, args)
+        assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
+        return result.changed
+    }
+
+    private fun failed(op: Operation<*>, args: String): String {
+        val result = call(op, args)
+        assertTrue(result is OpResult.Failed, "${op.id} $args: $result")
+        return (result as OpResult.Failed).message
+    }
+
+    @Test
+    fun GraphicsQuality_ChangesTheProject_UndoRestores_SameValueIsANoOp() {
+        val before = project.graphicsQuality
+        val other = GraphicsQuality.entries.first { it != before }
+        val undoCount = session.undoRedo.getUndoCount()
+
+        assertTrue(ok(ProjectSettingsOps.setGraphicsQuality, """{"quality":"${other.name.lowercase()}"}"""))
+        assertEquals(other, project.graphicsQuality)
+        assertTrue(session.undo())
+        assertEquals(before, project.graphicsQuality)
+
+        assertFalse(ok(ProjectSettingsOps.setGraphicsQuality, """{"quality":"${before.name}"}"""), "already set")
+        assertEquals(undoCount, session.undoRedo.getUndoCount(), "a no-op adds nothing to the history")
+    }
+
+    @Test
+    fun BadArguments_AreReportedNotThrown() {
+        assertTrue(failed(ProjectSettingsOps.setShadowQuality, """{"quality":"extreme"}""").contains("must be one of"))
+        assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))
+        assertTrue(failed(ProjectSettingsOps.setCollisionLayers, """{"table":{"names":5}}""").contains("not valid"))
+        assertTrue(failed(ProjectSettingsOps.setPauseMenuEntryShown, """{"entry":"Resume","shown":false}""").contains("entry"))
+    }
+
+    @Test
+    fun PhysicsRate_DrivesTheEngineFixedStep() {
+        val before = project.physicsFPS
+        assertTrue(ok(ProjectSettingsOps.setPhysicsRate, """{"stepsPerSecond":${if (before == 120) 90 else 120}}"""))
+        val rate = project.physicsFPS
+        assertEquals(1f / rate, session.engine.systemManager.fixedTimeStep, 1e-6f)
+        session.undo()
+        assertEquals(before, project.physicsFPS)
+    }
+
+    @Test
+    fun CollisionLayers_TakeTheProjectFileJson() {
+        val table = project.collisionLayers.withName(7, "Rails")
+        val args = JsonObject(mapOf("table" to Json.encodeToJsonElement(CollisionLayerTable.serializer(), table)))
+        assertTrue(ProjectSettingsOps.setCollisionLayers.invoke(session, args).changed)
+        assertEquals("Rails", project.collisionLayers.nameOf(7))
+        session.undo()
+        assertNull(project.collisionLayers.nameOf(7))
+    }
+
+    @Test
+    fun Seed_Takes64BitValues_DefaultScene_TakesANameOrPath() {
+        assertTrue(ok(ProjectSettingsOps.setRandomSeed, """{"seed":"9000000000"}"""))
+        assertEquals(9_000_000_000L, project.randomSeed)
+
+        val scene = project.scenesPath.first()
+        ok(ProjectSettingsOps.setDefaultScene, """{"scene":"${File(scene).nameWithoutExtension}"}""")
+        assertEquals(scene, project.defaultScene)
+        assertTrue(failed(ProjectSettingsOps.setDefaultScene, """{"scene":"Nope"}""").contains("not in the project"))
+    }
+
+    @Test
+    fun Lod_MissingValuesFollowTheQuality() {
+        ok(ProjectSettingsOps.setLod, """{"errorScale":2.0,"bias":1}""")
+        assertEquals(2f, project.lodErrorScale)
+        assertEquals(1, project.lodBias)
+        ok(ProjectSettingsOps.setLod, "{}")
+        assertNull(project.lodErrorScale)
+        assertNull(project.lodBias)
+    }
+
+    @Test
+    fun PauseRowAndGameLanguage_AreWrittenToGameSettings() {
+        val file = gameSettingsFileIn(project.getProjectDirectory())
+        fun saved() = GameSettingsStore(file, LoggerService()).settings
+
+        assertTrue(ok(ProjectSettingsOps.setPauseMenuEntryShown, """{"entry":"${PauseMenu.RESTART}","shown":false}"""))
+        assertTrue(PauseMenu.RESTART in saved().hiddenEntries)
+        session.undo()
+        assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
+
+        val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
+        assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))
+        assertEquals(other, saved().locale)
+    }
+
+    @Test
+    fun DeadZonesAndRumble_EditTheProject_AndSaveIt() {
+        val mappings = project.gameplaySettings.inputMappings
+        val after = mappings.deadZones.snapshot().also { it.leftStick = it.leftStick.copy(inner = 0.31f) }
+        val args = JsonObject(mapOf("deadZones" to Json.encodeToJsonElement(DeadZoneSettings.serializer(), after)))
+        assertTrue(InputSettingsOps.setDeadZones.invoke(session, args).changed)
+        assertEquals(0.31f, mappings.deadZones.leftStick.inner)
+        assertTrue(projectFile.readText().contains("0.31"), "saved at once, as in the editor")
+
+        assertTrue(ok(InputSettingsOps.setRumbleProfiles, """{"profiles":{"profiles":[{"id":"hit","strong":1.0}]}}"""))
+        assertEquals(listOf("hit"), mappings.rumbleProfiles.map { it.id })
+        session.undo()
+        assertFalse(mappings.rumbleProfiles.any { it.id == "hit" })
+    }
+
+    @Test
+    fun KeyBindings_NeedAnInputSystem_TheEditorPassesItsOwnMap() {
+        assertTrue(failed(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").contains("input system"))
+
+        val map = UiNavigationActions.register(ActionMap())
+        val rebind = BindingOperation.Rebind(UiNavigationActions.CONFIRM, null, ActionBinding.Key(70))
+        val result = InputSettingsOps.editBindings.run(session, InputSettingsOps.BindingEdit(rebind, InputSettingsOps.InputTarget(map, null)))
+        assertTrue(result.changed, "$result")
+        assertTrue(ActionBinding.Key(70) in map.bindings(UiNavigationActions.CONFIRM))
+        session.undo()
+        assertFalse(ActionBinding.Key(70) in map.bindings(UiNavigationActions.CONFIRM))
+    }
+
+    @Test
+    fun Save_WritesASceneByName_AndTheProjectFile() {
+        val scene = session.scenes.first().name
+        assertTrue(call(SaveOps.saveScene, """{"scene":"$scene"}""") is OpResult.Ok)
+        assertTrue(failed(SaveOps.saveScene, """{"scene":"Nope"}""").contains("not found"))
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
+    }
+
+    @Test
+    fun Registry_ListsEverySettingsOperation() {
+        val ids = EditorOperations.all.map { it.id }.toSet()
+        (ProjectSettingsOps.all + InputSettingsOps.all + SaveOps.all).forEach { assertTrue(it.id in ids, it.id) }
+    }
+}

@@ -160,6 +160,10 @@ tasks.withType<Test>().configureEach {
     dependsOn(testImguiNatives)
     val imguiNatives = testImguiNatives.map { it.destinationDir.absolutePath }
     jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dimgui.library.path=${imguiNatives.get()}") }
+    // Compiled .kts jars shared by every test JVM, so only the first fork pays the Kotlin compiler's warm-up. Passed
+    // as a JVM argument, not a task input: the folder's path and content never change a test's result.
+    val ktsCache = layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
+    jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
     // Failures only, with their stack traces; passed tests and test output stay in build/reports and test-results
     testLogging {
         events("failed")

@@ -244,7 +244,7 @@ class StoreTypedFoldersTest {
     private fun assertLoadsTextured(model: File, texture: File) {
         val decoded = mutableListOf<String>()
         val textures = mockk<TextureLoader>(relaxed = true)
-        every { textures.decodeFromFile(any(), any()) } answers { decoded += firstArg<String>(); mockk(relaxed = true) }
+        every { textures.decodeFromFile(any(), any(), any()) } answers { decoded += firstArg<String>(); mockk(relaxed = true) }
         val loaded = AssimpLoader(textures, mockk(relaxed = true)).loadModel(model.path)
         assertTrue(loaded.mesh.isNotEmpty(), "no mesh in ${model.name}")
         assertTrue(loaded.mesh.any { it.material.baseColorTexture != null }, "no base colour texture in ${model.name}")

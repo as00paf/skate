@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -73,6 +74,9 @@ class Editor(
 
     val undoRedoManager = UndoRedoManager(engine.eventSystem, engine.logger)
 
+    /** The editor's one operation session: handlers run the same operations as the CLI and MCP on it. */
+    val editorSession = EditorSession(engine, projectManager, undoRedoManager)
+
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { engine.eventSystem.publish(SceneAction.SaveRequested(it)) })
         registry.register(
@@ -106,6 +110,7 @@ class Editor(
             settingsManager,
             editorCamera,
             closeGuard,
+            editorSession,
         )
 
     val vcsSession = VcsSession(
