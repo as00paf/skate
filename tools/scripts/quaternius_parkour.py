@@ -107,9 +107,15 @@ def sample(times, values, t):
     return values[-1]
 
 
-def main(ual1, ual2, out):
-    sources = [read_glb(ual1), read_glb(ual2)]
-    j, data = sources[1]
+def build(paths, clips, out, generator, bind_relative=False):
+    """
+    [clips] are (index in [paths], clip name). The rig, mesh and skin come from the last file.
+
+    [bind_relative] writes each rotation key as `rest⁻¹ * key`: the engine plays a key as `bindLocal * key`
+    (`Animation.update`), which applies the mannequin's rest rotations twice otherwise.
+    """
+    sources = [read_glb(p) for p in paths]
+    j, data = sources[-1]
     nodes = j["nodes"]
     index = {n["name"]: i for i, n in enumerate(nodes)}
     root, pelvis, armature = index["root"], index["pelvis"], index["Armature"]
@@ -172,7 +178,7 @@ def main(ual1, ual2, out):
         skin["inverseBindMatrices"] = copy_accessor(j, data, skin["inverseBindMatrices"])
 
     animations = []
-    for src, name in CLIPS:
+    for src, name in clips:
         sj, sdata = sources[src]
         anim = next(a for a in sj["animations"] if a["name"] == name)
         tracks = {}
@@ -184,6 +190,9 @@ def main(ual1, ual2, out):
         channels, samplers = [], []
 
         def emit(node, path, times, values):
+            if bind_relative and path == "rotation":
+                rest_inverse = tuple(-c for c in nodes[node].get("rotation", (0, 0, 0, 1))[:3]) + (nodes[node].get("rotation", (0, 0, 0, 1))[3],)
+                values = [qnorm(qmul(rest_inverse, v)) for v in values]
             comps = len(values[0])
             inp = add_floats([(x,) for x in times], 1, "SCALAR", with_minmax=True)
             outp = add_floats(values, comps, "VEC4" if comps == 4 else "VEC3")
@@ -216,7 +225,7 @@ def main(ual1, ual2, out):
     j["accessors"] = accessors
     j["bufferViews"] = views
     j["buffers"] = [{"byteLength": len(out_bin)}]
-    j.setdefault("asset", {})["generator"] = "tools/scripts/quaternius_parkour.py (ANI-48) from Quaternius UAL 1+2 Standard, CC0 1.0"
+    j.setdefault("asset", {})["generator"] = generator
     j.pop("images", None)
     j.pop("textures", None)
     j.pop("samplers", None)
@@ -230,6 +239,10 @@ def main(ual1, ual2, out):
         f.write(struct.pack("<III", 0x46546C67, 2, total))
         f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
         f.write(struct.pack("<II", len(out_bin), 0x004E4942) + bytes(out_bin))
+
+
+def main(ual1, ual2, out):
+    build([ual1, ual2], CLIPS, out, "tools/scripts/quaternius_parkour.py (ANI-48) from Quaternius UAL 1+2 Standard, CC0 1.0")
 
 
 if __name__ == "__main__":
