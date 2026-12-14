@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.loading.LoadingRunner
@@ -23,6 +24,7 @@ class EditorActionHandler(
     settingsManager: EditorSettingsManager,
     editorCamera: EditorCamera,
     closeGuard: CloseGuard? = null,
+    session: EditorSession,
 ) {
     private val loading = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem))
     val sceneActionHandler = SceneActionHandler(engine, projectManager, undoRedoManager, editorCamera, loading)
@@ -68,13 +70,7 @@ class EditorActionHandler(
             engine.logger.logEditor(engine.stringManager.getString(key, *args.toTypedArray()), if (error) LogLevel.ERROR else LogLevel.INFO)
         },
     )
-    val fractureActionHandler = FractureActionHandler(
-        engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
-        loadModel = { file -> engine.assetsManager.loadModelResult(file.absolutePath) },
-        reference = { file -> projectManager.assetRegistry()?.register(file)?.value ?: file.path },
-        register = { file -> projectManager.assetRegistry()?.register(file) },
-        delete = { file -> projectManager.assetRegistry()?.delete(file) ?: file.delete() },
-    )
+    val fractureActionHandler = FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
     val engineAssetActionHandler = EngineAssetActionHandler(
         engine.eventSystem, undoRedoManager, engine.logger, engine.stringManager,
         projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
