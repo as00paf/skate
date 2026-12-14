@@ -50,7 +50,7 @@ class SoundImportPanelTest {
     }
 
     private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
-        SoundImportPanel(mockk(relaxed = true), history::executeCommand) { file, value -> SaveSoundImportSettingsCommand(file, value, registry) }
+        SoundImportPanel(mockk(relaxed = true)) { file, value -> executed(history::executeCommand, SaveSoundImportSettingsCommand(file, value, registry)) }
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
         loadStrings(Assets.Strings.EDITOR_STRINGS)

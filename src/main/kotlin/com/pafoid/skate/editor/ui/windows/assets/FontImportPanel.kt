@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -74,8 +71,8 @@ data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
  */
 class FontImportPanel(
     private val strings: StringManager,
-    private val execute: (Command) -> Unit,
-    private val newCommand: (File, FontImportSettings) -> Command,
+    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
+    private val save: (File, FontImportSettings) -> Boolean,
 ) : FileInspector {
     private val draft = FontSettingsDraft()
     private var cachedFor: Pair<File, Long>? = null
@@ -131,9 +128,7 @@ class FontImportPanel(
 
     fun apply(file: File): Boolean {
         val value = draft.value.sanitized()
-        val command = newCommand(file, value)
-        execute(command)
-        if ((command as? ExecutionTrackedCommand)?.wasSuccessful() == false) return false
+        if (!save(file, value)) return false
         draft.value = value
         draft.applied()
         cachedFor = null

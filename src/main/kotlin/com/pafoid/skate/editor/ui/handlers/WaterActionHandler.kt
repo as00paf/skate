@@ -1,22 +1,21 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.objects.EditWaterWavesCommand
 import com.pafoid.skate.editor.events.WaterAction
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.LookOps
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.SceneManager
 
 class WaterActionHandler(
     eventSystem: EventSystem,
-    private val undoRedoManager: UndoRedoManager,
-    private val sceneManager: SceneManager? = null,
+    private val session: EditorSession,
 ) {
     init {
         eventSystem.subscribe<WaterAction.EditWaves> { event ->
-            val command = EditWaterWavesCommand(event.water, event.before, event.after)
-            if (command.isNoOp) return@subscribe
-            undoRedoManager.executeCommand(command)
-            sceneManager?.currentScene?.isDirty = true
+            LookOps.editWaterWaves.runInEditor(
+                session,
+                LookOps.Waves(water = event.water, before = event.before, after = event.after, scene = session.engine.sceneManager.currentScene),
+            )
         }
     }
 }

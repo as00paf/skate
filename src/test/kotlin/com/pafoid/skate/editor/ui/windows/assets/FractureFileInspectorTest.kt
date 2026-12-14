@@ -1,10 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FractureFormat
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -57,8 +59,8 @@ class FractureFileInspectorTest {
 
     @Test
     fun Apply_WritesTheFile_AndUndoPutsItBack() {
-        val commands = mutableListOf<Command>()
-        val inspector = FractureFileInspector(mockk<StringManager>(relaxed = true)) { it.execute(); commands += it }
+        val history = UndoRedoManager(EventSystem(), LoggerService().apply { consoleSink = { _, _ -> } })
+        val inspector = FractureFileInspector(mockk<StringManager>(relaxed = true), configSave(history))
         val file = file()
         val before = file.readText()
         inspector.refresh(file)
@@ -68,7 +70,8 @@ class FractureFileInspectorTest {
 
         assertTrue(FractureFormat.decode(file.readText()).pieces[1].persistent)
         assertFalse(inspector.draft.dirty)
-        commands.single().undo()
+        assertEquals(1, history.getUndoCount())
+        history.undo()
         assertEquals(before, file.readText())
     }
 

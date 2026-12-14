@@ -55,7 +55,7 @@ class MaterialActionHandlerTest {
     private val dialogs = FakeDialogs()
 
     init {
-        MaterialActionHandler(events, undo, logger, { dir }, { Texture(filePath = it) }, dialogs)
+        MaterialActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, { dir }, { Texture(filePath = it) }, dialogs)
     }
 
     private fun renderObject(partMaterial: Material = Material(metallicFactor = 0.7f)): RenderComponent {

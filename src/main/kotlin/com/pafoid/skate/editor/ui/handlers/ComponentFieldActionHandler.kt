@@ -1,36 +1,28 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.commands.CompositeCommand
-import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.commands.objects.ResetComponentCommand
-import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.SceneManager
 
-class ComponentFieldActionHandler(
-    eventSystem: EventSystem,
-    undoRedoManager: UndoRedoManager,
-    sceneManager: SceneManager? = null,
-) {
+class ComponentFieldActionHandler(eventSystem: EventSystem, session: EditorSession) {
     init {
         eventSystem.subscribe<ComponentFieldAction.Set> { event ->
-            val command = SetComponentFieldCommand(event.component, event.field, event.value)
-            if (command.isNoOp) return@subscribe
-            undoRedoManager.executeCommand(command)
-            sceneManager?.currentScene?.isDirty = true
+            ComponentOps.set.runInEditor(session, ComponentOps.SetValue(event.component, event.field, event.value))
         }
         eventSystem.subscribe<ComponentFieldAction.Edited> { event ->
-            val command = EditComponentFieldsCommand(event.component, event.changes)
             if (event.mirrors.isEmpty()) {
-                if (!command.isNoOp) undoRedoManager.executeCommand(command)
+                ComponentOps.set.runInEditor(session, ComponentOps.EditFields(event.component, event.changes))
                 return@subscribe
             }
             // The primary edit plus its copies on the other selected objects, as one undo step.
-            val steps = listOf(command) + event.mirrors.map { (c, changes) -> EditComponentFieldsCommand(c, changes) }
-            undoRedoManager.executeCommand(CompositeCommand("command.CompositeCommand.edit", "Edit", steps.map { s -> { s } }))
+            val steps = (listOf(event.component to event.changes) + event.mirrors).map { (c, changes) -> { ComponentOps.editStep(c, changes) } }
+            session.undoRedo.executeCommand(CompositeCommand("command.CompositeCommand.edit", "Edit", steps))
         }
-        eventSystem.subscribe<ComponentFieldAction.Reset> { event -> undoRedoManager.executeCommand(ResetComponentCommand(event.component)) }
+        eventSystem.subscribe<ComponentFieldAction.Reset> { event ->
+            ComponentOps.reset.runInEditor(session, ComponentOps.LiveComponent(event.component))
+        }
     }
 }

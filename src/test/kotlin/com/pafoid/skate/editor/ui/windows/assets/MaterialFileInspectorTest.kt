@@ -60,8 +60,8 @@ class MaterialFileInspectorTest {
         assertTrue(file.isFile, "the showcase writes its .skmat into the project")
         val original = file.readText()
         val rock = "Assets/Textures/rock.png".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
-        val commands = ArrayList<Command>()
-        val inspector = MaterialFileInspector(engine) { it.execute(); commands += it }
+        val undo = com.pafoid.skate.editor.systems.UndoRedoManager(com.pafoid.skate.engine.core.EventSystem(), com.pafoid.skate.engine.core.LoggerService())
+        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo))
 
         assertTrue(inspector.handles(file))
         assertFalse(inspector.handles(File(project, rock)))
@@ -90,7 +90,7 @@ class MaterialFileInspectorTest {
         assertEquals(0.8f, material.metallicFactor)
         assertTrue(material.baseColorTexture!!.filePath!!.endsWith("rock.png"))
 
-        commands.single().undo()
+        assertTrue(undo.undo(), "one undoable edit")
         assertEquals(original, file.readText())
         assertEquals(before, sphere(scene).material!!.baseColor)
         assertNotEquals(red, sphere(scene).material!!.baseColor)
@@ -101,7 +101,7 @@ class MaterialFileInspectorTest {
         val file = File(project, "Assets/Materials/Gold.skmat").apply { parentFile.mkdirs() }
         MaterialAsset(name = "Gold").save(file)
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
-        val inspector = MaterialFileInspector(engine)
+        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), mockk(relaxed = true)))
         inspector.refresh(file)
         MaterialAsset(name = "Brass").save(file)
         file.setLastModified(file.lastModified() + 2000)
@@ -120,7 +120,8 @@ class MaterialFileInspectorTest {
     @Test
     fun UnreadableFile_ShowsAnError_AndCannotBeApplied() {
         val file = File(project, "Broken.skmat").apply { writeText("{ not json") }
-        val inspector = MaterialFileInspector(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
+        val inspector = MaterialFileInspector(engine, com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), mockk(relaxed = true)))
         inspector.refresh(file)
         assertNotNull(inspector.draft.error)
         assertFalse(inspector.draft.dirty)

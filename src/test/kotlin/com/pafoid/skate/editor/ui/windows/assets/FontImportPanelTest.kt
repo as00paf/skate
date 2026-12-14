@@ -37,7 +37,7 @@ class FontImportPanelTest {
     }
 
     private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
-        FontImportPanel(mockk(relaxed = true), history::executeCommand) { file, value -> SaveFontImportSettingsCommand(file, value, registry) }
+        FontImportPanel(mockk(relaxed = true)) { file, value -> executed(history::executeCommand, SaveFontImportSettingsCommand(file, value, registry)) }
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
         loadStrings(Assets.Strings.EDITOR_STRINGS)

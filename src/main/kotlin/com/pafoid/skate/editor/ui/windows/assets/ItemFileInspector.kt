@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.project.SaveConfigFileCommand
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.AssetRefPicker
@@ -156,7 +155,8 @@ class ItemFileDraft {
  */
 class ItemFileInspector(
     private val engine: Engine,
-    private val execute: (Command) -> Unit = { it.execute() },
+    /** Writes the file (the editor runs the save config file operation); true when it was written. */
+    private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = ItemFileDraft()
     private var loadedFor: Pair<File, Long>? = null
@@ -172,9 +172,8 @@ class ItemFileInspector(
 
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
-        val command = SaveConfigFileCommand(file, draft.text(engine.assetsManager.paths::relativize))
-        execute(command)
-        if (!command.wasSuccessful()) return false
+        val saved = save(file, draft.text(engine.assetsManager.paths::relativize))
+        if (!saved) return false
         draft.applied()
         loadedFor = file to file.lastModified()
         return true

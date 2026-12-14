@@ -81,7 +81,7 @@ class WaterInspectorTest {
     fun presetFromTheInspector_IsOneUndoStep_NotRecordedTwiceByTheEditTracker() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, LoggerService().apply { consoleSink = { _, _ -> } })
-        WaterActionHandler(events, undo)
+        WaterActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
         val tracker = InspectorEditTracker()
         val water = WaterComponent()
         val lake = WaterWaveSettings.of(water)
@@ -102,7 +102,7 @@ class WaterInspectorTest {
     fun noOpEdit_AddsNoUndoStep() {
         val events = EventSystem()
         val undo = UndoRedoManager(events, LoggerService().apply { consoleSink = { _, _ -> } })
-        WaterActionHandler(events, undo)
+        WaterActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
         val water = WaterComponent()
         events.publish(WaterAction.EditWaves(water, WaterWaveSettings.of(water), WaterWaveSettings.of(water)))
         assertEquals(0, undo.getUndoCount())
