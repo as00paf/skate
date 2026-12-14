@@ -189,17 +189,60 @@ context, live on that thread; the activity only reports to the host from the UI 
     context current, then destroys it and finishes the activity.
 - **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
   as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
-- **`PlayerGame`**: what the frame thread runs. Until the engine runtime builds for Android, the default,
-  `PlaceholderGame`, clears the screen and logs whether the APK carries a pack. `NoOpPlatformServices` (no Steam)
-  comes with the engine's game startup.
+- **`PlayerGame`**: what the frame thread runs. The default, `EngineGame` (`android/.../game/`), is the exported game:
+  the engine runtime (`:engine-runtime`) on the host's GL ES context, playing the pack's default scene as the desktop's
+  `GameMain` does:
+  - `PackedGame` reads the pack's index and project; `Engine.start(0, device)` (no GLFW window);
+    `ProjectRuntime.openPacked` opens the default scene; saves go to `PlayerFiles.saves`, the player's
+    `game.settings.json` to `filesDir`;
+  - the platform runtime finds no provider and runs without Steam (`NoOpPlatformServices`);
+  - each frame runs `GameLoop` (shared with the desktop) and blits the engine's frame buffer to the window. Back
+    toggles the pause menu, going to the background opens it, Quit closes the activity;
+  - engine log lines go to logcat under `SkateEngine`;
+  - the project's quality tiers apply as they are; there is no mobile tier yet.
 
-Still to come: the engine runtime on Android. The app compiles only the engine sources it uses (the host seam, the
-pack reader, the game loop and the GL ES backend), synced from `src/main/kotlin` by the `engineSources` task. Loading
-the showcase pack needs the runtime as a module without desktop APIs.
+  No pack in the APK stops the activity with `the APK carries no game pack` in logcat.
 
-The JVM tests (`android test`) run the host's loop over a fake EGL. The emulator tests (`PlayerActivityTest`,
-`PlayerFilesTest`) run the activity with a test game: frames, pause, stop (the window goes away), a context loss,
-back and closing, with the rendered texels checked each time; and the pack read from the test APK.
+### What the app takes from the engine
+
+The app depends on `:engine-runtime` (`android/build.gradle.kts`), minus the Kotlin compiler
+(`kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`, `kotlin-scripting-dependencies`): an exported
+game runs its scripts precompiled. Also:
+
+- **Bullet and Jolt**: their classes come from the engine's class jars (the Windows natives are separate jars, not
+  pulled in), the Android natives from the AARs.
+- **`GameLoop` and `GameView`** live in `:engine-desktop` but use no desktop API: the `engineSources` task copies
+  their two sources into the app.
+- **Engine shaders and skater configs**: the classpath copies `EngineDefaults.classpathResource` reads (`/shaders/`,
+  `/configs/`). The root build puts them in the editor's jar, and `:engine-runtime` does not carry them yet, so the
+  `engineClasspathResources` task copies them into the APK's Java resources.
+- **Images**: `AndroidImageDecoder` (`android/.../decode/`) is the app's `ImageDecoder`, through `BitmapFactory`,
+  unpremultiplied, converted to the channel count asked for as STB does. A 4096x4096 texture is 64 MiB of Java heap
+  (direct buffers live on the heap on Android), so it is decoded with one copy and the app sets `largeHeap`.
+- **Kotlin compiler stand-ins**: the engine's `KotlinScriptHost` builds a `JvmScriptCompiler` when the scripting
+  system starts, and that constructor names two compiler classes. `android/src/main/kotlin/org/jetbrains/kotlin/...`
+  provides both. Compiling there returns a failure diagnostic. They go once the engine builds its compiler host
+  lazily.
+- **Packaging**: Netty's and LWJGL's jar metadata (`META-INF/INDEX.LIST`, ...) is dropped; Jolt's Metal and Vulkan
+  shaders, which both its class jar and its AAR carry, are packed once.
+
+Not on Android yet:
+- the showcase's Kotlin scripts. The pack holds JVM classes, which ART cannot load
+  (`can't load this type of class file`); the scene runs without them until the export turns them into dex (AND-4);
+- input (AND-5);
+- audio (AND-6). `AudioEngine: Failed to open OpenAL device` is logged at each sound.
+
+The JVM tests (`android test`) run the host's loop over a fake EGL, plus the image decoder's pixel conversion. The
+emulator tests:
+- `PlayerActivityTest` runs the activity with a test game: frames, pause, stop (the window goes away), a context
+  loss, back and closing, with the rendered texels checked each time;
+- `PlayerFilesTest` reads the pack from the test APK;
+- `ShowcasePlayerTest` plays the FeatureShowcase pack through `EngineGame`. The `showcasePack` task builds it before
+  the test APK, with the CLI (`skate sample feature-showcase`, then `skate pack`; about 60 MB) on the build host. It
+  checks that the scene loads and renders (thousands of colours in the window), then that the same scene keeps
+  rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
+  `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
+  the scene, so it shows about 2,700.
 
 ## Audio decoding (AND-9)
 
