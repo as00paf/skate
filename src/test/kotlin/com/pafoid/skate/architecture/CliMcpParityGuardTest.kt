@@ -30,6 +30,7 @@ class CliMcpParityGuardTest {
         "CloseAllScenesCommand" to "scene tabs",
         "ReopenAllScenesCommand" to "scene tabs",
         "SwitchSceneCommand" to "scene tabs: operations address scenes by name",
+        "LoadLastProjectCommand" to "editor start-up: reopens the project remembered in the editor's own settings; tools open by path (project.open)",
     ) + listOf(
         "InitRepositoryCommand",
         "CommitChangesCommand",
@@ -48,14 +49,6 @@ class CliMcpParityGuardTest {
 
     /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = mapOf(
-        "CloseProjectCommand" to "EDT-176",
-        "CreateFileCommand" to "EDT-176",
-        "CreateProjectCommand" to "EDT-176",
-        "DeleteFileCommand" to "EDT-176",
-        "LoadLastProjectCommand" to "EDT-176",
-        "MoveFileCommand" to "EDT-176",
-        "OpenProjectFileCommand" to "EDT-176",
-        "RenameFileCommand" to "EDT-176",
         "CreateGameObjectCommand" to "EDT-177",
         "CreateLightCommand" to "EDT-177",
         "CreatePrimitiveCommand" to "EDT-177",
