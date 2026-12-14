@@ -21,9 +21,9 @@ import kotlin.io.path.readText
 import kotlin.reflect.KClass
 
 /**
- * Every serialized component field has an inspector entry, a label and a tooltip, or is listed in
- * `component-inspector-allowlist.txt`. The rules mirror what each inspector kind (dedicated, runtime-UI reflective,
- * generic reflective) can draw; for dedicated inspectors the check is textual.
+ * Every serialized component field has an inspector entry, a label and a tooltip. The rules mirror what each inspector
+ * kind (dedicated, runtime-UI reflective, generic reflective) can draw; for dedicated inspectors the check is textual.
+ * There is no allowlist: any gap fails the build. Fix the gap; never exempt it here.
  */
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // SerializersModuleCollector, descriptor element access
 class ComponentInspectorCoverageGuardTest {
@@ -145,32 +145,12 @@ class ComponentInspectorCoverageGuardTest {
         return gaps
     }
 
-    private fun allowlist(): Set<String> {
-        val file = root.resolve("src/test/resources/architecture/component-inspector-allowlist.txt")
-        if (!file.isRegularFile()) return emptySet()
-        return file.readText().lineSequence().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.toSet()
-    }
-
-    private fun allowed(gap: Gap, allow: Set<String>) = gap.key in allow || "${gap.component}.*" in allow
-
     @Test
-    fun ComponentInspectors_EverySerializedFieldHasEntryLabelAndTooltipOrIsAllowlisted() {
-        val allow = allowlist()
+    fun ComponentInspectors_EverySerializedFieldHasEntryLabelAndTooltip() {
         val gaps = findGaps()
         val report = root.resolve("build/reports/qa-20-inspector-gaps.txt")
         Files.createDirectories(report.parent)
         Files.writeString(report, gaps.joinToString("\n") { it.toString() })
-
-        val open = gaps.filterNot { allowed(it, allow) }
-        assertTrue(open.isEmpty(), "Serialized component fields without a complete inspector entry (fix, or allowlist with owner and task):\n" + open.joinToString("\n"))
-    }
-
-    @Test
-    fun ComponentInspectors_AllowlistHasNoStaleEntries() {
-        val gaps = findGaps()
-        val stale = allowlist().filter { entry ->
-            gaps.none { it.key == entry || "${it.component}.*" == entry }
-        }
-        assertTrue(stale.isEmpty(), "Allowlist entries whose gap no longer exists (remove them): $stale")
+        assertTrue(gaps.isEmpty(), "Serialized component fields without a complete inspector entry (add the widget, label and tooltip):\n" + gaps.joinToString("\n"))
     }
 }

@@ -16,7 +16,7 @@ class TrailWriterComponent(
     /** Half the distance between the front and back wheels (0: one axle). */
     @Range(min = 0.0) var wheelHalfBase: Float = 0.23f,
     /** Local height of the wheels' ground contact below the object's origin (negative: below). */
-    var wheelHeight: Float = 0f,
+    @Range(min = -5.0, max = 5.0) var wheelHeight: Float = 0f,
     @Range(min = 0.01) var wheelRadius: Float = 0.035f,
     @Range(min = 0.0, max = 1.0) var wheelStrength: Float = 0.5f,
     /** Footprints while walking on the ground (the object's origin at the feet). */

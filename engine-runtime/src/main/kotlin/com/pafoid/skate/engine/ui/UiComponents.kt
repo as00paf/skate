@@ -1,21 +1,28 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.Range
 import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector4f
 
+/** Largest canvas extent the inspector lets a stretched element's negative size delta reach. */
+const val UI_MAX_EXTENT = 16384.0
+
 /** Root of a screen-space UI tree; its descendants carrying [UIElementComponent] belong to this canvas. */
 @Serializable
 class UICanvasComponent(
     var sortOrder: Int = 0,
     var scaleMode: UiScaleMode = UiScaleMode.SCALE_WITH_SCREEN,
-    var referenceWidth: Float = 1920f,
-    var referenceHeight: Float = 1080f,
+    // The canvas scale divides by these: never zero.
+    @Range(min = 1.0) var referenceWidth: Float = 1920f,
+    @Range(min = 1.0) var referenceHeight: Float = 1080f,
     var match: Float = 0.5f,
     var visible: Boolean = true,
     /** A modal canvas takes all navigation input and traps focus. */
@@ -35,7 +42,8 @@ class UIElementComponent(
     var anchorMaxX: Float = 0f, var anchorMaxY: Float = 0f,
     var pivotX: Float = 0f, var pivotY: Float = 0f,
     var x: Float = 0f, var y: Float = 0f,
-    var width: Float = 100f, var height: Float = 100f,
+    // A size delta: negative on stretched anchors (see [stretched]), so the bound is the widest canvas, not zero.
+    @Range(min = -UI_MAX_EXTENT) var width: Float = 100f, @Range(min = -UI_MAX_EXTENT) var height: Float = 100f,
     var layout: UiLayoutGroup = UiLayoutGroup(),
     var visible: Boolean = true,
     var interactable: Boolean = true,
@@ -74,19 +82,19 @@ class UITextComponent(
     var args: List<String> = emptyList(),
     @Contextual var color: Vector4f = Vector4f(1f, 1f, 1f, 1f),
     /** Line height in canvas units. */
-    var fontSize: Float = 32f,
+    @Range(min = 1.0) var fontSize: Float = 32f,
     var alignX: Float = 0f,
     var alignY: Float = 0.5f,
     /** When set, [key] is a plural base (`key.one`, `key.few`, `key.other`, ...) chosen for this count in the current locale. */
     var quantity: Int? = null,
     /** A font asset (`engine:Fonts/VictorMono-Regular.ttf`, a project path) for this text; null uses the default UI font. */
-    var fontPath: String? = null,
+    @AssetRef(AssetFolder.FONTS) var fontPath: String? = null,
 ) : Component()
 
 /** Solid color and/or textured rect; 9-slice when any inset is positive. */
 @Serializable
 class UIImageComponent(
-    var texturePath: String? = null,
+    @AssetRef(AssetFolder.TEXTURES) var texturePath: String? = null,
     @Contextual var tint: Vector4f = Vector4f(1f, 1f, 1f, 1f),
     var sliceLeft: Int = 0, var sliceTop: Int = 0, var sliceRight: Int = 0, var sliceBottom: Int = 0,
 ) : Component() {
@@ -104,7 +112,7 @@ class UIButtonComponent(
     @Contextual var disabledColor: Vector4f = Vector4f(0.15f, 0.15f, 0.15f, 0.5f),
     @Contextual var focusColor: Vector4f = Vector4f(1f, 0.8f, 0.2f, 1f),
     @Contextual var labelColor: Vector4f = Vector4f(1f, 1f, 1f, 1f),
-    var fontSize: Float = 32f,
+    @Range(min = 1.0) var fontSize: Float = 32f,
 ) : Component() {
     @Transient @JvmTransient var hovered = false
     @Transient @JvmTransient var pressed = false
@@ -150,7 +158,7 @@ class UiListItem(val key: String, val args: List<String> = emptyList())
 @Serializable
 class UIListComponent(
     var items: List<UiListItem> = emptyList(),
-    var itemHeight: Float = 40f,
+    @Range(min = 1.0) var itemHeight: Float = 40f, // scrolling divides by it
     var selectedIndex: Int = 0,
     var scroll: Float = 0f,
     @Contextual var selectionColor: Vector4f = Vector4f(0.9f, 0.6f, 0.1f, 0.6f),
