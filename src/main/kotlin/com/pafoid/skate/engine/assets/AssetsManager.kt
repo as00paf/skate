@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.assets.cooked.CookedModels
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModel
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.assets.navigation.NavAssets
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -434,12 +435,20 @@ class AssetsManager(
             if (!packed) { reportMissing(path); return null }
             return Texture(filePath = path).also { textures[path] = it }
         }
-        // A pack may carry only an image's cooked `.ktx2`; a packed image wins.
-        val cooked = if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
+        // A pack may carry only an image's cooked `.ktx2`; a packed image wins, except on a device that takes the
+        // cooked blocks as they are (Android), where the cooked file in its preferred format comes first.
+        val cooked = packedBlocks(path)
+            ?: if (assetsResolver.takeIf { it.initialized }?.find(path) == null) TextureCooker.cookedPaths(path).firstNotNullOfOrNull(::packedBytes) else null
         val data = cooked?.let { NativeMemory.alloc(it.size).put(it).flip() } ?: assetsResolver.resolveData(path) ?: return null
         val texture = textureLoader.loadFromBuffer(data)
         textures[path] = texture
         return texture
+    }
+
+    private fun packedBlocks(path: String): ByteArray? {
+        val formats = textureLoader.blockFormats()
+        if (formats.isEmpty() || !TextureCooker.isCookable(path)) return null
+        return packedBytes(TextureCooker.cookedPathFor(path, BlockFormat.ASTC_4X4 in formats))
     }
 
     fun resolveAnimation(path: String): Animation? {
