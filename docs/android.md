@@ -325,9 +325,13 @@ and the game's `game.bin`, with no `aapt2` and no Gradle:
    pool and points `package`, `android:versionCode`, `android:versionName` and the application's `android:label` at
    them. Provider authorities and permission names under the old package id are renamed with it, so two exported
    games never clash; activity class names stay.
-4. **Icon.** The template's `res/mipmap-<density>/ic_launcher.png` files (a placeholder skateboard on dark blue) are
-   replaced by the game's icon, scaled to each one's size. There is no adaptive icon, so these are the icons
-   launchers show.
+4. **Icon.** The template's `mipmap/ic_launcher` PNGs (a placeholder skateboard on dark blue) are replaced by the
+   game's icon, scaled to each one's size. There is no adaptive icon, so these are the icons launchers show. The
+   release template (`:android:playerTemplate`) has its resource paths shortened by AGP (`res/9w.png`, ...), so
+   `ResourceTable` reads `resources.arsc` for the files `mipmap/ic_launcher` points to; a template without a table
+   entry falls back to `res/mipmap-<density>/ic_launcher.png`. `ApkAssembler.hasLauncherIcons(template)` tells a
+   front end whether an icon will be applied. Shortening stays on (`android.enableResourceOptimizations` is
+   deprecated and goes away in AGP 9; the table works either way).
 5. **Game.** `assets/game.bin` is added stored (the player reads it in place), and `ScriptDexer.dexPack` adds each
    Kotlin script's dex at `assets/skate/scripts/<key>.dex`.
 6. **Align and sign.** The SDK's `zipalign -P 16 -f 4` (16 KiB pages for the native libraries), then `apksigner`
@@ -338,7 +342,8 @@ and the game's `game.bin`, with no `aapt2` and no Gradle:
 
 `ApkAssemblerKt.main` runs it from a command line (debug keystore). The `showcaseApk` task does that on the debug
 APK and the showcase pack (about 115 MB). `ExportedApkTest` streams the result to `pm install`, checks its version in
-`dumpsys package`, launches it and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
+`dumpsys package`, launches it (a cold emulator's `am start -W` may answer `Status: timeout`; the test accepts it
+and waits up to 120 s for the process) and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
 game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
 unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
 the export's front ends.

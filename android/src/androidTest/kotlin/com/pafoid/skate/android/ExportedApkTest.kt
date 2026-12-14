@@ -45,7 +45,8 @@ class ExportedApkTest {
 
         shell("logcat -c")
         val started = shell("am start -W -n $PACKAGE/$ACTIVITY")
-        assertTrue("am start: $started", "Status: ok" in started)
+        // A cold emulator often answers `Status: timeout`; the pid and the play log below are what count
+        assertTrue("am start: $started", AmStart.launched(started))
         val pid = awaitPid()
 
         // The player logs this line once the pack's default scene has loaded and the game loop starts
@@ -108,7 +109,8 @@ class ExportedApkTest {
         /** What `PrecompiledKotlinScriptHost` reports when a script's class or dex is missing. */
         val SCRIPT_ERRORS = listOf("was not precompiled", "Precompiled script", "Cannot load precompiled script")
 
-        const val START_TIMEOUT_MILLIS = 30_000L
+        /** `am start -W` may return before the process exists on a cold emulator. */
+        const val START_TIMEOUT_MILLIS = 120_000L
         /** The showcase loads its scene, terrain and textures first; a cold emulator is slow (ShowcasePlayerTest). */
         const val LOAD_TIMEOUT_MILLIS = 300_000L
         const val RUNNING_CHECK_MILLIS = 10_000L
