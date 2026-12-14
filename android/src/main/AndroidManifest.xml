@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AND-1: the empty player app. AND-2 replaces the activity with the engine's player. -->
+<!-- The player app: one full-screen activity, the game on its own frame thread (PlayerActivity) -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- GL ES 3.0 or newer; 3.2 runs the full renderer, 3.0 the fallbacks (TLG-12 §9 Q2, revised 2026-12-09) -->
@@ -7,6 +7,7 @@
 
     <application
         android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
         android:label="Skate"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <activity

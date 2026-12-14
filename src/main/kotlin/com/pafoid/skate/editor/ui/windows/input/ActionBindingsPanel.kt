@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -308,7 +309,7 @@ class ActionBindingsPanel(
             ImGui.openPopup(DELETE_POPUP)
             openDelete = false
         }
-        if (!ImGui.beginPopupModal(DELETE_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize)) return
+        if (!ModalPopup.begin(DELETE_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize) { pendingDelete = null }) return
         ImGui.text(strings.getString("msg.keybindings.delete_confirm", actionMap()?.let { nameOf(it, id) } ?: id))
         ImGui.textDisabled(s("msg.keybindings.delete_scripts"))
         if (ImGui.button(s("menu.keybindings.delete") + "##kb_delete_ok")) {
@@ -439,7 +440,7 @@ class ActionBindingsPanel(
             ImGui.openPopup(CONFLICT_POPUP)
             openConflict = false
         }
-        if (!ImGui.beginPopupModal(CONFLICT_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize)) return
+        if (!ModalPopup.begin(CONFLICT_POPUP, imgui.flag.ImGuiWindowFlags.AlwaysAutoResize) { conflict = null }) return
         val map = actionMap()
         ImGui.text(s("lbl.keybindings.conflict_intro"))
         pending.conflicts.map { it.actionId }.distinct().forEach { other ->

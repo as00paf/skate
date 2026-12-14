@@ -147,9 +147,14 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
   versions the `#version` line now comes first; the emulator's compiler rejects even a blank line before it.
 - **Float render targets.** An RGBA16F attachment is RGBA16F with `EXT_color_buffer_float` or
   `EXT_color_buffer_half_float`, else R11F_G11F_B10F with `APPLE_color_buffer_packed_float` (no alpha), else RGBA8.
-  Readback turns an RGBA8 stand-in back into floats. The engine's scene target is RGBA8 on every backend and
-  tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F (the editor's picking target)
-  is RGBA32F, else RGBA16F, else RGBA8 with a warning: without a float colour buffer, picking ids do not fit.
+  Readback turns an RGBA8 stand-in back into floats. Without `EXT_color_buffer_float`, RGBA/FLOAT reads of an
+  RGBA16F or R11F_G11F_B10F target are not guaranteed: readback asks the driver for its pair
+  (`IMPLEMENTATION_COLOR_READ_FORMAT/TYPE`, once per context) and decodes half floats or packed 11/11/10 floats. If
+  the query fails or names another pair, it reads RGBA/HALF_FLOAT, the pair `EXT_color_buffer_half_float` adds. The
+  emulator refuses the query (`GL_INVALID_OPERATION`) and reads RGBA/HALF_FLOAT cleanly (AND-14). The engine's scene target is RGBA8 on every backend and
+  tonemaps in its passes, so the RGBA8 tier needs no separate mobile tonemap. RGB32F is RGBA32F, else RGBA16F, else
+  RGBA8 with a warning. The picking target is RGBA8 on every backend: `picking_id.glsl` writes the entity id's three
+  bytes in R, G and B (REN-94), so picking is exact without a float colour buffer.
 - **Depth clamp, timers, ASTC.** Unchanged rules: `EXT_depth_clamp` else the vertex-shader clamp,
   `EXT_disjoint_timer_query` else no GPU timings, ASTC only after the probe upload (GL ES 3.0 does not know
   `GL_DEBUG_OUTPUT` without `KHR_debug`, so the probe leaves it alone there). ETC2 is core.
@@ -163,3 +168,63 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
   instrumented tests compile the RHI, GL ES backend and shader preprocessor from the engine's sources until the
   engine runtime is a module. Showing the showcase scene on the emulator needs the player app (AND-3). Steps:
   `docs/testing/AND-10.md`.
+
+## The player app (AND-3)
+
+`PlayerActivity` is a full-screen `SurfaceView` and the game's frame thread (`skate-frame`). The game, and its GL ES
+context, live on that thread; the activity only reports to the host from the UI thread.
+
+- **`AndroidPlatformHost`** (`android/.../host/`) implements the engine's `PlatformHost`. The frame thread calls
+  `attach()` (a GL ES 3 context, current on a 1x1 pbuffer), builds the device and the game, then `run(app)`:
+  - frames only while the activity is resumed and has a window; going to the background calls `HostApp.paused()`
+    (the game opens its pause menu), coming back calls `resumed()`, and the next frame's time step is 0;
+  - the context is kept across pauses and stops. When EGL reports `EGL_CONTEXT_LOST`, or `loseContext()` asks,
+    `Graphics.contextLost()` runs, a new context is made current, then `Graphics.contextRestored()` rebuilds the
+    GPU resources (`createGlesDevice()` wires these to `GlesDevice.onContextLost()` and `restore()`);
+  - `surfaceDestroyed` waits (2 s at most) until the frame thread has released the window, as Android requires; a
+    surface lost at swap is dropped until the next window;
+  - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
+  - `safeArea`: the display cutout and system bar insets, in pixels;
+  - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
+    context current, then destroys it and finishes the activity.
+- **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
+  as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
+- **`PlayerGame`**: what the frame thread runs. Until the engine runtime builds for Android, the default,
+  `PlaceholderGame`, clears the screen and logs whether the APK carries a pack. `NoOpPlatformServices` (no Steam)
+  comes with the engine's game startup.
+
+Still to come: the engine runtime on Android. The app compiles only the engine sources it uses (the host seam, the
+pack reader, the game loop and the GL ES backend), synced from `src/main/kotlin` by the `engineSources` task. Loading
+the showcase pack needs the runtime as a module without desktop APIs.
+
+The JVM tests (`android test`) run the host's loop over a fake EGL. The emulator tests (`PlayerActivityTest`,
+`PlayerFilesTest`) run the activity with a test game: frames, pause, stop (the window goes away), a context loss,
+back and closing, with the rendered texels checked each time; and the pack read from the test APK.
+
+## Audio decoding (AND-9)
+
+`AndroidAudioDecoder` (`android/.../audio/`) is the app's `AudioDecoder`, registered in
+`android/src/main/resources/META-INF/services` (AST-73 Q1, lead decision 2026-12-08: the platform's codec, no Java
+Vorbis port, no new dependency).
+
+- **Ogg Vorbis and MP3**: `MediaExtractor` + `MediaCodec` (`c2.android.vorbis.decoder` on the emulator), 16-bit
+  interleaved PCM. `decode` reads the whole file; `openStream` returns a `PcmStreamDecoder` that decodes one codec
+  buffer at a time, `rewind` seeks to 0 and flushes the codec, `mono` averages the channels as `MonoDownmix` does on
+  the desktop. The extractor passes the last page's granule position to the codec, so the length matches stb_vorbis.
+- **WAV**: `WavReader`, integer PCM (also `WAVE_FORMAT_EXTENSIBLE`) of 1 or 2 channels; 24 and 32 bits keep their top
+  16 bits, as `DesktopAudioDecoder` does. Float WAV is refused. WAV is not streamable, as on the desktop.
+- Cost, measured on the loaded x86_64 emulator (2026-12-13): creating the codec takes 0.2 to 1.8 s, and each packet
+  costs a few codec calls into the media process (the fixture's 174 short-block packets: about 3.5 s). Real Vorbis
+  files use long blocks, about 43 packets per second at 44.1 kHz. Sounds decode at load time, never per frame.
+- Decoding takes a file path, as on the desktop. Where the pack's sounds land on the device (a path, or a file
+  descriptor into the APK) comes with the engine runtime on Android.
+- `AudioDecoder` names `PcmStreamDecoder`, which is declared in `StreamingPlayer.kt` next to LWJGL code: the build's
+  `pcmStreamDecoderSource` task copies only the interface, and fails if it cannot find it.
+
+The test fixture `android/src/androidTest/assets/audio/noise-22050-stereo.ogg` comes from
+`android/tools/make_vorbis_fixture.py` (no encoder library: the smallest valid Vorbis setup, LFSR noise, 2 channels,
+22050 Hz, 22050 frames, the last page trimming 94 frames). stb_vorbis on the desktop (LWJGL 3.3.6) decodes it to
+2 channels, 22050 Hz, 22050 frames, peak 3048 (checked 2026-12-13). `AndroidAudioDecoderTest` checks the rate, channels
+and exact length against those, and the peak within 10% (the platform decoder is fixed-point); the stream against `decode`, after `rewind` and in mono. The JVM tests
+cover `WavReader`, the PCM queue and the downmix. The cooked KTX2 ASTC 4x4 upload is checked against `Astc.decode`
+by `CookedTextureUploadTest` (AND-12).

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.engine.core.EventSystem
@@ -86,7 +87,7 @@ class ProjectActionDialog(
             ImGui.openPopup(POPUP)
             openRequested = false
         }
-        if (!ImGui.beginPopupModal(POPUP, ImGuiWindowFlags.AlwaysAutoResize)) return
+        if (!ModalPopup.begin(POPUP, ImGuiWindowFlags.AlwaysAutoResize) { this.mode = null }) return
         ImGui.text(s("lbl.keybindings.dialog.${mode.name.lowercase()}"))
         ImGui.separator()
         val set = actions.current

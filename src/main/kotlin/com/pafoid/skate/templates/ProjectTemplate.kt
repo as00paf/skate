@@ -40,6 +40,9 @@ interface ProjectTemplate {
     /** Written to [ProjectActionSet.DEFAULT_PATH], the project's input actions; null keeps the empty default. */
     val inputActions: ProjectActionSet? get() = null
 
+    /** The goal and controls panel [ProjectCreator] adds to the first scene; null shows none. */
+    val instructions: TemplateInstructions? get() = null
+
     /** What the new project's pause menu shows. */
     val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
 

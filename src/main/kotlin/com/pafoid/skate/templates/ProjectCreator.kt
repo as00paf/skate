@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
@@ -93,6 +94,7 @@ class ProjectCreator(
         template.inputActions?.let { actions ->
             File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(actions.toJson())
         }
+        template.instructions?.let { writeInstructions(projectDir, assetsDir, it) }
         writePauseMenu(projectDir, template.pauseMenu)
         settings.splashImage?.let { copySplash(projectDir, it) }
         if (settings.includeAiFiles) AiFiles.write(projectDir, projectName, template.id)
@@ -108,7 +110,9 @@ class ProjectCreator(
             val files = ProjectFiles(serializer, ctx.projectDir)
             prefabs.projectAssetsDir = ctx.assetsDir.absolutePath + File.separator
 
-            val scenes = files.inProject { template.buildScenes(ctx, prefabs) }
+            val scenes = files.inProject {
+                template.buildScenes(ctx, prefabs).also { built -> template.instructions?.let { addInstructions(ctx, built, it) } }
+            }
             if (scenes.isEmpty()) throw ProjectCreationException("Template '${template.id}' built no scene")
             val scenesDir = ctx.scenesDir.also { it.mkdirs() }
             val scenePaths = scenes.map { files.writeScene(scenesDir, it.name, it).path }
@@ -137,6 +141,21 @@ class ProjectCreator(
 
     fun create(name: String, parent: File, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         prepare(name, parent, settings).mapCatching { dir -> finish(dir, name, settings, prefabs).getOrThrow() }
+
+    /** The panel's script and text, and its toggle added to the project's actions (the template's own file included). */
+    private fun writeInstructions(projectDir: File, assetsDir: File, instructions: TemplateInstructions) {
+        instructions.writeScript(assetsDir)
+        instructions.writeStrings(assetsDir)
+        val file = File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }
+        val current = file.takeIf { it.isFile }?.let { ProjectActionSet.fromJson(it.readText()) } ?: ProjectActionSet()
+        file.writeText(instructions.withToggle(current).toJson())
+    }
+
+    private fun addInstructions(ctx: TemplateContext, scenes: List<Scene>, instructions: TemplateInstructions) {
+        val scene = scenes.firstOrNull() ?: return
+        scene.addChild(instructions.canvas())
+        scene.addChild(instructions.controller(File(ctx.assetsDir, "Scripts/${Instructions.SCRIPT_FILE}").absolutePath))
+    }
 
     private fun writePauseMenu(projectDir: File, menu: TemplatePauseMenu) {
         GameSettingsStore(gameSettingsFileIn(projectDir), LoggerService()).update {

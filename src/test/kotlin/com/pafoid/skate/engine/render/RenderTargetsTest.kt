@@ -60,14 +60,26 @@ class RenderTargetsTest {
     }
 
     @Test
-    fun PickingTexture_ReadPixel_DecodesTheIdOfOneFloatPixel() {
+    fun PickingTexture_ReadPixel_DecodesTheIdFromTheBytesOfOneRgba8Pixel() {
         val picking = PickingTexture(100, 50) { device }
-        device.readbackValue = EntityIdEncoder.encode(42)
+        device.readbackValue = EntityIdEncoder.encode(70_000)
 
-        assertEquals(42, picking.readPixel(7, 9))
+        assertEquals(70_000, picking.readPixel(7, 9))
         val name = device.targets.single().name
-        assertEquals("read $name IntRect(x=7, y=9, width=1, height=1) RGB32F", device.events.last())
-        assertEquals(listOf(PixelFormat.RGB32F), picking.target.desc.colors)
+        assertEquals("read $name IntRect(x=7, y=9, width=1, height=1) RGBA8", device.events.last())
+        assertEquals(listOf(PixelFormat.RGBA8), picking.target.desc.colors)
+    }
+
+    @Test
+    fun PickingTexture_Decode_SplitsTheEncodedIdAcrossRgbBytes_AndAClearedTexelIsNothing() {
+        assertEquals(EntityIdEncoder.decode(EntityIdEncoder.NO_ENTITY), PickingTexture.decode(0, 0, 0))
+        assertEquals(0, PickingTexture.decode(1, 0, 0))
+        // 2048 and up were lost in a half-float target, 256 and up need the second byte
+        for (id in listOf(1, 254, 255, 256, 2047, 2048, 65_535, 65_536, 1_234_567, (1 shl 24) - 2)) {
+            val encoded = EntityIdEncoder.encode(id).toInt()
+            val decoded = PickingTexture.decode(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte())
+            assertEquals(id, decoded, "id $id")
+        }
     }
 
     @Test

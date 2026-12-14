@@ -56,24 +56,56 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
 }
 
-// Until the engine runtime is a module this app can depend on, the instrumented tests compile from their sources the
-// engine's native loader, its cooked-texture codecs (KTX2, ASTC, ETC2) and the GL ES backend with the RHI it implements
-// and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
+// Until the engine runtime is a module this app can depend on, the app compiles from their sources the parts
+// of the engine it uses: the platform host seam, the pack reader, the game loop, and the GL ES backend with the RHI it
+// implements and the shader preprocessor. None of these depend on anything else in the engine, nor on LWJGL.
+val engineSources = tasks.register<Sync>("engineSources") {
+    from(rootProject.file("src/main/kotlin")) {
+        include("com/pafoid/skate/engine/platform/host/PlatformHost.kt", "com/pafoid/skate/engine/assets/pack/PackSource.kt")
+        include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
+        include("com/pafoid/skate/engine/render/rhi/*.kt", "com/pafoid/skate/engine/render/rhi/glcommon/**")
+        include("com/pafoid/skate/engine/render/rhi/gles/**", "com/pafoid/skate/engine/render/EngineStats.kt")
+        include("com/pafoid/skate/engine/render/shader/ShaderPreprocessor.kt")
+        // The decoder seams (AndroidAudioDecoder)
+        include("com/pafoid/skate/engine/assets/decode/*.kt")
+        // kotlinx.serialization, and not used by the GL ES backend
+        exclude("com/pafoid/skate/engine/render/rhi/GraphicsBackend.kt")
+    }
+    into(layout.buildDirectory.dir("generated/engineSources"))
+}
+android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineSources"))
+
+// AudioDecoder names PcmStreamDecoder, which is declared in StreamingPlayer.kt next to LWJGL code: the app takes only
+// the interface, copied as it is. The build fails if the declaration moves or its shape changes.
+val pcmStreamDecoderSource = tasks.register("pcmStreamDecoderSource") {
+    val source = rootProject.file("src/main/kotlin/com/pafoid/skate/engine/audio/StreamingPlayer.kt")
+    val output = layout.buildDirectory.file("generated/engineInterfaces/com/pafoid/skate/engine/audio/PcmStreamDecoder.kt")
+    inputs.file(source)
+    outputs.file(output)
+    doLast {
+        val declaration = Regex("""(?ms)^(/\*\*[^\n]*\*/\n)?interface PcmStreamDecoder\b.*?^}\n""").find(source.readText().replace("\r\n", "\n"))
+            ?: throw GradleException("interface PcmStreamDecoder not found in $source")
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText("package com.pafoid.skate.engine.audio\n\n${declaration.value}")
+    }
+}
+android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineInterfaces"))
+
+// The instrumented tests also compile the engine's native loader and its cooked-texture codecs (KTX2, ASTC, ETC2)
 val engineNativeLoaderSources = tasks.register<Sync>("engineNativeLoaderSources") {
     from(rootProject.file("src/main/kotlin")) {
         include("com/pafoid/skate/engine/physics3d/native/**", "com/pafoid/skate/engine/utils/Hashing.kt")
         include("com/pafoid/skate/engine/assets/cooked/Ktx2.kt", "com/pafoid/skate/engine/assets/cooked/Astc.kt")
         include("com/pafoid/skate/engine/assets/cooked/Etc2.kt")
-        include("com/pafoid/skate/engine/render/rhi/*.kt", "com/pafoid/skate/engine/render/rhi/glcommon/**")
-        include("com/pafoid/skate/engine/render/rhi/gles/**", "com/pafoid/skate/engine/render/EngineStats.kt")
-        include("com/pafoid/skate/engine/render/shader/ShaderPreprocessor.kt")
-        // kotlinx.serialization, and not used by the GL ES backend
-        exclude("com/pafoid/skate/engine/render/rhi/GraphicsBackend.kt")
     }
     into(layout.buildDirectory.dir("generated/engineNativeLoader"))
 }
 android.sourceSets.getByName("androidTest").kotlin.srcDir(layout.buildDirectory.dir("generated/engineNativeLoader"))
-tasks.matching { it.name.endsWith("AndroidTestKotlin") }.configureEach { dependsOn(engineNativeLoaderSources) }
+tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach {
+    dependsOn(engineSources, engineNativeLoaderSources, pcmStreamDecoderSource)
+}
+
+// The pack is read in place from the APK (PlayerFiles), which needs it stored, not deflated
+android.androidResources.noCompress += "bin"
 
 // The engine's shaders, which the GL ES backend test compiles on the device
 val engineShaderAssets = tasks.register<Sync>("engineShaderAssets") {

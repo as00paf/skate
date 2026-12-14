@@ -42,17 +42,18 @@ class RecentProjectsMenuTest {
         val park = project("Park", lastOpened = 5_000L)
         val city = project("City")
         val gone = File(dir, "Gone/Gone.skateproject")
-        val entries = RecentProjectsMenu.entries(listOf(park.path, city.path, gone.path, park.path), currentPath = city.path, read = read)
+        val broken = File(dir, "Broken.skateproject").apply { writeText("{ not json") }
+        val entries = RecentProjectsMenu.entries(listOf(park.path, city.path, gone.path, broken.path, park.path), currentPath = city.path, read = read)
 
-        assertEquals(listOf("Park", "City", "Gone"), entries.map { it.name }, "newest first, duplicates dropped, a missing one keeps its file name")
+        assertEquals(listOf("Park", "City", "Broken"), entries.map { it.name }, "newest first, duplicates and missing ones dropped, an unreadable one keeps its file name")
         assertEquals(listOf(true, true, false), entries.map { it.exists })
         assertEquals(listOf(false, true, false), entries.map { it.current })
-        assertEquals(listOf(true, false, false), entries.map { it.opens }, "only another existing project opens")
+        assertEquals(listOf(true, false, false), entries.map { it.opens }, "only another readable project opens")
         assertEquals(5_000L, entries[0].lastOpened)
     }
 
     @Test
-    fun Picking_OpensTheProject_ButNotTheOpenOneOrAMissingOne() {
+    fun Picking_OpensTheProject_ButNotTheOpenOneOrAnUnreadableOne() {
         val events = EventSystem()
         val opened = mutableListOf<String>()
         val hidden = mutableListOf<String>()
@@ -60,12 +61,12 @@ class RecentProjectsMenuTest {
         events.subscribe<WindowAction.Hide> { hidden += it.name }
         val park = project("Park")
         val city = project("City")
-        val menu = RecentProjectsMenu(strings, events, { listOf(park.path, city.path, File(dir, "x/x.skateproject").path) }, { city.path }, read)
-        val entries = RecentProjectsMenu.entries(listOf(park.path, city.path, File(dir, "x/x.skateproject").path), city.path, read)
+        val menu = RecentProjectsMenu(strings, events, { listOf(park.path, city.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path) }, { city.path }, read)
+        val entries = RecentProjectsMenu.entries(listOf(park.path, city.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path), city.path, read)
 
         assertTrue(menu.pick(entries[0]))
         assertFalse(menu.pick(entries[1]), "the open project")
-        assertFalse(menu.pick(entries[2]), "moved or deleted")
+        assertFalse(menu.pick(entries[2]), "unreadable")
         assertEquals(listOf(park.absoluteFile.path), opened)
         assertEquals(listOf("window.project_wizard"), hidden)
     }
@@ -92,7 +93,7 @@ class RecentProjectsMenuTest {
             ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
             ImGuiStyleManager.sync("dark")
             val park = project("Park")
-            val menu = RecentProjectsMenu(strings, EventSystem(), { listOf(park.path, File(dir, "x/x.skateproject").path) }, { null }, read)
+            val menu = RecentProjectsMenu(strings, EventSystem(), { listOf(park.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path) }, { null }, read)
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)
                 var drawn = false

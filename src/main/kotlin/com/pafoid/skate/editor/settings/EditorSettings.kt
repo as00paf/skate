@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.MaximizeMode
 import com.pafoid.skate.editor.imgui.theme.EditorTheme
 import com.pafoid.skate.engine.utils.UnitSystem
 import kotlinx.serialization.Serializable
+import java.io.File
 import com.pafoid.skate.editor.assetimport.osm.OverpassClient
 import com.pafoid.skate.editor.project.ExportPreferences
 import com.pafoid.skate.editor.vcs.VcsSettings
@@ -75,6 +76,10 @@ data class EditorSettings(
         updatedList.addAll(recentProjects.filter { it != projectPath }.take(4))
         return copy(recentProjects = updatedList)
     }
+
+    /** Drops recent project files that no longer exist (folder or .skateproject deleted or moved). */
+    fun withoutMissingRecentProjects(exists: (String) -> Boolean = { File(it).isFile }): EditorSettings =
+        copy(recentProjects = recentProjects.filter(exists))
 }
 
 @Serializable

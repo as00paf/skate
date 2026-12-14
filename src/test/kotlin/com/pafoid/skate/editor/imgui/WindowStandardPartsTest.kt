@@ -88,6 +88,18 @@ class WindowStandardPartsTest {
     }
 
     @Test
+    fun Footer_CloseButtonRunsTheEscapeTarget_NoneWhenNothingCancels() {
+        val cancel = FooterButton("btn.cancel", FooterButton.Role.CANCEL)
+        val ok = FooterButton("btn.ok", FooterButton.Role.PRIMARY)
+        assertSame(cancel, DialogFooter.closeTarget(listOf(ok, cancel)))
+        assertSame(ok, DialogFooter.closeTarget(listOf(ok)))
+        // The loading screen: no buttons, no X.
+        assertNull(DialogFooter.closeTarget(emptyList()))
+        assertNull(DialogFooter.closeTarget(listOf(ok, FooterButton("btn.apply", FooterButton.Role.APPLY))))
+        assertNull(DialogFooter.closeTarget(listOf(FooterButton("btn.cancel", FooterButton.Role.CANCEL, enabled = false), ok)))
+    }
+
+    @Test
     fun Footer_EnterRunsTheEnabledMainAction() {
         val delete = FooterButton("btn.delete", FooterButton.Role.DANGER)
         val cancel = FooterButton("btn.cancel", FooterButton.Role.CANCEL)

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.project.SharedEngineDefaults
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -37,6 +38,7 @@ import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.withMaxPlayers
 import com.pafoid.skate.engine.net.withTickRate
 import com.pafoid.skate.templates.TemplateRegistry
+import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.engine.assets.simplify.ModelReducer
 
 class ProjectManagerCreateTest {
@@ -61,7 +63,7 @@ class ProjectManagerCreateTest {
         every { engine.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
         every { engine.prefabsGenerator.referencesOnly() } returns engine.prefabsGenerator
 
-        val result = ProjectManager(engine).createProject("P", dir)
+        val result = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier()).createProject("P", dir)
 
         assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
         assertEquals("MainScene", sceneManager.currentScene?.name)
@@ -76,14 +78,14 @@ class ProjectManagerCreateTest {
         every { engine.eventSystem } returns EventSystem()
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        val projects = ProjectManager(engine)
-        assertTrue(projects.createProject("A", dir, NewProjectSettings(template = "empty")).isSuccess)
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
+        assertTrue(projects.createProject("A", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
         val open = projects.currentProject
         val rootBefore = serializer.assetPaths.projectRoot
         val scenesBefore = sceneManager.openScenes.toList()
 
-        val folder = projects.prepareProjectFolder("B", dir, NewProjectSettings(template = "empty")).getOrThrow()
-        val prepared = projects.buildProject("B", dir, NewProjectSettings(template = "empty"), folder).getOrThrow()
+        val folder = projects.prepareProjectFolder("B", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).getOrThrow()
+        val prepared = projects.buildProject("B", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false), folder).getOrThrow()
 
         assertSame(open, projects.currentProject)
         assertEquals(rootBefore, serializer.assetPaths.projectRoot)
@@ -115,13 +117,16 @@ class ProjectManagerCreateTest {
         every { assets.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         every { engine.assetsManager } returns assets
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
-        TemplateRegistry.all().forEach { template ->
+        // Reference mode: copying the engine defaults is the same for every template, and the default-scene and
+        // showcase tests here cover it. The showcase, the slowest template, is created and reopened by its own test
+        // below.
+        TemplateRegistry.all().filter { it.id != FeatureShowcaseTemplate.ID }.forEach { template ->
             val sceneManager = SceneManager(assets, EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
             every { engine.sceneManager } returns sceneManager
-            val projects = ProjectManager(engine)
+            val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
             val name = "T_" + template.id.replace('-', '_')
 
-            val created = projects.createProject(name, dir, NewProjectSettings(template = template.id))
+            val created = projects.createProject(name, dir, NewProjectSettings(template = template.id, copyEngineDefaults = false))
 
             assertTrue(created.isSuccess, "${template.id}: ${created.exceptionOrNull()}")
             assertEquals(template.sceneNames.toSet(), sceneManager.openScenes.map { it.name }.toSet(), template.id)
@@ -138,9 +143,9 @@ class ProjectManagerCreateTest {
         every { engine.eventSystem } returns EventSystem()
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        val projects = ProjectManager(engine)
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         try {
-            val settings = NewProjectSettings(template = "empty", physicsBackend = PhysicsBackend.SIMPLE)
+            val settings = NewProjectSettings(template = "empty", physicsBackend = PhysicsBackend.SIMPLE, copyEngineDefaults = false)
             assertTrue(projects.createProject("Phys", dir, settings).isSuccess)
             assertEquals(PhysicsBackend.SIMPLE, Physics3DFactory.defaultBackend)
 
@@ -163,9 +168,9 @@ class ProjectManagerCreateTest {
         every { engine.eventSystem } returns EventSystem()
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        val projects = ProjectManager(engine)
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         try {
-            assertTrue(projects.createProject("Solver", dir, NewProjectSettings(template = "empty")).isSuccess)
+            assertTrue(projects.createProject("Solver", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
             projects.currentProject!!.physicsSolverIterations = 35
             assertTrue(projects.saveProject())
 
@@ -188,11 +193,11 @@ class ProjectManagerCreateTest {
         every { engine.eventSystem } returns EventSystem()
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        val projects = ProjectManager(engine)
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         val network = NetConfig().withTickRate(30).withMaxPlayers(4)
         val steam = SteamSettings(enabled = true, appId = 480, achievements = listOf(SteamAchievement("FIRST_KICKFLIP")))
         try {
-            assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty")).isSuccess)
+            assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
             assertEquals(NetConfig(), NetSettings.config)
             projects.currentProject!!.network = network
             projects.currentProject!!.steam = steam
@@ -221,10 +226,10 @@ class ProjectManagerCreateTest {
         every { engine.eventSystem } returns EventSystem()
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        val projects = ProjectManager(engine)
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         val table = CollisionLayerTable().withName(1, "Player").withPair(0, 1, false)
         try {
-            assertTrue(projects.createProject("Layers", dir, NewProjectSettings(template = "empty")).isSuccess)
+            assertTrue(projects.createProject("Layers", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
             projects.currentProject!!.collisionLayers = table
             assertTrue(projects.saveProject())
 
@@ -248,7 +253,7 @@ class ProjectManagerCreateTest {
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
 
-        assertTrue(ProjectManager(engine).createProject("P", dir).isSuccess)
+        assertTrue(ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier()).createProject("P", dir, NewProjectSettings(copyEngineDefaults = false)).isSuccess)
 
         verify(exactly = 1) { sceneManager.openScenes(any()) }
         assertEquals(listOf("MainScene"), sceneManager.openScenes.map { it.name })
@@ -275,7 +280,8 @@ class ProjectManagerCreateTest {
         val prefabs = PrefabsGenerator(engine)
         every { engine.prefabsGenerator } returns prefabs
 
-        val result = ProjectManager(engine).createProject("P", dir, NewProjectSettings(template = "feature-showcase"))
+        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
+        val result = projects.createProject("P", dir, NewProjectSettings(template = "feature-showcase"))
 
         assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
         val project = result.getOrThrow()
@@ -294,6 +300,10 @@ class ProjectManagerCreateTest {
         assertTrue(board.isFile, board.path)
         val reduction = ModelReducer.preview(board, 0.5f)
         assertTrue(reduction.reducedTriangles in 1 until reduction.originalTriangles, reduction.toString())
+
+        projects.closeProject()
+        assertTrue(projects.openProjectFile(File(dir, "P/P.skateproject")), "the showcase project reopens")
+        assertEquals(FeatureShowcaseTemplate.sceneNames.toSet(), sceneManager.openScenes.map { it.name }.toSet())
     }
 
     @Test
@@ -310,7 +320,7 @@ class ProjectManagerCreateTest {
             splashImage = splash, includeAiFiles = true, copyEngineDefaults = false,
         )
 
-        val project = ProjectManager(engine).createProject("T", dir, settings).getOrThrow()
+        val project = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier()).createProject("T", dir, settings).getOrThrow()
 
         assertEquals(90, project.targetFps)
         assertEquals(PhysicsBackend.SIMPLE, project.physicsBackend)

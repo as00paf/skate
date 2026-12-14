@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.prefabs.PrefabType
 import org.joml.Vector3f
@@ -31,6 +32,19 @@ object SkateGameTemplate : ProjectTemplate {
     override val icon = Icons.USER
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.SKATE
+
+    override val instructions = TemplateInstructions(
+        "Skate the park, land tricks, pick up the hat and glasses",
+        "Ridez le park, plaquez des figures, prenez casquette et lunettes",
+        listOf(
+            InstructionLine("push", listOf(SkateActions.PUSH), "push", "pousser"),
+            InstructionLine("steer", listOf(SkateActions.STEER), "steer", "tourner"),
+            InstructionLine("brake", listOf(SkateActions.BRAKE), "brake", "freiner"),
+            InstructionLine("ollie", listOf(SkateActions.OLLIE), "ollie", "ollie"),
+            InstructionLine("flip", listOf(SkateActions.FLIP), "flip trick", "flip"),
+            InstructionLine("manual", listOf(SkateActions.MANUAL), "manual", "manual"),
+        ),
+    )
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
         val scene = Scene(SCENE_NAME)

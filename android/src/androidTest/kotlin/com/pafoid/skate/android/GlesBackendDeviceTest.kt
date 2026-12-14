@@ -29,7 +29,10 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.rhi.gles.Gles
+import com.pafoid.skate.engine.render.rhi.gles.GlesApi
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
+import com.pafoid.skate.engine.render.rhi.gles.GlesFeatures
 import com.pafoid.skate.engine.render.rhi.gles.parseGlesVersion
 import com.pafoid.skate.engine.render.shader.ResolvedSource
 import com.pafoid.skate.engine.render.shader.ShaderPreprocessor
@@ -37,6 +40,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +113,84 @@ class GlesBackendDeviceTest {
         device.restore()
         assertArrayEquals("the frame after the context loss differs", frame, scene.render())
         scene.close()
+    }
+
+    @Test
+    fun rgba16fTarget_withOnlyHalfFloat_readsBackItsFloats_withoutAGlError() {
+        // A 3.2 context makes float color buffers core: the 3.0 path is the one that reads by extension
+        val api = ReadRecorder()
+        val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET), forceEs30 = true)
+        assumeTrue("the driver lists no ${GlesFeatures.COLOR_BUFFER_HALF_FLOAT}", device.features.colorBufferHalfFloat)
+        readClearedFloats(device, api, alpha = true)
+    }
+
+    @Test
+    fun rgba16fTarget_withOnlyPackedFloat_readsBackItsFloats_withoutAGlError() {
+        val api = ReadRecorder()
+        val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT), forceEs30 = true)
+        assumeTrue("the driver lists no ${GlesFeatures.PACKED_FLOAT_TARGET}", device.features.packedFloatTarget)
+        // Stored as R11F_G11F_B10F, which has no alpha
+        readClearedFloats(device, api, alpha = false)
+    }
+
+    /** Clears an RGBA16F target to [CLEAR] and reads it back as floats with the pair the driver names. */
+    private fun readClearedFloats(device: GlesDevice, api: ReadRecorder, alpha: Boolean) {
+        assertTrue(device.features.toString(), !device.features.colorBufferFloat)
+        val target = device.createRenderTarget(RenderTargetDesc(2, 2, colors = listOf(PixelFormat.RGBA16F), depth = null))
+        drainErrors()
+        device.beginFrame()
+        val cmd = device.commandList()
+        cmd.beginPass(target, clear = ClearValues(CLEAR, 1f))
+        cmd.endPass()
+        device.endFrame()
+        assertEquals("GL error after the clear", Gles.NO_ERROR, AndroidGlesApi.getError())
+        val out = ByteBuffer.allocateDirect(4 * 16).order(ByteOrder.nativeOrder())
+        device.readPixels(target, 0, IntRect(0, 0, 2, 2), PixelFormat.RGBA16F, out)
+        val error = AndroidGlesApi.getError()
+        Log.i(PlayerActivity.TAG, "Float readback (${device.features}): driver pair ${hex(api.implementation)}, query error 0x${api.queryError.toString(16)}, read ${hex(api.lastRead)}")
+        assertEquals("GL error 0x${error.toString(16)} after the float readback", Gles.NO_ERROR, error)
+        if (api.queryError != Gles.NO_ERROR) assertEquals("a refused query reads half floats", Gles.RGBA to Gles.HALF_FLOAT, api.lastRead)
+        for (i in 0 until 16) {
+            val expected = if (i % 4 == 3 && !alpha) 1f else CLEAR[i % 4]
+            assertEquals("pixel ${i / 4}, channel ${i % 4}", expected, out.getFloat(i * 4), 1e-3f)
+        }
+        target.close()
+    }
+
+    private fun hex(pair: Pair<Int, Int>?) = pair?.let { "0x${it.first.toString(16)}/0x${it.second.toString(16)}" } ?: "none"
+
+    /** The device's GL with the implementation read pair it answered and the last readPixels format and type. */
+    private class ReadRecorder : GlesApi by AndroidGlesApi {
+        var implementation = 0 to 0
+        var lastRead: Pair<Int, Int>? = null
+
+        /** The GL error each implementation query raised; the emulator refuses them on a float target. */
+        var queryError = Gles.NO_ERROR
+
+        private var afterQuery = false
+
+        override fun getInteger(pname: Int): Int = AndroidGlesApi.getInteger(pname).also {
+            when (pname) {
+                Gles.IMPLEMENTATION_COLOR_READ_FORMAT -> implementation = it to implementation.second
+                Gles.IMPLEMENTATION_COLOR_READ_TYPE -> implementation = implementation.first to it
+                else -> return it
+            }
+            afterQuery = true
+        }
+
+        override fun getError(): Int = AndroidGlesApi.getError().also {
+            if (afterQuery && it != Gles.NO_ERROR) queryError = it
+            afterQuery = false
+        }
+
+        override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
+            lastRead = format to type
+            AndroidGlesApi.readPixels(x, y, width, height, format, type, data)
+        }
+    }
+
+    private fun drainErrors() {
+        repeat(16) { if (AndroidGlesApi.getError() == Gles.NO_ERROR) return }
     }
 
     /** Draws two instances into a float target the size of two textures, then copies it to an RGBA8 target. */
@@ -222,6 +304,8 @@ class GlesBackendDeviceTest {
     private companion object {
         const val S = 4
         val TINT = floatArrayOf(1f, 0.5f, 0.75f, 1f)
+        /** Above 1, so a target that clamps shows; exact in halves and in 11- and 10-bit floats. */
+        val CLEAR = floatArrayOf(0.25f, 1.5f, 3f, 0.5f)
 
         fun texel(i: Int): Int = ((i / 4 % S) * 60 + (i / 4 / S) * 13 + (i % 4) * 40) % 256
 

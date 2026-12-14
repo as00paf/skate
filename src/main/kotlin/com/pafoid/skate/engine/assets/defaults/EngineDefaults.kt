@@ -228,6 +228,8 @@ object EngineDefaults {
         const val EDITOR_GRID = "engine:Shaders/editor_grid.glsl"
         const val PICKING = "engine:Shaders/picking.glsl"
         const val PICKING_3D = "engine:Shaders/shader_3d_picking.glsl"
+        /** Included by the picking shaders: packs the entity id into RGBA8 bytes. */
+        const val PICKING_ID = "engine:Shaders/picking_id.glsl"
         const val DEBUG_LINES_2D = "engine:Shaders/debugLine2D.glsl"
         const val SPLASH = "engine:Shaders/splash.glsl"
         const val IBL_CAPTURE = "engine:Shaders/ibl_capture.glsl"
@@ -244,7 +246,7 @@ object EngineDefaults {
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 
-        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)
+        val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)
     }
 
     val CATALOG: List<String> =

@@ -113,7 +113,7 @@ class GlesDevice private constructor(
         if (fbo != 0) api.readBuffer(Gles.COLOR_ATTACHMENT0 + attachment)
         api.pixelStorei(Gles.PACK_ALIGNMENT, 1)
         val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gles.RGBA8
-        val read = GlesReadback.of(format, stored)
+        val read = if (GlesReadback.needsImplementationRead(format, stored, features)) implementationRead(stored) else GlesReadback.of(format, stored)
         if (read.direct) {
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, out)
         } else {
@@ -126,11 +126,33 @@ class GlesDevice private constructor(
 
     override fun commandList(): RhiCommandList = commands
 
+    /** Per stored float format (RGBA16F, R11F_G11F_B10F): the read the driver named, asked once per context. */
+    private var halfFloatRead: GlesReadback.Read? = null
+    private var packedFloatRead: GlesReadback.Read? = null
+
+    /**
+     * Asked with the attachment bound for reading, since the pair depends on its format. A failed query leaves its
+     * error behind (and would leave a stale value), so each one is checked and a failure reads [GlesReadback.FALLBACK].
+     */
+    private fun implementationRead(stored: Int): GlesReadback.Read {
+        val half = stored == Gles.RGBA16F
+        (if (half) halfFloatRead else packedFloatRead)?.let { return it }
+        val format = api.getInteger(Gles.IMPLEMENTATION_COLOR_READ_FORMAT)
+        val formatError = api.getError()
+        val type = api.getInteger(Gles.IMPLEMENTATION_COLOR_READ_TYPE)
+        val typeError = api.getError()
+        val read = if (formatError == Gles.NO_ERROR && typeError == Gles.NO_ERROR) GlesReadback.implementation(format, type) else GlesReadback.FALLBACK
+        if (half) halfFloatRead = read else packedFloatRead = read
+        return read
+    }
+
     /** The EGL context was destroyed: GL names are invalid, and nothing is deleted. */
     fun onContextLost() {
         if (isContextLost) return
         isContextLost = true
         objects.forEach { it.lose() }
+        halfFloatRead = null
+        packedFloatRead = null
         programs.invalidate()
         state.invalidate()
         bindings.invalidate()

@@ -70,6 +70,20 @@ object TetrisTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME, GAME_OVER_SCENE)
     // Fixed-step block game: a frame-rate cap changes nothing a player would notice.
     override val pauseMenu = TemplatePauseMenu(TemplatePauseMenu.ARCADE.entries, emptySet())
+
+    override val instructions = TemplateInstructions(
+        "Fill rows to clear them; keep the stack below the top",
+        "Complétez des lignes ; la pile ne doit pas atteindre le haut",
+        listOf(
+            InstructionLine("move", listOf(LEFT_ACTION, RIGHT_ACTION), "move", "déplacer"),
+            InstructionLine("rotate", listOf(ROTATE_ACTION), "rotate", "tourner"),
+            InstructionLine("rotate_back", listOf(ROTATE_BACK_ACTION), "rotate back", "tourner dans l'autre sens"),
+            InstructionLine("soft_drop", listOf(SOFT_DROP_ACTION), "soft drop", "descendre plus vite"),
+            InstructionLine("hard_drop", listOf(HARD_DROP_ACTION), "hard drop", "faire tomber"),
+            InstructionLine("pause", listOf(PAUSE_ACTION), "pause", "pause"),
+            InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
+        ),
+    )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) +
         SFX.keys.map { "Assets/Sounds/$it.wav" }
 
@@ -93,16 +107,12 @@ object TetrisTemplate : ProjectTemplate {
         "tetris.level=Level  %s",
         "tetris.best=Best  %s",
         "tetris.next=NEXT",
-        "tetris.controls.move=Left / Right   move",
-        "tetris.controls.rotate=Up or X   rotate,  Z   back",
-        "tetris.controls.drop=Down   soft drop,  Space   hard drop",
-        "tetris.controls.other=P   pause,  R   restart",
-        "tetris.paused=PAUSED  (P to resume)",
+        "tetris.paused=PAUSED  ({action:$PAUSE_ACTION} to resume)",
         "tetris.over=GAME OVER",
         "tetris.over.score=Score %s   Lines %s",
-        "tetris.over.hint=Press R to play again",
+        "tetris.over.hint=Press {action:$RESTART_ACTION} to play again",
         "tetris.gameover.title=GAME OVER",
-        "tetris.gameover.hint=Press R to play again",
+        "tetris.gameover.hint=Press {action:$RESTART_ACTION} to play again",
     )
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -160,10 +170,6 @@ object TetrisTemplate : ProjectTemplate {
         it.addChild(text("LinesText", "tetris.lines", 240f, 44f, listOf("0"), LEFT_PANEL_X))
         it.addChild(text("LevelText", "tetris.level", 310f, 44f, listOf("1"), LEFT_PANEL_X))
         it.addChild(text("BestText", "tetris.best", 380f, 44f, listOf("0"), LEFT_PANEL_X, CYAN))
-        listOf("move", "rotate", "drop", "other").forEachIndexed { i, key ->
-            it.addChild(text("Controls_$key", "tetris.controls.$key", 640f + i * 48f, 30f, x = LEFT_PANEL_X,
-                color = Vector4f(0.8f, 0.85f, 1f, 1f)))
-        }
         it.addChild(text("NextLabel", "tetris.next", 220f, 48f, x = RIGHT_PANEL_X, color = MAGENTA))
         it.addChild(text("PausedText", "tetris.paused", 480f, 56f, color = YELLOW, visible = false))
         it.addChild(text("GameOverText", "tetris.over", 360f, 96f, color = MAGENTA, visible = false))

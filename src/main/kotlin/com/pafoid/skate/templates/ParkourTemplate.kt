@@ -3,6 +3,7 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -212,8 +213,7 @@ object ParkourTemplate : ProjectTemplate {
         "parkour.time=Time  %s",
         "parkour.best=Best  %s",
         "parkour.ready=Run to start the clock",
-        "parkour.finished=Finished in %s!  R to run again",
-        "parkour.controls=W A S D move,  Shift run,  Space jump / vault / grab / climb,  Ctrl drop,  A / D shimmy,  right mouse drag camera,  R restart",
+        "parkour.finished=Finished in %s!  {action:$RESTART_ACTION} to run again",
         "parkour.hint.vault=Vault: run into the box (or jump close to it)",
         "parkour.hint.stairs=Stairs: the feet stay on the treads",
         "parkour.hint.step=Step up: walk (no Shift) into the step",
@@ -232,6 +232,18 @@ object ParkourTemplate : ProjectTemplate {
     override val icon = Icons.USER
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
+
+    override val instructions = TemplateInstructions(
+        "Try each station's move and reach the yellow pad",
+        "Essayez le mouvement de chaque station, puis le pad jaune",
+        listOf(
+            InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move, shimmy", "se déplacer, longer"),
+            InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
+            InstructionLine("jump", listOf(CharacterActions.JUMP), "jump, vault, grab, climb", "sauter, franchir, s'agripper, grimper"),
+            InstructionLine("drop", listOf(CharacterActions.CROUCH), "let go", "lâcher prise"),
+            InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
+        ),
+    )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
     /** The runner itself moves with the engine's character actions; the course script only restarts. */
@@ -282,7 +294,6 @@ object ParkourTemplate : ProjectTemplate {
         it.addChild(text("TimeText", "parkour.time", 30f, 44f, YELLOW, anchorX = 0f, x = 40f).also { t -> t.getComponent<UITextComponent>()!!.args = listOf("0:00.0") })
         it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f).also { t -> t.getComponent<UITextComponent>()!!.args = listOf("-") })
         it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
-        it.addChild(text("Controls", "parkour.controls", 1020f, 26f, Vector4f(0.85f, 0.9f, 1f, 1f)))
     }
 
     fun course(prefabs: PrefabsGenerator, scriptPath: String? = null): Scene {

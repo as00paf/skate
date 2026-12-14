@@ -4,7 +4,16 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import java.io.File
 
 /**
@@ -18,8 +27,36 @@ fun headlessEditorSession(project: File, console: ((String, LogLevel) -> Unit)? 
     console?.let { engine.logger.consoleSink = it }
     val projects = ProjectManager(engine)
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
+    // Before the project opens, so opening applies the project's bindings and loads its actions into it.
+    engine.systemManager.addSystem(headlessInputSystem(engine))
     if (!projects.openProjectFile(file)) throw OpFailure(projects.lastError ?: "Could not open ${file.path}")
     return EditorSession(engine, projects, undoRedo)
+}
+
+/**
+ * The engine's input system with its built-in actions (UI navigation, character, interaction and the registered
+ * presets), as `Engine.initializeSystems` builds it, but with no window or devices: binding and project-action edits
+ * (`input.editBindings`, `input.editProjectActions`) run on its action map.
+ */
+internal fun headlessInputSystem(engine: Engine): InputSystem = engine.createInputSystem().also { input ->
+    CharacterActions.register(input.actionMap)
+    EngineWiring.registerInteraction()
+    ActionPresets.applyTo(input.actionMap)
+}
+
+/**
+ * A physics world with no window or GL (no debug renderer), for the operations that query the scene's colliders
+ * (`navigation.bake`): transforms and physics on their own [SystemManager], started, with no scene loaded yet.
+ */
+internal fun headlessPhysicsSystems(): SystemManager {
+    NativeLibraryLoader().loadNativeLibrary()
+    val physics = PhysicsSystem(debugRenderer = null)
+    return SystemManager().apply {
+        addSystem(TransformSystem())
+        addSystem(physics)
+        addSystem(PhysicsFrameSystem(physics))
+        start()
+    }
 }
 
 /** [path] itself, or the project file in the folder [path]. */
