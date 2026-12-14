@@ -105,6 +105,104 @@ class GlesEs30Test {
         assertEquals(Gles.RGBA to Gles.FLOAT, api.lastRead)
     }
 
+    /** Reads [pixels] of a [format] target on [api] and returns the floats; the driver answers [read] to the query. */
+    private fun readFloats(api: FakeGlesApi, format: PixelFormat, read: Pair<Int, Int>, bytes: ByteBuffer, pixels: Int): FloatArray {
+        val device = GlesDevice.create(api)
+        val target = device.createRenderTarget(RenderTargetDesc(pixels, 1, colors = listOf(format), depth = null))
+        api.implementationRead = read
+        api.framebufferBytes = ByteArray(bytes.remaining()).also { bytes.get(it) }
+        // Float reads come back as 32-bit floats: four channels for RGBA16F, three for RGB32F
+        val channels = if (format == PixelFormat.RGB32F) 3 else 4
+        val out = ByteBuffer.allocateDirect(pixels * channels * 4).order(ByteOrder.nativeOrder())
+        device.readPixels(target, 0, IntRect(0, 0, pixels, 1), format, out)
+        assertEquals(read, api.lastRead, "the read takes the driver's pair")
+        return FloatArray(pixels * channels) { out.getFloat(it * 4) }
+    }
+
+    private fun native(size: Int, fill: (ByteBuffer) -> Unit): ByteBuffer =
+        ByteBuffer.allocate(size).order(ByteOrder.nativeOrder()).also { fill(it); it.flip() }
+
+    @Test
+    fun Rgba16fTarget_WithOnlyHalfFloat_ReadsTheDriversHalfFloatPair() {
+        val halves = native(16) { b -> listOf(0x3C00, 0x3800, 0xC000, 0x0000, 0x7C00, 0x0001, 0x3555, 0x3C00).forEach { b.putShort(it.toShort()) } }
+        for (type in listOf(Gles.HALF_FLOAT, Gles.HALF_FLOAT_OES)) {
+            val floats = readFloats(es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT), PixelFormat.RGBA16F, Gles.RGBA to type, halves.duplicate(), 2)
+            val expected = floatArrayOf(1f, 0.5f, -2f, 0f, Float.POSITIVE_INFINITY, 1f / (1 shl 24), 0.333252f, 1f)
+            for (i in expected.indices) assertEquals(expected[i], floats[i], 1e-6f, "type $type channel $i")
+        }
+    }
+
+    @Test
+    fun Rgb32fTarget_StoredAsRgba16f_WithOnlyHalfFloat_KeepsThreeChannels() {
+        val halves = native(8) { b -> listOf(0x3C00, 0x3800, 0x4000, 0x3C00).forEach { b.putShort(it.toShort()) } }
+        val floats = readFloats(es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT), PixelFormat.RGB32F, Gles.RGBA to Gles.HALF_FLOAT, halves, 1)
+        assertEquals(listOf(1f, 0.5f, 2f), floats.toList())
+    }
+
+    @Test
+    fun Rgba16fTarget_StoredAsPackedFloat_ReadsPackedTexels_WithAlphaOne() {
+        // red 1.0 and green 0.5 as 11-bit floats, blue 2.0 as a 10-bit float
+        val texel = 0x3C0 or (0x380 shl 11) or (0x200 shl 22)
+        val floats = readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.UNSIGNED_INT_10F_11F_11F_REV, native(4) { it.putInt(texel) }, 1)
+        assertEquals(listOf(1f, 0.5f, 2f, 1f), floats.toList())
+    }
+
+    @Test
+    fun Rgba16fTarget_StoredAsPackedFloat_ReadsRgbHalvesOrFloats() {
+        val halves = native(6) { b -> listOf(0x3800, 0x3C00, 0x0000).forEach { b.putShort(it.toShort()) } }
+        assertEquals(listOf(0.5f, 1f, 0f, 1f), readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.HALF_FLOAT, halves, 1).toList())
+        val floats = native(12) { b -> floatArrayOf(0.25f, 3f, 0.75f).forEach { b.putFloat(it) } }
+        assertEquals(listOf(0.25f, 3f, 0.75f, 1f), readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.FLOAT, floats, 1).toList())
+    }
+
+    @Test
+    fun Rgba16fTarget_WithOnlyHalfFloat_AndAnUnknownDriverPair_ReadsHalfFloats() {
+        val api = es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT)
+        val device = GlesDevice.create(api)
+        val target = device.createRenderTarget(RenderTargetDesc(1, 1, colors = listOf(PixelFormat.RGBA16F), depth = null))
+        api.implementationRead = Gles.RGBA to Gles.UNSIGNED_BYTE
+        device.readPixels(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA16F, ByteBuffer.allocateDirect(16))
+        assertEquals(Gles.RGBA to Gles.HALF_FLOAT, api.lastRead)
+    }
+
+    @Test
+    fun Rgba16fTarget_WithOnlyHalfFloat_WhenTheDriverRefusesTheQuery_ReadsHalfFloats_AndLeavesNoError() {
+        // The Android emulator answers GL_INVALID_OPERATION to IMPLEMENTATION_COLOR_READ_FORMAT on a float target
+        val api = es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT)
+        api.refuseImplementationRead = true
+        val halves = native(8) { b -> listOf(0x3400, 0x3E00, 0x4200, 0x3800).forEach { b.putShort(it.toShort()) } }
+        val floats = readFloats(api, PixelFormat.RGBA16F, Gles.RGBA to Gles.HALF_FLOAT, halves, 1)
+        assertEquals(listOf(0.25f, 1.5f, 3f, 0.5f), floats.toList())
+        assertEquals(Gles.NO_ERROR, api.getError(), "the refused query's error stays behind")
+    }
+
+    @Test
+    fun ImplementationRead_IsAskedOncePerContext() {
+        val api = es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT)
+        api.implementationRead = Gles.RGBA to Gles.HALF_FLOAT
+        val device = GlesDevice.create(api)
+        val target = device.createRenderTarget(RenderTargetDesc(1, 1, colors = listOf(PixelFormat.RGBA16F), depth = null))
+        repeat(3) { device.readPixels(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA16F, ByteBuffer.allocateDirect(16)) }
+        assertEquals(2, api.implementationQueries, "format and type, once")
+        device.onContextLost()
+        api.loseContext()
+        device.restore()
+        device.readPixels(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA16F, ByteBuffer.allocateDirect(16))
+        assertEquals(4, api.implementationQueries, "asked again on the new context")
+    }
+
+    @Test
+    fun SmallFloats_DecodeSubnormalsSpecialsAndSigns() {
+        assertEquals(6.1035156e-5f, GlesReadback.halfToFloat(0x0400))
+        assertEquals(65504f, GlesReadback.halfToFloat(0x7BFF))
+        assertEquals(Float.NEGATIVE_INFINITY, GlesReadback.halfToFloat(0xFC00))
+        assertTrue(GlesReadback.halfToFloat(0x7E00).isNaN())
+        assertEquals(-0f, GlesReadback.halfToFloat(0x8000))
+        assertEquals(65024f, GlesReadback.packedChannel(0x7BF, 0), "largest 11-bit float")
+        assertEquals(64512f, GlesReadback.packedChannel(0x3DF shl 22, 2), "largest 10-bit float")
+        assertEquals(1f / (1 shl 20), GlesReadback.packedChannel(1 shl 11, 1), "smallest 11-bit subnormal")
+    }
+
     private companion object {
         val SOURCE = """
             |#version 330 core
