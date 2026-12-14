@@ -1,6 +1,6 @@
 id: REN-83
 title: Android export (TLG-12 slice 17): mobile quality tier
-status: doing
+status: done
 priority: P2
 assignee: skate-render
 deps: AND-3
