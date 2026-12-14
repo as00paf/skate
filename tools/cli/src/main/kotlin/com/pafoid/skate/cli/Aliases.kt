@@ -29,6 +29,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Export -> OperationCall(ExportOps.export.id, project, buildJsonObject {
         put("outputDir", File(output).absolutePath)
         put("target", (target ?: ExportTarget.PACK_ONLY).name)
+        androidSdk?.let { put("androidSdk", File(it).absolutePath) }
     })
     is CliCommand.Run -> OperationCall(QueryOps.sceneRun.id, project, buildJsonObject {
         scene?.let { put("scene", it) }
