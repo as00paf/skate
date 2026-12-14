@@ -42,7 +42,7 @@ import com.pafoid.skate.game.player.SkateGameplay
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
  * desktop's `GameMain` does with a window. No Steam (the platform runtime finds no provider and runs without), no
- * input or audio device until the Android backends register theirs.
+ * audio device until the Android backend registers one. Input is the Android backend's (`AndroidInputBackend`, a service): gamepads, and touch as the UI pointer.
  *
  * [openPack] is the APK's `game.bin` by default; tests read theirs. [onFrame] runs on the frame thread after each
  * frame is presented and before it is ended, with the device still able to read the window back.
@@ -74,7 +74,7 @@ class EngineGame(
             it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))
         }
 
-        // 0: no GLFW window; the input backend is the platform's (none registered yet on Android)
+        // 0: no GLFW window; the input backend is the platform's (AndroidInputBackend)
         engine.start(0L, device)
         // Before the scene opens: its scripts load as it does
         engine.systemManager.getSystem<ScriptingSystem>()?.registerHost(

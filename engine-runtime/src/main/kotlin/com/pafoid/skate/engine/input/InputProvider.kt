@@ -29,7 +29,9 @@ class InputProvider(
         gamepadListener.init()
     }
 
+    /** Once per frame, before input is read: the backend's queued events, then the pads. */
     fun refreshGamepadState() {
+        backend.pollEvents()
         gamepadListener.update()
     }
 
