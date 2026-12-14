@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
@@ -32,8 +34,10 @@ class ProjectActionHandlerFileOpsTest {
         every { engine.jobSystem } returns mockk(relaxed = true)
         val undoRedoManager = mockk<UndoRedoManager>()
         every { undoRedoManager.executeCommand(any()) } answers { firstArg<Command>().execute() }
+        every { undoRedoManager.getUndoCount() } returns 0
+        val projects = mockk<ProjectManager>(relaxed = true)
 
-        ProjectActionHandler(engine, mockk(relaxed = true), mockk(relaxed = true), undoRedoManager, mockk(relaxed = true), session = mockk(relaxed = true))
+        ProjectActionHandler(engine, projects, mockk(relaxed = true), undoRedoManager, mockk(relaxed = true), session = EditorSession(engine, projects, undoRedoManager))
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { changed++ }
         eventSystem.subscribe<FileSystemEvent.FileSystemOperationFailed> { failed = it }
     }

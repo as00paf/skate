@@ -7,16 +7,14 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
-import org.lwjgl.system.MemoryUtil
-import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 
+/** Writes [scene] to [path] and renames it after the file. The caller picks [path] (the editor asks with a dialog). */
 class SaveSceneAsCommand(
     private val scene: Scene,
+    private val path: String,
     private val serializer: Serializer,
     private val logger: LoggerService,
-    private val dialogTitle: String,
-    private val filterDescription: String,
 ) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.save_scene.title"
     private var failure: String? = null
@@ -26,29 +24,16 @@ class SaveSceneAsCommand(
 
     override fun execute() {
         failure = null
-        val filter = MemoryUtil.memUTF8("*.scene")
-        val filters = MemoryUtil.memAllocPointer(1)
-        filters.put(0, filter)
-
-        val path = try {
-            TinyFileDialogs.tinyfd_saveFileDialog(dialogTitle, "${scene.name}.scene", filters, filterDescription)
-        } finally {
-            MemoryUtil.memFree(filter)
-            MemoryUtil.memFree(filters)
-        }
-
-        if (path != null) {
-            val oldName = scene.name
-            scene.name = File(path).nameWithoutExtension
-            try {
-                File(path).writeText(serializer.encodeFile(FileKind.SCENE, scene))
-                logger.logEditor("Scene saved to $path")
-            } catch (e: Exception) {
-                // The scene keeps its old name when the new file could not be written.
-                scene.name = oldName
-                failure = "$path: ${e.message ?: e.javaClass.simpleName}"
-                logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
-            }
+        val oldName = scene.name
+        scene.name = File(path).nameWithoutExtension
+        try {
+            File(path).writeText(serializer.encodeFile(FileKind.SCENE, scene))
+            logger.logEditor("Scene saved to $path")
+        } catch (e: Exception) {
+            // The scene keeps its old name when the new file could not be written.
+            scene.name = oldName
+            failure = "$path: ${e.message ?: e.javaClass.simpleName}"
+            logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
         }
     }
 

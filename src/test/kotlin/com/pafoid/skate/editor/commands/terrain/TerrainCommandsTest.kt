@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.commands.terrain
 
 import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
 import com.pafoid.skate.editor.terrain.TerrainEditing
@@ -11,6 +13,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -22,6 +25,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -120,12 +124,14 @@ class TerrainCommandsTest {
     fun CreateAsset_WritesARegisteredSkterrain_AndIsExecuteOnly() {
         val registry = AssetRegistry(projectDir).also { it.scan() }
         TerrainAssets.source = TerrainAssetSource.forRegistry(registry)
-        val ran = mutableListOf<String>()
         val created = mutableListOf<File>()
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val undo = UndoRedoManager(EventSystem(), logger)
+        val session = EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo)
         val editing = TerrainEditing(
             dataDir = { File(projectDir, "Assets/Data") },
             register = { registry.register(it) },
-            run = { ran += it.getDisplayName(); it.execute() },
+            session = { session },
             created = { _, f -> created += f },
         )
         val t = terrain("Big Island")
@@ -133,10 +139,10 @@ class TerrainCommandsTest {
         val folder = File(projectDir, "Assets/Data/Big_Island.skterrain")
         assertTrue(File(folder, "terrain.json").isFile)
         assertEquals(listOf(folder), created)
-        assertEquals(listOf("Create Terrain Asset"), ran)
+        assertEquals(0, undo.getUndoCount(), "execute-only: nothing to undo")
         assertEquals(folder, TerrainAssets.source.folder(t.asset), "the new GUID resolves at once (registered)")
         assertTrue(editing.ensureAsset(t))
-        assertEquals(1, ran.size, "an asset is created once")
+        assertEquals(1, created.size, "an asset is created once")
 
         TerrainBrush.sculpt(t.runtime, TerrainTool.RAISE, 0f, 0f, 4f, 3f, 1f, 0f, TerrainEditRecorder())
         editing.save(t)
@@ -147,7 +153,7 @@ class TerrainCommandsTest {
 
         val command = CreateTerrainAssetCommand(terrain(), editing::createAsset)
         assertEquals(CommandCategory.EXECUTE_ONLY, command.getCategory())
-        val noProject = TerrainEditing(dataDir = { null }, register = {}, run = { it.execute() })
+        val noProject = TerrainEditing(dataDir = { null }, register = {}, session = { session })
         assertFalse(noProject.ensureAsset(terrain()), "no project: no asset")
     }
 

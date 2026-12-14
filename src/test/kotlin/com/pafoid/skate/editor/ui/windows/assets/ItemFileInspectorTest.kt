@@ -51,7 +51,7 @@ class ItemFileInspectorTest {
         every { eventSystem } returns EventSystem()
     }
     private val history = UndoRedoManager(EventSystem(), LoggerService().apply { consoleSink = { _, _ -> } })
-    private val inspector = ItemFileInspector(engine, history::executeCommand)
+    private val inspector = ItemFileInspector(engine, configSave(history))
 
     @AfterEach
     fun cleanup() {

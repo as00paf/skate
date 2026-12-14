@@ -1,6 +1,6 @@
 id: AUD-28
 title: PcmStreamDecoder in its own file
-status: doing
+status: done
 priority: P2
 assignee: skate-audio
 deps: 

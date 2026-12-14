@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.terrain
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.TerrainAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
@@ -100,7 +101,7 @@ class RerollTerrainCommandTest {
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val undo = UndoRedoManager(events, logger)
-        TerrainActionHandler(events, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), logger)
+        TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)
         val t = TerrainComponent()
         val offset = t.seedOffset
 
