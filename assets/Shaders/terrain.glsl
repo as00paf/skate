@@ -1,4 +1,4 @@
-// @skate-contract 1
+// @skate-contract 2
 // ----------------------------------------------------------------------------
 // Terrain chunks (REN-28 §4): a shared grid (sample column, row, skirt flag) plus a per-chunk stream (height, normal
 // x, normal z, dominant biome). Lit with lighting.glsl like meshes. Variants: PICKING writes the entity id, DEPTH_ONLY
@@ -107,9 +107,10 @@ void main() {}
 
 #elif defined(PICKING)
 
+#include "picking_id.glsl"
 uniform float uEntityId;
-out vec3 color;
-void main() { color = vec3(uEntityId, 0.0, 0.0); }
+out vec4 color;
+void main() { color = encodePickId(uEntityId); }
 
 #else
 

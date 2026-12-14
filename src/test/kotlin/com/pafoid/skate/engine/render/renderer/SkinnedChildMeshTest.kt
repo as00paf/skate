@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.shadow.CascadeFit
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.every
 import io.mockk.mockk
@@ -138,20 +139,21 @@ class SkinnedChildMeshTest {
     @Test
     fun ModelRenderer_DrawsASkinnedChildWithTheSkaterPalette() {
         val renderer = ModelRenderer(mockk(relaxed = true), { device })
-        val shader = mockk<Shader>(relaxed = true)
+        val (shader, uploads) = ShaderUploads.recordingShader()
         val rc = jacket.getComponent<RenderComponent>()!!
         renderer.render(
             SkinSource.transformOf(jacket, rc.model, jacketTransform), rc, shader,
             skeletonComponent = SkinSource.skeletonOf(jacket, rc.model),
         )
         verify { shader.uploadBoolean(Uniforms.HAS_SKIN, true) }
-        verify { shader.uploadMat4f(Uniforms.TRANSFORMATION_MATRIX, skaterTransform.worldMatrix) }
+        assertTrue(skaterTransform.worldMatrix in uploads.mat4(Uniforms.TRANSFORMATION_MATRIX))
     }
 
     @Test
     fun Shadows_SkinTheJacketWithTheSkater_AndDropHiddenParts() {
         val shadowShader = mockk<Shader>(relaxed = true)
         every { shadowShader.bindUniformBlock(any(), any()) } returns true
+        val uploads = ShaderUploads.record(shadowShader)
         val renderer = ShadowRenderer(shadowShader)
         val casters = renderer.collect(scene)
         val jacketCaster = casters.single { it.renderComponent === jacket.getComponent<RenderComponent>() }
@@ -170,7 +172,7 @@ class SkinnedChildMeshTest {
         skater.getComponent<RenderComponent>()!!.hiddenParts += "torso"
         assertEquals(all - 1, drawn())
         assertNotEquals(before, renderer.cascadeSignature(fit), "hiding a part re-renders the cached shadow layer")
-        verify { shadowShader.uploadMat4f(Uniforms.MODEL_MATRIX, skaterTransform.worldMatrix) }
+        assertTrue(skaterTransform.worldMatrix in uploads.mat4(Uniforms.MODEL_MATRIX))
         assertTrue(device.uniformBindings.isNotEmpty(), "the skater's palette is bound")
     }
 }

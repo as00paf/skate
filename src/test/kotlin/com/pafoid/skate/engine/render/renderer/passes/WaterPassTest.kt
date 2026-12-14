@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.water.WaterRenderer
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.every
 import io.mockk.mockk
@@ -92,9 +93,7 @@ class WaterPassTest {
         val unused = FrameBuffer(800, 450, msaaSamples = 0) { device }
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), unused, frame, cameraManager, ssrSteps = { 16 }, useFbo = false)
         val scene = sceneWithWater()
-        val screens = ArrayList<org.joml.Vector2f>()
-        // The pass reuses one vector: copy it at call time
-        every { shader.uploadVec2f(Uniforms.WATER_SCREEN, any()) } answers { screens += org.joml.Vector2f(secondArg<org.joml.Vector2f>()) }
+        val uploads = ShaderUploads.record(shader)
         frame.begin(scene, camera, Vector3f(0f, 5f, 15f), null)
         device.events.clear()
 
@@ -110,7 +109,7 @@ class WaterPassTest {
         assertEquals("begin backbuffer layer=0 clear=false viewport=IntRect(x=0, y=0, width=800, height=450)", passes[1])
         assertTrue(device.events.count { it.startsWith("drawIndexed") } >= 1)
         verify { shader.uploadInt(Uniforms.WATER_SSR_STEPS, 0) }
-        assertEquals(listOf(org.joml.Vector2f(800f, 450f)), screens, "screen size of the presented target")
+        assertEquals(listOf(org.joml.Vector2f(800f, 450f)), uploads.vec2(Uniforms.WATER_SCREEN), "screen size of the presented target")
         assertEquals("end", device.events.last())
 
         // Next frame: the same fallback, not cleared again
