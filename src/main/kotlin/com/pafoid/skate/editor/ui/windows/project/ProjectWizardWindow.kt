@@ -61,6 +61,9 @@ class ProjectWizardWindow(
 
     override fun imgui() = modal.render()
 
+    /** What the dialog's close (X) does: Cancel, which hides the wizard and creates nothing. */
+    internal fun pressClose(): Boolean = modal.pressClose()
+
     override fun onClosed() {
         wizard.recheckSuggestion()
     }
