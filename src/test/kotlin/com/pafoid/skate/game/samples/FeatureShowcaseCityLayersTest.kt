@@ -41,9 +41,10 @@ class FeatureShowcaseCityLayersTest {
             .toSet()
 
     @Test
-    fun `the template generates the city with the showcase layer step, 2 cm in the world at 1 to 40`() {
+    fun `the template generates the city at full size with the showcase layer step, 2 cm in the world`() {
+        assertEquals(1f, FeatureShowcase.CITY_SCALE)
         assertEquals(FeatureShowcase.CITY_LAYER_STEP.toDouble(), FeatureShowcaseTemplate.CITY_OPTIONS.effectiveLayerStep, 1e-6)
-        assertEquals(0.8, FeatureShowcase.CITY_LAYER_STEP.toDouble(), 1e-5)
+        assertEquals(0.02, FeatureShowcase.CITY_LAYER_STEP.toDouble(), 1e-6)
         assertTrue(FeatureShowcase.CITY_LAYER_GAP >= 0.01f, "at least 1 cm for the overview camera's depth precision")
     }
 
@@ -66,8 +67,7 @@ class FeatureShowcaseCityLayersTest {
         assertEquals(0f, heights.first().single(), "the ground is the city's base")
     }
 
-    @Test
-    fun `the city's ground stands a layer gap above the plinth's top, not on it`() {
+    private fun scene(): Scene {
         val assets = mockk<AssetsManager>(relaxed = true).also {
             every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
             every { it.loadAnimationSync(any()) } returns Animation("idle", emptyList(), 1f, "idle.fbx")
@@ -75,14 +75,70 @@ class FeatureShowcaseCityLayersTest {
         }
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
         val root = GameObject("City").addComponent(Transform())
-        val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine), FeatureShowcase.City(root, "MACBA", "ODbL"))
+        return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine), FeatureShowcase.City(root, "MACBA", "ODbL"))
+    }
 
-        val plinth = scene.findFirstByName(FeatureShowcase.CITY_PLINTH)!!.getComponent<Transform>()!!
-        val plinthTop = plinth.translation.y + plinth.scale.y // the unit cube spans -1..1
-        assertEquals(FeatureShowcase.CITY_PLINTH_HEIGHT, plinthTop, 1e-5f)
+    /** World X/Z of every city vertex, as the showcase places the city. */
+    private fun worldXz(city: Transform): List<Pair<Float, Float>> = chunks.flatMap { c -> c.parts.values }.flatMap { m ->
+        (0 until m.vertexCount).map { city.translation.x + m.positions[it * 3] * city.scale.x to city.translation.z + m.positions[it * 3 + 2] * city.scale.z }
+    }
+
+    @Test
+    fun `the city stands behind the island, at full size, with its overhanging buildings on the outskirts`() {
+        val scene = scene()
+        val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
+        assertEquals(FeatureShowcase.CITY_SCALE, city.scale.x)
+        assertEquals(FeatureShowcase.island().sizeMetres / 2f, FeatureShowcase.ISLAND_HALF_SIZE)
+        val islandFar = FeatureShowcase.ISLAND_CENTER.z - FeatureShowcase.ISLAND_HALF_SIZE
+        val near = FeatureShowcase.CITY_OUTSKIRTS_NEAR
+        assertTrue(near < islandFar && near < FeatureShowcase.FLOOR_FAR_EDGE)
+        val points = worldXz(city)
+        assertTrue(points.all { it.second < near }, "a city vertex reaches past the outskirts' near edge: ${points.maxOf { it.second }} >= $near")
+
+        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS)!!.getComponent<Transform>()!!
+        val minX = outskirts.translation.x - outskirts.scale.x; val maxX = outskirts.translation.x + outskirts.scale.x
+        val minZ = outskirts.translation.z - outskirts.scale.z; val maxZ = outskirts.translation.z + outskirts.scale.z
+        assertEquals(near, maxZ, 1e-4f, "the outskirts start past the island")
+        assertEquals(0f, outskirts.translation.y + outskirts.scale.y, 1e-5f, "the outskirts' top is level with the floor's")
+        val ground = chunks.mapNotNull { it.parts[CityMaterial.GROUND] }.flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 2] } }
+        val groundSouth = city.translation.z + ground.max() * city.scale.z
+        assertTrue(minZ < groundSouth, "the outskirts run under the city's ground: $minZ vs $groundSouth")
+        val beyondGround = points.filter { it.second > groundSouth }
+        assertTrue(beyondGround.isNotEmpty(), "the bundled tile has buildings overhanging its south edge")
+        assertTrue(beyondGround.all { it.first in minX..maxX }, "an overhanging building stands off the outskirts")
+    }
+
+    @Test
+    fun `the causeways link the floor's back-right corner to the outskirts around the island, level with the floor`() {
+        val scene = scene()
+        val island = FeatureShowcase.ISLAND_CENTER
+        val half = FeatureShowcase.ISLAND_HALF_SIZE
+        fun box(name: String) = scene.findFirstByName(name)!!.getComponent<Transform>()!!.let { t ->
+            floatArrayOf(t.translation.x - t.scale.x, t.translation.x + t.scale.x, t.translation.z - t.scale.z, t.translation.z + t.scale.z, t.translation.y + t.scale.y)
+        }
+        val east = box(FeatureShowcase.CITY_CAUSEWAY_EAST)
+        val north = box(FeatureShowcase.CITY_CAUSEWAY_NORTH)
+        val outskirts = box(FeatureShowcase.CITY_OUTSKIRTS)
+        listOf(east, north, outskirts).forEach { b ->
+            assertEquals(0f, b[4], 1e-5f, "level with the floor's top")
+            val overlapsIsland = b[0] < island.x + half && b[1] > island.x - half && b[2] < island.z + half && b[3] > island.z - half
+            assertTrue(!overlapsIsland, "${b.toList()} overlaps the island")
+        }
+        assertEquals(FeatureShowcase.FLOOR_RIGHT_EDGE, east[0], 1e-4f, "the east causeway starts at the floor's right edge")
+        assertEquals(FeatureShowcase.FLOOR_FAR_EDGE, east[2], 1e-4f, "along the floor's back edge")
+        assertEquals(east[2], north[3], 1e-4f, "the north causeway meets the east one")
+        assertEquals(outskirts[3], north[2], 1e-4f, "and reaches the outskirts")
+        assertTrue(north[0] >= east[0] && north[1] <= east[1])
+        assertTrue(north[0] >= outskirts[0] && north[1] <= outskirts[1])
+    }
+
+    @Test
+    fun `the city's ground stands a layer gap above the outskirts' top, not on it`() {
+        val scene = scene()
+        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS)!!.getComponent<Transform>()!!
+        val top = outskirts.translation.y + outskirts.scale.y // the unit cube spans -1..1
         val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
         val lowest = chunks.flatMap { c -> c.parts.values }.minOf { m -> (0 until m.vertexCount).minOf { m.positions[it * 3 + 1] } }
-        val ground = city.translation.y + lowest * FeatureShowcase.CITY_SCALE
-        assertEquals(FeatureShowcase.CITY_LAYER_GAP, ground - plinthTop, 1e-4f, "the lowest city face is one layer gap above the plinth")
+        assertEquals(FeatureShowcase.CITY_LAYER_GAP, city.translation.y + lowest * FeatureShowcase.CITY_SCALE - top, 1e-4f)
     }
 }

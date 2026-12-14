@@ -1,8 +1,8 @@
 id: TLG-77
 title: Builder: tree_state ignores docs/** and *.md; optionally build the commit snapshotted at submit
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-13
