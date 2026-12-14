@@ -199,7 +199,8 @@ context, live on that thread; the activity only reports to the host from the UI 
   - each frame runs `GameLoop` (shared with the desktop) and blits the engine's frame buffer to the window. Back
     toggles the pause menu, going to the background opens it, Quit closes the activity;
   - engine log lines go to logcat under `SkateEngine`;
-  - the project's quality tiers apply as they are; there is no mobile tier yet.
+  - the project's graphics settings apply under the mobile quality tier (see *The mobile quality tier*), before
+    `Engine.start`, because the renderer reads MSAA when it creates the scene frame buffer.
 
   No pack in the APK stops the activity with `the APK carries no game pack` in logcat.
 
@@ -347,6 +348,51 @@ and waits up to 120 s for the process) and waits for the player's `Playing 'Feat
 game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
 unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
 the export's front ends.
+
+## The mobile quality tier (AND-17)
+
+`MobileGraphics.apply` (`android/.../game/MobileGraphics.kt`) maps the project's settings through REN-83's
+`MobileQualityTier` before `Engine.start`. Each tier field caps the project's value, so a project set lower keeps
+its own:
+
+| Setting | From the project | Mobile cap (`MobileGraphics.TIER` = `MobileQualityTier.DEFAULT`) |
+|---|---|---|
+| Shadows | `shadowQuality` | `LOW`: one 1024 cascade, no PCF, 6 local layers |
+| Post-processing | `graphicsQuality` | `MEDIUM`: bloom and FXAA, no SSAO |
+| MSAA | `msaaSamples` (0..8) | 0 |
+| LOD pixel error | `lodErrorScale`, else the quality's default | at least 2 |
+| LOD bias | `lodBias` (-2..4) | kept |
+| Terrain rings, debris budget | `graphicsQuality` | `LOW` |
+| Textures | `textureQuality` | kept |
+
+The log shows the result: `Mobile quality tier: Resolved(shadow=LOW, postProcess=MEDIUM, msaaSamples=0, ...)`.
+
+Streamed music decodes on its own thread (`ReadAheadPcmStream`, 2 s ahead): `MediaCodec` answers each buffer
+through binder calls to the media service, and on the frame thread these took about a third of the frame.
+
+### Frame rate record
+
+`ShowcasePlayerTest` (device lane), once the FeatureShowcase has rendered and loaded its scripts, waits 10 s and then
+records 15 s through `FrameRateProbe`: average fps, frame p50/p95, per-pass CPU times (GPU timers when the driver has
+them) and a sampling profile of the frame thread, as `Showcase fps`, `Showcase update` and `Showcase profile` lines in
+the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
+
+The record lives in that test because a second showcase load in the same instrumentation process runs out of Java heap
+(576 MB): the first `Engine` stays reachable after its activity closes (244 MB retained after GC, 2026-12-14). A game
+relaunched in the same process would hit the same leak.
+
+Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
+
+| Run | fps | frame p50 | Main costs (share of the frame thread) |
+|---|---|---|---|
+| Tier on, music decoded on the frame thread | 2.8 (0.6 to 2.8 with the host busy) | 333 ms | music decode 29%, local shadows 19% (skinning UBO uploads 17%) |
+| Tier on, read-ahead music | 3.3 | 289 ms | local shadows 30% (skinning UBO `glBufferSubData` 21%), physics 14%, geometry 11% |
+| Same, shadow pass switched off (measurement only) | 5.8 | 162 ms | systems ~100 ms (physics up to 5 fixed steps a frame, animation, prediction), geometry 43 ms |
+
+The frame thread is busy the whole frame and the swap takes 1%, so the emulator is CPU- and GL-call-bound: the
+translator sends every GL call to the host. Tier fields cannot reach 30 fps there. What is left is in the renderer
+and the systems (see the AND-17 report): one skinning palette upload per skeleton per frame instead of per local
+shadow face, and fewer GL calls per draw.
 
 ## Google Play: the App Bundle (AND-8)
 
