@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
+import java.util.IdentityHashMap
 import org.joml.Matrix4f
 
 /**
@@ -26,7 +27,7 @@ class VAOLoader(private val device: () -> RhiDevice = RhiContext::require) {
         val indices: RhiBuffer?,
     ) {
         /** By instance buffer. */
-        val instanced = java.util.IdentityHashMap<RhiBuffer, RhiVertexInput>()
+        val instanced = IdentityHashMap<RhiBuffer, RhiVertexInput>()
     }
 
     private val meshes = LinkedHashMap<Int, GpuMeshBuffers>()

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
+import java.nio.BufferUnderflowException
 
 /**
  * Server-authoritative replication. Drive it from a single thread, once per fixed step: [poll], then
@@ -186,7 +187,7 @@ class ReplicationServer(
             }
         } catch (_: IllegalArgumentException) {
             // malformed message from a client: ignore
-        } catch (_: java.nio.BufferUnderflowException) {
+        } catch (_: BufferUnderflowException) {
         }
     }
 

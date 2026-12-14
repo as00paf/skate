@@ -26,12 +26,13 @@ import imgui.flag.ImGuiWindowFlags
 import com.pafoid.skate.engine.input.ViewRect
 import org.joml.Vector2f
 import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
+import java.io.File
 
 class GameViewWindow(
     private val engine: Engine,
     private val editor: Editor,
     private val hasProject: () -> Boolean = { true },
-    private val projectDir: () -> java.io.File? = { null },
+    private val projectDir: () -> File? = { null },
 ) : EditorWindow("window.game_viewport", true) {
     private val stringManager = engine.stringManager
     private val sceneManager = engine.sceneManager
@@ -40,7 +41,7 @@ class GameViewWindow(
 
     private val viewportRenderer = ViewportRenderer(engine) { ScreenshotFolder.resolve(projectDir()) }
     private val uiRectGizmo = UiRectGizmo(
-        engine, editor.undoRedoManager, viewportRenderer,
+        engine, viewportRenderer,
         snap = { editor.gizmoSystem.uiSnap },
         selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
@@ -61,7 +62,8 @@ class GameViewWindow(
         clipboardService = editor.clipboardService,
         editorCamera = editor.editorCamera,
         viewportRenderer = viewportRenderer,
-        gizmoSystem = editor.gizmoSystem
+        gizmoSystem = editor.gizmoSystem,
+        session = editor.editorSession,
     )
 
     private val gamepadOverlay = GamepadOverlay(

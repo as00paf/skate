@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.utils
 
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -226,7 +227,7 @@ object JarAppender {
         try {
             deflater.setInput(bytes)
             deflater.finish()
-            val out = java.io.ByteArrayOutputStream()
+            val out = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
             while (!deflater.finished()) out.write(buffer, 0, deflater.deflate(buffer))
             return out.toByteArray()
@@ -249,7 +250,7 @@ object JarAppender {
         override fun close() = out.close()
     }
 
-    private class ByteArrayOutputStreamLE : java.io.ByteArrayOutputStream() {
+    private class ByteArrayOutputStreamLE : ByteArrayOutputStream() {
         fun short(v: Int) { write(v and 0xFF); write((v ushr 8) and 0xFF) }
         fun int(v: Int) { short(v and MAX_U16); short((v ushr 16) and MAX_U16) }
         fun long(v: Long) { int(v.toInt()); int((v ushr 32).toInt()) }

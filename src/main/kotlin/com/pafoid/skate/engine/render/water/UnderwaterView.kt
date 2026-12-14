@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.environment.OceanRuntime
 import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import java.util.IdentityHashMap
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
@@ -22,7 +23,7 @@ class UnderwaterView(private val renderer: WaterRenderer) {
     private val waves = WaterWaves()
     private val fog = FogUniforms.UnderwaterFog()
     private val light = Vector3f()
-    private val params = java.util.IdentityHashMap<WaterMaterial, FloatArray>()
+    private val params = IdentityHashMap<WaterMaterial, FloatArray>()
 
     /** Its game object, or null. */
     var source: GameObject? = null

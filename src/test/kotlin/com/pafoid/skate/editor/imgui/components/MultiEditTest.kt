@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.commands.objects.TransformCommand
@@ -35,8 +36,8 @@ class MultiEditTest {
     private val undo = UndoRedoManager(events, mockk(relaxed = true))
 
     init {
-        ComponentFieldActionHandler(events, undo)
-        TransformActionHandler(events, undo, mockk(relaxed = true))
+        TransformActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
+        ComponentFieldActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo))
     }
 
     @AfterEach

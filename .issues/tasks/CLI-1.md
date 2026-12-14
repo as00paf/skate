@@ -1,6 +1,6 @@
 id: CLI-1
 title: Headless navigation.bake operation
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: PHY-65

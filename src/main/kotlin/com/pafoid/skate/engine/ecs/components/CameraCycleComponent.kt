@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.input.InputActionRef
+import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -12,5 +13,5 @@ class CameraCycleComponent(
     @InputActionRef var actionId: String = CameraCycle.ACTION,
 ) : Component() {
     /** Button clicks not yet applied (clicks arrive from the UI system, the switch happens in the cycle system). */
-    @Transient @kotlin.jvm.Transient var pendingClicks = 0
+    @Transient @JvmTransient var pendingClicks = 0
 }

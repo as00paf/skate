@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.commands.terrain.SetTerrainStampsCommand
-import com.pafoid.skate.editor.commands.terrain.TerrainStrokeCommand
-import com.pafoid.skate.editor.commands.terrain.UsePaintedBiomesCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
@@ -35,10 +32,12 @@ import kotlin.math.sin
  * terrain inspector ([TerrainToolState]). Runs instead of the other gizmos while it [claims] the selection.
  *
  * - A brush stroke (mouse down to up) edits the chunks under the brush every frame and becomes one
- *   [TerrainStrokeCommand]; the terrain asset is created on the first stroke if needed and saved after each stroke.
- * - Painting first switches the terrain to painted biomes ([UsePaintedBiomesCommand]) and waits for the rebuild.
+ *   `terrain.stroke` operation step; the terrain asset is created on the first stroke if needed and saved after each
+ *   stroke.
+ * - Painting first switches the terrain to painted biomes (`terrain.usePaintedBiomes`) and waits for the rebuild.
  * - Stamps: click the ground to add one, click a footprint to select it, drag a handle to move, resize or rotate;
- *   each drag is one [SetTerrainStampsCommand], applied on release (a rebuild per drag, not per frame).
+ *   each drag is one `terrain.setStamps`, applied on release (a rebuild per drag, not per frame).
+ * Every edit runs the terrain operations through [TerrainEditing] on the editor's session.
  */
 class TerrainBrushTool(
     engine: Engine,
@@ -150,8 +149,7 @@ class TerrainBrushTool(
         strokeGenerator = terrain.runtime.generator
         waitingForPaintedBiomes = false
         if (strokeTool == TerrainTool.PAINT_BIOME && terrain.biomeSource != BiomeSource.PAINTED) {
-            val save: (TerrainComponent) -> Unit = { t -> edit?.save(t) }
-            undoRedoManager.executeCommand(UsePaintedBiomesCommand(terrain, save))
+            edit?.usePaintedBiomes(terrain)
             waitingForPaintedBiomes = true
         }
     }
@@ -163,10 +161,7 @@ class TerrainBrushTool(
         strokeTerrain = null
         waitingForPaintedBiomes = false
         if (terrain == null || r.isEmpty) return
-        val edit = editing()
-        val save: (TerrainComponent) -> Unit = { t -> edit?.save(t) }
-        undoRedoManager.pushCommand(TerrainStrokeCommand(terrain, r.before, r.after(terrain.runtime), strokeTool == TerrainTool.PAINT_BIOME, save))
-        edit?.save(terrain)
+        editing()?.commitStroke(terrain, strokeTool, r.before, r.after(terrain.runtime))
         sceneManager.currentScene?.isDirty = true
     }
 
@@ -200,7 +195,7 @@ class TerrainBrushTool(
             }
             // Empty ground: a new stamp (RECT 10 × 10 m, FLATTEN) at the clicked height
             val added = TerrainStamp(x = g.x, y = g.y, z = g.z)
-            undoRedoManager.executeCommand(SetTerrainStampsCommand(terrain, stamps + added))
+            editing()?.setStamps(terrain, stamps + added)
             state.selectedStamp = terrain.stamps.size - 1
             sceneManager.currentScene?.isDirty = true
             return
@@ -215,7 +210,7 @@ class TerrainBrushTool(
         cancelStampDrag()
         if (result != null && result != original) {
             val next = stamps.toMutableList().also { it[stamps.indexOf(original)] = result }
-            undoRedoManager.executeCommand(SetTerrainStampsCommand(terrain, next))
+            editing()?.setStamps(terrain, next)
             sceneManager.currentScene?.isDirty = true
         }
     }

@@ -36,6 +36,7 @@ import imgui.type.ImBoolean
 import imgui.type.ImString
 import com.pafoid.skate.editor.ui.windows.assets.FileInspector
 import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
+import java.io.File
 
 class PropertiesWindow(
     private val engine: Engine,
@@ -80,7 +81,7 @@ class PropertiesWindow(
 
     init {
         eventSystem.subscribe<FileSystemEvent.FileSelected> { event ->
-            val file = java.io.File(event.path)
+            val file = File(event.path)
             if (fileInspectors.any { it.handles(file) }) inspectedFile.select(file, sceneManager.currentScene?.selectedGameObject)
             else inspectedFile.clear()
         }

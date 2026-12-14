@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.Collections
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -29,7 +30,7 @@ class TerrainFoliage {
     )
 
     private val chunks = IdentityHashMap<TerrainChunkData, Entry>()
-    private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>())
+    private val seen = Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>())
     private val world = Matrix4f()
     private val align = Quaternionf()
     private val identity = Quaternionf()

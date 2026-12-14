@@ -1,0 +1,251 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.editor.commands.render.DrawDistance
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.getAllComponents
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessParam
+import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.ProjectCreator
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import org.joml.Vector3f
+import org.joml.Vector4f
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+/** The material, environment, post-processing, water and draw-distance operations on a headless session. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class LookOpsTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-look-ops").toFile()
+    private val projectFile: File = run {
+        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val project = ProjectCreator(Serializer()).create("Look", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()
+        File(project.projectPath)
+    }
+    private val session by lazy { headlessEditorSession(projectFile.parentFile) }
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
+
+    private val OpResult.changed: Boolean
+        get() = (((this as? OpResult.Ok)?.data as? JsonObject)?.get("changed") as? JsonPrimitive)?.booleanOrNull == true
+
+    private fun ok(op: Operation<*>, args: String): OpResult = call(op, args).also { assertTrue(it is OpResult.Ok, "${op.id} $args: $it") }
+
+    private fun failed(op: Operation<*>, args: String): String {
+        val result = call(op, args)
+        assertTrue(result is OpResult.Failed, "${op.id} $args: $result")
+        return (result as OpResult.Failed).message
+    }
+
+    /** The first entity (scene, path) in any open scene that has a [T]. */
+    private inline fun <reified T : Component> first(): Triple<Scene, String, GameObject> =
+        firstWhere(T::class.simpleName.orEmpty()) { it.getComponent<T>() != null }
+
+    private fun firstWhere(what: String, has: (GameObject) -> Boolean): Triple<Scene, String, GameObject> {
+        for (scene in session.scenes) {
+            fun walk(go: GameObject, prefix: String): Triple<Scene, String, GameObject>? {
+                val path = if (prefix.isEmpty()) go.name else "$prefix/${go.name}"
+                // Paths address the first child of each name: skip entities a same-named sibling would shadow
+                if (has(go) && session.entity(scene, path) === go) return Triple(scene, path, go)
+                return go.children.firstNotNullOfOrNull { walk(it, path) }
+            }
+            scene.children.firstNotNullOfOrNull { walk(it, "") }?.let { return it }
+        }
+        error("no entity with $what in ${session.scenes.map { it.name }}")
+    }
+
+    private fun quote(s: String) = JsonPrimitive(s).toString()
+
+    @Test
+    fun Registry_ListsEveryLookOperation() {
+        val ids = EditorOperations.all.map { it.id }.toSet()
+        val look = listOf(
+            "material.edit", "material.assign", "material.save", "material.setModel", "material.applyTexture", "material.saveFile",
+            "environment.set", "postprocess.setDefaults", "postprocess.setScene", "water.editWaves", "render.raiseFarPlane",
+        )
+        assertEquals(emptyList<String>(), look - ids)
+    }
+
+    @Test
+    fun MaterialOverride_EditSaveUnlinkLoadRemove_EachUndoable() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.getComponent<RenderComponent>()!!
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        if (rc.material != null) ok(MaterialOps.assign, """{$target, "kind": "removeOverride"}""")
+        assertTrue(failed(MaterialOps.edit, """{$target, "values": {"metallic": 0.9}}""").contains("override"))
+
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "override"}""").changed)
+        val override = rc.material!!
+        assertTrue(ok(MaterialOps.edit, """{$target, "values": {"metallic": 0.9, "baseColor": [1, 0, 0, 1], "alphaMode": "mask"}}""").changed)
+        assertEquals(0.9f, override.metallicFactor)
+        assertEquals(Vector4f(1f, 0f, 0f, 1f), override.baseColor)
+        assertFalse(ok(MaterialOps.edit, """{$target, "values": {"metallic": 0.9}}""").changed, "same value: no history entry")
+        assertTrue(session.undo())
+        assertEquals(Vector4f(1f), override.baseColor, "undo restores the colour")
+        assertTrue(session.redo())
+        assertTrue(failed(MaterialOps.edit, """{$target, "values": {"shine": 1}}""").contains("shine"))
+
+        val data = ok(MaterialOps.save, """{$target, "path": "Assets/Materials/Red.skmat"}""") as OpResult.Ok
+        val file = File(projectFile.parentFile, "Assets/Materials/Red.skmat")
+        assertTrue(file.isFile, "written: $data")
+        assertEquals(0.9f, MaterialAsset.load(file).params["metallicFactor"]?.single())
+        assertEquals(file.absolutePath, rc.materialPath, "Save As links the override")
+
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "unlink"}""").changed)
+        assertNull(rc.materialPath)
+        assertSame(override, rc.material, "unlink keeps the values")
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "load", "path": "Assets/Materials/Red.skmat"}""").changed)
+        assertNotSame(override, rc.material)
+        assertEquals(0.9f, rc.material!!.metallicFactor)
+        assertTrue(failed(MaterialOps.assign, """{$target, "kind": "load", "path": "Assets/Materials/Missing.skmat"}""").contains("Missing.skmat"))
+
+        assertTrue(ok(MaterialOps.assign, """{$target, "kind": "removeOverride"}""").changed)
+        assertNull(rc.material)
+        assertTrue(session.undo())
+        assertNotNull(rc.material)
+        assertTrue(failed(MaterialOps.assign, """{$target, "kind": "paint"}""").contains("kind"))
+    }
+
+    @Test
+    fun MaterialFile_SaveWritesTheFile_UndoRestoresIt() {
+        val file = File(projectFile.parentFile, "Assets/Materials/Blue.skmat").apply { parentFile.mkdirs() }
+        MaterialAsset(name = "Blue").save(file)
+        val original = file.readText()
+        val text = MaterialAsset(name = "Navy").toJson()
+        ok(MaterialOps.saveFile, """{"file": "Assets/Materials/Blue.skmat", "material": $text}""")
+        assertEquals("Navy", MaterialAsset.load(file).name)
+        assertTrue(session.undo())
+        assertEquals(original, file.readText())
+        assertTrue(failed(MaterialOps.saveFile, """{"file": "x.skmat", "material": 3}""").contains("object"))
+    }
+
+    @Test
+    fun ApplyTexture_ReplacesTheRenderComponent_UndoBringsItBack() {
+        val (scene, path, go) = first<RenderComponent>()
+        val before = go.getComponent<RenderComponent>()!!
+        ok(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "texture": "Assets/Textures/rock.png"}""")
+        val after = go.getComponent<RenderComponent>()!!
+        assertNotSame(before, after)
+        assertTrue(after.model!!.mesh.single().material.baseColorTexture != null)
+        assertTrue(session.undo())
+        assertSame(before, go.getComponent<RenderComponent>())
+        assertTrue(failed(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": "No/Such", "texture": "t.png"}""").contains("not found"))
+    }
+
+    @Test
+    fun SetModel_SameModelIsANoOp_UnknownEntityFails() {
+        val (scene, path, go) = firstWhere("a model file") { it.getComponent<RenderComponent>()?.model?.path != null }
+        val model = go.getComponent<RenderComponent>()!!.model!!.path!!
+        assertFalse(ok(MaterialOps.setModel, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "model": ${quote(model)}}""").changed)
+        failed(MaterialOps.setModel, """{"scene": ${quote(scene.name)}, "entity": "Nobody", "model": ${quote(model)}}""")
+    }
+
+    @Test
+    fun Environment_SetsSunAndAmbient_UndoRestores_BadValuesFail() {
+        val scene = session.scenes.first { s -> s.getComponent<EnvironmentComponent>() != null || s.getAllComponents<EnvironmentComponent>().isNotEmpty() }
+        val env = scene.getComponent<EnvironmentComponent>() ?: scene.getAllComponents<EnvironmentComponent>().first()
+        val name = quote(scene.name)
+        val intensity = env.ambientIntensity
+        assertTrue(ok(LookOps.setEnvironment, """{"scene": $name, "property": "ambientIntensity", "value": ${intensity + 1f}}""").changed)
+        assertEquals(intensity + 1f, env.ambientIntensity)
+        assertTrue(ok(LookOps.setEnvironment, """{"scene": $name, "property": "ambientLight", "value": [0.1, 0.2, 0.3]}""").changed)
+        assertEquals(Vector3f(0.1f, 0.2f, 0.3f), env.ambientColor)
+        assertTrue(session.undo()); assertTrue(session.undo())
+        assertEquals(intensity, env.ambientIntensity)
+        assertFalse(ok(LookOps.setEnvironment, """{"scene": $name, "property": "ambientIntensity", "value": $intensity}""").changed)
+
+        val sun = scene.getComponent<DirectionalLightComponent>() ?: scene.getAllComponents<DirectionalLightComponent>().firstOrNull()
+        if (sun != null) {
+            val stabilize = sun.stabilizeProjection
+            assertTrue(ok(LookOps.setEnvironment, """{"scene": $name, "property": "stabilizeProjection", "value": ${!stabilize}}""").changed)
+            assertEquals(!stabilize, sun.stabilizeProjection)
+            assertTrue(session.undo())
+            assertEquals(stabilize, sun.stabilizeProjection)
+        }
+        assertTrue(failed(LookOps.setEnvironment, """{"scene": $name, "property": "fogDensity", "value": 1}""").contains("property"))
+        assertTrue(failed(LookOps.setEnvironment, """{"scene": $name, "property": "ambientLight", "value": 2}""").contains("3 numbers"))
+    }
+
+    @Test
+    fun PostProcess_SceneOverridesAndProjectDefaults_UndoRestores() {
+        val scene = session.scenes.first()
+        val name = quote(scene.name)
+        val had = scene.getComponent<PostProcessComponent>()?.state()
+        assertTrue(ok(LookOps.setScenePostProcess, """{"scene": $name, "overrides": {"overrides": ["${PostProcessParam.SSAO_ENABLED.name}"], "values": {}}}""").changed)
+        assertEquals(setOf(PostProcessParam.SSAO_ENABLED), scene.getComponent<PostProcessComponent>()!!.overrides)
+        assertTrue(ok(LookOps.setScenePostProcess, """{"scene": $name, "overrides": null}""").changed)
+        assertNull(scene.getComponent<PostProcessComponent>())
+        assertTrue(session.undo()); assertTrue(session.undo())
+        assertEquals(had, scene.getComponent<PostProcessComponent>()?.state())
+        assertTrue(failed(LookOps.setScenePostProcess, """{"scene": $name, "overrides": {"overrides": ["GLOW"]}}""").contains("GLOW"))
+
+        val defaults = PostProcessConfig.shared.projectDefaults
+        assertTrue(ok(LookOps.setPostProcessDefaults, """{"profile": {"fxaaEnabled": ${!defaults.fxaaEnabled}}}""").changed)
+        assertEquals(!defaults.fxaaEnabled, PostProcessConfig.shared.projectDefaults.fxaaEnabled)
+        assertTrue(session.undo())
+        assertEquals(defaults, PostProcessConfig.shared.projectDefaults)
+    }
+
+    @Test
+    fun WaterWaves_FlowAndWaves_UndoRestores() {
+        val (scene, path, go) = first<WaterComponent>()
+        val water = go.getComponent<WaterComponent>()!!
+        val flow = Vector3f(water.flowVelocity.x, water.flowVelocity.y, 0f)
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        assertTrue(ok(LookOps.editWaterWaves, """{$target, "flow": [2.5, -1], "waves": []}""").changed)
+        assertEquals(2.5f, water.flowVelocity.x)
+        assertTrue(water.waves.isEmpty())
+        assertTrue(session.undo())
+        assertEquals(flow.x, water.flowVelocity.x)
+        assertTrue(failed(LookOps.editWaterWaves, """{$target, "flow": [1]}""").contains("2 numbers"))
+    }
+
+    @Test
+    fun RaiseFarPlane_LiftsALowSceneCamera_UndoLowersIt() {
+        val scene = session.scenes.first { it.getAllComponents<CameraComponent>().isNotEmpty() }
+        val camera = DrawDistance.sceneCamera(scene)!!
+        val before = camera.farPlane
+        camera.farPlane = 900f
+        assertTrue(ok(LookOps.raiseFarPlane, """{"scene": ${quote(scene.name)}}""").changed)
+        assertEquals(4000f, camera.farPlane)
+        assertFalse(ok(LookOps.raiseFarPlane, """{"scene": ${quote(scene.name)}}""").changed, "already far enough")
+        assertTrue(session.undo())
+        assertEquals(900f, camera.farPlane)
+        camera.farPlane = before
+    }
+}

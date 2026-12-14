@@ -1,10 +1,13 @@
 package com.pafoid.skate.engine.input.glfw
 
 import com.pafoid.skate.engine.input.CursorMode
+import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.Keys
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
@@ -32,5 +35,20 @@ class GlfwInputBackendTest {
     @Test
     fun JoystickSlots_AreGlfwJoysticks() {
         assertEquals(GLFW.GLFW_JOYSTICK_LAST + 1, GlfwInputBackend().joystickSlots)
+    }
+
+    @Test
+    fun Desktop_RegistersGlfwAsThePlatformBackend_FreshPerCreate() {
+        val a = InputBackends.create()
+        val b = InputBackends.create()
+        assertTrue(a is GlfwInputBackend, "META-INF/services must register GlfwInputBackend, got $a")
+        assertNotSame(a, b)
+    }
+
+    @Test
+    fun BindWindow_SetsTheTargetWindow() {
+        val backend = GlfwInputBackend()
+        backend.bindWindow(1234L)
+        assertEquals(1234L, backend.window)
     }
 }

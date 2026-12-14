@@ -253,7 +253,7 @@ class OceanInspectorTest {
         val undo = UndoRedoManager(events, mockk(relaxed = true))
         val sceneManager = mockk<SceneManager> { every { currentScene } returns scene }
         val viewport = CameraComponent(farPlane = 500f)
-        OceanActionHandler(events, undo, sceneManager) { viewport }
+        OceanActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), sceneManager) { viewport }
 
         events.publish(OceanAction.RaiseDrawDistance)
         assertEquals(4000f, sceneCamera.farPlane)

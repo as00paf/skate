@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.imgui.data.Theme
+import java.util.Locale
 import org.joml.Vector4f
 
 object DiffStyle {
@@ -26,6 +27,6 @@ object DiffStyle {
         bytes == null -> "-"
         bytes < 1024 -> "$bytes B"
         bytes < 1024 * 1024 -> "${bytes / 1024} KB"
-        else -> "%.1f MB".format(java.util.Locale.ROOT, bytes / (1024.0 * 1024.0))
+        else -> "%.1f MB".format(Locale.ROOT, bytes / (1024.0 * 1024.0))
     }
 }

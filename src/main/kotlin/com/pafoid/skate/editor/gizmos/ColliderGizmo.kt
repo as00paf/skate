@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.gizmos
 
+import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.utils.Ray
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.lang.reflect.Field
+import kotlin.math.abs
 
 /**
  * Collider gizmo: in edit mode, draws the colliders of every selected object as wireframes, and gives the colliders of
@@ -24,7 +26,7 @@ import java.lang.reflect.Field
  */
 class ColliderGizmo(
     private val inputProvider: InputProvider,
-    private val undoRedoManager: UndoRedoManager,
+    private val eventSystem: EventSystem,
     private val debugRenderer: DebugRenderer,
 ) {
     var visible = true
@@ -150,13 +152,13 @@ class ColliderGizmo(
             if (now == before) null else field to EditComponentFieldsCommand.Change(before, now)
         }.toMap()
         if (changes.isEmpty()) return
-        undoRedoManager.pushCommand(EditComponentFieldsCommand(component, changes))
+        eventSystem.publish(ComponentFieldAction.Edited(component, changes))
         scene.isDirty = true
     }
 
     private fun planeHit(ray: Ray, point: Vector3f, normal: Vector3f): Vector3f? {
         val denom = normal.dot(ray.direction)
-        if (kotlin.math.abs(denom) < 1e-5f) return null
+        if (abs(denom) < 1e-5f) return null
         val t = Vector3f(point).sub(ray.origin).dot(normal) / denom
         return Vector3f(ray.direction).mul(t).add(ray.origin)
     }

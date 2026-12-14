@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
+import kotlin.math.abs
 import org.locationtech.jts.algorithm.Orientation
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Envelope
@@ -158,7 +159,7 @@ object CityGeometry {
             var (a, b, d) = Triple(c[0], c[1], c[2])
             // Normal +Y requires (b-a)×(d-a) to point up: in X/Z that is (bz-az)(dx-ax) - (bx-ax)(dz-az) > 0.
             val cross = (b.y - a.y) * (d.x - a.x) - (b.x - a.x) * (d.y - a.y)
-            if (kotlin.math.abs(cross) < 1e-9) continue
+            if (abs(cross) < 1e-9) continue
             if (cross < 0) { val tmp = b; b = d; d = tmp }
             val ia = out.vertex(a.x, y, a.y, 0f, 1f, 0f, a.x, a.y)
             val ib = out.vertex(b.x, y, b.y, 0f, 1f, 0f, b.x, b.y)

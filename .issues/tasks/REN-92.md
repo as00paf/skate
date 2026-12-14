@@ -1,8 +1,8 @@
 id: REN-92
 title: Test helper: record shader uniform uploads as copies (vec2/3/4, mat4)
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-13

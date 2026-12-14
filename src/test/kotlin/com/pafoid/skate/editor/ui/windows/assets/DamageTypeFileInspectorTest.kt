@@ -42,7 +42,7 @@ class DamageTypeFileInspectorTest {
         every { hasString(any()) } returns true
     }
     private val history = UndoRedoManager(EventSystem(), LoggerService().apply { consoleSink = { _, _ -> } })
-    private val inspector = DamageTypeFileInspector(strings, history::executeCommand)
+    private val inspector = DamageTypeFileInspector(strings, configSave(history))
 
     @AfterEach
     fun cleanup() {

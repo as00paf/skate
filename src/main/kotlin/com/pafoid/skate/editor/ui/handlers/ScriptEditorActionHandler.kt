@@ -1,38 +1,39 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.commands.objects.EditScriptPropertiesCommand
-import com.pafoid.skate.editor.commands.objects.SetScriptPathCommand
-import com.pafoid.skate.editor.commands.project.SaveScriptCommand
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runInEditor
+import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.scripting.ScriptTemplates
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
 
+/** The script editor and the Script inspector: saves and edits run their script operations. */
 class ScriptEditorActionHandler(
     private val eventSystem: EventSystem,
-    private val undoRedoManager: UndoRedoManager,
-    private val logger: LoggerService,
+    private val session: EditorSession,
 ) {
+    private val logger get() = session.engine.logger
+
     init {
         eventSystem.subscribe<ScriptEditorAction.Save> { event ->
-            val command = SaveScriptCommand(event.file, event.text)
-            undoRedoManager.executeCommand(command)
-            if (command.wasSuccessful()) eventSystem.publish(ScriptEditorAction.Saved(event.file, event.text))
+            if (save(event.file, event.text)) eventSystem.publish(ScriptEditorAction.Saved(event.file, event.text))
         }
         eventSystem.subscribe<ScriptEditorAction.Create> { event -> create(event.directory, event.input) }
         eventSystem.subscribe<ScriptEditorAction.EditProperties> { event ->
-            val command = EditScriptPropertiesCommand(event.component, event.properties)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            ScriptOps.editProperties.runInEditor(session, ScriptOps.Properties(Ref.live(event.component), event.properties))
         }
         eventSystem.subscribe<ScriptEditorAction.SetPath> { event ->
-            val command = SetScriptPathCommand(event.component, event.path)
-            if (!command.isNoOp) undoRedoManager.executeCommand(command)
+            ScriptOps.setPath.runInEditor(session, ScriptOps.SetPath(Ref.live(event.component), event.path))
         }
     }
+
+    private fun save(file: File, text: String): Boolean =
+        ScriptOps.save.runInEditor(session, ScriptOps.Save(Ref.live(file), text)) is OpResult.Ok
 
     private fun create(directory: File, input: String) {
         val name = ScriptTemplates.fileName(input) ?: run {
@@ -46,9 +47,7 @@ class ScriptEditorActionHandler(
             eventSystem.publish(EditorError("error.create_script.title", file.absolutePath, "error.create_script.exists"))
             return
         }
-        val command = SaveScriptCommand(file, ScriptTemplates.template())
-        undoRedoManager.executeCommand(command)
-        if (!command.wasSuccessful()) return
+        if (!save(file, ScriptTemplates.template())) return
         eventSystem.publish(ScriptEditorAction.Open(file))
         eventSystem.publish(WindowAction.Show(WINDOW))
     }

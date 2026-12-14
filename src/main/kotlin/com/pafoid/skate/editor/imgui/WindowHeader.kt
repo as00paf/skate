@@ -9,6 +9,8 @@ import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiWindowFlags
+import kotlin.math.ceil
+import kotlin.math.floor
 
 enum class TabMenuItem(val labelKey: String, val icon: String) {
     MAXIMIZE("context.window.maximize", Icons.WINDOW_MAXIMIZE),
@@ -73,8 +75,8 @@ object HelpButtonLayout {
         scrollY: Float = 0f,
     ): Row {
         val push = (clipTop + MIN_CLIP_CLEARANCE - (startY + scrollY)).coerceAtLeast(0f)
-        val top = kotlin.math.ceil(startY + push)
-        val buttonX = kotlin.math.floor(maxOf(startX, contentMaxX - buttonWidth))
+        val top = ceil(startY + push)
+        val buttonX = floor(maxOf(startX, contentMaxX - buttonWidth))
         return Row(top, buttonX, (buttonX - itemSpacingX - startX).coerceAtLeast(0f))
     }
 
@@ -120,8 +122,8 @@ object TitleBarLayout {
         // content wider than itself.
         right = minOf(right, contentMaxX)
         // On whole pixels, like the content-row buttons: a fractional window position must not blur them.
-        val y = kotlin.math.floor(bar.y + (bar.height - size) / 2f)
-        return (0 until count).map { i -> Slot(kotlin.math.floor(right - (count - i) * size - (count - 1 - i) * spacing), y) }
+        val y = floor(bar.y + (bar.height - size) / 2f)
+        return (0 until count).map { i -> Slot(floor(right - (count - i) * size - (count - 1 - i) * spacing), y) }
     }
 }
 

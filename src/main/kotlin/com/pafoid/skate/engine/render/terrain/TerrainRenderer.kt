@@ -36,6 +36,10 @@ import org.joml.Vector3f
 import java.util.IdentityHashMap
 import com.pafoid.skate.engine.terrain.TerrainOverview
 import com.pafoid.skate.engine.terrain.streaming.StreamingUploadQueue
+import java.nio.ByteBuffer
+import java.util.Collections
+import java.util.concurrent.CompletableFuture
+import kotlin.math.sqrt
 
 /**
  * Uploads resident chunks into pooled slots (again when a chunk is replaced or dirty), keeps each chunk's world AABB,
@@ -65,7 +69,7 @@ class TerrainRenderer(
         var far: FarFieldRenderer? = null
         var macroFor: TerrainOverview? = null
         var macroVersion = Long.MIN_VALUE
-        var macroJob: java.util.concurrent.CompletableFuture<*>? = null
+        var macroJob: CompletableFuture<*>? = null
         var version = -1L
         var layers: TerrainLayerArrays? = null
         var layersKey: List<TerrainLayer>? = null
@@ -85,7 +89,7 @@ class TerrainRenderer(
         var stream: RhiBuffer? = null
         var indices: RhiBuffer? = null
         var input: RhiVertexInput? = null
-        var indexStaging: java.nio.ByteBuffer? = null
+        var indexStaging: ByteBuffer? = null
         var capacityVertices = 0
         var capacityIndices = 0
         var builtX = Float.NaN
@@ -114,7 +118,7 @@ class TerrainRenderer(
     private val frustum = FrustumIntersection()
     private val viewProjection = Matrix4f()
     private val corner = Vector3f()
-    private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
+    private val seen = Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
 
     /** Shared by every terrain. */
     private val trails = TrailFieldTexture(device)
@@ -154,7 +158,7 @@ class TerrainRenderer(
         }
         if (resident.version != runtime.version || resident.chunks.keys.any { it.dirty }) {
             val current = runtime.chunks
-            val keep = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>()).apply { addAll(current) }
+            val keep = Collections.newSetFromMap(IdentityHashMap<TerrainChunkData, Boolean>()).apply { addAll(current) }
             val it = resident.chunks.entries.iterator()
             while (it.hasNext()) {
                 val e = it.next()
@@ -245,7 +249,7 @@ class TerrainRenderer(
         resident.macroVersion = runtime.overviewVersion
         resident.macroJob?.cancel(true)
         val colours = resident.layers?.averageColors ?: TerrainLayerImages.DEFAULT_COLORS
-        resident.macroJob = java.util.concurrent.CompletableFuture.supplyAsync { TerrainMacro.bakeFromOverview(generator, overview, colours) }
+        resident.macroJob = CompletableFuture.supplyAsync { TerrainMacro.bakeFromOverview(generator, overview, colours) }
             .thenAccept { m -> if (runtime.overview === overview) runtime.macro = m }
     }
 
@@ -472,7 +476,7 @@ class TerrainRenderer(
         val dx = maxOf(c.min.x - camera.x, 0f, camera.x - c.max.x)
         val dy = maxOf(c.min.y - camera.y, 0f, camera.y - c.max.y)
         val dz = maxOf(c.min.z - camera.z, 0f, camera.z - c.max.z)
-        return kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 
     fun projectionScale(viewportHeight: Int, fovDegrees: Float) = ScreenErrorLod.projectionScale(viewportHeight.coerceAtLeast(1), fovDegrees)

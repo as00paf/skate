@@ -11,6 +11,8 @@ import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -69,7 +71,7 @@ data class TerrainComponent(
      * about 4.3 GB of heights.
      */
     fun effectiveSpacing(): Float {
-        val requested = TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
+        val requested = TERRAIN_SPACINGS.minBy { abs(it - finiteOr(sampleSpacing, 1f)) }
         // A streamed terrain only holds its rings: no cap
         if (streamsAt(requested)) return requested
         val size = effectiveSize()
@@ -83,13 +85,13 @@ data class TerrainComponent(
         TerrainStreaming.OFF -> false
         TerrainStreaming.ON -> true
         TerrainStreaming.AUTO -> {
-            val perSide = kotlin.math.ceil(effectiveSize() / (quads() * spacing)).toLong()
+            val perSide = ceil(effectiveSize() / (quads() * spacing)).toLong()
             perSide * perSide > TERRAIN_AUTO_STREAMING_CHUNKS
         }
     }
 
     /** For the inspector. */
-    fun spacingCapped(): Boolean = effectiveSpacing() > TERRAIN_SPACINGS.minBy { kotlin.math.abs(it - finiteOr(sampleSpacing, 1f)) }
+    fun spacingCapped(): Boolean = effectiveSpacing() > TERRAIN_SPACINGS.minBy { abs(it - finiteOr(sampleSpacing, 1f)) }
 
     /** Extra entries stay in the list (and the file) but are ignored. */
     fun effectiveLayers(): List<TerrainLayer> = layers.take(TERRAIN_MAX_LAYERS)
@@ -165,7 +167,7 @@ const val TERRAIN_DEFAULT_HEIGHT_SCALE = 64f
 const val TERRAIN_MAX_RESIDENT_SAMPLES = 4097L * 4097L
 
 fun terrainSamplesFor(size: Float, spacing: Float): Long {
-    val perSide = kotlin.math.ceil(size / spacing).toLong() + 1
+    val perSide = ceil(size / spacing).toLong() + 1
     return perSide * perSide
 }
 

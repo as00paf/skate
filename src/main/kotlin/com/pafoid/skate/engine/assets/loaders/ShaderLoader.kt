@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.shader.ShaderOrigin
 import com.pafoid.skate.engine.render.shader.ShaderPreprocessor
 import com.pafoid.skate.engine.render.shader.ShaderSource
 import com.pafoid.skate.engine.render.shader.ShaderSourceResolver
+import java.io.File
 import java.io.IOException
 
 class ShaderCompileException(message: String) : RuntimeException(message)
@@ -36,7 +37,7 @@ class ShaderLoader(
     }
 
     fun loadCustomShader(filePath: String): Shader {
-        val file = java.io.File(filePath)
+        val file = File(filePath)
         return compileSource(ShaderSource(filePath, file.readText(), ShaderOrigin.PROJECT, file.path), emptySet(), sources).shader
     }
 

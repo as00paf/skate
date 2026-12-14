@@ -66,7 +66,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
     if kind == "touch":
-        (wt / "tracked.txt").write_text("changed\n"); record(); sys.exit(0)
+        f = wt / (arg or "tracked.txt")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("changed\n"); record(); sys.exit(0)
     if kind == "xml-pass":
         xml(False); record(); sys.exit(0)
     if kind == "fail":
@@ -397,6 +399,22 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["touch"]))
         self.assertTrue(res["tree_changed"])
         self.assertIn("WARNING: the working tree changed", builder.format_result(res))
+
+    def test_docs_and_markdown_edited_during_the_run_are_not_flagged(self):
+        for path in ("docs/testing/TLG-77.md", "docs/notes.txt", "README.md"):
+            res, = self.run_all(self.submit("tooling", plan=[f"touch {path}"]))
+            self.assertFalse(res["tree_changed"], path)
+
+    def test_source_edited_during_the_run_is_still_flagged(self):
+        res, = self.run_all(self.submit("tooling", plan=["touch src/main/kotlin/Foo.kt"]))
+        self.assertTrue(res["tree_changed"])
+
+    def test_changed_paths_reads_rename_sources(self):
+        status = b"R  docs/new.md\0src/Old.kt\0 M a.kt\0?? docs/x.md\0"
+        self.assertEqual(["docs/new.md", "src/Old.kt", "a.kt", "docs/x.md"], builder.changed_paths(status))
+        self.assertTrue(builder.build_relevant("src/Old.kt"))
+        self.assertFalse(builder.build_relevant("docs/x.kt"))
+        self.assertFalse(builder.build_relevant("tools/herdr/README.MD"))
 
     # ---- host failures
     def test_foreign_stop_is_retried_and_the_result_is_the_retry(self):

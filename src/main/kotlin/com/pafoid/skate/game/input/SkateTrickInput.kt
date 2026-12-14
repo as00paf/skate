@@ -8,6 +8,7 @@ import com.pafoid.skate.game.player.TrickType
 import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 import kotlin.math.abs
+import kotlin.math.atan2
 
 @Serializable
 data class TrickInputSettings(
@@ -195,7 +196,7 @@ class SkateTrickInput {
             turning = false
             return
         }
-        val angle = kotlin.math.atan2(trickStick.y, trickStick.x)
+        val angle = atan2(trickStick.y, trickStick.x)
         turning = !lastAngle.isNaN() && abs(Math.toDegrees(MotionMath.wrapAngle(angle - lastAngle).toDouble())) > s.turningDegPerFrame
         lastAngle = angle
     }

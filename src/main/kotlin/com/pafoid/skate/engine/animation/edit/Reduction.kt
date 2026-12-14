@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import kotlin.math.sqrt
 
 data class ReductionTolerance(
     val translationMetres: Float = 0.001f,
@@ -46,5 +47,5 @@ object Reduction {
 
     internal fun error(path: AnimationPath, a: FloatArray, b: FloatArray): Float =
         if (path == AnimationPath.ROTATION) QuatMath.angleDeg(a, b)
-        else kotlin.math.sqrt((0 until 3).sumOf { ((a[it] - b[it]) * (a[it] - b[it])).toDouble() }).toFloat()
+        else sqrt((0 until 3).sumOf { ((a[it] - b[it]) * (a[it] - b[it])).toDouble() }).toFloat()
 }

@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import kotlin.reflect.KClass
+
 /** Frame phases, executed in declaration order. */
 enum class SystemPhase { PRE_UPDATE, FIXED_UPDATE, UPDATE, LATE_UPDATE, RENDER }
 
@@ -24,7 +26,7 @@ object SystemOrdering {
         val indexOf = phaseSystems.withIndex().associate { it.value to it.index }
         val after = phaseSystems.associateWith { mutableSetOf<System>() } // system -> its prerequisites
 
-        fun matches(declared: kotlin.reflect.KClass<out System>) = phaseSystems.filter { declared.java.isInstance(it) }
+        fun matches(declared: KClass<out System>) = phaseSystems.filter { declared.java.isInstance(it) }
 
         for (system in phaseSystems) {
             system.runsAfter.forEach { declared -> matches(declared).filter { it !== system }.forEach { after.getValue(system).add(it) } }

@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.render.terrain.deform
 
 import com.pafoid.skate.engine.terrain.surface.TrailStore
 import com.pafoid.skate.engine.terrain.surface.TrailTile
+import java.util.Arrays
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.floor
@@ -43,7 +45,7 @@ class DeformationField(
     private class Seen(var revision: Long, var originX: Float, var originZ: Float)
 
     private val seen = IdentityHashMap<TrailStore, Seen>()
-    private val present = java.util.Collections.newSetFromMap(IdentityHashMap<TrailStore, Boolean>())
+    private val present = Collections.newSetFromMap(IdentityHashMap<TrailStore, Boolean>())
     private val changed = ArrayList<TrailTile>()
     private val removed = ArrayList<Long>()
     private var buffer = ByteArray(0)
@@ -122,7 +124,7 @@ class DeformationField(
     private fun fill(x0: Int, z0: Int, w: Int, h: Int, sources: List<TrailSource>) {
         if (w <= 0 || h <= 0) return
         if (buffer.size < w * h) buffer = ByteArray(w * h)
-        java.util.Arrays.fill(buffer, 0, w * h, 0)
+        Arrays.fill(buffer, 0, w * h, 0)
         val texel = TrailStore.TEXEL
         for (s in sources) {
             if (s.store.tileCount == 0) continue

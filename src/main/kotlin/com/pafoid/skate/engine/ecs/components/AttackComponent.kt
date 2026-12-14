@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.components
 import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
+import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -29,7 +30,7 @@ class AttackComponent(
     /** Metres; negative: the kind's (`Combat.loudness`). */
     @Range(min = -1.0, max = 200.0) var loudness: Float = -1f,
 ) : Component() {
-    @Transient @kotlin.jvm.Transient var cooldownLeft = 0f
+    @Transient @JvmTransient var cooldownLeft = 0f
 
-    @Transient @kotlin.jvm.Transient var intervalLeft = 0f
+    @Transient @JvmTransient var intervalLeft = 0f
 }

@@ -1,12 +1,16 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.project.CopyEngineAssetCommand
-import com.pafoid.skate.editor.commands.project.ReplaceWithEngineVersionCommand
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runInEditor
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.EventSystem
@@ -22,7 +26,7 @@ import java.io.File
  */
 class EngineAssetActionHandler(
     private val eventSystem: EventSystem,
-    private val undoRedoManager: UndoRedoManager,
+    private val session: EditorSession,
     private val logger: LoggerService,
     private val strings: StringManager,
     private val projectDir: () -> File?,
@@ -40,6 +44,8 @@ class EngineAssetActionHandler(
         eventSystem.subscribe<ProjectEvent.Opened> { checkUpdates() }
     }
 
+    private fun hooks(dir: File) = AssetOps.EngineCopyHooks(dir, copier, register, delete, ::changed)
+
     private fun changed() {
         invalidate()
         eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(null))
@@ -48,23 +54,23 @@ class EngineAssetActionHandler(
     fun copyIntoProject(reference: String): File? {
         val name = reference.substringAfterLast('/')
         val dir = projectDir() ?: return fail("msg.engine_asset.no_project", name)
-        val command = CopyEngineAssetCommand(reference, { copier.copy(dir, reference) }, register, delete, ::changed)
-        undoRedoManager.executeCommand(command)
-        val file = command.file
-        if (!command.wasSuccessful() || file == null) return fail("msg.engine_asset.copy_failed", name, command.getFailureReason().orEmpty())
+        val result = AssetOps.copyEngineAsset.runInEditor(session, AssetOps.CopyEngineAsset(reference, hooks(dir)))
+        if (result is OpResult.Failed) return fail("msg.engine_asset.copy_failed", name, result.message)
+        val file = File((result as OpResult.Ok).data.jsonObject.getValue("absolutePath").jsonPrimitive.content)
         logger.logEditor(strings.getString("msg.engine_asset.copied", name, file.relativeTo(dir).invariantSeparatorsPath))
         return file
     }
 
     fun replace(files: List<File>): List<File> {
         if (files.isEmpty()) return emptyList()
-        val command = ReplaceWithEngineVersionCommand(files, copier::replaceWithEngine, ::changed)
-        undoRedoManager.executeCommand(command)
-        if (!command.wasSuccessful()) {
+        val dir = projectDir() ?: files.first().parentFile
+        val result = AssetOps.replaceWithEngine.runInEditor(session, AssetOps.ReplaceWithEngine(emptyList(), files, hooks(dir)))
+        if (result !is OpResult.Ok) {
             fail("msg.engine_asset.replace_failed", files.joinToString { it.name })
             return emptyList()
         }
-        val done = command.replaced
+        val replaced = result.data.jsonObject.getValue("replaced").jsonArray.map { it.jsonPrimitive.content }.toSet()
+        val done = files.filter { it.relativeTo(dir).invariantSeparatorsPath in replaced }
         logger.logEditor(
             if (done.size == 1) strings.getString("msg.engine_asset.replaced", done.single().name)
             else strings.getString("msg.engine_asset.updated", done.size),

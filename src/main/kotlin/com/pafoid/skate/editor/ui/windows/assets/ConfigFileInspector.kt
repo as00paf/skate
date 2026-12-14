@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.project.SaveConfigFileCommand
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -20,6 +19,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import kotlin.math.abs
 
 data class ConfigField(val path: String, val section: String, val label: String, val value: JsonPrimitive) {
     /** Every number is a [NUMBER]: a file cannot tell an integer setting from a float written as `5`. */
@@ -38,7 +38,7 @@ data class ConfigField(val path: String, val section: String, val label: String,
          * setting, and any other value keeps its fraction (`2.5`), so a float written as `5` can become `2.5`.
          */
         fun number(value: Double): JsonPrimitive =
-            if (value % 1.0 == 0.0 && kotlin.math.abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
+            if (value % 1.0 == 0.0 && abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
     }
 }
 
@@ -135,7 +135,8 @@ enum class ConfigFileKind(val suffix: String, val hintKey: String) {
  */
 class ConfigFileInspector(
     private val strings: StringManager,
-    private val execute: (Command) -> Unit = { it.execute() },
+    /** Writes the file (the editor runs the save config file operation); true when it was written. */
+    private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
     /** After a successful Apply: the editor reloads what the file feeds at once (an action set's actions). */
     private val applied: (File, ConfigFileKind?) -> Unit = { _, _ -> },
 ) : FileInspector {
@@ -175,9 +176,8 @@ class ConfigFileInspector(
     }
 
     private fun apply(file: File) {
-        val command = SaveConfigFileCommand(file, draft.text())
-        execute(command)
-        if (command.wasSuccessful()) {
+        val saved = save(file, draft.text())
+        if (saved) {
             draft.applied()
             loadedFor = file to file.lastModified()
             applied(file, ConfigFileKind.of(file))

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.animation.ik
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.WeakHashMap
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -11,7 +12,7 @@ import org.joml.Vector3fc
 
 /** Pure: no scene or GL access. */
 object IkPass {
-    private val parentCache = java.util.WeakHashMap<Skeleton, IntArray>()
+    private val parentCache = WeakHashMap<Skeleton, IntArray>()
 
     fun parentsOf(skeleton: Skeleton): IntArray = synchronized(parentCache) {
         parentCache.getOrPut(skeleton) {

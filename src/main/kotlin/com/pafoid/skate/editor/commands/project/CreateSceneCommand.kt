@@ -19,6 +19,9 @@ class CreateSceneCommand(
 
     val sceneFile: File get() = File(sceneDir, "$name.scene")
 
+    /** The scene the last execute created; null before it and after undo. */
+    val scene: Scene? get() = createdScene
+
     override fun execute() {
         previousScene = sceneManager.currentScene
         val scene = sceneManager.createNewScene(name, sceneDir)

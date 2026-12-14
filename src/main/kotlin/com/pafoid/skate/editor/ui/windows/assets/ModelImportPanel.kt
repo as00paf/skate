@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.project.SaveModelImportSettingsCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -46,8 +43,8 @@ class ModelSettingsDraft {
 
 class ModelImportPanel(
     private val strings: StringManager,
-    private val execute: (Command) -> Unit,
-    private val newCommand: (File, ModelImportSettings) -> Command,
+    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
+    private val save: (File, ModelImportSettings) -> Boolean,
 ) : FileInspector {
     private val draft = ModelSettingsDraft()
     private var cachedFor: Pair<File, Long>? = null
@@ -78,9 +75,7 @@ class ModelImportPanel(
     }
 
     fun apply(file: File): Boolean {
-        val command = newCommand(file, draft.value)
-        execute(command)
-        if ((command as? ExecutionTrackedCommand)?.wasSuccessful() == false) return false
+        if (!save(file, draft.value)) return false
         draft.applied()
         cachedFor = null
         return true

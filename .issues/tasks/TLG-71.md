@@ -1,6 +1,6 @@
 id: TLG-71
 title: TLG-62 s10: delete SkateCliService duplicates, pending list empty, CLI/MCP docs generated from the registry
-status: todo
+status: doing
 priority: P2
 assignee: skate-cli
 deps: EDT-175, EDT-176, EDT-177, EDT-178, EDT-179, EDT-180, EDT-181, EDT-182, EDT-183

@@ -42,6 +42,8 @@ import org.lwjgl.system.MemoryUtil
 import java.io.File
 import java.nio.ByteBuffer
 
+private const val SCRIPTS_DIR = "Assets/Scripts"
+
 /**
  * A new default-template project exported with the default options must start: every top-level model and clip of the
  * default scene is imported from game.bin with Assimp from memory. With an empty format hint `rail.obj` (comments
@@ -135,9 +137,5 @@ class ExportedGameModelsTest {
         assertEquals("fbx", AssimpLoader.formatHint("engine:Animations/idle phone.fbx"))
         assertEquals("", AssimpLoader.formatHint("Models/noext"))
         assertEquals("", AssimpLoader.formatHint("folder.v2/noext"), "a dot in a folder name is not an extension")
-    }
-
-    private companion object {
-        const val SCRIPTS_DIR = "Assets/Scripts"
     }
 }
