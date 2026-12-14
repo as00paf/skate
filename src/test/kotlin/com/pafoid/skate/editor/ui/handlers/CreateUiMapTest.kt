@@ -47,7 +47,7 @@ class CreateUiMapTest {
             every { this@mockk.sceneManager } returns sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
     }
 
     private fun menu(kind: UiKind, selected: GameObject? = null): GameObject {

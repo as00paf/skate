@@ -6,7 +6,10 @@ import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.runFromEditor
 import com.pafoid.skate.editor.commands.objects.LockToggleCommand
 import com.pafoid.skate.editor.commands.objects.RemoveComponentCommand
 import com.pafoid.skate.editor.commands.objects.RenameComponentCommand
@@ -98,6 +101,8 @@ class ViewportActionHandler(
     private val editorCamera: EditorCamera,
     private val viewportRenderer: ViewportRenderer,
     private val gizmoSystem: GizmoSystem,
+    /** The editor's one session (Editor.kt): a dropped texture runs material.applyTexture on it. */
+    private val session: EditorSession,
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -416,11 +421,10 @@ class ViewportActionHandler(
             return
         }
 
-        undoRedoManager.executeCommand(
-            ApplyTextureCommand(gameObject, texturePath, engine.assetsManager, eventSystem)
+        val result = MaterialOps.applyTexture.runFromEditor(
+            session, MaterialOps.TextureDrop(texturePath, gameObject = gameObject, scene = sceneManager.currentScene),
         )
-        sceneManager.currentScene?.isDirty = true
-        logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
+        if (result is OpResult.Ok) logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
     }
 
     private fun handleDropModel(path: String, position: Vector3f?, scene: Scene) {

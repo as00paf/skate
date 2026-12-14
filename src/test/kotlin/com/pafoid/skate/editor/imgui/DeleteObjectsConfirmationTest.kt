@@ -86,7 +86,7 @@ class DeleteObjectsConfirmationTest {
             every { eventSystem } returns events
             every { gameObjectManager } returns objects
         }
-        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
+        ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)).init()
     }
 
     @Test
