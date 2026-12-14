@@ -1,4 +1,0 @@
-# QA-20 allowlist: serialized component fields known to lack a complete inspector entry, one `Type.field` per line.
-# Format: Type.field  # task that closes the gap (see docs/design/QA-20.md). Remove the line when the gap is fixed;
-# ComponentInspectorCoverageGuardTest fails on stale lines. Do not add new lines without a task.
-
