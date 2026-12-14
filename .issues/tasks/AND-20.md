@@ -12,3 +12,4 @@ updated: 2026-12-14
 - Done when: build.sh android device on GL ES 3.2 hardware records >=30 fps for the Showcase.
 - Lead 2026-12-14: Pixel 2 XL (Android 11, API 30) tried, can't install (minSdk 36). Waiting for the human's newer phone over wireless adb (USB port broken).
 - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial 37301FDJG004HB, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
+- Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial 10.0.0.249:34159 (paired).
