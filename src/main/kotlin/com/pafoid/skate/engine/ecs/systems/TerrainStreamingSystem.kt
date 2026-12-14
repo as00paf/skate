@@ -19,6 +19,8 @@ import java.util.concurrent.ForkJoinPool
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainRuntime
+import java.util.Collections
+import java.util.concurrent.CompletableFuture
 
 /**
  * The camera drives the render rings, [StreamingFocus] entities every ring.
@@ -51,8 +53,8 @@ class TerrainStreamingSystem(
     fun streamer(terrain: TerrainComponent): TerrainStreamer? = streamers[terrain]
 
     /** Spawns, teleports and the loading screen wait on it. [physicsOnly] waits for the physics ring alone. */
-    fun prefetch(worldX: Float, worldZ: Float, physicsOnly: Boolean = false): java.util.concurrent.CompletableFuture<Unit> {
-        val futures = ArrayList<java.util.concurrent.CompletableFuture<Unit>>()
+    fun prefetch(worldX: Float, worldZ: Float, physicsOnly: Boolean = false): CompletableFuture<Unit> {
+        val futures = ArrayList<CompletableFuture<Unit>>()
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>()?.takeIf { it.enabled && it.runtime.streamed } ?: return@forEach
             val layout = terrain.runtime.layout ?: return@forEach
@@ -63,17 +65,17 @@ class TerrainStreamingSystem(
             // Wider rings would be evicted again and never complete
             futures += streamer.prefetch(x, z, fittedRings(terrain.runtime), physicsOnly)
         }
-        return java.util.concurrent.CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
+        return CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
     }
 
     /**
      * The loading screens of Play and the exported game wait on it, so the spawn area is resident before the first
      * simulated frame.
      */
-    fun prefetchFocuses(): java.util.concurrent.CompletableFuture<Unit> {
+    fun prefetchFocuses(): CompletableFuture<Unit> {
         gatherWorldFocuses(0f)
         val futures = worldFocus.map { prefetch(it.x, it.z) }
-        return java.util.concurrent.CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
+        return CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
     }
 
     /** Detail ring fitted to the memory budget. */
@@ -96,7 +98,7 @@ class TerrainStreamingSystem(
     override fun update(dt: Float) {
         gatherWorldFocuses(dt)
         var resident = 0; var queued = 0; var bytes = 0L
-        val seen = java.util.Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             val runtime = terrain.runtime
@@ -133,7 +135,7 @@ class TerrainStreamingSystem(
         var used = 0
         fun next(): Focus = (if (used < focusPool.size) focusPool[used] else Focus().also { focusPool += it }).also { used++ }
         cameraPosition()?.let { worldFocus += next().set(it.x, it.z, physics = false) }
-        val alive = java.util.Collections.newSetFromMap(IdentityHashMap<StreamingFocus, Boolean>())
+        val alive = Collections.newSetFromMap(IdentityHashMap<StreamingFocus, Boolean>())
         focusEntities.forEach { go ->
             val focus = go.getComponent<StreamingFocus>()?.takeIf { it.enabled } ?: return@forEach
             val transform = go.getComponent<Transform>() ?: return@forEach

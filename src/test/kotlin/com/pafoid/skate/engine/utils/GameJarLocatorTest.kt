@@ -93,6 +93,53 @@ class GameJarLocatorTest {
         assertFalse(locator(editorJar, built = null).locate().stale, "unknown build time never warns")
     }
 
+    private fun splitRepo(): File = File(dir, "repo").also {
+        it.mkdirs(); File(it, "settings.gradle").writeText("include(':engine-runtime')")
+    }
+
+    private fun classFile(path: String, time: Long) = File(dir, path).also {
+        it.parentFile.mkdirs(); it.writeText("class"); it.setLastModified(time)
+    }
+
+    @Test
+    fun Locate_DevRunFromAModuleClassFolderUsesTheRootBuildLibs() {
+        splitRepo()
+        val engineClasses = File(dir, "repo/engine-runtime/build/classes/kotlin/main").also { it.mkdirs() }
+        val editorClasses = File(dir, "repo/build/classes/kotlin/main").also { it.mkdirs() }
+        jar("repo/engine-runtime/build/libs/engine-runtime-game.jar")
+        val expected = jar("repo/build/libs/skate-game.jar")
+        val rootLibs = File(dir, "repo/build/libs").absoluteFile.normalize()
+
+        for (classes in listOf(engineClasses, editorClasses)) {
+            val search = locator(classes).locate()
+            assertEquals(expected.absoluteFile, search.jar?.absoluteFile, classes.path)
+            assertEquals(rootLibs, search.searched.first(), classes.path)
+        }
+    }
+
+    @Test
+    fun BuildTime_DevRunIsTheNewestMainClassAcrossModules() {
+        splitRepo()
+        val now = System.currentTimeMillis()
+        val older = now - 3_600_000
+        val engineClasses = File(dir, "repo/engine-runtime/build/classes/kotlin/main")
+        classFile("repo/build/classes/kotlin/main/com/Editor.class", older)
+        val newestMain = classFile("repo/engine-runtime/build/classes/kotlin/main/com/Engine.class", now - 60_000)
+        classFile("repo/engine-desktop/build/classes/java/main/com/Desktop.class", older)
+        // Test classes compiled after the game jar do not make it stale.
+        classFile("repo/build/classes/kotlin/test/com/EditorTest.class", now)
+
+        val editorClasses = File(dir, "repo/build/classes/kotlin/main")
+        assertEquals(newestMain.lastModified(), GameJarLocator.buildTimeOf(editorClasses), "from the editor's class folder")
+        assertEquals(newestMain.lastModified(), GameJarLocator.buildTimeOf(engineClasses), "from a module's class folder")
+    }
+
+    @Test
+    fun BuildTime_InstalledJarIsItsOwnTime() {
+        val editorJar = jar("install/skate.jar", ageMs = 60_000)
+        assertEquals(editorJar.lastModified(), GameJarLocator.buildTimeOf(editorJar))
+    }
+
     @Test
     fun BesideEditor_ClassesFolderOutsideABuildFolderUsesItsLibs() {
         val classes = File(dir, "out/classes").also { it.mkdirs() }

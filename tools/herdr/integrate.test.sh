@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline tests of integrate.sh (TLG-36, TLG-37) in a throwaway repo with a fake build.sh. Run: tools/herdr/integrate.test.sh
+# Offline tests of integrate.sh (TLG-36, TLG-37, TLG-79) in a throwaway repo with a fake build.sh. Run: tools/herdr/integrate.test.sh
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +34,10 @@ for d in foo bar; do
   echo "$d" > "$main/$d.txt"; git -C "$main" add -A; git -C "$main" commit -qm "$d"
 done
 git -C "$main" switch -q master
+# integrate.sh refuses a copy that differs from origin/master's (TLG-79): give the repo an origin with this copy.
+git init -q --bare "$tmp/origin.git"
+git -C "$main" remote add origin "$tmp/origin.git"
+git -C "$main" push -q origin master
 git -C "$main" worktree add -q -b agents/integrator "$tmp/skate-worktrees/integrator" master
 
 # 1. From the integrator's own worktree: the integration worktree is the shared one, and the suite runs there.
@@ -61,5 +65,42 @@ check "past WAIT_MAX it exits 75 and says how to wait" '[[ $code == 75 && "$out"
 : > "$FAKE_LOG"
 code=0; (cd "$main" && SKIP_TESTS=1 tools/herdr/integrate.sh r2 bar 2>&1 >/dev/null) || code=$?
 check "SKIP_TESTS=1 runs no build" '[[ $code == 0 && ! -s "$FAKE_LOG" ]]'
+
+# 5. TLG-79: only a round name creates the branch from BASE and stops; no merge, no build.
+: > "$FAKE_LOG"
+code=0; out="$(cd "$main" && BASE=master tools/herdr/integrate.sh r0 2>&1)" || code=$?
+check "a round name alone creates integration/r0 from BASE" \
+  '[[ $code == 0 && "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" == integration/r0 && "$(git -C "$main" rev-parse integration/r0)" == "$(git -C "$main" rev-parse master)" ]]'
+check "a round name alone merges nothing and runs no build" '[[ ! -s "$FAKE_LOG" && "$out" == *"no domains merged"* ]]'
+code=0; (cd "$main" && tools/herdr/integrate.sh r2 >/dev/null 2>&1) || code=$?
+check "a round name alone switches to an existing round" '[[ $code == 0 && "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" == integration/r2 ]]'
+
+# 6. TLG-79: <domain>=<sha> merges that commit, not the branch tip.
+git -C "$main" switch -qc agents/baz master
+echo one > "$main/baz1.txt"; git -C "$main" add -A; git -C "$main" commit -qm baz1
+first="$(git -C "$main" rev-parse HEAD)"
+echo two > "$main/baz2.txt"; git -C "$main" add -A; git -C "$main" commit -qm baz2
+git -C "$main" switch -q master
+code=0; (cd "$main" && BASE=master SKIP_TESTS=1 tools/herdr/integrate.sh r3 "baz=${first:0:10}" >/dev/null 2>&1) || code=$?
+check "baz=<sha> merges that commit only" '[[ $code == 0 && -f "$wt/baz1.txt" && ! -e "$wt/baz2.txt" ]]'
+check "the merge message names the domain and the full sha" \
+  '[[ "$(git -C "$wt" log -1 --format=%s)" == "Merge agents/baz at $first" && "$(git -C "$wt" rev-parse HEAD^2)" == "$first" ]]'
+before="$(git -C "$wt" rev-parse HEAD)"
+code=0; out="$(cd "$main" && SKIP_TESTS=1 tools/herdr/integrate.sh r3 "baz=$(git -C "$main" rev-parse agents/foo)" 2>&1)" || code=$?
+check "a sha that is not on agents/<domain> is refused before any merge" \
+  '[[ $code == 2 && "$out" == *"is not on agents/baz"* && "$(git -C "$wt" rev-parse HEAD)" == "$before" ]]'
+code=0; out="$(cd "$main" && SKIP_TESTS=1 tools/herdr/integrate.sh r3 "baz=nope" 2>&1)" || code=$?
+check "a sha that is not a commit is refused" '[[ $code == 2 && "$out" == *"is not a commit"* ]]'
+
+# 7. TLG-79: a copy that differs from origin/master's integrate.sh refuses to run.
+echo "# local edit" >> "$tmp/skate-worktrees/integrator/tools/herdr/integrate.sh"
+: > "$FAKE_LOG"
+code=0; out="$(cd "$tmp/skate-worktrees/integrator" && SKIP_TESTS=1 tools/herdr/integrate.sh r4 foo 2>&1)" || code=$?
+check "a stale copy is refused and touches no branch" \
+  '[[ $code == 2 && "$out" == *"stale integrate.sh"* ]] && ! git -C "$main" show-ref --quiet refs/heads/integration/r4'
+git -C "$tmp/skate-worktrees/integrator" checkout -q -- tools/herdr/integrate.sh
+git -C "$main" remote remove origin
+code=0; out="$(cd "$main" && SKIP_TESTS=1 tools/herdr/integrate.sh r4 2>&1)" || code=$?
+check "no origin/master copy to compare with is refused too" '[[ $code == 2 && "$out" == *"stale integrate.sh"* ]]'
 
 ((fails == 0)) && echo "integrate.test.sh: all passed" || { echo "integrate.test.sh: $fails failed"; exit 1; }

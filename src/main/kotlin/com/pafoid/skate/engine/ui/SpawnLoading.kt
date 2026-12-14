@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
+import java.lang.System as JSystem
 import java.util.concurrent.CompletableFuture
 
 private const val SHOW_DELAY_NANOS = 150_000_000L
@@ -54,7 +55,7 @@ class SpawnLoadingSystem(
     private val setFrozen: (Boolean) -> Unit,
     /** Starts loading the spawn area; null when nothing streams. */
     private val prefetch: () -> CompletableFuture<Unit>?,
-    private val clock: () -> Long = java.lang.System::nanoTime,
+    private val clock: () -> Long = JSystem::nanoTime,
     private val showDelayNanos: Long = SHOW_DELAY_NANOS,
     private val timeoutNanos: Long = TIMEOUT_NANOS,
     private val report: (String) -> Unit = {},

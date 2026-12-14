@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.render.lod
 
+import kotlin.math.tan
+
 /**
  * A level with geometric error `e` metres seen at distance `d` covers `e × projectionScale / d` pixels. The coarsest
  * level within [maxPixelError] wins.
@@ -7,7 +9,7 @@ package com.pafoid.skate.engine.render.lod
 object ScreenErrorLod {
     /** Pixels per metre at one metre: `viewportHeight / (2 tan(fovY / 2))`. */
     fun projectionScale(viewportHeight: Int, fovYDegrees: Float): Float =
-        viewportHeight / (2f * kotlin.math.tan(Math.toRadians(fovYDegrees / 2.0)).toFloat())
+        viewportHeight / (2f * tan(Math.toRadians(fovYDegrees / 2.0)).toFloat())
 
     fun pixelError(error: Float, distance: Float, projectionScale: Float): Float =
         error * projectionScale / distance.coerceAtLeast(MIN_DISTANCE)

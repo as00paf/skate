@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.toRadiansF
+import kotlin.math.atan2
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.max
@@ -58,7 +59,7 @@ class CharacterDescription(
         fun yawOnly(rotation: Quaternionf): Quaternionf {
             val forward = Vector3f(0f, 0f, 1f).rotate(rotation)
             if (forward.x * forward.x + forward.z * forward.z < 1e-8f) return Quaternionf()
-            return Quaternionf().rotationY(kotlin.math.atan2(forward.x, forward.z))
+            return Quaternionf().rotationY(atan2(forward.x, forward.z))
         }
 
         private const val MIN_RADIUS = 0.05f

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import imgui.ImGui
 import imgui.flag.ImGuiDir
+import java.util.Collections
 
 object FoliageLayersEdits {
     fun canAdd(layers: List<FoliageLayer>): Boolean = layers.size < FoliageComponent.MAX_LAYERS
@@ -22,7 +23,7 @@ object FoliageLayersEdits {
     /** Swaps layer [index] with its neighbour [delta] (−1 up, +1 down); nothing past either end. */
     fun move(layers: MutableList<FoliageLayer>, index: Int, delta: Int) {
         val other = index + delta
-        if (index in layers.indices && other in layers.indices) java.util.Collections.swap(layers, index, other)
+        if (index in layers.indices && other in layers.indices) Collections.swap(layers, index, other)
     }
 
     /** Ranges of the layer's drags, so a drag never saves a value the placer would reject. */

@@ -16,6 +16,7 @@ import kotlin.math.acos
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -100,7 +101,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
         // Wheel basis: steering turns the forward axis about the chassis's up axis (GetWheelLocalBasis)
         val c = cos(w.steerAngle)
-        val s = kotlin.math.sin(w.steerAngle)
+        val s = sin(w.steerAngle)
         val forward = tmp.set(s, 0f, c).rotate(rot)
         val right = tmp2.set(forward).cross(up).normalize()
         forward.set(up).cross(right).normalize()

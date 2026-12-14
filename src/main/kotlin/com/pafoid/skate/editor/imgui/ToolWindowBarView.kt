@@ -7,6 +7,8 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
+import kotlin.math.ceil
+import kotlin.math.round
 
 /**
  * Draws one side bar: the top section's buttons from the top, the bottom section's from the bottom, each an icon-only
@@ -157,7 +159,7 @@ class ToolWindowBarView(
         private const val MARKER = 2f
         private const val SEPARATOR = 1f
 
-        fun buttonSize(): Float = kotlin.math.ceil(ImGui.getFontSize() * 1.9f)
+        fun buttonSize(): Float = ceil(ImGui.getFontSize() * 1.9f)
 
         fun width(): Float = buttonSize() + PADDING * 2f
 
@@ -198,8 +200,8 @@ class ToolWindowBarView(
 
         /** The pen position that centres a glyph's [ink] box (x0, y0, x1, y1 from the pen) in a [size] square, snapped to pixels. */
         fun centeredOrigin(minX: Float, minY: Float, size: Float, ink: FloatArray): FloatArray = floatArrayOf(
-            kotlin.math.round(minX + (size - (ink[2] - ink[0])) / 2f - ink[0]),
-            kotlin.math.round(minY + (size - (ink[3] - ink[1])) / 2f - ink[1]),
+            round(minX + (size - (ink[2] - ink[0])) / 2f - ink[0]),
+            round(minY + (size - (ink[3] - ink[1])) / 2f - ink[1]),
         )
 
         data class Frame(val left: MaximizeSession.Area?, val dock: MaximizeSession.Area, val right: MaximizeSession.Area?)

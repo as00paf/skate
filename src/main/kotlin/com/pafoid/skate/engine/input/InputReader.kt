@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.input
 
+import kotlin.math.abs
+
 /**
  * Raw device state as the running game sees it, identical in the editor's game view and a standalone build.
  * Implementations must not depend on the editor.
@@ -141,7 +143,7 @@ class ActionInputReader(
         var best = 0f
         for (b in bindingsOf(name)) {
             val v = valueOf(b)
-            if (kotlin.math.abs(v) > kotlin.math.abs(best)) best = v
+            if (abs(v) > abs(best)) best = v
         }
         return best
     }
@@ -171,7 +173,7 @@ class ActionInputReader(
         is ActionBinding.GamepadAxis -> when (b.axis) {
             4 -> deadZones().leftTrigger.isPressed(raw.gamepadAxis(4))
             5 -> deadZones().rightTrigger.isPressed(raw.gamepadAxis(5))
-            else -> kotlin.math.abs(valueOf(b)) >= pressThreshold
+            else -> abs(valueOf(b)) >= pressThreshold
         }
     }
 

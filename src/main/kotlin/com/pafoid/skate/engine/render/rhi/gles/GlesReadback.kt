@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** GL ES only guarantees RGBA byte or RGBA float reads; [pack] converts them to the GL 3.3 backend's layouts. */
 internal object GlesReadback {
@@ -41,7 +42,7 @@ internal object GlesReadback {
     /** RGBA bytes to native-order floats in 0..1, [channels] per pixel. */
     private fun widen(read: ByteBuffer, channels: Int, pixels: Int, out: ByteBuffer, base: Int) {
         val order = out.order()
-        out.order(java.nio.ByteOrder.nativeOrder())
+        out.order(ByteOrder.nativeOrder())
         for (p in 0 until pixels) for (c in 0 until channels) {
             out.putFloat(base + (p * channels + c) * 4, (read.get(p * 4 + c).toInt() and 0xFF) / 255f)
         }

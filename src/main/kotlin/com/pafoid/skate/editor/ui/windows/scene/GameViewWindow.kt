@@ -26,12 +26,13 @@ import imgui.flag.ImGuiWindowFlags
 import com.pafoid.skate.engine.input.ViewRect
 import org.joml.Vector2f
 import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
+import java.io.File
 
 class GameViewWindow(
     private val engine: Engine,
     private val editor: Editor,
     private val hasProject: () -> Boolean = { true },
-    private val projectDir: () -> java.io.File? = { null },
+    private val projectDir: () -> File? = { null },
 ) : EditorWindow("window.game_viewport", true) {
     private val stringManager = engine.stringManager
     private val sceneManager = engine.sceneManager

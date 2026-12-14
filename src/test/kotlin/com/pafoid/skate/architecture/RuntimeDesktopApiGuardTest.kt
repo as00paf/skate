@@ -80,8 +80,8 @@ class RuntimeDesktopApiGuardTest {
             pkg.startsWith("org.lwjgl.util.") -> pkg.removePrefix("org.lwjgl.util.")
             pkg.startsWith("org.lwjgl.") -> pkg.removePrefix("org.lwjgl.")
             pkg == "java.awt" || pkg == "javax.imageio" -> "awt/imageio"
-            pkg == "org.graalvm" -> "graal"
-            else -> "steam"
+            pkg == "org.graalvm" -> GRAAL
+            else -> STEAM
         }
 
         private const val MEMORY = "lwjgl-memory"
@@ -90,6 +90,8 @@ class RuntimeDesktopApiGuardTest {
         private const val STB = "stb"
         private const val ASSIMP = "assimp"
         private const val AWT = "awt/imageio"
+        private const val STEAM = "steam"
+        private const val GRAAL = "graal"
 
         val DESKTOP_IMPLEMENTATIONS: Map<String, Set<String>> = mapOf(
             "engine/platform/memory/LwjglNativeAllocator.kt" to setOf(MEMORY), // NativeMemory
@@ -98,6 +100,9 @@ class RuntimeDesktopApiGuardTest {
             "engine/core/Window.kt" to setOf(MEMORY, GLFW, STB),
             "engine/core/WindowController.kt" to setOf(MEMORY, GLFW),
             "engine/input/glfw/GlfwInputBackend.kt" to setOf(GLFW), // InputBackend
+            "engine/platform/SteamPlatformServices.kt" to setOf(STEAM), // PlatformServicesProvider
+            "engine/platform/SteamPeerNetwork.kt" to setOf(STEAM), // PlatformServicesProvider (built by SteamPlatformServices)
+            "engine/scripting/host/TypeScriptHost.kt" to setOf(GRAAL), // ScriptHost
             "engine/audio/LwjglAudioDevice.kt" to setOf(OPENAL), // AudioDevice
             "engine/assets/decode/desktop/AwtFontSource.kt" to setOf(AWT), // FontSource
             "engine/assets/decode/desktop/DesktopAudioDecoder.kt" to setOf(STB), // AudioDecoder
@@ -126,9 +131,6 @@ class RuntimeDesktopApiGuardTest {
             "engine/utils/ScreenshotUtils.kt" to setOf(MEMORY, STB, "tinyfd"),
             "engine/utils/testing/FrameCapture.kt" to setOf(STB),
             "engine/utils/testing/VisualAssertion.kt" to setOf(MEMORY, STB),
-            "engine/platform/SteamPeerNetwork.kt" to setOf("steam"),
-            "engine/platform/SteamPlatformServices.kt" to setOf("steam"),
-            "engine/scripting/host/TypeScriptHost.kt" to setOf("graal"),
         )
     }
 }

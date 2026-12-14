@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.terrain
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import kotlin.math.abs
 import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -53,8 +54,8 @@ object TerrainStampHandles {
         val dx = point.x - s.x; val dz = point.z - s.z
         return when (handle) {
             Handle.CENTER -> s.copy(x = point.x, z = point.z)
-            Handle.WIDTH -> s.copy(width = max(MIN_SIZE, 2f * kotlin.math.abs(dx * axisX(s.yaw).x + dz * axisX(s.yaw).z)))
-            Handle.DEPTH -> s.copy(depth = max(MIN_SIZE, 2f * kotlin.math.abs(dx * axisZ(s.yaw).x + dz * axisZ(s.yaw).z)))
+            Handle.WIDTH -> s.copy(width = max(MIN_SIZE, 2f * abs(dx * axisX(s.yaw).x + dz * axisX(s.yaw).z)))
+            Handle.DEPTH -> s.copy(depth = max(MIN_SIZE, 2f * abs(dx * axisZ(s.yaw).x + dz * axisZ(s.yaw).z)))
             Handle.RADIUS -> s.copy(radius = max(MIN_SIZE * 0.5f, sqrt(dx * dx + dz * dz)))
             // The knob sits on +Z: yaw is the angle of (dx, dz) from +Z about +Y
             Handle.YAW -> s.copy(yaw = Math.toDegrees(atan2(dx.toDouble(), dz.toDouble())).toFloat())

@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.input.glfw.GlfwInputBackend
 import com.pafoid.skate.engine.input.listeners.GamepadListener
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
@@ -13,11 +12,11 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * The engine's device input: keys, text, mouse and gamepads, fed by the platform [backend] (GLFW on desktop).
+ * The engine's device input: keys, text, mouse and gamepads, fed by the platform [backend] ([InputBackends]; GLFW on desktop).
  */
 class InputProvider(
     val logger: LoggerService,
-    val backend: InputBackend = GlfwInputBackend(),
+    val backend: InputBackend = InputBackends.create(),
 ) {
     val gamepadListener: GamepadListener = GamepadListener(logger, backend)
     val keyListener: KeyListener = KeyListener()

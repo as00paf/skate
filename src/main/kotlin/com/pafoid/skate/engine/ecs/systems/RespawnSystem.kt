@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.gameplay.WaterRespawns
 import com.pafoid.skate.engine.getComponent
+import java.util.WeakHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.reflect.KClass
@@ -31,9 +33,9 @@ class RespawnSystem : System(priority = ExecutionPriority.DEFAULT) {
 
     private val players = query(PlayerController::class, IPhysicsBody3D::class, topLevelOnly = true)
 
-    private val startPoses = java.util.WeakHashMap<PlayerController, Pose>()
+    private val startPoses = WeakHashMap<PlayerController, Pose>()
     private var events: EventSystem? = null
-    private val participants = java.util.concurrent.CopyOnWriteArrayList<RespawnParticipant>()
+    private val participants = CopyOnWriteArrayList<RespawnParticipant>()
 
     fun addParticipant(participant: RespawnParticipant) {
         participants.addIfAbsent(participant)

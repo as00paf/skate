@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.platform.LobbyVisibility
+import java.lang.Long as JLong
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -83,7 +84,7 @@ object SnapshotCodec {
         val id = r.readVarInt()
         val mask = r.readVarLong()
         require(mask ushr fieldCount == 0L) { "Malformed delta mask" }
-        val d = IntArray(java.lang.Long.bitCount(mask)) { r.readZigZag() }
+        val d = IntArray(JLong.bitCount(mask)) { r.readZigZag() }
         return ObjectDelta(id, mask, d)
     }
 

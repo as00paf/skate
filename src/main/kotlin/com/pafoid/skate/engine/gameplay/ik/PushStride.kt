@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.gameplay.ik
 import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.sin
 
 /**
@@ -76,7 +77,7 @@ object PushStride {
         return held
     }
 
-    private fun wrap(t: Float): Float = t - kotlin.math.floor(t)
+    private fun wrap(t: Float): Float = t - floor(t)
 
     private fun fraction(t: Float, from: Float, to: Float): Float = if (to <= from) 1f else ((t - from) / (to - from)).coerceIn(0f, 1f)
 

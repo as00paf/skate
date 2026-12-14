@@ -20,6 +20,7 @@ import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 import imgui.type.ImString
 import com.pafoid.skate.engine.core.StringManager
+import java.util.Collections
 
 private const val IK_SETUP = "component.IkSetup"
 private const val IK_CHAIN = "component.IkChainDef"
@@ -144,7 +145,7 @@ fun IkSetup.imgui(engine: Engine) {
             chains += IkChainEditing.newChain(chains, strings.getString("$IK_SETUP.chain.default"))
         }
         if (remove >= 0) chains.removeAt(remove)
-        if (swap >= 0) java.util.Collections.swap(chains, swap, swap + 1)
+        if (swap >= 0) Collections.swap(chains, swap, swap + 1)
         ImGui.treePop()
     }
 

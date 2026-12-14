@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionProblem
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.RawInput
+import kotlin.math.abs
 
 data class ActionRow(
     val definition: ActionDefinition,
@@ -152,7 +153,7 @@ class BindingCapture(private val raw: RawInput, val kind: Kind, private val pad:
         (0 until BUTTONS).firstOrNull { raw.wasGamepadButtonPressed(it, pad) }?.let { return ActionBinding.GamepadButton(it) }
         for (axis in 0 until AXES) {
             val delta = raw.gamepadAxis(axis, pad) - baseline[axis]
-            if (kotlin.math.abs(delta) >= AXIS_THRESHOLD) return ActionBinding.GamepadAxis(axis, if (delta < 0f) -1f else 1f)
+            if (abs(delta) >= AXIS_THRESHOLD) return ActionBinding.GamepadAxis(axis, if (delta < 0f) -1f else 1f)
         }
         return null
     }

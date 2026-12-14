@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImString
+import java.util.ArrayList
 
 object StringListEdit {
     fun add(list: List<String>, value: String = ""): List<String> = list + value
@@ -29,7 +30,7 @@ object StringListEdit {
      */
     @Suppress("UNCHECKED_CAST")
     fun apply(current: Any?, new: List<String>, set: (List<String>) -> Unit) {
-        if (current is java.util.ArrayList<*>) (current as java.util.ArrayList<String>).apply { clear(); addAll(new) }
+        if (current is ArrayList<*>) (current as ArrayList<String>).apply { clear(); addAll(new) }
         else set(ArrayList(new))
     }
 }

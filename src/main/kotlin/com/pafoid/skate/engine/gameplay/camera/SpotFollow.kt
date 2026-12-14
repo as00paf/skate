@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.camera
 
 import org.joml.Vector3f
 import kotlin.math.exp
+import kotlin.math.sqrt
 
 /** Stands at the spot nearest the target, then follows it from that side within a distance range, at the spot's height. */
 object SpotFollow {
@@ -25,7 +26,7 @@ object SpotFollow {
     fun desired(spot: Vector3f, target: Vector3f, minDistance: Float, maxDistance: Float, out: Vector3f = Vector3f()): Vector3f {
         val dx = spot.x - target.x
         val dz = spot.z - target.z
-        val distance = kotlin.math.sqrt(dx * dx + dz * dz)
+        val distance = sqrt(dx * dx + dz * dz)
         if (distance < 1e-4f) return out.set(spot)
         val clamped = distance.coerceIn(minDistance, maxOf(minDistance, maxDistance))
         val k = clamped / distance

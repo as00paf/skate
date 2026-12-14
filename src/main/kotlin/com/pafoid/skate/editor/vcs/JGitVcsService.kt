@@ -37,6 +37,8 @@ import org.eclipse.jgit.treewalk.CanonicalTreeParser
 import org.eclipse.jgit.treewalk.EmptyTreeIterator
 import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
+import java.io.IOException
+import java.net.URISyntaxException
 
 /** [VcsService] on JGit, so users need no Git install. */
 /** [settings] gives Initialize its branch and line endings; the default is `main` and Git's detection. */
@@ -58,7 +60,7 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         throw e
     } catch (e: GitAPIException) {
         throw VcsException("vcs.error.git", e.message ?: e.javaClass.simpleName, cause = e)
-    } catch (e: java.io.IOException) {
+    } catch (e: IOException) {
         throw VcsException("vcs.error.git", e.message ?: e.javaClass.simpleName, cause = e)
     }
 
@@ -307,7 +309,7 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         if (parsed.url.isEmpty()) throw VcsException("vcs.error.invalid_remote", url)
         val uri = try {
             URIish(parsed.url)
-        } catch (e: java.net.URISyntaxException) {
+        } catch (e: URISyntaxException) {
             throw VcsException("vcs.error.invalid_remote", parsed.url, cause = e)
         }
         git { g ->

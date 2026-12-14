@@ -11,13 +11,14 @@ import com.pafoid.skate.editor.search.providers.ComponentSearchProvider
 import com.pafoid.skate.editor.search.providers.GameObjectSearchProvider
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import java.io.File
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 class SearchEngine(
     engine: Engine,
     private val stringManager: StringManager,
-    projectDirectory: () -> java.io.File? = { null },
+    projectDirectory: () -> File? = { null },
 ) {
     private val providers = mutableListOf<SearchProvider>()
     private val logger = engine.logger

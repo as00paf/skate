@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import java.util.Collections
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Vector2f
@@ -101,7 +102,7 @@ class VegetationRenderer(
     }
 
     private val patches = IdentityHashMap<Any, PatchState>()
-    private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+    private val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val position = Vector3f()
 
     /** One patch per resident chunk. */

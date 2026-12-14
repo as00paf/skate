@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
+import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -275,7 +276,7 @@ object MarbleRunTemplate : ProjectTemplate {
         scene.children.add(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(first).add(CAMERA_OFFSET), rotation = Vector3f(
-                    Math.toDegrees(kotlin.math.asin(-view.y).toDouble()).toFloat(), Math.toDegrees(atan2(view.x, -view.z).toDouble()).toFloat(), 0f,
+                    Math.toDegrees(asin(-view.y).toDouble()).toFloat(), Math.toDegrees(atan2(view.x, -view.z).toDouble()).toFloat(), 0f,
                 )))
         )
 

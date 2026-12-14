@@ -3,9 +3,11 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Duration
+import java.util.Collections
 import java.util.concurrent.TimeUnit
 
 /** With [embeddedPack] the exe points the game at its own folder for settings instead of a loose `game.bin`. */
@@ -46,7 +48,7 @@ fun interface CommandRunner {
         val SYSTEM = CommandRunner { command, workingDir, timeout ->
             val process = ProcessBuilder(command).directory(workingDir).redirectErrorStream(true).start()
             process.outputStream.close()
-            val log = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val log = Collections.synchronizedList(mutableListOf<String>())
             val reader = Thread({ process.inputStream.bufferedReader().useLines { lines -> lines.forEach { log += it } } }, "jpackage-output")
                 .apply { isDaemon = true; start() }
             val finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)
@@ -195,7 +197,7 @@ class JPackageLauncher(
         fun forceDelete(file: File) {
             if (!file.exists()) return
             file.walkBottomUp().forEach { it.setWritable(true); it.delete() }
-            if (file.exists()) throw java.io.IOException("Could not delete ${file.path} (is the game still running?)")
+            if (file.exists()) throw IOException("Could not delete ${file.path} (is the game still running?)")
         }
     }
 }

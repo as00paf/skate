@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
+import java.util.Collections
 import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.math.abs
@@ -140,7 +141,7 @@ class WaterQueries {
      */
     fun refresh(waters: Iterable<GameObject>, environment: EnvironmentComponent?, scene: GameObject? = null, awaitMask: Boolean = false) {
         list.clear()
-        val seen = java.util.Collections.newSetFromMap(IdentityHashMap<WaterComponent, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<WaterComponent, Boolean>())
         for (go in waters) {
             val water = go.getComponent<WaterComponent>()?.takeIf { it.enabled } ?: continue
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: continue

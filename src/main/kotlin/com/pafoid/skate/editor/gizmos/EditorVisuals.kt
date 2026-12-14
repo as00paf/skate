@@ -7,6 +7,7 @@ import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -176,7 +177,7 @@ object EditorVisuals {
 
     private fun basis(normal: Vector3fc): Pair<Vector3f, Vector3f> {
         val n = Vector3f(normal).normalize()
-        val helper = if (kotlin.math.abs(n.y) > 0.9f) UNIT_X else WORLD_UP
+        val helper = if (abs(n.y) > 0.9f) UNIT_X else WORLD_UP
         val u = Vector3f(n).cross(helper).normalize()
         val v = Vector3f(n).cross(u).normalize()
         return u to v

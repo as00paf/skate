@@ -44,8 +44,8 @@ They are started by `tools/herdr/herd.sh`. Each runs as a named herdr agent, in 
 ```bash
 herdr agent list                                             # who is running, and status
 herdr agent get skate-render                                 # one agent's status
-tools/herdr/dispatch.sh skate-render "<prompt>"             # dispatch a new task with a fresh context (/clear first)
-tools/herdr/dispatch.sh --keep skate-render "<prompt>"      # follow-up on the task it just reported (same session)
+tools/herdr/dispatch.sh --await skate-render "<prompt>"     # THE dispatch command (run_in_background): /clear, prompt, wait, print its status lines
+tools/herdr/dispatch.sh --await --keep skate-render "<prompt>"   # follow-up on the task it just reported (same session)
 herdr agent prompt skate-render "<prompt>"                   # raw prompt (non-blocking)
 herdr agent prompt skate-render "<prompt>" --wait --timeout 3600000   # dispatch and wait
 herdr agent wait skate-render --until idle --until done --until blocked --timeout 3600000
@@ -66,14 +66,14 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 
    > Work on **<TASK-ID>** (<title>; `issues show <TASK-ID>`). Follow your agent instructions. Acceptance: <Done when>. End with the DONE/BLOCKED status line.
 
-   After each dispatch, start its completion waiter in the background (Bash `run_in_background`): `herdr agent wait <agent> --until done --until blocked --timeout 3600000`, and read the screen when it fires. Never end a turn with a dispatched agent that has no waiter, and never wait on a text pattern over the scrollback: old status lines and the echo of your own prompt match it.
+   Run every dispatch as `tools/herdr/dispatch.sh --await <agent> "<prompt>"` in the background (Bash `run_in_background`): it is the dispatch and its completion waiter in one. When it fires it prints only the DONE/BLOCKED/NEEDS lines the agent wrote after your prompt (never older scrollback); exit 3 means the agent is blocked on a dialog (read its screen), exit 4 means it stopped without a status line (read its screen). Never end a turn with a dispatched agent that has no waiter, and never wait on a text pattern over the scrollback yourself: old status lines and the echo of your own prompt match it.
 3. **Collect:** Read the last ~200 lines and find the final `DONE` / `BLOCKED` / `NEEDS` lines.
    - `DONE`: Verify. Check rule 12: anything needing human testing must already be placed in `MainScene` (skateboarding-related) or the Feature Showcase scene (everything else); send it back if the human would have to create objects or components. Do not rerun the task's tests yourself when the DONE line reports a green run (human, 2026-12-13): the round's full suite and CI are the check. Rerun only when the DONE line names no test run or a failed one (`tools/herdr/build.sh test --tests ...` from the agent's worktree, never while that agent is working in it; never gradlew directly, never `--stop`). Skim the diff (`git -C <worktree> log -p main..HEAD` or `git diff`). If it is acceptable, `issues done <ID>`.
    - `BLOCKED ... awaiting design approval`: Review `docs/design/<TASK-ID>.md`, then reply with approval or requested changes.
    - `BLOCKED` (other): Answer if you can. Otherwise `issues block <ID> <reason>` and escalate to the human.
    - A review finding framed as compatibility ("regression for existing games", "older projects"): grep for a live user of that path before relaying it. With none, rule 8 applies: ask for deletion, not preservation.
    - `NEEDS <PREFIX>`: Create it with `issues new <PREFIX> ...` (the tool picks the next free ID; give Do/Done when lines and deps), then dispatch it when it is ready.
-4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `tools/herdr/dispatch.sh skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` then `herdr agent wait skate-integrator --until done --until blocked` and read its screen. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
+4. **Integrate (worktree mode):** Hand the round to `skate-integrator` instead of merging yourself: `tools/herdr/dispatch.sh --await skate-integrator "Integrate round <name>: domains <list> (tasks <IDs>). PR body: <test checklist>. End with the DONE/BLOCKED line."` in the background, and read its status lines when it fires. You keep the backlog, the human questions and the final merge decision. The manual procedure below is the fallback when it is not running.
    Merge finished `agents/<domain>` branches into the current feature branch one at a time (`tools/herdr/integrate.sh` does this), then run the full suite once for the round with `tools/herdr/build.sh full` from the integration worktree, not after each merge. If it fails, bisect by merging the branches one by one. Domain agents run only their tiered tests (their agent file); CI runs the full suite on every PR. On conflicts, ask the owning agent to rebase its branch onto the feature branch (`git rebase <feature-branch>` inside its worktree) instead of resolving domain code yourself.
 5. **Report:** After each round, summarize for the human: what is done, in progress, blocked, and what is next.
 

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.environment
 
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import kotlin.math.abs
 
 /** Calm → breeze → storm → calm. */
 object WindCycle {
@@ -10,7 +11,7 @@ object WindCycle {
         STORM(WindField.STORM, 0.6f, 0.8f),
     }
 
-    fun stepOf(env: EnvironmentComponent): Step = Step.entries.minBy { kotlin.math.abs(it.speed - env.windSpeed) }
+    fun stepOf(env: EnvironmentComponent): Step = Step.entries.minBy { abs(it.speed - env.windSpeed) }
 
     fun apply(env: EnvironmentComponent, step: Step) {
         env.windSpeed = step.speed

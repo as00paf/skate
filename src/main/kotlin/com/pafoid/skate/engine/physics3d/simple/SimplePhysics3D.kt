@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.utils.toRadiansF
+import java.util.IdentityHashMap
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.max
@@ -43,7 +44,7 @@ class SimplePhysics3D : IPhysics3D {
     private val contactSurface = ContactSurface()
 
     /** Highest rolling resistance each moving body touched during the step. */
-    private val rolling = java.util.IdentityHashMap<SimpleBody, Float>()
+    private val rolling = IdentityHashMap<SimpleBody, Float>()
 
     private var gravity = Vector3f(0f, -9.81f, 0f)
     private val bodies = ArrayList<SimpleBody>()

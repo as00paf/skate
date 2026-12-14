@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.terrain
 
 import java.util.stream.IntStream
+import kotlin.math.acos
 
 /** Alone or all chunks on worker threads. */
 object TerrainChunkBuilder {
@@ -45,7 +46,7 @@ object TerrainChunkBuilder {
             val h = chunk.height(i, j)
             if (painted != null) paintedWeights(painted, n, i, j, biomeWeights) else map.weightsAt(x, z, h, biomeWeights)
             chunk.normal(i, j, normal)
-            val slope = Math.toDegrees(kotlin.math.acos(normal.y.coerceIn(-1f, 1f).toDouble())).toFloat()
+            val slope = Math.toDegrees(acos(normal.y.coerceIn(-1f, 1f).toDouble())).toFloat()
             TerrainWeights.layerWeights(biomes, biomeWeights, h, slope, layerWeights)
             TerrainWeights.pack(layerWeights, splat, (j * n + i) * TerrainWeights.LAYERS)
             var best = 0

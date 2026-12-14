@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
+import kotlin.math.ceil
+import kotlin.math.sqrt
 import org.lwjgl.BufferUtils
 
 /**
@@ -55,7 +57,7 @@ object SdfGenerator {
                     if (((coverage[yy * w + xx].toInt() and 0xFF) >= 128) != inside) best = d
                 }
             }
-            val dist = kotlin.math.sqrt(best)
+            val dist = sqrt(best)
             val signed = if (inside) dist else -dist
             out[y * w + x] = (128f + signed / spread * 128f).toInt().coerceIn(0, 255).toByte()
         }
@@ -76,7 +78,7 @@ object SdfGenerator {
         var penY = 0
         for (code in chars.distinct().filter(face::canDisplay)) {
             val adv = face.advance(code)
-            val cellW = kotlin.math.ceil(adv).toInt() + 2 * spread
+            val cellW = ceil(adv).toInt() + 2 * spread
             if (penX + cellW > atlasWidth) { penX = 0; penY += cellH }
             glyphs[code] = SdfGlyph(penX, penY, cellW, cellH, adv)
             penX += cellW
