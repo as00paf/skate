@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor
 
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.NavigationOps
 import com.pafoid.skate.editor.navigation.NavBakes
-import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.editor.systems.FoliageSceneSync
@@ -184,10 +184,9 @@ class Editor(
     }
 
     /** The Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */
-    val navBakes = NavBakes(
+    val navBakes = NavigationOps.bakes(
+        editorSession,
         queries = { engine.systemManager.getSystem<PhysicsSystem>()?.queries },
-        paths = { engine.assetsManager.paths },
-        setNavData = { nav, guid -> engine.eventSystem.publish(ComponentFieldAction.Set(nav, NavBakes.NAV_DATA, guid)) },
         report = { message, e ->
             if (e != null) engine.logger.logError(message, e, source = "editor") else engine.logger.log(message, LoggerService.LogLevel.WARN, source = "editor")
         },
