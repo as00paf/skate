@@ -213,6 +213,37 @@ class AndroidPlatformHostTest {
         assertTrue(host.time() > a)
     }
 
+    private class RecordingHint : FrameHint {
+        val calls = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val threads = java.util.concurrent.ConcurrentHashMap.newKeySet<Thread>()
+        @Volatile var frames = 0
+        override fun begin() { calls += "begin"; threads += Thread.currentThread() }
+        override fun frameDone(workNanos: Long) {
+            check(workNanos >= 0)
+            frames++
+            threads += Thread.currentThread()
+        }
+        override fun end() { calls += "end"; threads += Thread.currentThread() }
+    }
+
+    @Test
+    fun theHint_hearsEveryFrameOnTheFrameThread_betweenBeginAndEnd() {
+        val egl = FakeEgl()
+        val hint = RecordingHint()
+        val host = AndroidPlatformHost(egl, hint = hint)
+        val app = RecordingApp(egl)
+        val thread = Thread { host.attach(); host.run(app) }.also { it.start() }
+        host.surfaceCreated(Any(), 640, 360)
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (hint.frames < 3) { check(System.nanoTime() < end) { "no frames" }; Thread.sleep(2) }
+        host.requestClose()
+        thread.join(5_000)
+        assertFalse(thread.isAlive)
+        assertEquals(listOf("begin", "end"), hint.calls.toList())
+        assertEquals("one frame report per frame", app.frames, hint.frames)
+        assertEquals(setOf(thread), hint.threads.toSet())
+    }
+
     private class RecordingApp(private val egl: FakeEgl) : HostApp {
         val calls = CopyOnWriteArrayList<String>()
 

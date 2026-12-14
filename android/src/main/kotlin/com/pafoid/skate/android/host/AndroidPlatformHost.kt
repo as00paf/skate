@@ -22,6 +22,7 @@ import kotlin.concurrent.withLock
 class AndroidPlatformHost(
     private val egl: EglBackend,
     private val now: () -> Double = { System.nanoTime() / 1e9 },
+    private val hint: FrameHint = FrameHint.None,
 ) : PlatformHost {
 
     /** What the graphics device must do when the GL ES context is replaced. Both calls come on the frame thread. */
@@ -129,6 +130,7 @@ class AndroidPlatformHost(
         lock.withLock { running = true }
         // Null until the first frame, which has no time step; again after a resume
         var clock: FrameClock? = null
+        hint.begin()
         try {
             while (true) {
                 val events = nextEvents()
@@ -149,12 +151,15 @@ class AndroidPlatformHost(
                     if (makeCurrent(events.window)) {
                         val dt = clock?.tick() ?: 0f
                         if (clock == null) clock = FrameClock(now)
+                        val workStart = System.nanoTime()
                         app.frame(dt)
+                        hint.frameDone(System.nanoTime() - workStart)
                         present(events.window)
                     }
                 }
             }
         } finally {
+            hint.end()
             close(app)
         }
     }

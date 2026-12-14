@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.hardware.input.InputManager
 import android.os.Bundle
+import android.os.PerformanceHintManager
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -13,6 +14,7 @@ import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.pafoid.skate.android.game.EngineGame
+import com.pafoid.skate.android.host.AdpfFrameHint
 import com.pafoid.skate.android.host.AndroidEgl
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.host.SafeArea
@@ -36,7 +38,7 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
     @SuppressLint("ClickableViewAccessibility") // the touch is the game's pointer, not a click
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        host = AndroidPlatformHost(AndroidEgl())
+        host = AndroidPlatformHost(AndroidEgl(), hint = AdpfFrameHint(getSystemService(PerformanceHintManager::class.java)))
         host.onClosed = { runOnUiThread { if (!isFinishing) finish() } }
         val view = SurfaceView(this)
         view.holder.addCallback(this)
