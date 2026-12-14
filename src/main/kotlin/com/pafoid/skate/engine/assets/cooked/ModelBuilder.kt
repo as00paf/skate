@@ -97,11 +97,11 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
     private fun decodeTexture(data: ModelData, ref: String, key: String, readImage: ((String) -> ByteArray?)?, modelPath: String = ""): TextureData {
         if (ref.startsWith("*")) {
             val bytes = data.embedded[ref.substring(1).toIntOrNull()] ?: throw IllegalStateException("Missing embedded texture $ref in $key")
-            return textureLoader.decodeFromMemory(direct(bytes))
+            return textureLoader.decodeFromMemory(direct(bytes), forUpload = true)
         }
         val bytes = readImage?.let { read -> GltfReferences.resolve(modelPath, ref)?.let(read) ?: read(key) }
-            ?: return textureLoader.decodeFromFile(key)
-        return textureLoader.decodeFromMemory(direct(bytes), filePath = key)
+            ?: return textureLoader.decodeFromFile(key, forUpload = true)
+        return textureLoader.decodeFromMemory(direct(bytes), filePath = key, forUpload = true)
     }
 
     private fun direct(bytes: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()

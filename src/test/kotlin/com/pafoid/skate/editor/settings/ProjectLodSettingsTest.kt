@@ -84,7 +84,7 @@ class ProjectLodSettingsTest {
             io.mockk.every { currentProject } returns project
         }
         val engine = mockk<com.pafoid.skate.engine.core.Engine>(relaxed = true) { io.mockk.every { eventSystem } returns events }
-        com.pafoid.skate.editor.ui.handlers.ProjectActionHandler(engine, projects, mockk(relaxed = true), undo, mockk(relaxed = true))
+        com.pafoid.skate.editor.ui.handlers.ProjectActionHandler(engine, projects, mockk(relaxed = true), undo, mockk(relaxed = true), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
         events.publish(ProjectEvent.SetLodRequested(1.25f, null))
         events.publish(ProjectEvent.SetLodRequested(1.25f, null))
         assertEquals(1, undo.getUndoCount(), "the same value again is no new step")

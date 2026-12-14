@@ -147,7 +147,7 @@ class ProjectLifecycleEndToEndTest {
         ).forEach { systems.addSystem(it) }
         systems.start()
         settings.loadSettings() // first launch: creates the settings file
-        ProjectActionHandler(engine, projects, settings, mockk(relaxed = true), mockk(relaxed = true))
+        ProjectActionHandler(engine, projects, settings, mockk(relaxed = true), mockk(relaxed = true), session = mockk(relaxed = true))
         events.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
         events.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
         logger.clearLogs()
