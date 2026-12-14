@@ -130,8 +130,6 @@ class ComponentInspectorWidgetTest {
      * owner's task: fix the field instead.
      */
     private val pendingGaps = mapOf(
-        // EDT: editor grid.
-        "GridLines.centerMarkerDistance" to "EDT",
         // GUI: runtime-UI sizes, and asset paths the UI inspector shows as plain text (it honours only @GameObjectRef).
         "UIButtonComponent.fontSize" to "GUI", "UITextComponent.fontSize" to "GUI", "UICanvasComponent.referenceWidth" to "GUI",
         "UICanvasComponent.referenceHeight" to "GUI", "UIElementComponent.width" to "GUI", "UIElementComponent.height" to "GUI",

@@ -20,7 +20,7 @@ data class GridLines(
     var showCenterMarker: Boolean = false,  // Disabled by default (Godot doesn't have this)
     @Contextual
     val centerMarkerColor: Vector3f = Vector3f(1.0f, 1.0f, 0.0f),
-    var centerMarkerDistance: Float = 30.0f,
+    @Range(min = 0.0) var centerMarkerDistance: Float = 30.0f,
     var secondaryGridEnabled: Boolean = false,
     var secondaryGridY: Float = 2.0f,
     @Contextual
