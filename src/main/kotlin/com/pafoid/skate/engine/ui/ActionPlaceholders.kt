@@ -1,0 +1,63 @@
+package com.pafoid.skate.engine.ui
+
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.BindingNames
+import com.pafoid.skate.engine.input.InputScheme
+import com.pafoid.skate.engine.input.scheme
+
+/**
+ * Expands `{action:<id>}` in game UI text into the names of the action's current bindings for the active input scheme:
+ * "Press {action:ui.pause}" reads "Press Esc" on keyboard and "Press Start" on a gamepad. Names come from the game
+ * string tables ([BindingNames], `binding.*` keys) in the current locale; several bindings of the scheme are joined
+ * with " / ". An action with no binding in the active scheme shows its bindings of the other scheme; an unknown action
+ * is left as written so a typo stays visible.
+ *
+ * Results are cached per action and dropped when the action map, its [ActionMap.revision], the active scheme or the
+ * locale changes, so a rebind or a device switch shows on the next frame.
+ */
+class ActionPlaceholders(
+    private val actions: () -> ActionMap?,
+    private val scheme: () -> InputScheme,
+    /** Text of a `binding.*` key in the current locale, or null when the tables lack it. */
+    private val lookup: (String) -> String?,
+    private val locale: () -> String = { "" },
+) {
+    private val cache = HashMap<String, String?>()
+    private var cachedMap: ActionMap? = null
+    private var cachedRevision = -1
+    private var cachedScheme: InputScheme? = null
+    private var cachedLocale: String? = null
+
+    fun expand(text: String): String {
+        if (!text.contains(PREFIX)) return text
+        val map = actions() ?: return text
+        invalidateIfChanged(map)
+        return PATTERN.replace(text) { m -> cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }
+    }
+
+    private fun invalidateIfChanged(map: ActionMap) {
+        val s = scheme()
+        val l = locale()
+        if (map !== cachedMap || map.revision != cachedRevision || s != cachedScheme || l != cachedLocale) {
+            cache.clear()
+            cachedMap = map; cachedRevision = map.revision; cachedScheme = s; cachedLocale = l
+        }
+    }
+
+    private fun names(map: ActionMap, id: String): String? {
+        if (map.definition(id) == null) return null
+        val all = map.bindings(id)
+        val active = scheme()
+        val shown = all.filter { it.scheme() == active }.ifEmpty { all }
+        return shown.map { BindingNames.of(it, directional = true).resolve(lookup) }.distinct().joinToString(SEPARATOR)
+    }
+
+    companion object {
+        const val PREFIX = "{action:"
+        const val SEPARATOR = " / "
+        private val PATTERN = Regex("""\{action:([A-Za-z0-9_.\-]+)}""")
+
+        /** The placeholder for [actionId], for code that builds UI text. */
+        fun placeholder(actionId: String): String = "$PREFIX$actionId}"
+    }
+}
