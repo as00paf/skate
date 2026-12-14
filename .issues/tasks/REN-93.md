@@ -1,6 +1,6 @@
 id: REN-93
 title: GlTexture: a region upload into a texture without level-0 storage is dropped silently
-status: doing
+status: done
 priority: P3
 assignee: skate-render
 deps: 

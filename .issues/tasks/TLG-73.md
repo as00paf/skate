@@ -1,6 +1,6 @@
 id: TLG-73
 title: Speed up slow sample and CLI tests
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: QA-38

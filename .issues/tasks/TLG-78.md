@@ -1,6 +1,6 @@
 id: TLG-78
 title: Builder: report and refuse a server older than master's builder.py
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 
