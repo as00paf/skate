@@ -1,6 +1,6 @@
 id: AST-81
 title: GameJarLocator dev-run path works with split module build directories
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
