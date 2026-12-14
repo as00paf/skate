@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
+import java.util.ServiceConfigurationError
+import java.util.ServiceLoader
 
 /** The script languages and the source extensions their hosts run (lower case, no dot). */
 enum class ScriptLanguage(val extensions: Set<String>) {
@@ -63,9 +65,43 @@ class ScriptHostRegistry {
         host.fileExtensions.forEach { hosts[it.lowercase().removePrefix(".")] = host }
     }
 
+    /**
+     * Registers every [ScriptHost] the platform lists as a `java.util.ServiceLoader` service (the desktop lists
+     * `TypeScriptHost`), each a fresh instance this registry owns. A host that fails to load (a missing runtime, a
+     * bad service entry) is skipped and passed to [onError]. Returns the hosts registered.
+     */
+    fun registerDiscovered(
+        loader: ClassLoader? = ScriptHost::class.java.classLoader,
+        onError: (Throwable) -> Unit = {},
+    ): List<ScriptHost> {
+        val found = mutableListOf<ScriptHost>()
+        val providers = ServiceLoader.load(ScriptHost::class.java, loader).iterator()
+        var failures = 0
+        while (failures < MAX_DISCOVERY_FAILURES) {
+            val host = try {
+                if (!providers.hasNext()) break
+                providers.next()
+            } catch (e: ServiceConfigurationError) {
+                failures++
+                onError(e)
+                continue
+            } catch (e: LinkageError) {
+                failures++
+                onError(e)
+                continue
+            }
+            register(host)
+            found += host
+        }
+        return found
+    }
+
     fun hostFor(path: String): ScriptHost? = hosts[path.substringAfterLast('.', "").lowercase()]
 
     fun completionProviderFor(path: String): CompletionProvider? = hostFor(path)?.completionProvider
 
     fun closeAll() = hosts.values.distinct().forEach { it.close() }
 }
+
+/** Gives up on a service file whose entries keep failing, so a broken one cannot stall the scripting system. */
+private const val MAX_DISCOVERY_FAILURES = 16
