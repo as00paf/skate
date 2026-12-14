@@ -62,6 +62,30 @@ Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 ```
 
+## Universal Animation Library 1 (Quaternius), combat clips
+
+- **Credit:** Combat animations: Universal Animation Library by Quaternius (quaternius.com), CC0 1.0.
+- **Author:** Quaternius (https://quaternius.com, https://www.patreon.com/quaternius).
+- **Upstream:** the free "Standard" edition, https://quaternius.itch.io/universal-animation-library,
+  `Universal Animation Library[Standard].zip` (SHA-256
+  `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`, the same zip as the parkour clips above), file
+  `Unreal-Godot/UAL1_Standard_RM.glb`, provided by the project owner on 2026-12-14.
+- **Where:** `assets/Animations/Combat/QuaterniusCombat.glb` (the mannequin and the clips Pistol_Aim_Neutral,
+  Pistol_Aim_Up, Pistol_Aim_Down, Pistol_Shoot, Punch_Cross, Hit_Chest and Death01, built by
+  `tools/scripts/quaternius_combat.py`: bones renamed, root movement moved to the hips, rotation keys made relative
+  to the rest pose) and the `combat_*.skanim` clips retargeted from it in `assets/Animations/Combat/` (ANI-57).
+- **Used by:** the combat layers and the death state of `assets/Animations/humanoid.controller.json` (enemies,
+  GPL-74).
+- **Licence:** CC0 1.0 Universal (public domain dedication), as stated in the zip's `License.txt`. No attribution is
+  required; it is given above anyway.
+
+```
+License:
+CC0 1.0 Universal (CC0 1.0)
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+```
+
 ## Mixamo (Adobe), parkour and skate clips
 
 - **Source:** Mixamo (https://www.mixamo.com), downloaded by the project owner on 2026-12-07 as "FBX Binary",

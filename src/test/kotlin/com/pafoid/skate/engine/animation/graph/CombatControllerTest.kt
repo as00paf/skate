@@ -20,6 +20,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.sqrt
 
 /** The humanoid controller's combat layers on James, with the shipped clips. */
 class CombatControllerTest {
@@ -68,7 +70,11 @@ class CombatControllerTest {
 
     private fun q(p: Pose, i: Int) = Quaternionf(p.rotations[i * 4], p.rotations[i * 4 + 1], p.rotations[i * 4 + 2], p.rotations[i * 4 + 3])
 
-    private fun angle(a: Quaternionf, b: Quaternionf) = Quaternionf(a).difference(b, Quaternionf()).angle().let { minOf(it, (2 * Math.PI).toFloat() - it) }
+    /** atan2, not Quaternionf.angle(): acos near w = 1 turns float rounding into ~1e-3 rad. Sign-agnostic (q and -q). */
+    private fun angle(a: Quaternionf, b: Quaternionf): Float {
+        val d = Quaternionf(a).normalize().difference(Quaternionf(b).normalize(), Quaternionf())
+        return 2f * atan2(sqrt(d.x * d.x + d.y * d.y + d.z * d.z), abs(d.w))
+    }
 
     private fun clipPose(name: String, normalizedTime: Float): Pose = Pose(james.boneCount).also {
         val clip = (animator.controllerClips + animator.animations).first { c -> c.name == name }
