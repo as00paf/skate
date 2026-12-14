@@ -50,16 +50,9 @@ class RacingSampleTest {
     @BeforeTest
     fun setUp() {
         dir = Files.createTempDirectory("skate-racing").toFile()
-        project = SkateCliService(out = {}).createSample(RacingTemplate.ID, dir)
-        val service = SkateCliService(out = {})
-        assertTrue(service.validate(project.path).isValid, "the generated project validates")
-        scene = service.loadScenes(service.loadProject(project.path)).single()
-        scene.linkChildren()
-        fun bind(go: GameObject) {
-            go.components.forEach { it.init(go) }
-            go.children.forEach { bind(it) }
-        }
-        scene.children.forEach { bind(it) }
+        project = TestProjects.sample(RacingTemplate.ID, dir)
+        assertTrue(TestProjects.validate(project).isValid, "the generated project validates")
+        scene = TestProjects.scenes(project).single()
         controller = scene.children.single { it.name == RacingTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
         runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(KotlinScriptHost()) }, ScriptServices(input = input),
@@ -112,7 +105,7 @@ class RacingSampleTest {
             actions,
         )
         assertTrue(project.readText().contains(ProjectActionSet.DEFAULT_PATH), "the project loads its actions")
-        SkateCliService(out = {}).run(project.path, null, 2, 0.016f)
+        TestProjects.run(project, null, 2, 0.016f)
     }
 
     @Test

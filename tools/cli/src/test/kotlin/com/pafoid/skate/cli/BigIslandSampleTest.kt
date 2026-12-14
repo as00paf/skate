@@ -146,7 +146,7 @@ class BigIslandSampleTest {
     @BeforeTest
     fun setUp() {
         dir = Files.createTempDirectory("skate-bigisland").toFile()
-        project = SkateCliService(out = {}).createSample(BigIslandTemplate.ID, dir)
+        project = TestProjects.sample(BigIslandTemplate.ID, dir)
         root = project.parentFile
         paths = AssetPaths().apply { projectRoot = root }
         serializer = Serializer(paths)
@@ -158,18 +158,7 @@ class BigIslandSampleTest {
         dir.deleteRecursively()
     }
 
-    private fun loadScene(): Scene {
-        val service = SkateCliService(out = {})
-        val scene = service.loadScenes(service.loadProject(project.path)).single { it.name == BigIslandTemplate.SCENE_NAME }
-        // Mirrors scene loading: parent links restored, then components bound (SceneManager.resolveSceneReferences)
-        fun bind(go: GameObject) {
-            go.components.forEach { it.init(go) }
-            go.children.forEach { bind(it) }
-        }
-        scene.linkChildren()
-        scene.children.forEach { bind(it) }
-        return scene
-    }
+    private fun loadScene(): Scene = TestProjects.scenes(project).single { it.name == BigIslandTemplate.SCENE_NAME }
 
     @Test
     fun Project_ShowsTheStreamingOverlay_ShipsTheCratePrefabAndScript_AndAHud() {

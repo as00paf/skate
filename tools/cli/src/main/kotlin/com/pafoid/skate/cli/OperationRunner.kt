@@ -4,26 +4,31 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * `skate ops`, `skate op` and `skate batch`: [EditorOperations] on a headless session. Results go to [out] as one
- * JSON value per operation, engine logs to [log]; edits are saved when every operation succeeded, unless it is a dry
- * run.
+ * `skate ops`, `skate op`, `skate batch` and the command aliases: [EditorOperations] on a headless session. Results
+ * go to [out] as one JSON value per operation, engine logs to [log]; edits are saved when every operation succeeded,
+ * unless it is a dry run. [newSession] is the session with no project, for `project.create`.
  */
 class OperationRunner(
     private val out: (String) -> Unit = ::println,
     private val err: (String) -> Unit = { System.err.println(it) },
     private val log: (String) -> Unit = { System.err.println(it) },
     private val openSession: (File) -> EditorSession = { headlessEditorSession(it) { text, _ -> log(text) } },
+    private val newSession: () -> EditorSession = { emptyHeadlessEditorSession { text, _ -> log(text) } },
 ) {
     fun list(area: String?): Int {
         val ops = EditorOperations.all.filter { area == null || it.area == area }
@@ -42,6 +47,41 @@ class OperationRunner(
 
     fun run(id: String, project: String, args: JsonObject, dryRun: Boolean): Int =
         withSession(project, dryRun) { session -> invoke(session, id, args) }
+
+    /** A command alias ([CliCommand.operationCall]). */
+    fun call(call: OperationCall): Int = withSession(call.project, dryRun = false) { session -> invoke(session, call.op, call.args) }
+
+    /**
+     * `skate validate`: `project.validate`, printed as lines, exit code 1 when the project is invalid. A project the
+     * editor cannot open is invalid too.
+     */
+    fun validate(project: String): Int {
+        val session = try {
+            openSession(File(project))
+        } catch (e: OpFailure) {
+            err("error: ${e.message}")
+            out("Project is invalid")
+            return 1
+        }
+        try {
+            val report = when (val r = QueryOps.validate.invoke(session, JsonObject(emptyMap()))) {
+                is OpResult.Ok -> r.data.jsonObject
+                is OpResult.Failed -> {
+                    err("error: ${r.message}")
+                    out("Project is invalid")
+                    return 1
+                }
+            }
+            fun lines(key: String) = report[key]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+            lines("warnings").forEach { out("warning: $it") }
+            lines("errors").forEach { err("error: $it") }
+            val valid = report["valid"]?.jsonPrimitive?.booleanOrNull == true
+            out(if (valid) "Project is valid (${report["sceneCount"]?.jsonPrimitive?.contentOrNull} scenes)" else "Project is invalid")
+            return if (valid) 0 else 1
+        } finally {
+            session.close()
+        }
+    }
 
     /** One `{"op": <id>, "args": {...}}` per line; blank lines and lines starting with `#` are skipped. */
     fun batch(project: String, file: File, dryRun: Boolean): Int {
@@ -77,9 +117,9 @@ class OperationRunner(
         }
     }
 
-    private fun withSession(project: String, dryRun: Boolean, body: (EditorSession) -> Boolean): Int {
+    private fun withSession(project: String?, dryRun: Boolean, body: (EditorSession) -> Boolean): Int {
         val session = try {
-            openSession(File(project))
+            project?.let { openSession(File(it)) } ?: newSession()
         } catch (e: OpFailure) {
             err("skate: ${e.message}")
             return 1

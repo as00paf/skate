@@ -1,6 +1,5 @@
 package com.pafoid.skate.mcp
 
-import com.pafoid.skate.cli.SkateCliService
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -50,7 +49,7 @@ class InputToolsTest {
 
     @Test
     fun InputTools_EditBindingsAndProjectActions() {
-        val project = SkateCliService(out = {}).createSample("feature-showcase", dir)
+        val project = createSample("feature-showcase", dir)
         val path = project.path.replace("\\", "\\\\")
         call(1, "project_open", """{"project":"$path"}""").let { (e, text) -> assertTrue(!e, text) }
 

@@ -28,12 +28,11 @@ class CreateTemplatesTest {
                     val name = "P_${id.replace('-', '_')}_$mode"
                     assertEquals(0, runCli(listOf("create", name, "--dir", dir.path, "--template", id, "--engine-defaults", mode)), "$id $mode")
                     val project = File(dir, "$name/$name.skateproject")
-                    val service = SkateCliService(out = {})
-                    val report = service.validate(project.path)
+                    val report = TestProjects.validate(project)
                     assertTrue(report.isValid, "$id $mode: $report")
                     assertEquals(TemplateRegistry.require(id).sceneNames.size, report.sceneCount, id)
                     // A copied cube.obj makes the scene load a model, which needs a GL context; headless has none.
-                    if (mode == "reference") service.run(project.path, null, 3, 0.016f)
+                    if (mode == "reference") TestProjects.run(project, null, 3, 0.016f)
                     assertEquals(mode == "copy", File(dir, "$name/Assets/Models/cube.obj").isFile, "$id $mode")
                 }
             }
@@ -46,7 +45,7 @@ class CreateTemplatesTest {
     fun CreateTemplates_CreateDefaultsToTheEmptyTemplate() {
         val dir = Files.createTempDirectory("skate-templates").toFile()
         try {
-            val project = SkateCliService(out = {}).createProject("Blank", dir)
+            val project = TestProjects.create("Blank", dir)
             assertEquals(listOf("MainScene.scene"), File(project.parentFile, "Scenes").list()!!.toList())
             assertFalse(File(project.parentFile, "Scenes/FeatureShowcase.scene").exists())
         } finally {

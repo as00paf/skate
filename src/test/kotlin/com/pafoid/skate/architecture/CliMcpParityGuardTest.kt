@@ -48,8 +48,7 @@ class CliMcpParityGuardTest {
     ).associateWith { "version control: git works headless, the commands drive the same git" }
 
     /** Not routed yet: the slice task that adds the operation. */
-    private val pending: Map<String, String> = mapOf(
-    )
+    private val pending: Map<String, String> = emptyMap()
 
     /** Routed commands still built outside `editor/operations`, until the editor calls the operation: the task. */
     private val migrating: Map<String, String> = emptyMap()

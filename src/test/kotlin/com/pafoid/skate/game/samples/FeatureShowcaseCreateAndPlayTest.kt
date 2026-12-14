@@ -127,7 +127,9 @@ class FeatureShowcaseCreateAndPlayTest {
         every { engine.systemManager } returns systems
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
 
-        val created = ProjectManager(engine).createProject("Fresh", dir, NewProjectSettings(template = FeatureShowcaseTemplate.ID))
+        // Engine defaults referenced, not copied: the assets are mocked, and copying them was most of this test's time.
+        val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
+        val created = ProjectManager(engine).createProject("Fresh", dir, settings)
         assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
         scene = sceneManager.currentScene!!
         assertEquals(FeatureShowcase.SCENE_NAME, scene.name)

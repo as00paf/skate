@@ -1,5 +1,6 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.engine.utils.ExportTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -40,6 +41,8 @@ class CliArgumentsTest {
     fun CliArguments_ExportRequiresOutput() {
         assertEquals(CliCommand.Export("p", "o"), CliArguments.parse(listOf("export", "p", "--out", "o")))
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p")) }
+        assertEquals(CliCommand.Export("p", "o", ExportTarget.LINUX), CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "linux")))
+        assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "amiga")) }
     }
 
     @Test

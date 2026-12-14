@@ -1,13 +1,12 @@
 package com.pafoid.skate.mcp
 
-import com.pafoid.skate.cli.CliException
-import com.pafoid.skate.cli.SkateCliService
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import kotlinx.serialization.json.Json
@@ -25,9 +24,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import com.pafoid.skate.templates.EmptyTemplate
-import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
 
 private const val PROJECT = "Path to a .skateproject file or its folder"
@@ -39,14 +35,6 @@ const val SERVER_VERSION = "0.1.0"
 /** Reported to the client as a tool error, not a protocol error. */
 class ToolException(message: String) : Exception(message)
 
-/** Tools kept until the operation that replaces them exists, with the task that adds it. */
-val LEGACY_TOOLS = mapOf(
-    "create_project" to "EDT-176",
-    "create_sample" to "EDT-176",
-    "export_project" to "EDT-176",
-    "run_scene" to "TLG-71",
-)
-
 /** The session's own tools, next to one tool per [EditorOperations] entry. */
 val SESSION_TOOLS = listOf("project_open", "project_close", "undo", "redo", "save")
 
@@ -55,11 +43,12 @@ fun toolName(op: Operation<*>): String = op.id.replace('.', '_')
 
 /**
  * One project at a time stays open in a headless [EditorSession] (`project_open`, or the `project` argument of any
- * operation tool), with undo and redo; edits stay in memory until `save`, as in the editor.
+ * operation tool), with undo and redo; edits stay in memory until `save`, as in the editor. With no project open, the
+ * operation tools run on a session with none ([newSession]), where `project_create` and `project_load` open one.
  */
 class SkateMcpServer(
-    private val service: SkateCliService = SkateCliService(out = {}),
     private val openSession: (File) -> EditorSession = ::headlessEditorSession,
+    private val newSession: () -> EditorSession = ::emptyHeadlessEditorSession,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private var session: EditorSession? = null
@@ -83,7 +72,7 @@ class SkateMcpServer(
             (PROJECT_ARG to prop("string", "$PROJECT; opened first when it is not the open project")),
         op.params.filter { it.required }.map { it.name },
     ) { a ->
-        val current = sessionFor(a.optStr(PROJECT_ARG))
+        val current = a.optStr(PROJECT_ARG)?.let(::sessionFor) ?: session ?: newSession().also { session = it }
         when (val r = op.invoke(current, JsonObject(a - PROJECT_ARG))) {
             is OpResult.Ok -> r.data
             is OpResult.Failed -> throw ToolException(r.message)
@@ -98,7 +87,7 @@ class SkateMcpServer(
         },
         Tool("project_close", "Close the open project; unsaved edits are refused unless discard is true",
             mapOf("discard" to prop("boolean", "Close even with unsaved edits")), emptyList()) { a ->
-            val current = session ?: throw ToolException("No project is open")
+            val current = session?.takeIf { it.projects.hasProject() } ?: throw ToolException("No project is open")
             if (current.hasChanges && a["discard"]?.jsonPrimitive?.booleanOrNull != true) {
                 throw ToolException("Unsaved edits: call save, or project_close with discard true")
             }
@@ -120,54 +109,14 @@ class SkateMcpServer(
         },
     )
 
-    private val legacyTools: List<Tool> = listOf(
-        Tool("create_project", "Create a new Skate project from a template",
-            strings(
-                "name" to "Project name",
-                "dir" to "Parent folder",
-                "template" to "Template id: ${TemplateRegistry.ids().joinToString()} (default ${EmptyTemplate.ID})",
-            ),
-            listOf("name", "dir")) { a ->
-            val template = a.optStr("template") ?: EmptyTemplate.ID
-            if (TemplateRegistry.get(template) == null) throw ToolException("Unknown template '$template'")
-            val file = service.createProject(a.str("name"), File(a.str("dir")), NewProjectSettings(template))
-            buildJsonObject { put("project", file.path) }
-        },
-        Tool("create_sample", "Generate a sample project (${TemplateRegistry.sampleNames.keys.joinToString()})",
-            strings("dir" to "Parent folder", "name" to "Sample name (default feature-showcase)"), listOf("dir")) { a ->
-            val name = a.optStr("name") ?: "feature-showcase"
-            if (name !in TemplateRegistry.sampleNames) throw ToolException("Unknown sample '$name'")
-            val project = service.createSample(name, File(a.str("dir")))
-            buildJsonObject { put("project", project.path) }
-        },
-        Tool("export_project", "Validate, pack and export a project's build output",
-            strings("project" to PROJECT, "out" to "Output folder"), listOf("project", "out")) { a ->
-            buildJsonObject { put("output", service.export(a.str("project"), File(a.str("out"))).path) }
-        },
-        Tool("run_scene", "Run a scene headless for N frames and return engine stats",
-            strings("project" to PROJECT, "scene" to "Scene name (default scene if omitted)", "frames" to "Frames (default 60)"),
-            listOf("project")) { a ->
-            val s = service.run(a.str("project"), a.optStr("scene"), a.optStr("frames")?.toIntOrNull() ?: 60, 1f / 60f)
-            buildJsonObject {
-                put("scene", s.sceneName)
-                put("frames", s.frames)
-                put("simulatedSeconds", s.simulatedSeconds)
-                put("wallMillis", s.wallMillis)
-                put("gameObjects", s.gameObjects)
-                put("components", s.components)
-            }
-        },
-    )
+    private val tools: List<Tool> = EditorOperations.all.map(::operationTool) + sessionTools
 
-    private val tools: List<Tool> = EditorOperations.all.map(::operationTool) + sessionTools + legacyTools
+    private fun requireSession() = session?.takeIf { it.projects.hasProject() } ?: throw ToolException("No project is open: call project_open")
 
-    private fun requireSession() = session ?: throw ToolException("No project is open: call project_open")
-
-    private fun sessionFor(project: String?): EditorSession {
-        if (project == null) return requireSession()
+    private fun sessionFor(project: String): EditorSession {
         val file = findProjectFile(File(project))
         session?.let { current ->
-            if (current.projectFile == file) return current
+            if (current.projects.hasProject() && current.projectFile == file) return current
             if (current.hasChanges) throw ToolException("${current.projectFile.name} has unsaved edits: call save or project_close first")
             current.close()
             session = null
@@ -238,8 +187,6 @@ class SkateMcpServer(
         return try {
             toolResult(json.encodeToString(JsonElement.serializer(), tool.handler(args)), isError = false)
         } catch (e: ToolException) {
-            toolResult(e.message.orEmpty(), isError = true)
-        } catch (e: CliException) {
             toolResult(e.message.orEmpty(), isError = true)
         } catch (e: OpFailure) {
             toolResult(e.message.orEmpty(), isError = true)

@@ -61,15 +61,8 @@ class TetrisTemplateTest {
     @BeforeTest
     fun setUp() {
         dir = Files.createTempDirectory("skate-tetris").toFile()
-        project = SkateCliService(out = {}).createSample("tetris", dir)
-        val service = SkateCliService(out = {})
-        scene = service.loadScenes(service.loadProject(project.path)).first { it.name == "Game" }
-        // Mirrors SceneManager.resolveSceneReferences, which binds components after a scene is loaded
-        fun bind(go: GameObject) {
-            go.components.forEach { it.init(go) }
-            go.children.forEach { bind(it) }
-        }
-        scene.children.forEach { bind(it) }
+        project = TestProjects.sample("tetris", dir)
+        scene = TestProjects.scenes(project).first { it.name == "Game" }
         component = scene.children.first { it.name == "TetrisController" }.getComponent<ScriptComponent>()!!
         component.properties["seed"] = "7"
         val registry = ScriptHostRegistry().apply { register(KotlinScriptHost()) }

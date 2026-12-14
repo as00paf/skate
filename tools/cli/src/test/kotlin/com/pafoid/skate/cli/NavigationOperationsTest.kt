@@ -46,7 +46,7 @@ class NavigationOperationsTest {
 
     @Test
     fun NavigationBake_WritesTheSceneNav_AndSavesNavData() {
-        val project = SkateCliService(out = {}).createSample("feature-showcase", dir).path
+        val project = TestProjects.sample("feature-showcase", dir).path
         // A floor and a Navigation far from the sample's level, saved like an editor edit
         val sceneName = session(project) { s ->
             val scene = s.scenes.first()
