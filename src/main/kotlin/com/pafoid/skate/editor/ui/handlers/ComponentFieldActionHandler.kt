@@ -4,17 +4,17 @@ import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 
 class ComponentFieldActionHandler(eventSystem: EventSystem, session: EditorSession) {
     init {
         eventSystem.subscribe<ComponentFieldAction.Set> { event ->
-            ComponentOps.set.runFromEditor(session, ComponentOps.SetValue(event.component, event.field, event.value))
+            ComponentOps.set.runInEditor(session, ComponentOps.SetValue(event.component, event.field, event.value))
         }
         eventSystem.subscribe<ComponentFieldAction.Edited> { event ->
             if (event.mirrors.isEmpty()) {
-                ComponentOps.set.runFromEditor(session, ComponentOps.EditFields(event.component, event.changes))
+                ComponentOps.set.runInEditor(session, ComponentOps.EditFields(event.component, event.changes))
                 return@subscribe
             }
             // The primary edit plus its copies on the other selected objects, as one undo step.
@@ -22,7 +22,7 @@ class ComponentFieldActionHandler(eventSystem: EventSystem, session: EditorSessi
             session.undoRedo.executeCommand(CompositeCommand("command.CompositeCommand.edit", "Edit", steps))
         }
         eventSystem.subscribe<ComponentFieldAction.Reset> { event ->
-            ComponentOps.reset.runFromEditor(session, ComponentOps.LiveComponent(event.component))
+            ComponentOps.reset.runInEditor(session, ComponentOps.LiveComponent(event.component))
         }
     }
 }

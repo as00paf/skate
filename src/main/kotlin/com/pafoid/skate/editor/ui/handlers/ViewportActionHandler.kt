@@ -160,18 +160,18 @@ class ViewportActionHandler(
             flag(EntityOps.setEnabled, event.gameObject, event.enabled)
         }
         eventSystem.subscribe<ViewportAction.RenameComponent> { event ->
-            ComponentOps.rename.runFromEditor(session, ComponentOps.Rename(ComponentOps.LiveComponent(event.component), event.newName))
+            ComponentOps.rename.runInEditor(session, ComponentOps.Rename(ComponentOps.LiveComponent(event.component), event.newName))
         }
         eventSystem.subscribe<ViewportAction.SetComponentEnabled> { event ->
-            ComponentOps.setEnabled.runFromEditor(session, ComponentOps.Enable(ComponentOps.LiveComponent(event.component), event.enabled))
+            ComponentOps.setEnabled.runInEditor(session, ComponentOps.Enable(ComponentOps.LiveComponent(event.component), event.enabled))
         }
         eventSystem.subscribe<AddComponent> { event ->
-            ComponentOps.add.runFromEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(event.gameObject), event.create) { added ->
+            ComponentOps.add.runInEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(event.gameObject), event.create) { added ->
                 DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneManager.currentScene), editorCamera.camera))
             })
         }
         eventSystem.subscribe<RemoveComponent> { event ->
-            ComponentOps.remove.runFromEditor(session, ComponentOps.LiveComponent(event.component))
+            ComponentOps.remove.runInEditor(session, ComponentOps.LiveComponent(event.component))
         }
         eventSystem.subscribe<ToggleVisibility> { event ->
             if (flag(EntityOps.setVisible, event.gameObject, event.visible)) sceneManager.currentScene?.isDirty = true
@@ -242,12 +242,12 @@ class ViewportActionHandler(
     }
 
     private fun handleCreateCamera(scene: Scene) {
-        ComponentOps.add.runFromEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent() }))
+        ComponentOps.add.runInEditor(session, ComponentOps.Add(ComponentOps.LiveOwner(scene), { CameraComponent() }))
         logger.logEditor("Created camera: ${CameraComponent::class.simpleName}")
     }
 
     private fun handleSpawnPrefab(prefabType: PrefabType, position: Vector3f?, material: MaterialType?, scene: Scene) {
-        PrefabOps.spawn.runFromEditor(session, PrefabOps.Spawn(scene.name, prefabType, position, material, scene))
+        PrefabOps.spawn.runInEditor(session, PrefabOps.Spawn(scene.name, prefabType, position, material, scene))
         logger.logEditor("Spawned prefab: ${prefabType.name}")
     }
 

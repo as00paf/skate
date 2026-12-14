@@ -12,15 +12,12 @@ import com.pafoid.skate.editor.commands.objects.SetComponentEnabledCommand
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.ui.windows.scene.AddableComponents
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
@@ -71,8 +68,6 @@ object ComponentOps {
     private fun OpArgs.owner() = OwnerAt(string("scene"), optString("entity"))
     private fun OpArgs.target() = ComponentAt(owner(), string("component"))
 
-    private fun changed(value: Boolean) = OpResult.Ok(buildJsonObject { put("changed", value) })
-
     private fun sceneOf(go: GameObject): Scene? = generateSequence(go) { it.parent }.filterIsInstance<Scene>().firstOrNull()
 
     private fun EditorSession.markDirty(scene: Scene?) {
@@ -105,7 +100,7 @@ object ComponentOps {
             val followUp = args.followUp ?: { added -> DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneOf(go)))) }
             session.execute(AddComponentCommand(go, args.create, session.engine.logger, followUp))
             session.markDirty(sceneOf(go))
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -118,7 +113,7 @@ object ComponentOps {
             val scene = component.gameObject?.let(::sceneOf)
             session.execute(RemoveComponentCommand(component))
             session.markDirty(scene)
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -131,9 +126,9 @@ object ComponentOps {
         override fun parse(args: OpArgs) = Rename(args.target(), args.string("name"))
         override fun run(session: EditorSession, args: Rename): OpResult {
             val component = args.target.resolve(session)
-            if (component.name == args.name) return changed(false)
+            if (component.name == args.name) return edited(false)
             session.execute(RenameComponentCommand(component, args.name, component.name))
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -146,9 +141,9 @@ object ComponentOps {
         override fun parse(args: OpArgs) = Enable(args.target(), args.bool("enabled", true))
         override fun run(session: EditorSession, args: Enable): OpResult {
             val component = args.target.resolve(session)
-            if (component.enabled == args.enabled) return changed(false)
+            if (component.enabled == args.enabled) return edited(false)
             session.execute(SetComponentEnabledCommand(component, args.enabled))
-            return changed(true)
+            return edited(true)
         }
     }
 
@@ -182,26 +177,26 @@ object ComponentOps {
         override fun run(session: EditorSession, args: FieldEdit): OpResult = when (args) {
             is SetValue -> {
                 val command = SetComponentFieldCommand(args.component, args.field, args.value)
-                if (command.isNoOp) changed(false) else {
+                if (command.isNoOp) edited(false) else {
                     session.execute(command)
                     session.markDirty(ComponentValues.sceneOf(args.component))
-                    changed(true)
+                    edited(true)
                 }
             }
             is EditFields -> {
                 val command = EditComponentFieldsCommand(args.component, args.changes)
-                if (command.isNoOp) changed(false) else {
+                if (command.isNoOp) edited(false) else {
                     session.execute(command)
-                    changed(true)
+                    edited(true)
                 }
             }
             is SetJson -> {
                 val component = args.target.resolve(session)
                 val command = EditComponentFieldsCommand(component, decode(session, component, args.fields))
-                if (command.isNoOp) changed(false) else {
+                if (command.isNoOp) edited(false) else {
                     session.execute(command)
                     session.markDirty(ComponentValues.sceneOf(component))
-                    changed(true)
+                    edited(true)
                 }
             }
         }
@@ -232,20 +227,10 @@ object ComponentOps {
         override fun parse(args: OpArgs) = args.target()
         override fun run(session: EditorSession, args: Target): OpResult {
             session.execute(ResetComponentCommand(args.resolve(session)))
-            return changed(true)
+            return edited(true)
         }
     }
 
     val all: List<Operation<*>> = listOf(add, remove, rename, setEnabled, set, reset)
 }
 
-/**
- * The editor handlers' entry point: a failure is logged instead of thrown into the event bus (a command that reports
- * failure has already shown it).
- */
-internal fun <A> Operation<A>.runFromEditor(session: EditorSession, args: A): OpResult = try {
-    run(session, args)
-} catch (e: OpFailure) {
-    session.engine.logger.log("$id: ${e.message}", LogLevel.WARN)
-    OpResult.Failed(e.message.orEmpty())
-}
