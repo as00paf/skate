@@ -12,13 +12,13 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
+import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.clearMocks
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Matrix4f
 import org.joml.Vector3f
-import org.joml.Vector4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,6 +31,7 @@ class TerrainTrailPatchTest {
     @AfterEach fun tearDown() { RhiContext.device = null; TerrainDebug.trailGeometry = true }
 
     private val shader = mockk<Shader>(relaxed = true)
+    private val uploads = ShaderUploads.record(shader)
 
     private inner class Rig {
         val terrain = TerrainComponent(sizeMetres = 128f, chunkQuads = 32, recipe = TerrainPreset.FLAT.recipe())
@@ -66,7 +67,7 @@ class TerrainTrailPatchTest {
         // A 32 m square around the origin over 32 m chunks: 4 pieces
         assertEquals(4, rig.renderer.patchPiecesDrawn)
         verify { shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 1) }
-        verify { shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, match<Vector4f> { it.x == -16f && it.z == 16f }) }
+        assertTrue(uploads.vec4(Uniforms.TERRAIN_TRAIL_PATCH).any { it.x == -16f && it.z == 16f })
         verify { shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, 1) }
 
         // Rebuilt only when the camera crosses a 2 m step
