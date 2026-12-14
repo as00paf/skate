@@ -157,5 +157,5 @@ fun main(args: Array<String>) {
     val sdk = args.getOrNull(2)?.let(::File) ?: androidSdkDir() ?: error("no Android SDK: pass its folder or set ANDROID_HOME")
     val d8 = D8.fromSdk(sdk) ?: error("no build-tools with lib/d8.jar in $sdk")
     val written = ScriptDexer(d8::dex).dexPack(File(args[0]), File(args[1]))
-    println("Dexed ${written.size} scripts into ${args[1]}")
+    LoggerService().logEngine("Dexed ${written.size} scripts into ${args[1]}", LoggerService.LogLevel.INFO)
 }
