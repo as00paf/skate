@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
@@ -160,8 +161,12 @@ class SettingsOpsTest {
     }
 
     @Test
-    fun KeyBindings_NeedAnInputSystem_TheEditorPassesItsOwnMap() {
-        assertTrue(failed(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").contains("input system"))
+    fun KeyBindings_EditTheSessionsInputSystem_OrTheMapTheEditorPasses() {
+        val engineMap = session.engine.systemManager.getSystem<InputSystem>()!!.actionMap
+        assertTrue(call(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").changed)
+        assertTrue(engineMap.bindings(UiNavigationActions.CONFIRM).isEmpty())
+        session.undo()
+        assertTrue(engineMap.bindings(UiNavigationActions.CONFIRM).isNotEmpty())
 
         val map = UiNavigationActions.register(ActionMap())
         val rebind = BindingOperation.Rebind(UiNavigationActions.CONFIRM, null, ActionBinding.Key(70))
