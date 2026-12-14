@@ -42,6 +42,9 @@ data class TextureImportSettings(
         COMPRESSION to compression.name,
     )
 
+    /** Only what changes `TextureCooker` output; filter, wrap and compression are sampler or load-time choices. */
+    fun cookingSettings(): Map<String, String> = mapOf(SRGB to srgb.toString(), MIPMAPS to mipmaps.toString())
+
     fun applyTo(meta: AssetMeta): AssetMeta = meta.copy(settings = meta.settings + toSettings())
 
     companion object {

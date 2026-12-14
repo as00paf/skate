@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.project.FileTypes
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -45,6 +46,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.concurrent.Executors
 
 typealias AssetType = String
 typealias Atlas = LinkedHashMap<AssetType, List<AssetInfo>>
@@ -75,6 +77,7 @@ class AssetsPacker(
     private val logger: LoggerService,
     private val gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
     private val engineRoot: File = File(System.getProperty("user.dir")),
+    private val textureCache: CookCache<Map<TextureCooker.Format, ByteArray>> = COOKED_TEXTURES,
 ) {
     var atlas = Atlas()
     var lastManifest: PackManifest? = null
@@ -179,7 +182,7 @@ class AssetsPacker(
 
     /** So the game needs no Assimp, image codec or font rasterizer. A file that fails to cook is logged and skipped. */
     private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean): List<PackInput> {
-        val textures = if (!cookTextures) emptyList() else inputs.filter { TextureCooker.isCookable(File(it.path).name) }.flatMap(::cookedTextures)
+        val textures = if (!cookTextures) emptyList() else cookedTextures(inputs.filter { TextureCooker.isCookable(File(it.path).name) })
         val cooked = inputs.mapNotNull { input ->
             val file = File(input.path)
             val (path, cook) = when {
@@ -197,10 +200,26 @@ class AssetsPacker(
         return textures + cooked + listOfNotNull(defaultFont)
     }
 
+    /** Cooked side by side on a small pool (bounded, since each one holds its decoded mip chain); output keeps input order. */
+    private fun cookedTextures(inputs: List<PackInput>): List<PackInput> {
+        if (inputs.size <= 1) return inputs.flatMap(::cookedTexture)
+        val threads = minOf(inputs.size, Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_COOK_THREADS))
+        val pool = Executors.newFixedThreadPool(threads) { r -> Thread(r, "texture-cook").apply { isDaemon = true } }
+        try {
+            return inputs.map { input -> pool.submit<List<PackInput>> { cookedTexture(input) } }.flatMap { it.get() }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
     /** One decode and mip chain for every format. */
-    private fun cookedTextures(input: PackInput): List<PackInput> {
+    private fun cookedTexture(input: PackInput): List<PackInput> {
         val file = File(input.path)
-        val cooked = runCatching { COOKED_TEXTURES.getOrCook(CookCache.contentKey("texture", file)) { TextureCooker.cookAll(file) } ?: error("not a decodable image") }
+        val cooked = runCatching {
+            val settings = TextureImportSettings.read(file)
+            textureCache.getOrCook(CookCache.contentKey("texture", file, settings.cookingSettings())) { TextureCooker.cookAll(file, settings) }
+                ?: error("not a decodable image")
+        }
             .onFailure { logger.logEngine("Could not cook ${input.relativePath}: ${it.message}", LoggerService.LogLevel.WARN) }
             .getOrNull() ?: return emptyList()
         return cooked.map { (format, bytes) -> PackInput(input.path, TextureCooker.cookedPath(input.relativePath, format), input.type, bytes) }
@@ -370,6 +389,7 @@ class AssetsPacker(
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
         private const val DEFAULT_FONT_SOURCE = "default UI font"
+        private const val MAX_COOK_THREADS = 4
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val ENGINE_DATA = setOf(FractureData.EXTENSION, SurfaceAsset.EXTENSION, FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION)
