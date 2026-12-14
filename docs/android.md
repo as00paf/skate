@@ -338,7 +338,8 @@ and the game's `game.bin`, with no `aapt2` and no Gradle:
 
 `ApkAssemblerKt.main` runs it from a command line (debug keystore). The `showcaseApk` task does that on the debug
 APK and the showcase pack (about 115 MB). `ExportedApkTest` streams the result to `pm install`, checks its version in
-`dumpsys package`, launches it and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
+`dumpsys package`, launches it (a cold emulator's `am start -W` may answer `Status: timeout`; the test accepts it
+and waits up to 120 s for the process) and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
 game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
 unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
 the export's front ends.
