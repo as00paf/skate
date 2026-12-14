@@ -42,8 +42,8 @@ internal class GlesTexture(
     override val nativeHandle: Long get() = id.toLong()
 
     init {
-        if (attachment && desc.format.bytesPerPixel > 4 && format.internal == Gles.RGBA8) {
-            device.warnOnce("${desc.format} target stored as RGBA8: this GL ES 3.0 device renders to no float format, values clamp to 0..1")
+        if (attachment) GlesFormats.fallbackLoss(desc.format, format.internal)?.let {
+            device.warnOnce("${desc.format} target $it: this GL ES 3.0 device renders to no wider float format")
         }
         configure()
     }

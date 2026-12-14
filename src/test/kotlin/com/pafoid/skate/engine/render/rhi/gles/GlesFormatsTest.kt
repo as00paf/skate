@@ -24,6 +24,17 @@ class GlesFormatsTest {
     }
 
     @Test
+    fun FallbackLoss_NamesEveryLossyFloatTarget_AndNothingElse() {
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA32F))
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.RGBA16F))
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA8, Gles.RGBA8))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA16F)!!.contains("2048"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA8)!!.contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.RGBA8)!!.contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.R11F_G11F_B10F)!!.contains("alpha"))
+    }
+
+    @Test
     fun Filter_DepthWithoutCompareAndUnfilterableFloats_SampleNearest() {
         assertEquals(Gles.NEAREST, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = false, floatLinear = true))
         assertEquals(Gles.LINEAR, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = true, floatLinear = false))
