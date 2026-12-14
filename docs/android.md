@@ -237,7 +237,6 @@ game runs its scripts precompiled. Also:
 Not on Android yet:
 - TypeScript and JavaScript scripts (GraalJS): the Android export refuses them (`androidUnsupportedScripts`);
 - input (AND-5);
-- audio (AND-6). `AudioEngine: Failed to open OpenAL device` is logged at each sound.
 
 The JVM tests (`android test`) run the host's loop over a fake EGL, plus the image decoder's pixel conversion. The
 emulator tests:
@@ -253,6 +252,34 @@ emulator tests:
   rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
   `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
   the scene, so it shows about 2,700.
+
+## Audio output (AND-6)
+
+The player's `AudioDevice` is `AndroidAudioDevice` (`android/.../audio/`), registered in
+`META-INF/services/com.pafoid.skate.engine.audio.AudioDevice`, so `AudioDevices.default` picks it as the desktop picks
+`LwjglAudioDevice`. Every engine call reaches the same OpenAL as on the desktop: OpenAL Soft, with EFX, so 3D sources,
+the reverb zones and the low-pass filters behave the same.
+
+- **Native build.** `android/src/main/cpp/CMakeLists.txt`, through AGP's `externalNativeBuild` (NDK 30.0.16248370,
+  CMake 4.1.2, both ABIs). At configure time it downloads OpenAL Soft 1.25.2 and Oboe 1.11.2 and checks their SHA-256
+  (network needed on the first build of a clean tree; `-DFETCHCONTENT_SOURCE_DIR_OPENALSOFT=<dir>` or
+  `-DFETCHCONTENT_SOURCE_DIR_OBOE=<dir>` builds from a local copy). AGP's work tree is `android/build/cxx/`, not `android/.cxx/`: the downloads hold
+  Kotlin samples, which the source guards (`CommentRulesGuardTest`) would scan.
+- **AAudio.** OpenAL Soft has no AAudio backend of its own: its Oboe backend is the AAudio one. Oboe is linked into
+  `libopenal.so` statically. The OpenSL ES backend is off (minSdk 36 always has AAudio). The device's log shows
+  `[ALSOFT] (II) Initialized backend "oboe"` and `AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK`.
+- **Libraries.** `libopenal.so` (OpenAL Soft, LGPL, kept its own shared library so a game ships it replaceable; about
+  6 MB per ABI in a debug build, its HRTF data embedded) and `libskate_openal.so`, the JNI binding in C
+  (`skate_openal_jni.c`). The C++ STL is static: no `libc++_shared.so`. Notices: `THIRD_PARTY_NOTICES.md`.
+- **Binding.** `OpenAlNatives` lists the JNI calls; `OpenAlJni` implements them. EFX and extension enums stay in C,
+  from OpenAL Soft's headers, so no enum value is copied by hand; Kotlin passes only the core values in `Al`.
+  `OpenAlDevice` maps `AudioDevice` onto them (buffer data from direct, heap or read-only buffers, buffer info, loop
+  points). When `libskate_openal.so` does not load, `AndroidAudioDevice` is `SilentAudioDevice`: the game runs silent.
+- **Tests.** JVM: `AndroidAudioDeviceTest` (the mapping on a mock, and the silent fallback through `ServiceLoader`).
+  Device: `OpenAlDeviceTest` opens the device through `AudioEngine`, plays a mono 440 Hz source at (3, 0, -2) with the
+  `HALL` reverb and a send and low-pass on it, and checks it is playing, that its sample offset moves, and that OpenAL
+  reports no error; and that `AL_SOFT_loop_points` is accepted. It passes on the emulator, which runs with `-no-audio`
+  (AAudio still opens a stream and consumes it).
 
 ## Audio decoding (AND-9)
 

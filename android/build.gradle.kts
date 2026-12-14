@@ -28,6 +28,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Phones (arm64) and the x86_64 emulator; 32-bit ABIs would only grow the APK
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // OpenAL Soft is C++ and only libopenal.so uses it: the static STL keeps libc++_shared.so out of the APK
+        externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
+    }
+
+    // OpenAL Soft with its Oboe (AAudio) backend and the JNI binding AndroidAudioDevice calls (src/main/cpp)
+    ndkVersion = "30.0.16248370"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "4.1.2"
+            // Not android/.cxx: the downloaded sources hold Kotlin samples, which the repository's source guards
+            // would scan. Under build/ they go with a clean (AGP warns), and are downloaded again.
+            buildStagingDirectory = layout.buildDirectory.dir("cxx").get().asFile
+        }
     }
 
     // Jar metadata the engine's dependencies (Netty, LWJGL) each carry; none of it is read at run time
@@ -58,6 +72,7 @@ dependencies {
     }
 
     testImplementation(libs.junit4)
+    testImplementation(libs.mockk)
     // DeviceToolchainTest loads the natives through the engine's NativeLibraryLoader, which needs snaploader
     androidTestImplementation(libs.snaploader)
     androidTestImplementation(libs.androidx.test.runner)
