@@ -1,8 +1,8 @@
 id: AST-84
 title: ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE with en/fr text
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-12-14

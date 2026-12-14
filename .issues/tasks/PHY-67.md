@@ -1,8 +1,8 @@
 id: PHY-67
 title: Inspector @Range lower bounds for collider and rigid body fields
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-physics
 deps: QA-21
 note: 
 created: 2026-12-14
