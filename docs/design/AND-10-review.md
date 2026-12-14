@@ -6,7 +6,8 @@ Reviewer: skate-render. Code: master commit `15c16e2b0` ("AND-10: GL ES backend 
 anything else in `rhi/gles` or `assets/Shaders` needs more than GL ES 3.0 / GLSL ES 3.00.
 
 Status: F1 is fixed on `agents/render` (the warning). F2 is fixed by REN-94 (RGBA8 picking target, id bytes in R, G and
-B). F3 and F4 are filed below; F5 to F7 are notes.
+B). F4 is fixed by REN-95 (every call form expanded, any other dynamic use rejected with its line). F3 is filed below;
+F5 to F7 are notes.
 
 ## Verdict
 

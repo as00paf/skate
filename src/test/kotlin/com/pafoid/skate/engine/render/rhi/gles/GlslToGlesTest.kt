@@ -40,13 +40,112 @@ class GlslToGlesTest {
         val fragment = "#version 330 core\nuniform sampler2D uTextures[3]; // slots\nin vec2 uv;\nout vec4 c;\n" +
             "void main() { int id = 1; c = texture(uTextures[id], uv) + texture( uTextures [id + 1] , uv); }\n"
         val es30 = GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300).lines()
-        val declaration = es30.first { it.startsWith("uniform sampler2D uTextures[3];") }
-        assertTrue(declaration.contains("case 2: return texture(uTextures[2], uv);"), declaration)
-        assertTrue(declaration.endsWith("// slots"), declaration)
+        assertTrue(es30.contains("uniform sampler2D uTextures[3]; // slots"))
         val main = es30.first { it.startsWith("void main()") }
-        assertEquals("void main() { int id = 1; c = skate_texture_uTextures(int(id), uv) + skate_texture_uTextures(int(id + 1), uv); }", main)
+        assertEquals(
+            "void main() { int id = 1; c = (int(id) == 0 ? texture(uTextures[0], uv) : int(id) == 1 ? " +
+                "texture(uTextures[1], uv) : texture(uTextures[2], uv)) + (int(id + 1) == 0 ? texture(uTextures[0] , uv) : " +
+                "int(id + 1) == 1 ? texture(uTextures[1] , uv) : texture(uTextures[2] , uv)); }",
+            main,
+        )
         assertEquals(es30.size, GlslToGles.translate(fragment).lines().size, "the rewrite moves no line")
         assertTrue(GlslToGles.translate(fragment).contains("texture(uTextures[id], uv)"), "3.20 indexes dynamically as written")
+    }
+
+    private fun es30Main(declaration: String, body: String): String {
+        val out = GlslToGles.translate("#version 330 core\n$declaration\nvoid main() {\n$body\n}\n", glslVersion = GlslToGles.VERSION_300)
+        return out.lines().dropWhile { !it.startsWith("void main()") }.drop(1).first()
+    }
+
+    @Test
+    fun Translate_ForGlEs30_ExpandsEveryCallForm_KeepingItsArguments() {
+        val forms = listOf(
+            "texture(t[i], uv, 1.5)",
+            "textureLod(t[i], uv, 2.0)",
+            "textureGrad(t[i], uv, dx, dy)",
+            "textureOffset(t[i], uv, ivec2(1, 0))",
+            "texelFetch(t[i], ivec2(gl_FragCoord.xy), 0)",
+            "textureSize(t[i], 0)",
+        )
+        for (form in forms) {
+            val fn = form.substringBefore('(')
+            val args = form.substringAfter("t[i]").removeSuffix(")")
+            assertEquals(
+                "x = (int(i) == 0 ? $fn(t[0]$args) : $fn(t[1]$args));",
+                es30Main("uniform sampler2D t[2];", "x = $form;"),
+                form,
+            )
+        }
+    }
+
+    @Test
+    fun Translate_ForGlEs30_ExpandsArraysOfEverySamplerType() {
+        for (type in listOf("highp sampler2DArray", "samplerCube", "sampler2DShadow", "isampler2D", "usampler2DArray", "sampler3D")) {
+            assertEquals(
+                "x = (int(i) == 0 ? texture(t[0], p) : texture(t[1], p));",
+                es30Main("uniform $type t[2];", "x = texture(t[i], p);"),
+                type,
+            )
+        }
+    }
+
+    @Test
+    fun Translate_ForGlEs30_LeavesLiteralIndicesAndCommentsAlone() {
+        assertEquals(
+            "x = texture(t[1], uv) + texture(t[ 0u ], uv); // texture(t[i], uv) /* t */",
+            es30Main("uniform sampler2D t[2];", "x = texture(t[1], uv) + texture(t[ 0u ], uv); // texture(t[i], uv) /* t */"),
+        )
+    }
+
+    @Test
+    fun Translate_ForGlEs30_ExpandsNestedCalls() {
+        assertEquals(
+            "x = (int(i) == 0 ? texture(t[0], (int(j) == 0 ? texture(t[0], uv) : texture(t[1], uv)).xy) : " +
+                "texture(t[1], (int(j) == 0 ? texture(t[0], uv) : texture(t[1], uv)).xy));",
+            es30Main("uniform sampler2D t[2];", "x = texture(t[i], texture(t[j], uv).xy);"),
+        )
+    }
+
+    @Test
+    fun Translate_ForGlEs30_JoinsACallSpanningLines_WithoutMovingLaterLines() {
+        val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\nx = texture(t[i],\n  uv);\ny = 1;\n}\n"
+        val es30 = GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300).lines()
+        val x = es30.indexOfFirst { it.startsWith("x = ") }
+        assertEquals("x = (int(i) == 0 ? texture(t[0],   uv) : texture(t[1],   uv))", es30[x])
+        assertEquals(";", es30[x + 1])
+        assertEquals("y = 1;", es30[x + 2])
+        assertEquals(es30.size, GlslToGles.translate(fragment).lines().size)
+    }
+
+    private fun es30Failure(body: String): String {
+        val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\n$body\n}\n"
+        return assertThrows<IllegalArgumentException> {
+            GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300)
+        }.message!!
+    }
+
+    @Test
+    fun Translate_ForGlEs30_RejectsAnArrayPassedWhole_WithTheSourceLine() {
+        val message = es30Failure("x = sampleAll(t, uv);")
+        assertTrue(message.startsWith("GLSL line 4: sampler array 't' is used without an index"), message)
+        assertTrue(message.contains("GLSL ES 3.00 (GL ES 3.0) indexes sampler arrays with constant expressions only"), message)
+    }
+
+    @Test
+    fun Translate_ForGlEs30_RejectsAnIndexOutsideACallsFirstArgument() {
+        assertTrue(es30Failure("x = f(uv, t[i]);").contains("indexed with 'i' outside the first argument of a call"))
+        assertTrue(es30Failure("x = (t[i]);").contains("inside parentheses that are not a call"))
+    }
+
+    @Test
+    fun Translate_ForGlEs30_RejectsAnIndexWithASideEffect() {
+        assertTrue(es30Failure("x = texture(t[i++], uv);").contains("side effect ('i++')"))
+    }
+
+    @Test
+    fun Translate_ForGlEs32_KeepsDynamicIndicesAndAcceptsEveryUse() {
+        val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\nx = sampleAll(t, uv) + f(uv, t[i]);\n}\n"
+        assertTrue(GlslToGles.translate(fragment).contains("x = sampleAll(t, uv) + f(uv, t[i]);"))
     }
 
     @Test
