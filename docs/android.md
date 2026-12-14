@@ -99,6 +99,25 @@ system image. The `google_apis` image was installed with `cmdline-tools/latest/b
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
 
+## CI: android-smoke (AND-18)
+
+`.github/workflows/android-smoke.yml` runs the smoke set nightly on a GitHub runner (4 vCPU, KVM, no GPU). What it
+needs, found in runs 49352873746 to 49382991552:
+
+- `ANDROID_AVD_HOME` set for both avdmanager and the emulator: without it the emulator does not find the AVD
+  (`Unknown AVD name [smoke]`) and the step waited 10 minutes for nothing.
+- An 8 GB data partition (`disk.dataPartition.size=8G`, `-partition-size 8192`): the default one is full after the
+  first boot and the test APK does not install.
+- Image `system-images;android-36;google_apis;x86_64` (minSdk). The API 37.0 image's gralloc mapper aborts
+  SurfaceFlinger (`Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma`) under emulator 37.3.10 on Linux,
+  with every `-gpu` mode tried (`swiftshader_indirect`, `angle_indirect`, `guest`) and with `-feature -GLDMA2` or
+  `-GLDMA,-GLDMA2`. Each abort restarts system_server, so installs and tests fail at random.
+- A wait after `sys.boot_completed` until the settings and package services answer 3 times in a row.
+
+The image, `-gpu` mode and extra emulator flags are dispatch inputs (`-f image=... -f gpu=... -f emulator_flags=...`).
+On SwiftShader `GL_MAX_FRAGMENT_UNIFORM_VECTORS` is 261, and `shader_3d_default.glsl` does not link within it (the
+`lighting.glsl` shadow matrices alone take 88 vectors). The showcase tests fail on the runner until the shader fits.
+
 ## The GL ES 3.2 backend (AND-2)
 
 `render/rhi/gles/` implements the RHI over `GlesApi`, an interface of plain GL ES calls. It holds no LWJGL and no

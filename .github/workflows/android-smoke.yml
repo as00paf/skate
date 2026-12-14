@@ -3,9 +3,11 @@ name: Android smoke
 # The Android player's instrumented tests on an emulator (QA-31, TLG-12 §6 slice 18), nightly on master and on demand:
 #   gh workflow run android-smoke.yml [--ref <branch>] [-f tests=all | -f tests=com.pafoid.skate.android.X,...]
 # The smoke set checks the toolchain (GL ES, physics natives), the player activity, the showcase played from its pack
-# with its scripts, and the showcase exported as its own APK, installed and launched. The emulator is the build host's
-# image (docs/android.md): API 37, google_apis, x86_64. The runner has no GPU, so it renders with SwiftShader
-# (GL ES 3.0, the engine's 3.0 path, AND-10).
+# with its scripts, and the showcase exported as its own APK, installed and launched. The image is API 36 (minSdk),
+# google_apis, x86_64: the API 37.0 image's gralloc mapper aborts SurfaceFlinger under emulator 37.3 on Linux
+# ("Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma", any -gpu mode), which restarts system_server mid-run
+# (AND-18). The runner has no GPU, so it renders with SwiftShader (GL ES 3.0, the engine's 3.0 path, AND-10).
+# The image, -gpu mode and extra emulator flags are dispatch inputs, to try another combination without an edit.
 on:
   schedule:
     - cron: "0 8 * * *"
@@ -33,7 +35,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SYSTEM_IMAGE: ${{ github.event.inputs.image || 'system-images;android-37.0;google_apis;x86_64' }}
+  SYSTEM_IMAGE: ${{ github.event.inputs.image || 'system-images;android-36;google_apis;x86_64' }}
   SMOKE_TESTS: >-
     com.pafoid.skate.android.DeviceToolchainTest,com.pafoid.skate.android.PlayerActivityTest,com.pafoid.skate.android.ShowcaseScriptsTest,com.pafoid.skate.android.ShowcasePlayerTest,com.pafoid.skate.android.ExportedApkTest
 
@@ -92,8 +94,6 @@ jobs:
           fi
           ls -l /dev/kvm
           "$emulator" -accel-check || true
-          strings "$ANDROID_HOME"/emulator/qemu/linux-x86_64/qemu-system-x86_64* "$ANDROID_HOME"/emulator/lib64/*.so 2>/dev/null \
-            | grep -iE '^[A-Za-z0-9]*(dma|colorbuffer)[A-Za-z0-9]*$' | sort -u | head -40 || true
           echo "gpu=$GPU flags=$EMULATOR_FLAGS"
           # shellcheck disable=SC2086
           nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu "$GPU" $EMULATOR_FLAGS \
