@@ -1,6 +1,6 @@
 id: INP-29
 title: Input backend from the platform, not a hard-coded GlfwInputBackend
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
