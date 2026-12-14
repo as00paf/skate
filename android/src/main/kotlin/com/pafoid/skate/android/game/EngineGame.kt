@@ -75,7 +75,7 @@ class EngineGame(
         engine.systemManager.getSystem<ScriptingSystem>()?.registerHost(
             DexScriptLoader.host(engine.serializer.assetPaths::readBytes) { path -> readScriptAsset(files, path) },
         )
-        if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
+        MobileTiming.apply(project, engine.systemManager)
         SkateGameplay.install(engine)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
         if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {

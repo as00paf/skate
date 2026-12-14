@@ -1,6 +1,10 @@
 package com.pafoid.skate.android
 
+import android.content.pm.ApplicationInfo
+import android.os.BatteryManager
+import android.os.PowerManager
 import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
 import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.game.MobileGraphics
 import com.pafoid.skate.engine.render.MsaaSettings
@@ -71,6 +75,7 @@ class FrameRateProbe(private val label: String) {
                     ShadowSettings.quality, MsaaSettings.samples, PostProcessConfig.shared.quality,
                 ),
         )
+        Log.i(PlayerActivity.TAG, "$label device: ${deviceState()}")
         Log.i(
             PlayerActivity.TAG,
             "%s update %.1f ms per frame (systems + passes); passes (ms per frame): %s"
@@ -79,6 +84,19 @@ class FrameRateProbe(private val label: String) {
         // One line per section: logcat cuts a line at about 4 KB
         profile.lines().forEach { Log.i(PlayerActivity.TAG, "$label profile: $it") }
         return Result(fps, gles32)
+    }
+
+    /** Runs differ with the phone's temperature and power: a throttled or battery-saving run is not comparable. */
+    private fun deviceState(): String {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val power = context.getSystemService(PowerManager::class.java)
+        val battery = context.getSystemService(BatteryManager::class.java)
+        val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        return "thermal status ${power.currentThermalStatus} (0 none .. 6 shutdown), headroom %.2f, power save %s, charging %s, battery %d%%, debuggable %s"
+            .format(
+                power.getThermalHeadroom(0), power.isPowerSaveMode, battery.isCharging,
+                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), debuggable,
+            )
     }
 
     /** Per-pass CPU (submit) and GPU (timer query, when the driver has one) times, summed over the run. */
