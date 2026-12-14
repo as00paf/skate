@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.platform
 
+import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
 
 /**
@@ -19,7 +20,7 @@ object PlatformServicesProviders {
     internal fun find(loader: ClassLoader?): PlatformServicesProvider? =
         try {
             ServiceLoader.load(PlatformServicesProvider::class.java, loader).firstOrNull()
-        } catch (e: java.util.ServiceConfigurationError) {
+        } catch (e: ServiceConfigurationError) {
             null
         } catch (e: LinkageError) { // a provider class that fails to link
             null
