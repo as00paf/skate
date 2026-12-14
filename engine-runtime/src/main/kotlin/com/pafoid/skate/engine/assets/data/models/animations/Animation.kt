@@ -6,6 +6,7 @@ import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.WeakHashMap
 
 @Serializable
 class Animation(
@@ -37,7 +38,7 @@ class Animation(
 
     /** Per skeleton, the bone each group of [channelsByBone] targets: a name search per bone per frame added up. */
     @Transient
-    private val boundBones = java.util.WeakHashMap<Skeleton, Array<Bone?>>()
+    private val boundBones = WeakHashMap<Skeleton, Array<Bone?>>()
 
     private fun bone(skeleton: Skeleton, group: Int, name: String): Bone? {
         val bound = boundBones.getOrPut(skeleton) { arrayOfNulls(channelsByBone.size) }
