@@ -26,10 +26,13 @@ Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
 
 - **OpenGL stays the default** and must not change behaviour or performance. Every change that touches shared code keeps the REN-12 guarantees: pixel-identical OpenGL offscreen frames and REN-22 timings within 3%.
 - The REN-12 §7.4 decisions are binding: explicit pass begin/end with clear values, backend-owned depth-range ([0,1]) and Y-flip fix-up, pipelines that bake fixed-function state, named uniforms through `ShaderParams` (mapped to per-draw UBO data via SPIR-V reflection).
-- Validation layers are on in debug/test runs and must report zero errors. Treat a validation message as a failing test.
+- Validation layers are on in debug/test runs and must report zero errors. Treat a validation message as a failing test. A zero-error assertion counts only while the layer is active: assert `device.validation` next to the error count.
 - No per-frame allocation in hot paths. Recycle command buffers and descriptor sets per frame in flight; defer destruction until the GPU is done with a resource.
 - Parity is measured, not eyeballed: compare Vulkan frames with OpenGL frames of the same scene (per showcase area) within a documented tolerance, and record it in each commit message.
 - When the parity view depends on asynchronous or budgeted work (terrain streaming, LOD), settle on the identity of the driving state (the set of resident chunks and every derived count the frame uses) over a generous window, not on stable counts, and assert that state is equal on both backends before comparing pixels, so a state mismatch fails as such instead of as a pixel diff.
+- Before you attribute a parity diff to a backend, put the two crops side by side: different content (positions, counts) means nondeterministic input, not a renderer difference. Each backend's run pins every seed after creating its project (`reseed` on the engine's `RandomService`), and a settle loop renders zero-length frames (`update(0f)`), so a backend-dependent frame count cannot move animated content.
+- Before a `NEEDS` that blames content or another domain for a pixel diff, run one experiment that changes only the suspected factor (a pass on or off, the near plane, the value itself) and put its result in the `NEEDS` line. A cause derived from arithmetic is a hypothesis.
+- A Vulkan job that reports skipped tests did not run on Vulkan: check that the result's `test environment:` line names `SKATE_RHI=vulkan`. Skipped > 0 on a parity test is not a pass.
 - Tests that need a GPU/Vulkan driver use `@GpuTest` (skipped on CI). Unit-test the pure logic (format/state translation, clip-space fix-up, reflection, descriptor layout, frame-in-flight bookkeeping) without a device.
 - New dependencies go through `gradle/libs.versions.toml`. Name each one and its license in your report.
 
@@ -56,7 +59,9 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/` (e.g. `RhiGlIsolationGuardTest`: no GL outside `render/rhi/opengl/`; keep Vulkan calls inside `render/rhi/vulkan/`).
 - Add focused unit tests for every behavior you add or fix. No integration tests beyond `@GpuTest` parity checks.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware (a gamepad, a phone) or the running GUI: cover what a headless test can reach, and list the rest in your DONE line as not run by the agent.
+- A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
+- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test
@@ -120,6 +125,18 @@ The builder already retries host failures once: a foreign `stop command received
 unreachable daemon, and `NoSuchMethodError` / `NoClassDefFoundError` from stale classes (retried after a clean). So
 a failure you get back (exit 1) is real. The `infra` field shows what was retried. If stale classes survive the
 builder's clean retry, run `build.sh clean` and the test again once before you investigate.
+
+Triage before you blame your change or another domain:
+- A Kotlin stack frame whose line is past the end of its file is an inlined lambda (`first { }`, `let`, any
+  `inline` call) in that function, not a stale class: read the function, do not clean.
+- An intermittent crash (native access violation, dead test fork): read the crash report's stack first (`hs_err`,
+  the failing test and its frames). One or two clean baseline runs prove nothing; if you need an A/B count, size it
+  from the observed crash rate p (enough passes that (1-p)^n < 0.05: 4 at p = 0.6) before you bisect.
+- Timing a change: warm up until the printed per-run times are flat, and compare against an untouched copy of the
+  baseline code timed in interleaved batches in the same JVM. Separate jobs on the shared host drift 15-25%.
+- `build.sh` refuses JVM flags. To measure a flag or system property, spawn child JVMs from a temporary probe test
+  (`ProcessBuilder(java, <flags>, "-cp", System.getProperty("java.class.path"), <MainClass>)`), delete the probe
+  before you commit, and report a flag worth adopting as `NEEDS TLG`.
 
 ## herdr protocol
 

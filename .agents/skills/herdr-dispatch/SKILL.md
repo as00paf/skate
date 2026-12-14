@@ -19,6 +19,10 @@ Every new task starts with a fresh context (human, 2026-12-13, to save tokens): 
 
 One task per agent at a time. Mark the task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
 
+Before you dispatch, run the task checks in the lead's Rules: the Done when against the owner's paths, the artefacts the Do names exist, shared wiring is on master before a fan-out.
+
+After each dispatch, start a completion waiter in the background (Bash `run_in_background`): `herdr agent wait skate-<domain> --until done --until blocked --timeout 3600000`. A turn never ends with a dispatched agent that has no waiter. Wait on the agent's status, never on a text pattern over its scrollback: old status lines and the echo of your own prompt match it.
+
 ## Poll and read
 
 - `herdr agent get skate-<domain> | jq -r '.result.agent.agent_status'` returns `working`, `blocked`, `idle` or `done`.
@@ -27,7 +31,7 @@ One task per agent at a time. Mark the task first with `issues start <ID>` (assi
 - `herdr agent read skate-<domain> --source recent-unwrapped --lines 200 | grep -E 'DONE|BLOCKED|NEEDS'` works only when the agent is not blocked. When blocked use `--source visible`.
 - Check that the DONE line names the task you dispatched; older lines stay in the scrollback.
 - `BLOCKED <ID>: verification running` means the agent's own test job is still going: wait for its next status line. Do not send a prompt that changes its tree (merge, rebase, new task) until then.
-- `BLOCKED <ID>: builder down`: restart the builder (`tools/herdr/herd.sh`, idempotent, or `tools/herdr/builder.sh serve` in the `builder` tab), check `tools/herdr/build.sh ping`, then tell the agent to rerun. `BLOCKED <ID>: build host failure (<job id>)`: the builder already retried once; read `build.sh log <job id>` and the `builder` pane (an `ALERT` line names a foreign `--stop`), then have the agent rerun.
+- `BLOCKED <ID>: builder down`: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab (a bare `herd.sh` also starts every missing agent with the defaults: `copilot`, no worktree, the main checkout), check `tools/herdr/build.sh ping`, then tell the agent to rerun. `BLOCKED <ID>: build host failure (<job id>)`: the builder already retried once; read `build.sh log <job id>` and the `builder` pane (an `ALERT` line names a foreign `--stop`), then have the agent rerun.
 
 ## Resume after an interruption
 
@@ -41,7 +45,7 @@ The backlog (`issues`) and the agent branches are written in separate steps, so 
 
 ## Blocked dialogs
 
-Read the visible screen first. Approve (`herdr agent send-keys skate-<domain> enter`) only when the command is plainly within the dispatched task: edits and commits inside its own worktree, `git rebase` or `git merge` of branches named in the prompt, `tools/herdr/build.sh` builds and tests, read-only greps. Never approve a direct `gradlew`/`gradlew.bat` call, `gradlew --stop`, or killing `java.exe`/Gradle processes: deny it and tell the agent to use `build.sh`. Never approve deleting outside the worktree, pushing, force operations, installing system packages, or anything touching credentials. Choose option 1 (once), never "don't ask again". If in doubt, ask the human.
+Read the visible screen first. Approve (`herdr agent send-keys skate-<domain> enter`) only when the command is plainly within the dispatched task: edits and commits inside its own worktree, `git rebase` or `git merge` of branches named in the prompt, `tools/herdr/build.sh` builds and tests, read-only greps. Never approve a direct `gradlew`/`gradlew.bat` call, `gradlew --stop`, a commit with `--no-verify` (a refused hook is fixed by changing the content or the hook), or killing `java.exe`/Gradle processes: deny it and tell the agent to use `build.sh`. Never approve deleting outside the worktree, pushing, force operations, installing system packages, or anything touching credentials. Choose option 1 (once), never "don't ask again". If in doubt, ask the human.
 
 Claude Code agents usually run in auto mode: most actions need no dialog, and the classifier denies risky ones itself, so a denial shows up in the agent's report rather than as a `blocked` state. Its dialogs offer `1. Yes`, `2. Yes, and don't ask again ...`, `3. No`; the same rule applies (option 1 only). `esc` cancels a dialog.
 
