@@ -49,13 +49,6 @@ class CliMcpParityGuardTest {
 
     /** Not routed yet: the slice task that adds the operation. */
     private val pending: Map<String, String> = mapOf(
-        "ApplyTerrainPresetCommand" to "EDT-180",
-        "ClearTrailsCommand" to "EDT-180",
-        "CreateTerrainAssetCommand" to "EDT-180",
-        "RerollTerrainCommand" to "EDT-180",
-        "SetTerrainStampsCommand" to "EDT-180",
-        "TerrainStrokeCommand" to "EDT-180",
-        "UsePaintedBiomesCommand" to "EDT-180",
         "AddAudioComponentCommand" to "EDT-181",
         "ApplyAnimationCommand" to "EDT-181",
         "ClipEditCommand" to "EDT-181",
