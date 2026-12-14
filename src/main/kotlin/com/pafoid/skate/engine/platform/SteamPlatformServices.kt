@@ -261,3 +261,8 @@ class SteamPlatformServices private constructor() : PlatformServices {
         }
     }
 }
+
+/** Registers Steam as the desktop's [PlatformServicesProvider] (`META-INF/services`). */
+class SteamPlatformServicesProvider : PlatformServicesProvider {
+    override fun create(): PlatformServices? = SteamPlatformServices.tryCreate()
+}

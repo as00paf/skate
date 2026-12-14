@@ -77,13 +77,13 @@ class TerrainPinsTest {
         fun pinned() = TerrainPins.pin(t.runtime, listOf(0 to 0, 1 to 0))
 
         pinned()
-        TerrainEditing({ null }, {}, {}, saveAsset = { null }).save(t)
+        TerrainEditing({ null }, {}, { null }, saveAsset = { null }).save(t)
         assertEquals(2, t.runtime.pinned.size, "nothing written: still unsaved")
 
-        TerrainEditing({ null }, {}, {}, saveAsset = { error("disk full") }).save(t)
+        TerrainEditing({ null }, {}, { null }, saveAsset = { error("disk full") }).save(t)
         assertEquals(2, t.runtime.pinned.size, "failed: still unsaved")
 
-        TerrainEditing({ null }, {}, {}, saveAsset = { Unit }).save(t)
+        TerrainEditing({ null }, {}, { null }, saveAsset = { Unit }).save(t)
         assertTrue(t.runtime.pinned.isEmpty())
 
         pinned()

@@ -73,16 +73,17 @@ class NoOpPlatformServices(override val localUserName: String = System.getProper
 }
 
 /**
- * Creates the best available [PlatformServices]: Steam when the project turns it on ([SteamSettings]) and it
- * initializes, otherwise [NoOpPlatformServices]. Before starting Steam it writes `steam_appid.txt` ([writeAppIdFile])
- * so development runs find the project's app ID.
+ * Creates the best available [PlatformServices]: the registered [PlatformServicesProvider] (Steam on desktop) when the
+ * project turns Steam on ([SteamSettings]) and it initializes, otherwise [NoOpPlatformServices]. Before starting it,
+ * it writes `steam_appid.txt` ([writeAppIdFile]) so development runs find the project's app ID.
  */
 object PlatformServicesFactory {
     /** [steamEnabled] false (or `-Dskate.steam=false`) forces the fallback whatever the project says. */
     fun create(
         settings: SteamSettings = PlatformSettings.steam,
         steamEnabled: Boolean = System.getProperty("skate.steam") != "false",
-        steam: () -> PlatformServices? = { SteamPlatformServices.tryCreate() },
+        /** Starts the platform backend; null when this platform registers none ([PlatformServicesProviders]). */
+        steam: (() -> PlatformServices?)? = PlatformServicesProviders.default?.let { provider -> provider::create },
         /** Writes `steam_appid.txt`; returns a warning when it could not. */
         writeAppIdFile: (appId: Long) -> String? = { SteamAppIdFile.ensureOrWarning(File(".").absoluteFile, it) },
         onFallback: (reason: String) -> Unit = {},
@@ -98,9 +99,10 @@ object PlatformServicesFactory {
             onFallback(off)
             return NoOpPlatformServices()
         }
+        val start = steam ?: return NoOpPlatformServices().also { onFallback("Steam not supported on this platform") }
         return try {
             writeAppIdFile(settings.appId)?.let(onWarning)
-            steam() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
+            start() ?: NoOpPlatformServices().also { onFallback("Steam not available") }
         } catch (t: Throwable) { // includes NoClassDefFoundError / UnsatisfiedLinkError when natives are missing
             onFallback("Steam failed: ${t.javaClass.simpleName}: ${t.message}")
             NoOpPlatformServices()

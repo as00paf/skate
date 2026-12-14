@@ -53,7 +53,7 @@ class EditorActionHandler(
     )
     val assetStoreActionHandler = AssetStoreActionHandler(engine.eventSystem, engine.jobSystem, projectManager, undoRedoManager)
     val terrainActionHandler = TerrainActionHandler(
-        engine.eventSystem, undoRedoManager, projectManager, engine.sceneManager, stringManager, engine.logger,
+        engine.eventSystem, session, engine.sceneManager, stringManager, engine.logger,
     )
     val cityImportActionHandler = CityImportActionHandler(
         engine.eventSystem, undoRedoManager, engine.serializer, engine.gameObjectManager,
