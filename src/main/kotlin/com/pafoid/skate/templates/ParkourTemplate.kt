@@ -38,6 +38,9 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -64,6 +67,7 @@ object ParkourTemplate : ProjectTemplate {
     const val GOAL = "Goal"
     const val SCRIPT_FILE = "course.kts"
     const val SCRIPT_RESOURCE = "/templates/parkour/course.kts"
+    const val RESTART_ACTION = "parkour.restart"
 
     /** Half the course's width (m): every station spans it. */
     const val HALF_WIDTH = 10f
@@ -228,7 +232,14 @@ object ParkourTemplate : ProjectTemplate {
     override val icon = Icons.USER
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.ARCADE
-    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE")
+    override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
+
+    /** The runner itself moves with the engine's character actions; the course script only restarts. */
+    override val inputActions = ProjectActionSet(
+        actions = listOf(
+            buttonAction(RESTART_ACTION, "Restart", "Parkour", listOf(Keys.R), listOf(GamepadConstants.BUTTON_Y)),
+        ),
+    )
 
     override fun writeFiles(ctx: TemplateContext) {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }

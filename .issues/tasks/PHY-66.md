@@ -1,6 +1,6 @@
 id: PHY-66
 title: Shared edit-mode physics test harness (PhysicsSystem + PhysicsFrameSystem)
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: 
