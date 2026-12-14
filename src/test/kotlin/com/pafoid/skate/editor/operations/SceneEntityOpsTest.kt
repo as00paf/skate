@@ -184,6 +184,8 @@ class SceneEntityOpsTest {
     fun Save_ThenReopen_KeepsTheCreatedEntity() {
         ok(EntityOps.create, """{"scene":"$main","name":"Persisted","position":"0,9,0"}""")
         session.save()
+        // Scene files are written on the scene writer's thread; wait for them before reading them back.
+        session.engine.sceneManager.flushSaves()
 
         val reopened = headlessEditorSession(projectFile.parentFile)
         try {
