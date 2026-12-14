@@ -41,8 +41,9 @@ import com.pafoid.skate.game.player.SkateGameplay
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
- * desktop's `GameMain` does with a window. No Steam (the platform runtime finds no provider and runs without), no
- * audio device until the Android backend registers one. Input is the Android backend's (`AndroidInputBackend`, a service): gamepads, and touch as the UI pointer.
+ * desktop's `GameMain` does with a window. No Steam (the platform runtime finds no provider and runs without). Input
+ * and audio are the Android backends' services: `AndroidInputBackend` (gamepads, touch as the UI pointer) and
+ * `AndroidAudioDevice` (OpenAL Soft).
  *
  * [openPack] is the APK's `game.bin` by default; tests read theirs. [onFrame] runs on the frame thread after each
  * frame is presented and before it is ended, with the device still able to read the window back.
@@ -100,6 +101,8 @@ class EngineGame(
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(engine, host, settings)
 
+        // An exported game's install test waits for this line (ExportedApkTest)
+        Log.i(PlayerActivity.TAG, "$PLAYING_LOG '${engine.sceneManager.currentScene?.name}'")
         host.run(GameLoop(host, Target(engine, device)))
     }
 
@@ -185,5 +188,6 @@ class EngineGame(
 
     companion object {
         const val ENGINE_TAG = "SkateEngine"
+        const val PLAYING_LOG = "Playing"
     }
 }
