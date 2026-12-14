@@ -80,3 +80,16 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - **Terms:** the Adobe General Terms of Use and the Mixamo FAQ. Characters and animations may be used royalty free
   in personal, commercial and non-profit projects (games included). The raw files may not be redistributed on their
   own (for example as an asset pack). This is why only the derived clips ship, never the downloads.
+
+## OpenAL Soft 1.25.2 and Oboe 1.11.2 (Android player)
+
+- **Where:** not vendored. `android/src/main/cpp/CMakeLists.txt` downloads both source archives at build time and
+  checks their SHA-256 (OpenAL Soft `fb27e5839aa11f0e5b9d33756965291fad5d6909ab928ea1f796f4a1a6877894`, Oboe
+  `fcd94c23221770dd720c458c0f49794c4adbb94568ccdf5aaa05a3bcb1e46bf6`). The Android player APK ships the result as
+  `lib/<abi>/libopenal.so`.
+- **Upstream:** https://github.com/kcat/openal-soft, tag `1.25.2`; https://github.com/google/oboe, tag `1.11.2`.
+- **Used by:** `AndroidAudioDevice` (AND-6), the engine's OpenAL on Android, through the JNI binding
+  `libskate_openal.so`. Oboe is OpenAL Soft's Android output backend (AAudio).
+- **Licences:** OpenAL Soft is LGPL-2.1-or-later (its `COPYING`); its bundled pffft is BSD-like (`LICENSE-pffft`) and
+  fmt is MIT. Oboe is Apache-2.0. OpenAL Soft stays its own unmodified shared library, built from the upstream tag,
+  so an exported game ships it replaceable, as LWJGL does on the desktop. Oboe is linked into it statically.
