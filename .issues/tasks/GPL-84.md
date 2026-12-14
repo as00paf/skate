@@ -1,6 +1,6 @@
 id: GPL-84
 title: Inspector @Range lower bounds for gameplay components
-status: doing
+status: done
 priority: P3
 assignee: skate-gameplay
 deps: QA-21

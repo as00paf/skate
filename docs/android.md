@@ -438,6 +438,9 @@ Google Play takes an Android App Bundle (`.aab`), signed with the developer's up
   null. No zipalign: bundletool aligns the APKs it makes.
 - **Command line.** `AabAssemblerKt.main <template.aab> <game.bin> <out.aab> <package id> <label> <version code>
   <version name> <keystore> <key alias> [<sdk>]`, passwords from the environment.
+- **Skate CLI.** `skate export <project> --out <folder> --target android --bundle` runs the editor's export
+  (`project.export` with `androidFormat` AAB; MCP `project_export`) and writes `<folder>/<name>.aab` and the Play
+  listing icon, signed with the project's upload key; the password comes from `SKATE_APK_STORE_PASSWORD` (CLI-3).
 
 Nothing in the repository holds a real key. The engine's tests make throwaway keys with `keytool` in temporary folders.
 
