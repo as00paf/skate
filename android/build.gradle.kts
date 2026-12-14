@@ -59,6 +59,36 @@ kotlin {
     jvmToolchain(17)
 }
 
+// The Android export's template: the unsigned release APK, copied beside the editor's game jars as
+// build/libs/skate-player.apk (GameJarLocator.ANDROID_TEMPLATE_NAME), where the editor and the CLI find it.
+// ApkAssembler drops its old signature, patches it per game, then aligns and signs it.
+abstract class PlayerTemplate : DefaultTask() {
+    /** The release variant's APK folder (the variant's APK artifact). */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val apks: DirectoryProperty
+
+    @get:OutputFile
+    abstract val template: RegularFileProperty
+
+    @TaskAction
+    fun copy() {
+        val apk = apks.get().asFile.listFiles { f -> f.extension == "apk" }.orEmpty().singleOrNull()
+            ?: throw GradleException("expected one release APK in ${apks.get().asFile}")
+        apk.copyTo(template.get().asFile, overwrite = true)
+        logger.lifecycle("Android export template: ${template.get().asFile} (${apk.length() / 1024} KiB)")
+    }
+}
+
+val playerTemplate = tasks.register<PlayerTemplate>("playerTemplate") {
+    group = "skate"
+    description = "Builds the unsigned release player APK into build/libs/skate-player.apk, the Android export's template."
+    template.set(rootProject.layout.buildDirectory.file("libs/skate-player.apk"))
+}
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    playerTemplate.configure { apks.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK)) }
+}
+
 dependencies {
     // Physics natives only. Not transitive: jolt-jni-Android's POM asks for kotlin-stdlib 2.2, which this Kotlin
     // (2.0) cannot read.
