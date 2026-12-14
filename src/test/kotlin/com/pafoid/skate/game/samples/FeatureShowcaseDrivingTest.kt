@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -131,7 +132,9 @@ class FeatureShowcaseDrivingTest {
         every { engine.systemManager } returns systems
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
 
-        val project = ProjectManager(engine).createWithShowcase(engine, serializer, "Drive", dir)
+        // Engine defaults referenced, not copied: the assets are mocked, and copying them was most of this test's time.
+        val settings = NewProjectSettings(copyEngineDefaults = false)
+        val project = ProjectManager(engine).createWithShowcase(engine, serializer, "Drive", dir, settings)
         assertTrue(project.isSuccess, project.exceptionOrNull()?.stackTraceToString())
         actions = ProjectActionSet.fromJson(File(dir, "Drive/${ProjectActionSet.DEFAULT_PATH}").readText())
         scene = sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }

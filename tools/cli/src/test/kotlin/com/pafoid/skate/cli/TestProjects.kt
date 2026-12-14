@@ -1,6 +1,7 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ValidationReport
@@ -26,17 +27,26 @@ object TestProjects {
     fun sample(id: String, dir: File): File = projectFile(call(CliCommand.Sample(dir.path, id)))
 
     /** The JSON result of [command]'s operation; a failed operation throws [OpFailure]. */
-    fun call(command: CliCommand): JsonObject {
+    fun call(command: CliCommand): JsonObject = open(command).use { it.invoke() }
+
+    /**
+     * [command]'s session, opened now; its operation runs on [Opened.invoke]. Opening touches engine-wide registries,
+     * so open on one thread; several opened sessions may then invoke in parallel.
+     */
+    fun open(command: CliCommand): Opened {
         val call = command.operationCall() ?: error("$command is not an alias")
         val session = call.project?.let { headlessEditorSession(File(it)) { _, _ -> } } ?: emptyHeadlessEditorSession { _, _ -> }
-        try {
-            return when (val r = EditorOperations.find(call.op)!!.invoke(session, call.args)) {
-                is OpResult.Ok -> r.data.jsonObject
-                is OpResult.Failed -> throw OpFailure(r.message)
-            }
-        } finally {
-            session.close()
+        return Opened(call, session)
+    }
+
+    class Opened(private val call: OperationCall, private val session: EditorSession) : AutoCloseable {
+        /** The JSON result of the operation; a failed operation throws [OpFailure]. */
+        fun invoke(): JsonObject = when (val r = EditorOperations.find(call.op)!!.invoke(session, call.args)) {
+            is OpResult.Ok -> r.data.jsonObject
+            is OpResult.Failed -> throw OpFailure(r.message)
         }
+
+        override fun close() = session.close()
     }
 
     fun run(project: File, scene: String? = null, frames: Int = 2, dt: Float = 0.016f): JsonObject =
