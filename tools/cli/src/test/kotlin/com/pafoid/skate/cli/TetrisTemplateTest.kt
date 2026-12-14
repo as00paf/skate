@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -41,23 +41,14 @@ private const val ROWS = TetrisTemplate.ROWS
 
 class TetrisTemplateTest {
 
-    private class FakeInput : ScriptInput {
-        val pressed = mutableSetOf<Int>()
-        val down = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = key in down
-        override fun isKeyPressed(key: Int) = key in pressed
-        override fun isKeyReleased(key: Int) = false
-        override fun isMouseButtonDown(button: Int) = false
-        override fun action(name: String) = 0f
-    }
-
     private class FakeSwitcher : ScriptSceneSwitcher {
         val requested = mutableListOf<String>()
         override val currentName = "Game"
         override fun request(name: String) = requested.add(name)
     }
 
-    private val input = FakeInput()
+    private val input = TemplateInput(TetrisTemplate.inputActions)
+    private val held = mutableSetOf<Int>()
     private val switcher = FakeSwitcher()
     private val logs = mutableListOf<String>()
     private val errors = mutableListOf<ScriptError>()
@@ -83,7 +74,7 @@ class TetrisTemplateTest {
         component.properties["seed"] = "7"
         val registry = ScriptHostRegistry().apply { register(KotlinScriptHost()) }
         runtime = ScriptRuntime(
-            registry, ScriptServices(input = input, scenes = switcher), sceneRoot = { scene },
+            registry, ScriptServices(input = input.script, scenes = switcher), sceneRoot = { scene },
             onError = { errors += it }, logSink = { _, m -> logs += m },
         )
     }
@@ -96,17 +87,21 @@ class TetrisTemplateTest {
 
     // One call is one frame at 60 fps
 
-    private fun frame(vararg keys: Int) {
-        input.pressed.clear()
-        input.pressed.addAll(keys.toList())
+    /** [keys] held for this frame only (press again after a frame without them); [button] is a gamepad button. */
+    private fun frame(vararg keys: Int, button: Int? = null) {
+        input.keys.clear()
+        input.keys.addAll(held)
+        input.keys.addAll(keys.toList())
+        input.buttons.clear()
+        button?.let { input.buttons += it }
+        input.update()
         runtime.update(listOf(component), 1f / 60f)
     }
 
     private fun hold(key: Int, frames: Int) {
-        input.down += key
-        frame(key)
-        repeat(frames - 1) { frame() }
-        input.down -= key
+        held += key
+        repeat(frames) { frame() }
+        held -= key
     }
 
 
@@ -160,7 +155,7 @@ class TetrisTemplateTest {
 
     private fun playOnePiece() {
         val board = lockedBoard()
-        val orientations = (0 until 4).map { piece().also { frame(UP) } }
+        val orientations = (0 until 4).map { piece().also { frame(UP); frame() } }
         var best = 0 to 0
         var bestScore = Double.NEGATIVE_INFINITY
         orientations.forEachIndexed { turns, cells ->
@@ -258,6 +253,19 @@ class TetrisTemplateTest {
         TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it still shown after restart") }
         assertEquals(best, number("BestText"))
         assertTrue(errors.isEmpty(), errors.toString())
+    }
+
+    @Test
+    fun Tetris_TheGamepadMovesAndDropsThroughTheSameActions() {
+        frame()
+        val column = piece().minOf { it.first }
+        frame(button = GamepadConstants.BUTTON_DPAD_LEFT)
+        frame()
+        assertEquals(column - 1, piece().minOf { it.first }, "the D-pad's left moves the piece one column")
+        val locked = lockedBoard().sumOf { row -> row.count { it } }
+        frame(button = GamepadConstants.BUTTON_DPAD_UP)
+        frame()
+        assertEquals(locked + 4, lockedBoard().sumOf { row -> row.count { it } }, "the D-pad's up hard-drops and locks the piece")
     }
 
     @Test

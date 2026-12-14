@@ -25,10 +25,10 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -76,15 +76,7 @@ class MarbleRunPlayTest {
     private val world: BulletPhysics3D
     private val errors = mutableListOf<ScriptError>()
 
-    private val held = mutableSetOf<Int>()
-    private val pressed = mutableSetOf<Int>()
-    private val input = object : ScriptInput {
-        override fun isKeyDown(key: Int) = key in held || key in pressed
-        override fun isKeyPressed(key: Int) = key in pressed
-        override fun isKeyReleased(key: Int) = false
-        override fun isMouseButtonDown(button: Int) = false
-        override fun action(name: String) = 0f
-    }
+    private val input = TemplateInput(MarbleRunTemplate.inputActions)
 
     private val scripting: ScriptingSystem
     private val scene: Scene by lazy { createProjectAndPlay() }
@@ -95,7 +87,7 @@ class MarbleRunPlayTest {
         val physics = PhysicsSystem(mockk(relaxed = true), events, physics3d = world)
         scripting = ScriptingSystem(
             logger, events,
-            ScriptServices(input = input, physics = SceneScriptPhysics(physics.queries) { physics.gravity }, teleport = physics::teleport),
+            ScriptServices(input = input.script, physics = SceneScriptPhysics(physics.queries) { physics.gravity }, teleport = physics::teleport),
             sceneManager = sceneManager,
             projectRoot = { File(dir, "Marble") },
             compileExecutor = compiler,
@@ -142,12 +134,22 @@ class MarbleRunPlayTest {
         systems.update(DT)
         target.isRunning = true
         target.update(DT)
-        pressed.clear()
     }
 
+    /** [keys] held this frame; [press] held for this frame only. */
     private fun frame(vararg keys: Int, press: Int? = null) {
-        held.clear(); held.addAll(keys.toList())
-        press?.let { pressed += it }
+        input.releaseAll()
+        input.keys.addAll(keys.toList())
+        press?.let { input.keys += it }
+        input.update()
+        step(scene)
+    }
+
+    private fun padFrame(stickY: Float = 0f, button: Int? = null) {
+        input.releaseAll()
+        input.axes[GamepadConstants.AXIS_LEFT_Y] = stickY
+        button?.let { input.buttons += it }
+        input.update()
         step(scene)
     }
 
@@ -283,6 +285,27 @@ class MarbleRunPlayTest {
         assertTrue(shown("HintText"))
         restart()
         assertTrue(local(1).length() < 1.5f, "R starts again at level 1: ${local(1)}")
+        assertEquals(emptyList<ScriptError>(), errors)
+    }
+
+    @Test
+    fun MarbleRun_AGamepadRollsJumpsAndRestarts_ThroughTheProjectActions() {
+        scene
+        restart()
+        repeat(30) { padFrame() }
+        val start = Vector3f(marble)
+        repeat(60) { padFrame(stickY = -1f) }
+        assertTrue(marble.z < start.z - 1f, "stick up rolls away from the camera: from $start to $marble")
+        repeat(30) { padFrame() }
+        val ground = marble.y
+        padFrame(button = GamepadConstants.BUTTON_A)
+        var top = ground
+        repeat(20) { padFrame(); top = maxOf(top, marble.y) }
+        assertTrue(top > ground + 0.3f, "A jumps: from $ground up to $top")
+        repeat(60) { padFrame() }
+        padFrame(button = GamepadConstants.BUTTON_Y)
+        padFrame()
+        assertTrue(local(1).length() < 1.5f, "Y puts the marble back at level 1's start: ${local(1)}")
         assertEquals(emptyList<ScriptError>(), errors)
     }
 }

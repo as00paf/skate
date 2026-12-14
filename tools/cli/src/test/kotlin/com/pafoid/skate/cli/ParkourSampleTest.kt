@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -31,16 +31,7 @@ private const val R = 82
  */
 class ParkourSampleTest {
 
-    private class FakeInput : ScriptInput {
-        val pressed = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = false
-        override fun isKeyPressed(key: Int) = key in pressed
-        override fun isKeyReleased(key: Int) = false
-        override fun isMouseButtonDown(button: Int) = false
-        override fun action(name: String) = 0f
-    }
-
-    private val input = FakeInput()
+    private val input = TemplateInput(ParkourTemplate.inputActions)
     private val errors = mutableListOf<ScriptError>()
     private lateinit var dir: File
     private lateinit var project: File
@@ -63,7 +54,7 @@ class ParkourSampleTest {
         scene.children.forEach { bind(it) }
         controller = scene.children.single { it.name == ParkourTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
         runtime = ScriptRuntime(
-            ScriptHostRegistry().apply { register(KotlinScriptHost()) }, ScriptServices(input = input),
+            ScriptHostRegistry().apply { register(KotlinScriptHost()) }, ScriptServices(input = input.script),
             sceneRoot = { scene }, onError = { errors += it },
         )
     }
@@ -74,9 +65,12 @@ class ParkourSampleTest {
         dir.deleteRecursively()
     }
 
-    private fun frame(press: Int? = null) {
-        input.pressed.clear()
-        press?.let { input.pressed += it }
+    private fun frame(press: Int? = null, button: Int? = null) {
+        input.keys.clear()
+        input.buttons.clear()
+        press?.let { input.keys += it }
+        button?.let { input.buttons += it }
+        input.update()
         runtime.update(listOf(controller), 0.1f)
         assertTrue(errors.isEmpty(), "script errors: $errors")
     }
@@ -127,5 +121,10 @@ class ParkourSampleTest {
         runner.set(4f, -6f, -20f)
         frame()
         assertTrue(runner.distance(start) < 1e-3f, "a fall off the course puts the runner back at the start: $runner")
+
+        runner.set(0f, 0f, -5f)
+        frame()
+        frame(button = GamepadConstants.BUTTON_Y)
+        assertTrue(runner.distance(start) < 1e-3f, "the gamepad's Y puts the runner back at the start: $runner")
     }
 }
