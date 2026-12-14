@@ -102,7 +102,10 @@ class VulkanDevice private constructor(
     override fun createVertexInput(layout: RhiVertexLayout, vertexBuffers: List<RhiBuffer>, indexBuffer: RhiBuffer?): RhiVertexInput =
         resources.createVertexInput(layout, vertexBuffers, indexBuffer)
 
-    override fun createTexture(desc: TextureDesc): RhiTexture = resources.createTexture(desc)
+    override fun createTexture(desc: TextureDesc): RhiTexture {
+        caps.requireBlocks(desc)
+        return resources.createTexture(desc)
+    }
 
     override fun createShader(desc: ShaderDesc): RhiShader = resources.createShader(desc)
 
