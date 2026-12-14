@@ -29,7 +29,7 @@ class TextureCookCacheExportTest {
     private fun setUp() {
         textures.forEachIndexed { i, path ->
             val image = BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB)
-            for (y in 0 until 8) for (x in 0 until 8) image.setRGB(x, y, if ((x + y + i) % 2 == 0) -1 else 0xFF000000.toInt())
+            for (y in 0 until 8) for (x in 0 until 8) image.setRGB(x, y, if ((x + y) % 2 == 0) -1 else 0xFF000000.toInt() or i) // distinct bytes per texture
             val file = File(project, path).also { it.parentFile.mkdirs() }
             ImageIO.write(image, "png", file)
             writeMeta(file, TextureImportSettings())
