@@ -2,8 +2,11 @@
 # Merges agents/<domain> branches into integration/<round> (in its own worktree) and runs the full suite through the
 # herd's build queue (tools/herdr/build.sh full: test and testGpu, runs alone).
 #
-#   tools/herdr/integrate.sh <round-name> <domain> [domain ...]
+#   tools/herdr/integrate.sh <round-name> [<domain>[=<sha>] ...]
 #
+# <domain>=<sha> merges that commit of agents/<domain> (it must be on the branch), not the branch tip. With only a
+# round name it creates or switches integration/<round> from BASE and stops (no merge, no tests).
+# It refuses to run when this copy differs from origin/master's tools/herdr/integrate.sh (git fetch first).
 # Env: BASE (base ref for a new integration branch, default: current HEAD branch),
 #      SKIP_TESTS=1 to skip the test run,
 #      WAIT_MAX seconds to wait for the suite (default 540, under the tool-call limit; 0 = until it ends).
@@ -11,7 +14,7 @@
 #      (69 builder down, 70 build host failure, 75 still running: tools/herdr/build.sh wait <id>).
 set -euo pipefail
 
-(($# >= 2)) || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+(($# >= 1)) || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 round="$1"; shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # TLG-36: the main checkout, also when this runs from a worktree (--show-toplevel would give the worktree, and
@@ -21,6 +24,32 @@ repo="$(dirname "$common")"
 branch="integration/$round"
 wt="$repo/../skate-worktrees/integration"
 base="${BASE:-$(git -C "$repo" rev-parse --abbrev-ref HEAD)}"
+
+# TLG-79: an integrator running a stale copy (an old worktree, an unmerged branch) merges with outdated rules.
+self="$here/$(basename "${BASH_SOURCE[0]}")"
+want="$(git -C "$repo" rev-parse --verify --quiet "origin/master:tools/herdr/integrate.sh" || true)"
+have="$(git -C "$repo" hash-object --path=tools/herdr/integrate.sh "$self")"
+if [[ "$have" != "$want" ]]; then
+  echo "stale integrate.sh: $self differs from origin/master's tools/herdr/integrate.sh${want:+ ($want)};" \
+    "run it from an up-to-date checkout (git fetch, then merge origin/master)" >&2
+  exit 2
+fi
+# Parse <domain>[=<sha>] before touching any branch, so a bad argument changes nothing.
+domains=(); shas=()
+for arg in "$@"; do
+  d="${arg%%=*}"; sha=""
+  [[ "$arg" == *=* ]] && sha="${arg#*=}"
+  [[ -n "$d" ]] || { echo "bad argument '$arg': expected <domain> or <domain>=<sha>" >&2; exit 2; }
+  git -C "$repo" show-ref --verify --quiet "refs/heads/agents/$d" || { echo "no branch agents/$d" >&2; exit 2; }
+  if [[ "$arg" == *=* ]]; then
+    full="$(git -C "$repo" rev-parse --verify --quiet "$sha^{commit}" || true)"
+    [[ -n "$sha" && -n "$full" ]] || { echo "bad argument '$arg': '$sha' is not a commit" >&2; exit 2; }
+    git -C "$repo" merge-base --is-ancestor "$full" "agents/$d" \
+      || { echo "bad argument '$arg': $sha is not on agents/$d" >&2; exit 2; }
+    sha="$full"
+  fi
+  domains+=("$d"); shas+=("$sha")
+done
 
 git -C "$repo" config --local user.name >/dev/null || { echo "git identity not set (git config --local user.name/user.email)" >&2; exit 1; }
 
@@ -41,9 +70,21 @@ if [[ "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" != "$branch" ]]; then
   fi
 fi
 
-for d in "$@"; do
-  echo "== merging agents/$d"
-  if ! git -C "$wt" merge --no-ff --no-edit "agents/$d"; then
+if ((${#domains[@]} == 0)); then
+  echo "integration branch: $branch ($wt), no domains merged"
+  exit 0
+fi
+
+for i in "${!domains[@]}"; do
+  d="${domains[$i]}"; sha="${shas[$i]}"
+  if [[ -n "$sha" ]]; then
+    echo "== merging agents/$d at $sha"
+    merge=(merge --no-ff -m "Merge agents/$d at $sha" "$sha")
+  else
+    echo "== merging agents/$d"
+    merge=(merge --no-ff --no-edit "agents/$d")
+  fi
+  if ! git -C "$wt" "${merge[@]}"; then
     echo "CONFLICT in agents/$d: abort with 'git -C $wt merge --abort' and ask skate-$d to rebase onto $branch" >&2
     exit 1
   fi
