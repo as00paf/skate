@@ -28,7 +28,7 @@ class EscapePauseKeyPathTest {
     private var quits = 0
     private val manager = SystemManager()
     private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, actions = PauseMenuActions(quit = { quits++ }))
-    private val input = UiInputSystem(ReaderUiInputSource(reader)).also { it.onUnhandledCancel = pause::open }
+    private val input = UiInputSystem(ReaderUiInputSource(reader)).also { it.onPause = pause::open }
     private val scene = Scene("Level")
 
     init {

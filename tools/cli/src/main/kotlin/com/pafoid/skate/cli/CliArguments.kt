@@ -1,10 +1,17 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.OpParam
+import com.pafoid.skate.editor.operations.OpParamType
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.TemplateRegistry
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 sealed interface CliCommand {
@@ -19,6 +26,9 @@ sealed interface CliCommand {
     data class Export(val project: String, val output: String) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
+    data class Ops(val area: String? = null) : CliCommand
+    data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
+    data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
 
 class CliParseException(message: String) : Exception(message)
@@ -28,6 +38,7 @@ object CliArguments {
     val SAMPLES: List<String> = TemplateRegistry.sampleNames.keys.toList()
     const val DEFAULT_FRAMES = 60
     const val DEFAULT_DT = 1f / 60f
+    const val DRY_RUN = "--dry-run"
 
     val usage: String = """
         Usage: skate <command> [options]
@@ -46,6 +57,11 @@ object CliArguments {
                                                     Run a scene headless and print engine stats
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
+          ops [--area <area>]                       List the editor operations and their options
+          op <id> <project> [--<option> <value>]... [--dry-run]
+                                                    Run one operation; edits are saved unless --dry-run
+          batch <project> <file.jsonl> [--dry-run]  Run one operation per line ({"op": <id>, "args": {...}}) in one
+                                                    session, stopping at the first failure; saved at the end
           help, --help, -h                          Show this help
 
         <project> is a .skateproject file or the folder containing one.
@@ -65,8 +81,58 @@ object CliArguments {
             }
             "run" -> parseRun(rest)
             "sample" -> parseSample(rest)
+            "ops" -> CliCommand.Ops(parseArgs(name, rest, setOf("--area")).also { it.noPositionals() }.options["--area"])
+            "op" -> parseOp(rest)
+            "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
+                if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
+                CliCommand.Batch(it.positionals[0], it.positionals[1], DRY_RUN in it.flags)
+            }
             else -> throw CliParseException("Unknown command '$name'")
         }
+    }
+
+    /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */
+    private fun parseOp(rest: List<String>): CliCommand.Op {
+        val id = rest.firstOrNull() ?: throw CliParseException("'op' expects <id> <project> (see 'skate ops')")
+        val op = EditorOperations.find(id) ?: throw CliParseException("Unknown operation '$id' (see 'skate ops')")
+        var project: String? = null
+        var dryRun = false
+        val values = linkedMapOf<String, JsonElement>()
+        var i = 1
+        while (i < rest.size) {
+            val arg = rest[i]
+            when {
+                arg == DRY_RUN -> { dryRun = true; i++ }
+                arg.startsWith("--") -> {
+                    val param = op.params.firstOrNull { "--${it.name}" == arg } ?: throw CliParseException("Unknown option '$arg' for '$id'")
+                    val next = rest.getOrNull(i + 1)
+                    if (param.type == OpParamType.BOOL && next != "true" && next != "false") {
+                        values[param.name] = JsonPrimitive(true)
+                        i++
+                    } else {
+                        val value = next?.takeUnless { it.startsWith("--") } ?: throw CliParseException("Option $arg requires a value")
+                        values[param.name] = flagValue(param, value)
+                        i += 2
+                    }
+                }
+                project == null -> { project = arg; i++ }
+                else -> throw CliParseException("'op' expects exactly one <project> argument")
+            }
+        }
+        op.params.firstOrNull { it.required && it.name !in values }?.let { throw CliParseException("'$id' requires --${it.name} <value>") }
+        return CliCommand.Op(id, project ?: throw CliParseException("'op' expects <id> <project>"), JsonObject(values), dryRun)
+    }
+
+    fun flagValue(param: OpParam, value: String): JsonElement = when (param.type) {
+        OpParamType.INT -> JsonPrimitive(value.toIntOrNull() ?: throw CliParseException("--${param.name} must be an integer, not '$value'"))
+        OpParamType.FLOAT -> JsonPrimitive(value.toDoubleOrNull() ?: throw CliParseException("--${param.name} must be a number, not '$value'"))
+        OpParamType.BOOL -> JsonPrimitive(value.toBooleanStrictOrNull() ?: throw CliParseException("--${param.name} must be true or false"))
+        OpParamType.JSON -> try {
+            Json.parseToJsonElement(value)
+        } catch (e: Exception) {
+            throw CliParseException("--${param.name} must be JSON: ${e.message?.lineSequence()?.firstOrNull()}")
+        }
+        OpParamType.STRING, OpParamType.PATH, OpParamType.ENTITY, OpParamType.COMPONENT -> JsonPrimitive(value)
     }
 
     private fun parseSample(rest: List<String>): CliCommand.Sample {
@@ -137,6 +203,10 @@ object CliArguments {
         fun positional(label: String = "project"): String {
             if (positionals.size != 1) throw CliParseException("'$command' expects exactly one <$label> argument")
             return positionals[0]
+        }
+
+        fun noPositionals() {
+            if (positionals.isNotEmpty()) throw CliParseException("'$command' takes no <${positionals.first()}> argument")
         }
 
 

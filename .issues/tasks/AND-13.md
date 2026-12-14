@@ -1,6 +1,6 @@
 id: AND-13
 title: Fix the REN-86 and VK-19 review findings on agents/android
-status: doing
+status: done
 priority: P0
 assignee: skate-android
 deps: 

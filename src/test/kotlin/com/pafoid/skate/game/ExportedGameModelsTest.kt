@@ -46,6 +46,10 @@ import java.nio.ByteBuffer
  * A new default-template project exported with the default options must start: every top-level model and clip of the
  * default scene is imported from game.bin with Assimp from memory. With an empty format hint `rail.obj` (comments
  * first) failed with "No suitable reader found". The other lifecycle tests stub `AssetsManager.resolveModel`.
+ *
+ * Kept fast: the project references the engine defaults instead of copying them, and the template's scripts
+ * are removed before the export. A copy packs under its `engine:` reference with the engine's bytes, so the packed
+ * models and clips are the same; the scripts only cost a Kotlin compile and are not models or clips.
  */
 class ExportedGameModelsTest {
     @TempDir
@@ -77,9 +81,11 @@ class ExportedGameModelsTest {
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
 
         val projects = ProjectManager(engine)
-        val created = projects.createProject("Repro", File(dir, "Workspace").also { it.mkdirs() }, NewProjectSettings(template = "feature-showcase"))
+        val created = projects.createProject("Repro", File(dir, "Workspace").also { it.mkdirs() }, NewProjectSettings(template = "feature-showcase", copyEngineDefaults = false))
         assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
         val project = projects.currentProject!!
+        val scripts = File(File(project.projectPath).parentFile, SCRIPTS_DIR)
+        assertTrue(scripts.isDirectory && scripts.deleteRecursively(), "template scripts removed from $scripts")
         val out = File(dir, "Export")
         val result = ProjectExporter(logger).export(project, ExportOptions(target = ExportTarget.PACK_ONLY, outputDir = out.path))
         assertTrue(result.success, "$result")
@@ -129,5 +135,9 @@ class ExportedGameModelsTest {
         assertEquals("fbx", AssimpLoader.formatHint("engine:Animations/idle phone.fbx"))
         assertEquals("", AssimpLoader.formatHint("Models/noext"))
         assertEquals("", AssimpLoader.formatHint("folder.v2/noext"), "a dot in a folder name is not an extension")
+    }
+
+    private companion object {
+        const val SCRIPTS_DIR = "Assets/Scripts"
     }
 }

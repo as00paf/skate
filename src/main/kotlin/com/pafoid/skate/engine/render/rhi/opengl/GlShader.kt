@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
+import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
 import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.ShaderCompileError
 import com.pafoid.skate.engine.render.rhi.ShaderDesc

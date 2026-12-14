@@ -37,17 +37,32 @@ import java.nio.ByteBuffer
 
 class ParityView(val name: String, val scene: String, val passes: (String) -> Boolean, val setup: (Engine) -> Unit)
 
-class BackendParityHarness(private val out: File, private val width: Int = 1280, private val height: Int = 720) {
+/**
+ * Renders [ParityView]s with two backends in one JVM and compares them: each view's frame is read back
+ * from the scene target in GL row order. Writes `<out>/<view>-{gl,vulkan,diff}.png` and `<out>/report.txt`; [reference]
+ * and [candidate] name the two sides in the report and the image names.
+ */
+class BackendParityHarness(
+    private val out: File,
+    private val width: Int = 1280,
+    private val height: Int = 720,
+    private val reference: String = "OpenGL",
+    private val candidate: String = "Vulkan",
+) {
     init {
         out.mkdirs()
     }
 
+    /** [contextHints] replaces the OpenGL 3.3 / no-API window hints. */
     fun renderAll(
-        createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, prepare: (Engine) -> Unit = {},
+        createDevice: () -> RhiDevice, gl: Boolean, views: List<ParityView>, contextHints: (() -> Unit)? = null,
+        prepare: (Engine) -> Unit = {},
     ): Map<String, ByteArray> {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
-        if (gl) {
+        if (contextHints != null) {
+            contextHints()
+        } else if (gl) {
             glfwWindowHint(GLFW_SAMPLES, 4)
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3)
             glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3)
@@ -56,7 +71,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         }
         val window = glfwCreateWindow(64, 64, "parity", 0, 0)
         check(window != 0L) { "no window" }
-        if (gl) glfwMakeContextCurrent(window)
+        if (gl || contextHints != null) glfwMakeContextCurrent(window)
         val device = createDevice()
         val engine = Engine()
         val dir = kotlin.io.path.createTempDirectory("skate-parity").toFile()
@@ -87,13 +102,16 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         }
     }
 
-    /** A flat Vulkan frame fails too: two flat frames would otherwise match. */
-    fun compare(title: String, views: List<ParityView>, gl: Map<String, ByteArray>, vk: Map<String, ByteArray>, tolerance: (ParityView) -> FrameDiff.Tolerance): Pair<String, List<String>> {
-        val report = StringBuilder("$title, ${width}x$height, Vulkan vs OpenGL\n")
+    /** A flat [candidate] frame fails too: two flat frames would otherwise match. */
+    fun compare(
+        title: String, views: List<ParityView>, expected: Map<String, ByteArray>, actual: Map<String, ByteArray>,
+        tolerance: (ParityView) -> FrameDiff.Tolerance,
+    ): Pair<String, List<String>> {
+        val report = StringBuilder("$title, ${width}x$height, $candidate vs $reference\n")
         val failures = ArrayList<String>()
         for (view in views) {
-            val a = gl.getValue(view.name)
-            val b = vk.getValue(view.name)
+            val a = expected.getValue(view.name)
+            val b = actual.getValue(view.name)
             val d = FrameDiff(a, b)
             val colours = FrameDiff.distinctColours(b)
             val t = tolerance(view)
@@ -101,7 +119,7 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
             report.append("%-30s %s, colours %d (mean <= %.2f, %.1f%% within %d)%s\n".format(
                 view.name, d.summary(), colours, t.maxMean, 100 * t.minShareWithin, t.channel, if (ok) "" else "  <-- FAIL"))
             if (!ok) failures += view.name
-            png("${view.name}-gl", a); png("${view.name}-vulkan", b)
+            png("${view.name}-${tag(reference)}", a); png("${view.name}-${tag(candidate)}", b)
             png("${view.name}-diff", ByteArray(a.size).also { img ->
                 for (p in d.perPixel.indices) { val v = minOf(255, d.perPixel[p] * 16).toByte(); img[p * 4] = v; img[p * 4 + 1] = v; img[p * 4 + 2] = v; img[p * 4 + 3] = -1 }
             })
@@ -110,6 +128,9 @@ class BackendParityHarness(private val out: File, private val width: Int = 1280,
         File(out, "report.txt").writeText(report.toString())
         return report.toString() to failures
     }
+
+    /** "OpenGL" keeps its historical `gl` image suffix. */
+    private fun tag(label: String): String = if (label == "OpenGL") "gl" else label.lowercase().replace(Regex("[^a-z0-9]+"), "-")
 
     fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)

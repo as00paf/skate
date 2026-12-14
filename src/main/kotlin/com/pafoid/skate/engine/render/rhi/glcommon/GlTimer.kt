@@ -1,15 +1,6 @@
-package com.pafoid.skate.engine.render.rhi.opengl
+package com.pafoid.skate.engine.render.rhi.glcommon
 
 import com.pafoid.skate.engine.render.rhi.RhiTimer
-import org.lwjgl.opengl.GL15.GL_QUERY_RESULT
-import org.lwjgl.opengl.GL15.GL_QUERY_RESULT_AVAILABLE
-import org.lwjgl.opengl.GL15.glBeginQuery
-import org.lwjgl.opengl.GL15.glDeleteQueries
-import org.lwjgl.opengl.GL15.glEndQuery
-import org.lwjgl.opengl.GL15.glGenQueries
-import org.lwjgl.opengl.GL15.glGetQueryObjecti
-import org.lwjgl.opengl.GL33.GL_TIME_ELAPSED
-import org.lwjgl.opengl.GL33.glGetQueryObjectui64
 
 /** Injectable so the ring is testable without a context. */
 internal interface GpuQueryApi {
@@ -19,15 +10,9 @@ internal interface GpuQueryApi {
     fun isAvailable(query: Int): Boolean
     fun resultNs(query: Int): Long
     fun delete(query: Int)
-}
 
-internal object GlTimerQueries : GpuQueryApi {
-    override fun create() = glGenQueries()
-    override fun begin(query: Int) = glBeginQuery(GL_TIME_ELAPSED, query)
-    override fun end() = glEndQuery(GL_TIME_ELAPSED)
-    override fun isAvailable(query: Int) = glGetQueryObjecti(query, GL_QUERY_RESULT_AVAILABLE) != 0
-    override fun resultNs(query: Int) = glGetQueryObjectui64(query, GL_QUERY_RESULT)
-    override fun delete(query: Int) = glDeleteQueries(query)
+    /** Reads and clears a disjoint event (EXT_disjoint_timer_query): results in flight are then undefined. */
+    fun disjoint(): Boolean = false
 }
 
 /**
@@ -59,6 +44,10 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
 
     /** Never blocks. */
     fun collect() {
+        if (api.disjoint()) {
+            pending.fill(false)
+            return
+        }
         for (slot in 0 until depth) {
             if (!pending[slot] || !api.isAvailable(queries[slot])) continue
             pending[slot] = false

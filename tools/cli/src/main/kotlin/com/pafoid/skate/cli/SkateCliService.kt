@@ -1,5 +1,10 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.OpFailure
+import com.pafoid.skate.editor.operations.ValidationReport
+import com.pafoid.skate.editor.operations.findProjectFile
+import com.pafoid.skate.editor.operations.measurePackIndex
+import com.pafoid.skate.editor.operations.validateProject
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -10,9 +15,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
 import com.pafoid.skate.engine.assets.pack.PackIndexStats
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -21,10 +24,6 @@ import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
 
 class CliException(message: String) : Exception(message)
-
-data class ValidationReport(val errors: List<String>, val warnings: List<String>, val sceneCount: Int) {
-    val isValid get() = errors.isEmpty()
-}
 
 data class RunStats(
     val sceneName: String,
@@ -72,39 +71,10 @@ class SkateCliService(
         return project
     }
 
-    fun validate(path: String): ValidationReport {
-        val errors = mutableListOf<String>()
-        val warnings = mutableListOf<String>()
-        val project = try {
-            loadProject(path)
-        } catch (e: CliException) {
-            return ValidationReport(listOf(e.message.orEmpty()), emptyList(), 0)
-        }
-        val dir = project.getProjectDirectory()
-
-        if (project.name.isBlank()) errors += "Project name is blank"
-        if (!ProjectLayout.assetsDir(dir).isDirectory) warnings += "Missing ${ProjectLayout.ASSETS_DIR} folder"
-        ProjectLayout.duplicateAssetFolders(dir).forEach { warnings += "Duplicate assets folder: ${it.relativeTo(dir).path}" }
-        if (project.scenesPath.isEmpty()) errors += "Project has no scenes"
-
-        val sceneFiles = project.scenesPath.map { locate(it, dir) }
-        sceneFiles.forEachIndexed { i, file ->
-            if (!file.exists()) {
-                errors += "Scene file not found: ${project.scenesPath[i]}"
-                return@forEachIndexed
-            }
-            try {
-                serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
-            } catch (e: Exception) {
-                errors += "Scene ${file.name} is not valid: ${e.message?.lineSequence()?.firstOrNull()}"
-            }
-        }
-
-        val defaultScene = locate(project.defaultScene, dir)
-        if (!defaultScene.exists()) errors += "Default scene not found: ${project.defaultScene}"
-        else if (sceneFiles.none { it.name == defaultScene.name }) warnings += "Default scene is not listed in scenesPath"
-
-        return ValidationReport(errors, warnings, sceneFiles.count { it.exists() })
+    fun validate(path: String): ValidationReport = try {
+        validateProject(findProjectFile(File(path)))
+    } catch (e: OpFailure) {
+        ValidationReport(listOf(e.message.orEmpty()), emptyList(), 0)
     }
 
     fun pack(path: String): File {
@@ -120,11 +90,10 @@ class SkateCliService(
 
     /** Measures [bin]'s index the way the game decodes it; only the index header is read. */
     fun packStats(bin: File, runs: Int = 20): PackIndexStats {
-        if (!bin.isFile) throw CliException("No pack at ${bin.path}")
-        val stats = FileChannelPackSource(bin).use { source ->
-            PackIndexStats.measure(source, bin.length(), runs) { text ->
-                serializer.decode<Atlas?>(text)?.values?.sumOf { it.size } ?: throw CliException("${bin.name} has no readable index")
-            }
+        val stats = try {
+            measurePackIndex(bin, serializer, runs)
+        } catch (e: OpFailure) {
+            throw CliException(e.message.orEmpty())
         }
         out(stats.format())
         return stats

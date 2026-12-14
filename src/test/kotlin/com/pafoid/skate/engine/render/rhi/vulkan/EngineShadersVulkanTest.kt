@@ -78,6 +78,34 @@ class EngineShadersVulkanTest {
     }
 
     @Test
+    fun OceanVariants_CutArraysAndMask_ReflectForBothStages() {
+        assumeTrue(shaderc(), "shaderc native library unavailable")
+        for (features in listOf(setOf(ShaderFeature.OCEAN.name), setOf(ShaderFeature.OCEAN.name, ShaderFeature.PICKING.name))) {
+            val device = FakeRhiDevice()
+            ShaderLoader(device = { device }).loadShader("/shaders/water.glsl", features)
+            val shader = device.shaders.single()
+            val converted = GlslToVulkan.convert(shader.desc.vertexSource, shader.desc.fragmentSource)
+            val vertex = SpirvReflection.of(ShadercCompiler.compile(converted.vertex, vertex = true, "ocean"))
+            val fragment = SpirvReflection.of(ShadercCompiler.compile(converted.fragment, vertex = false, "ocean"))
+            val merged = DescriptorLayouts.merge(vertex.descriptors, fragment.descriptors)
+
+            val mask = merged.single { it.binding == checkNotNull(converted.samplers["uOceanMask"]) { "$features: no uOceanMask binding" } }
+            assertEquals("uOceanMask", mask.descriptor.name)
+            assertEquals(STAGE_VERTEX or STAGE_FRAGMENT, mask.stages, "$features: the mask is sampled in both stages")
+
+            val params = merged.single { it.binding == GlslToVulkan.PARAMS_BINDING }.descriptor.members.associateBy { it.name }
+            for (name in listOf("uOceanCutA", "uOceanCutB")) {
+                val m = checkNotNull(params[name]) { "$features: $name not in Params" }
+                assertEquals(8, m.count, "$features: $name[8]")
+                assertEquals(4, m.components, "$features: $name is vec4")
+                assertEquals(16, m.arrayStride, "$features: $name std140 stride")
+            }
+            assertTrue("uOceanCutCount" in params, "$features: uOceanCutCount in Params")
+            if (ShaderFeature.PICKING.name !in features) assertTrue("uFogMode" in params, "$features: fog (mode 4 under water) is compiled in")
+        }
+    }
+
+    @Test
     fun SpirvCode_LargerThanTheMemoryStack_KeepsEveryWordLittleEndian() {
         val words = IntArray(40_000) { it * 31 + 0x07230203 }
         val code = spirvCode(words)

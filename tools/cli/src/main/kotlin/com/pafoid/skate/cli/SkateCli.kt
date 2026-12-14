@@ -19,7 +19,7 @@ fun runCli(args: List<String>): Int {
         return 0
     }
     return try {
-        val service = SkateCliService()
+        val service by lazy { SkateCliService() }
         when (command) {
             is CliCommand.Create -> service.createProject(command.name, File(command.directory).absoluteFile, command.settings)
             is CliCommand.Validate -> return validate(service, command)
@@ -30,6 +30,9 @@ fun runCli(args: List<String>): Int {
             is CliCommand.Pack -> service.pack(command.project).also { if (command.stats) service.packStats(it) }
             is CliCommand.Export -> service.export(command.project, File(command.output))
             is CliCommand.Run -> service.run(command.project, command.scene, command.frames, command.dt)
+            is CliCommand.Ops -> return OperationRunner().list(command.area)
+            is CliCommand.Op -> return OperationRunner().run(command.id, command.project, command.args, command.dryRun)
+            is CliCommand.Batch -> return OperationRunner().batch(command.project, File(command.file), command.dryRun)
             CliCommand.Help -> Unit
         }
         0
