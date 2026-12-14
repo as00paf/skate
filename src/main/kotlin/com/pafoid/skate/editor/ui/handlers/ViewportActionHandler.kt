@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.runFromEditor
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
@@ -384,7 +385,7 @@ class ViewportActionHandler(
             return
         }
 
-        val result = MaterialOps.applyTexture.runFromEditor(
+        val result = MaterialOps.applyTexture.runInEditor(
             session, MaterialOps.TextureDrop(texturePath, gameObject = gameObject, scene = sceneManager.currentScene),
         )
         if (result is OpResult.Ok) logger.logEditor("Applied texture to ${gameObject.name}: $texturePath")
