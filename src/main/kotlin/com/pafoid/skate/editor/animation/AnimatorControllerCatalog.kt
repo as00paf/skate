@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import java.io.File
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 
@@ -39,7 +40,8 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
         val shared by lazy { AnimatorControllerCatalog() }
 
         const val SKATER = EngineDefaults.Animations.SKATER_CONTROLLER
-        val BUNDLED = listOf(SKATER)
+        const val HUMANOID = HUMANOID_CONTROLLER
+        val BUNDLED = listOf(SKATER, HUMANOID)
         private val SKIPPED_DIRS = setOf("Builds", ".git", "build")
 
         fun isController(path: String) = path.endsWith(".controller.json", ignoreCase = true)

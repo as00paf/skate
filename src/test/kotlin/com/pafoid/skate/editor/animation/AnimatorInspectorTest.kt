@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.ConditionOp
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
@@ -20,6 +21,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -160,6 +162,33 @@ class AnimatorInspectorTest {
 
         catalog.projectRoot = null
         assertEquals(listOf("configs/a.controller.json"), catalog.options(null))
+    }
+
+    @Test
+    fun `ControllerCatalog_DefaultListsBundledSkaterAndHumanoid`() {
+        val options = AnimatorControllerCatalog().options(null)
+
+        assertEquals(listOf(EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER), options)
+        assertEquals("humanoid", AnimatorControllerCatalog.displayName(HUMANOID_CONTROLLER))
+    }
+
+    @Test
+    fun `ControllerCatalog_PickingBundledHumanoid_AssignsItThroughHandler`() {
+        val events = EventSystem()
+        val undo = UndoRedoManager(events, logger)
+        AnimatorActionHandler(events, mockEditorSession(undo, logger))
+        // A humanoid character's Animator carries the clips the bundled controller's states name.
+        val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
+            .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList())
+        GameObject("Humanoid").addComponent(SkeletonComponent(SkeletonPose(skeleton))).addComponent(animator)
+        val picked = AnimatorControllerCatalog().options(null).single { it == HUMANOID_CONTROLLER }
+
+        events.publish(AnimatorAction.SetController(animator, picked))
+        assertEquals(HUMANOID_CONTROLLER, animator.controllerPath)
+        assertNotNull(animator.stateMachine, "the bundled humanoid controller resolves without a project copy")
+
+        undo.undo()
+        assertNull(animator.controllerPath)
     }
 
     @Test
