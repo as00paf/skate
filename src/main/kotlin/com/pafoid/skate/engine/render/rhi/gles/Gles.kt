@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 object Gles {
     const val NO_ERROR = 0
     const val INVALID_ENUM = 0x0500
+    const val INVALID_OPERATION = 0x0502
     const val NONE = 0
     const val FALSE = 0
 
@@ -59,6 +60,12 @@ object Gles {
     const val INT = 0x1404
     const val UNSIGNED_INT = 0x1405
     const val FLOAT = 0x1406
+    const val HALF_FLOAT = 0x140B
+    /** OES_texture_half_float's enum, which EXT_color_buffer_half_float names for ReadPixels. */
+    const val HALF_FLOAT_OES = 0x8D61
+    const val UNSIGNED_INT_10F_11F_11F_REV = 0x8C3B
+    const val IMPLEMENTATION_COLOR_READ_TYPE = 0x8B9A
+    const val IMPLEMENTATION_COLOR_READ_FORMAT = 0x8B9B
 
     const val DEPTH_COMPONENT = 0x1902
     const val RED = 0x1903

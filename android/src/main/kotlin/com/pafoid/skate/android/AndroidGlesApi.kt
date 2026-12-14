@@ -6,8 +6,7 @@ import com.pafoid.skate.engine.render.rhi.gles.GlesApi
 import java.nio.ByteBuffer
 
 /**
- * [GlesApi] over `android.opengl`, on the current EGL context. Here until the engine runtime is a module the player app
- * depends on; then the app owns it.
+ * [GlesApi] over `android.opengl`, on the current EGL context.
  */
 object AndroidGlesApi : GlesApi {
     private val one = IntArray(1)

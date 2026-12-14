@@ -32,6 +32,11 @@ class FakeGlesApi(
     /** What readPixels writes, from the start of the buffer; the last read's format and type. */
     var framebufferBytes: ByteArray? = null
     var lastRead: Pair<Int, Int>? = null
+    /** What IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE answer. */
+    var implementationRead: Pair<Int, Int> = Gles.RGBA to Gles.UNSIGNED_BYTE
+    /** The query answers GL_INVALID_OPERATION and leaves the value untouched, like the Android emulator. */
+    var refuseImplementationRead = false
+    var implementationQueries = 0
     val mipmapsGenerated = ArrayList<Int>()
     private val boundTexture = HashMap<Int, Int>()
     val textureParameters = HashMap<Pair<Int, Int>, Number>()
@@ -99,6 +104,14 @@ class FakeGlesApi(
         Gles.MAX_TEXTURE_SIZE -> 4096
         Gles.MAX_ARRAY_TEXTURE_LAYERS -> 256
         Gles.FRAMEBUFFER -> boundFramebuffer
+        Gles.IMPLEMENTATION_COLOR_READ_FORMAT, Gles.IMPLEMENTATION_COLOR_READ_TYPE -> {
+            implementationQueries++
+            when {
+                refuseImplementationRead -> 1.also { error = Gles.INVALID_OPERATION }
+                pname == Gles.IMPLEMENTATION_COLOR_READ_FORMAT -> implementationRead.first
+                else -> implementationRead.second
+            }
+        }
         else -> 0
     }
     override fun getFloat(pname: Int) = 16f
