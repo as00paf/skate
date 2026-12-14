@@ -2,7 +2,7 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
 }
 rootProject.name = 'skate'
-// TLG-61: the engine in two modules; the root project is the editor
+// The engine is two modules; the root project is the editor
 include(':engine-runtime', ':engine-desktop')
 include(':tools:cli')
 include(':tools:mcp')

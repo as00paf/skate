@@ -18,7 +18,8 @@ You are the **Asset management** specialist for the Skate engine, a Kotlin/JVM 1
 - engine/utils/AssetsPacker.kt, AssetsResolver.kt, ProjectExporter.kt
 - `assets/** (repo root)`
 
-Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
+Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
+`engine-desktop/src/main/kotlin`.
 
 ## Domain rules
 

@@ -18,7 +18,8 @@ You are the **Vulkan** specialist for the Skate engine, a Kotlin/JVM 17 3D game 
 - Vulkan/SPIR-V specific shader sources or build steps (keep GLSL shared with OpenGL; translate in `GlslToVulkan`)
 - `docs/design/VK-*.md`, `docs/testing/VK-*.md`
 
-Paths without a root are relative to `src/main/kotlin/com/pafoid/skate/`.
+Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
+`engine-desktop/src/main/kotlin`.
 
 `skate-render` owns the backend-agnostic RHI (`engine/render/rhi/Rhi.kt`, `RhiTypes.kt`), the OpenGL backend and the passes. When a pass or the RHI interface needs to change for Vulkan, make the smallest change, keep OpenGL pixel-identical, list it in your report and ask `skate-render` to review (`NEEDS REN: ...`).
 

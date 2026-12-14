@@ -11,36 +11,31 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 /**
- * The runtime sources (`engine/` and `game/`) must run on Android, so they use no desktop API (LWJGL, AWT, ImageIO,
- * ImGui, GraalJS, Steam). A ratchet: [ALLOWED] only shrinks. The desktop RHI backends ([DESKTOP_PACKAGES]) are not
- * checked; the desktop implementations behind the platform seams ([DESKTOP_IMPLEMENTATIONS]) do not shrink.
+ * The runtime sources (the `engine-runtime` module) must run on Android, so they use no desktop API (LWJGL, AWT,
+ * ImageIO, ImGui, GraalJS, Steam). A ratchet: [ALLOWED] only shrinks. Desktop code lives in `engine-desktop`.
  */
 class RuntimeDesktopApiGuardTest {
 
     private val sourceRoot: Path =
-        Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("src/main/kotlin/com/pafoid/skate")
+        Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("engine-runtime/src/main/kotlin/com/pafoid/skate")
 
-    private fun runtimeFiles(): List<Pair<String, String>> = listOf("engine", "game").flatMap { dir ->
-        Files.walk(sourceRoot.resolve(dir)).use { paths ->
-            paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                .map { sourceRoot.relativize(it).invariantSeparatorsPathString to it.readText() }
-                .toList()
-        }
-    }.filter { (path, _) -> DESKTOP_PACKAGES.none { path.startsWith(it) } }
+    private fun runtimeFiles(): List<Pair<String, String>> = Files.walk(sourceRoot).use { paths ->
+        paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
+            .map { sourceRoot.relativize(it).invariantSeparatorsPathString to it.readText() }
+            .toList()
+    }
 
     @Test
     fun RuntimeSources_UseNoNewDesktopApi_AndTheAllowListOnlyShrinks() {
         val used = runtimeFiles()
             .associate { (path, text) -> path to desktopApis(text) }
             .filterValues { it.isNotEmpty() }
-        val allowed = ALLOWED + DESKTOP_IMPLEMENTATIONS
-        assertTrue(ALLOWED.keys.intersect(DESKTOP_IMPLEMENTATIONS.keys).isEmpty(), "a file is in one list only")
-        val added = used.flatMap { (path, apis) -> (apis - allowed[path].orEmpty()).map { "$path: $it" } }
-        val stale = allowed.flatMap { (path, apis) -> (apis - used[path].orEmpty()).map { "$path: $it" } }
+        val added = used.flatMap { (path, apis) -> (apis - ALLOWED[path].orEmpty()).map { "$path: $it" } }
+        val stale = ALLOWED.flatMap { (path, apis) -> (apis - used[path].orEmpty()).map { "$path: $it" } }
         assertTrue(
             added.isEmpty(),
             "Desktop APIs in runtime code (TLG-12: the runtime must run on Android). Put the call behind a platform " +
-                "seam, or in a desktop-only package; do not add exceptions: $added",
+                "seam, with the desktop side in engine-desktop; do not add exceptions: $added",
         )
         assertTrue(stale.isEmpty(), "No longer used: remove them from RuntimeDesktopApiGuardTest's lists: $stale")
     }
@@ -63,8 +58,6 @@ class RuntimeDesktopApiGuardTest {
     }
 
     private companion object {
-        val DESKTOP_PACKAGES = listOf("engine/render/rhi/opengl/", "engine/render/rhi/vulkan/")
-
         private val QUALIFIED = Regex("""(?<![\w.])(org\.lwjgl(?:\.util)?(?:\.[a-z]\w*)?|java\.awt|javax\.imageio|org\.graalvm|com\.codedisaster)\.""")
         private val IMGUI_IMPORT = Regex("""^\s*import\s+imgui\.""", RegexOption.MULTILINE)
 
@@ -85,30 +78,11 @@ class RuntimeDesktopApiGuardTest {
         }
 
         private const val MEMORY = "lwjgl-memory"
-        private const val GLFW = "glfw"
-        private const val OPENAL = "openal"
         private const val STB = "stb"
         private const val ASSIMP = "assimp"
         private const val AWT = "awt/imageio"
         private const val STEAM = "steam"
         private const val GRAAL = "graal"
-
-        val DESKTOP_IMPLEMENTATIONS: Map<String, Set<String>> = mapOf(
-            "engine/platform/memory/LwjglNativeAllocator.kt" to setOf(MEMORY), // NativeMemory
-            "engine/core/DesktopPlatformHost.kt" to setOf(GLFW), // PlatformHost
-            "engine/core/GlContextHints.kt" to setOf(GLFW),
-            "engine/core/Window.kt" to setOf(MEMORY, GLFW, STB),
-            "engine/core/WindowController.kt" to setOf(MEMORY, GLFW),
-            "engine/input/glfw/GlfwInputBackend.kt" to setOf(GLFW), // InputBackend
-            "engine/platform/SteamPlatformServices.kt" to setOf(STEAM), // PlatformServicesProvider
-            "engine/platform/SteamPeerNetwork.kt" to setOf(STEAM), // PlatformServicesProvider (built by SteamPlatformServices)
-            "engine/scripting/host/TypeScriptHost.kt" to setOf(GRAAL), // ScriptHost
-            "engine/audio/LwjglAudioDevice.kt" to setOf(OPENAL), // AudioDevice
-            "engine/assets/decode/desktop/AwtFontSource.kt" to setOf(AWT), // FontSource
-            "engine/assets/decode/desktop/DesktopAudioDecoder.kt" to setOf(STB), // AudioDecoder
-            "engine/assets/decode/desktop/StbImageDecoder.kt" to setOf(STB), // ImageDecoder
-            "engine/assets/decode/desktop/WebpDecoder.kt" to setOf(AWT), // ImageDecoder
-        )
 
         val ALLOWED: Map<String, Set<String>> = mapOf(
             "engine/ecs/components/SkeletonComponent.kt" to setOf(MEMORY),
@@ -128,9 +102,6 @@ class RuntimeDesktopApiGuardTest {
             "game/samples/FeatureShowcase.kt" to setOf(AWT),
             "engine/assets/project/FileTypes.kt" to setOf(ASSIMP),
             "engine/utils/IcoWriter.kt" to setOf(AWT),
-            "engine/utils/ScreenshotUtils.kt" to setOf(MEMORY, STB, "tinyfd"),
-            "engine/utils/testing/FrameCapture.kt" to setOf(STB),
-            "engine/utils/testing/VisualAssertion.kt" to setOf(MEMORY, STB),
         )
     }
 }
