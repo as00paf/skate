@@ -15,7 +15,8 @@ pass() { echo "ok   $1"; }
 fail() { echo "FAIL $1" >&2; fails=$((fails + 1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
-hook() { env -u HERDR_ENV "$@" bash "$here/session-start.sh"; }
+# The lead path: a fixed project dir outside ../skate-worktrees, so the test also passes when run from a worktree.
+hook() { env -u HERDR_ENV CLAUDE_PROJECT_DIR=/lead-checkout "$@" bash "$here/session-start.sh"; }
 context() { jq -er '.hookSpecificOutput | select(.hookEventName == "SessionStart") | .additionalContext' <<<"$1"; }
 
 # --- session-start.sh ---------------------------------------------------------------------------------------------

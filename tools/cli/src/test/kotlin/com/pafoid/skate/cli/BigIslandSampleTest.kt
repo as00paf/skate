@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainScatterEntitySystem
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -44,22 +44,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val B = 66
-private const val T = 84
 private const val F6 = 295
 private const val F9 = 298
 private const val DT = 1f / 60f
 private const val MAX_SETTLE_FRAMES = 600
 
 class BigIslandSampleTest {
-
-    private class FakeInput : ScriptInput {
-        val pressed = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = false
-        override fun isKeyPressed(key: Int) = key in pressed
-        override fun isKeyReleased(key: Int) = false
-        override fun isMouseButtonDown(button: Int) = false
-        override fun action(name: String) = 0f
-    }
 
     /** Downward rays against the island's height field, as the terrain's ground collider answers them in Play. */
     private class GroundPhysics(val terrain: () -> TerrainComponent) : ScriptPhysics {
@@ -74,7 +64,7 @@ class BigIslandSampleTest {
         val scene: Scene = loadScene()
         val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
         val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<Transform>()!!
-        val input = FakeInput()
+        val input = TemplateInput(BigIslandTemplate.inputActions)
         val errors = mutableListOf<ScriptError>()
         private val build = TerrainSystem(debounceSeconds = 0f)
         private val stream = TerrainStreamingSystem(
@@ -85,7 +75,7 @@ class BigIslandSampleTest {
         private val controller = scene.children.single { it.name == BigIslandTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
         private val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(KotlinScriptHost()) },
-            ScriptServices(input = input, physics = GroundPhysics { terrain }, saves = { saves }),
+            ScriptServices(input = input.script, physics = GroundPhysics { terrain }, saves = { saves }),
             sceneRoot = { scene }, onError = { errors += it },
         )
 
@@ -94,9 +84,13 @@ class BigIslandSampleTest {
             listOf(build, stream, scatter).forEach { it.init(scene) }
         }
 
-        fun frame(vararg keys: Int) {
-            input.pressed.clear()
-            input.pressed.addAll(keys.toList())
+        /** [keys] held for this frame only; [button] is a gamepad button. */
+        fun frame(vararg keys: Int, button: Int? = null) {
+            input.keys.clear()
+            input.keys.addAll(keys.toList())
+            input.buttons.clear()
+            button?.let { input.buttons += it }
+            input.update()
             build.update(DT)
             stream.update(DT)
             scatter.update(DT)
@@ -220,10 +214,10 @@ class BigIslandSampleTest {
 
         val start = Vector3f(thrown.getComponent<Transform>()!!.translation)
         play.lookAt(thrown)
-        play.frame(T)
+        play.frame(button = GamepadConstants.BUTTON_Y)
         repeat(240) { play.frame() }
         val landed = Vector3f(thrown.getComponent<Transform>()!!.translation)
-        assertTrue(landed.distance(start) > 5f, "T threw the crate: from $start to $landed")
+        assertTrue(landed.distance(start) > 5f, "the gamepad's Y threw the crate: from $start to $landed")
         val ground = play.terrain.runtime.heightField!!.heightAt(landed.x, landed.z)
         assertEquals(ground, landed.y, 0.3f, "the thrown crate rests on the ground")
 

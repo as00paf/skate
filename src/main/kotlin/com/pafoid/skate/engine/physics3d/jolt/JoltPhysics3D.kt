@@ -71,7 +71,7 @@ import java.util.IdentityHashMap
  * thread.
  */
 class JoltPhysics3D internal constructor(
-    private val debugRenderer: DebugRenderer,
+    private val debugRenderer: DebugRenderer?,
     threads: Int = defaultThreadCount(),
 ) : IPhysics3D {
     private val layers = JoltLayers()
@@ -123,7 +123,11 @@ class JoltPhysics3D internal constructor(
     private val tempQ = Quaternionf()
     private var destroyed = false
 
+    /** Stays false without a debug renderer (headless worlds draw nothing). */
     override var debugEnabled = false
+        set(value) {
+            field = value && debugRenderer != null
+        }
 
     override var contactListener: PhysicsContactListener? = null
 
@@ -514,8 +518,9 @@ class JoltPhysics3D internal constructor(
     }
 
     override fun debugDraw(dt: Float) {
-        if (!debugEnabled || destroyed) return
-        for (handle in handles.values) JoltDebugDraw.draw(debugRenderer, handle)
+        val renderer = debugRenderer
+        if (!debugEnabled || destroyed || renderer == null) return
+        for (handle in handles.values) JoltDebugDraw.draw(renderer, handle)
     }
 
     override fun raycastClosest(from: Vector3f, to: Vector3f, excludeBody: IPhysicsBody3D?): Float? {
@@ -551,7 +556,7 @@ class JoltPhysics3D internal constructor(
     }
 
     private fun castRay(from: Vector3f, to: Vector3f) {
-        if (debugEnabled) debugRenderer.addLine3D(from, to, Vector3f(1f, 0f, 1f), 1)
+        if (debugEnabled) debugRenderer?.addLine3D(from, to, Vector3f(1f, 0f, 1f), 1)
         rayCollector.reset()
         val ray = RRayCast(
             RVec3(from.x.toDouble(), from.y.toDouble(), from.z.toDouble()),

@@ -61,6 +61,17 @@ class ProjectInputActionsTest {
     }
 
     @Test
+    fun aTemplateWithInputActions_WritesThem_AndTheProjectPointsAtThem() {
+        // Big Island and Parkour build their scenes from real prefabs, which this test mocks
+        for (template in listOf(MarbleRunTemplate, TetrisTemplate, RacingTemplate)) {
+            val (projectDir, project) = create(template.id)
+            assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template.id)
+            assertEquals(template.inputActions, ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText()), template.id)
+            dir.listFiles()?.forEach { it.deleteRecursively() }
+        }
+    }
+
+    @Test
     fun aNewProject_OpensItsAsset_InKeyBindings_AndANewActionIsWrittenThere() {
         val (projectDir, project) = create(EmptyTemplate.ID)
         val warnings = ArrayList<String>()
