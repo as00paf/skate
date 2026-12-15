@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -43,7 +42,7 @@ import com.pafoid.skate.editor.animation.controllereditor.BlendKind
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 
 class AnimatorWindowRenderTest {
 

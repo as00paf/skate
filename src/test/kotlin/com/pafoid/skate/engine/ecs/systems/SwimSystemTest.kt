@@ -23,8 +23,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.game.player.SkateStateSystem
-import com.pafoid.skate.game.player.withSkateComponents
+import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf

@@ -10,14 +10,17 @@ import kotlin.io.path.readText
 
 /**
  * Every concrete `@Serializable` subclass of `Component` or `SceneComponent` under `engine/` is registered in the
- * Serializer's polymorphic `Component` module; an unregistered one fails to save or load with the scene.
+ * Serializer's polymorphic `Component` module, or through `GameComponents.register { X() }` in the engine sources (the
+ * skate components); an unregistered one fails to save or load with the scene.
  */
 class ComponentRegistrationGuardTest {
 
     @Test
     fun Serialization_EveryConcreteSerializableComponentIsRegistered() {
-        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText())
-        val declared = MainSources.paths("engine").flatMap { serializableComponents(it.readText()) }
+        val engine = MainSources.paths("engine").map { it.readText() }
+        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText()) +
+            engine.flatMap { gameComponentNames(it) }
+        val declared = engine.flatMap { serializableComponents(it) }
 
         // A parser regression would otherwise pass vacuously.
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")
@@ -72,13 +75,28 @@ class ComponentRegistrationGuardTest {
         assertEquals(setOf("Transform", "DestructibleComponent"), registeredNames(registry))
     }
 
+    @Test
+    fun GameComponents_RegisteredByFactoryCount() {
+        val source = """
+            GameComponents.register { SkateStateComponent() }
+            GameComponents.register  {  com.pafoid.skate.engine.ecs.components.SkateComboComponent()  }
+            GameComponents.register(type, serializer, create)
+        """.trimIndent()
+
+        assertEquals(setOf("SkateStateComponent", "SkateComboComponent"), gameComponentNames(source))
+    }
+
     companion object {
+        private val GAME_COMPONENT = Regex("""GameComponents\.register\s*\{\s*([\w.]+)\(\s*\)\s*}""")
         private val SUBCLASS = Regex("""subclass\(\s*([\w.]+)::class\s*\)""")
         private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*<[^>{(]*>)?""")
         private val SUPERTYPE = Regex("""^\s*:\s*(?:Scene)?Component\(\)""")
 
         fun registeredNames(registry: String): Set<String> =
             SUBCLASS.findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
+
+        fun gameComponentNames(source: String): Set<String> =
+            GAME_COMPONENT.findAll(source).map { it.groupValues[1].substringAfterLast('.') }.toSet()
 
         fun serializableComponents(source: String): List<String> = CLASS_HEADER.findAll(source).mapNotNull { m ->
             val modifiers = m.groupValues[2].split(Regex("\\s+"))

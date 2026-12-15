@@ -29,8 +29,8 @@ import com.pafoid.skate.engine.physics3d.CompoundAndMeshColliderTest
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk

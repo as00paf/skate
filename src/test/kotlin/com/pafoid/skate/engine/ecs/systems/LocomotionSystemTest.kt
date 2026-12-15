@@ -19,9 +19,9 @@ import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.game.player.skater
-import com.pafoid.skate.game.player.withSkateComponents
-import com.pafoid.skate.game.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.player.skater
+import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -219,7 +219,7 @@ class LocomotionSystemTest {
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
         repeat(5) { chain.update(dt) }
 
-        assertEquals(com.pafoid.skate.game.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
+        assertEquals(com.pafoid.skate.engine.gameplay.skate.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
         assertTrue(body.linearVelocity.z > 0f, "rolls along the board's heading (+Z): ${body.linearVelocity}")
         assertEquals(LocomotionState.IDLE, go.getComponent<LocomotionComponent>()!!.state, "locomotion did not step it")
     }

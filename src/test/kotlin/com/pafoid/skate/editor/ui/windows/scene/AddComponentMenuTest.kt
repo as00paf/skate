@@ -25,9 +25,9 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
-import com.pafoid.skate.game.player.SkateComboComponent
-import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.player.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import io.mockk.every

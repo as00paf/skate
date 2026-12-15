@@ -102,7 +102,7 @@ skipped when `build.sh ping` finds one running). It is a plain Python script, no
 Agents never run Gradle themselves, and never `--stop`:
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*"   # :test with filters, from the agent's worktree
+tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # :test with filters, from the agent's worktree
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone

@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk

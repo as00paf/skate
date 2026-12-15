@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.objects.ApplyPrefabOverridesCommand
 import com.pafoid.skate.editor.commands.objects.RevertPrefabOverrideCommand
 import com.pafoid.skate.editor.commands.scene.SpawnPrefabCommand
+import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.serialization.Vector3fSerializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -12,8 +14,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

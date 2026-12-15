@@ -1,0 +1,201 @@
+package com.pafoid.skate.engine.ecs.components
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.gameplay.FlickPlayback
+import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.ProvidesSkeletonConfig
+import com.pafoid.skate.engine.gameplay.WritesAnimationParameters
+import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
+import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
+import com.pafoid.skate.engine.gameplay.skate.player.AirTuning
+import com.pafoid.skate.engine.gameplay.skate.player.BailTuning
+import com.pafoid.skate.engine.gameplay.skate.player.DEFAULT_SKATE_ANIMATIONS
+import com.pafoid.skate.engine.gameplay.skate.player.GrindTuning
+import com.pafoid.skate.engine.gameplay.skate.player.GrindType
+import com.pafoid.skate.engine.gameplay.skate.player.InputTuning
+import com.pafoid.skate.engine.gameplay.skate.player.ManualTuning
+import com.pafoid.skate.engine.gameplay.skate.player.ManualType
+import com.pafoid.skate.engine.gameplay.skate.player.PredictionTuning
+import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
+import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
+import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
+import com.pafoid.skate.engine.gameplay.skate.player.SkateState
+import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceResponse
+import com.pafoid.skate.engine.gameplay.skate.player.SurfaceResponseTuning
+import com.pafoid.skate.engine.gameplay.skate.player.TrickTuning
+import com.pafoid.skate.engine.gameplay.skate.player.TrickType
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
+import com.pafoid.skate.engine.terrain.surface.SurfaceTracker
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+import org.joml.Vector2f
+
+/**
+ * The skater's riding tuning and runtime state; a `*.character.json` is only the preset it starts from ([of]). The
+ * runtime fields are written through [SkateStep] and are never saved.
+ */
+@Serializable
+class SkateStateComponent(
+    var input: InputTuning = InputTuning(),
+    var push: PushTuning = PushTuning(),
+    var ride: RideTuning = RideTuning(),
+    var air: AirTuning = AirTuning(),
+    var grind: GrindTuning = GrindTuning(),
+    var manual: ManualTuning = ManualTuning(),
+    var bail: BailTuning = BailTuning(),
+    var tricks: TrickTuning = TrickTuning(),
+    /** Decides which way a body spin is frontside. */
+    var preferredStance: PreferredStance = PreferredStance.REGULAR,
+    var spotCamera: SpotCameraTuning = SpotCameraTuning(),
+    var prediction: PredictionTuning = PredictionTuning(),
+    var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(),
+    /** In `Assets/Data/`; blank = built-in humanoid. */
+    override var skeletonConfig: String = "",
+    /** Controller state request per [SkateState] name. */
+    var animations: Map<String, String> = DEFAULT_SKATE_ANIMATIONS,
+) : Component(), WritesAnimationParameters, ProvidesSkeletonConfig {
+
+    /** Meaningful while the `MountRiderComponent` is mounted. */
+    @Transient var state: SkateState = SkateState.IDLE
+    @Transient var stateTime: Float = 0f
+    @Transient var previousState: SkateState? = null
+
+    @Transient var intent: SkateIntent = SkateIntent.NONE
+    @Transient var mountRequest: MountRequest = MountRequest.NONE
+
+    @Transient var speed: Float = 0f
+    /** m/s, + up. */
+    @Transient var verticalSpeed: Float = 0f
+    @Transient var grounded: Boolean = true
+    @Transient var airborneTime: Float = 0f
+    /** m/s since leaving the ground; the impact when touching down. */
+    @Transient var fallSpeed: Float = 0f
+    /** Kept for the animation after the air state ends. */
+    @Transient var landingImpact: Float = 0f
+    @Transient var pushHeld: Boolean = false
+    @Transient var brakeHeld: Boolean = false
+    @Transient var manualHeld: Boolean = false
+    /** Asked by the trick stick on entering a manual; null lets the lean pick. */
+    @Transient var requestedManual: ManualType? = null
+    /** Share of [AirTuning.ollieImpulse] for the next ollie. */
+    @Transient var popStrength: Float = 1f
+    @Transient var jumpPressed: Boolean = false
+    @Transient var nearGrindable: Boolean = false
+    /** Degrees between facing and travel direction (0..180), 0 when unknown. */
+    @Transient var landingErrorDeg: Float = 0f
+    /** The board travels opposite to the rider's facing. */
+    @Transient var fakie: Boolean = false
+    /** Radians since the pop, + = left; names the body spin on landing. */
+    @Transient var spinTurn: Float = 0f
+    /** The air turn rate is [TrickTuning.spinTurnRate]. */
+    @Transient var spinning: Boolean = false
+    /** Off where the steering stick picks the flip (buttons). */
+    @Transient var spinWithTrick: Boolean = true
+    @Transient var grindType: GrindType = GrindType.FIFTY_FIFTY
+    @Transient var manualType: ManualType = ManualType.MANUAL
+    /** Degrees; 0 = perfectly balanced. */
+    @Transient var manualAngle: Float = 0f
+    /** The AIR state was entered with an ollie this frame. */
+    @Transient var ollie: Boolean = false
+    @Transient val move: Vector2f = Vector2f()
+    @Transient var requestedTrick: TrickType? = null
+    /** Null when none, e.g. rolled off a ledge. */
+    @Transient var trick: TrickType? = null
+    @Transient var trickTime: Float = 0f
+    @Transient val popFlick: FlickPlayback = FlickPlayback()
+    /** The board while riding; null: unknown, rides as concrete. */
+    @Transient var groundSurface: SurfaceType? = null
+    @Transient val surfaceTracker: SurfaceTracker = SurfaceTracker()
+
+    /** Null when unknown or the response is off. */
+    val responseSurface: SurfaceType? get() = groundSurface?.takeIf { surfaceResponse.enabled }
+
+    /** Counts a backward (fakie) landing as straight: 0..90 degrees. */
+    val straightErrorDeg: Float get() = minOf(landingErrorDeg, 180f - landingErrorDeg)
+
+    /** As for a boardslide. */
+    val acrossTravel: Boolean
+        get() = landingErrorDeg >= tricks.boardslideMinDeg && landingErrorDeg <= 180f - tricks.boardslideMinDeg
+
+    /** Falling or rolling onto the grindable edge fast enough. */
+    val canLockGrind: Boolean get() = nearGrindable && speed >= grind.minEntrySpeed && verticalSpeed <= 0f
+
+    val softenedImpact: Float get() = SkateSurfaceResponse.landingImpact(fallSpeed, responseSurface, surfaceResponse)
+
+    /** Touching down now is a bail. */
+    val trickUnfinished: Boolean get() = trick?.let { trickTime < tricks.duration(it) } ?: false
+
+    override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
+
+    /** Other sections and the blend times come from [base]. */
+    fun toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(
+        input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
+        manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
+        spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
+        animations = animations, surfaceResponse = surfaceResponse.copy(),
+    )
+
+    override fun reset() {
+        state = SkateState.IDLE
+        stateTime = 0f
+        previousState = null
+        intent = SkateIntent.NONE
+        mountRequest = MountRequest.NONE
+        speed = 0f
+        verticalSpeed = 0f
+        grounded = true
+        airborneTime = 0f
+        fallSpeed = 0f
+        landingImpact = 0f
+        pushHeld = false
+        brakeHeld = false
+        manualHeld = false
+        requestedManual = null
+        popStrength = 1f
+        jumpPressed = false
+        nearGrindable = false
+        landingErrorDeg = 0f
+        fakie = false
+        spinTurn = 0f
+        spinning = false
+        spinWithTrick = true
+        grindType = GrindType.FIFTY_FIFTY
+        manualType = ManualType.MANUAL
+        manualAngle = 0f
+        ollie = false
+        move.zero()
+        requestedTrick = null
+        trick = null
+        trickTime = 0f
+        popFlick.stop()
+        groundSurface = null
+        surfaceTracker.reset()
+    }
+
+    companion object {
+        const val P_SPEED = "speed"
+        const val P_VERTICAL_SPEED = "verticalSpeed"
+        const val P_AIR_TIME = "airTime"
+        const val P_LAND_IMPACT = "landImpact"
+        const val P_MANUAL_BALANCE = "manualBalance"
+        const val P_TURN = "turn"
+
+        /**
+         * Units: `speed`, `verticalSpeed` (+ up) and `landImpact` in m/s, `airTime` in s, `manualBalance` and `turn` -1..1.
+         */
+        val ANIMATION_PARAMETERS: List<ParameterDef> =
+            listOf(P_SPEED, P_VERTICAL_SPEED, P_AIR_TIME, P_LAND_IMPACT, P_MANUAL_BALANCE, P_TURN)
+                .map { ParameterDef(it, ParameterType.FLOAT) }
+
+        /** Copies: editing the component leaves [config] alone. */
+        fun of(config: SkateControllerConfig = SkateControllerConfig()) = SkateStateComponent(
+            input = config.input.copy(), push = config.push.copy(), ride = config.ride.copy(), air = config.air.copy(),
+            grind = config.grind.copy(), manual = config.manual.copy(), bail = config.bail.copy(),
+            tricks = config.tricks.deepCopy(), preferredStance = config.preferredStance,
+            spotCamera = config.spotCamera.copy(), prediction = config.prediction.copy(),
+            skeletonConfig = config.skeletonConfig, animations = config.animations,
+            surfaceResponse = config.surfaceResponse.copy(),
+        )
+    }
+}
