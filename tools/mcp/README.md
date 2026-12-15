@@ -86,6 +86,13 @@ completes later.
 | `audio_editComponent` | edit | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 | `audio_editReverbZone` | edit | A Reverb Zone's preset, radius, priority and levels | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 
+### code
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `code_build` | file | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load |  |
+| `code_status` | query | The loaded game module (key, entry, last errors), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts in Code/ with their state and last errors |  |
+
 ### component
 
 | Tool | Kind | Description | Arguments |
@@ -250,7 +257,7 @@ completes later.
 | `scene_entities` | query | A scene's entity tree with each entity's path and component types | `scene`* (string): Scene name |
 | `scene_list` | query | The project's scenes with their root entity counts |  |
 | `scene_rename` | edit | Renames an open scene and its file | `scene`* (string): Scene name<br>`newName`* (string): New scene name |
-| `scene_run` | query | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`track` (string): Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
+| `scene_run` | query | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`track` (string): Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 | `scene_save` | file | Writes one open scene (or prefab) to its file | `scene`* (string): Scene name |
 | `scene_saveAs` | file | Writes an open scene to another .scene file and renames the scene after it | `scene`* (string): Scene name<br>`path`* (string): Target .scene file |
 

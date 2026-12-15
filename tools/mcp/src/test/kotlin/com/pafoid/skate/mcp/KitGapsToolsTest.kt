@@ -86,6 +86,27 @@ class KitGapsToolsTest {
     }
 
     @Test
+    fun CodeTools_BuildReportsPathAndLine_StatusShowsTheModule_SceneRunFailsOnCodeErrors() {
+        open("Coded")
+        val code = File(projectDir, "Code").apply { mkdirs() }
+        File(code, "Game.kt").writeText(
+            "package mcpcodegame\n\nimport com.pafoid.skate.engine.modules.GameModule\n\nobject McpGame : GameModule\n",
+        )
+        File(code, "Broken.kt").writeText("package mcpcodegame\n\nval broken: Int = \"text\"\n")
+        val build = toolName(EditorOperations.find("code.build")!!)
+        val (error, text) = call(build, "{}")
+        assertTrue(error && "Code/Broken.kt" in text && "\"line\":3" in text, text)
+        val (runError, runText) = call(toolName(EditorOperations.find("scene.run")!!), """{"frames":2}""")
+        assertTrue(runError && "Code/Broken.kt:3" in runText, runText)
+
+        File(code, "Broken.kt").delete()
+        assertTrue("\"entry\":\"mcpcodegame.McpGame\"" in ok("code.build", "{}"))
+        val status = Json.parseToJsonElement(ok("code.status", "{}")).jsonObject
+        assertEquals("mcpcodegame.McpGame", status["module"]!!.jsonObject["entry"]!!.jsonPrimitive.content)
+        ok("scene.run", """{"frames":2}""")
+    }
+
+    @Test
     fun SceneRun_Fails_WhenAScriptThrows() {
         val scene = open("Throws")
         File(projectDir, "Assets/Scripts/Boom.lua").apply { parentFile.mkdirs() }.writeText("function onUpdate(ctx, dt)\n  error('kaboom')\nend")

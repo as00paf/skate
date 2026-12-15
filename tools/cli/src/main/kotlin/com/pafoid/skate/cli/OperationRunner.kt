@@ -10,7 +10,10 @@ import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -110,6 +113,14 @@ class OperationRunner(
         return withSession(project, dryRun) { session -> calls.all { (id, args) -> invoke(session, id, args) } }
     }
 
+    /** The result's `errors`, one line each: a string as it is, a `{path, line, column, message}` as `path:line:column: message`. */
+    private fun errorLines(data: JsonElement): List<String> =
+        ((data as? JsonObject)?.get("errors") as? JsonArray).orEmpty().map { e ->
+            val o = e as? JsonObject ?: return@map (e as? JsonPrimitive)?.contentOrNull ?: e.toString()
+            fun part(key: String) = (o[key] as? JsonPrimitive)?.contentOrNull
+            listOfNotNull(part("path"), part("line"), part("column")).joinToString(":") + ": " + part("message").orEmpty()
+        }
+
     private fun invoke(session: EditorSession, id: String, args: JsonObject): Boolean {
         val op = EditorOperations.find(id)
         val result = op?.invoke(session, args) ?: OpResult.Failed("Unknown operation '$id' (see 'skate ops')")
@@ -117,7 +128,10 @@ class OperationRunner(
             is OpResult.Ok -> {
                 out(result.data.toString())
                 // A pixel operation that logged errors: the result (and its files) are there, the run is still a failure.
-                if (result.hasErrors) err("skate: $id: errors were logged (see \"errors\" in the result)")
+                if (result.hasErrors) {
+                    err("skate: $id: errors were logged (see \"errors\" in the result)")
+                    errorLines(result.data).forEach { err("  $it") }
+                }
                 !result.hasErrors
             }
             is OpResult.Failed -> {

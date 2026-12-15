@@ -98,7 +98,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-scripting",
-            areas = listOf("script"),
+            areas = listOf("script", "code"),
             components = listOf(ComponentCategory.SCRIPTING),
             extraReferences = listOf(AiReference("script-api.md", "Script API", "{{scriptApi}}")),
         ),

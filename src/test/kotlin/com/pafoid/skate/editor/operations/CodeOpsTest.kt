@@ -1,0 +1,179 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.templates.EmptyTemplate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.MethodOrderer
+import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.TestMethodOrder
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+/** A package of its own: module classes register process-wide, so names must not meet another test's. */
+private const val PKG = "codeopsgame"
+
+private fun component(pkg: String = PKG) = """package $pkg
+
+import com.pafoid.skate.engine.ecs.components.Component
+import kotlinx.serialization.Serializable
+
+@Serializable
+class Coin(var value: Int = 1) : Component()
+"""
+
+/** [explode]: the system throws on line 12 of Game.kt. */
+private fun game(explode: Boolean, pkg: String = PKG) = """package $pkg
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.modules.EngineHooks
+import com.pafoid.skate.engine.modules.GameHooks
+import com.pafoid.skate.engine.modules.GameModule
+import com.pafoid.skate.engine.modules.component
+
+class CoinSystem : System() {
+    override fun update(dt: Float) {
+        if ($explode) error("coin boom")
+    }
+}
+
+object CoinGame : GameModule {
+    override fun register(hooks: GameHooks) = hooks.component { Coin() }
+    override fun install(engine: Engine, hooks: EngineHooks) = hooks.system(CoinSystem())
+}
+"""
+
+/** `code.build`, `code.status`, the module loaded at project open and `scene.run` failing on module errors. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation::class)
+class CodeOpsTest {
+    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+    private val dir = createTempDirectory("skate-code-ops").toFile()
+    private val session = emptyHeadlessEditorSession { _, _ -> }
+    private val projectDir: File by lazy {
+        val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+            put("name", "CodeOps")
+            put("folder", dir.path)
+            put("template", EmptyTemplate.ID)
+            put("copyEngineDefaults", false)
+            put("includeAiFiles", false)
+        })
+        assertTrue(created is OpResult.Ok, "$created")
+        session.projectFile.parentFile
+    }
+
+    @AfterAll
+    fun cleanup() {
+        session.close()
+        runCatching { dir.deleteRecursively() }
+    }
+
+    private fun write(path: String, text: String) = File(projectDir, path).apply { parentFile.mkdirs() }.writeText(text)
+
+    private fun build(): OpResult.Ok {
+        val result = CodeOps.build.invoke(session, JsonObject(emptyMap()))
+        assertTrue(result is OpResult.Ok, "$result")
+        return result as OpResult.Ok
+    }
+
+    private fun status(): JsonObject = (CodeOps.status.invoke(session, JsonObject(emptyMap())) as OpResult.Ok).data.jsonObject
+
+    private fun run(frames: Int = 3): OpResult = QueryOps.sceneRun.invoke(session, buildJsonObject { put("frames", frames) })
+
+    @Test
+    @Order(1)
+    fun Build_WithNoCode_IsOk_AndStatusShowsNoModule() {
+        projectDir
+        val result = build()
+        assertFalse(result.hasErrors, "${result.data}")
+        assertTrue(result.data.jsonObject["ok"]!!.jsonPrimitive.boolean)
+        assertFalse(status()["module"]!!.jsonObject["loaded"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    @Order(2)
+    fun Build_LoadsTheModule_StatusListsWhatItRegistered_AndSceneRunPlaysItsSystems() {
+        write("Code/Coin.kt", component())
+        write("Code/Game.kt", game(explode = false))
+        write("Code/hud.lua", "-- a project script")
+        val result = build()
+        val data = result.data.jsonObject
+        assertFalse(result.hasErrors, "$data")
+        assertEquals("$PKG.CoinGame", data["entry"]!!.jsonPrimitive.content)
+        assertNotNull(data["key"]!!.jsonPrimitive.content)
+        assertEquals(0, data["errors"]!!.jsonArray.size)
+
+        val status = status()
+        assertTrue(status["module"]!!.jsonObject["loaded"]!!.jsonPrimitive.boolean)
+        val components = status["registered"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("$PKG.Coin"), components)
+        assertEquals(0, status["registered"]!!.jsonObject["systems"]!!.jsonArray.size, "systems are installed in Play only")
+        val scripts = status["projectScripts"]!!.jsonArray.map { it.jsonObject["path"]!!.jsonPrimitive.content }
+        assertEquals(listOf("Code/hud.lua"), scripts)
+
+        assertTrue(run() is OpResult.Ok, "a module system that does not throw")
+        assertFalse(session.moduleHost!!.isPlaying, "install is released after the run")
+    }
+
+    @Test
+    @Order(3)
+    fun SceneRun_Fails_WhenAModuleSystemThrows_WithItsFileAndLine() {
+        write("Code/Game.kt", game(explode = true))
+        assertFalse(build().hasErrors)
+        val result = run()
+        assertTrue(result is OpResult.Failed, "$result")
+        val message = (result as OpResult.Failed).message
+        assertTrue("Code/Game.kt:12" in message && "coin boom" in message, message)
+        write("Code/Game.kt", game(explode = false))
+        assertFalse(build().hasErrors)
+    }
+
+    @Test
+    @Order(4)
+    fun Build_ReportsCompileErrorsWithPathAndLine_KeepsTheOldModule_AndSceneRunFails() {
+        val loadedKey = session.moduleHost!!.key
+        write("Code/Broken.kt", "package $PKG\n\nval broken: Int = \"not an int\"\n")
+        val result = build()
+        assertTrue(result.hasErrors)
+        val data = result.data.jsonObject
+        assertFalse(data["ok"]!!.jsonPrimitive.boolean)
+        val error = data["errors"]!!.jsonArray.first().jsonObject
+        assertEquals("Code/Broken.kt", error["path"]!!.jsonPrimitive.content)
+        assertEquals(3, error["line"]!!.jsonPrimitive.int)
+        assertEquals(loadedKey, session.moduleHost!!.key, "the previous module keeps running")
+        assertEquals(1, status()["module"]!!.jsonObject["lastErrors"]!!.jsonArray.size)
+
+        val run = run()
+        assertTrue(run is OpResult.Failed && "Code/Broken.kt:3" in run.message, "$run")
+        File(projectDir, "Code/Broken.kt").delete()
+        assertFalse(build().hasErrors)
+        assertTrue(run() is OpResult.Ok)
+    }
+
+    @Test
+    @Order(5)
+    fun ASessionOpenedOnTheProject_LoadsTheModuleAtOpen_AndClosingReleasesIt() {
+        // The module's types register process-wide: the project is open in one session at a time.
+        session.close()
+        assertEquals(null, session.moduleHost, "closing the project released the module")
+        val reopened = headlessEditorSession(projectDir) { _, _ -> }
+        try {
+            assertEquals("$PKG.CoinGame", reopened.moduleHost!!.entry, "loaded at open, before any code.build")
+        } finally {
+            reopened.close()
+        }
+    }
+}

@@ -38,8 +38,9 @@ Commands:
          [--track <path,...>]
                                             Play a copy of a scene headless as the game does (physics,
                                             systems, scripts) and print engine stats (scene.run); fails when
-                                            a script does not compile or throws; --input presses project
-                                            input actions by frame; --track prints entities' end positions
+                                            the game's Code/ or a script does not compile or throws;
+                                            --input presses project input actions by frame; --track
+                                            prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -300,6 +301,16 @@ A Reverb Zone's preset, radius, priority and levels
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
+
+### code
+
+#### `code.build` (file)
+
+Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load
+
+#### `code.status` (query)
+
+The loaded game module (key, entry, last errors), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts in Code/ with their state and last errors
 
 ### component
 
@@ -1130,7 +1141,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

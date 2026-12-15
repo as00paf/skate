@@ -140,7 +140,7 @@ object QueryOps {
      */
     val sceneRun = object : Operation<Run>(
         "scene.run",
-        "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed",
+        "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed",
         OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
@@ -162,11 +162,20 @@ object QueryOps {
             args.track.forEach { session.entity(source, it) }
             val paths = session.engine.serializer.assetPaths
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
+            // The game module (Code/) must load: the scene's module components and systems depend on it.
+            val module = session.moduleHost
+            session.codeErrors.takeIf { it.isNotEmpty() }?.let { errors ->
+                throw OpFailure("Code errors (fix Code/, then code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
+            }
             val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
-            val played = session.playEngine().play(source.name, snapshot, ScenePlayer(args.dt, timeline), args.frames)
-            // A game's smoke test: a script that does not compile or throws fails the run (non-zero exit in the CLI).
-            if (played.scriptErrors.isNotEmpty()) {
-                throw OpFailure("Script errors in scene '${source.name}':\n" + played.scriptErrors.distinct().joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
+            val (played, moduleErrors) = session.collectModuleErrors {
+                session.playEngine().play(source.name, snapshot, ScenePlayer(args.dt, timeline), args.frames, module)
+            }
+            // A game's smoke test: a script or module system that does not compile or throws fails the run (non-zero
+            // exit in the CLI).
+            val errors = (played.scriptErrors + moduleErrors).distinct()
+            if (errors.isNotEmpty()) {
+                throw OpFailure("Script errors in scene '${source.name}':\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             return OpResult.Ok(buildJsonObject {
                 runStats(source, played.run, args.dt)
