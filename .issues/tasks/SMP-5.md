@@ -1,6 +1,6 @@
 id: SMP-5
 title: TLG-85 S4: Feature Showcase into editor templates; clip catalogs to engine defaults
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: QA-52
