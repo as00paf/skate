@@ -71,11 +71,15 @@ tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
+tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 
 `build.sh` takes no Gradle flags: `-D…`, `-P…`, `--no-daemon`, `--stop`, and raw tasks such as `run` or `runGame` are
-refused (exit 2). The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
+refused (exit 2). To see the editor or a game for real, use the run lane (`build.sh run`, one window at a time): it
+builds and opens the window, keeps PNG screenshots at `--shot` seconds (default: one at the end) and with `--video` an
+MJPEG `video.avi` in the job directory (paths in the result), then closes the window after `--seconds` (default 15,
+max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
 Testing tiers: you run the full suite once per round, in the integration worktree: `tools/herdr/build.sh full` (test and testGpu, runs alone, high priority). Re-run single failing classes with `build.sh test --tests "<class>"`.
