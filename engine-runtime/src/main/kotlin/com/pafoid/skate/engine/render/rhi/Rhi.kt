@@ -24,7 +24,15 @@ data class RhiCaps(
     val blockCompression: Boolean = false,
     /** Block formats [RhiTexture.uploadBlocks] takes as they are, cooked offline; empty on desktop. */
     val blockFormats: Set<BlockFormat> = emptySet(),
+    /**
+     * Shader array sizes this device lowers, by `#define` name ([ShaderLimits]); empty when it compiles them as
+     * written. The code that fills those arrays reads [shaderLimit].
+     */
+    val shaderLimits: Map<String, Int> = emptyMap(),
 ) {
+    /** [default] (the size the shaders declare), or less on this device. */
+    fun shaderLimit(name: String, default: Int): Int = minOf(default, shaderLimits[name] ?: default)
+
     /** Every [RhiDevice.createTexture] calls it first: a [TextureDesc.blocks] format this device does not store is refused. */
     fun requireBlocks(desc: TextureDesc) {
         val blocks = desc.blocks ?: return
@@ -92,6 +100,21 @@ object RhiContext {
 
     fun require(): RhiDevice =
         device ?: error("No RHI device: create one (OpenGlDevice.create()) once the window's context is current")
+
+    /** [RhiCaps.shaderLimit] of the current device; [default] without one. */
+    fun shaderLimit(name: String, default: Int): Int = device?.caps?.shaderLimit(name, default) ?: default
+}
+
+/** `#define` names of shader array sizes a device may lower ([RhiCaps.shaderLimits]). */
+object ShaderLimits {
+    /** `LightBlock` lights (`lighting.glsl`), LightPacking.MAX_LIGHTS. */
+    const val MAX_LIGHTS = "MAX_LIGHTS"
+
+    /** `ShadowBlock` local layer matrices (`lighting.glsl`), LocalShadows.MAX_LAYERS. */
+    const val MAX_LOCAL_SHADOW_LAYERS = "MAX_LOCAL_SHADOW_LAYERS"
+
+    /** `SkinBlock` joints (every skinned shader), SkeletonComponent's MAX_BONES. */
+    const val MAX_BONES = "MAX_BONES"
 }
 
 /** [close] releases it once (deferred to [RhiDevice.endFrame]); further calls do nothing. */

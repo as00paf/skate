@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
+import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,6 +38,9 @@ class GlesEs30Test {
         assertEquals(GlesDevice.BACKEND_ES30, device.caps.backend)
         device.createShader(ShaderDesc("s", SOURCE, SOURCE))
         assertTrue(api.sources.values.isNotEmpty() && api.sources.values.all { it.startsWith(GlslToGles.VERSION_300) }, api.sources.values.toString())
+        assertEquals(GlslToGles.ES30_LIMITS, device.caps.shaderLimits)
+        assertEquals(GlslToGles.ES30_LIMITS.getValue(ShaderLimits.MAX_LIGHTS), device.caps.shaderLimit(ShaderLimits.MAX_LIGHTS, 64))
+        assertEquals(3, device.caps.shaderLimit(ShaderLimits.MAX_LIGHTS, 3), "never above what the shaders declare")
     }
 
     @Test
@@ -63,6 +67,8 @@ class GlesEs30Test {
         val api = FakeGlesApi()
         val device = GlesDevice.create(api)
         assertTrue(device.features.es32 && device.features.colorBufferFloat)
+        assertEquals(emptyMap<String, Int>(), device.caps.shaderLimits)
+        assertEquals(64, device.caps.shaderLimit(ShaderLimits.MAX_LIGHTS, 64))
         device.createShader(ShaderDesc("s", SOURCE, SOURCE))
         assertTrue(api.sources.values.all { it.startsWith(GlslToGles.VERSION) })
         assertEquals(Gles.RGBA16F, colorFormat(FakeGlesApi(), PixelFormat.RGBA16F))

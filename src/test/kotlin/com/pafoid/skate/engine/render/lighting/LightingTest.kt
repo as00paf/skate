@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.lighting
 
+import com.pafoid.skate.engine.ecs.components.MAX_BONES
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.nio.FloatBuffer
@@ -71,5 +72,30 @@ class LightingTest {
         val src = javaClass.getResource("/shaders/lighting.glsl")!!.readText() // REN-28 task 1: lights live in the include
         assertTrue("#define MAX_LIGHTS ${LightPacking.MAX_LIGHTS}\n" in src.replace("\r", ""))
         assertTrue("#define MAX_LIGHTS_PER_OBJECT ${LightCulling.MAX_LIGHTS_PER_OBJECT}\n" in src.replace("\r", ""))
+    }
+
+    @Test
+    fun SkinnedShaders_DeclareSkeletonComponentsJointCount() {
+        for (name in listOf("shader_3d_default.glsl", "shader_3d_picking.glsl", "shadow.glsl", "selection_mask.glsl")) {
+            val src = javaClass.getResource("/shaders/$name")!!.readText()
+            assertTrue("#define MAX_BONES $MAX_BONES " in src, name) // GlslToGles finds it by name on GL ES 3.0
+        }
+    }
+
+    @Test
+    fun SceneLights_OverTheLimit_KeepTheNearestCamera_InSceneOrder() {
+        // Ranges ~88 m at intensity 1: a (x=0) and b (x=10) contain the camera at x=5 and tie on the first key
+        val a = point(0f); val b = point(10f); val far = point(200f); val c = point(4f)
+        val lights = mutableListOf(a, far, b, c)
+        SceneLights.keepNearest(lights, 2, Vector3f(5f, 0f, 0f))
+        assertEquals(listOf(a, c), lights, "far is outside its range; a and b tie at 5 m, so the later one goes")
+    }
+
+    @Test
+    fun SceneLights_UnderTheLimit_OrWithoutACamera_KeepSceneOrder() {
+        val a = point(0f); val b = point(10f); val c = point(4f)
+        assertEquals(listOf(a, b, c), SceneLights.keepNearest(mutableListOf(a, b, c), 3, Vector3f()))
+        assertEquals(listOf(a, b), SceneLights.keepNearest(mutableListOf(a, b, c), 2, null))
+        assertEquals(emptyList(), SceneLights.keepNearest(mutableListOf(a), 0, Vector3f()))
     }
 }
