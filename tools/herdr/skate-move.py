@@ -120,12 +120,11 @@ def planned_moves(files):
         if rel in seen:
             continue
         for root in (MAIN, TEST):
-            for sub in SUBS + ("",):
-                for old_sub in (SUBS if sub == "" else (sub,)):
-                    old = root + "game/" + old_sub + "/" + os.path.basename(rel)
-                    if target_dir(old) == rel:
-                        moves.append(Move(old, rel))
-                        seen.add(rel)
+            for old_sub in SUBS + ("ui",):
+                old = root + "game/" + old_sub + "/" + os.path.basename(rel)
+                if rel not in seen and target_dir(old) == rel:
+                    moves.append(Move(old, rel))
+                    seen.add(rel)
     uniq = {m.old: m for m in moves}
     return sorted(uniq.values(), key=lambda m: m.old)
 
@@ -439,6 +438,28 @@ def collisions(moves, files, table):
     return errors
 
 
+GAME_IN_CODE = re.compile(r"\bcom\.pafoid\.skate\.game\b(?!\w)")
+
+
+def guard_allowlists(text, moves, fileset, changed):
+    """EngineGameBoundaryGuardTest: moved files leave GAME_PACKAGE_ALLOWED; moved engine files that still use the
+    `game` package (game.samples until S4) join ENGINE_TO_GAME_ALLOWED. Its test fixtures keep the old names."""
+    olds = {m.old for m in moves}
+    lines = [l for l in text.splitlines(True) if l.strip().rstrip(",").strip('"') not in olds]
+    still = sorted(m.new for m in moves if m.new.startswith(MAIN + "engine/") and GAME_IN_CODE.search(
+        code_only(changed.get(m.current(fileset)) or read_file(m.current(fileset)))))
+    start = next((i for i, l in enumerate(lines) if "val ENGINE_TO_GAME_ALLOWED" in l), None)
+    if start is None:
+        return "".join(lines)
+    end = next(i for i in range(start, len(lines)) if lines[i].strip() == ")")
+    entries = {l.strip().rstrip(",").strip('"') for l in lines[start + 1:end]}
+    eol = "\r\n" if lines[start].endswith("\r\n") else "\n"
+    indent = re.match(r"\s*", lines[start + 1] if end > start + 1 else lines[start]).group(0)
+    entries |= set(still)
+    lines[start + 1:end] = [f'{indent}"{e}",{eol}' for e in sorted(entries)]
+    return "".join(lines)
+
+
 def compute(files):
     """(moves, {path: new text}, warnings, errors) of the rewrite on the current tree; nothing is written."""
     moves = planned_moves(files)
@@ -468,8 +489,7 @@ def compute(files):
         original = read_file(path)
         text = original
         if path == GUARD:
-            olds = {mv.old for mv in moves}
-            text = "".join(l for l in original.splitlines(True) if l.strip().rstrip(",").strip('"') not in olds)
+            continue  # after the others: its allowlists follow their results
         else:
             if m:
                 text = re.sub(r"^package\s+" + re.escape(m.old_pkg) + r"\s*$", "package " + m.new_pkg, text,
@@ -483,6 +503,11 @@ def compute(files):
                         (ordering_id(path, imports[0]), ordering_id(path, imports[1])))
         if text != original:
             changed[path] = text
+    if GUARD in fileset:
+        original = read_file(GUARD)
+        text = guard_allowlists(original, moves, fileset, changed)
+        if text != original:
+            changed[GUARD] = text
     for path in files:
         if not path.endswith("detekt-baseline.xml") or (path not in hits and path not in ordering):
             continue
