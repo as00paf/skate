@@ -19,6 +19,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -67,7 +71,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
-    ScriptAiTargetSpotted::class, ScriptHealth::class,
+    ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
+    ScriptUiFocusChange::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -256,6 +261,20 @@ internal object Docs {
         "ScriptAiStateChange.to" to "The state it entered.",
         "ScriptAiTargetSpotted.entity" to "The AI that noticed a target (event ai.target_spotted).",
         "ScriptAiTargetSpotted.target" to "The entity it noticed.",
+        "ScriptAnimator.hasController" to "True once the Animator runs an animation controller, so parameters have an effect.",
+        "ScriptAnimator.state" to "Controller state playing on the base layer (the one being left during a crossfade); empty without a controller.",
+        "ScriptAnimator.setFloat" to "Sets a float parameter of the controller; false without a controller or for NaN or infinite values.",
+        "ScriptAnimator.getFloat" to "Value of a float parameter; 0 when unset or without a controller.",
+        "ScriptAnimator.setBool" to "Sets a bool parameter of the controller; false without a controller.",
+        "ScriptAnimator.getBool" to "Value of a bool parameter; false when unset or without a controller.",
+        "ScriptAnimator.setTrigger" to "Sets a trigger, kept until a transition that uses it fires; false without a controller.",
+        "ScriptAnimator.play" to "Asks the controller for a state (sets its bool parameter); without one, plays the clip whose name contains it.",
+        "ScriptAnimationEvent.entity" to "The animated entity (event animation.event).",
+        "ScriptAnimationEvent.name" to "Name of the event marker crossed (e.g. footstep).",
+        "ScriptAnimationEvent.state" to "Controller state whose clip holds the marker.",
+        "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
+        "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
+        "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

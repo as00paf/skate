@@ -112,6 +112,61 @@ onUpdate { ctx, _ ->
 }
 ```
 
+## Animator and game UI (SCR-26)
+
+These work the same in Kotlin Script, Lua and TypeScript.
+
+- **Animator:** `getComponent<ScriptAnimator>()` / `getComponent("Animator")` on an entity with an `Animator`.
+  - `setFloat(name, value)`, `setBool(name, value)` and `setTrigger(name)` set the parameters that drive its animation
+    controller's transitions. A trigger stays set until a transition that uses it fires.
+  - `getFloat(name)` and `getBool(name)` read them back.
+  - `play(state)` asks the controller for a state: it sets that state's bool parameter and clears the one asked for
+    before. Without a controller it plays the first clip whose name contains `state`.
+  - `state` is the controller state playing on the base layer. `hasController` says whether a controller runs.
+  - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
+    first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
+    `onUpdate`. A NaN or infinite float is refused (false).
+- **Animation events:** `ctx.events.on("animation.event")` (`ScriptAnimationEvents.EVENT`) receives every event
+  marker an animation controller's clip crosses, from every animated entity. The payload is
+  `{ entity, name, state }` (`ScriptAnimationEvent`). Check `entity` to react to one character only.
+- **UI clicks and focus:**
+  - `ctx.events.on("ui.clicked")` (`ScriptUiEvents.CLICKED`) receives button clicks, taps and keyboard or gamepad
+    confirms. The payload is `{ entity }` (`ScriptUiClick`): the button's entity, so check its `name`.
+  - `ctx.events.on("ui.focus_changed")` (`ScriptUiEvents.FOCUS_CHANGED`) receives focus moves. The payload is
+    `{ from, to }` (`ScriptUiFocusChange`); either one is null when no widget had or has focus.
+
+Like the AI events, these are sent before the scripts' next update, and a handler that throws disables only its own
+script.
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on(ScriptAnimationEvents.EVENT) { e ->
+        val marker = e as ScriptAnimationEvent
+        if (marker.entity.id == ctx.entity.id && marker.name == "footstep") ctx.log.info("step in ${marker.state}")
+    }
+    ctx.events.on(ScriptUiEvents.CLICKED) { e ->
+        if ((e as ScriptUiClick).entity.name == "PlayButton") ctx.scene.load("Level1")
+    }
+}
+onUpdate { ctx, _ ->
+    val animator = ctx.entity.getComponent<ScriptAnimator>() ?: return@onUpdate
+    animator.setFloat("speed", ctx.input.action("move_forward"))
+    if (ctx.input.wasActionPressed("jump")) animator.setTrigger("jump")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("ui.focus_changed", function(e)
+    if e.to then ctx.log.info("focus on " .. e.to.name) end
+  end)
+end
+function onUpdate(ctx, dt)
+  local animator = ctx.entity.getComponent("Animator")
+  if animator then animator.setBool("crouch", ctx.input.isActionDown("crouch")) end
+end
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -184,6 +239,27 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The AI that noticed a target (event ai.target_spotted). |
 | `target` | `val target: ScriptEntity` | The entity it noticed. |
+
+## `ScriptAnimationEvent`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The animated entity (event animation.event). |
+| `name` | `val name: String` | Name of the event marker crossed (e.g. footstep). |
+| `state` | `val state: String` | Controller state whose clip holds the marker. |
+
+## `ScriptAnimator`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `getBool` | `fun getBool(name: String): Boolean` | Value of a bool parameter; false when unset or without a controller. |
+| `getFloat` | `fun getFloat(name: String): Float` | Value of a float parameter; 0 when unset or without a controller. |
+| `hasController` | `val hasController: Boolean` | True once the Animator runs an animation controller, so parameters have an effect. |
+| `play` | `fun play(state: String): Unit` | Asks the controller for a state (sets its bool parameter); without one, plays the clip whose name contains it. |
+| `setBool` | `fun setBool(name: String, value: Boolean): Boolean` | Sets a bool parameter of the controller; false without a controller. |
+| `setFloat` | `fun setFloat(name: String, value: Float): Boolean` | Sets a float parameter of the controller; false without a controller or for NaN or infinite values. |
+| `setTrigger` | `fun setTrigger(name: String): Boolean` | Sets a trigger, kept until a transition that uses it fires; false without a controller. |
+| `state` | `val state: String` | Controller state playing on the base layer (the one being left during a crossfade); empty without a controller. |
 
 ## `ScriptEntity`
 
@@ -360,6 +436,19 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
+
+## `ScriptUiClick`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
+
+## `ScriptUiFocusChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
+| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
 
 ## `ScriptVehicle`
 

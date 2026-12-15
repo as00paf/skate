@@ -1,0 +1,61 @@
+package com.pafoid.skate.engine.scripting.runtime
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.events.AnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+
+/** Reads the controller on every call: the Animator builds (and rebuilds) it after the script may have got the facade. */
+internal class AnimatorFacade(private val animator: Animator) : ScriptAnimator {
+    private val params get() = animator.parameters
+
+    override val hasController: Boolean get() = animator.stateMachine != null
+    override val state: String get() = animator.stateMachine?.currentState.orEmpty()
+
+    override fun setFloat(name: String, value: Float): Boolean {
+        if (!value.isFinite()) return false
+        val p = params ?: return false
+        p.setFloat(name, value)
+        return true
+    }
+
+    override fun getFloat(name: String): Float = params?.getFloat(name) ?: 0f
+
+    override fun setBool(name: String, value: Boolean): Boolean {
+        val p = params ?: return false
+        p.setBool(name, value)
+        return true
+    }
+
+    override fun getBool(name: String): Boolean = params?.getBool(name) ?: false
+
+    override fun setTrigger(name: String): Boolean {
+        val p = params ?: return false
+        p.setTrigger(name)
+        return true
+    }
+
+    override fun play(state: String) = animator.play(state)
+}
+
+private class AnimationEventPayload(override val entity: ScriptEntity, override val name: String, override val state: String) :
+    ScriptAnimationEvent
+
+private class UiClickPayload(override val entity: ScriptEntity) : ScriptUiClick
+
+private class UiFocusChangePayload(override val from: ScriptEntity?, override val to: ScriptEntity?) : ScriptUiFocusChange
+
+internal fun animationEventOf(event: AnimationEvent, env: ScriptFacadeEnv): Pair<String, Any> =
+    ScriptAnimationEvents.EVENT to AnimationEventPayload(ScriptEntityImpl(event.gameObject, env), event.name, event.state)
+
+internal fun uiClickOf(button: GameObject, env: ScriptFacadeEnv): Pair<String, Any> =
+    ScriptUiEvents.CLICKED to UiClickPayload(ScriptEntityImpl(button, env))
+
+internal fun uiFocusChangeOf(from: GameObject?, to: GameObject?, env: ScriptFacadeEnv): Pair<String, Any> =
+    ScriptUiEvents.FOCUS_CHANGED to UiFocusChangePayload(from?.let { ScriptEntityImpl(it, env) }, to?.let { ScriptEntityImpl(it, env) })

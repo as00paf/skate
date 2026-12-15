@@ -72,12 +72,40 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
-    // AI event payloads (ScriptAiEvents) as plain objects; anything else as is.
-    function payloadOf(p) {
+    // Animator: controller parameters; setters return false without a controller.
+    function animator(a) {
+        return {
+            get hasController() { return a.getHasController(); },
+            get state() { return a.getState(); },
+            setFloat: (name, value) => a.setFloat(String(name), value),
+            getFloat: (name) => a.getFloat(String(name)),
+            setBool: (name, value) => a.setBool(String(name), !!value),
+            getBool: (name) => a.getBool(String(name)),
+            setTrigger: (name) => a.setTrigger(String(name)),
+            play: (state) => { a.play(String(state)); },
+        };
+    }
+
+    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents) as plain objects, by event name;
+    // anything else (a script's own payload) as is.
+    function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
-        if (typeof p.getTo === 'function' && typeof p.getFrom === 'function') return { entity: entity(p.getEntity()), from: p.getFrom(), to: p.getTo() };
-        if (typeof p.getTarget === 'function' && typeof p.getEntity === 'function') return { entity: entity(p.getEntity()), target: entity(p.getTarget()) };
-        return p;
+        const has = (...getters) => getters.every((g) => typeof p[g] === 'function');
+        const optional = (e) => (e === null || e === undefined ? null : entity(e));
+        switch (name) {
+            case 'ai.state_changed':
+                return has('getEntity', 'getFrom', 'getTo') ? { entity: entity(p.getEntity()), from: p.getFrom(), to: p.getTo() } : p;
+            case 'ai.target_spotted':
+                return has('getEntity', 'getTarget') ? { entity: entity(p.getEntity()), target: entity(p.getTarget()) } : p;
+            case 'animation.event':
+                return has('getEntity', 'getName', 'getState') ? { entity: entity(p.getEntity()), name: p.getName(), state: p.getState() } : p;
+            case 'ui.clicked':
+                return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
+            case 'ui.focus_changed':
+                return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
+            default:
+                return p;
+        }
     }
 
     // Seeded random (ECS-14): nextInt(until) or nextInt(from, until), nextFloat(), range(min, max), chance(p).
@@ -110,6 +138,7 @@ globalThis.__skateWrap = function (c) {
                     case 'NavAgent': return navAgent(comp);
                     case 'Ai': return ai(comp);
                     case 'Health': return health(comp);
+                    case 'Animator': return animator(comp);
                     default: return comp;
                 }
             },
@@ -156,7 +185,7 @@ globalThis.__skateWrap = function (c) {
                 Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
         },
         events: {
-            on: (name, handler) => events.on(name, (payload) => { handler(payloadOf(payload)); }),
+            on: (name, handler) => events.on(name, (payload) => { handler(payloadOf(name, payload)); }),
             emit: (name, payload) => events.emit(name, payload === undefined ? null : payload),
             publishNoise: (position, loudness) => events.publishNoise(position, loudness),
         },

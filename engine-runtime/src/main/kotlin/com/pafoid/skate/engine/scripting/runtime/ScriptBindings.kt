@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
@@ -153,6 +155,9 @@ object ScriptFacades {
 
         register(ScriptHealth::class) { go -> go.getComponent<HealthComponent>()?.let { HealthFacade(it) } }
         registerName("Health", ScriptHealth::class)
+
+        register(ScriptAnimator::class) { go -> go.getComponent<Animator>()?.let { AnimatorFacade(it) } }
+        registerName("Animator", ScriptAnimator::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {

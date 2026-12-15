@@ -65,6 +65,27 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity` | The AI that noticed a target (event ai.target_spotted). |
 | `target` | `val target: ScriptEntity` | The entity it noticed. |
 
+## `ScriptAnimationEvent`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The animated entity (event animation.event). |
+| `name` | `val name: String` | Name of the event marker crossed (e.g. footstep). |
+| `state` | `val state: String` | Controller state whose clip holds the marker. |
+
+## `ScriptAnimator`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `getBool` | `fun getBool(name: String): Boolean` | Value of a bool parameter; false when unset or without a controller. |
+| `getFloat` | `fun getFloat(name: String): Float` | Value of a float parameter; 0 when unset or without a controller. |
+| `hasController` | `val hasController: Boolean` | True once the Animator runs an animation controller, so parameters have an effect. |
+| `play` | `fun play(state: String): Unit` | Asks the controller for a state (sets its bool parameter); without one, plays the clip whose name contains it. |
+| `setBool` | `fun setBool(name: String, value: Boolean): Boolean` | Sets a bool parameter of the controller; false without a controller. |
+| `setFloat` | `fun setFloat(name: String, value: Float): Boolean` | Sets a float parameter of the controller; false without a controller or for NaN or infinite values. |
+| `setTrigger` | `fun setTrigger(name: String): Boolean` | Sets a trigger, kept until a transition that uses it fires; false without a controller. |
+| `state` | `val state: String` | Controller state playing on the base layer (the one being left during a crossfade); empty without a controller. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
@@ -240,6 +261,19 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `position` | `val position: Vector3f` | World position, mutable and backed by the entity's transform. |
 | `rotation` | `val rotation: Vector3f` | Euler angles in degrees. |
 | `scale` | `val scale: Vector3f` | Scale per axis. |
+
+## `ScriptUiClick`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The clicked button's entity (event ui.clicked). |
+
+## `ScriptUiFocusChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
+| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
 
 ## `ScriptVehicle`
 
