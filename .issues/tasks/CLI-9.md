@@ -1,6 +1,6 @@
 id: CLI-9
 title: CLI-5c: pixel framework and scene.capture
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: INP-31, REN-102

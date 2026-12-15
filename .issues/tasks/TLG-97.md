@@ -1,6 +1,6 @@
 id: TLG-97
 title: TLG-86 P1+P4: tools/scripts README and metal_texture move; jar diff into verify-game-jar.sh, delete module-split.py
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 

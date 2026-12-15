@@ -81,7 +81,7 @@ Engine stabilization comes before any new feature: no new P2/P3 feature work and
 | `INP` | Input | `skate-input` | `engine/input/**`, `InputSystem.kt`, `InputStateComponent.kt` |
 | `GPL` | Gameplay: player/skate controllers, camera, prefabs | `skate-gameplay` | `game/**`, `PlayerController.kt`, `SkateboardController.kt`, `PlayerMotionSystem.kt`, `engine/assets/PrefabsGenerator.kt` |
 | `GUI` | In-game (runtime) UI | `skate-gameui` | new `engine/ui/**` |
-| `SCR` | Scripting (Kotlin Script, then TypeScript / Lua) | `skate-scripting` | `ScriptingSystem.kt`, `NativeScriptComponent.kt`, new `engine/scripting/**` |
+| `SCR` | Scripting (Kotlin Script, then TypeScript / Lua) | `skate-scripting` | `ScriptingSystem.kt`, `NativeScriptComponent.kt`, new `engine/scripting/**` (incl. `engine/scripting/modules/**`), `engine/modules/**` (TLG-93) |
 | `NET` | Multiplayer & Steam | `skate-online` | new `engine/net/**`, new `engine/platform/steam/**` |
 | `EDT` | Editor (ImGui, viewport, gizmos, UX, i18n, theming) | `skate-editor` | `editor/**`, `app/**`, `assets/strings/**` |
 | `CLI` | CLI, MCP and the editor operation framework (2026-12-13) | `skate-cli` | `tools/cli/**`, `tools/mcp/**`, `editor/operations` framework (Operation, EditorSession, EditorOperations; area operation files belong to the area owner), `CliMcpParityGuardTest` |
