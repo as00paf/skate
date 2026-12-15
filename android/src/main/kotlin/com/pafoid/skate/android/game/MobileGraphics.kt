@@ -1,6 +1,7 @@
 package com.pafoid.skate.android.game
 
 import com.pafoid.skate.engine.core.DebrisSettings
+import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.MobileQualityTier
 import com.pafoid.skate.engine.render.post.PostProcessConfig
@@ -47,6 +48,7 @@ object MobileGraphics {
         MobileQualityTier.apply(resolved, postConfig)
         DebrisSettings.applyQuality(resolved.terrainQuality.name)
         ShadowSettings.localUpdatesPerFrame = LOCAL_SHADOW_UPDATES_PER_FRAME
+        DebugDrawSettings.enabled = false
         TextureQualitySettings.apply(TextureQualityLevel.fromName(project.textureQuality.name), emptyList())
         return resolved
     }
