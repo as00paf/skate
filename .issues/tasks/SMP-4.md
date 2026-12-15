@@ -1,6 +1,6 @@
 id: SMP-4
 title: Feature Showcase shows the swim breath meter and interaction prompt without the skate HUD
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GPL-92

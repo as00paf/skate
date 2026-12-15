@@ -36,8 +36,8 @@ import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import com.pafoid.skate.game.samples.MixamoParkourClips
-import com.pafoid.skate.game.samples.MixamoSwimClips
+import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
+import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import org.joml.Vector3f
 
 class Skater(
