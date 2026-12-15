@@ -154,23 +154,12 @@ dependencies {
 // GameLoop and GameView live in :engine-desktop but use no desktop API: the app compiles them from their sources
 val engineSources = tasks.register<Sync>("engineSources") {
     from(rootProject.file("engine-desktop/src/main/kotlin")) {
-        include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
+        include("com/pafoid/skate/engine/launcher/GameLoop.kt", "com/pafoid/skate/engine/launcher/GameView.kt")
     }
     into(layout.buildDirectory.dir("generated/engineSources"))
 }
 android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineSources"))
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach { dependsOn(engineSources) }
-
-// The engine's classpath copies of its shaders and skater configs (EngineDefaults.classpathResource), which the root
-// build puts in the editor's jar and :engine-runtime does not carry yet
-val engineClasspathResources = tasks.register<Sync>("engineClasspathResources") {
-    from(rootProject.file("assets/Shaders")) { into("shaders") }
-    from(rootProject.file("assets/Data")) { include("*.character.json"); into("configs") }
-    from(rootProject.file("assets/Animations")) { include("*.controller.json"); into("configs") }
-    into(layout.buildDirectory.dir("generated/engineResources"))
-}
-android.sourceSets.getByName("main").resources.srcDir(layout.buildDirectory.dir("generated/engineResources"))
-tasks.matching { it.name.startsWith("process") && it.name.endsWith("JavaRes") }.configureEach { dependsOn(engineClasspathResources) }
 
 // The pack is read in place from the APK (PlayerFiles), which needs it stored, not deflated
 android.androidResources.noCompress += "bin"

@@ -241,8 +241,7 @@ game runs its scripts precompiled. Also:
 - **`GameLoop` and `GameView`** live in `:engine-desktop` but use no desktop API: the `engineSources` task copies
   their two sources into the app.
 - **Engine shaders and skater configs**: the classpath copies `EngineDefaults.classpathResource` reads (`/shaders/`,
-  `/configs/`). The root build puts them in the editor's jar, and `:engine-runtime` does not carry them yet, so the
-  `engineClasspathResources` task copies them into the APK's Java resources.
+  `/configs/`) come with `:engine-runtime`'s jar, whose `processResources` copies them from `assets/` (TLG-91).
 - **Images**: `AndroidImageDecoder` (`android/.../decode/`) is the app's `ImageDecoder`, through `BitmapFactory`,
   unpremultiplied, converted to the channel count asked for as STB does. A 4096x4096 texture is 64 MiB of Java heap
   (direct buffers live on the heap on Android), so it is decoded with one copy and the app sets `largeHeap`.

@@ -1,4 +1,4 @@
-package com.pafoid.skate.game
+package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.editor.systems.ProjectManager

@@ -8,17 +8,17 @@ import java.nio.file.Path
 import java.nio.file.Paths
 
 /**
- * game/ logs through LoggerService and gets file locations from the engine's path APIs (`Assets.*`,
+ * game/ and the game launcher (engine/launcher) log through LoggerService and get file locations from the engine's path APIs (`Assets.*`,
  * `AssetsPacker.BIN_FILE`, project paths). Console printing and path literals are rejected.
  */
 class GameLoggingAndPathsGuardTest {
 
     @Test
     fun GameLayer_NoConsolePrintingOrHardCodedPaths() {
-        val offenders = MainSources.paths("game").flatMap { file ->
+        val offenders = (MainSources.paths("game") + MainSources.paths("engine/launcher")).flatMap { file ->
             offenders(Paths.get(MainSources.relative(file).removePrefix("game/")), Files.readString(file))
         }
-        assertTrue(offenders.isEmpty(), "Use LoggerService and Assets/AssetsPacker/project path APIs in game/: $offenders")
+        assertTrue(offenders.isEmpty(), "Use LoggerService and Assets/AssetsPacker/project path APIs in game/ and engine/launcher: $offenders")
     }
 
     @Test

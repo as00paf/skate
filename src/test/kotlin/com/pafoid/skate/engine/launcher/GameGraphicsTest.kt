@@ -1,4 +1,4 @@
-package com.pafoid.skate.game
+package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend

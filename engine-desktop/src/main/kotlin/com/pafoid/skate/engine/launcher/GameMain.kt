@@ -1,4 +1,4 @@
-package com.pafoid.skate.game
+package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.project.FileType

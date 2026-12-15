@@ -24,8 +24,8 @@ import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
-import com.pafoid.skate.game.GameStartup
-import com.pafoid.skate.game.GameView
+import com.pafoid.skate.engine.launcher.GameStartup
+import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.jupiter.api.AfterEach

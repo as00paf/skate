@@ -51,9 +51,9 @@ import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
-import com.pafoid.skate.game.GameBin
-import com.pafoid.skate.game.loadProjectAndIcon
-import com.pafoid.skate.game.readFileHeader
+import com.pafoid.skate.engine.launcher.GameBin
+import com.pafoid.skate.engine.launcher.loadProjectAndIcon
+import com.pafoid.skate.engine.launcher.readFileHeader
 import com.pafoid.skate.game.samples.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -81,7 +81,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.ui.GameSettingsStore
-import com.pafoid.skate.game.GameGraphics
+import com.pafoid.skate.engine.launcher.GameGraphics
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
