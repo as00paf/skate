@@ -30,7 +30,4 @@ class ButtonStates(joysticks: Int, val maxButtons: Int = MAX_BUTTONS) {
     fun isDown(jid: Int, button: Int): Boolean = current.getOrNull(jid)?.getOrNull(button) ?: false
 
     fun beginPress(jid: Int, button: Int): Boolean = isDown(jid, button) && !(last[jid].getOrNull(button) ?: false)
-
-    fun changed(jid: Int, button: Int): Boolean =
-        current.getOrNull(jid)?.getOrNull(button)?.let { it != (last[jid].getOrNull(button) ?: false) } ?: false
 }

@@ -37,6 +37,6 @@ class ButtonStatesTest {
         s.update(0, { true }, 4)
         s.clear(0)
         assertFalse(s.isDown(0, 0))
-        assertFalse(s.changed(0, 0))
+        assertFalse(s.beginPress(0, 0))
     }
 }

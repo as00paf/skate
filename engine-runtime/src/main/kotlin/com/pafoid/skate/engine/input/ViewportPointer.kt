@@ -42,12 +42,6 @@ object ViewportPointerMapping {
         return (px - rect.x) * sx to (py - rect.y) * sy
     }
 
-    /** A pointer delta ([dx], [dy]) in pointer units converted to render-target pixels. */
-    fun deltaToTarget(dx: Float, dy: Float, rect: ViewRect, targetW: Int, targetH: Int): Pair<Float, Float> {
-        val (sx, sy) = scale(rect, targetW, targetH)
-        return dx * sx to dy * sy
-    }
-
     /** Normalized device coordinates in [-1, 1] (y up) for a ray through the pointer. */
     fun toNdc(px: Float, py: Float, rect: ViewRect): Pair<Float, Float> {
         val (u, v) = normalized(px, py, rect)
