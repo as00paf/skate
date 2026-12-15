@@ -678,17 +678,17 @@ class Server:
     def admit(self, now: float) -> None:
         for job in self.queued():
             if job.get("v") != PROTOCOL or job.get("lane") not in LANES:
-                (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
                 note = (f"protocol v{job.get('v')} is not v{PROTOCOL}: merge master into your branch"
                         if job.get("v") != PROTOCOL else
                         f"lane '{job.get('lane')}' is unknown to this builder, which runs older code: report it to "
                         "skate-lead, who restarts the builder")
-                self.finish_record(job, "refused", started=now, note=note)
+                self.finish_record(job, "refused", started=now, note=note)  # the result first: see job_phase()
+                (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
                 continue
             unknown = unknown_fields(job, REQUEST_FIELDS)
             if unknown:
-                (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
                 self.finish_record(job, "refused", started=now, note=stale_server_note(unknown))
+                (self.root / "queue" / f"{job['id']}.json").unlink(missing_ok=True)
                 continue
             if self.can_start(job):
                 self.start(job, now)
@@ -1009,13 +1009,19 @@ def submit(root: Path, req: dict) -> str:
     return job["id"]
 
 
-def job_phase(root: Path, job_id: str) -> str:
-    if (root / "jobs" / job_id / "result.json").exists():
-        return "done"
-    if (root / "running" / f"{job_id}.json").exists():
-        return "running"
-    if (root / "queue" / f"{job_id}.json").exists():
-        return "queued"
+def job_phase(root: Path, job_id: str, looks: int = 3, settle: float = 0.05) -> str:
+    """Where [job_id] is. Checked in lifecycle order (queue, running, done) because the server creates a job's next
+    file before it removes the last one: a job that moves on between two checks is found by the later one. A job
+    re-queued by recover() moves backwards, so "unknown" is only said after [looks] looks."""
+    for look in range(looks):
+        if (root / "queue" / f"{job_id}.json").exists():
+            return "queued"
+        if (root / "running" / f"{job_id}.json").exists():
+            return "running"
+        if (root / "jobs" / job_id / "result.json").exists():
+            return "done"
+        if look + 1 < looks:
+            time.sleep(settle)
     return "unknown"
 
 

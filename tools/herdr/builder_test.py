@@ -9,6 +9,7 @@ import textwrap
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -817,7 +818,7 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
-               self.submit("c", plan=["sleep 0.4"])]
+               self.submit("c", plan=["sleep 1.2"])]  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -1118,6 +1119,48 @@ class BuilderTest(unittest.TestCase):
         res = self.result(job)
         self.assertEqual(("infra_failed", ["builder_restarted", "builder_restarted"]), (res["status"], res["infra"]))
         self.assertIn("restarted mid-run twice", res.get("note", ""))
+        self.assertFalse(queued.exists())
+
+    def test_job_phase_never_loses_a_job_that_moves_on_between_its_checks(self):
+        # TLG-98: the client said "unknown job" when the server moved a job between two of job_phase()'s checks.
+        job = self.submit("a", plan=["pass"])
+        stages = [self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json",
+                  self.spool / "jobs" / job / "result.json"]
+        (self.spool / "jobs" / job).mkdir(parents=True, exist_ok=True)
+        real_exists = Path.exists
+        for stage in range(2):
+            for after in range(1, 4):
+                for i, f in enumerate(stages):  # the job at [stage]
+                    if i == stage:
+                        f.write_text("{}")
+                    else:
+                        f.unlink(missing_ok=True)
+                calls = {"n": 0}
+
+                def exists(path, *a, **kw):
+                    calls["n"] += 1
+                    if calls["n"] == after + 1:  # the server moves the job on, right after the check number [after]
+                        stages[stage + 1].write_text("{}")
+                        stages[stage].unlink(missing_ok=True)
+                    return real_exists(path, *a, **kw)
+                with unittest.mock.patch.object(Path, "exists", exists):
+                    phase = builder.job_phase(self.spool, job, looks=1)
+                self.assertNotEqual("unknown", phase, f"stage {stage}, moved after check {after}")
+
+    def test_job_phase_says_unknown_only_for_a_job_that_is_nowhere(self):
+        self.assertEqual("unknown", builder.job_phase(self.spool, "20990101-000000-nobody-0000", settle=0))
+
+    def test_refused_job_has_its_result_before_it_leaves_the_queue(self):
+        job = self.submit("a", plan=["pass"])
+        queued = self.spool / "queue" / f"{job}.json"
+        data = json.loads(queued.read_text())
+        data["v"] = -1
+        queued.write_text(json.dumps(data))
+        seen = []
+        real = self.server.finish_record
+        self.server.finish_record = lambda j, *a, **kw: (seen.append(queued.exists()), real(j, *a, **kw))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", [True]), (res["status"], seen))
         self.assertFalse(queued.exists())
 
     def test_request_from_another_protocol_version_is_refused(self):
