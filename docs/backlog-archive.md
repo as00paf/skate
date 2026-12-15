@@ -615,6 +615,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AUD-25, ee7381dc9) replace the direct alDeleteBuffers calls in SoundBuffer.delete() and AssetsManager.kt:238 with SoundLoader.delete() or AudioDevices.default.deleteBuffer(); resolve the small SoundLoader.kt import overlap with AST-70. Merge agents/audio.
   - Done when: no asset file imports org.lwjgl.openal; asset and audio tests green.
   - Deps: AUD-25
+- [x] **AST-30** `P3` [DROPPED] Linux and macOS exports: per-platform natives
+  - Do: From AST-15 Q1 (human, 2026-11-10): add per-platform native classifiers (LWJGL, Bullet, Jolt) to `gameJar` and a platform choice in the export dialog (one export per platform).
+  - Done when: A Linux and a macOS export start with rendering and physics; `verify-game-jar.sh` covers each platform.
+  - Dropped by the human 2026-12-14: no Linux or macOS machine to test on. Not verified; archived to leave the backlog. The export code stays.
+  - Note: REN-69 and PHY-48 done; code complete, needs one run of a Linux and a macOS export on a real machine (human)
+  - Deps: REN-69, PHY-48
 
 ## ECS — `ECS` (`skate-ecs`)
 
