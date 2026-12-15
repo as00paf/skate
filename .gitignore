@@ -68,3 +68,5 @@ imgui.windows
 graphify-out
 # Steamworks development app ID, written at Play/game start when Steam is on (NET-13)
 steam_appid.txt
+# Python bytecode caches (tools/herdr, tools/scripts)
+__pycache__/

@@ -1,4 +1,10 @@
-# Procedural brushed-steel texture for assets/Textures/metal.png (AST-10). Deterministic, no third-party source.
+#!/usr/bin/env python3
+"""AST-10: draws assets/Textures/metal.png, the bundled brushed-steel texture.
+
+Procedural, from a fixed seed: no third-party source, and the same Pillow version gives the same bytes. 1024 x 1024
+RGB, horizontal brushing with a cool steel tint, tileable (the seams are blended with a half-offset copy).
+Usage: python3 tools/scripts/metal_texture.py out.png   (needs Pillow)
+"""
 import random, sys
 from PIL import Image, ImageFilter
 N = 1024
