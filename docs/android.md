@@ -115,8 +115,14 @@ needs, found in runs 49352873746 to 49382991552:
 - A wait after `sys.boot_completed` until the settings and package services answer 3 times in a row.
 
 The image, `-gpu` mode and extra emulator flags are dispatch inputs (`-f image=... -f gpu=... -f emulator_flags=...`).
-On SwiftShader `GL_MAX_FRAGMENT_UNIFORM_VECTORS` is 261, and `shader_3d_default.glsl` does not link within it (the
-`lighting.glsl` shadow matrices alone take 88 vectors). The showcase tests fail on the runner until the shader fits.
+The smoke set leaves out `ShowcasePlayerTest` and `ExportedApkTest` (lead, 2026-12-14): they run on a phone through
+`build.sh android device --tests ...`, and `-f tests=all` still runs them on the runner. On the runner they cannot
+render. The emulator's legacy SwiftShader (GL ES 3.0, `GL_MAX_FRAGMENT_UNIFORM_VECTORS` 261) gives uniform blocks
+registers in the same file as plain uniforms (`OutputASM::allocate`), and checks only the plain uniforms' register
+index against 261. `shader_3d_default.glsl` has `LightBlock` (256 vectors) and `ShadowBlock` (88, REN-98), so plain
+uniforms first used after them land past 261 and the link fails (run 49445546568). Moving more uniforms into blocks
+does not help there. The ANGLE modes (`-gpu swangle_indirect` gives GL ES 3.1, and `guest`) lose the emulator during
+the tests (runs 49448998107, 49449001487).
 
 ## The GL ES 3.2 backend (AND-2)
 

@@ -2,8 +2,8 @@ name: Android smoke
 
 # The Android player's instrumented tests on an emulator (QA-31, TLG-12 §6 slice 18), nightly on master and on demand:
 #   gh workflow run android-smoke.yml [--ref <branch>] [-f tests=all | -f tests=com.pafoid.skate.android.X,...]
-# The smoke set checks the toolchain (GL ES, physics natives), the player activity, the showcase played from its pack
-# with its scripts, and the showcase exported as its own APK, installed and launched. The image is API 36 (minSdk),
+# The smoke set checks the toolchain (GL ES, physics natives), the player activity and the showcase's scripts (dex and
+# LuaJ); the showcase played and exported run on a phone (see SMOKE_TESTS). The image is API 36 (minSdk),
 # google_apis, x86_64: the API 37.0 image's gralloc mapper aborts SurfaceFlinger under emulator 37.3 on Linux
 # ("Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma", any -gpu mode), which restarts system_server mid-run
 # (AND-18). The runner has no GPU, so it renders with SwiftShader (GL ES 3.0, the engine's 3.0 path, AND-10).
@@ -36,8 +36,14 @@ concurrency:
 
 env:
   SYSTEM_IMAGE: ${{ github.event.inputs.image || 'system-images;android-36;google_apis;x86_64' }}
+  # ShowcasePlayerTest and ExportedApkTest are left out (AND-18, lead 2026-12-14): they run on a phone through the device
+  # lane (build.sh android device --tests ...). On the runner's SwiftShader (legacy GL ES 3.0) the default 3D shader
+  # cannot link: its uniform blocks (LightBlock 256 vectors, ShadowBlock 88) take registers in the same file as the
+  # plain uniforms, so plain uniforms land past GL_MAX_FRAGMENT_UNIFORM_VECTORS (261) and the showcase renders no frame
+  # (run 49445546568). The ANGLE modes (-gpu swangle_indirect, guest) lose the emulator during the tests (runs
+  # 49448998107, 49449001487). Pass -f tests=all or name them to run them here anyway.
   SMOKE_TESTS: >-
-    com.pafoid.skate.android.DeviceToolchainTest,com.pafoid.skate.android.PlayerActivityTest,com.pafoid.skate.android.ShowcaseScriptsTest,com.pafoid.skate.android.ShowcasePlayerTest,com.pafoid.skate.android.ExportedApkTest
+    com.pafoid.skate.android.DeviceToolchainTest,com.pafoid.skate.android.PlayerActivityTest,com.pafoid.skate.android.ShowcaseScriptsTest
 
 jobs:
   smoke:
