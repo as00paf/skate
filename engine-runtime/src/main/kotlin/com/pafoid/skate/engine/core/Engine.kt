@@ -277,6 +277,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         teleport = teleport,
         projectContext = { id -> inputSystem?.projectActions?.context(id) },
         navigation = navigation,
+        // As the pause menu's Restart: after the frame, since it reloads the scene and reinitializes every system.
+        restart = { afterFrame.addLast { pauseActions.restart() } },
     )
 
     private fun initializeSystems() {
