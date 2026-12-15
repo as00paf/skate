@@ -265,11 +265,14 @@ class Table:
 
     def __init__(self, moves, files, read):
         self.by_name, self.errors = {}, []
+        self.test_only = set()  # (old package, name) declared by test sources: main sources cannot import them
         self.pkgs = {}  # old package -> set of new packages
         for m in moves:
             text = read(m.current(files))
             for name in top_level_names(text):
                 key = (m.old_pkg, name)
+                if m.old.startswith(TEST):
+                    self.test_only.add(key)
                 prev = self.by_name.get(key)
                 if prev and prev != m.new_pkg:
                     self.errors.append(f"{m.old_pkg}.{name} is declared twice, moving to {prev} and {m.new_pkg}")
@@ -279,8 +282,8 @@ class Table:
     def new_pkg(self, old_pkg, name):
         return self.by_name.get((old_pkg, name))
 
-    def names_of(self, old_pkg):
-        return {n: p for (o, n), p in self.by_name.items() if o == old_pkg}
+    def names_of(self, old_pkg, main=False):
+        return {n: p for (o, n), p in self.by_name.items() if o == old_pkg and not (main and (o, n) in self.test_only)}
 
 
 def rewrite_qualified(text, table, warnings, path):
@@ -335,6 +338,7 @@ def fix_kotlin(text, original, old_pkg_of_file, table, warnings, path):
         warnings.append(f"{path}: import block holds other lines; imports left as they are")
         return text, None
     cr = "\r" if block and lines[block[0]].endswith("\r") else ""
+    main = "/src/test" not in "/" + path
     # Names the code uses: the file without its package and import lines.
     body = "\n".join(l for l in lines if not l.startswith("import ") and not l.startswith("package "))
     used = set(re.findall(r"`[^`]+`|[A-Za-z_]\w*", code_only(body)))
@@ -343,14 +347,14 @@ def fix_kotlin(text, original, old_pkg_of_file, table, warnings, path):
     for p, alias in imports:
         m = re.match(r"com\.pafoid\.skate\.game\.(\w+)\.\*$", p)
         if m and ("com.pafoid.skate.game." + m.group(1)) in table.pkgs:
-            names = table.names_of("com.pafoid.skate.game." + m.group(1))
+            names = table.names_of("com.pafoid.skate.game." + m.group(1), main)
             for pkg in sorted({q for n, q in names.items() if n in used}):
                 new_imports.append((pkg + ".*", None))
             continue
         new_imports.append((p, alias))
     if old_pkg_of_file:
         imported = {a or p.rsplit(".", 1)[1] for p, a in new_imports}
-        for name, pkg in sorted(table.names_of(old_pkg_of_file).items()):
+        for name, pkg in sorted(table.names_of(old_pkg_of_file, main).items()):
             if pkg == own or name not in used:
                 continue
             if name in imported:
@@ -521,6 +525,10 @@ def cmd_mv():
     for m in moves:
         os.makedirs(os.path.dirname(m.new), exist_ok=True)
         git("mv", m.old, m.new)
+    for m in moves:
+        d = os.path.dirname(m.old)
+        if os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
     print(f"{len(moves)} files moved")
     return 0
 

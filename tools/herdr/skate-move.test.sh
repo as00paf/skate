@@ -75,6 +75,16 @@ package com.pafoid.skate.game.player
 
 class SkateSystemsTest { val s = SkateStateSystem(SkateControllerConfig()) }
 EOF
+cat > $T/game/player/SkaterRigs.kt <<'EOF2'
+package com.pafoid.skate.game.player
+
+internal val SkateStateComponent.skater: Int get() = 1
+EOF2
+cat > $M/game/player/SkateSurfaceSystem.kt <<'EOF2'
+package com.pafoid.skate.game.player
+
+class SkateSurfaceSystem { fun run() = listOf(1).map { skater -> skater + 1 } + SkateState.IDLE.ordinal }
+EOF2
 cat > $T/architecture/EngineGameBoundaryGuardTest.kt <<'EOF'
 package com.pafoid.skate.architecture
 
@@ -98,7 +108,7 @@ mkdir -p tools/herdr && cp "$script" tools/herdr/
 git add -A && git commit -qm fixture
 
 python3 tools/herdr/skate-move.py plan > $tmp/plan.txt
-check "plan lists 6 moves and no errors" 'grep -q "^6 moves, .* 0 errors" $tmp/plan.txt'
+check "plan lists 8 moves and no errors" 'grep -q "^8 moves, .* 0 errors" $tmp/plan.txt'
 check "plan writes nothing" '[[ -z "$(git status --porcelain -- engine-runtime src docs)" ]]'
 check "rewrite refuses before mv" '! python3 tools/herdr/skate-move.py rewrite >/dev/null'
 
@@ -125,6 +135,7 @@ check "the catalog is imported where the package split" 'grep -q "^import com.pa
 fs=$M/game/samples/FeatureShowcase.kt
 check "wildcard imports go to the packages of the used names" 'grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.\*$" $fs && ! grep -q "game.player" $fs'
 check "qualified names in code follow" 'grep -q "com.pafoid.skate.engine.assets.prefab.PrefabCatalog.FLOOR" $fs'
+check "main sources never import test-only names" '! grep -q "import .*\.skater$" $M/engine/ecs/systems/SkateSurfaceSystem.kt && grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.SkateState$" $M/engine/ecs/systems/SkateSurfaceSystem.kt'
 check "test sees main names through imports" 'grep -q "^import com.pafoid.skate.engine.ecs.systems.SkateStateSystem$" $T/engine/gameplay/skate/player/SkateSystemsTest.kt'
 check "unordered import block keeps its order, baseline ID follows" \
   'grep -q "^import kotlin.math.max$" <(head -3 $M/engine/core/Engine.kt | tail -1) && grep -q "ImportOrdering:Engine.kt\$import kotlin.math.max import com.pafoid.skate.engine.gameplay.skate.player.SkateState<" engine-runtime/detekt-baseline.xml'
