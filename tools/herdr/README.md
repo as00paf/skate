@@ -106,12 +106,20 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*"   # :test wi
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project (TLG-95)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
+tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
+tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 ```
 
+- Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
+  with `--module`, with `--continue` so every module reports. A finding a module's `detekt-baseline.xml` does not
+  hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
+  module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
+  the baselines: a QA decision, never a way to make a change pass.
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
@@ -124,6 +132,25 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
   `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
+- Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
+  Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
+  `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one
+  (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900), then `run-host.ps1` (PowerShell, user32 `PrintWindow`
+  with `PW_RENDERFULLCONTENT`; it comes back all black for the GLFW windows, see below) saves `shot-<T>s.png` at each
+  `--shot T` (default: one at the end) and, with `--video`, JPEG frames at 8 fps that the builder packs into an MJPEG
+  `video.avi` (no ffmpeg needed; Windows' players open it). After `--seconds` (default 15, max 120) it sends
+  `WM_CLOSE` and kills the app after 15 s. Everything lands in the job directory with `run.json` (title, size, how it
+  closed); the result prints `app window: ...`, `screenshot: ...` and `video: ...`. The job fails when the app exits
+  before its window opens (its compile errors are listed) or the window closes by itself before the end. A failing
+  helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
+  device`. A cancelled or timed-out job stops the app it opened (`app.json`). Overrides: `SKATE_BUILDER_RUN_HOST`
+  (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
+  All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
+  black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
+  On this host every GDI capture of an editor or game window is black (`PrintWindow` flags 0 to 3, the window DC,
+  the screen DC, with the window in front or not; checked 2026-12-15): the GL swap chain skips DWM's redirection
+  surface, and the screen DC itself was black while the display was off. A terminal window does capture. The fix
+  is an in-app readback of the back buffer (see TLG-96), not a better desktop grab.
 
 - Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab between jobs (lead only).
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,

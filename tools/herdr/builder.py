@@ -26,6 +26,9 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
+Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
+on the unit lane with --continue; the result lists the findings the log printed.
+
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
@@ -39,6 +42,15 @@ screenshot in the job directory. adb always comes from the SDK (never from PATH)
   SKATE_BUILDER_AVD              AVD to boot (default Medium_Phone_API_37.0)
   SKATE_BUILDER_EMULATOR_GPU     emulator -gpu mode (default host: the host GPU's GL ES, not SwiftShader's)
   SKATE_BUILDER_EMULATOR_BOOT_S  seconds to wait for boot (default 300)
+
+Run lane (TLG-89): `build.sh run editor|game` starts the editor (Gradle :run) or an exported game (:runGame on a
+game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for the app's GLFW
+window, keeps PNG screenshots (--shot) and an optional MJPEG video (--video) of it in the job directory, then closes it
+(WM_CLOSE, killed after 15 s). One window session at a time, never beside the GPU or device lanes. Environment:
+  SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
+                               use a fake
+  SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
+  SKATE_BUILDER_RUN_POLL       seconds between window checks (default 2)
 """
 from __future__ import annotations
 
@@ -63,9 +75,9 @@ PROTOCOL = 1
 # set comes from newer code: the server would drop it without a word, so the client and the server refuse it instead.
 # A new request field goes here, in the same commit that teaches the server to apply it.
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority"})
+                            "profile", "priority", "run"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
-LANES =("unit", "gpu", "full", "android", "apk", "device")
+LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
 ANDROID_LANES = ("android", "apk", "device")
 # build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
 ANDROID_VERBS = {
@@ -77,7 +89,13 @@ ANDROID_VERBS = {
     "template": ("apk", [":android:playerTemplate"]),  # release APK -> build/libs/skate-player.apk
     "device": ("device", [":android:connectedDebugAndroidTest"]),
 }
-LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400}
+LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400, "run": 1800}
+# Lanes that use the host GPU or the screen: one of them at a time (AND-1, TLG-89).
+GPU_LANES = {"gpu", "device", "run"}
+# build.sh run <target> (TLG-89): the Gradle task that opens its window.
+RUN_TARGETS = {"editor": ":run", "game": ":runGame"}
+RUN_SECONDS, RUN_MAX_SECONDS, RUN_MAX_SHOTS, RUN_VIDEO_FPS = 15, 120, 10, 8
+RUN_TAG = "[run]"
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
@@ -97,7 +115,11 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2,
 STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
-# Order matters: the first match names the failure.
+# A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
+# `<RuleId> - ... at <file>.kt:<line>:<col>`. Kotlin's own `e:`/`w:` lines are not findings.
+LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ - .* at \S.*\.kts?:\d+:\d+")
+LINT_FINDINGS_MAX = 40
+
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
 # Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
 # makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
@@ -112,6 +134,7 @@ INFRA_SIGNATURES = [
     ("daemon_unreachable", re.compile(r"Could not connect to the Gradle daemon|Timeout waiting to lock|Could not receive a message from the daemon")),
     ("stale_classes", re.compile(r"java\.lang\.NoSuchMethodError|java\.lang\.NoClassDefFoundError")),
     ("emulator_down", re.compile(re.escape(DEVICE_TAG) + r" (emulator did not boot|adb failed)")),
+    ("run_host_failed", re.compile(re.escape(RUN_TAG) + r" window helper failed")),
 ]
 
 
@@ -176,10 +199,18 @@ def requester_for(worktree: Path) -> str:
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
-                  android: str = "", serial: str = "") -> dict:
+                  android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
+    if baseline and verb != "lint":
+        raise ValueError("--baseline applies to lint only")
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
+    if verb == "run":
+        if module or tests or rerun or rhi or ci or profile or serial:
+            raise ValueError("run takes only a target and --bin, --seconds, --shot, --video")
+        return run_request(worktree, run or {})
+    if run:
+        raise ValueError("--bin, --seconds, --shot and --video apply to run only")
     if serial:
         raise ValueError("--serial applies to android device only")
     if module not in MODULES:
@@ -196,12 +227,18 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
+    elif verb == "lint":
+        # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
+        task = "detektBaseline" if baseline else "detekt"
+        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
         lane, tasks = "full", ["test", "testGpu"]
     else:
         raise ValueError(f"unknown verb '{verb}'")
+    if rerun and verb == "lint":
+        raise ValueError("--rerun applies to test and gpu")
     if tests and verb not in ("test", "gpu"):
         raise ValueError("--tests only applies to test and gpu")
     for t in tests:
@@ -251,9 +288,39 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
             "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
 
 
+def run_request(worktree: Path, spec: dict) -> dict:
+    """`build.sh run editor|game` (TLG-89): one window session of the editor or an exported game on the run lane."""
+    target = spec.get("target", "")
+    if target not in RUN_TARGETS:
+        raise ValueError(f"run takes a target: {' or '.join(RUN_TARGETS)}")
+    seconds = spec.get("seconds", RUN_SECONDS)
+    if not isinstance(seconds, (int, float)) or not 1 <= seconds <= RUN_MAX_SECONDS:
+        raise ValueError(f"--seconds must be between 1 and {RUN_MAX_SECONDS}")
+    shots = spec.get("shots") or [seconds]  # default: one screenshot at the end of the session
+    if len(shots) > RUN_MAX_SHOTS or any(not isinstance(t, (int, float)) or not 0 <= t <= seconds for t in shots):
+        raise ValueError(f"--shot takes up to {RUN_MAX_SHOTS} times between 0 and --seconds ({seconds:g})")
+    bin_path = spec.get("bin", "")
+    if target == "game":
+        if not bin_path:
+            raise ValueError("run game needs --bin <game.bin> (File > Export Project writes <project>/builds/game.bin)")
+        pack = Path(bin_path) if Path(bin_path).is_absolute() else worktree / bin_path
+        if not pack.is_file():
+            raise ValueError(f"no game.bin at {pack}")
+        bin_path = str(pack.resolve())
+    elif bin_path:
+        raise ValueError("--bin applies to run game only")
+    who = requester_for(worktree)
+    return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "run", "tasks": [RUN_TARGETS[target]],
+            "tests": [], "rerun": False, "env": {}, "profile": False,
+            "run": {"target": target, "bin": bin_path, "seconds": seconds, "shots": sorted(set(shots)),
+                    "video": bool(spec.get("video"))},
+            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+
+
 def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
-            tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")))
+            tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
+            json.dumps(req.get("run") or {}, sort_keys=True))
 
 
 def new_id(req: dict) -> str:
@@ -269,15 +336,21 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         args.append("-Pskate.testForks=2")
     else:
         args.append("--continue")  # testGpu runs (and reports) even when :test fails (TLG-76)
+    if is_lint(req):
+        args.append("--continue")  # every project's findings, not only the first failing project's
     if req["lane"] in ANDROID_LANES:
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
     if attempt_flags.get("clean_first"):
-        prefixes = sorted({t.rsplit(":", 1)[0] for t in tasks})
-        tasks = [f"{p}:clean" for p in prefixes] + tasks
+        # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
+        prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
+        tasks = [f"{p}clean" for p in prefixes] + tasks
     args += tasks
+    if req["lane"] == "run":
+        pack = (req.get("run") or {}).get("bin")
+        return args + ([f"-PskateBin={windows_path(pack)}"] if pack else [])
     if req["lane"] == "device":
         if req["tests"]:
             args.append("-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(req["tests"]))
@@ -394,15 +467,16 @@ def changed_paths(status: bytes) -> list[str]:
     return paths
 
 
-def tree_state(worktree: str) -> str:
+def tree_state(worktree: str, own_outputs: tuple[str, ...] = ()) -> str:
     def git(*a: str) -> bytes:
         return subprocess.run(["git", "-C", worktree, *a], capture_output=True).stdout
     # HEAD, the changed paths, and each changed file's size and mtime: a full `git diff` stalls the loop on a big repo.
     # Docs and Markdown are left out (TLG-77): an agent writing its notes during a run does not invalidate the result.
+    # Neither are the files the job itself writes ([own_outputs], path suffixes), such as detektBaseline's baselines.
     h = hashlib.sha1(git("rev-parse", "HEAD"))
     status = git("status", "--porcelain", "-z", "--untracked-files=all")
     for path in changed_paths(status):
-        if not build_relevant(path):
+        if not build_relevant(path) or path.endswith(own_outputs):
             continue
         try:
             st = os.stat(os.path.join(worktree, path))
@@ -410,6 +484,11 @@ def tree_state(worktree: str) -> str:
         except OSError:
             h.update(f"{path}:gone".encode())
     return h.hexdigest()[:16]
+
+
+def job_outputs(job: dict) -> tuple[str, ...]:
+    """Tracked files the job's own tasks rewrite, which do not make its result stale."""
+    return ("detekt-baseline.xml",) if any(t.endswith("detektBaseline") for t in job.get("tasks") or []) else ()
 
 
 def head_of(worktree: str) -> str:
@@ -526,6 +605,8 @@ class Server:
                 f.unlink(missing_ok=True)
                 continue
             kill_windows_gradle(job["worktree"])
+            if job.get("lane") == "run":
+                stop_run_app(self.job_dir(job["id"]))
             job["attempts"] = job.get("attempts", 0) + 1
             job.setdefault("infra", []).append("builder_restarted")
             if job["attempts"] >= MAX_ATTEMPTS:
@@ -585,8 +666,9 @@ class Server:
         if any(r.job["requester"] == job["requester"] or r.job["worktree"] == job["worktree"] for r in running):
             return False
         lanes = {r.job["lane"] for r in running}
-        # The GPU tests and the emulator share the host GPU: one of them at a time, and one device job (AND-1).
-        if job["lane"] in ("gpu", "device") and lanes & {"gpu", "device"}:
+        # The GPU tests, the emulator and a window session share the host GPU and screen: one of them at a time
+        # (AND-1, TLG-89).
+        if job["lane"] in GPU_LANES and lanes & GPU_LANES:
             return False
         if job["lane"] == "apk" and "apk" in lanes:
             return False
@@ -652,10 +734,13 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        r.tree_start = r.tree_start or tree_state(job["worktree"])
+        r.tree_start = r.tree_start or tree_state(job["worktree"], job_outputs(job))
         cmd = gradle_cmd() + gradle_args(job, r.flags)
         if job["lane"] == "device":
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
+        elif job["lane"] == "run":
+            cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
+                   json.dumps(job["run"]), "--", *cmd]
         log_path = self.job_dir(job["id"]) / "log.txt"
         with open(log_path, "ab") as logf:
             logf.write(f"=== attempt {job['attempts']}: {shlex.join(cmd)}\n".encode())
@@ -742,6 +827,8 @@ class Server:
                     continue
         r.proc = None
         kill_windows_gradle(r.job["worktree"])
+        if r.job["lane"] == "run":
+            stop_run_app(self.job_dir(r.id))
 
     def complete(self, r: Running, status: str, note: str = "") -> None:
         self.running.pop(r.id, None)
@@ -753,7 +840,8 @@ class Server:
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
-        tree_end = tree_state(wt) if exists and tree_start else ""
+        findings = lint_findings(job, log_text)
+        tree_end = tree_state(wt, job_outputs(job)) if exists and tree_start else ""
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
@@ -763,12 +851,15 @@ class Server:
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
             "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
+            "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
         if job.get("profile") and wt:
             result["profile"] = profile_dir(job)
         if job.get("lane") in ANDROID_LANES:
             result.update(android_outputs(job, self.job_dir(job["id"]), started if exists else None))
+        if job.get("lane") == "run":
+            result.update(run_outputs(self.job_dir(job["id"])))
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -933,6 +1024,18 @@ def queue_position(root: Path, job_id: str) -> int:
     return ids.index(job_id) + 1 if job_id in ids else 0
 
 
+def is_lint(req: dict) -> bool:
+    return any(t.rsplit(":", 1)[-1].startswith("detekt") for t in req.get("tasks") or [])
+
+
+def lint_findings(job: dict, log_text: str) -> list[str]:
+    """The detekt findings a lint job printed, so the result names them without the log."""
+    if not is_lint(job):
+        return []
+    found = [ln.strip() for ln in log_text.splitlines() if LINT_FINDING.match(ln.rstrip())]
+    return list(dict.fromkeys(found))
+
+
 def format_result(res: dict) -> str:
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
              f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
@@ -944,6 +1047,12 @@ def format_result(res: dict) -> str:
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
+    findings = res.get("lint_findings") or []
+    if findings:
+        count = res.get("lint_count", len(findings))
+        listed = f", the first {len(findings)} listed" if count > len(findings) else ""
+        lines.append(f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):")
+        lines += [f"  {f}" for f in findings]
     if res.get("env"):
         lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
     if res.get("profile"):
@@ -958,6 +1067,19 @@ def format_result(res: dict) -> str:
     for name in ("logcat", "screenshot"):
         if res.get(name):
             lines.append(f"{name}: {res[name]}")
+    win = res.get("window")
+    if win:
+        lines.append("app window: " + (win.get("error") or describe_window(win)))
+    black = set(res.get("black_screenshots") or [])
+    for shot in res.get("screenshots", []):
+        lines.append(f"screenshot: {shot}" + ("  (ALL BLACK)" if shot in black else ""))
+    if black:
+        every = len(black) == len(res.get("screenshots", []))
+        lines.append("WARNING: " + ("every screenshot is" if every else f"{len(black)} screenshot(s) are") +
+                     " all black: the capture did not see the rendered frame (TLG-96)" +
+                     ("; the job fails" if every else ""))
+    if res.get("video"):
+        lines.append(f"video: {res['video']}")
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
@@ -1232,17 +1354,279 @@ def device_run(job_dir: Path, gradle: list[str], say=None) -> int:
     return code
 
 
+# --------------------------------------------------------------------------------------------------- run lane (TLG-89)
+
+def run_host_cmd() -> list[str]:
+    """The Windows window helper: SKATE_BUILDER_RUN_HOST (tests), else PowerShell running run-host.ps1."""
+    raw = os.environ.get("SKATE_BUILDER_RUN_HOST")
+    if raw:
+        return shlex.split(raw)
+    script = windows_path(str(Path(__file__).resolve().with_name("run-host.ps1")))
+    return ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script]
+
+
+def run_host(*args: str, timeout: float = 60) -> str:
+    """Runs one helper verb and returns its stdout; raises RuntimeError when it fails."""
+    try:
+        r = subprocess.run(run_host_cmd() + list(args), capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise RuntimeError(str(e)) from e
+    if r.returncode != 0:
+        raise RuntimeError(r.stderr.decode("utf-8", "replace").strip()[:500] or f"exit {r.returncode}")
+    return r.stdout.decode("utf-8", "replace")
+
+
+def app_windows() -> list[dict]:
+    """Visible GLFW windows on the host: [{hwnd, pid, title}]."""
+    out = json.loads(run_host("list").strip() or "[]")
+    return out if isinstance(out, list) else [out]
+
+
+def stop_run_app(job_dir: Path) -> None:
+    """Stops the app a run session opened (a cancelled, timed-out or recovered job); nothing if none was found."""
+    app = read_json(job_dir / "app.json")
+    if app and app.get("pid"):
+        try:
+            run_host("kill", str(app["pid"]))
+        except RuntimeError:
+            pass
+
+
+def write_mjpeg_avi(path: Path, frames: list[tuple[bytes, int, int]], fps: float) -> None:
+    """An MJPEG AVI (RIFF, one video stream, idx1 index) from JPEG frames [(data, width, height)]: no encoder needed on
+    the host, and Windows' own players open it."""
+    import struct
+    w, h = frames[0][1], frames[0][2]
+    rate = max(1, round(fps))
+    biggest = max(len(f[0]) for f in frames)
+
+    def chunk(fourcc: bytes, data: bytes) -> bytes:
+        return fourcc + struct.pack("<I", len(data)) + data + (b"\0" if len(data) % 2 else b"")
+
+    def lst(kind: bytes, data: bytes) -> bytes:
+        return b"LIST" + struct.pack("<I", len(data) + 4) + kind + data
+
+    avih = struct.pack("<10I4I", 1_000_000 // rate, biggest * rate, 0, 0x10, len(frames), 0, 1, biggest, w, h, 0, 0, 0, 0)
+    strh = b"vids" + b"MJPG" + struct.pack("<IHHIIIIIIiI4h", 0, 0, 0, 0, 1, rate, 0, len(frames), biggest, -1, 0,
+                                           0, 0, w, h)
+    strf = struct.pack("<IiiHH4sIiiII", 40, w, h, 1, 24, b"MJPG", w * h * 3, 0, 0, 0, 0)
+    hdrl = lst(b"hdrl", chunk(b"avih", avih) + lst(b"strl", chunk(b"strh", strh) + chunk(b"strf", strf)))
+    movi, index, offset = [], [], 4  # idx1 offsets count from the 'movi' fourcc
+    for data, _, _ in frames:
+        c = chunk(b"00dc", data)
+        index.append(b"00dc" + struct.pack("<III", 0x10, offset, len(data)))
+        movi.append(c)
+        offset += len(c)
+    body = b"AVI " + hdrl + lst(b"movi", b"".join(movi)) + chunk(b"idx1", b"".join(index))
+    path.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
+
+
+def _png_filter(kind: int, cur: bytes, prev: bytes, bpp: int) -> bytes:
+    """One scanline encoded with PNG filter [kind] (0 none, 1 sub, 2 up, 3 average, 4 Paeth)."""
+    out = bytearray(len(cur))
+    for i, x in enumerate(cur):
+        a = cur[i - bpp] if i >= bpp else 0
+        b = prev[i]
+        c = prev[i - bpp] if i >= bpp else 0
+        if kind == 1:
+            x -= a
+        elif kind == 2:
+            x -= b
+        elif kind == 3:
+            x -= (a + b) // 2
+        elif kind == 4:
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            x -= a if pa <= pb and pa <= pc else b if pb <= pc else c
+        out[i] = x & 0xFF
+    return bytes(out)
+
+
+def png_is_black(data: bytes) -> bool | None:
+    """Whether a PNG shows nothing: every pixel's RGB is 0 (TLG-96: a GDI capture of an OpenGL window, or of a
+    desktop whose display is off, is all black). None when it is not an 8-bit, non-interlaced RGB/RGBA PNG.
+
+    Each filtered row is compared with the encodings of a black row (opaque or transparent) given the row above,
+    so a black capture costs bytes comparisons, not a pixel-by-pixel decode."""
+    import struct
+    import zlib
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    pos, idat, ihdr = 8, [], None
+    try:
+        while pos + 8 <= len(data):
+            n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+            body = data[pos + 8:pos + 8 + n]
+            if kind == b"IHDR":
+                ihdr = struct.unpack(">IIBBBBB", body)
+            elif kind == b"IDAT":
+                idat.append(body)
+            elif kind == b"IEND":
+                break
+            pos += 12 + n
+        if not ihdr:
+            return None
+        width, height, depth, color, _, _, interlace = ihdr
+        if depth != 8 or interlace or color not in (2, 6):
+            return None
+        raw = zlib.decompress(b"".join(idat))
+    except (struct.error, zlib.error):
+        return None
+    bpp = 3 if color == 2 else 4
+    stride = width * bpp
+    if len(raw) < height * (stride + 1):
+        return None
+    blacks = [bytes(stride)] if bpp == 3 else [bytes(stride), b"\0\0\0\xff" * width]
+    encoded: dict = {}  # (row above, row) -> {filter: encoded bytes}
+    prevs = [bytes(stride)]  # the black rows the row above may be (the first row's 'above' is all zero)
+    for y in range(height):
+        start = y * (stride + 1)
+        kind, line = raw[start], raw[start + 1:start + 1 + stride]
+        if kind > 4:
+            return None
+        nxt = []
+        for prev in prevs:
+            for cur in blacks:
+                enc = encoded.setdefault((prev, cur), {})
+                if kind not in enc:
+                    enc[kind] = _png_filter(kind, cur, prev, bpp)
+                if line == enc[kind] and cur not in nxt:
+                    nxt.append(cur)
+        if not nxt:
+            return False
+        prevs = nxt
+    return True
+
+
+def black_shots(job_dir: Path, shots: list) -> list[str]:
+    """The screenshot files of a run report that are all black."""
+    out = []
+    for s in shots:
+        f = job_dir / s.get("file", "")
+        if f.is_file() and png_is_black(f.read_bytes()):
+            out.append(s["file"])
+    return out
+
+
+def describe_window(win: dict) -> str:
+    text = f"'{win.get('title', '')}' ({win.get('width', 0)}x{win.get('height', 0)}, pid {win.get('pid', '?')})"
+    if win.get("gone_at") is not None:
+        return text + f"; it closed by itself after {win['gone_at']} s, before the session ended"
+    how = {"wm_close": "closed", "killed": "did not close within 15 s and was killed"}.get(win.get("closed"), "closed")
+    return text + f", {win.get('seconds', 0)} s, {how}"
+
+
+def run_outputs(job_dir: Path) -> dict:
+    """What a run job leaves for the agent: the window report, the screenshots and the video."""
+    win = read_json(job_dir / "run.json")
+    if not win:
+        return {}
+    out: dict = {"window": {k: v for k, v in win.items() if k != "shots"}}
+    out["screenshots"] = [str(job_dir / s["file"]) for s in win.get("shots", []) if (job_dir / s["file"]).is_file()]
+    out["black_screenshots"] = [str(job_dir / f) for f in win.get("black") or []]
+    if (job_dir / "video.avi").is_file():
+        out["video"] = str(job_dir / "video.avi")
+    return out
+
+
+def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
+    """Run lane step (TLG-89): starts the app through Gradle, waits for its new GLFW window, captures it for
+    spec["seconds"], closes it and waits for Gradle. 0 when the window stayed up for the whole session."""
+    say = say or (lambda m: print(f"{RUN_TAG} {m}", flush=True))
+    try:
+        before = {w["hwnd"] for w in app_windows()}
+    except (RuntimeError, ValueError, KeyError) as e:
+        say(f"window helper failed: {e}")
+        return EXIT_FAILED
+    proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL)
+    deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
+    poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
+    win = None
+    while win is None:
+        if proc.poll() is not None:
+            say(f"the app exited (code {proc.returncode}) before its window opened")
+            write_json(job_dir / "run.json", {"error": f"no window: the app exited with code {proc.returncode} "
+                                                       "before it opened one (see the log)"})
+            return proc.returncode or EXIT_FAILED
+        if time.time() > deadline:
+            say("no window within the startup limit")
+            write_json(job_dir / "run.json", {"error": "no window within SKATE_BUILDER_RUN_STARTUP_S"})
+            return finish_gradle(proc, EXIT_FAILED)
+        try:
+            new = [w for w in app_windows() if w["hwnd"] not in before]
+        except (RuntimeError, ValueError, KeyError) as e:
+            say(f"window helper failed: {e}")
+            return finish_gradle(proc, EXIT_FAILED)
+        if new:
+            win = new[0]
+        else:
+            time.sleep(poll)
+    write_json(job_dir / "app.json", win)
+    say(f"window '{win.get('title', '')}' (pid {win.get('pid')}) is up: capturing for {spec['seconds']} s")
+    # The helper writes into the job directory: a Windows path, except for a test's fake helper.
+    out_dir = str(job_dir) if os.environ.get("SKATE_BUILDER_RUN_HOST") else windows_path(str(job_dir))
+    try:
+        report = json.loads(run_host("capture", str(win["hwnd"]), f"{spec['seconds']:g}",
+                                     ",".join(f"{t:g}" for t in spec.get("shots", [])),
+                                     str(RUN_VIDEO_FPS if spec.get("video") else 0), out_dir,
+                                     timeout=spec["seconds"] + 120))
+    except (RuntimeError, ValueError) as e:
+        say(f"window helper failed: {e}")
+        stop_run_app(job_dir)
+        return finish_gradle(proc, EXIT_FAILED)
+    frames = report.get("frames") or []
+    if frames:
+        data = [((job_dir / f["file"]).read_bytes(), f["w"], f["h"]) for f in frames if (job_dir / f["file"]).is_file()]
+        if data:
+            span = (frames[-1]["ms"] - frames[0]["ms"]) / 1000
+            write_mjpeg_avi(job_dir / "video.avi", data, len(data) / span if span > 0 else RUN_VIDEO_FPS)
+        for f in frames:
+            (job_dir / f["file"]).unlink(missing_ok=True)
+        try:
+            (job_dir / "frames").rmdir()
+        except OSError:
+            pass
+    report["frames"] = len(frames)  # the frames are in video.avi now
+    report["target"] = spec.get("target")
+    shots = report.get("shots") or []
+    report["black"] = black_shots(job_dir, shots)
+    write_json(job_dir / "run.json", report)
+    say(describe_window(report))
+    if report["black"]:
+        say(f"all-black screenshots: {', '.join(report['black'])}")
+    blank = bool(shots) and len(report["black"]) == len(shots)  # nothing was captured: the run proves nothing
+    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED)
+
+
+def finish_gradle(proc: subprocess.Popen, code: int) -> int:
+    """Waits for Gradle to end once the app is gone (it ends with the app), stopping it after 120 s."""
+    try:
+        proc.wait(timeout=env_float("SKATE_BUILDER_RUN_EXIT_S", 120))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        kill_windows_gradle(os.getcwd())
+    return code
+
+
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
   test    [--module tools:cli|tools:mcp] [--tests PATTERN]... [--rerun]   unit tests (:test)
   gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
+  lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
+      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
       template = unsigned release APK copied to build/libs/skate-player.apk, the Android export template;
       device = runs on the emulator (booted if needed), or on --serial S (ANDROID_SERIAL, e.g. a phone); reports its GL ES version, runs the connected tests (--tests a.Class or
       a.Class#method), keeps logcat and a screenshot; one at a time, never beside gpu
+  run editor|game [--bin GAME.BIN] [--seconds N] [--shot T]... [--video]   a real window session (TLG-89):
+      builds and opens the editor (:run) or an exported game (:runGame, --bin required), keeps PNG screenshots at
+      T s (default: one at the end) and with --video an MJPEG video in the job directory, then closes the window;
+      N s after the window opens (default 15, max 120); one at a time, never beside gpu or android device
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -1258,13 +1642,27 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile, serial = "", False, False, ""
+    rhi, ci, profile, serial, baseline = "", False, False, "", False
+    run: dict = {}
     i = 0
     while i < len(rest):
         a = rest[i]
-        if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial") and i + 1 < len(rest):
+        if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot") \
+                and i + 1 < len(rest):
             v = rest[i + 1]
-            if a == "--serial":
+            if a == "--bin":
+                run["bin"] = v
+            elif a in ("--seconds", "--shot"):
+                try:
+                    t = float(v)
+                except ValueError:
+                    out(f"refused: {a} takes a number of seconds, not '{v}'")
+                    return EXIT_USAGE
+                if a == "--seconds":
+                    run["seconds"] = t
+                else:
+                    run.setdefault("shots", []).append(t)
+            elif a == "--serial":
                 serial = v
             elif a == "--rhi":
                 rhi = v
@@ -1288,6 +1686,10 @@ def client(argv: list[str], out=print) -> int:
             ci = True
         elif a == "--profile":
             profile = True
+        elif a == "--video":
+            run["video"] = True
+        elif a == "--baseline":
+            baseline = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -1325,9 +1727,14 @@ def client(argv: list[str], out=print) -> int:
             out(f"refused: android takes one command ({', '.join(ANDROID_VERBS)}).\n{USAGE}")
             return EXIT_USAGE
         android = positional.pop()
+    if verb == "run":
+        if len(positional) != 1:
+            out(f"refused: run takes one target ({' or '.join(RUN_TARGETS)}).\n{USAGE}")
+            return EXIT_USAGE
+        run["target"] = positional.pop()
     if positional:
-        out(f"refused: unexpected argument '{positional[0]}'. Agents never run raw Gradle tasks (no run/runGame: "
-            f"never launch the editor or the game).\n{USAGE}")
+        out(f"refused: unexpected argument '{positional[0]}'. Agents never run raw Gradle tasks: open the editor or a "
+            f"game with build.sh run editor|game.\n{USAGE}")
         return EXIT_USAGE
 
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -1335,9 +1742,11 @@ def client(argv: list[str], out=print) -> int:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
     try:
-        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial)
+        req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
+                            run, baseline)
     except ValueError as e:
-        out(f"refused: {e}. Agents never run raw Gradle tasks (no run/runGame: never launch the editor or the game).")
+        out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
+            "editor|game.")
         return EXIT_USAGE
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
@@ -1364,6 +1773,12 @@ def main(argv: list[str]) -> int:
             print("usage: builder.py device-run <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
         return device_run(Path(argv[1]), argv[3:])
+    if argv and argv[0] == "run-session":
+        # Internal: the run lane's job command, `run-session <job dir> <spec json> -- <gradle command...>`.
+        if len(argv) < 5 or argv[3] != "--":
+            print("usage: builder.py run-session <job dir> <spec json> -- <gradle command>", file=sys.stderr)
+            return EXIT_USAGE
+        return run_session(Path(argv[1]), json.loads(argv[2]), argv[4:])
     return client(argv)
 
 
