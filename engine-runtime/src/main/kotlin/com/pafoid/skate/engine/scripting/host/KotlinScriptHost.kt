@@ -20,9 +20,13 @@ import kotlin.script.experimental.api.baseClass
 import kotlin.script.experimental.api.compilerOptions
 import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.valueOrNull
+import kotlin.script.experimental.api.with
 import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.BasicJvmScriptEvaluator
+import kotlin.script.experimental.jvm.baseClassLoader
 import kotlin.script.experimental.jvm.dependenciesFromClassContext
+import kotlin.script.experimental.jvm.loadDependencies
+import kotlin.script.experimental.jvm.updateClasspath
 import kotlin.script.experimental.jvm.jvm
 import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
 import kotlin.script.experimental.jvmhost.CompiledScriptJarsCache
@@ -35,10 +39,12 @@ import kotlinx.coroutines.runBlocking
  * Compiles `.kts` files whose body registers lifecycle callbacks on [SkateScript].
  * Compiled scripts are cached in memory by content hash and, when [cacheDir] returns a folder, on disk.
  * Compiles are serialized, so callers on several threads are safe; each one blocks for seconds when cold.
+ * Scripts compile against the project's game [module] when there is one; its key is part of every cache key.
  */
 class KotlinScriptHost(
     private val cacheDir: () -> File? = { null },
     sharedCacheDir: File? = SharedScriptCache.configuredDir(),
+    private val module: () -> ScriptModule? = { null },
 ) : ScriptHost {
 
     override val language = ScriptLanguage.KOTLIN
@@ -54,8 +60,12 @@ class KotlinScriptHost(
         }
     }
 
+    /** Key of the module the compile in progress binds to; set under [EmbeddedKotlinCompiler.lock]. */
+    @Volatile
+    private var compilingModuleKey: String? = null
+
     private val jarsCache = CompiledScriptJarsCache { script, _ ->
-        File(cacheDir()!!.apply { mkdirs() }, compiledJarName(script.text))
+        File(cacheDir()!!.apply { mkdirs() }, compiledJarName(script.text, compilingModuleKey))
     }
 
     private val sharedCache: SharedScriptCache? = sharedCacheDir?.let {
@@ -66,9 +76,10 @@ class KotlinScriptHost(
         override fun get(script: SourceCode, scriptCompilationConfiguration: ScriptCompilationConfiguration): CompiledScript? {
             val project = cacheDir()
             if (project != null) jarsCache.get(script, scriptCompilationConfiguration)?.let { diskCacheHits++; return it }
-            val shared = sharedCache?.get(script.text) ?: return null
+            val text = cacheText(script.text, compilingModuleKey)
+            val shared = sharedCache?.get(text) ?: return null
             // The export cooks from the project's cache folder, so a shared hit must leave the jar there too.
-            if (project != null && !copyIntoProjectCache(sharedCache.jarFor(script.text), File(project, compiledJarName(script.text)))) {
+            if (project != null && !copyIntoProjectCache(sharedCache.jarFor(text), File(project, compiledJarName(script.text, compilingModuleKey)))) {
                 return null
             }
             sharedCacheHits++
@@ -81,7 +92,7 @@ class KotlinScriptHost(
             scriptCompilationConfiguration: ScriptCompilationConfiguration,
         ) {
             if (cacheDir() != null) jarsCache.store(compiledScript, script, scriptCompilationConfiguration)
-            sharedCache?.store(script.text, compiledScript)
+            sharedCache?.store(cacheText(script.text, compilingModuleKey), compiledScript)
         }
     }
 
@@ -126,34 +137,53 @@ class KotlinScriptHost(
     override fun reload(source: ScriptSource): ScriptLoadResult = compile(source, useCache = false)
 
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
-        val key = Hashing.sha256(source.text)
-        if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it)) }
+        val module = module()
+        val key = Hashing.sha256(cacheText(source.text, module?.key))
+        if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it, module)) }
         return synchronized(EmbeddedKotlinCompiler.lock) {
-            memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it)) }
-                ?: compileLocked(source, key)
+            memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it, module)) }
+                ?: compileLocked(source, key, module)
         }
     }
 
-    private fun compileLocked(source: ScriptSource, key: String): ScriptLoadResult {
+    private fun compileLocked(source: ScriptSource, key: String, module: ScriptModule?): ScriptLoadResult {
         return try {
             compilations++
+            compilingModuleKey = module?.key
             val code = source.text.toScriptSource(source.path)
-            val result = runBlocking { host.compiler(code, compilationConfiguration) }
+            val result = runBlocking { host.compiler(code, configurationFor(module)) }
             val compiled = result.valueOrNull()
             if (compiled == null) {
                 ScriptLoadResult.Failure(errorsOf(source.path, result.reports))
             } else {
                 memoryCache[key] = compiled
-                ScriptLoadResult.Success(factoryFor(source.path, compiled))
+                ScriptLoadResult.Success(factoryFor(source.path, compiled, module))
             }
         } catch (t: Throwable) {
             ScriptLoadResult.Failure(listOf(ScriptError(source.path, null, null, t.message ?: t.toString(), t)))
+        } finally {
+            compilingModuleKey = null
         }
     }
 
-    private fun factoryFor(path: String, compiled: CompiledScript) = object : ScriptFactory {
+    private fun configurationFor(module: ScriptModule?): ScriptCompilationConfiguration =
+        if (module == null) compilationConfiguration else compilationConfiguration.with { updateClasspath(listOf(module.jar)) }
+
+    /**
+     * With a module, its loader is the parent of the script's classes. It already reaches the engine, so the
+     * dependencies are not loaded again (a loader over the classpath would hold the module jar open on Windows).
+     */
+    private fun evaluationFor(module: ScriptModule?): ScriptEvaluationConfiguration =
+        if (module == null) ScriptEvaluationConfiguration {} else ScriptEvaluationConfiguration {
+            jvm {
+                baseClassLoader(module.classLoader)
+                loadDependencies(false)
+            }
+        }
+
+    private fun factoryFor(path: String, compiled: CompiledScript, module: ScriptModule?) = object : ScriptFactory {
         override fun instantiate(): Script {
-            val result = runBlocking { host.evaluator(compiled, ScriptEvaluationConfiguration {}) }
+            val result = runBlocking { host.evaluator(compiled, evaluationFor(module)) }
             val evaluation = result.valueOrNull()
                 ?: throw ScriptInstantiationException(errorsOf(path, result.reports))
             when (val value = evaluation.returnValue) {
@@ -182,6 +212,9 @@ class KotlinScriptHost(
 }
 
 /** File name of [source]'s compiled jar in a [KotlinScriptHost] cache folder; the export cooks from it. */
-internal fun compiledJarName(source: String): String = "${Hashing.sha256(source)}.jar"
+internal fun compiledJarName(source: String, moduleKey: String? = null): String = "${Hashing.sha256(cacheText(source, moduleKey))}.jar"
+
+/** What a compiled script's cache keys hash: the source, and the game module it was compiled against. */
+private fun cacheText(source: String, moduleKey: String?): String = if (moduleKey == null) source else "module:$moduleKey\n$source"
 
 class ScriptInstantiationException(val errors: List<ScriptError>) : RuntimeException(errors.joinToString("; "))

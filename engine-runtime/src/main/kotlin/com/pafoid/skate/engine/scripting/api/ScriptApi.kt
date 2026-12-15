@@ -9,6 +9,9 @@ interface Script {
     fun onUpdate(ctx: ScriptContext, dt: Float) {}
     fun onFixedUpdate(ctx: ScriptContext, dt: Float) {}
     fun onDestroy(ctx: ScriptContext) {}
+
+    /** Project scripts only (`Code/`): registers components, systems, presets and options when the project loads. */
+    fun onRegister(hooks: ScriptHooks) {}
 }
 
 /** The only surface scripts may use. No GL, Bullet, ImGui or editor types appear here. */
@@ -57,6 +60,12 @@ interface ScriptEntity {
 
     /** Name-based lookup for hosts without Kotlin types, e.g. "RigidBody". */
     fun component(name: String): Any?
+
+    /**
+     * The fields of this entity's script component [type] (registered by a project script, e.g. `Coin`), live: writes
+     * change the component and must keep each field's type. Null when the entity has no such component.
+     */
+    fun data(type: String): MutableMap<String, Any?>? = null
 }
 
 inline fun <reified T : Any> ScriptEntity.getComponent(): T? = getComponent(T::class)
@@ -530,14 +539,19 @@ abstract class SkateScript : Script {
     private var update: ((ScriptContext, Float) -> Unit)? = null
     private var fixedUpdate: ((ScriptContext, Float) -> Unit)? = null
     private var destroy: ((ScriptContext) -> Unit)? = null
+    private var register: ((ScriptHooks) -> Unit)? = null
 
     fun onCreate(block: (ScriptContext) -> Unit) { create = block }
     fun onUpdate(block: (ScriptContext, Float) -> Unit) { update = block }
     fun onFixedUpdate(block: (ScriptContext, Float) -> Unit) { fixedUpdate = block }
     fun onDestroy(block: (ScriptContext) -> Unit) { destroy = block }
 
+    /** Project scripts (the `.kts` files in `Code/`): registers hooks when the project loads. */
+    fun onRegister(block: (ScriptHooks) -> Unit) { register = block }
+
     override fun onCreate(ctx: ScriptContext) { create?.invoke(ctx) }
     override fun onUpdate(ctx: ScriptContext, dt: Float) { update?.invoke(ctx, dt) }
     override fun onFixedUpdate(ctx: ScriptContext, dt: Float) { fixedUpdate?.invoke(ctx, dt) }
     override fun onDestroy(ctx: ScriptContext) { destroy?.invoke(ctx) }
+    override fun onRegister(hooks: ScriptHooks) { register?.invoke(hooks) }
 }
