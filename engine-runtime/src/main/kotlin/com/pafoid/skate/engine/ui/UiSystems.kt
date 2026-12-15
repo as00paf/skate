@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
@@ -72,11 +73,20 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
      */
     var onPause: (() -> Unit)? = null
 
+    /**
+     * Where every button activation publishes [UiButtonClicked] and every frame whose focus moved publishes one
+     * [UiFocusChanged]; null publishes nothing.
+     */
+    var events: EventSystem? = null
+
     /** True while UI is being authored (editor, not playing): modal canvases must not trap input then. */
     var authoring: () -> Boolean = { false }
 
     var focusedId: Int? = null
         private set
+
+    /** The object [focusedId] named at the end of the last frame, so [UiFocusChanged] can carry a removed widget. */
+    private var focusedObject: GameObject? = null
 
     /** True while the pointer is over a widget or a modal canvas is open, so gameplay can ignore that input. */
     var consumedInput = false
@@ -120,6 +130,7 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         sliderId = null
         lastPointer = null
         focusedId = null
+        focusedObject = null
         pointerActive = false
     }
 
@@ -155,6 +166,21 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         }
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
+        publishFocus(byId)
+    }
+
+    /** Compares against the last frame's end, so a focus that moves and comes back within one frame publishes nothing. */
+    private fun publishFocus(byId: Map<Int, UiNodeRef>) {
+        val previous = focusedObject
+        val current = focusedId?.let { byId[it]?.go }
+        focusedObject = current
+        if (previous !== current) events?.publish(UiFocusChanged(previous, current))
+    }
+
+    private fun click(go: GameObject) {
+        val button = go.getComponent<UIButtonComponent>() ?: return
+        button.onClick?.invoke()
+        events?.publish(UiButtonClicked(go))
     }
 
     private fun activeCanvases(all: List<GameObject>): List<GameObject> {
@@ -200,7 +226,7 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
             sliderId?.let { byId[it]?.go?.getComponent<UISliderComponent>()?.dragging = false }
             pressedId = null
             sliderId = null
-            clicked?.go?.getComponent<UIButtonComponent>()?.onClick?.invoke()
+            clicked?.go?.let(::click)
         }
         if (f.scrollY != 0f) hit?.go?.getComponent<UIListComponent>()?.let { list ->
             val viewport = hit.element.rect.h
@@ -222,7 +248,7 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         if (f.previous) focusedId = UiFocusNavigator.cycle(focusedId, candidates, false)
         if (f.confirm) focusedId?.let { id ->
             val go = byId[id]?.go ?: return@let
-            go.getComponent<UIButtonComponent>()?.onClick?.invoke()
+            click(go)
             go.getComponent<UIListComponent>()?.let { it.onActivated?.invoke(it.selectedIndex) }
         }
     }
