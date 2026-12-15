@@ -34,9 +34,7 @@ import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.ContainerSide
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.InventoryTarget
-import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.ui.GameUi
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector2f
@@ -166,13 +164,6 @@ class FeatureShowcaseItemsTest {
             player.getComponent<EquipmentComponent>()!!.equipped.mapValues { it.value.itemId })
         assertTrue(carried().isEmpty(), "all worn")
         screen.close()
-    }
-
-    @Test
-    fun `the overlay has the HUD prompt text the skate HUD writes, empty until something is in reach`() {
-        val prompt = scene.findFirstByName(GameUi.PROMPT_NAME)
-        assertNotNull(prompt, "the overlay has ${GameUi.PROMPT_NAME}")
-        assertEquals("", prompt!!.getComponent<UITextComponent>()!!.key)
     }
 
     private fun takeControl() {

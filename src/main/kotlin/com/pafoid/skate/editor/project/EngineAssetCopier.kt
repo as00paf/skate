@@ -4,12 +4,13 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 
 class EngineAssetCopier(
-    private val engineRoot: File = File(System.getProperty("user.dir")),
+    private val engineRoot: File = EngineRoot.dir,
     /**
      * The logical paths among the given ones that the project directory already overrides. Called once per
      * [copyEngineDefaults] batch: each call is one scan of the project's sidecars (tests count the calls).

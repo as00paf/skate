@@ -27,7 +27,6 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.launcher.GameStartup
 import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.game.input.SkateControls
-import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * Esc in the exported game shows the same menu as editor Play. Each host is set up as its entry point does it; every
@@ -64,7 +64,7 @@ class PauseMenuParityTest {
         init {
             // As Engine.uiSystems: saved options apply when the settings store attaches.
             engine.gameLocale.onStoreChanged { pause.settingsChanged() }
-            SkateGameplay.install(engine)
+            BuiltInFeatures.install(engine)
             configure()
             val input = UiInputSystem { frame }.also { it.onPause = pause::open }
             listOf(pause, UiLayoutSystem(screen = { screen }), input).forEach { engine.systemManager.addSystem(it) }
@@ -162,7 +162,6 @@ class PauseMenuParityTest {
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID, Kind.BUTTON, FrameRateOption.labelKey(FrameRateOption.PROJECT), 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.OPTION_ID, Kind.BUTTON, "controls.flick_it", 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.DEVICE_OPTION_ID, Kind.BUTTON, "input.auto.keyboard", 80f),
-            PauseMenuEntry(PauseMenu.OPTION_PREFIX + ControlHints.OPTION_ID, Kind.BUTTON, "hints.on", 80f),
             PauseMenuEntry(PauseMenu.QUIT, Kind.BUTTON, "pause.quit", 80f),
             PauseMenuEntry("VolumeLabel", Kind.TEXT, "pause.volume", 48f),
             PauseMenuEntry(PauseMenu.VOLUME, Kind.SLIDER, "", 40f),

@@ -24,12 +24,15 @@ import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.profile
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.input.InputTimelinePlayer
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.RumbleManager
+import com.pafoid.skate.engine.input.ScriptedActions
 import com.pafoid.skate.engine.input.UiNavigationActions
 
 /**
@@ -55,8 +58,33 @@ class InputSystem(
      */
     val actionMap: ActionMap = UiNavigationActions.register(ActionMap())
 
-    private val actionReader =
-        ActionInputReader(ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes)
+    /** Action values pressed from outside the devices: [playTimeline] fills them, [reader] reads them. */
+    val scripted = ScriptedActions()
+
+    private val actionReader = ActionInputReader(
+        ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes, scripted = scripted,
+    )
+
+    /** The timeline [playTimeline] started, or null. */
+    var timeline: InputTimelinePlayer? = null
+        private set
+
+    /**
+     * Plays [timeline] from the next [update] on (its frame 0), replacing any timeline playing; each update steps it
+     * once, before actions are sampled. Returns the actions it names that the action map does not define (yet): the
+     * caller reports them; those events change nothing.
+     */
+    fun playTimeline(timeline: InputTimeline): List<String> {
+        scripted.clear()
+        this.timeline = InputTimelinePlayer(timeline, scripted)
+        return timeline.unknownActions(actionMap)
+    }
+
+    /** Stops the timeline and lets go of every scripted action. */
+    fun stopTimeline() {
+        timeline = null
+        scripted.clear()
+    }
 
     val reader: InputReader get() = actionReader
 
@@ -127,6 +155,7 @@ class InputSystem(
     override fun update(dt: Float) {
         syncStartContexts()
         inputProvider.refreshGamepadState()
+        timeline?.step(dt)
         actionReader.update()
         time += dt
         history.sample(time)

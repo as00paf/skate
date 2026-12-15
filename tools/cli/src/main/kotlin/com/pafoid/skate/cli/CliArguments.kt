@@ -3,6 +3,7 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpParam
 import com.pafoid.skate.editor.operations.OpParamType
+import com.pafoid.skate.editor.operations.OperationSearch
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.ExportTarget
@@ -38,7 +39,9 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
-    data class Ops(val area: String? = null) : CliCommand
+    /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
+    data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
+    data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
     data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
@@ -77,16 +80,21 @@ object CliArguments {
                                                     Run a copy of a scene headless and print engine stats (scene.run)
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
-          ops [--area <area>]                       List the editor operations and their options
+          ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
+                                                    only those whose id, description or options contain every word
           op <id> <project> [--<option> <value>]... [--dry-run]
                                                     Run one operation; edits are saved unless --dry-run
           batch <project> <file.jsonl> [--dry-run]  Run one operation per line ({"op": <id>, "args": {...}}) in one
                                                     session, stopping at the first failure; saved at the end
+          ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
+                                                    this engine's kit; files you changed are kept, with the new
+                                                    version beside them as <file>.new, unless --force
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export and run
-        are aliases of the operations project.create, project.validate, project.pack, project.export and scene.run;
-        they print the operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
+        ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+        scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+        warnings). See docs/cli.md.
     """.trimIndent()
 
     fun parse(args: List<String>): CliCommand {
@@ -101,7 +109,8 @@ object CliArguments {
             "export" -> parseExport(rest)
             "run" -> parseRun(rest)
             "sample" -> parseSample(rest)
-            "ops" -> CliCommand.Ops(parseArgs(name, rest, setOf("--area")).also { it.noPositionals() }.options["--area"])
+            "ops" -> parseOps(rest)
+            "ai" -> parseAi(rest)
             "op" -> parseOp(rest)
             "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
                 if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
@@ -109,6 +118,23 @@ object CliArguments {
             }
             else -> throw CliParseException("Unknown command '$name'")
         }
+    }
+
+    /** `ops [--area <a>] [--grep <words>...]`: words after the grep value join the query, so quotes are optional. */
+    private fun parseOps(rest: List<String>): CliCommand.Ops {
+        val parsed = parseArgs("ops", rest, setOf("--area", "--grep"))
+        val grep = parsed.options["--grep"]
+        if (grep == null) parsed.noPositionals()
+        val query = grep?.let { (listOf(it) + parsed.positionals).joinToString(" ") }
+        if (query != null && OperationSearch.words(query).isEmpty()) throw CliParseException("--grep needs at least one word")
+        return CliCommand.Ops(parsed.options["--area"], query)
+    }
+
+    private fun parseAi(rest: List<String>): CliCommand {
+        val sub = rest.firstOrNull() ?: throw CliParseException("'ai' expects a subcommand: ai update <project>")
+        if (sub != "update") throw CliParseException("Unknown 'ai' subcommand '$sub' (available: update)")
+        val parsed = parseArgs("ai update", rest.drop(1), emptySet(), flags = setOf("--force"))
+        return CliCommand.AiUpdate(parsed.positional(), "--force" in parsed.flags)
     }
 
     /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */

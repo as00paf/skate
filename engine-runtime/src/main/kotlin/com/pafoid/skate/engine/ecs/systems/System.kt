@@ -76,6 +76,9 @@ abstract class System(
     ): ComponentQuery =
         ComponentQuery({ scene }, required.toList(), topLevelOnly, includeDisabled, layerMask).also { queries.add(it) }
 
+    /** Live entities its queries match: 0 for a system with nothing to act on in the loaded scene. */
+    internal fun matchedEntities(): Int = queries.sumOf { it.entities.size }
+
     open fun invalidateCache() {
         queries.forEach { it.invalidate() }
     }

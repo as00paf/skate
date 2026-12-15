@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.SceneComponent
+import com.pafoid.skate.game.player.SkateComboComponent
+import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.game.player.SkateTrickInputComponent
 import java.text.Normalizer
 import kotlin.reflect.KClass
 
@@ -22,8 +25,8 @@ class AddableComponent(
 }
 
 /**
- * What the Add Component menu offers: the engine's [ComponentType]s that can be created, then the components a game
- * registered in [GameComponents] (the skater's state, combo and trick input).
+ * What the Add Component menu offers: the engine's [ComponentType]s that can be created, then the components registered
+ * in [GameComponents]: the built-in skate components in Gameplay, beside swim, and a game's own in Game.
  */
 object AddableComponents {
     /** The engine's creatable component types; their classes need one instance each, so they are made once. */
@@ -33,7 +36,16 @@ object AddableComponents {
         }
     }
 
-    fun all(): List<AddableComponent> = engine + GameComponents.all.map { AddableComponent(it.type, ComponentCategory.GAME, it.create) }
+    /** Built-in skate components: registered in [GameComponents] while they live outside the `engine` package. */
+    private val BUILT_IN: Map<KClass<out Component>, ComponentCategory> = mapOf(
+        SkateStateComponent::class to ComponentCategory.GAMEPLAY,
+        SkateComboComponent::class to ComponentCategory.GAMEPLAY,
+        SkateTrickInputComponent::class to ComponentCategory.GAMEPLAY,
+    )
+
+    fun all(): List<AddableComponent> = engine + GameComponents.all.map {
+        AddableComponent(it.type, BUILT_IN[it.type] ?: ComponentCategory.GAME, it.create)
+    }
 
     fun fits(type: KClass<out Component>, target: GameObject): Boolean =
         SceneComponent::class.java.isAssignableFrom(type.java) == (target is Scene)

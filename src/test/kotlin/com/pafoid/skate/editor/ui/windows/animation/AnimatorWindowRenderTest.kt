@@ -43,7 +43,6 @@ import com.pafoid.skate.editor.animation.controllereditor.BlendKind
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateComponent
 
 class AnimatorWindowRenderTest {
@@ -279,7 +278,6 @@ class AnimatorWindowWrittenParametersRenderTest {
             execute = { undo.executeCommand(it) },
             resolve = { p -> File(p).takeIf { it.isFile }?.let { ResolvedController(p, it, it.readText()) } },
         )
-        SkateGameplay.register()
         val skater = Animator()
         GameObject("Skater").also {
             it.addComponent(skater)

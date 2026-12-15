@@ -17,7 +17,7 @@ fun runCli(args: List<String>, runner: OperationRunner = OperationRunner()): Int
     return when (command) {
         CliCommand.Help -> 0.also { println(CliArguments.usage) }
         is CliCommand.Validate -> runner.validate(command.project)
-        is CliCommand.Ops -> runner.list(command.area)
+        is CliCommand.Ops -> runner.list(command.area, command.grep)
         is CliCommand.Op -> runner.run(command.id, command.project, command.args, command.dryRun)
         is CliCommand.Batch -> runner.batch(command.project, File(command.file), command.dryRun)
         else -> runner.call(command.operationCall() ?: error("no operation for $command"))

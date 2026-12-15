@@ -44,7 +44,6 @@ class SkateAnimationParametersTest {
 
     @Test
     fun AnimationParameters_DriverResolvesTheCharacterOfAnAnimator() {
-        SkateGameplay.register()
         val animator = Animator()
         GameObject("Skater").addComponent(animator).addComponent(PlayerController()).addComponent(SkateStateComponent())
         assertEquals(SkateStateComponent.ANIMATION_PARAMETERS, CharacterAnimationDriver.writtenParameters(animator))

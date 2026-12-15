@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.events.AiStateChanged
 import com.pafoid.skate.engine.events.AiTargetSpotted
+import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
 import java.io.File
@@ -98,6 +99,17 @@ class ScriptingSystem(
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
         eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+    }
+
+    /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
+    fun uiClicked(button: GameObject) {
+        if (scene.isRunning) runtime.postUiClick(button)
+    }
+
+    /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
+    fun uiFocusChanged(from: GameObject?, to: GameObject?) {
+        if (scene.isRunning) runtime.postUiFocus(from, to)
     }
 
     override fun init(scene: Scene) {
