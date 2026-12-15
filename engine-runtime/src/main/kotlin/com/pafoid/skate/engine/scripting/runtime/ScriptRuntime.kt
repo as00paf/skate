@@ -138,8 +138,8 @@ class ScriptRuntime(
     }
 
     /**
-     * Queues an engine event the scripts receive ([ScriptAiEvents], [ScriptAnimationEvents]) for their
-     * handlers, called at the next [update] before the scripts update; other events are ignored.
+     * Queues an engine event the scripts receive ([GameplayEventBindings], [ScriptAnimationEvents]) for their
+     * handlers, called at the next [update] before the scripts update; events with no binding are ignored.
      */
     fun post(event: Event) {
         val mapped = when (event) {

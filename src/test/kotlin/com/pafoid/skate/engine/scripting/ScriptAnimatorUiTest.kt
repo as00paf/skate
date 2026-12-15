@@ -22,6 +22,14 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UiInputFrame
+import com.pafoid.skate.engine.ui.UiInputSystem
+import com.pafoid.skate.engine.ui.UiLayoutSystem
+import com.pafoid.skate.engine.ui.UiScaleMode
+import com.pafoid.skate.engine.ui.UiScreenSize
 import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,6 +112,46 @@ class ScriptAnimatorUiTest {
             host.close()
         }
     }
+
+    /**
+     * Real buttons: UiInputSystem publishes UiButtonClicked / UiFocusChanged on the engine EventSystem, and the
+     * ScriptingSystem forwards them to `ui.clicked` / `ui.focus_changed` (Tab + confirm on Play, then a pointer click on Quit).
+     */
+    private fun realButtons(path: String, source: String, host: ScriptHost) {
+        val game = Game(path, source, host, controlled())
+        val screen = UiScreenSize(1000, 500)
+        val canvas = GameObject("Menu").addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL))
+        fun button(name: String, y: Float) = GameObject(name)
+            .addComponent(UIElementComponent().placed(0f, 0f, 100f, y, 200f, 100f))
+            .addComponent(UIButtonComponent())
+            .also { canvas.addChild(it) }
+        button("PlayButton", 50f)
+        button("QuitButton", 250f)
+        game.scene.addChild(canvas)
+        UiLayoutSystem(screen = { screen }).layoutCanvas(canvas, screen)
+        val ui = UiInputSystem { UiInputFrame() }.also { it.events = game.events }
+        game.frame()
+
+        ui.process(listOf(canvas), UiInputFrame(next = true))
+        ui.process(listOf(canvas), UiInputFrame(confirm = true))
+        ui.process(listOf(canvas), UiInputFrame(150f, 300f, pointerDown = true, pointerPressed = true))
+        ui.process(listOf(canvas), UiInputFrame(150f, 300f, pointerReleased = true))
+        game.frame()
+
+        assertEquals(emptyList(), game.errors.map { it.error })
+        assertEquals(
+            listOf("focus none PlayButton", "click PlayButton", "focus PlayButton QuitButton", "click QuitButton"),
+            game.said().drop(1),
+        )
+    }
+
+    @Test
+    fun KotlinScript_ReceivesClickAndFocus_FromRealButtons() =
+        realButtons("Assets/Scripts/Director.kts", KOTLIN, KotlinScriptHost())
+
+    @Test
+    fun LuaScript_ReceivesClickAndFocus_FromRealButtons() =
+        realButtons("Assets/Scripts/Director.lua", LUA, LuaScriptHost())
 
     @Test
     fun AnimatorFacade_WithoutAController_RefusesParameters_AndPlaysClipsInstead() {
