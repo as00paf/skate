@@ -10,7 +10,7 @@ the jar an export ships.
 ## Steps
 
 1. Build the editor and the game jars: `.\gradlew.bat assemble` (or start the editor from IntelliJ with `PAFSK8`).
-   - Expected: `build/libs/skate-game.jar` is about 9 MB smaller than before (see the jar diff below). Opening it in
+   - Expected: `build/libs/skate-game.jar` is about 9 MB smaller than before (154 MB to 144 MB on disk; see the jar diff below). Opening it in
      7-Zip shows `com/pafoid/skate/engine/launcher/GameMainKt.class`, `shaders/`, `configs/`, and no
      `com/pafoid/skate/editor/`, `com/pafoid/skate/templates/` or `imgui/` folders.
 2. Open the editor on the Skate template project, scene `MainScene`. File > Export Project (desktop, pack and jar).
@@ -25,10 +25,17 @@ the jar an export ships.
 
 ## Jar diff (before/after, Windows `skate-game.jar`)
 
-Before (62,763 entries): 2,751 `com/pafoid/skate/editor/` classes (14.5 MB uncompressed), 43 `templates/` classes,
-ImGui (`imgui/`, `io/imgui/`: 7.4 MB with its native), and 1.3 MB of editor resources (`editor/`, `templates/`,
-`assetstore/`, `blender/`, `mocap/`, the two editor icons). All of them leave the jar; `shaders/`, `configs/` and
-`licenses/` stay (now from `:engine-runtime`). The after count is re-measured on the first `gameJar` build.
+`module-split.py jar-diff`, before = the 2026-12-14 jar, after = the jar `runGame` built on this branch:
+62,763 to 59,201 entries, 392.9 to 368.2 MB uncompressed, 154 to 144 MB on disk; 3,575 entries removed, 13 added.
+
+- Removed: 2,751 `com/pafoid/skate/editor/` and 43 `com/pafoid/skate/templates/` classes, `MainKt`; ImGui (`imgui/`,
+  `io/imgui/` with its native); JGit's leftover dependencies (commons-codec 249, JavaEWAH, slf4j-api); editor resources
+  (`editor/help`, `editor/strings`, `editor/themes`, `templates/`, `assetstore/`, `blender/`, `mocap/`, the two editor
+  icons); the 12 old `com/pafoid/skate/game/Game*` launcher classes.
+- Added: the 12 `com/pafoid/skate/engine/launcher/` classes and their folder.
+- Kept: all `assets/Shaders/*.glsl` under `shaders/`, the 3 `configs/`, `licenses/javamp3-LICENSE.txt`, and the
+  Bullet, Jolt and LWJGL natives. The Linux and macOS jars pass the same checks (no editor, template, ImGui, JGit or
+  JTS entries; every shader present).
 
 ## Run by the agent
 
@@ -36,6 +43,10 @@ ImGui (`imgui/`, `io/imgui/`: 7.4 MB with its native), and 1.3 MB of editor reso
   `GameFoliageMasksTest`, which load real exported packs), `build.*` (`GameJarBuildTest`: the `gameJar` inputs, the
   libraries, `runGame` and the engine-runtime resource copies), `architecture.*`, `ProjectLifecycleEndToEndTest`,
   `JPackageLauncherTest`, `PauseMenuParityTest`.
-- The jar diff, on jars built by the builder.
-- Step 3 through `tools/herdr/build.sh run game --bin <pack>` (`runGame` now runs `skate-game.jar`), when the builder
-  has the run lane; see the DONE line.
+- The jar diff above, and the jar-entry checks of `verify-game-jar.sh` on all three jars (its Gradle steps not run).
+- Steps 3 and 4 through `tools/herdr/build.sh run game --bin <pack>` (`runGame` now runs `skate-game.jar`), on a
+  Skate template pack and a Feature Showcase pack exported by a temporary probe test: both windows opened with the
+  project name as their title, ran the whole session (25 s and 30 s) and closed, with nothing on stderr. **Not
+  judged visually:** every screenshot that morning was black, the editor's too (`run editor` control shot), and so
+  was the same Skate pack run from the full editor classpath, so the capture was blank, not the game. Steps 2 to 4
+  in the real editor and window are left for the human.
