@@ -68,6 +68,8 @@ class CreateTemplatesTest {
         )
         assertEquals("Game", command.name)
         assertEquals(0, (CliArguments.parse(listOf("create", "G", "--fps", "uncapped")) as CliCommand.Create).settings.targetFps)
+        assertTrue((CliArguments.parse(listOf("create", "G")) as CliCommand.Create).settings.includeAiFiles, "AI files by default")
+        assertFalse((CliArguments.parse(listOf("create", "G", "--no-ai-files")) as CliCommand.Create).settings.includeAiFiles)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.templates.AiKit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -10,6 +11,7 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -71,6 +73,16 @@ class KitGapsToolsTest {
         val run = Json.parseToJsonElement(ok("scene.run", """{"frames":180,"track":"Ball"}""")).jsonObject
         val ballY = run["tracked"]!!.jsonObject["Ball"]!!.jsonArray[1].jsonPrimitive.float
         assertTrue(ballY in 1.6f..2.2f, "the ball fell onto the ground: y = $ballY")
+    }
+
+    @Test
+    fun ProjectCreate_WritesTheAiFilesByDefault_WithThisPlatformsMcpCommand() {
+        open("Kit")
+        val mcp = File(projectDir, ".mcp.json")
+        assertTrue(mcp.isFile && File(projectDir, "AGENTS.md").isFile, "AI files on by default, as in the editor's wizard")
+        val server = Json.parseToJsonElement(mcp.readText()).jsonObject["mcpServers"]!!.jsonObject["skate"]!!.jsonObject
+        val expected = if (AiKit.isWindows()) "cmd" else AiKit.MCP_COMMAND
+        assertEquals(expected, server["command"]!!.jsonPrimitive.content)
     }
 
     @Test

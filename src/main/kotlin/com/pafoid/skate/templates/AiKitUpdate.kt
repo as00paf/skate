@@ -57,11 +57,12 @@ object AiKitUpdater {
             ?: File(projectDir, "AGENTS.md").takeIf { it.isFile }?.readText()?.let { TEMPLATE_IN_HUB.find(it)?.groupValues?.get(1) }
             ?: EmptyTemplate.ID
 
-    fun update(projectDir: File, projectName: String, force: Boolean = false): AiKitUpdateReport {
+    /** [windows]: the MCP configs are rendered for Windows (see [AiKit.render]). */
+    fun update(projectDir: File, projectName: String, force: Boolean = false, windows: Boolean = AiKit.isWindows()): AiKitUpdateReport {
         val manifest = readManifest(projectDir)
         val recorded = manifest?.files.orEmpty().filterKeys(::isSafe)
         val templateId = templateOf(projectDir, manifest)
-        val rendered = AiKit.render(projectName, templateId)
+        val rendered = AiKit.render(projectName, templateId, windows)
         val written = mutableListOf<String>()
         val unchanged = mutableListOf<String>()
         val kept = mutableListOf<String>()

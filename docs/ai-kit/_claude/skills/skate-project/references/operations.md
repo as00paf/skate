@@ -169,7 +169,7 @@ Creates a project from a template and opens it in this session
 | `--physicsBackend` | string | no | BULLET\|SIMPLE\|JOLT |
 | `--graphicsBackend` | string | no | OPENGL\|VULKAN |
 | `--copyEngineDefaults` | bool | no | Copy the engine defaults into the project (default true) |
-| `--includeAiFiles` | bool | no | Add AI assistant instruction files |
+| `--includeAiFiles` | bool | no | Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard) |
 | `--versionControl` | bool | no | Start a git repository |
 | `--splashImage` | path | no | PNG or JPG splash image |
 
