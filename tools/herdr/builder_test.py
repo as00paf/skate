@@ -537,6 +537,12 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["touch src/main/kotlin/Foo.kt"]))
         self.assertTrue(res["tree_changed"])
 
+    def test_baselines_rewritten_by_detekt_baseline_do_not_flag_its_own_run(self):
+        res, = self.run_all(self.submit("tooling", "lint", plan=["touch tools/cli/detekt-baseline.xml"], baseline=True))
+        self.assertFalse(res["tree_changed"])
+        res, = self.run_all(self.submit("tooling", "lint", plan=["touch tools/cli/detekt-baseline.xml"]))
+        self.assertTrue(res["tree_changed"])
+
     def test_changed_paths_reads_rename_sources(self):
         status = b"R  docs/new.md\0src/Old.kt\0 M a.kt\0?? docs/x.md\0"
         self.assertEqual(["docs/new.md", "src/Old.kt", "a.kt", "docs/x.md"], builder.changed_paths(status))
@@ -1115,9 +1121,9 @@ class BuilderTest(unittest.TestCase):
         saved_stale, saved_tree = builder.HEARTBEAT_STALE_S, builder.tree_state
         builder.HEARTBEAT_STALE_S = 0.5
 
-        def slow_tree_state(wt):  # git status on a big /mnt/c worktree
+        def slow_tree_state(wt, *rest):  # git status on a big /mnt/c worktree
             time.sleep(1.5)
-            return saved_tree(wt)
+            return saved_tree(wt, *rest)
         builder.tree_state = slow_tree_state
         stop = {"flag": False}
         try:

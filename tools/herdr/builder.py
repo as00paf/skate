@@ -467,15 +467,16 @@ def changed_paths(status: bytes) -> list[str]:
     return paths
 
 
-def tree_state(worktree: str) -> str:
+def tree_state(worktree: str, own_outputs: tuple[str, ...] = ()) -> str:
     def git(*a: str) -> bytes:
         return subprocess.run(["git", "-C", worktree, *a], capture_output=True).stdout
     # HEAD, the changed paths, and each changed file's size and mtime: a full `git diff` stalls the loop on a big repo.
     # Docs and Markdown are left out (TLG-77): an agent writing its notes during a run does not invalidate the result.
+    # Neither are the files the job itself writes ([own_outputs], path suffixes), such as detektBaseline's baselines.
     h = hashlib.sha1(git("rev-parse", "HEAD"))
     status = git("status", "--porcelain", "-z", "--untracked-files=all")
     for path in changed_paths(status):
-        if not build_relevant(path):
+        if not build_relevant(path) or path.endswith(own_outputs):
             continue
         try:
             st = os.stat(os.path.join(worktree, path))
@@ -483,6 +484,11 @@ def tree_state(worktree: str) -> str:
         except OSError:
             h.update(f"{path}:gone".encode())
     return h.hexdigest()[:16]
+
+
+def job_outputs(job: dict) -> tuple[str, ...]:
+    """Tracked files the job's own tasks rewrite, which do not make its result stale."""
+    return ("detekt-baseline.xml",) if any(t.endswith("detektBaseline") for t in job.get("tasks") or []) else ()
 
 
 def head_of(worktree: str) -> str:
@@ -728,7 +734,7 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        r.tree_start = r.tree_start or tree_state(job["worktree"])
+        r.tree_start = r.tree_start or tree_state(job["worktree"], job_outputs(job))
         cmd = gradle_cmd() + gradle_args(job, r.flags)
         if job["lane"] == "device":
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
@@ -835,7 +841,7 @@ class Server:
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
         findings = lint_findings(job, log_text)
-        tree_end = tree_state(wt) if exists and tree_start else ""
+        tree_end = tree_state(wt, job_outputs(job)) if exists and tree_start else ""
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
