@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.scripting.modules
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -14,8 +16,15 @@ import com.pafoid.skate.engine.modules.EngineHooks
 import com.pafoid.skate.engine.modules.GameModule
 import com.pafoid.skate.engine.modules.HookConflictException
 import com.pafoid.skate.engine.modules.HookLedger
+import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.LazyScriptHost
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
+import com.pafoid.skate.engine.scripting.runtime.ProjectScripts
+import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.GameOption
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.JsonObject
@@ -38,7 +47,17 @@ import kotlin.reflect.KClass
  * - Errors never escape: compile errors, a throwing `register`/`install`, event handler or system go to [onError]
  *   with the module file and line. A throwing system is disabled until the next reload or Play.
  *
+ * - The project scripts ([ProjectScripts]: `Code/**/*.kts`, `.lua`, `.ts`) share [ledger] with the module. Every
+ *   [apply] (project open, then each `Code/` change) loads them after the module's `register`: a changed script is
+ *   reloaded and its registrations replaced, a removed one is released, an unchanged one stays. They are installed
+ *   and uninstalled with the module in [startPlay] and [stopPlay]. A new module reloads the Kotlin scripts, which
+ *   compile against it. Script errors go to [onError] with the script's file and line; warnings (a refused id) to
+ *   [scriptLog].
+ *
  * Callers drop undo entries when [LoadResult.Loaded.replaced] is not 0 (they hold old module instances).
+ *
+ * @param scriptHosts the hosts project scripts run in; null: Kotlin (compiled against the module), Lua and the
+ *   platform's discovered hosts (TypeScript on the desktop)
  */
 class ProjectModuleHost(
     val projectDir: File,
@@ -47,6 +66,9 @@ class ProjectModuleHost(
     private val compiler: ProjectCodeCompiler = ProjectCodeCompiler(),
     private val loader: ModuleLoader = JvmModuleLoader,
     private val ledger: HookLedger = HookLedger.process,
+    scriptHosts: ScriptHostRegistry? = null,
+    scriptServices: ScriptServices = ScriptServices(),
+    private val scriptLog: (LogLevel, String) -> Unit = { _, _ -> },
 ) {
     sealed interface LoadResult {
         /** [replaced]: module components swapped to the new classes (or restored from [MissingComponent]). */
@@ -69,6 +91,17 @@ class ProjectModuleHost(
 
     private var current: Module? = null
     private var playEngine: Engine? = null
+
+    private val codeDir = File(projectDir, CODE_DIR)
+
+    /** The project scripts of `Code/`; [ProjectScripts.status] is what `code.status` and the editor show. */
+    val scripts: ProjectScripts = ProjectScripts(
+        scriptHosts ?: defaultScriptHosts(),
+        ledger,
+        scriptServices,
+        onError = { onError(it) },
+        logSink = { level, message -> scriptLog(level, message) },
+    )
 
     /** Binary name of the loaded module's entry point; null when no module is loaded. */
     val entry: String? get() = current?.entry
@@ -99,16 +132,32 @@ class ProjectModuleHost(
     fun load(scenes: List<Scene>): LoadResult = apply(compile(), scenes)
 
     /** Swaps [result] in on the main thread; [scenes] are every open scene whose module components must follow. */
-    fun apply(result: CodeCompileResult, scenes: List<Scene>): LoadResult = when (result) {
-        is CodeCompileResult.Failure -> fail(result.errors)
-        is CodeCompileResult.NoCode -> unload(scenes)
-        is CodeCompileResult.Success -> {
-            val bytes = runCatching { result.jar.readBytes() }
-            bytes.fold(
-                onSuccess = { load(it, result.entry, result.key, scenes, result.jar) },
-                onFailure = { fail(listOf(ScriptError(CODE_DIR, null, null, "Cannot read ${result.jar}: ${it.message}", it))) },
-            )
+    fun apply(result: CodeCompileResult, scenes: List<Scene>): LoadResult {
+        val loaded = when (result) {
+            is CodeCompileResult.Failure -> fail(result.errors)
+            is CodeCompileResult.NoCode -> unload(scenes)
+            is CodeCompileResult.Success -> {
+                val bytes = runCatching { result.jar.readBytes() }
+                bytes.fold(
+                    onSuccess = { load(it, result.entry, result.key, scenes, result.jar) },
+                    onFailure = { fail(listOf(ScriptError(CODE_DIR, null, null, "Cannot read ${result.jar}: ${it.message}", it))) },
+                )
+            }
         }
+        // A new module (or none): Kotlin scripts compiled against the old one compile again.
+        if (loaded is LoadResult.Loaded || loaded is LoadResult.Unloaded) {
+            scripts.paths.filter(::isKotlinScript).forEach(scripts::unload)
+        }
+        refreshScripts()
+        return loaded
+    }
+
+    /**
+     * Loads the project scripts of `Code/` after the module's `register` (also done by every [apply]): new and
+     * changed scripts (re)load and replace their registrations, removed ones are released. Main thread.
+     */
+    fun refreshScripts() {
+        scripts.load(ProjectScripts.discover(codeDir))
     }
 
     /** Loads module [artifact] (a jar, or a dex on Android) whose entry point is [entry]; the export's path. */
@@ -151,10 +200,12 @@ class ProjectModuleHost(
         if (playEngine != null) stopPlay()
         playEngine = engine
         current?.let { install(it, engine) }
+        scripts.install(engine)
     }
 
     /** Releases what `install` registered: systems (destroyed), options, event handlers. */
     fun stopPlay() {
+        scripts.uninstall()
         ledger.release(playOwner)
         playEngine = null
     }
@@ -162,6 +213,7 @@ class ProjectModuleHost(
     /** Releases everything (project close). */
     fun close() {
         stopPlay()
+        scripts.unloadAll()
         ledger.release(owner)
         current = null
     }
@@ -291,6 +343,15 @@ class ProjectModuleHost(
         val code = File(projectDir, CODE_DIR)
         val match = code.walkTopDown().filter { it.isFile && it.name == fileName }.map { it.relativeTo(projectDir).invariantSeparatorsPath }.sorted().firstOrNull()
         return match ?: "$CODE_DIR/$fileName"
+    }
+
+    private fun isKotlinScript(path: String) = path.substringAfterLast('.', "").lowercase() in ScriptLanguage.KOTLIN.extensions
+
+    /** Kotlin compiles against the loaded module ([scriptModule]); built on the first `.kts` script. */
+    private fun defaultScriptHosts() = ScriptHostRegistry().apply {
+        register(LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { File(projectDir, SCRIPT_CACHE_DIR) }, module = { scriptModule }) })
+        register(LuaScriptHost())
+        registerDiscovered(onError = { scriptLog(LogLevel.WARN, "Script host unavailable: ${it.message}") })
     }
 
     private companion object {
