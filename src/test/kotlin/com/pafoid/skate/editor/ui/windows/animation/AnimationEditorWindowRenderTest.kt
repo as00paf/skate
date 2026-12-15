@@ -140,14 +140,14 @@ class AnimationEditorWindowRenderTest {
         val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
         val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
         val walk = AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0]
-        val clip = com.pafoid.skate.game.samples.FeatureShowcase.warpClip(walk, skeleton)
+        val clip = com.pafoid.skate.templates.showcase.FeatureShowcase.warpClip(walk, skeleton)
         val file = File(dir, "warp.skanim").apply { writeText(SkAnimFormat.encode(clip)) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val controller = AnimationEditorController(execute = { undo.executeCommand(it) }, rigFor = { skeleton })
         val window = AnimationEditorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }
         assertTrue(controller.open(file), controller.error)
         frames(window) // the row with an unselected window
-        controller.selectWarp(com.pafoid.skate.game.samples.FeatureShowcase.WARP_WINDOW)
+        controller.selectWarp(com.pafoid.skate.templates.showcase.FeatureShowcase.WARP_WINDOW)
         controller.warpPreviewTurn = 20f
         frames(window, 3) // inspector and path
         assertTrue(controller.warpPath()!!.moves, "the baked walk moves its hips")

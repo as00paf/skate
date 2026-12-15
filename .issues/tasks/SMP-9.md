@@ -3,7 +3,7 @@ title: TLG-93 S13: Feature Showcase game code demo and user doc
 status: todo
 priority: P1
 assignee: 
-deps: EDT-197, SCR-32, SCR-30
+deps: EDT-197, SCR-32, SCR-30, SCR-36
 note: 
 created: 2026-12-15
 updated: 2026-12-15
