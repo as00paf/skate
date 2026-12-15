@@ -54,7 +54,7 @@ import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.engine.launcher.GameBin
 import com.pafoid.skate.engine.launcher.loadProjectAndIcon
 import com.pafoid.skate.engine.launcher.readFileHeader
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
