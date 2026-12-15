@@ -49,6 +49,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.VEHICLE_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.PICKER_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.HUD_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
