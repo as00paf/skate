@@ -84,6 +84,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
 
+## `ScriptHealth`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `current` | `val current: Float` | Current health (read only). |
+| `dead` | `val dead: Boolean` | True once current health reached 0. |
+| `max` | `val max: Float` | Maximum health (read only). |
+
 ## `ScriptInput`
 
 | Member | Signature | Description |
@@ -215,6 +223,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
 | `load` | `fun load(sceneName: String): Boolean` |  |
 | `name` | `val name: String` |  |
+| `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 
 ## `ScriptTime`
 

@@ -290,6 +290,7 @@ class EngineGameBoundaryGuardTest {
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkLayoutTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkaterSwimDefaultsTest.kt",
+            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseAiTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCameraCycleTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityGpuTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityLayersTest.kt",
