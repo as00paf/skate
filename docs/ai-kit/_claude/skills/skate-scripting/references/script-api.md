@@ -84,6 +84,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
 
+## `ScriptHealth`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `current` | `val current: Float` | Current health (read only). |
+| `dead` | `val dead: Boolean` | True once current health reached 0. |
+| `max` | `val max: Float` | Maximum health (read only). |
+
 ## `ScriptInput`
 
 | Member | Signature | Description |
@@ -213,8 +221,9 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `destroy` | `fun destroy(entity: ScriptEntity): Boolean` | Removes the entity and its children at the end of this frame's script update; false when not in the scene. |
 | `find` | `fun find(name: String): ScriptEntity?` | First entity with the given name, or null. |
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
-| `load` | `fun load(sceneName: String): Boolean` |  |
-| `name` | `val name: String` |  |
+| `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
+| `name` | `val name: String` | Name of the running scene. |
+| `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 
 ## `ScriptTime`
 

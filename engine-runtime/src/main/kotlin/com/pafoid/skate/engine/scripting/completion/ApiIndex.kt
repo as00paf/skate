@@ -159,6 +159,8 @@ internal object Docs {
         "ScriptRigidBody.teleport" to "Moves the body to a position (and Euler rotation in degrees), stopped; false for NaN or infinite input.",
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
+        "ScriptScene.name" to "Name of the running scene.",
+        "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
         "ScriptHealth.current" to "Current health (read only).",
