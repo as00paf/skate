@@ -1,6 +1,6 @@
 id: TLG-98
 title: builder: one restart marks running jobs infra_failed 'restarted mid-run twice'
-status: doing
+status: done
 priority: P3
 assignee: skate-tooling
 deps: 
