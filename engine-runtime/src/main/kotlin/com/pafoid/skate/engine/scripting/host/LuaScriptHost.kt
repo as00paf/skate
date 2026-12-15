@@ -504,6 +504,11 @@ internal object LuaContextWrapper {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
         }
+        // Engine event payloads (GameplayEventBindings): maps of script types.
+        is ScriptEntity -> entity(v)
+        is Vector3f -> vectorProxy(Vector3f(v))
+        is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }
+        is List<*> -> list(v.map { toLua(it) })
         else -> LuaValue.valueOf(v.toString())
     }
 
