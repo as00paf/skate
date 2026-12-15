@@ -33,16 +33,21 @@ Commands:
                                             Run a copy of a scene headless and print engine stats (scene.run)
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
-  ops [--area <area>]                       List the editor operations and their options
+  ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
+                                            only those whose id, description or options contain every word
   op <id> <project> [--<option> <value>]... [--dry-run]
                                             Run one operation; edits are saved unless --dry-run
   batch <project> <file.jsonl> [--dry-run]  Run one operation per line ({"op": <id>, "args": {...}}) in one
                                             session, stopping at the first failure; saved at the end
+  ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
+                                            this engine's kit; files you changed are kept, with the new
+                                            version beside them as <file>.new, unless --force
   help, --help, -h                          Show this help
 
-<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export and run
-are aliases of the operations project.create, project.validate, project.pack, project.export and scene.run;
-they print the operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
+<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
+ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
@@ -695,6 +700,17 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
+### operations
+
+#### `operations.search` (query)
+
+Finds operations whose id, description or options contain every word of the query
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--query` | string | yes | Words to find, such as 'rigid body' or 'export android' |
+| `--area` | string | no | Only this area (the id's first part, such as entity) |
+
 ### physics
 
 #### `physics.editJoint` (edit)
@@ -996,6 +1012,14 @@ Texture resolution preset
 #### `project.unload` (file)
 
 Closes the session's project; unsaved changes are lost
+
+#### `project.updateAiFiles` (file)
+
+Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--force` | bool | no | Overwrite files you changed too (default false) |
 
 #### `project.validate` (query)
 

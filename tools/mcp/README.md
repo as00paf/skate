@@ -159,6 +159,12 @@ completes later.
 |------|------|-------------|-----------|
 | `navigation_bake` | async | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData | `scene`* (string): Scene name<br>`entity` (string): Object with the Navigation component; default every enabled Navigation of the scene |
 
+### operations
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `operations_search` | query | Finds operations whose id, description or options contain every word of the query | `query`* (string): Words to find, such as 'rigid body' or 'export android'<br>`area` (string): Only this area (the id's first part, such as entity) |
+
 ### physics
 
 | Tool | Kind | Description | Arguments |
@@ -212,6 +218,7 @@ completes later.
 | `project_setTargetFps` | edit | Frame cap of the exported game (0: uncapped) | `fps`* (integer): Frames per second |
 | `project_setTextureQuality` | edit | Texture resolution preset | `quality`* (string): LOW\|MEDIUM\|HIGH |
 | `project_unload` | file | Closes the session's project; unsaved changes are lost |  |
+| `project_updateAiFiles` | file | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file | `force` (boolean): Overwrite files you changed too (default false) |
 | `project_validate` | query | Checks the project file, its scenes and assets folders; missing asset references are warnings |  |
 
 ### render

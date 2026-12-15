@@ -55,12 +55,16 @@ shell.
 skate validate .                 # checks the project file, every scene and the assets folder
 skate run . --frames 120         # runs the default scene headless and prints engine stats
 skate pack .                     # packs the assets into Builds/
+skate ops --grep rigid body      # finds operations by words, instead of guessing an id
 skate ops --area scene           # lists the operations of an area and their options
 skate op entity.get . --scene Main --path Player
+skate ai update .                # updates these AI files to the installed engine's
 ```
 
 Run `skate validate .` after changing project files, and `skate op logs.list .` after a gameplay run: it must show
-no errors. Try an edit with `--dry-run` first on a scene you have not inspected.
+no errors. Try an edit with `--dry-run` first on a scene you have not inspected. When `skate validate .` warns that
+the AI files are older than the engine, run `skate ai update .`; a file you changed is kept, and the new version is
+written beside it as `<file>.new` for you to merge.
 
 ## Skills
 
