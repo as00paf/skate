@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.GerstnerWave
 import com.pafoid.skate.engine.environment.WaterWaves
@@ -37,18 +37,6 @@ data class WaterWaveSettings(val waves: List<GerstnerWave>, val flow: Vector2f, 
     }
 }
 
-class EditWaterWavesCommand(
-    private val water: WaterComponent,
-    before: WaterWaveSettings,
-    after: WaterWaveSettings,
-) : Command {
-    private val before = before.copy(waves = before.waves.map { it.copy() }, flow = Vector2f(before.flow))
-    private val after = after.validated()
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = after.applyTo(water)
-    override fun undo() = before.applyTo(water)
-    override fun getDisplayName(): String = "Edit Water Waves"
-    override fun getTargetName(): String = water.name
-}
+class EditWaterWavesCommand(water: WaterComponent, before: WaterWaveSettings, after: WaterWaveSettings) : SetValueCommand<WaterWaveSettings>(
+    before.copy(waves = before.waves.map { it.copy() }, flow = Vector2f(before.flow)), after.validated(), { water.name }, { it.applyTo(water) },
+)

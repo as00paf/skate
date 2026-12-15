@@ -43,7 +43,7 @@ class EditorInputHandlerMaximizeTest {
         every { input.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT) } answers { shift }
         every { input.keyBeginPress(any()) } answers { firstArg<Int>() == GLFW.GLFW_KEY_SPACE }
         events.subscribe<WindowAction.ToggleMaximizeFocused> { toggles++ }
-        EditorInputHandler(mockk(relaxed = true), mockk(relaxed = true), EditorInputState(), engine, settingsManager, focus) { textInput }
+        EditorInputHandler(mockk(relaxed = true), EditorInputState(), engine, settingsManager, focus) { textInput }
     }
 
     @Test

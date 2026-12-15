@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 
 class AnimatorInspector(

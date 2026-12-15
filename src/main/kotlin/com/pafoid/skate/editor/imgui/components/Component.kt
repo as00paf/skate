@@ -279,7 +279,6 @@ private fun readOnlyRow(engine: Engine, label: String, id: String, value: Any?) 
     }
 }
 
-fun getEnumValues(type: Class<*>): Array<String> = type.enumConstants.map { (it as Enum<*>).name }.toTypedArray()
 
 fun indexOf(str: String, arr: Array<String>): Int {
     for (i in arr.indices) {

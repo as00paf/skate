@@ -157,7 +157,6 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    fun setShowTooltips(show: Boolean) = update { it.copy(showTooltips = show) }
 
     fun updateGameJarPath(path: String?) {
         editorSettings = editorSettings.copy(gameJarPath = path?.trim()?.ifEmpty { null })

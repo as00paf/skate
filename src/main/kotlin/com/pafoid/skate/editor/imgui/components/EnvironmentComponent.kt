@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.EnumLabels
-import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine

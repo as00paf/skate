@@ -26,7 +26,6 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
-import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -58,7 +57,6 @@ private const val SPECIAL_UID_SCENE_RENAME = -999
 
 class SceneHierarchyWindow(
     val engine: Engine,
-    private val clipboardService: ClipboardService,
     private val hasProject: () -> Boolean = { true },
 ) : EditorWindow("window.hierarchy", true) {
     private val sceneManager = engine.sceneManager

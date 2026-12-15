@@ -45,7 +45,6 @@ import imgui.callback.ImGuiInputTextCallback
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiKey
-import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
@@ -107,7 +106,6 @@ class ScriptEditorWindow(
     }
     private var session: CompletionSession? = null
     private var pendingRequest: CompletionHandle? = null
-    private var requestAt = 0.0
     private var autoRequestAt = -1.0
     private var explicitRequest = false
     private var lastTyped = 0.toChar()

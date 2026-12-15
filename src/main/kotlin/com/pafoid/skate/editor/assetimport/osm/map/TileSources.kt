@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray

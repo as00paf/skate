@@ -48,7 +48,7 @@ object InputSettingsOps {
         override fun run(session: EditorSession, args: DeadZones): OpResult {
             val target = session.mappings().deadZones
             val command = SetDeadZonesCommand(target, args.before ?: target, args.after, args.label)
-            if (command.isNoOp()) return edited(false)
+            if (command.isNoOp) return edited(false)
             session.execute(command)
             session.saveProjectFile()
             return edited(true)

@@ -1,8 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.environment.EnvironmentPropertyCommand
-import com.pafoid.skate.editor.commands.environment.EnvironmentToggleCommand
+import com.pafoid.skate.editor.commands.KeyedSetValueCommand
 import com.pafoid.skate.editor.commands.objects.EditWaterWavesCommand
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.commands.render.DrawDistance
@@ -160,14 +159,8 @@ object LookOps {
                 } ?: throw OpFailure("Scene '$name' has no ${property.holder.name.lowercase().replace('_', ' ')} component for '${property.id}'")
             } ?: return edited(false)
             val before = args.before ?: read(property, target)
-            val command: Command = if (property.type == ValueType.BOOL) {
-                if (before == args.value && args.before == null) return edited(false)
-                EnvironmentToggleCommand(property.labelKey, null, { v -> write(property, target, v) }, before as Boolean, args.value as Boolean)
-            } else {
-                if (before == args.value && args.before == null) return edited(false)
-                EnvironmentPropertyCommand(property.labelKey, null, { v: Any -> write(property, target, v) }, before, args.value)
-            }
-            return session.run(command)
+            if (before == args.value && args.before == null) return edited(false)
+            return session.run(KeyedSetValueCommand(property.labelKey, null, before, args.value) { v: Any -> write(property, target, v) })
         }
     }
 

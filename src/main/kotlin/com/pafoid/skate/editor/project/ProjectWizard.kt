@@ -7,7 +7,6 @@ import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
-import com.pafoid.skate.templates.ProjectCreator
 import com.pafoid.skate.engine.project.Project
 
 class ProjectWizard {
@@ -111,9 +110,6 @@ class ProjectWizard {
         return folder.exists() && folder.isDirectory && folder.canWrite()
     }
 
-    fun getProjectFilePath(): String {
-        return File(projectPath, "$projectName.skateproject").absolutePath
-    }
 
     fun getProjectDirectory(): File {
         return File(projectPath, projectName)
@@ -134,7 +130,6 @@ class ProjectWizard {
         versionControl = false
     }
 
-    fun resetForNewProject() = reset()
 
     companion object {
         /** Each template's suggested project name, a folder name (so not translated). */

@@ -115,7 +115,7 @@ class GizmoSystem(
 
         val scene0 = scene
         viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
-        sceneVisuals.draw(scene0, editorCamera.camera, editorCamera.transform.translation, ::iconSizeAt, viewBasis)
+        sceneVisuals.draw(scene0, editorCamera.camera, ::iconSizeAt, viewBasis)
         ikTargetGizmo.draw(scene0, ::iconSizeAt)
         selectionGizmo.fallbackPick = {
             val ray = engine.inputProvider.screenToRay(editorCamera.camera)

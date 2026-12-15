@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.edit.eulerDegToQuat
 import com.pafoid.skate.engine.animation.edit.quatToEulerDeg
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui

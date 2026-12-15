@@ -9,10 +9,10 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeDef
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
-import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import imgui.ImGui
 import imgui.type.ImString
 import java.io.File
+import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 
 private const val DAMAGE = "damage.file"
 
@@ -66,32 +66,24 @@ class DamageTypeFileInspector(
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = DamageTypeFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
 
     override fun handles(file: File): Boolean = DamageTypeSet.handles(file)
 
-    internal fun refresh(file: File) {
-        val key = file to file.lastModified()
-        if (key == loadedFor && file == draft.file) return
-        loadedFor = key
-        runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
-    }
+    internal fun refresh(file: File) = loaded.refresh(file, draft.file) { draft.show(file, it) }
 
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
         val saved = save(file, draft.text())
         if (!saved) return false
         draft.applied()
-        loadedFor = file to file.lastModified()
+        loaded.saved(file)
         return true
     }
 
     override fun render(file: File) {
         refresh(file)
-        ImGui.text("${Icons.SLIDERS} ${file.name}")
-        MImGui.textDisabled(strings.getString("$DAMAGE.hint"))
-        ImGui.separator()
-        ImGui.spacing()
+        FileInspectorRows.header(Icons.SLIDERS, file, strings.getString("$DAMAGE.hint"))
         draft.error?.let {
             MImGui.warningText("${Icons.INFO} ${strings.getString("$DAMAGE.invalid", it)}")
             return
@@ -118,13 +110,7 @@ class DamageTypeFileInspector(
 
         draft.problems().forEach { MImGui.warningText("${Icons.INFO} ${strings.getString(it)}") }
         ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        ImGui.beginDisabled(draft.problems().isNotEmpty())
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, draft.problems().isEmpty(), draft::revert) { apply(file) }
     }
 
     private fun field(name: String, value: String, set: (String) -> Unit) {

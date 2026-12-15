@@ -4,8 +4,6 @@ import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.components.AiProfileRows
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -60,22 +58,17 @@ class AiProfileFileInspector(
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = AiProfileFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
 
     override fun handles(file: File): Boolean = file.isFile && file.extension.equals(AiProfile.EXTENSION, ignoreCase = true)
 
-    internal fun refresh(file: File) {
-        val key = file to file.lastModified()
-        if (key == loadedFor && file == draft.file) return
-        loadedFor = key
-        runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
-    }
+    internal fun refresh(file: File) = loaded.refresh(file, draft.file) { draft.show(file, it) }
 
     internal fun apply(file: File): Boolean {
         val saved = save(file, draft.text())
         if (!saved) return false
         draft.applied()
-        loadedFor = file to file.lastModified()
+        loaded.saved(file)
         return true
     }
 
@@ -95,10 +88,6 @@ class AiProfileFileInspector(
         AiProfileRows.draw(strings, "aiprofile", draft.profile)?.let(draft::edit)
 
         ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, revert = draft::revert) { apply(file) }
     }
 }

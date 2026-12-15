@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.editor.imgui.WindowManager
 
 object InspectorDrafts {
     fun endFrame(events: EventSystem, frame: Int, anyItemActive: Boolean) {
