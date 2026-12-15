@@ -1089,13 +1089,36 @@ class BuilderTest(unittest.TestCase):
             os.environ.pop("SKATE_BUILDER_TIMEOUT_UNIT")
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
 
+    def leave_running(self, job, attempts=1):
+        """[job] as a stopped builder leaves it: in running/, its interrupted run counted by launch()."""
+        src = next(p for p in (self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json") if p.exists())
+        data = json.loads(src.read_text())
+        data["attempts"] = attempts
+        (self.spool / "running" / f"{job}.json").write_text(json.dumps(data))
+        if src.parent.name == "queue":
+            src.unlink()
+
     def test_job_left_running_by_a_crashed_builder_is_requeued_once(self):
         job = self.submit("a", plan=["pass"])
-        os.replace(self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json")
+        self.leave_running(job)
         self.server.recover()
+        self.assertTrue((self.spool / "queue" / f"{job}.json").exists(), "one restart re-queues the running job")
         res, = self.run_all(job)
         self.assertEqual(("passed", ["builder_restarted"]), (res["status"], res["infra"]))
         self.assertIn(str(self.trees / "a"), self.kills.read_text())
+
+    def test_job_interrupted_by_two_builder_restarts_fails(self):
+        job = self.submit("a", plan=["pass"])
+        self.leave_running(job)
+        self.server.recover()
+        queued = self.spool / "queue" / f"{job}.json"
+        os.replace(queued, self.spool / "running" / f"{job}.json")
+        self.leave_running(job, attempts=2)  # re-launched after the first restart, interrupted again
+        self.server.recover()
+        res = self.result(job)
+        self.assertEqual(("infra_failed", ["builder_restarted", "builder_restarted"]), (res["status"], res["infra"]))
+        self.assertIn("restarted mid-run twice", res.get("note", ""))
+        self.assertFalse(queued.exists())
 
     def test_request_from_another_protocol_version_is_refused(self):
         job = self.submit("a")

@@ -608,9 +608,9 @@ class Server:
             kill_windows_gradle(job["worktree"])
             if job.get("lane") == "run":
                 stop_run_app(self.job_dir(job["id"]))
-            job["attempts"] = job.get("attempts", 0) + 1
+            # launch() already counted the interrupted run in attempts; restarts count on their own (TLG-98).
             job.setdefault("infra", []).append("builder_restarted")
-            if job["attempts"] >= MAX_ATTEMPTS:
+            if job["infra"].count("builder_restarted") >= MAX_ATTEMPTS:
                 self.finish_record(job, "infra_failed", started=time.time(), note="the builder restarted mid-run twice")
                 f.unlink(missing_ok=True)
             else:
