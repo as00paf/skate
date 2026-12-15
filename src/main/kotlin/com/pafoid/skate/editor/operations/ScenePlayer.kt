@@ -5,7 +5,9 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
+import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScripts
+import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import java.io.File
 
 /** A scene copy a [ScenePlayer] steps: [HeadlessPlayWorld] for `scene.run`, the render host's engine for captures. */
@@ -71,9 +73,15 @@ class ScenePlayer(val dt: Float, val timeline: InputTimeline? = null) {
 class HeadlessPlayWorld(session: EditorSession, source: Scene) : PlayWorld {
     private val serializer = session.engine.serializer
     val copy: Scene = ScenePlaySnapshot.capture(source, serializer).decode(serializer).also(session.engine.sceneManager::resolveSceneReferences)
-    val scripts = SceneScripts(copy, projectRoot = { serializer.assetPaths.projectRoot }, readBytes = serializer.assetPaths::readBytes)
-
     override val input: InputSystem? = session.engine.systemManager.getSystem<InputSystem>()
+
+    /** Scripts read the session's input system, the one the timeline plays on, as in Play. */
+    val scripts = SceneScripts(
+        copy,
+        projectRoot = { serializer.assetPaths.projectRoot },
+        readBytes = serializer.assetPaths::readBytes,
+        services = input?.let { scriptInput(it) } ?: ScriptServices(),
+    )
 
     override fun start() = copy.start()
 
@@ -91,6 +99,12 @@ class HeadlessPlayWorld(session: EditorSession, source: Scene) : PlayWorld {
             copy.destroyScene()
         }
     }
+
+    private fun scriptInput(input: InputSystem) = ScriptServices(
+        input = ReaderScriptInput(input.reader),
+        inputContexts = input.contexts,
+        projectContext = { id -> input.projectActions.context(id) },
+    )
 }
 
 /** The `input` option of the scene operations: a timeline file, or the timeline itself (JSONL or a JSON array). */

@@ -125,6 +125,21 @@ class SceneRunOpTest {
     }
 
     @Test
+    fun SceneRun_GivesScriptsTheTimelinesActions() {
+        if (!session.projects.hasProject()) create()
+        val action = session.engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!.actionMap.names.first()
+        withScript("Reader", "function onUpdate(ctx, dt)\n  if ctx.input.isActionDown('$action') then error('saw $action') end\nend") {
+            val quiet = run(buildJsonObject { put("frames", 3) })
+            assertTrue(quiet is OpResult.Ok, "no timeline, no action: $quiet")
+
+            val result = run(buildJsonObject { put("frames", 3); put("input", """[{"frame": 1, "action": "$action", "press": true}]""") })
+            assertTrue(result is OpResult.Failed, "the script read the scripted action: $result")
+            val message = (result as OpResult.Failed).message
+            assertTrue("Assets/Scripts/Reader.lua:2" in message && "saw $action" in message, message)
+        }
+    }
+
+    @Test
     fun SceneRun_ReportsTheTimelinesParseError() {
         if (!session.projects.hasProject()) create()
         val result = run(buildJsonObject { put("input", """[{"frame": -1, "action": "Jump", "tap": true}]""") })
