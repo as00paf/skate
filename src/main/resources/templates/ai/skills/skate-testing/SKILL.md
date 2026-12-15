@@ -1,6 +1,6 @@
 ---
 name: skate-testing
-description: "Testing a game headless: validate, `scene.run` with frames and a fixed time step, the project seed for repeatable runs, `logs.list`, a smoke run per scene, test scripts that log PASS or FAIL, and proving a check can fail. Use for checking that a change works, smoke runs, game tests and reading the logs. Not for fixing what a test finds (read the skill of that area)."
+description: "Testing a game headless: validate, `scene.run` with frames and a fixed time step, the project seed for repeatable runs, `logs.list`, a smoke run per scene, screenshots with `scene.capture`, input timelines, test scripts that log PASS or FAIL, and proving a check can fail. Use for checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs. Not for fixing what a test finds (read the skill of that area)."
 ---
 
 # Skate Testing
@@ -37,7 +37,40 @@ throws the copy away: the project is never changed, so it is safe to run at any 
 throws while starting or updating, fails the run.
 
 How much of the game a headless run simulates depends on the engine version: check it before you trust it (next
-section). There is no window, no rendering and no sound in a headless run, and no player input.
+section). There is no window, no rendering and no sound in a headless run. `--input` plays an input timeline (see
+below); the result lists the actions it names that the project does not define under `unknownActions`.
+
+## Seeing the game: `scene.capture`
+
+`scene.capture` plays a copy of the scene like `scene.run`, then renders it as the game draws it (game camera, game
+UI, no editor overlays) and writes PNGs to `Captures/capture/<scene>-<time>/`. It needs a GPU and a desktop
+session, so it does not run in CI. Use it to check what the player sees: a camera that frames the player, a UI that
+fits the screen, a level that looks right.
+
+```
+skate op scene.capture . --frames 60
+skate op scene.capture . --at 0,60,120 --width 1920 --height 1080
+skate op scene.capture . --view 0,20,20 --lookAt Player --ui false
+```
+
+`--at` takes several shots in one run and writes `sheet.png`, a contact sheet of them: open that one image instead
+of each shot. The MCP tool `scene_capture` returns the image in its result. Errors logged during the run are listed
+under `errors` and fail the call, so a capture is a smoke test too.
+
+## Input timelines
+
+`--input` (on `scene.run` and `scene.capture`) presses the project's input actions by simulated frame, never raw
+keys. A JSONL file, or the same events inline as a JSON array:
+
+```
+{"frame": 0,  "action": "Steer", "value": -0.5}
+{"frame": 60, "action": "Jump",  "press": true}
+{"frame": 64, "action": "Jump",  "press": false}
+{"frame": 90, "action": "Pause", "tap": true}
+```
+
+Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails the run with its
+line number.
 
 ## Prove the check can fail
 

@@ -8,6 +8,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import java.io.File
 
 /**
  * One thing the editor can do with project data. The editor, the CLI and the MCP server all run it through [run];
@@ -19,6 +20,11 @@ abstract class Operation<A>(
     val description: String,
     val kind: OpKind,
     val params: List<OpParam> = emptyList(),
+    /**
+     * A pixel operation: it renders, so it needs a GPU and a desktop session (it opens a hidden window through
+     * [EditorSession.renderHost]). Every other operation runs with no display (CI).
+     */
+    val needsDisplay: Boolean = false,
 ) {
     val area: String get() = id.substringBefore('.')
 
@@ -66,8 +72,24 @@ enum class OpParamType(val jsonType: String) {
 data class OpParam(val name: String, val type: OpParamType, val required: Boolean, val doc: String)
 
 sealed interface OpResult {
-    data class Ok(val data: JsonElement = JsonNull) : OpResult
+    /**
+     * [attachments]: files the result shows (the MCP server sends each image as image content next to the JSON).
+     * [hasErrors]: the operation completed but reports errors in [data] (a pixel operation's logged errors, the smoke
+     * test of a capture): the CLI prints the result and exits non-zero, the MCP result is marked as an error.
+     */
+    data class Ok(
+        val data: JsonElement = JsonNull,
+        val attachments: List<OpAttachment> = emptyList(),
+        val hasErrors: Boolean = false,
+    ) : OpResult
     data class Failed(val message: String) : OpResult
+}
+
+/** A file an [OpResult.Ok] points at, such as a captured PNG. */
+data class OpAttachment(val file: File, val mimeType: String) {
+    companion object {
+        const val PNG = "image/png"
+    }
 }
 
 /** A failure an operation reports to its caller as [OpResult.Failed]. */

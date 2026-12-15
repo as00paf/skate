@@ -29,8 +29,9 @@ Commands:
                                             template, see docs/android.md); android --bundle writes the App
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
-  run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
-                                            Run a copy of a scene headless and print engine stats (scene.run)
+  run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
+                                            Run a copy of a scene headless and print engine stats (scene.run);
+                                            --input presses project input actions by frame
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -57,7 +58,10 @@ printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"o
 per line in one session.
 
 Kinds: `query` reads only; `edit` is an undoable editor command; `file` writes files and cannot be undone;
-`async` waits for a command that completes later.
+`async` waits for a command that completes later. `needs display` marks a pixel operation (`scene.capture`): it
+renders in a hidden window, so it needs a GPU and a desktop session, and fails fast with that message
+otherwise; every other operation runs with no display. It prints the paths of the PNGs it wrote and exits
+non-zero when errors were logged during the run.
 
 ## Operations
 
@@ -1046,6 +1050,29 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
 
+#### `scene.capture` (file, needs display)
+
+Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames simulated before the shot (default 1; 0 is the loaded state) |
+| `--at` | string | no | Several shots in one run: comma-separated frame numbers, such as 0,60,120; overrides frames |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Image width in pixels (default 1280) |
+| `--height` | int | no | Image height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
+| `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
+
 #### `scene.create` (edit)
 
 Creates a scene file in the project's scenes folder and opens it
@@ -1092,6 +1119,7 @@ Runs a copy of a scene headless for some frames, scripts included, and reports e
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 
 #### `scene.save` (file)
 
