@@ -22,6 +22,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     application
     jacoco
+    alias(libs.plugins.detekt)
 }
 
 application {
@@ -287,6 +288,24 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
 allprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
         compilerOptions.allWarningsAsErrors.set(true)
+    }
+}
+
+// Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
+// `check`. Findings older than the linters are in each module's detekt-baseline.xml, so only new ones fail;
+// `detektBaseline` rewrites the baselines. Rules and the reasons for the ones turned off: config/detekt/detekt.yml.
+val detektFormatting = libs.detekt.formatting
+allprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+            buildUponDefaultConfig = true
+            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+            baseline = file("detekt-baseline.xml")
+        }
+        dependencies.add("detektPlugins", detektFormatting)
+        tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
+        tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
     }
 }
 
