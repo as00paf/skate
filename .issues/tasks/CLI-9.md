@@ -1,12 +1,12 @@
 id: CLI-9
 title: CLI-5c: pixel framework and scene.capture
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: INP-31, REN-102
 note: 
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 - Do: slice CLI-5c of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
 - Done when: scene.capture writes a PNG through CLI and MCP (image content); tests.
