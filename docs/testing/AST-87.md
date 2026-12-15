@@ -77,5 +77,8 @@ create the files by hand.
 ## Not run by the agent
 
 Steps 3, 5–9 need the editor GUI and the exported game window. The agent checked the export and the game's
-registration headlessly (`GameModuleExportTest`), and ran an exported probe pack in the game window through the
-build queue (see the task report).
+registration headlessly (`GameModuleExportTest`). It also exported a probe project like this one (Empty template, a
+cube with a `game.Spinner` of 120 degrees/s, the module above with stdout prints) and ran its `game.bin` in the
+game window through the build queue (`build.sh run game --bin …`, 2026-12-15): the game printed `register`,
+then `install`, then the system turning `SpinningCube` from 0 to over 1300 degrees in 10 s. No screenshot was taken:
+the app-side capture (REN-103) is not on master yet, so the spin itself was not seen by eye.
