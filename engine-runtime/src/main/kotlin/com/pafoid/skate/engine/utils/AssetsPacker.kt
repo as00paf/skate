@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.AssetRegistry
@@ -75,8 +76,8 @@ data class PackEstimate(val assetCount: Int, val bytes: Long)
  */
 class AssetsPacker(
     private val logger: LoggerService,
-    private val gameStringsDir: File = File(Assets.Strings.GAME_STRINGS),
-    private val engineRoot: File = File(System.getProperty("user.dir")),
+    private val gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
+    private val engineRoot: File = EngineRoot.dir,
     private val textureCache: CookCache<Map<TextureCooker.Format, ByteArray>> = COOKED_TEXTURES,
 ) {
     var atlas = Atlas()
