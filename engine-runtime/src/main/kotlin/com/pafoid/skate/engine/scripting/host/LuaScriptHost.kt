@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
@@ -149,6 +150,7 @@ internal object LuaContextWrapper {
             fn("find") { a -> c.scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
             fn("findAll") { a -> list(c.scene.findAll(a.checkjstring(1)).map { entity(it) }) }
             fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { c.scene.destroy(it.entity) } ?: false) }
+            fn("restart") { bool(c.scene.restart()) }
         })
         ctx.set("input", LuaTable().apply {
             fn("isKeyDown") { a -> bool(c.input.isKeyDown(a.checkint(1))) }
@@ -270,10 +272,27 @@ internal object LuaContextWrapper {
                 is ScriptScatterItem -> scatterItem(comp)
                 is ScriptNavAgent -> navAgent(comp)
                 is ScriptAi -> ai(comp)
+                is ScriptHealth -> health(comp)
                 else -> LuaValue.NIL
             }
         }
     }
+
+    /** Read only: writes to its fields are ignored. */
+    private fun health(h: ScriptHealth): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "current" -> num(h.current.toDouble())
+            "max" -> num(h.max.toDouble())
+            "dead" -> bool(h.dead)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            if (key.tojstring() !in HEALTH_FIELDS) super.set(key, value)
+        }
+    }
+
+    private val HEALTH_FIELDS = setOf("current", "max", "dead")
 
     private fun scatterItem(s: ScriptScatterItem): LuaTable = object : LuaTable() {
         init {

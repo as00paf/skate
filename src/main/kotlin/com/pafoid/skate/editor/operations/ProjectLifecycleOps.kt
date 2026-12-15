@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
+import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.systems.PreparedProject
@@ -260,7 +261,9 @@ object ExportOps {
             } else packed
             args.onResult(result)
             if (result.failure != null) {
-                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} ${result.detailArgs.joinToString()}".trim())
+                val why = result.detail?.let { ExportDetailText.english(it, result.detailArgs) }
+                    ?: result.detailArgs.joinToString()
+                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} $why".trim())
             }
             return OpResult.Ok(buildJsonObject {
                 put("outputDir", result.outputDir.path)

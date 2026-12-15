@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Opening a new Marble Run or Tetris project in the editor gives every HUD text key a value in the game strings. */
+/** Opening a new Marble Run, Tetris or FPS arena project in the editor gives every HUD text key a value in the game strings. */
 class TemplateHudStringsTest {
     private val dir: File = Files.createTempDirectory("skate-hud-strings").toFile()
     private val serializer = Serializer()
@@ -73,4 +73,7 @@ class TemplateHudStringsTest {
 
     @Test
     fun Tetris_HudTextShows() = assertHudTextShows(TetrisTemplate.ID, "tetris.")
+
+    @Test
+    fun FpsArena_HudTextShows() = assertHudTextShows(FpsArenaTemplate.ID, "fps.")
 }

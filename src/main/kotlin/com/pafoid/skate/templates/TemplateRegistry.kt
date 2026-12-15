@@ -13,6 +13,7 @@ object TemplateRegistry {
         BigIslandTemplate,
         ParkourTemplate,
         RacingTemplate,
+        FpsArenaTemplate,
     )
 
     /** Kept from the older sample builders, so existing scripts and docs keep working. */
@@ -23,6 +24,7 @@ object TemplateRegistry {
         BigIslandTemplate.ID to "BigIsland",
         ParkourTemplate.ID to "Parkour",
         RacingTemplate.ID to "Racing",
+        FpsArenaTemplate.ID to "FpsArena",
     )
 
     fun all(): List<ProjectTemplate> = templates
