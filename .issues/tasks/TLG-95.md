@@ -1,8 +1,8 @@
 id: TLG-95
 title: build.sh lint verb (detekt in all projects, --baseline)
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-15

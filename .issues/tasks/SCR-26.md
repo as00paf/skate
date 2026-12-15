@@ -1,8 +1,8 @@
 id: SCR-26
 title: Script facades: Animator parameters and events, UI clicks and focus
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-15

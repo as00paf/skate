@@ -1,10 +1,10 @@
 id: TLG-91
 title: TLG-85 S5: launcher package; game jar stops packing the editor
-status: blocked
+status: done
 priority: P1
 assignee: skate-tooling
 deps: QA-52
-note: builder runs pre-TLG-89 code; real-window run + jar diff pending builder restart; work in 04d1ef309
+note: 
 created: 2026-12-14
 updated: 2026-12-15
 ---
