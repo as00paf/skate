@@ -1,8 +1,8 @@
 id: AST-86
 title: TLG-93 S3: MissingComponent for unknown component types
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-12-15

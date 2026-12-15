@@ -1,6 +1,6 @@
 id: CLI-12
 title: Kit eval gaps: scene.run physics, headless prefab.spawn, createPrimitive collider/body, Destructible by op, supportedLanguages op
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: SCR-25

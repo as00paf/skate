@@ -513,6 +513,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {
+                it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = pauseMenu::open
             },

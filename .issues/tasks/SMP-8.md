@@ -1,6 +1,6 @@
 id: SMP-8
 title: CLI-5 SMP-c: the six user-side agent bodies
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: SMP-6, SMP-7
