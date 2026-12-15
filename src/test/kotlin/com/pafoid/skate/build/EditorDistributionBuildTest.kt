@@ -55,7 +55,8 @@ class EditorDistributionBuildTest {
     @Test
     fun `add-to-path ps1 adds the bin once and replaces an older install`() {
         assumeTrue(System.getProperty("os.name").lowercase().startsWith("windows"), "PowerShell and the registry")
-        val tmp = Files.createTempDirectory("skate-path").toFile()
+        // The real path: a CI runner's TEMP is an 8.3 short path (RUNNER~1), and the script writes the long one.
+        val tmp = Files.createTempDirectory("skate-path").toRealPath().toFile()
         val key = "HKCU:\\Software\\SkateTest-${UUID.randomUUID()}"
         try {
             val old = File(tmp, "old/bin").apply { mkdirs() }
