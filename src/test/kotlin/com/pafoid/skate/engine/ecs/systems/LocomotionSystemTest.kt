@@ -21,7 +21,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.game.player.skater
 import com.pafoid.skate.game.player.withSkateComponents
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
@@ -198,7 +197,6 @@ class LocomotionSystemTest {
 
     @Test
     fun Skater_WalksWithItsOwnLocomotionComponent_AndLocomotionSystemLeavesItToTheSkateSystem() {
-        SkateGameplay.register()
         val (go, body) = character(PlayerController(), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
         go.withSkateComponents()
         chain.init(scene)
@@ -213,7 +211,6 @@ class LocomotionSystemTest {
 
     @Test
     fun Skater_MountedIsDrivenByTheSkateSystems_NotByLocomotion() {
-        SkateGameplay.register()
         val (go, body) = character(PlayerController(), LocomotionComponent(acceleration = 1000f))
         go.withSkateComponents()
         go.skater.mounted = true

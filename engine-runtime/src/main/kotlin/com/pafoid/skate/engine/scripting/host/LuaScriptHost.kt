@@ -33,6 +33,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import java.io.File
@@ -273,8 +277,26 @@ internal object LuaContextWrapper {
                 is ScriptNavAgent -> navAgent(comp)
                 is ScriptAi -> ai(comp)
                 is ScriptHealth -> health(comp)
+                is ScriptAnimator -> animator(comp)
                 else -> LuaValue.NIL
             }
+        }
+    }
+
+    private fun animator(an: ScriptAnimator): LuaTable = object : LuaTable() {
+        init {
+            fn("setFloat") { a -> bool(an.setFloat(a.checkjstring(1), a.checkdouble(2).toFloat())) }
+            fn("getFloat") { a -> num(an.getFloat(a.checkjstring(1)).toDouble()) }
+            fn("setBool") { a -> bool(an.setBool(a.checkjstring(1), a.checkboolean(2))) }
+            fn("getBool") { a -> bool(an.getBool(a.checkjstring(1))) }
+            fn("setTrigger") { a -> bool(an.setTrigger(a.checkjstring(1))) }
+            fn("play") { a -> an.play(a.checkjstring(1)); LuaValue.NIL }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "hasController" -> bool(an.hasController)
+            "state" -> LuaValue.valueOf(an.state)
+            else -> super.get(key)
         }
     }
 
@@ -471,6 +493,16 @@ internal object LuaContextWrapper {
         is ScriptAiTargetSpotted -> LuaTable().apply {
             set("entity", entity(v.entity))
             set("target", entity(v.target))
+        }
+        is ScriptAnimationEvent -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("name", LuaValue.valueOf(v.name))
+            set("state", LuaValue.valueOf(v.state))
+        }
+        is ScriptUiClick -> LuaTable().apply { set("entity", entity(v.entity)) }
+        is ScriptUiFocusChange -> LuaTable().apply {
+            set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
+            set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
         }
         else -> LuaValue.valueOf(v.toString())
     }

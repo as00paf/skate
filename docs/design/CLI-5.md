@@ -1,8 +1,7 @@
 # CLI-5: Project AI kit
 
-Status: revision 2 (2026-12-14), after the lead's review: the direction is approved, and the five questions of
-revision 1 are answered (see Decisions). Revision 2 adds the user-side agents and the pixel operations (screenshots,
-video, windowed play). Awaiting approval of this revision. No code changes until it is approved.
+Status: approved (revision 2, 2026-12-14). Questions A and B answered (see Decisions). Slice CLI-5a is CLI-7;
+section "Notes from CLI-5a" records what the implementation verified or changed.
 
 ## Goal
 
@@ -366,7 +365,50 @@ slices.
 5. **PATH (lead):** the editor install puts `skate` and `skate-mcp` on the PATH; the MCP config runs them with no
    path.
 
-## Questions for the human
+6. **Video encoder (human, Question A):** `ffmpeg` from the PATH; without it, the PNG frames and the contact sheet,
+   and the result says the mp4 needs ffmpeg.
+7. **Agent set (human, Question B):** the six agents of section "User-side agents".
+
+## Notes from CLI-5a
+
+- **Tool formats verified (2026-12-14).** Claude Code agents: `name`, `description`, `tools` (comma-separated,
+  `mcp__skate__*` wildcard or one `mcp__skate__<tool>` per tool) and `skills` (YAML list, preloaded into the agent).
+  Copilot agents (`.github/agents/*.agent.md`): `name`, `description`, `tools` as a list of aliases (`read`,
+  `search`, `edit`, `execute`) and `skate/*` or `skate/<tool>`. The shell alias is `execute`, not `runCommands`.
+  Copilot also reads `AGENTS.md` and a root `CLAUDE.md`; Claude Code subagents load `CLAUDE.md` (so the hub too).
+- **Kit manifest path:** `.skate-ai-kit.json` at the project root, not `.skate/ai-kit.json`: the editor's managed
+  `.gitignore` ignores `.skate/`, so the hashes would not reach a fresh clone and every file would look changed.
+- **Placeholders:** `{{ops:<area or id>,...}}`, `{{components:<group>,...}}`, `{{scriptApi}}`, `{{templates}}`,
+  `{{opIndex}}`, `{{projectName}}`, `{{template}}`; the hub adds `{{skills}}` and `{{agents}}`, a skill
+  `{{references}}`, an agent body `{{skillsToRead}}` and `{{agentRules}}` (`agents/common-rules.md`). An unknown
+  placeholder fails the render.
+- **Component catalog:** the engine's addable `ComponentType`s only (a game's own components are registered at
+  run time and would make the golden copy depend on test order); fields from `ComponentValues.fields`, defaults from
+  two fresh instances (a value that differs between them, such as an id, shows as `-`), descriptions from the English
+  `component.<Type>.<field>.tooltip` strings.
+- **Golden copy:** `docs/ai-kit/`, with a leading `.` in a path written as `_` (`_claude/skills/`), so the engine
+  repository's own AI tools do not load the kit's skills and agents as theirs.
+- **CLI commands in the kit** are checked by `AiKitCommandsTest` in `tools/cli` (the root test cannot see
+  `CliArguments`); the read-only MCP session tools by `AiKitToolsTest` in `tools/mcp`.
+
+## Notes from CLI-5b
+
+- **Operations:** `project.updateAiFiles` (kind `file`, option `force`; CLI alias `skate ai update <project>
+  [--force]`) runs `AiKitUpdater` (package `templates`); `operations.search` (kind `query`, options `query`, `area`;
+  MCP tool `operations_search`) shares `OperationSearch` with `skate ops --grep <words>`. Every word must appear in
+  the id, the description or an option, case-insensitive; matches in the id rank first. The new area `operations`
+  belongs to the `skate-operations` skill.
+- **Manifest:** `.skate-ai-kit.json` also records `projectName` and `template`, so an update renders `{{template}}`
+  again. A kit with no manifest (the AiFiles kit) takes the template from its `AGENTS.md` ("created from the `x`
+  template"), else `empty`, and all its files count as changed by the user (they get `.new` files).
+- **Update rules as built:** a file that already matches the current kit is left as it is and recorded; a kept file
+  keeps its old recorded hash, so it still counts as changed next time; copying the `.new` content over the file makes
+  the next update record it and delete the `.new` file. `force` overwrites changed files but never deletes a changed
+  file the kit dropped. Manifest paths outside the project are ignored.
+- **Validate:** warns when the manifest's `engineVersion` is older than the engine (numbers compared one by one), when
+  the manifest cannot be read, or when the old kit's `skate-project` skill exists with no manifest.
+
+## Questions for the human (answered)
 
 A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.
    - **(Recommended)** Use `ffmpeg` when it is on the PATH; without it, write the PNG frames and the contact sheet

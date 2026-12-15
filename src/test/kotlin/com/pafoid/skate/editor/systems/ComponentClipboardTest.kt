@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.game.player.SkateGameplay
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -25,7 +24,6 @@ import java.lang.reflect.Field
 
 class ComponentClipboardTest {
     init {
-        SkateGameplay.register()
     }
 
     private val serializer = Serializer()

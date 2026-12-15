@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.templates.AiKitUpdater
 import java.io.File
 
 data class ValidationReport(val errors: List<String>, val warnings: List<String>, val sceneCount: Int) {
@@ -48,6 +49,7 @@ fun validateProject(projectFile: File): ValidationReport {
     val defaultScene = locateScene(project.defaultScene, dir)
     if (!defaultScene.exists()) errors += "Default scene not found: ${project.defaultScene}"
     else if (sceneFiles.none { it.name == defaultScene.name }) warnings += "Default scene is not listed in scenesPath"
+    AiKitUpdater.staleWarning(dir)?.let { warnings += it }
 
     return ValidationReport(errors, warnings, sceneFiles.count { it.exists() })
 }

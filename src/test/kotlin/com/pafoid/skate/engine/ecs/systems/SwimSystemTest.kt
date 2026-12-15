@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateSystem
 import com.pafoid.skate.game.player.withSkateComponents
 import io.mockk.every
@@ -164,7 +163,6 @@ class SwimSystemTest {
 
     @Test
     fun ASwimmingSkater_IsMovedByTheSwim_NotByTheSkateState() {
-        SkateGameplay.register()
         val skate = SkateStateSystem(cameras)
         val (go, handle) = swimmer()
         go.withSkateComponents()

@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import com.pafoid.skate.game.player.SkateControllerConfig
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateTrickInputComponent
 import com.pafoid.skate.game.prefabs.Skater
 import kotlinx.serialization.encodeToString
@@ -26,7 +25,6 @@ class ControlTuningTest {
     private val paths = AssetPaths().also { it.projectRoot = project }
 
     init {
-        SkateGameplay.register()
         CharacterConfigs.reader = { paths.readText(it) }
     }
 

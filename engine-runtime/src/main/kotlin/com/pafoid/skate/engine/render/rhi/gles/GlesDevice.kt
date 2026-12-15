@@ -266,6 +266,7 @@ class GlesDevice private constructor(
             timerQueries = f.timerQueries,
             blockCompression = false,
             blockFormats = GlesFormats.blockFormats(f),
+            shaderLimits = if (f.es32) emptyMap() else GlslToGles.ES30_LIMITS,
         )
     }
 
