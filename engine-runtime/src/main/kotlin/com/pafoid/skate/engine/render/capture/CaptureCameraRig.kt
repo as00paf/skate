@@ -1,0 +1,93 @@
+package com.pafoid.skate.engine.render.capture
+
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.engine.utils.toRadiansF
+import org.joml.Vector3f
+
+/**
+ * The camera a capture renders with. Projection and view use the same math as `CameraManager`, so a capture from a
+ * camera entity matches the frame the game draws from it. Reused every frame: allocates nothing.
+ */
+internal class CaptureCameraRig {
+    val camera = CameraComponent()
+    val transform = Transform()
+
+    private val position = Vector3f()
+    private val xAxis = Vector3f(1f, 0f, 0f)
+    private val zAxis = Vector3f(0f, 0f, 1f)
+
+    /**
+     * Fills [camera] and [transform] for [view] at [width] x [height]. False for [CaptureCamera.Game]: the active
+     * camera is kept, see [fitActive].
+     */
+    fun aim(view: CaptureCamera, width: Int, height: Int): Boolean {
+        when (view) {
+            CaptureCamera.Game -> return false
+            is CaptureCamera.Entity -> {
+                val lens = checkNotNull(view.gameObject.getComponent<CameraComponent>()) { "${view.gameObject.name} has no camera component" }
+                val source = checkNotNull(view.gameObject.getComponent<Transform>()) { "${view.gameObject.name} has no transform" }
+                camera.isOrthographic = lens.isOrthographic
+                camera.fov = lens.fov
+                camera.nearPlane = lens.nearPlane
+                camera.farPlane = lens.farPlane
+                camera.zoom = lens.zoom
+                transform.rotation.set(source.rotation)
+                transform.translation.set(source.worldMatrix.getTranslation(position))
+                transform.worldMatrix.set(source.worldMatrix)
+            }
+            is CaptureCamera.Free -> {
+                camera.isOrthographic = false
+                camera.fov = view.fov
+                camera.nearPlane = view.nearPlane
+                camera.farPlane = view.farPlane
+                camera.zoom = 1f
+                transform.rotation.set(view.pitch, view.yaw, 0f)
+                transform.translation.set(view.position)
+                transform.worldMatrix.translation(view.position)
+            }
+        }
+        camera.viewportWidth = width
+        camera.viewportHeight = height
+        updateMatrices(camera, transform)
+        return true
+    }
+
+    /** Gives the game's [active] camera the frame's aspect when it does not have it yet (a camera switched in after a resize). */
+    fun fitActive(active: CameraComponent, width: Int, height: Int) {
+        if (active.viewportWidth == width && active.viewportHeight == height) return
+        active.viewportWidth = width
+        active.viewportHeight = height
+        updateProjection(active)
+    }
+
+    private fun updateMatrices(camera: CameraComponent, transform: Transform) {
+        updateProjection(camera)
+        transform.worldMatrix.getTranslation(position)
+        with(camera) {
+            view.identity()
+                .rotate(transform.rotation.x.toRadiansF(), xAxis)
+                .rotate(transform.rotation.y.toRadiansF(), WORLD_UP)
+                .rotate(transform.rotation.z.toRadiansF(), zAxis)
+                .translate(-position.x, -position.y, -position.z)
+            view.invert(inverseView)
+            // Flattened onto the ground, as CameraManager does
+            inverseView.transformDirection(camForward.set(0f, 0f, -1f)).also { it.y = 0f }.normalize()
+            inverseView.transformDirection(camRight.set(1f, 0f, 0f)).also { it.y = 0f }.normalize()
+        }
+    }
+
+    private fun updateProjection(camera: CameraComponent) = with(camera) {
+        projection.identity()
+        if (isOrthographic) {
+            val halfW = viewportWidth * zoom / 2f
+            val halfH = viewportHeight * zoom / 2f
+            projection.ortho(-halfW, halfW, -halfH, halfH, nearPlane, farPlane)
+        } else {
+            projection.perspective(fov.toRadiansF() * zoom, aspectRatio, nearPlane, farPlane)
+        }
+        projection.invert(inverseProjection)
+    }
+}
