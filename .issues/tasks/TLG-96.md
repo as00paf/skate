@@ -1,6 +1,6 @@
 id: TLG-96
 title: build.sh run lane screenshots are black for every app
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: REN-103
