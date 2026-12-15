@@ -1070,8 +1070,14 @@ def format_result(res: dict) -> str:
     win = res.get("window")
     if win:
         lines.append("app window: " + (win.get("error") or describe_window(win)))
+    black = set(res.get("black_screenshots") or [])
     for shot in res.get("screenshots", []):
-        lines.append(f"screenshot: {shot}")
+        lines.append(f"screenshot: {shot}" + ("  (ALL BLACK)" if shot in black else ""))
+    if black:
+        every = len(black) == len(res.get("screenshots", []))
+        lines.append("WARNING: " + ("every screenshot is" if every else f"{len(black)} screenshot(s) are") +
+                     " all black: the capture did not see the rendered frame (TLG-96)" +
+                     ("; the job fails" if every else ""))
     if res.get("video"):
         lines.append(f"video: {res['video']}")
     if res.get("tree_changed"):
@@ -1415,6 +1421,93 @@ def write_mjpeg_avi(path: Path, frames: list[tuple[bytes, int, int]], fps: float
     path.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
+def _png_filter(kind: int, cur: bytes, prev: bytes, bpp: int) -> bytes:
+    """One scanline encoded with PNG filter [kind] (0 none, 1 sub, 2 up, 3 average, 4 Paeth)."""
+    out = bytearray(len(cur))
+    for i, x in enumerate(cur):
+        a = cur[i - bpp] if i >= bpp else 0
+        b = prev[i]
+        c = prev[i - bpp] if i >= bpp else 0
+        if kind == 1:
+            x -= a
+        elif kind == 2:
+            x -= b
+        elif kind == 3:
+            x -= (a + b) // 2
+        elif kind == 4:
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            x -= a if pa <= pb and pa <= pc else b if pb <= pc else c
+        out[i] = x & 0xFF
+    return bytes(out)
+
+
+def png_is_black(data: bytes) -> bool | None:
+    """Whether a PNG shows nothing: every pixel's RGB is 0 (TLG-96: a GDI capture of an OpenGL window, or of a
+    desktop whose display is off, is all black). None when it is not an 8-bit, non-interlaced RGB/RGBA PNG.
+
+    Each filtered row is compared with the encodings of a black row (opaque or transparent) given the row above,
+    so a black capture costs bytes comparisons, not a pixel-by-pixel decode."""
+    import struct
+    import zlib
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    pos, idat, ihdr = 8, [], None
+    try:
+        while pos + 8 <= len(data):
+            n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+            body = data[pos + 8:pos + 8 + n]
+            if kind == b"IHDR":
+                ihdr = struct.unpack(">IIBBBBB", body)
+            elif kind == b"IDAT":
+                idat.append(body)
+            elif kind == b"IEND":
+                break
+            pos += 12 + n
+        if not ihdr:
+            return None
+        width, height, depth, color, _, _, interlace = ihdr
+        if depth != 8 or interlace or color not in (2, 6):
+            return None
+        raw = zlib.decompress(b"".join(idat))
+    except (struct.error, zlib.error):
+        return None
+    bpp = 3 if color == 2 else 4
+    stride = width * bpp
+    if len(raw) < height * (stride + 1):
+        return None
+    blacks = [bytes(stride)] if bpp == 3 else [bytes(stride), b"\0\0\0\xff" * width]
+    encoded: dict = {}  # (row above, row) -> {filter: encoded bytes}
+    prevs = [bytes(stride)]  # the black rows the row above may be (the first row's 'above' is all zero)
+    for y in range(height):
+        start = y * (stride + 1)
+        kind, line = raw[start], raw[start + 1:start + 1 + stride]
+        if kind > 4:
+            return None
+        nxt = []
+        for prev in prevs:
+            for cur in blacks:
+                enc = encoded.setdefault((prev, cur), {})
+                if kind not in enc:
+                    enc[kind] = _png_filter(kind, cur, prev, bpp)
+                if line == enc[kind] and cur not in nxt:
+                    nxt.append(cur)
+        if not nxt:
+            return False
+        prevs = nxt
+    return True
+
+
+def black_shots(job_dir: Path, shots: list) -> list[str]:
+    """The screenshot files of a run report that are all black."""
+    out = []
+    for s in shots:
+        f = job_dir / s.get("file", "")
+        if f.is_file() and png_is_black(f.read_bytes()):
+            out.append(s["file"])
+    return out
+
+
 def describe_window(win: dict) -> str:
     text = f"'{win.get('title', '')}' ({win.get('width', 0)}x{win.get('height', 0)}, pid {win.get('pid', '?')})"
     if win.get("gone_at") is not None:
@@ -1430,6 +1523,7 @@ def run_outputs(job_dir: Path) -> dict:
         return {}
     out: dict = {"window": {k: v for k, v in win.items() if k != "shots"}}
     out["screenshots"] = [str(job_dir / s["file"]) for s in win.get("shots", []) if (job_dir / s["file"]).is_file()]
+    out["black_screenshots"] = [str(job_dir / f) for f in win.get("black") or []]
     if (job_dir / "video.avi").is_file():
         out["video"] = str(job_dir / "video.avi")
     return out
@@ -1494,9 +1588,14 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
             pass
     report["frames"] = len(frames)  # the frames are in video.avi now
     report["target"] = spec.get("target")
+    shots = report.get("shots") or []
+    report["black"] = black_shots(job_dir, shots)
     write_json(job_dir / "run.json", report)
     say(describe_window(report))
-    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None else EXIT_FAILED)
+    if report["black"]:
+        say(f"all-black screenshots: {', '.join(report['black'])}")
+    blank = bool(shots) and len(report["black"]) == len(shots)  # nothing was captured: the run proves nothing
+    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED)
 
 
 def finish_gradle(proc: subprocess.Popen, code: int) -> int:

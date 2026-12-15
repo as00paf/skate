@@ -15,6 +15,23 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import builder  # noqa: E402
 
+
+def png_bytes(rows: list[bytes], width: int, color: int = 6, filters: tuple = (0,)) -> bytes:
+    """An 8-bit PNG of [rows] (raw RGB or RGBA scanlines), row y encoded with filters[y % len(filters)]."""
+    import struct
+    import zlib
+    bpp = 4 if color == 6 else 3
+    raw, prev = b"", bytes(width * bpp)
+    for y, row in enumerate(rows):
+        kind = filters[y % len(filters)]
+        raw += bytes([kind]) + builder._png_filter(kind, row, prev, bpp)
+        prev = row
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, len(rows), 8, color, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
 HERE = Path(__file__).resolve().parent
 
 FAKE_GRADLE = textwrap.dedent(r'''
@@ -177,8 +194,12 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
         hwnd, seconds, shots, fps, out = args
         out = Path(out)
         taken = []
-        for t in [x for x in shots.split(",") if x]:
-            (out / f"shot-{t}s.png").write_bytes(b"\x89PNG fake")
+        black = os.environ.get("FAKE_RUN_BLACK", "")  # "all": every shot is a real all-black PNG; "first": the first
+        for i, t in enumerate([x for x in shots.split(",") if x]):
+            fake = b"\x89PNG fake"
+            if black == "all" or (black == "first" and i == 0):
+                fake = bytes.fromhex(os.environ["FAKE_BLACK_PNG"])
+            (out / f"shot-{t}s.png").write_bytes(fake)
             taken.append({"file": f"shot-{t}s.png", "at": float(t)})
         frames = []
         if float(fps) > 0:
@@ -230,7 +251,7 @@ class BuilderTest(unittest.TestCase):
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
-                  "FAKE_RUN_GONE", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -690,6 +711,46 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(["shot-2s.png"], [Path(p).name for p in res["screenshots"]])
         self.assertNotIn("video", res)
         self.assertTrue(self.host_calls()[-1].startswith("capture 1001 2 2 0 "))
+
+    def test_png_is_black_reads_every_filter_and_alpha_and_finds_one_lit_pixel(self):
+        w = 7
+        opaque, clear = b"\0\0\0\xff" * w, bytes(4 * w)
+        for filters in ((0,), (1,), (2,), (3,), (4,), (4, 1, 3, 2, 0)):
+            self.assertTrue(builder.png_is_black(png_bytes([opaque] * 5, w, filters=filters)), filters)
+            self.assertTrue(builder.png_is_black(png_bytes([clear, opaque, clear], w, filters=filters)), filters)
+            self.assertTrue(builder.png_is_black(png_bytes([bytes(3 * w)] * 4, w, color=2, filters=filters)), filters)
+            lit = bytearray(opaque)
+            lit[-2] = 1  # the last pixel's blue
+            self.assertFalse(builder.png_is_black(png_bytes([opaque] * 4 + [bytes(lit)], w, filters=filters)), filters)
+            grey = b"\x10\x10\x10\xff" * w  # a dark but rendered frame
+            self.assertFalse(builder.png_is_black(png_bytes([grey] * 3, w, filters=filters)), filters)
+        for bad in (b"\x89PNG fake", b"GIF89a", png_bytes([b"\0" * 9], 3, color=2)[:40]):
+            self.assertIsNone(builder.png_is_black(bad))
+        grey_png = png_bytes([b"\0" * 9], 3, color=2).replace(b"IHDR" + (3).to_bytes(4, "big") + (1).to_bytes(4, "big")
+                                                               + b"\x08\x02", b"IHDR" + (3).to_bytes(4, "big")
+                                                               + (1).to_bytes(4, "big") + b"\x08\x00")
+        self.assertIsNone(builder.png_is_black(grey_png), "a greyscale PNG is not judged")
+
+    def test_run_whose_every_screenshot_is_black_fails_and_says_so(self):
+        os.environ["FAKE_BLACK_PNG"] = png_bytes([b"\0\0\0\xff" * 4] * 2, 4).hex()
+        os.environ["FAKE_RUN_BLACK"] = "all"
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        self.assertEqual(["shot-1s.png", "shot-3s.png"], [Path(p).name for p in res["black_screenshots"]])
+        text = builder.format_result(res)
+        self.assertEqual(2, text.count("(ALL BLACK)"), text)
+        self.assertIn("every screenshot is all black", text)
+        self.assertIn("the job fails", text)
+
+    def test_run_with_one_black_screenshot_passes_with_a_warning(self):
+        os.environ["FAKE_BLACK_PNG"] = png_bytes([b"\0\0\0\xff" * 4] * 2, 4).hex()
+        os.environ["FAKE_RUN_BLACK"] = "first"
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[0, 3]))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(["shot-0s.png"], [Path(p).name for p in res["black_screenshots"]])
+        text = builder.format_result(res)
+        self.assertIn("1 screenshot(s) are all black", text)
+        self.assertNotIn("the job fails", text)
 
     def test_app_that_never_opens_its_window_fails_with_the_compile_errors(self):
         res, = self.run_all(self.run_job("tooling", plan=["compile-error"]))
