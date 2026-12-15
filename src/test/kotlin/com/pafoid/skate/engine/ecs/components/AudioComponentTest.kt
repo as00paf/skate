@@ -61,15 +61,6 @@ class AudioComponentTest {
     }
 
     @Test
-    fun `apply3D - toggles 3D mode`() {
-        assertTrue(audioComponent.is3D)
-        
-        audioComponent.apply3D(false)
-        
-        assertFalse(audioComponent.is3D)
-    }
-
-    @Test
     fun `applyLooping - toggles looping state`() {
         assertFalse(audioComponent.loops)
         

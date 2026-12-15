@@ -9,7 +9,7 @@ import java.util.ServiceLoader
  * Every AL, ALC and EFX call the engine makes, so a platform can supply its own OpenAL. Parameters and enum values are
  * OpenAL's ([Al]), so any OpenAL binding implements it call for call.
  *
- * The parts stay separate interfaces so tests can fake one of them ([AudioBackend] puts them back together).
+ * The parts stay separate interfaces so tests can fake one of them (the tests' `AudioBackend` puts them back together).
  */
 interface AudioDevice : AlcApi, ListenerApi, SourceApi, EffectsApi, BufferApi
 
