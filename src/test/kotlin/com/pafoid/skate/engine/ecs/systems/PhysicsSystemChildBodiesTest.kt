@@ -140,7 +140,8 @@ class PhysicsSystemChildBodiesTest {
     fun theShowcaseCity_IsSolid(backend: PhysicsBackend) {
         val paths = AssetPaths().apply { projectRoot = projectDir }
         val result = CityGenerator(projectDir, Serializer(paths)).generateSample(OsmSamples.BARCELONA_MACBA, backend)
-        CollisionMeshes.source = ModelCollisionMeshSource.forRegistry(AssetRegistry(projectDir).apply { scan() })
+        val registry = AssetRegistry(projectDir).apply { scan() }
+        CollisionMeshes.source = ModelCollisionMeshSource(resolve = registry::resolve, localPath = { File(projectDir, it).path })
         val city = result.root
         city.getComponent<Transform>()!!.apply {
             translation.set(0f, CITY_BASE, 0f)

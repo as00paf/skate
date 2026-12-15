@@ -45,10 +45,6 @@ internal object JoltConversions {
         return dofs
     }
 
-    /** True when [angularFactor] has a component other than 0 or 1, which Jolt cannot express. */
-    fun isFractional(angularFactor: Vector3f): Boolean =
-        listOf(angularFactor.x, angularFactor.y, angularFactor.z).any { it != 0f && it != 1f }
-
     // Same values as com.github.stephengold.joltjni.enumerate.EAllowedDofs
     const val TRANSLATION_ALL = 0b000111
     const val ROTATION_X = 0b001000

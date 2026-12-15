@@ -35,7 +35,7 @@ class RagdollBuilderTest {
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
     fun ragdoll_MixamoRagdoll_BuildsAndFallsAsOnePiece(backend: PhysicsBackend) {
         physics = PhysicsBackends.create(backend)
-        val ragdoll = RagdollBuilder.buildMixamoRagdoll(physics, mixamoSkeleton())
+        val ragdoll = RagdollComponent().also { RagdollBuilder.buildInto(physics, mixamoSkeleton(), it) }
         assertEquals(13, ragdoll.boneBodies.size)
         assertEquals(12, ragdoll.joints.size)
         ragdoll.boneBodies.values.forEach { it.setLocation(Vector3f(0f, 10f, 0f)) }
