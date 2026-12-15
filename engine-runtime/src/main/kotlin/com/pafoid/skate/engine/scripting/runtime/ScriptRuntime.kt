@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
@@ -135,8 +134,8 @@ class ScriptRuntime(
     }
 
     /**
-     * Queues an engine event the scripts receive ([ScriptAiEvents]) for their
-     * handlers, called at the next [update] before the scripts update; other events are ignored.
+     * Queues an engine event the scripts receive ([GameplayEventBindings]) for their
+     * handlers, called at the next [update] before the scripts update; events with no binding are ignored.
      */
     fun post(event: GameplayEvent) {
         scriptEventOf(event, services.facadeEnv)?.let(engineEvents::add)
