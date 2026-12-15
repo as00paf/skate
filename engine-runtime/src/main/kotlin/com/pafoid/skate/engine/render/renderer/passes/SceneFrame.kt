@@ -84,7 +84,7 @@ class SceneFrame(
         FogUniforms.underwater = underwaterView?.update(
             scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
         )
-        SceneLights.collect(scene, sceneLights)
+        SceneLights.collect(scene, sceneLights, cameraPosition)
         lightBuffer.upload(sceneLights)
         programs.beginFrame()
         transparent.clear()

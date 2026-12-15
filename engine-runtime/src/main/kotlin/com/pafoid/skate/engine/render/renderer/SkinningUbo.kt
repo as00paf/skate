@@ -9,7 +9,11 @@ import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import java.util.IdentityHashMap
+import java.util.logging.Logger
+
+private val log: Logger = Logger.getLogger("skate.render.skinning")
 
 /**
  * One uniform buffer per skeleton, re-uploaded only when its [SkeletonComponent.paletteVersion] changed. Main, every
@@ -54,6 +58,7 @@ object SkinningUbo {
         if (!shader.bindUniformBlock(BLOCK_NAME, BINDING)) return false
         val device = RhiContext.require()
         val entry = entries.getOrPut(skeleton) {
+            warnIfOverLimit(skeleton.pose.skeleton.boneCount, device.caps.shaderLimit(ShaderLimits.MAX_BONES, MAX_BONES), device.caps.backend)
             Entry(device.createBuffer(BufferDesc(BufferUsage.UNIFORM, MAX_BONES * 64L, BufferUpdate.DYNAMIC)))
         }
         entry.lastUsedFrame = frame
@@ -65,6 +70,13 @@ object SkinningUbo {
         entry.buffer.update(0L, skeleton.packedPalette())
         entry.version = skeleton.paletteVersion
         EngineStats.skinUploads.incrementAndGet()
+        return true
+    }
+
+    /** The shader's joint array is smaller on this device (GL ES 3.0): joints past it read nothing. */
+    internal fun warnIfOverLimit(boneCount: Int, limit: Int, backend: String): Boolean {
+        if (limit >= MAX_BONES || boneCount <= limit) return false
+        log.warning("A skeleton has $boneCount joints; $backend skins at most $limit, so joints past $limit do not move their vertices")
         return true
     }
 

@@ -1,0 +1,96 @@
+package com.pafoid.skate.engine.input
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class InputTimelineTest {
+
+    private fun error(text: String): String = assertThrows<InputTimelineException> { InputTimeline.parse(text) }.message!!
+
+    @Test
+    fun InputTimeline_ParsesTheDesignNoteJsonl() {
+        val timeline = InputTimeline.parse(
+            """
+            {"frame": 0,   "action": "Steer", "value": -0.5}
+            {"frame": 60,  "action": "Jump",  "press": true}
+
+            {"frame": 64,  "action": "Jump",  "press": false}
+            {"t": 2.5,     "action": "Pause", "tap": true}
+            """.trimIndent()
+        )
+        assertEquals(
+            listOf(
+                TimelineEvent(TimelineAt.Frame(0), "Steer", TimelineInput.Value(-0.5f)),
+                TimelineEvent(TimelineAt.Frame(60), "Jump", TimelineInput.Press(true)),
+                TimelineEvent(TimelineAt.Frame(64), "Jump", TimelineInput.Press(false)),
+                TimelineEvent(TimelineAt.Seconds(2.5f), "Pause", TimelineInput.Tap),
+            ),
+            timeline.events,
+        )
+    }
+
+    @Test
+    fun InputTimeline_ParsesAnInlineJsonArray() {
+        val timeline = InputTimeline.parse("""  [{"t": 0, "action": "Jump", "tap": true}, {"frame": 3, "action": "Jump", "value": 1}]""")
+        assertEquals(
+            listOf(
+                TimelineEvent(TimelineAt.Seconds(0f), "Jump", TimelineInput.Tap),
+                TimelineEvent(TimelineAt.Frame(3), "Jump", TimelineInput.Value(1f)),
+            ),
+            timeline.events,
+        )
+    }
+
+    @Test
+    fun InputTimeline_EmptyTextAndByteOrderMark() {
+        assertEquals(emptyList<TimelineEvent>(), InputTimeline.parse("\n  \n").events)
+        assertEquals(emptyList<TimelineEvent>(), InputTimeline.parse("[]").events)
+        assertEquals(1, InputTimeline.parse("\uFEFF{\"frame\": 1, \"action\": \"A\", \"tap\": true}\r\n").events.size)
+    }
+
+    @Test
+    fun InputTimeline_ErrorsNameTheLineOrEvent() {
+        assertTrue(error("{\"frame\":0,\"action\":\"A\",\"tap\":true}\n\n{oops").startsWith("line 3: not valid JSON"))
+        assertTrue(error("""[{"frame":0,"action":"A","tap":true}, {"frame":0,"action":"A"}]""").startsWith("event 2:"))
+        assertTrue(error("""{"frame":0}""").contains("'action'"))
+    }
+
+    @Test
+    fun InputTimeline_RejectsBadTiming() {
+        assertTrue(error("""{"action":"A","tap":true}""").contains("missing 'frame' or 't'"))
+        assertTrue(error("""{"frame":1,"t":1,"action":"A","tap":true}""").contains("not both"))
+        assertTrue(error("""{"frame":-1,"action":"A","tap":true}""").contains("integer >= 0"))
+        assertTrue(error("""{"frame":1.5,"action":"A","tap":true}""").contains("integer >= 0"))
+        assertTrue(error("""{"frame":"1","action":"A","tap":true}""").contains("integer >= 0"))
+        assertTrue(error("""{"t":-0.5,"action":"A","tap":true}""").contains("'t' must be a number >= 0"))
+    }
+
+    @Test
+    fun InputTimeline_RejectsBadInputs() {
+        assertTrue(error("""{"frame":0,"action":"A"}""").contains("exactly one of"))
+        assertTrue(error("""{"frame":0,"action":"A","tap":true,"press":true}""").contains("exactly one of"))
+        assertTrue(error("""{"frame":0,"action":"A","tap":false}""").contains("'tap' must be true"))
+        assertTrue(error("""{"frame":0,"action":"A","press":"yes"}""").contains("'press' must be true or false"))
+        assertTrue(error("""{"frame":0,"action":"A","value":"1"}""").contains("'value' must be a number"))
+        assertTrue(error("""{"frame":0,"action":"","tap":true}""").contains("'action'"))
+        assertTrue(error("""{"frame":0,"action":"A","tap":true,"fram":1}""").contains("unknown key 'fram'"))
+        assertTrue(error("""[1]""").contains("event 1: an event must be a JSON object"))
+        assertTrue(error("""{"frame":0,"action":["A"],"tap":true}""").contains("'action'"))
+    }
+
+    @Test
+    fun InputTimeline_UnknownActionsAreTheIdsTheMapDoesNotDefine() {
+        val map = ActionMap().define(ActionDefinition("Jump", InputContext.GAMEPLAY, "Test"))
+        val timeline = InputTimeline.parse(
+            """
+            {"frame":0,"action":"Steer","value":1}
+            {"frame":0,"action":"Jump","tap":true}
+            {"frame":1,"action":"Steer","value":0}
+            {"frame":1,"action":"Pause","tap":true}
+            """.trimIndent()
+        )
+        assertEquals(listOf("Steer", "Pause"), timeline.unknownActions(map))
+    }
+}

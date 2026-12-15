@@ -45,6 +45,7 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
@@ -304,7 +305,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
-        val debugLines = DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+        val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -378,11 +379,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             IkSetupSystem(),
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
-                it.ikDebugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+                it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
             },
             // Probes the ground under the animated feet (LATE_UPDATE) for the next solve.
             FootIkSystem(physicsSystem.groundQueries).also {
-                it.debugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+                it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
             },
             RagdollSystem(),
             destructionDust,
