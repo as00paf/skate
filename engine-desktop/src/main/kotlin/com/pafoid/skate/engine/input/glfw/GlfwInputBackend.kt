@@ -50,23 +50,45 @@ class GlfwInputBackend : InputBackend {
 
     override val joystickSlots: Int = GLFW_JOYSTICK_LAST + 1
 
+    // The GLFW callbacks reach the engine only through these, so [detach] cuts them without a GLFW call: the editor
+    // destroys its engine after GLFW is terminated, and ImGui chains the window's callbacks.
+    private var keys: KeyListener? = null
+    private var mouse: MouseListener? = null
+    private var connection: ((jid: Int, connected: Boolean) -> Unit)? = null
+
     override fun attach(keys: KeyListener, mouse: MouseListener) {
         val w = target()
         if (w == 0L) return
-        glfwSetCursorPosCallback(w) { _, x, y -> mouse.mousePosCallback(w, x, y) }
-        glfwSetMouseButtonCallback(w) { _, button, action, mods -> mouse.mouseButtonCallback(w, button, action, mods) }
-        glfwSetScrollCallback(w) { _, x, y -> mouse.mouseScrollCallback(w, x, y) }
-        glfwSetKeyCallback(w) { _, key, scanCode, action, mods -> keys.keyCallback(w, key, scanCode, action, mods) }
-        glfwSetCharCallback(w) { _, codePoint -> keys.charCallback(w, codePoint) }
+        this.keys = keys
+        this.mouse = mouse
+        glfwSetCursorPosCallback(w) { _, x, y -> this.mouse?.mousePosCallback(w, x, y) }
+        glfwSetMouseButtonCallback(w) { _, button, action, mods -> this.mouse?.mouseButtonCallback(w, button, action, mods) }
+        glfwSetScrollCallback(w) { _, x, y -> this.mouse?.mouseScrollCallback(w, x, y) }
+        glfwSetKeyCallback(w) { _, key, scanCode, action, mods -> this.keys?.keyCallback(w, key, scanCode, action, mods) }
+        glfwSetCharCallback(w) { _, codePoint -> this.keys?.charCallback(w, codePoint) }
     }
 
     override fun setConnectionCallback(callback: (jid: Int, connected: Boolean) -> Unit) {
-        glfwSetJoystickCallback { jid, event ->
-            when (event) {
-                GLFW_CONNECTED -> callback(jid, true)
-                GLFW_DISCONNECTED -> callback(jid, false)
-            }
+        connection = callback
+        glfwSetJoystickCallback { jid, event -> deliverConnection(jid, event) }
+    }
+
+    /** Forwards a GLFW joystick [event] to the connection callback, until [detach]. */
+    internal fun deliverConnection(jid: Int, event: Int) {
+        val callback = connection ?: return
+        when (event) {
+            GLFW_CONNECTED -> callback(jid, true)
+            GLFW_DISCONNECTED -> callback(jid, false)
         }
+    }
+
+    /** True while an engine's listeners or connection callback are attached. */
+    internal val isAttached: Boolean get() = keys != null || mouse != null || connection != null
+
+    override fun detach() {
+        keys = null
+        mouse = null
+        connection = null
     }
 
     override fun isJoystickPresent(jid: Int): Boolean = glfwJoystickPresent(jid)

@@ -145,6 +145,22 @@ class LocomotionSystemTest {
     }
 
     @Test
+    fun Walker_AimPitch_IsForwardedToTheCombatLayer_AfterTheRequestClearsTheFloats() {
+        val controller = PlayerController()
+        val (go, _) = character(controller)
+        chain.init(scene)
+        chain.update(dt)
+        val animation = go.getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()!!
+        assertFalse(com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH in animation.floats, "no aim: no pitch")
+        controller.aimPitch = 30f
+        chain.update(dt)
+        assertEquals(30f, animation.floats[com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH])
+        controller.aimPitch = Float.NaN
+        chain.update(dt)
+        assertFalse(com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH in animation.floats)
+    }
+
+    @Test
     fun Walker_JumpLeavesAtTheSpeedForItsHeight_UnderTheScenesGravity_WithNoImpulse() {
         scene.addComponent(ScenePhysicsComponent(gravity = Vector3f(0f, -20f, 0f)))
         val (go, body) = character(locomotion = LocomotionComponent(jumpHeight = 1.25f))

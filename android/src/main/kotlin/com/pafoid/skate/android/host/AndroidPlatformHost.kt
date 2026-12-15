@@ -22,6 +22,7 @@ import kotlin.concurrent.withLock
 class AndroidPlatformHost(
     private val egl: EglBackend,
     private val now: () -> Double = { System.nanoTime() / 1e9 },
+    private val hint: FrameHint = FrameHint.None,
 ) : PlatformHost {
 
     /** What the graphics device must do when the GL ES context is replaced. Both calls come on the frame thread. */
@@ -79,6 +80,18 @@ class AndroidPlatformHost(
         check(egl.makeCurrent() == EglResult.OK) { "The new GL ES context can't be made current" }
     }
 
+    /**
+     * On the frame thread, once the game has returned: destroys what [run] did not, the window surface and the context
+     * of a game that failed before its frame loop, and forgets [graphics]. Nothing to do after [run].
+     */
+    fun release() {
+        if (hasWindowSurface) egl.destroyWindowSurface()
+        hasWindowSurface = false
+        if (egl.hasContext) egl.destroyContext()
+        graphics = null
+        signal { windowReleased = true }
+    }
+
     // UI thread
 
     fun surfaceCreated(window: Any, width: Int, height: Int) = signal {
@@ -129,6 +142,7 @@ class AndroidPlatformHost(
         lock.withLock { running = true }
         // Null until the first frame, which has no time step; again after a resume
         var clock: FrameClock? = null
+        hint.begin()
         try {
             while (true) {
                 val events = nextEvents()
@@ -149,12 +163,15 @@ class AndroidPlatformHost(
                     if (makeCurrent(events.window)) {
                         val dt = clock?.tick() ?: 0f
                         if (clock == null) clock = FrameClock(now)
+                        val workStart = System.nanoTime()
                         app.frame(dt)
+                        hint.frameDone(System.nanoTime() - workStart)
                         present(events.window)
                     }
                 }
             }
         } finally {
+            hint.end()
             close(app)
         }
     }
@@ -226,6 +243,8 @@ class AndroidPlatformHost(
             if (hasWindowSurface) egl.destroyWindowSurface()
             hasWindowSurface = false
             egl.destroyContext()
+            // The device answered context losses; it is closed now, with its retained copies
+            graphics = null
             signal {
                 running = false
                 windowReleased = true

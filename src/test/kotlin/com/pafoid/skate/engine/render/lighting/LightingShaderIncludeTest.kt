@@ -21,8 +21,12 @@ class LightingShaderIncludeTest {
         expand(raw.substring(raw.indexOf("#type fragment")), "shader_3d_default.glsl")
     }
 
+    /** Default-block uniforms, then the members of uniform blocks (`ShadowBlock`, `LightBlock`). */
     private fun declaredUniforms(glsl: String) =
-        Regex("""^\s*uniform\s+\w+\s+(\w+)""", RegexOption.MULTILINE).findAll(glsl).map { it.groupValues[1] }.toList()
+        Regex("""^\s*uniform\s+\w+\s+(\w+)""", RegexOption.MULTILINE).findAll(glsl).map { it.groupValues[1] }.toList() +
+            Regex("""uniform\s+\w+\s*\{([^}]*)\}""").findAll(glsl).flatMap { block ->
+                Regex("""\b\w+\s+(\w+)\s*(?:\[[^\]]*\])?\s*;""").findAll(block.groupValues[1]).map { it.groupValues[1] }
+            }.toList()
 
     @Test
     fun defaultShader_IncludesLighting_AndNoLongerDefinesItsFunctions() {
@@ -67,6 +71,7 @@ class LightingShaderIncludeTest {
         val now = declaredUniforms(defaultFragment).toSet()
         assertEquals(emptyList<String>(), before.filterNot { it in now })
         assertTrue(defaultFragment.contains("uniform LightBlock"))
+        assertTrue(defaultFragment.contains("uniform ShadowBlock"))
     }
 
     @TestFactory

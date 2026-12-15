@@ -57,6 +57,14 @@ interface InputBackend {
      */
     fun pollEvents() {}
 
+    /**
+     * The engine is shutting down: drop the event and connection callbacks [attach] and [setConnectionCallback] set,
+     * so nothing that outlives the engine (the native window, Android's shared input state) still reaches it. Called
+     * once, from `Engine.destroy` through [InputProvider.detach]; a backend that holds no such callback keeps the
+     * default, which does nothing.
+     */
+    fun detach() {}
+
     /** The pads' motors; [NoOpRumbleBackend] when the platform has no haptics API (GLFW has none). */
     val rumble: RumbleBackend get() = NoOpRumbleBackend
 }

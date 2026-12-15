@@ -7,6 +7,8 @@ import com.pafoid.skate.android.PlayerGame
 import com.pafoid.skate.android.createGlesDevice
 import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.android.host.AndroidPlatformHost
+import com.pafoid.skate.android.input.AndroidInputBackend
+import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
@@ -14,7 +16,9 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.physics3d.FoliageColliders
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.MobileQualityTier
@@ -56,10 +60,21 @@ class EngineGame(
     private fun play(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource) {
         val engine = Engine()
         engine.logger.consoleSink = { text, level -> Log.println(level.priority, ENGINE_TAG, text) }
+        val session = Session(engine)
+        // The frame loop closes the session when it ends (Target.shutdown); this closes a game that failed to start
+        try {
+            start(host, files, pack, session)
+        } finally {
+            session.close()
+        }
+    }
+
+    private fun start(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource, session: Session) {
+        val engine = session.engine
         SkateGameplay.register()
         val game = PackedGame.read(pack, engine.serializer)
         val project = game.project
-        val device = host.createGlesDevice()
+        val device = host.createGlesDevice().also { session.device = it }
         Log.i(PlayerActivity.TAG, "Player on ${device.caps.backend} (${device.caps.version}): ${project.name}")
         val settings = GameSettingsStore(files.settings(), engine.logger)
         settings.update {
@@ -75,31 +90,68 @@ class EngineGame(
         engine.systemManager.getSystem<ScriptingSystem>()?.registerHost(
             DexScriptLoader.host(engine.serializer.assetPaths::readBytes) { path -> readScriptAsset(files, path) },
         )
-        if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
+        MobileTiming.apply(project, engine.systemManager)
         SkateGameplay.install(engine)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
         if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {
-            closeEngine(engine, device)
             error("the pack's default scene '${project.defaultScene}' did not load")
         }
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         engine.runtimePlaying = true
         engine.openGameSaves(project.name, files.saves(project.name))
-        PlatformRuntime(
+        session.platform = PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
             onFallback = { engine.logger.logGame("Running without platform services: $it") },
             onWarning = { engine.logger.logGame(it, LogLevel.WARN) },
-        ).start(project.steam)
+        ).also { it.start(project.steam) }
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(engine, host, settings)
 
         // An exported game's install test waits for this line (ExportedApkTest)
         Log.i(PlayerActivity.TAG, "$PLAYING_LOG '${engine.sceneManager.currentScene?.name}'")
-        host.run(GameLoop(host, Target(engine, device)))
+        host.run(GameLoop(host, Target(session, device)))
     }
 
-    private inner class Target(private val engine: Engine, private val device: GlesDevice) : GameLoop.Target {
+    /**
+     * What the game made, released once when it ends: the activity finishing leaves the process alive, and the next
+     * launch must find nothing of this game in memory.
+     */
+    private class Session(val engine: Engine) {
+        var device: GlesDevice? = null
+        var platform: PlatformRuntime? = null
+        private var closed = false
+
+        fun close() {
+            if (closed) return
+            closed = true
+            release("platform services") { platform?.shutdown() }
+            // Project statics (asset sources, physics and net settings, save slots) hold the pack's readers and caches
+            release("project") { ProjectRuntime(engine).reset() }
+            engine.destroy()
+            // The activity's input state outlives the engine
+            (engine.inputProvider.backend as? AndroidInputBackend)?.detach()
+            // Engine-wide caches filled from this pack
+            release("caches") {
+                FoliageAssets.clear()
+                FoliageColliders.clear()
+                SkeletonConfigs.clear()
+            }
+            device?.close()
+            RhiContext.device = null
+        }
+
+        private inline fun release(what: String, action: () -> Unit) {
+            try {
+                action()
+            } catch (e: Exception) {
+                Log.w(PlayerActivity.TAG, "Releasing the game's $what failed", e)
+            }
+        }
+    }
+
+    private inner class Target(private val session: Session, private val device: GlesDevice) : GameLoop.Target {
+        private val engine = session.engine
         private var presentRect = IntRect(0, 0, 0, 0)
         private var updateNs = 0L
 
@@ -134,13 +186,7 @@ class EngineGame(
                 if (open) menu.open() else menu.close()
             }
 
-        override fun shutdown() = closeEngine(engine, device)
-    }
-
-    private fun closeEngine(engine: Engine, device: GlesDevice) {
-        engine.destroy()
-        device.close()
-        RhiContext.device = null
+        override fun shutdown() = session.close()
     }
 
     /** Restart reloads the scene as it was at launch; Quit closes the activity. */

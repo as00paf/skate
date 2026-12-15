@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.Keys
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -43,6 +44,22 @@ class GlfwInputBackendTest {
         val b = InputBackends.create()
         assertTrue(a is GlfwInputBackend, "META-INF/services must register GlfwInputBackend, got $a")
         assertNotSame(a, b)
+    }
+
+    @Test
+    fun Detach_DropsTheEnginesConnectionCallback_WithoutAGlfwCall() {
+        val backend = GlfwInputBackend()
+        val events = mutableListOf<Pair<Int, Boolean>>()
+        backend.setConnectionCallback { jid, connected -> events += jid to connected }
+        backend.deliverConnection(2, GLFW.GLFW_CONNECTED)
+        assertEquals(listOf(2 to true), events)
+        assertTrue(backend.isAttached)
+
+        backend.detach()
+        backend.deliverConnection(2, GLFW.GLFW_DISCONNECTED)
+        assertEquals(listOf(2 to true), events, "a detached backend no longer reaches the engine")
+        assertFalse(backend.isAttached)
+        backend.detach()
     }
 
     @Test

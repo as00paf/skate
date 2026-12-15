@@ -74,4 +74,51 @@ class AnimationUpdateTest {
         assertEquals(2f, resultScale.y, 1e-5f, "Scale Y should be 2")
         assertEquals(2f, resultScale.z, 1e-5f, "Scale Z should be 2")
     }
+
+    private fun hipClip(): Animation {
+        val sampler = AnimationSampler(floatArrayOf(0f, 1f), floatArrayOf(10f, 0f, 0f, 10f, 0f, 0f), InterpolationType.STEP, 3)
+        return Animation("Hip", listOf(AnimationChannel(sampler, "Hip", AnimationPath.TRANSLATION)), 1f, "path/to/anim")
+    }
+
+    private fun translationX(bone: Bone) = bone.localTransform.getTranslation(Vector3f()).x
+
+    @Test
+    fun `one clip drives the same bone name at different indices in two skeletons`() {
+        val hipA = Bone(0, "Hip")
+        val skeletonA = Skeleton(hipA, 1)
+        val rootB = Bone(0, "Root")
+        val hipB = Bone(1, "Hip")
+        rootB.addChild(hipB)
+        val skeletonB = Skeleton(rootB, 2)
+        val clip = hipClip()
+
+        clip.update(0f, skeletonA)
+        clip.update(0f, skeletonB)
+        // Again, now from the per-skeleton binding
+        clip.update(0f, skeletonA)
+        clip.update(0f, skeletonB)
+
+        assertEquals(10f, translationX(hipA), 1e-5f)
+        assertEquals(10f, translationX(hipB), 1e-5f)
+        assertEquals(0f, translationX(rootB), 1e-5f, "B's root has no channel and keeps its bind pose")
+    }
+
+    @Test
+    fun `a replaced bone is bound again`() {
+        val root = Bone(0, "Root")
+        val oldHip = Bone(1, "Hip")
+        root.addChild(oldHip)
+        val skeleton = Skeleton(root, 2)
+        val clip = hipClip()
+        clip.update(0f, skeleton)
+        assertEquals(10f, translationX(oldHip), 1e-5f)
+
+        val newHip = Bone(1, "Hip")
+        skeleton.bones[1] = newHip
+        oldHip.localTransform.identity()
+        clip.update(0f, skeleton)
+
+        assertEquals(10f, translationX(newHip), 1e-5f)
+        assertEquals(0f, translationX(oldHip), 1e-5f, "the old bone is no longer driven")
+    }
 }

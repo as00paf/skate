@@ -175,6 +175,16 @@ class ShadowMathTest {
         assertEquals(7, slots.sumOf { it.layerCount })
     }
 
+    /** Physical ranges reach 150 m+, so many lights contain the camera: list order must not decide. */
+    @Test
+    fun LocalShadows_LightsThatAllReachTheCamera_NearestWin() {
+        val lights = listOf(light(LightType.POINT, 40f), light(LightType.POINT, 30f), light(LightType.POINT, 2f), light(LightType.SPOT, 1f))
+        assertTrue(lights.all { it.range > 40f }, "every light must contain the camera")
+        val slots = LocalShadows.allocate(lights, Vector3f(), 12, ArrayList())
+        assertEquals(listOf(3, 2), slots.map { it.lightIndex })
+        assertEquals(listOf(0, 1), slots.map { it.baseLayer })
+    }
+
     @Test
     fun LocalShadows_SkipsPointThatDoesNotFitButKeepsSpots() {
         val lights = listOf(light(LightType.SPOT, 0f), light(LightType.POINT, 1f), light(LightType.SPOT, 2f))
