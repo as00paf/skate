@@ -1,6 +1,6 @@
 id: TLG-89
 title: Build queue run lane: launch the editor or a game, capture screenshots and video
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 

@@ -1,8 +1,8 @@
 id: SMP-6
 title: CLI-5 SMP-a: prose for five kit skills and the AGENTS.md hub
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-samples
 deps: CLI-7
 note: 
 created: 2026-12-14

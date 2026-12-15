@@ -1,6 +1,6 @@
 id: CLI-7
 title: CLI-5a: AiKit renderer, manifest, sync test, golden docs/ai-kit
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
