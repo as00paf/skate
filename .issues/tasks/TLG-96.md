@@ -1,10 +1,10 @@
 id: TLG-96
 title: build.sh run lane screenshots are black for every app
-status: todo
+status: done
 priority: P1
 assignee: skate-tooling
 deps: REN-103
-note: needs REN-103 in-app frame capture; black-capture check committed 9279df1de
+note: 
 created: 2026-12-15
 updated: 2026-12-15
 ---
