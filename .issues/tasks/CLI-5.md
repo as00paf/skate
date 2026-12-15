@@ -1,6 +1,6 @@
 id: CLI-5
 title: Project AI kit: design note (split skate-project into focused skills, generated and kept in sync)
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 

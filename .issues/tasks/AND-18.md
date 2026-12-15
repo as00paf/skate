@@ -1,10 +1,10 @@
 id: AND-18
 title: android-smoke: showcaseApk works without ~/.android/debug.keystore
-status: doing
+status: done
 priority: P1
 assignee: skate-android
 deps: REN-98
-note: fix on agents/android up to 7095e19c0 (6/8 smoke tests pass); the 2 showcase tests wait for REN-98
+note: 
 created: 2026-12-14
 updated: 2026-12-14
 ---

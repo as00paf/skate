@@ -3,7 +3,7 @@ title: Engine/game separation: implement the approved TLG-85 slices
 status: todo
 priority: P1
 assignee: 
-deps: TLG-85
+deps: TLG-85, QA-52, GPL-91, GPL-92, SMP-4, TLG-90, SMP-5, TLG-91, GPL-93, TLG-92, TLG-93
 note: 
 created: 2026-12-14
 updated: 2026-12-14
