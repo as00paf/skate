@@ -1,6 +1,6 @@
 id: SCR-30
 title: TLG-93 S8: every GameplayEvent reaches scripts
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
