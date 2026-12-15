@@ -39,6 +39,15 @@ class GameOptions {
         revision++
     }
 
+    /** Removes the option [id]; returns whether there was one. Its saved value stays in the settings. */
+    fun unregister(id: String): Boolean {
+        if (options.remove(id) == null) return false
+        revision++
+        return true
+    }
+
+    operator fun contains(id: String): Boolean = id in options
+
     val all: List<GameOption> get() = options.values.toList()
 
     /** The options the pause menu shows: [all] but those whose id is in [hidden], in registration order. */

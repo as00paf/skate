@@ -8,7 +8,10 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScripts
+import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -74,6 +77,27 @@ class SceneScriptsTest {
         runner.update(1f / 60f)
 
         assertEquals(setOf("Assets/Scripts/Broken.lua", "Assets/Scripts/Missing.lua"), runner.errors.map { it.path }.toSet())
+    }
+
+    @Test
+    fun Update_ScriptsReadTheGivenServicesInput() {
+        val scene = Scene("arena")
+        scene.addChild(GameObject("Reader").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Reader.lua")))
+        val input = object : ScriptInput by NoOpScriptInput {
+            override fun isActionDown(name: String) = name == "Jump"
+        }
+        val runner = SceneScripts(
+            scene,
+            readBytes = { "function onUpdate(ctx, dt) ctx.log.info(tostring(ctx.input.isActionDown('Jump'))) end".toByteArray() },
+            logger = logger,
+            hosts = ScriptHostRegistry().apply { register(LuaScriptHost()) },
+            services = ScriptServices(input = input),
+        )
+        scene.start()
+        runner.update(1f / 60f)
+        runner.close()
+
+        assertEquals(listOf("true"), said())
     }
 
     @Test

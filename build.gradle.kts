@@ -112,6 +112,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-dependencies:$kotlinVersion")
+    // Project Code/ modules: @Serializable components, compiled in the editor and the CLI (never in a game jar)
+    runtimeOnly("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:$kotlinVersion")
 
     // TypeScript host: GraalJS runs the scripts, the TypeScript compiler (webjar) transpiles them
     implementation("org.graalvm.polyglot:polyglot:24.1.1")
@@ -318,7 +320,8 @@ tasks.withType<Test>().configureEach {
 // gameJar compresses just the engine classes and copies the dependency entries raw. One fat jar, with the engine
 // classes first (they win over duplicate dependency entries).
 /** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator), should one reach the engine's classpath. */
-fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core")
+fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core") ||
+    jarName.startsWith("kotlin-serialization-compiler-plugin")
 
 /** The engine modules' own jars on the runtime classpath: gameJar takes their classes directly, not from the libs. */
 fun isEngineModuleJar(jarName: String): Boolean = engineModules.any { jarName == "${it.name}.jar" }
