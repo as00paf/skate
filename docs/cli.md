@@ -30,8 +30,11 @@ Commands:
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                                            Run a copy of a scene headless and print engine stats (scene.run);
-                                            --input presses project input actions by frame
+         [--track <path,...>]
+                                            Play a copy of a scene headless as the game does (physics,
+                                            systems, scripts) and print engine stats (scene.run); fails when
+                                            a script does not compile or throws; --input presses project
+                                            input actions by frame; --track prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -383,14 +386,15 @@ Creates a light object in a scene
 
 #### `entity.createPrimitive` (edit)
 
-Creates a primitive (mesh, collider and body) in a scene
+Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--type` | string | yes | PLANE, CUBE, CYLINDER, SPHERE |
 | `--name` | string | no | Object name; default the type |
-| `--halfExtents` | string | no | x,y,z; default 0.5,0.5,0.5 |
+| `--halfExtents` | string | no | x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5 |
+| `--body` | string | no | Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 
 #### `entity.createUi` (edit)
 
@@ -906,6 +910,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
 
+#### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
+
 #### `project.setLod` (edit)
 
 Terrain and water LOD overrides; a missing value follows the graphics quality
@@ -1112,7 +1125,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1120,6 +1133,7 @@ Runs a copy of a scene headless for some frames, scripts included, and reports e
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 
 #### `scene.save` (file)
 

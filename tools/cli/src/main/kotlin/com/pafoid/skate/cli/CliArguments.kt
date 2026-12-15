@@ -38,7 +38,7 @@ sealed interface CliCommand {
         val bundle: Boolean = false,
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
-    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null) : CliCommand
+    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
     /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
@@ -77,8 +77,11 @@ object CliArguments {
                                                     Bundle <name>.aab for Google Play instead, signed with the
                                                     project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                                                    Run a copy of a scene headless and print engine stats (scene.run);
-                                                    --input presses project input actions by frame
+                 [--track <path,...>]
+                                                    Play a copy of a scene headless as the game does (physics,
+                                                    systems, scripts) and print engine stats (scene.run); fails when
+                                                    a script does not compile or throws; --input presses project
+                                                    input actions by frame; --track prints entities' end positions
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -239,14 +242,14 @@ object CliArguments {
             ?: throw CliParseException("$option must be one of ${enumValues<E>().joinToString("|") { it.name.lowercase() }}, not '$value'")
 
     private fun parseRun(rest: List<String>): CliCommand.Run {
-        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input"))
+        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track"))
         val frames = parsed.options["--frames"]?.let {
             it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--frames must be a positive integer")
         } ?: DEFAULT_FRAMES
         val dt = parsed.options["--dt"]?.let {
             it.toFloatOrNull()?.takeIf { v -> v > 0f } ?: throw CliParseException("--dt must be a positive number")
         } ?: DEFAULT_DT
-        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"])
+        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"])
     }
 
     private class Parsed(
