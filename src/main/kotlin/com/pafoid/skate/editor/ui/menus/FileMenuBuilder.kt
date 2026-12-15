@@ -34,6 +34,7 @@ class FileMenuBuilder(
             "save_project" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.SaveRequested) }
             "save_project_as" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.SaveAsRequested) }
             "close_project" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.CloseProjectRequested) }
+            "update_ai_files" -> MenuAction(hasProject) { eventSystem.publish(ProjectEvent.UpdateAiFilesRequested) }
             "new_scene" -> MenuAction { eventSystem.publish(SceneAction.CreateRequested) }
             "save_scene" -> MenuAction(scene != null) { scene?.let { eventSystem.publish(SceneAction.SaveRequested(it)) } }
             "save_scene_as" -> MenuAction(scene != null) { scene?.let { eventSystem.publish(SceneAction.SaveAsRequested(it)) } }

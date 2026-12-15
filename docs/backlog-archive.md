@@ -395,6 +395,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-102** `P1` CLI-5 REN: offscreen render of a scene from a game or free camera
   - Do: slice REN of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: a GPU test renders a scene to a target at a given size with game UI and no editor overlays.
+- [x] **REN-103** `P1` In-app frame capture for the build.sh run lane (SKATE_RUN_CAPTURE_*)
+  - Do: (TLG-96 NEEDS REN) in engine-desktop Window.kt, before glfwSwapBuffers, read back the frame and write shot-<t>s.png into $SKATE_RUN_CAPTURE_DIR at the seconds listed in $SKATE_RUN_CAPTURE_SHOTS, and optionally JPEG frames at $SKATE_RUN_CAPTURE_FPS; off when the variables are unset. Desktop captures of GLFW windows are black on this host, so the run lane must take its pixels from the app.
+  - Done when: a run with the variables set writes non-black PNGs of the editor and the game; tests cover the env parsing and the readback.
+- [x] **REN-104** `P2` Exported skate scene looks washed out (haze/fog over everything)
+  - Do: (same screenshot as GUI-40) the exported game's frame looks washed out: low contrast and a grey veil over near objects, like strong fog or a wrong tonemap/exposure/gamma in the exported game. Compare with the editor's Play view of the same scene through build.sh run (editor vs game) and fix the difference, or report that it is the scene's fog settings.
+  - Done when: editor Play and exported game screenshots of the same scene match in contrast (a test compares a luminance histogram or the post-process settings), or the cause is named as scene content and handed to its owner.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -717,6 +723,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-84** `P3` ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE with en/fr text
   - Do: (EDT-191 NEEDS AST) add ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE (no args) with en/fr text in assets*.properties so EDT can replace the English AndroidExport.DEBUG_KEYSTORE_REFUSED string (EDT follow-up after).
   - Done when: the detail exists in every locale file and the translation-coverage test passes.
+- [x] **AST-85** `P2` TLG-86 P2+P3: name metal_texture.py in EngineDefaults; delete split_james.py
+  - Do: slices P2 and P3 of docs/design/TLG-86.md (approved 2026-12-15): the EngineDefaults KDoc for metal.png names tools/scripts/metal_texture.py; delete tools/scripts/split_james.py and point docs/testing/AST-66.md at the removing commit for reproduction.
+  - Done when: both edits are committed and JamesBodyPartsTest still passes.
+  - TLG-97 NEEDS AST: also remove the split_james.py row from tools/scripts/README.md.
+  - Deps: TLG-97
+- [x] **AST-86** `P1` TLG-93 S3: MissingComponent for unknown component types
+  - Do: slice S3 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): Serializer decodes an unknown component type as MissingComponent(typeName, rawJson), saves it back unchanged; systems skip it; the inspector label string.
+  - Done when: a scene with an unknown type loads, saves byte-identical JSON for it, and no system sees it; tests.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1408,6 +1422,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AND-20 NEEDS ANI) review agents/android commit c9d0c7859.
   - Done when: approve or a list of required changes.
   - Review verdict: code correct; required: unit test in AnimationUpdateTest for per-skeleton bone binding (one clip on two skeletons with different bone indices; rebinding after skeleton.bones[i] is replaced). Lead: skate-animation adds it on agents/animation after merging agents/android.
+- [x] **ANI-63** `P2` Cleanup: ANI dead and test-only code from the QA-50 report
+  - Do: the ANI rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each ANI row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1618,6 +1635,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-31** `P1` CLI-5 INP: scripted input timeline feeding the action map
   - Do: slice INP of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: a timeline file drives actions in a headless run; parser tests.
+- [x] **INP-32** `P2` Cleanup: INP dead and test-only code from the QA-50 report
+  - Do: the INP rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each INP row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1950,6 +1970,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice S2 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §6: SkateHudSystem, GameUi, ControlHints, HUD spawn and strings, TemplatePauseMenu hints option; skate events stay public.
   - Done when: no HUD code or strings remain; pause menu and parity tests pass.
   - Deps: QA-52
+- [x] **GPL-94** `P1` Delete the dead SkateboardController
+  - Do: (TLG-90 NEEDS GPL) SkateboardController is @Serializable but nothing registers or uses it; delete it and its tests/strings before the TLG-90 package move (rule 8: no compatibility shims).
+  - Done when: no reference to SkateboardController remains and ComponentRegistrationGuardTest passes.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2088,6 +2111,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-21 NEEDS GUI) @Range lower bounds on fontSize, referenceWidth/referenceHeight, width/height, itemHeight; draw @AssetRef pickers in the UI inspector and annotate UIImageComponent.texturePath and UITextComponent.fontPath; then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
   - Done when: ComponentInspectorWidgetTest has no GUI pendingGaps line and passes.
   - Deps: QA-21
+- [x] **GUI-39** `P1` Publish UiButtonClicked and UiFocusChanged on the scene EventSystem
+  - Do: (SCR-26 NEEDS GUI) in engine/ui, publish UiButtonClicked(button: GameObject) wherever UiInputSystem calls onClick (pointer release and confirm) and UiFocusChanged(previous: GameObject?, focused: GameObject?) when focusedId changes, on the scene's EventSystem.
+  - Done when: tests assert both events fire for pointer, confirm and focus moves.
+- [x] **GUI-40** `P1` How to play panel: unresolved {action:instructions.toggle}; bottom hint line overlaps the panel
+  - Do: (TLG-96 first real screenshot, /home/alex/.skate-builder/jobs/20261215-124948-tooling-7fed/shot-6s.png, exported skate scene) the instructions panel prints the raw placeholder {action:instructions.toggle} instead of the bound key, and the control-hint line at the bottom of the screen runs under the panel. Resolve the placeholder (and test every {action:...} used by the templates' instructions resolves) and lay the hint line out so it never overlaps the panel at any aspect ratio.
+  - Done when: tests assert no {action:...} placeholder survives in any template's instructions and the two widgets' rects don't intersect at 16:9, 16:10, 4:3 and 21:9; a build.sh run game screenshot shows both fixed.
+- [x] **GUI-41** `P2` Cleanup: GUI dead and test-only code from the QA-50 report
+  - Do: the GUI rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each GUI row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -2184,6 +2216,36 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice SCR of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: every Script API member has a doc string, docs/scripting-api.md is generated under a sync test, a throwing script fails scene.run.
   - Deps: CLI-7
+- [x] **SCR-26** `P1` Script facades: Animator parameters and events, UI clicks and focus
+  - Do: (SMP-7 NEEDS SCR, kit eval gap) scripts can set Animator parameters and receive animation events, and receive UI button clicks and focus changes (with skate-animation and skate-gameui as API owners).
+  - Done when: script API members, doc strings and tests for both; docs/scripting-api.md regenerated.
+- [x] **SCR-27** `P1` Wire ui.clicked and ui.focus_changed to the GUI events
+  - Do: subscribe UiButtonClicked and UiFocusChanged to ScriptingSystem.uiClicked / uiFocusChanged (SCR-26 facades).
+  - Done when: a script test receives ui.clicked and ui.focus_changed from a real button.
+  - Deps: GUI-39
+- [x] **SCR-28** `P1` TLG-93 S1: ProjectCodeCompiler (Code/ .kt compiled in process)
+  - Do: slice S1 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): K2JVMCompiler in process, classpath and serialization-plugin discovery, diagnostics as ScriptError, .skate/cache/code cache, entry discovery, forbidden-reference scan; new runtime dependency kotlin-serialization-compiler-plugin-embeddable (editor, CLI, MCP only; build file change reviewed by TLG); measure cold and warm compile.
+  - Done when: a two-file module with a @Serializable component compiles to a cached jar with no JDK; errors carry path/line/column; tests.
+- [x] **SCR-29** `P1` TLG-93 S2: engine/modules GameModule, GameHooks, EngineHooks, HookLedger
+  - Do: slice S2 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): the module API, HookLedger with owners, release in reverse order, refused duplicates naming both owners, rollback on a failing owner; unregister on PredictionModels and GameOptions (ECS review).
+  - Done when: ledger tests cover register, release, duplicate refusal and rollback.
+- [x] **SCR-30** `P1` TLG-93 S8: every GameplayEvent reaches scripts
+  - Do: slice S8 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §9: GameplayEventBindings table maps every GameplayEvent to an event name and a script-typed payload.
+  - Done when: a coverage test fails when a GameplayEvent subclass has no mapping; scripts receive TrickCompleted and inventory events in tests.
+- [x] **SCR-31** `P1` TLG-93 S4: ProjectModuleHost (load at open, Play install/release, hot reload)
+  - Do: slice S4 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §5: shared JarBytesClassLoader, ModuleLoader, load at project open, install/release around Play, hot reload with the JSON round trip, guarded systems, leak test (ECS review).
+  - Done when: tests cover load, reload keeping field values, a failing compile keeping the old module, a throwing system disabled, and no old-loader references after reload.
+  - SCR-29 (agents/ecs c64490c2c) NEEDS SCR: use one process-wide HookLedger, call destroy() on released systems if needed, and HookLedger.track for cleanup registered outside the hooks.
+  - Deps: SCR-28, SCR-29, AST-86
+- [x] **SCR-32** `P1` TLG-93 S7: project scripts and ScriptHooks (Kotlin, Lua, TS); ScriptDataComponent
+  - Do: slice S7 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §6: Code/ .kts/.lua/.ts project scripts with ScriptHooks, ScriptDataComponent and entity.data(), release on reload, API reference regenerated.
+  - Done when: a script in each language registers a data component, a system, a preset and an option; reload releases them; tests.
+  - SCR-29 (agents/ecs c64490c2c) NEEDS SCR: use one process-wide HookLedger, call destroy() on released systems if needed, and HookLedger.track for cleanup registered outside the hooks.
+  - Deps: SCR-29, AST-86
+- [x] **SCR-34** `P2` SceneScripts services parameter: scene.run input reaches scripts
+  - Do: (CLI-9 NEEDS SCR) SceneScripts takes a services parameter so scene.run can give scripts the session input system's reader, and a headless --input timeline reaches scripts.
+  - Done when: a scene.run test with --input shows a script reading the scripted action.
+  - Deps: CLI-9
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2974,6 +3036,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AST-84 NEEDS EDT) replace AndroidExport.DEBUG_KEYSTORE_REFUSED with ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE so the message is translated.
   - Done when: AndroidExportTest asserts the detail and no English failure string is left in AndroidExport.kt.
   - Deps: AST-84
+- [x] **EDT-196** `P2` CLI-5 EDT: AI files on by default; Project menu Update AI files
+  - Do: slice EDT of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: the wizard defaults to AI files on and the menu entry runs project.updateAiFiles; tests and strings.
+  - Deps: CLI-8
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3316,6 +3382,34 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice TLG of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md); verify engine defaults resolve from an installed CLI outside the repo.
   - Done when: an installed editor puts both on the PATH and skate validate works in a folder outside the repo.
   - CLI-7 NEEDS TLG: the kit's .mcp.json and .vscode/mcp.json run skate-mcp with no path; on Windows the launchers are .bat files that MCP clients may not start without cmd /c: confirm or adjust the command.
+- [x] **TLG-86** `P2` Python audit: keep, port to Kotlin, or delete
+  - Do: (phase 61 step 1) list every .py file (18 today: tools/herdr, tools/scripts, src/main, src/test, android/tools, assets, .github/workflows), its purpose, line count, callers and a recommendation (keep, port to Kotlin, delete) with reasons; write docs/design/TLG-86.md; no ports in this task.
+  - Done when: the note is approved by the lead and its port/delete slices are filed.
+- [x] **TLG-91** `P1` TLG-85 S5: launcher package; game jar stops packing the editor
+  - Do: slice S5 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) (engine.launcher, gameJar inputs, jar-diff before/after).
+  - Done when: an exported game runs from the new jar (checked in a real window) and holds no editor classes.
+  - Deps: QA-52
+- [x] **TLG-93** `P1` TLG-85 S8: design note: project Code/ modules and script bindings for engine hooks
+  - Do: slice S8 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §3 with skate-scripting: Code/ folder compiled by the embedded Kotlin compiler into the project's GameModule (Play class loader, hot reload, export jar/dex, errors, CLI/MCP parity) and script bindings for component/system registration, presets, item sets, options; no JDK or Gradle for users.
+  - Done when: the note is approved and its slices are filed.
+  - Deps: GPL-91
+- [x] **TLG-95** `P1` build.sh lint verb (detekt in all projects, --baseline)
+  - Do: (QA-49 NEEDS TLG) add tools/herdr/build.sh lint (detekt task in all projects) and lint --baseline (detektBaseline in all projects), both on the unit lane; document in copilot-instructions.
+  - Done when: build.sh lint runs detekt through the builder and fails on a violation; --baseline regenerates baselines; QA-49 can close.
+- [x] **TLG-96** `P1` build.sh run lane screenshots are black for every app
+  - Do: (found in TLG-91) the TLG-89 run lane's PNG screenshots are black for the editor and the game alike; find why (capture timing, GL front buffer, WSLg/window composition) and fix it, so agents can check a real window by eye.
+  - Done when: build.sh run editor and build.sh run game produce screenshots showing the rendered frame; a test or check guards against an all-black capture.
+  - REN-103 done (agents/render 89e6e541c): RunCapture writes shot PNGs and JPEG frames from SKATE_RUN_CAPTURE_DIR/_SHOTS/_FPS. Remaining (REN NEEDS TLG): builder.py run_session sets SKATE_RUN_CAPTURE_DIR (Windows path of the job dir), _SHOTS from --shot ({t:g}), _FPS from --video, lists them in WSLENV, builds video.avi from frames/frame-<ms>.jpg, and confirms non-black PNGs with build.sh run editor|game (merge agents/render first).
+  - Deps: REN-103
+- [x] **TLG-97** `P2` TLG-86 P1+P4: tools/scripts README and metal_texture move; jar diff into verify-game-jar.sh, delete module-split.py
+  - Do: slices P1 and P4 of docs/design/TLG-86.md (approved 2026-12-15): move assets/Textures/sources/generate_metal.py to tools/scripts/metal_texture.py with the standard header, add __pycache__/ to .gitignore, write tools/scripts/README.md (one row per generator); add --diff BEFORE AFTER to tools/scripts/verify-game-jar.sh, delete tools/herdr/module-split.py and module_split_test.py, update docs/testing/TLG-91.md.
+  - Done when: no .py file under assets/, the README lists every generator, verify-game-jar.sh --diff reproduces the TLG-91 jar diff, module-split.py is gone.
+- [x] **TLG-98** `P3` builder: one restart marks running jobs infra_failed 'restarted mid-run twice'
+  - Do: on 2026-12-15 11:56 a single builder restart (Ctrl-C, then serve) turned the three running jobs into infra_failed with 'the builder restarted mid-run twice' instead of re-queuing them once (builder.py ~587). Fix the count, or re-queue left-over running jobs on the first recovery.
+  - Done when: builder_test.py covers one restart re-queuing a running job, and two restarts failing it.
+- [x] **TLG-99** `P2` Cleanup: TLG dead and test-only code from the QA-50 report
+  - Do: the TLG rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each TLG row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3483,6 +3577,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-52** `P1` TLG-85 S0: engine/editor/templates boundary guard with shrinking allowlists
   - Do: slice S0 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §7.
   - Done when: EngineGameBoundaryGuardTest replaces the two old guards, passes with today's offenders allowlisted, and fails on a new offender.
+- [x] **QA-49** `P1` Kotlin linters: detekt and ktlint in the build and CI
+  - Do: (phase 61 step 1) add detekt and ktlint (or ktlint via detekt-formatting) with a checked-in baseline so today's code passes; a build.sh lane or task for lint; a CI job that fails on new findings; docs for agents (rule in .github/copilot-instructions.md). Ask TLG via NEEDS for builder changes.
+  - Done when: lint runs locally through build.sh and in CI, the baseline is committed, and a deliberately bad line fails it.
+  - TLG-95 done (agents/tooling 21b3ef3ff, which merged agents/qa). Remaining: after round 60b-32 merges, merge master into agents/qa and run build.sh lint --baseline (195 findings from code newer than the baselines), and review the EngineGameBoundaryGuardTest allowlist change in tooling's merge 7f13266ff.
+  - Deps: TLG-95
+- [x] **QA-50** `P1` Dead-code and duplicate-code report
+  - Do: (phase 61 step 1) run detection (detekt unused rules, a Kotlin dead-code tool, PMD CPD or similar for duplicates) over all modules; write docs/audit/cleanup-report.md listing candidates by owner prefix with line counts and confidence; no deletions in this task (the lead files owner tasks from the report).
+  - Done when: the report exists with per-owner candidate lists and the commands to reproduce it.
+  - Deps: QA-49
+- [x] **QA-54** `P1` EngineGameBoundaryGuardTest allowlists after GPL-91 and TLG-91
+  - Do: (GPL-91 + TLG-91 NEEDS QA) rename game/player/SkateGameplay.kt to game/player/SkateFeature.kt in GAME_PACKAGE_ALLOWED; delete the 6 engine-desktop/.../game/Game*.kt and 8 src/test/.../game/{ExportedGameModels,GameBin,GameFoliageMasks,GameGraphics,GameLoop,GameStartup,GameView,GameVulkanStartGpu}Test.kt allowlist entries; allowlist engine-desktop/.../engine/launcher/GameMain.kt in ENGINE_TO_GAME only if it still calls SkateGameplay after GPL-91. Also regenerate the detekt baselines on the integration branch once QA-49's lint verb lands.
+  - Done when: the guard passes on the merged branch with no stale allowlist entries.
+  - Integrator 60b-32: skate-qa fixes the two guard failures (SkateFeature.kt rename, GPL-92's new test in the game package) on a branch based on integration/60b-32; the TLG-91 allowlist part follows when agents/tooling merges.
+  - Deps: GPL-91, TLG-91
+- [x] **QA-55** `P2` Guard: Python files only in the TLG-86 allowed places
+  - Do: (TLG-86 §4 policy, approved 2026-12-15) an architecture test fails on a tracked .py file outside src/main/resources/{blender,mocap}, tools/herdr, .github/workflows, tools/scripts and fixture folders with a README (src/test/resources/**, android/tools), and on a tools/scripts/*.py without a docstring naming purpose, usage and dependencies.
+  - Done when: the guard passes on master and fails on a planted stray .py file.
+  - Deps: TLG-97
+- [x] **QA-56** `P1` TLG-93 S12: guard that Code/ cannot reach editor or backends
+  - Do: slice S12 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): EngineGameBoundaryGuardTest rule 4: the module classpath excludes editor and backends; a fixture module importing editor fails to build.
+  - Done when: the guard passes on master and fails on the fixture.
+  - Deps: SCR-28
+- [x] **QA-57** `P1` [DUPLICATE of QA-58] Cleanup: delete src/test-quarantine
+  - Do: item 1 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): the 10 quarantined test files (2,118 lines) compile in no source set; rewrite the few behaviours that still lack tests in the live suites, then delete the folder and its docs/bugs.md entry.
+  - Done when: src/test-quarantine/ is gone; a note lists each file's live replacement or why none is needed.
+  - Duplicate created by a failed filing batch; QA-58 did this work.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -3697,6 +3817,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice CLI-5b of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: the op and aliases exist with parity guard green and tests.
   - Deps: CLI-7
+- [x] **CLI-9** `P1` CLI-5c: pixel framework and scene.capture
+  - Do: slice CLI-5c of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: scene.capture writes a PNG through CLI and MCP (image content); tests.
+  - INP-31 NEEDS CLI: ScenePlayer must call InputSystem.playTimeline(InputTimeline.parse(text)) for --input, report unknown actions and InputTimelineException messages, and run InputSystem.update(dt) before each copy.update(dt).
+  - Deps: INP-31, REN-102
+- [x] **CLI-12** `P1` Kit eval gaps: scene.run physics, headless prefab.spawn, createPrimitive collider/body, Destructible by op, supportedLanguages op
+  - Do: (SMP-6/SMP-7 NEEDS CLI) scene.run steps physics and systems, not only the root's components (SCR-25 made it run scripts: review that QueryOps change and update the skate run help in CliArguments.kt to say it fails when a script throws); prefab.spawn works headless; entity.createPrimitive adds the collider and body it promises; DestructibleComponent can be added by operation; an operation sets supportedLanguages. Then ask SMP to drop the kit prose workarounds.
+  - Done when: each gap has a test through CLI and MCP; the kit's worked examples no longer need workarounds.
+  - Deps: SCR-25
+- [x] **CLI-13** `P1` AiKit MCP config on Windows (cmd /c skate-mcp) and installed-CLI docs intros
+  - Do: (TLG-94 NEEDS CLI) AiKit writes .mcp.json and .vscode/mcp.json with command cmd, args [/c, skate-mcp] on Windows and command skate-mcp elsewhere; rewrite the intros of docs/cli.md and tools/mcp/README.md (CliDocs/McpDocs) for the installed skate/skate-mcp, not Gradle from the repo root.
+  - Done when: AiKitSyncTest covers both platforms and the docs intros describe the installed tools.
+  - EDT-196 note: project.create (CLI/MCP) still defaults to no AI files; CLI-5 says AI files on by default: make the CLI default match the editor wizard.
+  - Deps: TLG-94
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -3714,3 +3848,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice SMP-b of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: the other five skills pass AiKitSyncTest with worked examples.
   - Deps: CLI-7
+- [x] **SMP-4** `P2` Feature Showcase shows the swim breath meter and interaction prompt without the skate HUD
+  - Do: (lead decision on TLG-85 §10: keep every feature visible) after S2, show BreathChanged and InteractionFocusChanged in the Feature Showcase with game UI or a script.
+  - Done when: the showcase test asserts both displays react to their events.
+  - Deps: GPL-92
+- [x] **SMP-5** `P1` TLG-85 S4: Feature Showcase into editor templates; clip catalogs to engine defaults
+  - Do: slice S4 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md).
+  - Done when: FeatureShowcase lives in templates/showcase, catalogs in engine defaults, showcase tests pass.
+  - Deps: QA-52
+- [x] **SMP-8** `P1` CLI-5 SMP-c: the six user-side agent bodies
+  - Do: slice SMP-c of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md) (gameplay programmer, level designer, UI designer, technical artist, playtester, release engineer).
+  - Done when: the six agents render for Claude Code and Copilot and pass the sync test.
+  - SMP-7 NEEDS SMP-6: the hub's 'skate run . then skate op logs.list .' advice never shows the run's logs (each skate op is a new session); use one skate batch with scene.run and logs.list.
+  - Deps: SMP-6, SMP-7
+- [x] **SMP-10** `P1` Drop the AI kit prose workarounds fixed by CLI-12
+  - Do: (CLI-12 NEEDS SMP, agents/cli 29324c5c3) remove the workarounds in AGENTS.md, skate-scenes, skate-physics, skate-game-ui, skate-ship and skate-testing now that scene.run plays every system, prefab.spawn works headless, createPrimitive adds collider and body, DestructibleComponent is addable and project.setLanguages exists; the worked examples use the direct operations.
+  - Done when: AiKitProseTest and AiKitWorkedExamplesTest pass without the workarounds; golden docs/ai-kit regenerated.
+  - Deps: CLI-12

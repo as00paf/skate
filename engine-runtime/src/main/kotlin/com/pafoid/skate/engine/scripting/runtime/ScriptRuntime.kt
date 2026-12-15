@@ -3,10 +3,14 @@ package com.pafoid.skate.engine.scripting.runtime
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
+import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
@@ -134,11 +138,27 @@ class ScriptRuntime(
     }
 
     /**
-     * Queues an engine event the scripts receive ([GameplayEventBindings]) for their
+     * Queues an engine event the scripts receive ([GameplayEventBindings], [ScriptAnimationEvents]) for their
      * handlers, called at the next [update] before the scripts update; events with no binding are ignored.
      */
-    fun post(event: GameplayEvent) {
-        scriptEventOf(event, services.facadeEnv)?.let(engineEvents::add)
+    fun post(event: Event) {
+        val mapped = when (event) {
+            is AnimationEvent -> animationEventOf(event, services.facadeEnv)
+            is GameplayEvent -> scriptEventOf(event, services.facadeEnv)
+            else -> null
+        }
+        mapped?.let(engineEvents::add)
+    }
+
+    /** Queues [ScriptUiEvents.CLICKED] for the clicked [button], sent like [post]. */
+    fun postUiClick(button: GameObject) {
+        engineEvents.add(uiClickOf(button, services.facadeEnv))
+    }
+
+    /** Queues [ScriptUiEvents.FOCUS_CHANGED] (focus moved [from] one widget [to] another; null for none), sent like [post]. */
+    fun postUiFocus(from: GameObject?, to: GameObject?) {
+        if (from === to) return
+        engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
     /** A handler that throws disables its own script. */

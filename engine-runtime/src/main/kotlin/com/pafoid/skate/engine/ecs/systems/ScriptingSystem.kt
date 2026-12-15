@@ -20,8 +20,11 @@ import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ui.UiButtonClicked
+import com.pafoid.skate.engine.ui.UiFocusChanged
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -97,6 +100,19 @@ class ScriptingSystem(
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
         // EventSystem dispatches on the exact class: one subscription per bound GameplayEvent type.
         GameplayEventBindings.types.forEach { type -> eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }
+        eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
+        eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+    }
+
+    /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
+    fun uiClicked(button: GameObject) {
+        if (scene.isRunning) runtime.postUiClick(button)
+    }
+
+    /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
+    fun uiFocusChanged(from: GameObject?, to: GameObject?) {
+        if (scene.isRunning) runtime.postUiFocus(from, to)
     }
 
     override fun init(scene: Scene) {

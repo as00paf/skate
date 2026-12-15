@@ -1,8 +1,8 @@
 id: CLI-14
 title: TLG-93 S5: code.build and code.status operations; headless module loading
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: SCR-31
 note: 
 created: 2026-12-15

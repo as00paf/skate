@@ -98,7 +98,7 @@ Testing tiers (human, 2026-11-28): while working, run only your task's tests and
 `DONE`, run the Vulkan/RHI packages (`build.sh test --ci --tests "com.pafoid.skate.engine.render.rhi.*"` and
 `build.sh gpu --rhi vulkan --tests "com.pafoid.skate.engine.render.rhi.*"`) plus `--tests "com.pafoid.skate.architecture.*"`.
 GPU tests pick the backend from `--rhi vulkan|gl` (`SKATE_RHI` in the test JVM); `--ci` sets `CI=true`. Do not run the
-full suite: the lead runs it once per integration round and CI runs it on every PR; run it only when the lead asks or
+full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests once per round (human, 2026-12-15); run it only when the lead asks or
 you touch shared build files.
 
 - `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
