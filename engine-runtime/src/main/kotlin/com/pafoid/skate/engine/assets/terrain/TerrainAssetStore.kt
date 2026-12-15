@@ -108,8 +108,6 @@ class TerrainAssetStore(val folder: File) {
         fun regionPath(cx: Int, cz: Int): String =
             "$REGIONS_DIR/" + regionName(TerrainRegionFile.regionOf(cx), TerrainRegionFile.regionOf(cz))
 
-        fun isAssetFolder(file: File): Boolean = file.isDirectory && file.name.endsWith(".$EXTENSION")
-
         /** Null when absent or saved with other grid settings. */
         fun chunkFrom(bytes: ByteArray, cx: Int, cz: Int, chunkQuads: Int, sampleSpacing: Float): TerrainRegionFile.ChunkRecord? {
             val header = TerrainRegionFile.readHeader(bytes)

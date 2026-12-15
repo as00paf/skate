@@ -20,9 +20,6 @@ data class SceneAssetRefs(
 ) {
     val size: Int get() = textures.size + models.size + animations.size
     fun isEmpty(): Boolean = size == 0
-
-    operator fun plus(other: SceneAssetRefs) =
-        SceneAssetRefs(textures + other.textures, models + other.models, animations + other.animations)
 }
 
 /** Reads no GPU state, so it runs on a worker; feed the result to [AssetsManager.prefetch]. */

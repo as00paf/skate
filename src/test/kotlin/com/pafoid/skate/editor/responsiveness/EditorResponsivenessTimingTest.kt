@@ -22,7 +22,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
-import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
@@ -166,7 +165,6 @@ class EditorResponsivenessTimingTest {
     @Order(4)
     fun RealAssetDecode_OfTheAssetsANewProjectLoads() {
         val textureLoader = TextureLoader()
-        val assimp = AssimpLoader(textureLoader, VAOLoader())
         var textureTotal = 0.0
         val textureFiles = textures.mapNotNull(::resolve).distinctBy { it.name to it.length() }
         textureFiles.forEach { f ->
@@ -178,8 +176,7 @@ class EditorResponsivenessTimingTest {
         var modelTotal = 0.0
         val modelFiles = models.mapNotNull(::resolve).distinctBy { it.name to it.length() }
         modelFiles.forEach { f ->
-            val (scene, ms) = timed { assimp.importScene(f.path) }
-            assimp.releaseScene(scene)
+            val (_, ms) = timed { AssimpLoader.readFile(f.path) }
             modelTotal += ms
             record("import model ${f.name} (${f.length() / 1024} KB)", ms)
         }

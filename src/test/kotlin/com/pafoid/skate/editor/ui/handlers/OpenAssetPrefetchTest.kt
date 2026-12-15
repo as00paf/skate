@@ -29,6 +29,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -146,7 +148,12 @@ class OpenAssetPrefetchTest {
 
         assertTrue(sceneManager.openScenes.isEmpty())
         // The failed decode was dropped with the rest: asking again decodes again instead of replaying the failure.
-        assets.loadTextureResult("Assets/Textures/broken.png")
+        RhiContext.device = FakeRhiDevice() // the failed load falls back to the bundled default texture
+        try {
+            assets.getTexture("Assets/Textures/broken.png")
+        } finally {
+            RhiContext.device = null
+        }
         assertEquals(2, codec.ops("decodeTexture").count { it.first.endsWith("broken.png") })
         assertEquals(0, assets.prefetchedCount)
     }

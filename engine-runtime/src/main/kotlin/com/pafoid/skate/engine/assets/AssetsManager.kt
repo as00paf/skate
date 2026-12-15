@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.assets.loading.AssetCodec
 import com.pafoid.skate.engine.assets.loading.AssetLoadService
 import com.pafoid.skate.engine.assets.loading.AssetReloader
-import com.pafoid.skate.engine.assets.loading.AssetResult
 import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
@@ -52,7 +51,6 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.AssetEvent
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
-import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
@@ -382,8 +380,6 @@ class AssetsManager(
 
     private fun decodeModelNow(key: String): `3dModel` = codec.buildModel(codec.decodeModel(key), key)
 
-    fun initAssetsResolver(assetsAtlas: Atlas, binData: ByteArray, headerOffset: Int) = initAssetsResolver(assetsAtlas, ByteArrayPackSource(binData), headerOffset)
-
     /** [source] gives random access, so only the entries used get read. */
     fun initAssetsResolver(assetsAtlas: Atlas, source: PackSource, headerOffset: Int) {
         assetsResolver.initialize(assetsAtlas, source, headerOffset)
@@ -414,6 +410,11 @@ class AssetsManager(
             ?: packedBytes(path)?.let { referenceModelFrom(it, path, packedModelSettings(path)) }
             ?: run { reportMissing(path); return null }
         return model.also { models[path] = it }
+    }
+
+    private fun referenceModelFrom(modelData: ByteArray, filePath: String, settings: ModelImportSettings = ModelImportSettings.forPath(filePath)): `3dModel` {
+        val buffer = NativeMemory.alloc(modelData.size).put(modelData).flip()
+        return try { modelBuilder.reference(AssimpLoader.readMemory(buffer, filePath), filePath, settings) } finally { NativeMemory.free(buffer) }
     }
 
     private fun resolveCooked(path: String): CookedModel? =
@@ -491,24 +492,10 @@ class AssetsManager(
         return texture
     }
 
-    fun loadTextureResult(path: String): AssetResult<Texture> = AssetResult.attempt(path) {
-        @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
-        val key = File(path).absolutePath
-        if (referenceOnly) return@attempt referenceTexture(path, path, key) ?: throw FileNotFoundException(path)
-        textures[key] ?: (takePrefetchedTexture(key) ?: decodeTextureNow(path)).also { textures[key] = it }
-    }
-
     private fun referenceTexture(requested: String, path: String, key: String): Texture? {
         textures[key]?.let { return it }
         if (!File(path).isFile) { reportMissing(requested); return null }
         return Texture(filePath = path).also { textures[key] = it }
-    }
-
-    fun loadModelResult(path: String): AssetResult<`3dModel`> = AssetResult.attempt(path) {
-        @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
-        val key = File(path).absolutePath
-        if (referenceOnly) return@attempt referenceModel(path, key) ?: throw FileNotFoundException(path)
-        models[key] ?: (takePrefetchedModel(key) ?: decodeModelNow(key)).also { models[key] = it }
     }
 
     /** A cooked `.skmodel` beside the file is read without Assimp, as [LoaderAssetCodec] does. */
@@ -525,20 +512,8 @@ class AssetsManager(
         return SoundBuffer(path).also { sounds[key] = it }
     }
 
-    fun loadSoundResult(path: String): AssetResult<SoundBuffer> = AssetResult.attempt(path) {
-        @Suppress("NAME_SHADOWING") val path = paths.localPath(path)
-        val key = File(path).absolutePath
-        if (referenceOnly) return@attempt referenceSound(path, path, key) ?: throw FileNotFoundException(path)
-        sounds[key] ?: soundLoader.load(path).also { sounds[key] = it }
-    }
-
-    fun loadShaderResult(path: String): AssetResult<Shader> = AssetResult.attempt(path) { shaders.get(path) }
-
     fun unloadTexture(path: String): Boolean = textures.unload(File(path).absolutePath) || textures.unload(path)
-    fun unloadModel(path: String): Boolean = models.unload(File(path).absolutePath) || models.unload(path)
-    fun unloadSound(path: String): Boolean = sounds.unload(File(path).absolutePath) || sounds.unload(path)
     fun unloadShader(path: String): Boolean = shaders.unload(path)
-    fun unloadAnimation(path: String): Boolean = animations.unload(File(path).absolutePath) || animations.unload(path)
 
     fun unloadAll() {
         discardPrefetched()
@@ -565,11 +540,6 @@ class AssetsManager(
             watchedFailedVersion = failedVersion
         }
         shaderReloader.poll()
-    }
-
-    fun reloadShaders() {
-        paths.engineDefaults.invalidate()
-        shaders.reloadAll()
     }
 
     /** A broken engine shader override falls back to the engine's version; a missing or broken project shader throws. */
@@ -626,26 +596,6 @@ class AssetsManager(
             logger.log("Failed to load sound: $path. Error: ${e.message}", LogLevel.ERROR)
             throw e // Sounds might not have a good default fallback yet
         }
-    }
-
-    fun hasSound(path: String): Boolean {
-        return sounds[path] != null
-    }
-
-    fun loadModel(modelData: ByteArray, filePath: String): `3dModel` {
-        return try {
-            val model = if (referenceOnly) referenceModelFrom(modelData, filePath) else assimpLoader.loadModel(modelData, filePath)
-            models[model.path] = model
-            model
-        } catch (e: Exception) {
-            logger.log("Failed to load model from byte data. Error: ${e.message}", LogLevel.ERROR)
-            loadModel(EngineDefaults.Models.CUBE)
-        }
-    }
-
-    private fun referenceModelFrom(modelData: ByteArray, filePath: String, settings: ModelImportSettings = ModelImportSettings.forPath(filePath)): `3dModel` {
-        val buffer = NativeMemory.alloc(modelData.size).put(modelData).flip()
-        return try { modelBuilder.reference(AssimpLoader.readMemory(buffer, filePath), filePath, settings) } finally { NativeMemory.free(buffer) }
     }
 
     fun loadModel(requested: String): `3dModel` {
@@ -707,12 +657,6 @@ class AssetsManager(
         return animations[absolutePath]
     }
 
-    fun hasAnimation(filePath: String): Boolean {
-        return animations[filePath] != null
-    }
-
     fun getTextures(): List<Texture> = textures.values.toList()
-    fun getAnimations(): List<Animation> = animations.values.toList()
     fun get3dModels(): List<`3dModel`> = models.values.toList()
-    fun getShaders(): List<Shader> = shaders.programs()
 }

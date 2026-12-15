@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.defaults
 
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds

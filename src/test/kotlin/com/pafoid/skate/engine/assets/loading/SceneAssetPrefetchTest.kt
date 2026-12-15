@@ -21,9 +21,10 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -148,9 +149,13 @@ class SceneAssetPrefetchTest {
         file("Assets/broken.png")
         onWorker { assets.prefetch(SceneAssetRefs(textures = setOf("Assets/broken.png"))) }
 
-        val result = assets.loadTextureResult("Assets/broken.png")
-
-        assertFalse(result is AssetResult.Success, "$result")
+        RhiContext.device = FakeRhiDevice()
+        try {
+            val texture = assets.getTexture("Assets/broken.png")
+            assertSame(assets.getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE), texture, "the failure falls back to the default texture")
+        } finally {
+            RhiContext.device = null
+        }
         assertEquals(1, codec.ops("decodeTexture").size)
         assertEquals(setOf("decode-worker"), codec.decodeThreads())
     }

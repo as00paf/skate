@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
-import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
 import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
