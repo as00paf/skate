@@ -398,6 +398,9 @@ On top of the tier, the player sets (`MobileGraphics`, `MobileTiming`, `PlayerAc
 - **Local shadow budget.** `ShadowSettings.localUpdatesPerFrame = 2`: a local shadow layer whose light did not move but
   whose casters did waits its turn, so a point light's six faces refresh over three frames. A light that moved or
   changed layers redraws at once. The desktop keeps the unlimited default.
+- **No debug drawing.** `DebugDrawSettings.enabled = false`: navigation, AI and IK debug lines are neither built nor
+  drawn, even when a scene turns them on (the Showcase's [AI] area cost about 2% of the frame on the Pixel 8 Pro). The
+  desktop keeps them.
 - **Fixed-step catch-up.** At most 2 physics steps a frame (the desktop allows 5). A slow frame slows game time instead
   of owing more steps, which made the next frame slower still (17 fps instead of 27 on the Pixel 8 Pro).
 - **ADPF.** A `PerformanceHintManager` session for the frame thread, target 33.3 ms, told each frame's work time
