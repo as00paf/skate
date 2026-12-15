@@ -13,7 +13,6 @@ class SkinningLogicTest {
         val unitScale = 0.01f // CM to M
         
         val originalVertex = Vector3f(0f, 100f, 0f) // Head at 100cm
-        val jointPos = Vector3f(0f, 100f, 0f) // Joint at Head
         
         val rootTransform = Matrix4f().scale(unitScale)
         val scaledVertex = Vector3f(originalVertex)

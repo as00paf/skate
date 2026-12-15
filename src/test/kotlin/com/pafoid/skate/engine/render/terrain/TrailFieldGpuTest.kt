@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
-import kotlin.math.abs
 
 /**
  * Trails pressed into the Showcase Hills (all sand) darken the ground; after the camera leaves (the field scrolls away)

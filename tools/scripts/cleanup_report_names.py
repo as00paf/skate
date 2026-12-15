@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 ROOT, OUT = sys.argv[1], sys.argv[2]
 MAIN_ROOTS = ["src/main/kotlin", "engine-runtime/src/main/kotlin", "engine-desktop/src/main/kotlin",
               "tools/cli/src/main/kotlin", "tools/mcp/src/main/kotlin", "android/src/main/kotlin"]
-TEST_ROOTS = ["src/test/kotlin", "src/test-quarantine/kotlin", "tools/cli/src/test/kotlin", "tools/mcp/src/test/kotlin",
+TEST_ROOTS = ["src/test/kotlin", "tools/cli/src/test/kotlin", "tools/mcp/src/test/kotlin",
               "android/src/test/kotlin", "android/src/androidTest/kotlin"]
 # Text that can name a symbol by reflection or script: resources, scripts, build files, manifests, shaders.
 RES_EXT = {".kts", ".json", ".xml", ".yml", ".yaml", ".properties", ".scene", ".prefab", ".skproj", ".txt", ".glsl",

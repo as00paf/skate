@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState

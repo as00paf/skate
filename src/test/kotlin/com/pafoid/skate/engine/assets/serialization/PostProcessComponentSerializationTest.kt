@@ -7,9 +7,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
-import java.nio.file.Files
-import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

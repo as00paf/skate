@@ -11,8 +11,6 @@ import com.pafoid.skate.engine.animation.edit.CurveTangent
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
-import com.pafoid.skate.engine.animation.edit.SkIkCurve
-import com.pafoid.skate.engine.animation.edit.SkWeightKey
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader

@@ -144,12 +144,6 @@ Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos valid
 
 `cmd.exe /c gradlew.bat test` is fully green as of QA-08 (no test-failure entries remain).
 
-### Quarantined tests (moved to `src/test-quarantine/`, not in any source set; need rewrite, owner QA)
-`PhysicsComponentTest`, `PlayerStateManagerTest`, `PointLightComponentsTest` (`useAmbient` gone), `GridLinesTest` (`GridConfig` gone),
-`GameObjectManagerTest` (physics registration moved to `PhysicsSystem`), `RenderPipelineTest` (`createProjectionMatrix`/`projectionSize` gone),
-`SceneActionHandlerTest`, `SceneActionHandlerTargetingTest`, `ViewportActionHandlerDuplicateFlowTest` (`EditorMutationGate`/`ProjectMetadata` gone),
-`ProjectActionHandlerTest` (replaced by `ProjectActionHandlerFileOpsTest`, 4 tests).
-
 ### Production bugs revealed
 - BUG-015/016/017: fixed by QA-08 (ProjectSettingsWindow now publishes `ProjectEvent.SaveRequested`; TexturesTab publishes `ViewportAction.DropTexture`; `StringManager.setLocale` uses the originally loaded base path).
 - BUG-018 (REN): `EnvironmentSystem.environmentComponent` is never assigned, so `applyPreset(...)` and `update(dt)` on the system are no-ops (only `reset()` works, via the scene lookup). Tests that covered system-level preset application were rewritten against `EnvironmentComponent`.

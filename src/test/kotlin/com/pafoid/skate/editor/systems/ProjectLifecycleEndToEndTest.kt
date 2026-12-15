@@ -1,11 +1,8 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.project.SharedEngineDefaults
-import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
-import com.pafoid.skate.templates.ProjectFiles
-import com.pafoid.skate.templates.TemplateContext
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
