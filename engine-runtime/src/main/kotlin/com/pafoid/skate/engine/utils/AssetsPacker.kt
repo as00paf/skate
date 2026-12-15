@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
-import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.assets.project.FileType

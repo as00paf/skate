@@ -49,7 +49,7 @@ class TerrainComponentRegistrationTest {
         val terrain = TerrainComponent()
         val go = GameObject("Ground").addComponent(terrain)
 
-        assertSame(terrain, go.getComponent(ComponentType.TERRAIN))
+        assertSame(terrain, go.components.single { it.type == ComponentType.TERRAIN })
     }
 
     @Test

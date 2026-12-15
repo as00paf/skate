@@ -80,20 +80,6 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         return idIndex[id]
     }
 
-    fun getGameObject(name: String): GameObject? {
-        fun walk(node: GameObject): GameObject? {
-            for (child in node.children) {
-                if (child.name == name) return child
-                walk(child)?.let { return it }
-            }
-            return null
-        }
-        return walk(scene)
-    }
-
-    fun reset() {
-        scene.reset()
-    }
     
     override fun destroy() {
         scene.children.forEach { it.destroy() }

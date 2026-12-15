@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Sprite
-import com.pafoid.skate.engine.core.LoggerService
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import org.joml.Vector4f
@@ -14,9 +13,8 @@ data class SpriteRenderer(
     var zIndex: Int = 0
 ): Component() {
 
-    fun resolveTextureFromPaths(assetsManager: AssetsManager, logger: LoggerService) {
+    fun resolveTextureFromPaths(assetsManager: AssetsManager) {
         sprite.texture?.filePath.orEmpty().takeIf { it.isNotBlank() }
             ?.let { sprite.texture = assetsManager.getTexture(it) }
     }
-
 }

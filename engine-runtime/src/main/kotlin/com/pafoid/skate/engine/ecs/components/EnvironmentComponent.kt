@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
-import com.pafoid.skate.engine.ecs.config.FogCycle
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.environment.EnvironmentClock
 import com.pafoid.skate.engine.environment.WindField

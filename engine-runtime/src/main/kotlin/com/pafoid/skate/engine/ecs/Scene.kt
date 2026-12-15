@@ -38,9 +38,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         selection.remove(go)
     }
 
-    fun toggleSelection(go: GameObject) {
-        if (!selection.remove(go)) selection.add(go)
-    }
 
     fun setSelection(objects: Collection<GameObject>) {
         selection.clear()
@@ -62,7 +59,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         return walk(this)
     }
 
-    fun findByLayer(layerMask: Int): List<GameObject> = collectWhere { (layerMask and layerBit(it.layer)) != 0 }
 
     private fun collectWhere(predicate: (GameObject) -> Boolean): List<GameObject> {
         val out = ArrayList<GameObject>()
@@ -74,10 +70,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         }
         walk(this)
         return out
-    }
-
-    fun clearSelection() {
-        selection.clear()
     }
 
     /** Runtime state: never saved to scene files or snapshots. */

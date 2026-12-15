@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -22,7 +21,7 @@ class InventoryComponentRegistrationTest {
         assertEquals(ComponentType.EQUIPMENT, EquipmentComponent().type)
         val inventory = InventoryComponent()
         val go = GameObject("Chest").addComponent(inventory)
-        assertSame(inventory, go.getComponent(ComponentType.INVENTORY))
+        assertSame(inventory, go.components.single { it.type == ComponentType.INVENTORY })
     }
 
     @Test

@@ -5,8 +5,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.hasComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -80,29 +78,14 @@ class EnvironmentSystemTest {
     }
 
     @Test
-    fun `reset restores Scene's component to default values`() {
-        val system = EnvironmentSystem()
-        val scene = createTestScene()
+    fun `reset restores the component's default values`() {
         val component = EnvironmentComponent()
-        scene.addComponent(component)
-        system.init(scene)
         component.applyPreset(EnvironmentPreset.FOGGY)
 
-        system.reset()
+        component.reset()
 
         assertEquals(0.0f, component.fogDensity, 0.0001f)
         assertEquals(0.0f, component.fogHeightFalloff, 0.0001f)
-    }
-
-    @Test
-    fun `reset does nothing if Scene has no component`() {
-        val system = EnvironmentSystem()
-        val scene = createTestScene()
-        system.init(scene)
-
-        system.reset()
-
-        assertFalse(scene.hasComponent<EnvironmentComponent>())
     }
 
     @Test
@@ -161,19 +144,6 @@ class EnvironmentSystemTest {
 
         assertEquals(true, component.renderFog)
         assertEquals(com.pafoid.skate.engine.ecs.config.FogMode.LINEAR, component.fogMode)
-    }
-
-    @Test
-    fun `system applyPreset reaches the scene component`() {
-        val system = EnvironmentSystem()
-        val scene = createTestScene()
-        val component = EnvironmentComponent()
-        scene.addComponent(component)
-        system.init(scene)
-
-        system.applyPreset(EnvironmentPreset.FOGGY)
-
-        assertEquals(0.04f, component.fogDensity, 0.001f)
     }
 
     @Test

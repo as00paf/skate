@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
-import com.pafoid.skate.engine.animation.ik.CarryArm
 import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta

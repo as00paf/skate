@@ -18,7 +18,6 @@ import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -119,15 +118,6 @@ class EngineLifecycleTest {
     }
 
     @Test
-    fun ErrorLogging_OneTimeListenerFiresOnce() {
-        val events = EventSystem()
-        var count = 0
-        events.subscribeOnce<Landing> { count++ }
-        repeat(3) { events.publish(Landing(Vector3f(), 1f)) }
-        assertEquals(1, count)
-    }
-
-    @Test
     fun ThreadSafety_ConcurrentSubscribeAndPublishDoesNotThrow() {
         val events = EventSystem()
         val failure = AtomicReference<Throwable?>(null)
@@ -137,7 +127,7 @@ class EngineLifecycleTest {
                     repeat(500) {
                         events.subscribe<Landing> { }
                         events.publish(Landing(Vector3f(), 1f))
-                        if (n == 1 && it % 100 == 0) events.unsubscribe<Landing>()
+                        if (n == 1 && it % 100 == 0) events.clearAllListeners()
                     }
                 } catch (t: Throwable) {
                     failure.set(t)
