@@ -32,7 +32,8 @@ class ProjectWizard {
 
     var splashImage: File? = null
 
-    var includeAiFiles: Boolean = false
+    /** On by default (docs/design/CLI-5.md): the AI kit costs nothing to a user who does not use coding agents. */
+    var includeAiFiles: Boolean = true
 
     var versionControl: Boolean = false
 
@@ -129,7 +130,7 @@ class ProjectWizard {
         targetFps = 0
         physicsBackend = PhysicsBackend.BULLET
         splashImage = null
-        includeAiFiles = false
+        includeAiFiles = true
         versionControl = false
     }
 
