@@ -19,7 +19,9 @@ Needs a skate-builder restarted on this branch's `tools/herdr/builder.py` and `r
 3. Guard: a run whose every screenshot is black fails with `every screenshot is all black ... the job fails`; a run
    where the app wrote no screenshot fails with `the app wrote no screenshot at ... s`.
 
-Run by the agent: step 3 and the wiring of steps 1 and 2 in the offline tests (`tools/herdr/builder.test.sh`: the
-capture variables and `WSLENV` reach the app, its shots are judged black or not, its JPEG frames become `video.avi`,
-missing shots fail the job); `run-host.ps1 list` and `session` run on the host through PowerShell. Not run by the
-agent yet: steps 1 and 2 with a real window (they need the builder restarted on this branch).
+Run by the agent: steps 1 and 2 on the shared builder (2026-12-15). Step 1 (job 20261215-120441-tooling-9d0c):
+editor 1920x1140, project wizard visible in both shots, 182 frames in `video.avi`. Step 2 (job
+20261215-124948-tooling-7fed): a Feature Showcase pack exported by the wizard (a temporary probe line in
+`ProjectLifecycleEndToEndTest`, reverted), game 1920x1200 with the skater, park, sky and HUD in `shot-6s.png`,
+109 frames. Step 3 and the wiring run in the offline tests (`tools/herdr/builder.test.sh`); `run-host.ps1 list` and
+`session` run on the host.
