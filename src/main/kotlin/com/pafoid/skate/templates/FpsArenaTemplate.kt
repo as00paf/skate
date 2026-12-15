@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
@@ -47,7 +48,6 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
-import com.pafoid.skate.engine.ui.UiActions
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -63,8 +63,9 @@ import kotlin.math.sqrt
  *
  * Every enemy is in the scene from the start. Wave 1 stands in the arena; the others wait in the [PEN] far below the
  * floor, out of sight and hearing, until `Assets/Scripts/arena.kts` puts them on the [SPAWNS] and sends them at the
- * player. The script also keeps the score, the timer and the HUD. The pause menu's Restart replays the arena: a
- * script cannot bring back an enemy removed after its death.
+ * player. The script also keeps the score, the timer and the HUD, ends the game when every wave is down (won) or the
+ * player's health reaches 0 (lost), and restarts the arena on [RESTART_ACTION] (`ctx.scene.restart()`, as the pause
+ * menu's Restart).
  */
 object FpsArenaTemplate : ProjectTemplate {
     const val ID = "fps"
@@ -79,6 +80,7 @@ object FpsArenaTemplate : ProjectTemplate {
     const val SCRIPT_RESOURCE = "/templates/fps/arena.kts"
 
     const val FIRE_ACTION = "fps.fire"
+    const val RESTART_ACTION = "fps.restart"
 
     /** Metres: half the arena's inner side, and its wall height (too high to jump out from the platform). */
     const val HALF = 15f
@@ -179,8 +181,8 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.crosshair=+",
         "fps.incoming=Wave %s incoming!",
         "fps.fight=Wave %s: fight!",
-        "fps.won=Arena cleared in %s!  Score %s.  {action:${UiActions.PAUSE}} > Restart to play again",
-        "fps.lost=You fell on wave %s.  Score %s.  {action:${UiActions.PAUSE}} > Restart to try again",
+        "fps.won=Arena cleared in %s!  Score %s.  {action:$RESTART_ACTION} to play again",
+        "fps.lost=You fell on wave %s.  Score %s.  {action:$RESTART_ACTION} to try again",
     )
 
     private val stringsFr = listOf(
@@ -192,8 +194,8 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.crosshair=+",
         "fps.incoming=La vague %s arrive !",
         "fps.fight=Vague %s : combattez !",
-        "fps.won=Arène nettoyée en %s !  Score %s.  {action:${UiActions.PAUSE}} > Recommencer pour rejouer",
-        "fps.lost=Vous êtes tombé à la vague %s.  Score %s.  {action:${UiActions.PAUSE}} > Recommencer pour réessayer",
+        "fps.won=Arène nettoyée en %s !  Score %s.  {action:$RESTART_ACTION} pour rejouer",
+        "fps.lost=Vous êtes tombé à la vague %s.  Score %s.  {action:$RESTART_ACTION} pour réessayer",
     )
 
     override val id = ID
@@ -211,6 +213,7 @@ object FpsArenaTemplate : ProjectTemplate {
             InstructionLine("fire", listOf(FIRE_ACTION), "fire", "tirer"),
             InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
             InstructionLine("jump", listOf(CharacterActions.JUMP), "jump", "sauter"),
+            InstructionLine("restart", listOf(RESTART_ACTION), "restart", "recommencer"),
         ),
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
@@ -224,6 +227,10 @@ object FpsArenaTemplate : ProjectTemplate {
                     ActionBinding.MouseButton(0),
                     ActionBinding.GamepadAxis(GamepadConstants.AXIS_RIGHT_TRIGGER), ActionBinding.GamepadButton(GamepadConstants.BUTTON_RB),
                 ),
+            ),
+            ProjectAction(
+                id = RESTART_ACTION, name = "Restart", category = "FPS",
+                defaults = listOf(ActionBinding.Key(Keys.R), ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y)),
             ),
         ),
     )

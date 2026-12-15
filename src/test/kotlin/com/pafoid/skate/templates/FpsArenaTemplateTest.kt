@@ -48,15 +48,19 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.navigation.NavPathStatus
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
@@ -198,6 +202,9 @@ class FpsArenaTemplateTest {
 
     /** The engine's Play systems for this scene, on Bullet; [withScript] also runs `arena.kts`. */
     private inner class Play(withScript: Boolean, val source: String = script) {
+        /** Actions reported pressed on the next frames, until cleared. */
+        val pressed = HashSet<String>()
+        var restarts = 0
         val events = EventSystem()
         val logger = LoggerService()
         val errors = ArrayList<ScriptErrorEvent>()
@@ -225,7 +232,19 @@ class FpsArenaTemplateTest {
                 addSystem(CharacterMotionSystem())
                 if (withScript) addSystem(ScriptingSystem(
                     logger, events,
-                    services = ScriptServices(teleport = physics::teleport, navigation = SceneScriptNavigation(navigation::navigationAt)),
+                    services = ScriptServices(
+                        input = object : ScriptInput {
+                            override fun isKeyDown(key: Int) = false
+                            override fun isKeyPressed(key: Int) = false
+                            override fun isKeyReleased(key: Int) = false
+                            override fun isMouseButtonDown(button: Int) = false
+                            override fun action(name: String) = if (name in pressed) 1f else 0f
+                            override fun isActionDown(name: String) = name in pressed
+                            override fun wasActionPressed(name: String) = name in pressed
+                        },
+                        teleport = physics::teleport, navigation = SceneScriptNavigation(navigation::navigationAt),
+                        restart = { restarts++ },
+                    ),
                     compileExecutor = Executor(Runnable::run),
                     readBytes = { if (it == PATH) source.toByteArray() else null },
                     hosts = ScriptHostRegistry().apply { register(KotlinScriptHost()) },
@@ -347,6 +366,52 @@ class FpsArenaTemplateTest {
         play.seconds(6f)
         assertEquals("fps.won", play.hud("HintText").key)
         assertSame(null, play.scene.findFirstByName(FpsArenaTemplate.enemyName(1, 0)))
+    }
+
+    @Test
+    fun `the HUD shows the player's health, its death loses for good, and fps-restart restarts the arena`() {
+        val play = Play(withScript = true)
+        play.seconds(2.5f)
+        val enemy = enemies(play.scene, 1).first()
+        play.events.publish(HitEvent(enemy, play.player, 30f, "physical", Vector3f(), Vector3f()))
+        play.frames(3)
+        assertEquals(emptyList<Any>(), play.errors.map { it.error })
+        assertEquals(listOf("${(play.health.current).toInt()}"), play.hud("HealthText").args)
+        assertTrue(play.health.current <= FpsArenaTemplate.PLAYER_HEALTH - 30f)
+        assertEquals(0, play.restarts, "no restart unasked")
+
+        play.events.publish(HitEvent(enemy, play.player, 10_000f, "physical", Vector3f(), Vector3f()))
+        play.frames(3)
+        assertTrue(play.health.dead)
+        val hint = play.hud("HintText")
+        assertEquals("fps.lost", hint.key)
+        assertEquals(listOf("1", "0"), hint.args)
+        assertTrue(named(play.scene, "HintText").getComponent<UIElementComponent>()!!.visible)
+        assertEquals(listOf("0"), play.hud("HealthText").args)
+        // Lost for good: the timer stops and clearing every wave afterwards does not win.
+        val time = play.hud("TimeText").args
+        FpsArenaTemplate.WAVES.indices.forEach { w -> enemies(play.scene, w + 1).forEach(play::kill) }
+        play.seconds(1f)
+        assertEquals("fps.lost", play.hud("HintText").key)
+        assertEquals(time, play.hud("TimeText").args)
+        assertEquals(0, play.restarts)
+
+        // One request per frame the action is pressed: the engine reloads the scene after that frame.
+        play.pressed += FpsArenaTemplate.RESTART_ACTION
+        play.frames(1)
+        assertEquals(1, play.restarts)
+        play.pressed.clear()
+        play.frames(3)
+        assertEquals(1, play.restarts)
+        assertEquals(emptyList<Any>(), play.errors.map { it.error })
+    }
+
+    @Test
+    fun `the end texts name the restart action, which is bound to R and gamepad Y`() {
+        val action = FpsArenaTemplate.inputActions.actions.single { it.id == FpsArenaTemplate.RESTART_ACTION }
+        assertTrue(ActionBinding.Key(Keys.R) in action.defaults && ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y) in action.defaults)
+        assertTrue(script.contains("val RESTART = \"${FpsArenaTemplate.RESTART_ACTION}\"") && script.contains("ctx.scene.restart()"))
+        assertTrue(FpsArenaTemplate.instructions.lines.any { FpsArenaTemplate.RESTART_ACTION in it.actions })
     }
 
     private companion object {

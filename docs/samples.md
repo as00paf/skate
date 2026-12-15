@@ -318,18 +318,17 @@ A first-person arena with enemies (TLG-59, TLG-13a) built by `FpsArenaTemplate` 
 | `Hud` | `HealthText`, `ScoreText`, `WaveText`, `EnemiesText`, `TimeText`, `Crosshair` and `HintText`; keys `fps.*` in `Assets/strings.properties` and `Assets/strings_fr.properties`. |
 | `ArenaController` | `Assets/Scripts/arena.kts`. |
 
-Controls: the engine's character actions (move, look, run, jump) and the project action `fps.fire` (left mouse button, right trigger or RB), rebindable in Key Bindings. The cursor is captured in Play; Esc gives it back.
+Controls: the engine's character actions (move, look, run, jump) and the project actions `fps.fire` (left mouse button, right trigger or RB) and `fps.restart` (R, gamepad Y), rebindable in Key Bindings. The cursor is captured in Play; Esc gives it back.
 
 Rules (the script):
 - Waves of 3, 5 and 8 enemies. Wave 1 stands in the arena and is sent at the player after 2 s. When a wave is down, the next is announced, and 4 s later its enemies are put on the spawn points and sent at the player.
 - 100 points per enemy, 250 per wave cleared; the clock runs until the end.
-- Clearing the three waves wins: *Arena cleared in ...! Score ...*. The pause menu's **Restart** plays again (a script cannot bring back enemies removed after their death).
-- The player's death should lose (*You fell on wave ...*), but scripts cannot read health yet, so the health HUD stays at 100 and the player cannot lose (see the known gap below).
-
-Known gap: scripts have no health facade, so `arena.kts` cannot show the player's health or end the game on its death (`playerHealth` returns null until one exists). The enemies still hurt and kill the player: its `HealthComponent` reaches 0 and the enemies stop targeting it.
+- The health HUD follows the player's `HealthComponent` (script facade `ScriptHealth`, SCR-24).
+- Clearing the three waves wins: *Arena cleared in ...! Score ...*. The player's death loses: *You fell on wave ...*. Either end stops the clock and the game for good.
+- `fps.restart` (R) restarts the arena at any time through `ctx.scene.restart()`, exactly as the pause menu's **Restart**: the scene reloads, so the removed enemies, the player's health and the script's state come back.
 
 Checked by:
-- `FpsArenaTemplateTest` (root `:test`): the arena is static and solid and the navigation covers it; the player, gun and camera; every enemy's AI, agent, health, weapon and start (wave 1 on the spawns, the others in the pen); the script's waves and spawns match the template. On Bullet with the engine's systems: the baked navigation climbs a ramp to the platform and goes round cover; wave 1 chases and hurts the player, and the player's gun kills an enemy; with `arena.kts`, clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins.
+- `FpsArenaTemplateTest` (root `:test`): the arena is static and solid and the navigation covers it; the player, gun and camera; every enemy's AI, agent, health, weapon and start (wave 1 on the spawns, the others in the pen); the script's waves and spawns match the template. On Bullet with the engine's systems: the baked navigation climbs a ramp to the platform and goes round cover; wave 1 chases and hurts the player, and the player's gun kills an enemy; with `arena.kts`, clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins; the health HUD follows the player's health, its death shows the loss for good, and `fps.restart` asks the engine for one restart.
 - `TemplateHudStringsTest`: every HUD key has text. `CreateTemplatesTest` and `ProjectManagerCreateTest` create, validate and run it headless; `SampleExportTest` exports it.
 
 ## Big Island (`BigIsland`)

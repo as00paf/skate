@@ -13,17 +13,16 @@ the player and attack it. See `docs/samples.md`, section *FPS arena*.
   - the player's gun, aimed at an enemy's chest, kills it;
   - with the real `arena.kts`: killing wave 1 announces wave 2, which 4 s later leaves the holding pen for its spawn
     points; the wave, enemies-left and score texts follow; clearing all three waves shows the win text. Enemies
-    removed 5 s after their death still count as down.
+    removed 5 s after their death still count as down;
+  - with `arena.kts`: a hit on the player lowers the *Health* text to the player's health; its death shows
+    *You fell on wave 1. Score 0.* (health 0, clock stopped) and killing every enemy afterwards does not win;
+    pressing `fps.restart` asks the engine for exactly one restart (the restart itself, `ctx.scene.restart()`, is the
+    pause menu's Restart, tested by SCR-24's `ScriptHealthRestartTest`).
 - `TemplateHudStringsTest`: every HUD key has text in a new project.
-- `TemplateRegistryTest`, `TemplatePauseMenuTest`, `TemplateInputActionsTest` (`arena.kts` reads only `fps.fire`,
-  no raw keys), `ProjectManagerCreateTest`.
+- `TemplateRegistryTest`, `TemplatePauseMenuTest`, `TemplateInputActionsTest` (`arena.kts` reads only `fps.fire` and
+  `fps.restart`, no raw keys), `ProjectManagerCreateTest`.
 - `tools:cli`: `CreateTemplatesTest` creates, validates and runs the project headless; `SampleExportTest` exports it
   and loads its scene from the pack alone.
-
-**Known gap: the player cannot lose yet.** Scripts cannot read a `HealthComponent` (there is no health script
-facade), so `arena.kts` cannot show the player's health or end the game when it dies. The enemies still damage and
-kill the player: its health reaches 0 and they stop targeting it, but the HUD stays at *Health 100* and no *You fell*
-text appears. Step D checks this and fails until the facade exists.
 
 The steps below need the editor and were **not run by the agent**.
 
@@ -43,7 +42,7 @@ The steps below need the editor and were **not run by the agent**.
 1. Press **Play**.
    - Check: the view is first person at eye height; the cursor disappears (captured); a white `+` is at the centre.
    - Check: the HUD shows *Health 100*, *Score 0* (top left), *Wave 1 / 3*, *Enemies left 3*, *Time 0:00* (top right)
-     and *Wave 1: fight!* in the middle. The how-to-play panel lists move, look, fire, run, jump.
+     and *Wave 1: fight!* in the middle. The how-to-play panel lists move, look, fire, run, jump, restart.
 2. Move the mouse.
    - Check: the view turns left and right and tilts up and down (not past straight up or down).
 3. Walk with W A S D, run with Shift, jump with Space.
@@ -70,18 +69,24 @@ The steps below need the editor and were **not run by the agent**.
 5. Climb a ramp onto the platform.
    - Check: enemies follow you up the ramps.
 6. Clear wave 2 (5 enemies), then wave 3 (8 enemies).
-   - Check: after the last one, the middle text reads *Arena cleared in m:ss! Score N. Esc > Restart to play again*
-     (with your pause binding), and the timer stops.
-7. Open the pause menu and click **Restart**.
-   - Check: the arena starts again: all waves back, score 0, time 0:00.
+   - Check: after the last one, the middle text reads *Arena cleared in m:ss! Score N. R to play again*, and the
+     timer stops.
+7. Press **R**.
+   - Check: the arena starts again: all waves back (wave 1 in the arena, the others in the pen), score 0,
+     time 0:00, *Health 100*.
+8. Open the pause menu and click **Restart**.
+   - Check: the same restart.
 
-## D. Lose (known gap: fails until scripts can read health)
+## D. Lose and restart
 
 1. Play and let the enemies hit you without shooting back.
-   - Expected once the health facade exists: *Health* drops with each hit; at 0 the middle text reads *You fell on
-     wave 1. Score 0. Esc > Restart to try again*.
-   - Today: the health text stays at 100 and no end text appears, although the enemies stop attacking once your
-     health is 0.
+   - Check: *Health* drops with each hit (12 per red swing, 5 per blue shot).
+   - Check: at 0 the middle text reads *You fell on wave 1. Score 0. R to try again*, the timer stops and the
+     enemies stop attacking.
+2. Press **R** (gamepad: Y).
+   - Check: the arena starts again: *Health 100*, score 0, time 0:00, wave 1 in place and sent at you after 2 s.
+3. Mid-fight (before any end), press **R**.
+   - Check: the arena restarts the same way.
 
 ## E. Export
 
@@ -92,4 +97,4 @@ The steps below need the editor and were **not run by the agent**.
 
 1. In the pause menu, switch the language to French.
    - Check: the HUD reads *Santé*, *Vague 1 / 3*, *Ennemis restants*, *Temps*, and the hints *Vague 1 : combattez !*,
-     *La vague 2 arrive !*, *Arène nettoyée en …*.
+     *La vague 2 arrive !*, *Arène nettoyée en …*, *Vous êtes tombé à la vague …*, *R pour réessayer*.

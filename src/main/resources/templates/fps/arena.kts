@@ -7,12 +7,14 @@
 //     told where the player is;
 //   - the score (KILL_POINTS per enemy, WAVE_BONUS per wave cleared) and the timer;
 //   - the HUD: health, score, wave, enemies left, time, and a crosshair that flashes on each shot;
-//   - the end: every wave down wins, the player's death loses. The pause menu's Restart plays again.
+//   - the end: every wave down wins, the player's death loses;
+//   - fps.restart (R, gamepad Y) restarts the arena at any time, as the pause menu's Restart does.
 
 import org.joml.Vector3f
 import org.joml.Vector4f
 
 val FIRE = "fps.fire"
+val RESTART = "fps.restart"
 val PLAYER = "Player"
 /** Enemies per wave; the template builds Enemy_<wave>_0 up to Enemy_<wave>_<size - 1>. */
 val WAVE_SIZES = listOf(3, 5, 8)
@@ -57,11 +59,8 @@ fun format(t: Float): String {
 /** Removed (5 s after its death) or dead. */
 fun isDown(enemy: ScriptEntity?): Boolean = enemy == null || enemy.getComponent(ScriptAi::class)?.state == "DEAD"
 
-/**
- * The player's health (current, max), or null while scripts cannot read it: then the HUD keeps its value and the
- * player cannot lose.
- */
-fun playerHealth(player: ScriptEntity?): Pair<Float, Float>? = null
+/** The player's health, or null without a player (or without its HealthComponent). */
+fun playerHealth(player: ScriptEntity?): ScriptHealth? = player?.getComponent(ScriptHealth::class)
 
 /** Puts the current wave on the spawns (wave 1 is already there) and sends it at the player. */
 fun release(ctx: ScriptContext, player: ScriptEntity?) {
@@ -107,6 +106,8 @@ onCreate { _ ->
 }
 
 onUpdate { ctx, dt ->
+    // Reloads the scene once this frame is done (enemies, health and this script's state start over).
+    if (ctx.input.wasActionPressed(RESTART)) ctx.scene.restart()
     val player = ctx.scene.find(PLAYER)
     val playing = !won && !lost
 
@@ -132,12 +133,11 @@ onUpdate { ctx, dt ->
                 delay = WAVE_DELAY
             }
         }
-        val health = playerHealth(player)
-        if (!won && health != null && health.first <= 0f) lost = true
+        if (!won && playerHealth(player)?.dead == true) lost = true
     }
     flash = (flash - dt).coerceAtLeast(0f)
 
-    playerHealth(player)?.let { (current, _) -> text(ctx, "HealthText")?.args = listOf("${current.coerceAtLeast(0f).toInt()}") }
+    playerHealth(player)?.let { text(ctx, "HealthText")?.args = listOf("${it.current.coerceAtLeast(0f).toInt()}") }
     text(ctx, "ScoreText")?.args = listOf("$score")
     text(ctx, "WaveText")?.args = listOf("$wave", "${WAVE_SIZES.size}")
     text(ctx, "EnemiesText")?.args = listOf("${left()}")
