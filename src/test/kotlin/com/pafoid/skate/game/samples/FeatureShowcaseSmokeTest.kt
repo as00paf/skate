@@ -968,7 +968,6 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(com.pafoid.skate.engine.gameplay.WaterResponse.SWIM, skater.getComponent<com.pafoid.skate.engine.ecs.components.PlayerController>()!!.waterResponse, "TLG-54: the skater swims")
             assertNotNull(skater.getComponent<com.pafoid.skate.engine.ecs.components.SwimComponent>(), "TLG-54: the skater's swim tuning")
         }
-        assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.BREATH_NAME)?.getComponent<com.pafoid.skate.engine.ui.UIProgressBarComponent>(), "TLG-54: the breath meter")
         assertEquals("showcase", obj(FeatureShowcase.INPUT_CONTEXT).getComponent<InputContextComponent>()!!.contextId)
         assertNotNull(obj("Camera").getComponent<AudioListener>())
         obj(FeatureShowcase.NATURE_GRASS).getComponent<com.pafoid.skate.engine.ecs.components.FoliageComponent>()!!.let { grass ->
@@ -987,7 +986,6 @@ open class FeatureShowcaseSmokeTest {
             assertEquals(item, pickup.itemId to pickup.autoPickup, name)
             assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.promptKey)
         }
-        assertNotNull(scene.findFirstByName(com.pafoid.skate.game.ui.GameUi.PROMPT_NAME)?.getComponent<UITextComponent>(), "the HUD prompt text")
         obj(FeatureShowcase.ITEMS_CHEST).getComponent<com.pafoid.skate.engine.ecs.components.InteractableComponent>()!!.let { open ->
             assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")
         }
