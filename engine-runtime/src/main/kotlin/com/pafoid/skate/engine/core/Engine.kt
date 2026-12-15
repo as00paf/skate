@@ -554,6 +554,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         release("scenes") { sceneManager.destroy() }
         release("systems") { systemManager.destroy() }
         release("audio") { audioEngine.close() }
+        release("input") { inputProvider.detach() }
         release("events") { eventSystem.destroy() }
         release("jobs") { jobSystem.destroy() }
         // Statics that would keep this engine and its scene reachable once it is gone (an Android player relaunched
