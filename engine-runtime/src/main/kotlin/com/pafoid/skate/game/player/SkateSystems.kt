@@ -1,5 +1,6 @@
 package com.pafoid.skate.game.player
 
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -21,6 +22,7 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.mountDistance
 import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.getComponent
 import kotlin.reflect.KClass
@@ -69,10 +71,12 @@ class SkateIntentSystem(
 /**
  * Writes the skater's `MotionIntent` (applied by [CharacterMotionSystem], completed by [MountSystem]; [LocomotionSystem]
  * then leaves the skater alone) and its animation request. Also bails and resets skaters for the [RespawnSystem].
+ * Each landed air trick publishes [TrickCompleted] (score 0) on [events], so a game can build its own HUD.
  */
 class SkateStateSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem? = null,
+    private val events: EventSystem? = null,
 ) : System(priority = ExecutionPriority.DEFAULT), RespawnParticipant {
 
     // A swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
@@ -88,7 +92,9 @@ class SkateStateSystem(
         if (!scene.isRunning) return
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
+            val landedBefore = skater.landedTricks
             val motion = skater.advance(input(), dt)
+            publishLanded(skater, landedBefore, events)
             CharacterInputs.intentOf(go).set(motion)
             characterAnimationOf(go).let { animation ->
                 animation.request(motion)
@@ -102,5 +108,13 @@ class SkateStateSystem(
 
     override fun respawned(character: GameObject) {
         SkateCharacter.of(character)?.takeIf { it.skate.enabled }?.respawn()
+    }
+
+    companion object {
+        /** One [TrickCompleted] when [skater] landed an air trick since it counted [landedBefore]. */
+        fun publishLanded(skater: SkateCharacter, landedBefore: Int, events: EventSystem?) {
+            if (skater.landedTricks <= landedBefore) return
+            skater.lastLanded?.let { events?.publish(TrickCompleted(it.trick.nameKey, 0, 1f)) }
+        }
     }
 }

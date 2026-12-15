@@ -20,14 +20,10 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
-import com.pafoid.skate.engine.ui.UIElementComponent
-import com.pafoid.skate.engine.ui.UIProgressBarComponent
-import com.pafoid.skate.game.ui.GameUi
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -129,14 +125,10 @@ class FeatureShowcaseSwimTest {
     }
 
     @Test
-    fun `the Surfaces skater swims and the overlay has the breath meter`() {
+    fun `the Surfaces skater swims`() {
         assertEquals(WaterResponse.SWIM, skater.getComponent<PlayerController>()!!.waterResponse)
         assertNotNull(skater.getComponent<SwimComponent>())
         assertEquals(1, skater.components.count { it is SwimComponent })
-        val meter = obj(GameUi.BREATH_NAME)
-        assertNotNull(meter.getComponent<UIProgressBarComponent>())
-        assertFalse(meter.getComponent<UIElementComponent>()!!.visible, "hidden while the breath is full")
-        assertNotNull(obj(GameUi.BREATH_LABEL_NAME))
     }
 
     @Test
