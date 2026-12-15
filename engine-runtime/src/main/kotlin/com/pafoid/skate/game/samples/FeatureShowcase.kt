@@ -58,6 +58,7 @@ import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
@@ -1760,6 +1761,7 @@ object FeatureShowcase {
             val first = AI_ROUTE.first()
             add(aiCharacter(AI_GUARD, local(first.x, 0.05f, first.z), AI_GUARD_TINT).apply {
                 getComponent<Transform>()?.rotation?.y = 90f // along its first leg (+X)
+                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER // aim, recoil, hit, death (GPL-85)
                 addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, debugDraw = true))
                 addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
                 addComponent(AiComponent(tuning = guardProfile(), debugDraw = true))
@@ -1769,6 +1771,7 @@ object FeatureShowcase {
             })
             add(aiCharacter(AI_RUSHER, local(midX, 0.05f, 0f), AI_RUSHER_TINT).apply {
                 getComponent<Transform>()?.rotation?.y = -90f
+                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER // melee swing, hit, death (GPL-85)
                 addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, run = true, debugDraw = true))
                 addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
                 addComponent(AiComponent(tuning = rusherProfile(), debugDraw = true))

@@ -10,12 +10,14 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -139,6 +141,9 @@ class FeatureShowcaseAiTest {
         assertTrue(gun.damage <= 2f && gun.cooldown >= 1.5f, "slow fire, low damage")
         assertEquals(AttackKind.MELEE, rusher.children.single { it.name == FeatureShowcase.AI_RUSHER_FISTS }.getComponent<AttackComponent>()!!.kind)
         assertEquals(0f, rusher.getComponent<AiComponent>()!!.tuning.fleeHealth, "a Rusher never flees")
+        listOf(guard, rusher).forEach { go ->
+            assertEquals(HUMANOID_CONTROLLER, go.getComponent<Animator>()!!.controllerPath, "${go.name} plays the combat layers")
+        }
         assertEquals(FeatureShowcase.WALKER, obj(scene, FeatureShowcase.AI_FOLLOWER).getComponent<NavAgentComponent>()!!.targetName)
         assertEquals(null, obj(scene, FeatureShowcase.AI_FOLLOWER).getComponent<AiComponent>(), "a plain agent")
         assertEquals(FeatureShowcase.WALKER_HEALTH, obj(scene, FeatureShowcase.WALKER).getComponent<HealthComponent>()!!.max, "a target needs health")
