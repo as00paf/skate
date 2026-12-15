@@ -1,8 +1,8 @@
 id: PHY-69
 title: Cleanup: PHY dead and test-only code from the QA-50 report
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-15
