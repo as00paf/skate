@@ -1,6 +1,6 @@
 # TLG-86: Python audit (keep, port to Kotlin, or delete)
 
-Status: **awaiting approval.** Author: skate-tooling. Context: docs/plans/phase-61.md step 1 (cleanup). Measured on
+Status: **approved 2026-12-15** (decisions in §6; slices filed in §5). Author: skate-tooling. Context: docs/plans/phase-61.md step 1 (cleanup). Measured on
 `agents/tooling` at `9279df1de` (master plus TLG-95/96) with `git ls-files '*.py'`, `wc -l` (physical lines) and
 `git grep` for every file name outside the `.py` files themselves. No code changes in this task.
 
@@ -142,19 +142,28 @@ not named by its asset (slice P1).
 
 ## 5. Proposed slices
 
-| Slice | Owner | What | Size | Depends on |
-|---|---|---|---|---|
-| P1 | TLG | Move `assets/Textures/sources/generate_metal.py` to `tools/scripts/metal_texture.py` with the standard header; add `__pycache__/` to `.gitignore`; write `tools/scripts/README.md`: one row per generator (output, inputs, dependencies, command line) | S | none |
-| P2 | AST | Name the moved script in the `EngineDefaults` KDoc for `metal.png` (the file is AST's, P1 does not touch it) | XS | P1 |
-| P3 | AST | Delete `tools/scripts/split_james.py`; docs/testing/AST-66.md points at the removing commit for reproduction | XS | approval of §3.4 |
-| P4 | TLG | After TLG-85 S5: add `--diff BEFORE AFTER` to `verify-game-jar.sh`, delete `module-split.py` and `module_split_test.py`, update docs/testing/TLG-91.md's command | S | TLG-85 S5 |
-| P5 | lead | Add the §4 policy to GameEngine.md (or the copilot instructions) | XS | approval of §4 |
+| Slice | Owner | What | Size | Depends on | Task |
+|---|---|---|---|---|---|
+| P1 | TLG | Move `assets/Textures/sources/generate_metal.py` to `tools/scripts/metal_texture.py` with the standard header; add `__pycache__/` to `.gitignore`; write `tools/scripts/README.md`: one row per generator (output, inputs, dependencies, command line) | S | none | TLG-97 |
+| P2 | AST | Name the moved script in the `EngineDefaults` KDoc for `metal.png` (the file is AST's, P1 does not touch it) | XS | P1 | AST-85 |
+| P3 | AST | Delete `tools/scripts/split_james.py`; docs/testing/AST-66.md points at the removing commit for reproduction | XS | approval of §3.4 | AST-85 |
+| P4 | TLG | After TLG-85 S5: add `--diff BEFORE AFTER` to `verify-game-jar.sh`, delete `module-split.py` and `module_split_test.py`, update docs/testing/TLG-91.md's command | S | TLG-85 S5 | TLG-97 |
+| P5 | lead | Add the §4 policy to GameEngine.md (or the copilot instructions) | XS | approval of §4 | done (GameEngine.md rule 16) |
+
+A guard that new Python lands only where rule 16 allows is QA-55 (QA).
 
 No port slices. If the human prefers a single language for generators anyway (Q1 option B), the port would be one
 TLG slice per group (glTF generators #13 to #17, images #3 and #18, fixtures #2 and #7), each verified by
 regenerating its committed files byte for byte before the Python file is deleted.
 
-## 6. Questions for the human
+## 6. Decisions (2026-12-15)
+
+- Q1: **A**, port nothing (the human).
+- Q2: **A**, delete `split_james.py` (the lead; AST-85).
+- Q3: **A**, the §4 policy is GameEngine.md rule 16, with a pointer in `.github/copilot-instructions.md` (the lead, on
+  master).
+
+The questions as asked:
 
 1. **Ports.** A (recommended): port nothing; Python stays for Blender/MediaPipe, herd tooling and offline
    generators, under the §4 policy. B: port the asset and fixture generators (#2, #3, #7, #13 to #18, about 1,140
