@@ -24,7 +24,6 @@ class SkateTrickCompletedTest {
     private val rider: SkateCharacter
 
     init {
-        SkateGameplay.register()
         SkateControls.select(ControlSchemes.BUTTONS.id)
         events.subscribe<TrickCompleted> { completed += it }
         rider = GameObject("Skater").addComponent(PlayerController()).withSkateComponents().skater.also { it.mounted = true }
