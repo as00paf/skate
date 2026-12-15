@@ -26,6 +26,9 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
+Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
+on the unit lane with --continue; the result lists the findings the log printed.
+
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
@@ -112,7 +115,11 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2,
 STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
-# Order matters: the first match names the failure.
+# A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
+# `<RuleId> - ... at <file>.kt:<line>:<col>`. Kotlin's own `e:`/`w:` lines are not findings.
+LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ - .* at \S.*\.kts?:\d+:\d+")
+LINT_FINDINGS_MAX = 40
+
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
 # Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
 # makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
@@ -192,8 +199,10 @@ def requester_for(worktree: Path) -> str:
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
-                  android: str = "", serial: str = "", run: dict | None = None) -> dict:
+                  android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
+    if baseline and verb != "lint":
+        raise ValueError("--baseline applies to lint only")
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
@@ -218,12 +227,18 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
+    elif verb == "lint":
+        # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
+        task = "detektBaseline" if baseline else "detekt"
+        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
         lane, tasks = "full", ["test", "testGpu"]
     else:
         raise ValueError(f"unknown verb '{verb}'")
+    if rerun and verb == "lint":
+        raise ValueError("--rerun applies to test and gpu")
     if tests and verb not in ("test", "gpu"):
         raise ValueError("--tests only applies to test and gpu")
     for t in tests:
@@ -321,14 +336,17 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         args.append("-Pskate.testForks=2")
     else:
         args.append("--continue")  # testGpu runs (and reports) even when :test fails (TLG-76)
+    if is_lint(req):
+        args.append("--continue")  # every project's findings, not only the first failing project's
     if req["lane"] in ANDROID_LANES:
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
     if attempt_flags.get("clean_first"):
-        prefixes = sorted({t.rsplit(":", 1)[0] for t in tasks})
-        tasks = [f"{p}:clean" for p in prefixes] + tasks
+        # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
+        prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
+        tasks = [f"{p}clean" for p in prefixes] + tasks
     args += tasks
     if req["lane"] == "run":
         pack = (req.get("run") or {}).get("bin")
@@ -449,15 +467,16 @@ def changed_paths(status: bytes) -> list[str]:
     return paths
 
 
-def tree_state(worktree: str) -> str:
+def tree_state(worktree: str, own_outputs: tuple[str, ...] = ()) -> str:
     def git(*a: str) -> bytes:
         return subprocess.run(["git", "-C", worktree, *a], capture_output=True).stdout
     # HEAD, the changed paths, and each changed file's size and mtime: a full `git diff` stalls the loop on a big repo.
     # Docs and Markdown are left out (TLG-77): an agent writing its notes during a run does not invalidate the result.
+    # Neither are the files the job itself writes ([own_outputs], path suffixes), such as detektBaseline's baselines.
     h = hashlib.sha1(git("rev-parse", "HEAD"))
     status = git("status", "--porcelain", "-z", "--untracked-files=all")
     for path in changed_paths(status):
-        if not build_relevant(path):
+        if not build_relevant(path) or path.endswith(own_outputs):
             continue
         try:
             st = os.stat(os.path.join(worktree, path))
@@ -465,6 +484,11 @@ def tree_state(worktree: str) -> str:
         except OSError:
             h.update(f"{path}:gone".encode())
     return h.hexdigest()[:16]
+
+
+def job_outputs(job: dict) -> tuple[str, ...]:
+    """Tracked files the job's own tasks rewrite, which do not make its result stale."""
+    return ("detekt-baseline.xml",) if any(t.endswith("detektBaseline") for t in job.get("tasks") or []) else ()
 
 
 def head_of(worktree: str) -> str:
@@ -710,7 +734,7 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        r.tree_start = r.tree_start or tree_state(job["worktree"])
+        r.tree_start = r.tree_start or tree_state(job["worktree"], job_outputs(job))
         cmd = gradle_cmd() + gradle_args(job, r.flags)
         if job["lane"] == "device":
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
@@ -816,7 +840,8 @@ class Server:
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
-        tree_end = tree_state(wt) if exists and tree_start else ""
+        findings = lint_findings(job, log_text)
+        tree_end = tree_state(wt, job_outputs(job)) if exists and tree_start else ""
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
             "requester": job.get("requester"), "lane": job.get("lane"), "tasks": job.get("tasks"),
@@ -826,6 +851,7 @@ class Server:
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
             "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
+            "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
         if job.get("profile") and wt:
@@ -998,6 +1024,18 @@ def queue_position(root: Path, job_id: str) -> int:
     return ids.index(job_id) + 1 if job_id in ids else 0
 
 
+def is_lint(req: dict) -> bool:
+    return any(t.rsplit(":", 1)[-1].startswith("detekt") for t in req.get("tasks") or [])
+
+
+def lint_findings(job: dict, log_text: str) -> list[str]:
+    """The detekt findings a lint job printed, so the result names them without the log."""
+    if not is_lint(job):
+        return []
+    found = [ln.strip() for ln in log_text.splitlines() if LINT_FINDING.match(ln.rstrip())]
+    return list(dict.fromkeys(found))
+
+
 def format_result(res: dict) -> str:
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
              f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
@@ -1009,6 +1047,12 @@ def format_result(res: dict) -> str:
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
+    findings = res.get("lint_findings") or []
+    if findings:
+        count = res.get("lint_count", len(findings))
+        listed = f", the first {len(findings)} listed" if count > len(findings) else ""
+        lines.append(f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):")
+        lines += [f"  {f}" for f in findings]
     if res.get("env"):
         lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
     if res.get("profile"):
@@ -1026,8 +1070,14 @@ def format_result(res: dict) -> str:
     win = res.get("window")
     if win:
         lines.append("app window: " + (win.get("error") or describe_window(win)))
+    black = set(res.get("black_screenshots") or [])
     for shot in res.get("screenshots", []):
-        lines.append(f"screenshot: {shot}")
+        lines.append(f"screenshot: {shot}" + ("  (ALL BLACK)" if shot in black else ""))
+    if black:
+        every = len(black) == len(res.get("screenshots", []))
+        lines.append("WARNING: " + ("every screenshot is" if every else f"{len(black)} screenshot(s) are") +
+                     " all black: the capture did not see the rendered frame (TLG-96)" +
+                     ("; the job fails" if every else ""))
     if res.get("video"):
         lines.append(f"video: {res['video']}")
     if res.get("tree_changed"):
@@ -1371,6 +1421,93 @@ def write_mjpeg_avi(path: Path, frames: list[tuple[bytes, int, int]], fps: float
     path.write_bytes(b"RIFF" + struct.pack("<I", len(body)) + body)
 
 
+def _png_filter(kind: int, cur: bytes, prev: bytes, bpp: int) -> bytes:
+    """One scanline encoded with PNG filter [kind] (0 none, 1 sub, 2 up, 3 average, 4 Paeth)."""
+    out = bytearray(len(cur))
+    for i, x in enumerate(cur):
+        a = cur[i - bpp] if i >= bpp else 0
+        b = prev[i]
+        c = prev[i - bpp] if i >= bpp else 0
+        if kind == 1:
+            x -= a
+        elif kind == 2:
+            x -= b
+        elif kind == 3:
+            x -= (a + b) // 2
+        elif kind == 4:
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            x -= a if pa <= pb and pa <= pc else b if pb <= pc else c
+        out[i] = x & 0xFF
+    return bytes(out)
+
+
+def png_is_black(data: bytes) -> bool | None:
+    """Whether a PNG shows nothing: every pixel's RGB is 0 (TLG-96: a GDI capture of an OpenGL window, or of a
+    desktop whose display is off, is all black). None when it is not an 8-bit, non-interlaced RGB/RGBA PNG.
+
+    Each filtered row is compared with the encodings of a black row (opaque or transparent) given the row above,
+    so a black capture costs bytes comparisons, not a pixel-by-pixel decode."""
+    import struct
+    import zlib
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return None
+    pos, idat, ihdr = 8, [], None
+    try:
+        while pos + 8 <= len(data):
+            n, kind = struct.unpack(">I4s", data[pos:pos + 8])
+            body = data[pos + 8:pos + 8 + n]
+            if kind == b"IHDR":
+                ihdr = struct.unpack(">IIBBBBB", body)
+            elif kind == b"IDAT":
+                idat.append(body)
+            elif kind == b"IEND":
+                break
+            pos += 12 + n
+        if not ihdr:
+            return None
+        width, height, depth, color, _, _, interlace = ihdr
+        if depth != 8 or interlace or color not in (2, 6):
+            return None
+        raw = zlib.decompress(b"".join(idat))
+    except (struct.error, zlib.error):
+        return None
+    bpp = 3 if color == 2 else 4
+    stride = width * bpp
+    if len(raw) < height * (stride + 1):
+        return None
+    blacks = [bytes(stride)] if bpp == 3 else [bytes(stride), b"\0\0\0\xff" * width]
+    encoded: dict = {}  # (row above, row) -> {filter: encoded bytes}
+    prevs = [bytes(stride)]  # the black rows the row above may be (the first row's 'above' is all zero)
+    for y in range(height):
+        start = y * (stride + 1)
+        kind, line = raw[start], raw[start + 1:start + 1 + stride]
+        if kind > 4:
+            return None
+        nxt = []
+        for prev in prevs:
+            for cur in blacks:
+                enc = encoded.setdefault((prev, cur), {})
+                if kind not in enc:
+                    enc[kind] = _png_filter(kind, cur, prev, bpp)
+                if line == enc[kind] and cur not in nxt:
+                    nxt.append(cur)
+        if not nxt:
+            return False
+        prevs = nxt
+    return True
+
+
+def black_shots(job_dir: Path, shots: list) -> list[str]:
+    """The screenshot files of a run report that are all black."""
+    out = []
+    for s in shots:
+        f = job_dir / s.get("file", "")
+        if f.is_file() and png_is_black(f.read_bytes()):
+            out.append(s["file"])
+    return out
+
+
 def describe_window(win: dict) -> str:
     text = f"'{win.get('title', '')}' ({win.get('width', 0)}x{win.get('height', 0)}, pid {win.get('pid', '?')})"
     if win.get("gone_at") is not None:
@@ -1386,6 +1523,7 @@ def run_outputs(job_dir: Path) -> dict:
         return {}
     out: dict = {"window": {k: v for k, v in win.items() if k != "shots"}}
     out["screenshots"] = [str(job_dir / s["file"]) for s in win.get("shots", []) if (job_dir / s["file"]).is_file()]
+    out["black_screenshots"] = [str(job_dir / f) for f in win.get("black") or []]
     if (job_dir / "video.avi").is_file():
         out["video"] = str(job_dir / "video.avi")
     return out
@@ -1450,9 +1588,14 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
             pass
     report["frames"] = len(frames)  # the frames are in video.avi now
     report["target"] = spec.get("target")
+    shots = report.get("shots") or []
+    report["black"] = black_shots(job_dir, shots)
     write_json(job_dir / "run.json", report)
     say(describe_window(report))
-    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None else EXIT_FAILED)
+    if report["black"]:
+        say(f"all-black screenshots: {', '.join(report['black'])}")
+    blank = bool(shots) and len(report["black"]) == len(shots)  # nothing was captured: the run proves nothing
+    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED)
 
 
 def finish_gradle(proc: subprocess.Popen, code: int) -> int:
@@ -1471,6 +1614,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
+  lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
+      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -1496,7 +1642,7 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile, serial = "", False, False, ""
+    rhi, ci, profile, serial, baseline = "", False, False, "", False
     run: dict = {}
     i = 0
     while i < len(rest):
@@ -1542,6 +1688,8 @@ def client(argv: list[str], out=print) -> int:
             profile = True
         elif a == "--video":
             run["video"] = True
+        elif a == "--baseline":
+            baseline = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -1595,7 +1743,7 @@ def client(argv: list[str], out=print) -> int:
         return EXIT_USAGE
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
-                            run)
+                            run, baseline)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")

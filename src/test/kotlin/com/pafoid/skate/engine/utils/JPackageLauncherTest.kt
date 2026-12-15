@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.game.GameBin
+import com.pafoid.skate.engine.launcher.GameBin
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
