@@ -6,6 +6,7 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.ProjectFiles
 import com.pafoid.skate.templates.TemplateContext
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
@@ -349,9 +350,9 @@ class ProjectLifecycleEndToEndTest {
         val launchedFrom = File(dir, "Elsewhere").also { it.mkdirs() }
         val exportedJar = File(exportDir, "skate-game.jar").also { it.writeText("stand-in: the PACK_ONLY export has no jar") }
         val bin = (GameBin.read(LoggerService(), GameBin.candidates(null, exportedJar, launchedFrom)) ?: fail("game.bin not found next to the jar")).bytes
-        val (atlas, headerSize) = readFileHeader(bin)
+        val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
         assertNotNull(atlas, "game.bin header unreadable")
-        val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
         assertNotNull(packed, "no project file in game.bin")
         assertExportedSettings(packed!!)
 
@@ -417,8 +418,8 @@ class ProjectLifecycleEndToEndTest {
 
         vkExportDir = exportWithWizard(File(dir, "ExportVulkan"))
         val bin = File(vkExportDir, "game.bin").readBytes()
-        val (atlas, headerSize) = readFileHeader(bin)
-        val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
+        val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
         assertEquals(GraphicsBackend.VULKAN, packed!!.graphicsBackend, "packed project")
         val entries = atlas.values.flatten().associateBy { it.path }
         fun packedText(path: String) = entries.getValue(path).let { PackBuilder.extract(bin, it.position + headerSize, it.size, it.compressed) }.toString(Charsets.UTF_8)
@@ -444,8 +445,8 @@ class ProjectLifecycleEndToEndTest {
         if (!::vkExportDir.isInitialized) Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend()
         val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
-        val (atlas, headerSize) = readFileHeader(bin)
-        val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
+        val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
         val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
 
         val engine = Engine()
