@@ -1,6 +1,6 @@
 id: TLG-99
 title: Cleanup: TLG dead and test-only code from the QA-50 report
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 
