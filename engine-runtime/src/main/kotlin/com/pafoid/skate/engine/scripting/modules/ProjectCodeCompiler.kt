@@ -25,14 +25,14 @@ const val GAME_MODULE_TYPE = "com.pafoid.skate.engine.modules.GameModule"
  * prefixes (`org/lwjgl/`).
  */
 val FORBIDDEN_MODULE_PACKAGES = listOf(
-    "com.pafoid.skate.editor",
-    "com.pafoid.skate.templates",
-    "org.lwjgl",
-    "imgui",
-    "com.jme3",
-    "com.github.stephengold.joltjni",
-    "org.luaj",
-).map { it.replace('.', '/') + "/" }
+    "com/pafoid/skate/editor/",
+    "com/pafoid/skate/templates/",
+    "org/lwjgl/",
+    "imgui/",
+    "com/jme3/",
+    "com/github/stephengold/joltjni/",
+    "org/luaj/",
+)
 
 /**
  * Compiles a project's `Code/**/*.kt` into its game module jar, in this JVM with the embedded Kotlin compiler and the
