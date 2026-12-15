@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.lighting.SceneLights
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.render.shadow.CascadeFitter
 import com.pafoid.skate.engine.render.shadow.CascadeSplits
 import com.pafoid.skate.engine.render.shadow.LocalShadows
@@ -20,6 +21,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowLayerCache
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.max
@@ -36,6 +38,7 @@ class ShadowPass(
     private val cameraManager: CameraManager,
     val frame: ShadowFrame,
     private val quality: () -> ShadowQualityLevel = { ShadowSettings.quality },
+    private val localUpdatesPerFrame: () -> Int = { ShadowSettings.localUpdatesPerFrame },
 ) : BaseRenderPass() {
 
     override val name: String = "ShadowPass"
@@ -53,6 +56,18 @@ class ShadowPass(
         private set
     var layersSkipped = 0
         private set
+    /** Local layers out of date this frame but left for a later one ([ShadowSettings.localUpdatesPerFrame]). */
+    var layersDeferred = 0
+        private set
+
+    /** Per local layer: the light view its depth was drawn from, so a deferred layer keeps a matching matrix. */
+    private val localViews = LongArray(LocalShadows.MAX_LAYERS) { NO_VIEW }
+    /** Out-of-date layers whose view did not change: layer, signature, light index. */
+    private val staleLayers = IntArray(LocalShadows.MAX_LAYERS)
+    private val staleSignatures = LongArray(LocalShadows.MAX_LAYERS)
+    private val staleLights = IntArray(LocalShadows.MAX_LAYERS)
+    /** The first layer the next frame's budget goes to, so every deferred layer gets its turn. */
+    private var localCursor = 0
     private val sceneLights = ArrayList<LightData>()
     private val cameraPosition = Vector3f()
 
@@ -63,13 +78,15 @@ class ShadowPass(
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
 
         val light = SceneSun.of(scene)?.takeIf { it.castShadows }
-        SceneLights.collect(scene, sceneLights)
-        LocalShadows.allocate(sceneLights, cameraPosition, q.localLayers, frame.localSlots)
+        SceneLights.collect(scene, sceneLights, cameraPosition)
+        val localLayers = RhiContext.shaderLimit(ShaderLimits.MAX_LOCAL_SHADOW_LAYERS, q.localLayers)
+        LocalShadows.allocate(sceneLights, cameraPosition, localLayers, frame.localSlots)
         if (light == null && frame.localSlots.isEmpty()) return
 
         shadowRenderer.collect(scene)
         layersRendered = 0
         layersSkipped = 0
+        layersDeferred = 0
         try {
             if (light != null) renderCascades(light, q)
             if (frame.localSlots.isNotEmpty()) renderLocal(q)
@@ -126,24 +143,68 @@ class ShadowPass(
     }
 
     private fun renderLocal(q: ShadowQualityLevel) {
-        if (localMap.ensure(q.localResolution, q.localLayers)) localCache.invalidateAll()
+        if (localMap.ensure(q.localResolution, q.localLayers)) {
+            localCache.invalidateAll()
+            localViews.fill(NO_VIEW)
+        }
+        var stale = 0
         for (slot in frame.localSlots) {
             val l = sceneLights[slot.lightIndex]
-            if (slot.type == LightType.SPOT) {
-                val m = LocalShadows.spotMatrix(l.position, l.direction, LocalShadows.spotFov(l.cosOuter), slot.near, slot.far, frame.localMatrices[slot.baseLayer])
-                if (!needsRender(localCache, slot.baseLayer, shadowRenderer.localSignature(l.position, l.range, m))) continue
-                renderLayer(localMap, slot.baseLayer) { shadowRenderer.drawLocal(l.position, l.range, m) }
-            } else {
-                for (face in 0 until LocalShadows.POINT_FACES) {
-                    val layer = slot.baseLayer + face
-                    val m = LocalShadows.pointFaceMatrix(l.position, face, slot.near, slot.far, frame.localMatrices[layer])
-                    if (!needsRender(localCache, layer, shadowRenderer.localSignature(l.position, l.range, m))) continue
-                    renderLayer(localMap, layer) { shadowRenderer.drawLocal(l.position, l.range, m) }
+            val faces = if (slot.type == LightType.SPOT) 1 else LocalShadows.POINT_FACES
+            for (face in 0 until faces) {
+                val layer = slot.baseLayer + face
+                val m = if (slot.type == LightType.SPOT) {
+                    LocalShadows.spotMatrix(l.position, l.direction, LocalShadows.spotFov(l.cosOuter), slot.near, slot.far, frame.localMatrices[layer])
+                } else {
+                    LocalShadows.pointFaceMatrix(l.position, face, slot.near, slot.far, frame.localMatrices[layer])
                 }
+                val signature = shadowRenderer.localSignature(l.position, l.range, m)
+                if (localCache.isCurrent(layer, signature)) {
+                    layersSkipped++
+                    continue
+                }
+                val view = ShadowSignature.mix(ShadowSignature.SEED, m)
+                if (view == localViews[layer]) {
+                    // Same view, moved casters: it may wait for the budget
+                    staleLayers[stale] = layer
+                    staleSignatures[stale] = signature
+                    staleLights[stale] = slot.lightIndex
+                    stale++
+                    continue
+                }
+                renderLocalLayer(layer, signature, view, l)
             }
         }
+        renderStaleLocal(stale, localUpdatesPerFrame())
         frame.localTexture = localMap.target?.depthTexture()
         frame.localResolution = localMap.resolution
+    }
+
+    /** Up to [budget] of the [count] stale layers, from [localCursor] on (in layer order, wrapping). */
+    private fun renderStaleLocal(count: Int, budget: Int) {
+        if (count == 0) return
+        var first = 0
+        while (first < count && staleLayers[first] < localCursor) first++
+        if (first == count) first = 0
+        val updates = min(count, budget.coerceAtLeast(0))
+        for (n in 0 until count) {
+            val i = (first + n) % count
+            val layer = staleLayers[i]
+            if (n >= updates) {
+                layersDeferred++
+                continue
+            }
+            renderLocalLayer(layer, staleSignatures[i], localViews[layer], sceneLights[staleLights[i]])
+            localCursor = layer + 1
+        }
+    }
+
+    /** Its matrix is in `frame.localMatrices[layer]`. */
+    private fun renderLocalLayer(layer: Int, signature: Long, view: Long, light: LightData) {
+        if (!needsRender(localCache, layer, signature)) return
+        localViews[layer] = view
+        val m = frame.localMatrices[layer]
+        renderLayer(localMap, layer) { shadowRenderer.drawLocal(light.position, light.range, m) }
     }
 
     private inline fun renderLayer(map: ShadowMap, layer: Int, draw: () -> Unit) {
@@ -174,3 +235,4 @@ class ShadowPass(
 /** Casters outside the view slice still land in the cascade. */
 private const val CASTER_EXTENSION = 50f
 private const val MIN_NEAR = 0.05f
+private const val NO_VIEW = Long.MIN_VALUE

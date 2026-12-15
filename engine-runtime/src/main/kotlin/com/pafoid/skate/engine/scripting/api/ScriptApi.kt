@@ -144,6 +144,23 @@ interface ScriptScene {
      * get `onDestroy` on the next frame. False when [entity] is not in the running scene (already destroyed, or the root).
      */
     fun destroy(entity: ScriptEntity): Boolean = false
+
+    /**
+     * Restarts the running scene as the pause menu's Restart does, once this frame is done: an exported game reloads
+     * the scene as it was at launch, editor Play restarts from the pre-play state. False when restarting is unavailable.
+     */
+    fun restart(): Boolean = false
+}
+
+/**
+ * Facade of an entity's health (name "Health"), read only: damage and healing go through combat (hits, damage
+ * events), not scripts.
+ */
+interface ScriptHealth {
+    val current: Float
+    val max: Float
+    /** True once [current] reached 0. */
+    val dead: Boolean
 }
 
 /** Component name "AudioSource". */

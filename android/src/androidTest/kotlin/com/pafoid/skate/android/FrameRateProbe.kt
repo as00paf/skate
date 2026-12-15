@@ -1,8 +1,13 @@
 package com.pafoid.skate.android
 
+import android.content.pm.ApplicationInfo
+import android.os.BatteryManager
+import android.os.PowerManager
 import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
 import com.pafoid.skate.android.game.EngineGame
 import com.pafoid.skate.android.game.MobileGraphics
+import com.pafoid.skate.android.host.AdpfFrameHint
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
@@ -42,14 +47,19 @@ class FrameRateProbe(private val label: String) {
         frames++
     }
 
-    /** Waits [warmupMs] (terrain streaming and shader warm-up settle), then records for [measureMs]. */
+    /**
+     * Waits [warmupMs] (terrain streaming and shader warm-up settle), records frames for [measureMs], then samples the
+     * frame thread's stack for [PROFILE_MS].
+     */
     fun measure(warmupMs: Long = WARMUP_MS, measureMs: Long = MEASURE_MS): Result {
         check(frameThread != null) { "no frame yet" }
         Thread.sleep(warmupMs)
+        // Frames first, then the profile: sampling suspends the frame thread to walk its stack, and that costs frames
         recording = true
-        val profile = sample(measureMs)
+        Thread.sleep(measureMs)
         recording = false
         Thread.sleep(SETTLE_MS)
+        val profile = sample(PROFILE_MS)
         val count = frames.coerceAtMost(MAX_FRAMES)
         check(count >= 2) { "$label: frames were recorded ($count)" }
 
@@ -66,13 +76,28 @@ class FrameRateProbe(private val label: String) {
                     ShadowSettings.quality, MsaaSettings.samples, PostProcessConfig.shared.quality,
                 ),
         )
+        Log.i(PlayerActivity.TAG, "$label device: ${deviceState()}")
         Log.i(
             PlayerActivity.TAG,
             "%s update %.1f ms per frame (systems + passes); passes (ms per frame): %s"
                 .format(label, updateSum / 1e6 / timed.coerceAtLeast(1), passReport()),
         )
-        Log.i(PlayerActivity.TAG, "$label profile: $profile")
+        // One line per section: logcat cuts a line at about 4 KB
+        profile.lines().forEach { Log.i(PlayerActivity.TAG, "$label profile: $it") }
         return Result(fps, gles32)
+    }
+
+    /** Runs differ with the phone's temperature and power: a throttled or battery-saving run is not comparable. */
+    private fun deviceState(): String {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val power = context.getSystemService(PowerManager::class.java)
+        val battery = context.getSystemService(BatteryManager::class.java)
+        val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        return "thermal status ${power.currentThermalStatus} (0 none .. 6 shutdown), headroom %.2f, power save %s, charging %s, battery %d%%, debuggable %s, frame hint session %s"
+            .format(
+                power.getThermalHeadroom(0), power.isPowerSaveMode, battery.isCharging,
+                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), debuggable, AdpfFrameHint.active,
+            )
     }
 
     /** Per-pass CPU (submit) and GPU (timer query, when the driver has one) times, summed over the run. */
@@ -102,34 +127,57 @@ class FrameRateProbe(private val label: String) {
 
     /**
      * The share of samples each engine method is on the frame thread's stack (inclusive) and on top of it (self, any
-     * package).
+     * package), each top frame with the nearest engine frame under it (caller:line), and the share each system has
+     * (the first engine class called from `SystemManager`, inclusive).
      */
     private fun sample(ms: Long): String {
         val thread = checkNotNull(frameThread)
         val inclusive = HashMap<String, Int>()
         val self = HashMap<String, Int>()
+        val selfByCaller = HashMap<String, Int>()
+        val bySystem = HashMap<String, Int>()
         var samples = 0
         val end = System.nanoTime() + ms * 1_000_000L
         while (System.nanoTime() < end) {
             val stack = thread.stackTrace
             if (stack.isNotEmpty()) {
                 samples++
-                stack[0].let { self.merge("${it.className}.${it.methodName}", 1, Int::plus) }
+                val top = stack[0].let { "${it.className}.${it.methodName}" }
+                self.merge(top, 1, Int::plus)
+                val caller = stack.asSequence().drop(1).firstOrNull { it.className.startsWith(ENGINE_PACKAGE) }
+                    ?.let { "${it.className.removePrefix(ENGINE_PACKAGE)}.${it.methodName}:${it.lineNumber}" }
+                selfByCaller.merge("$top <- $caller", 1, Int::plus)
                 stack.asSequence().filter { it.className.startsWith(ENGINE_PACKAGE) }
                     .map { "${it.className.removePrefix(ENGINE_PACKAGE)}.${it.methodName}" }.distinct()
                     .forEach { inclusive.merge(it, 1, Int::plus) }
+                systemOf(stack)?.let { bySystem.merge(it, 1, Int::plus) }
             }
             Thread.sleep(SAMPLE_MS)
         }
         fun top(counts: Map<String, Int>, n: Int) = counts.entries.sortedByDescending { it.value }.take(n)
             .joinToString { "${it.key} ${it.value * 100 / samples.coerceAtLeast(1)}%" }
-        return "$samples samples; inclusive: ${top(inclusive, PROFILE_LINES)}; self: ${top(self, PROFILE_LINES / 2)}"
+        return "$samples samples; inclusive: ${top(inclusive, PROFILE_LINES)}\nself: ${top(self, PROFILE_LINES / 2)}\n" +
+            "self by engine caller: ${top(selfByCaller, PROFILE_LINES / 2)}\nby system: ${top(bySystem, PROFILE_LINES / 2)}"
+    }
+
+    /** The first engine class the deepest `SystemManager` frame calls, without its nested or lambda suffix. */
+    private fun systemOf(stack: Array<StackTraceElement>): String? {
+        val manager = stack.indexOfFirst { it.className.endsWith(".SystemManager") }
+        if (manager <= 0) return null
+        for (i in manager - 1 downTo 0) {
+            val name = stack[i].className
+            if (name.startsWith(ENGINE_PACKAGE) && !name.contains(".SystemManager")) {
+                return name.substringAfterLast('.').substringBefore('$')
+            }
+        }
+        return null
     }
 
     private companion object {
         const val WARMUP_MS = 10_000L
         const val MEASURE_MS = 15_000L
         const val SETTLE_MS = 200L
+        const val PROFILE_MS = 10_000L
         const val MAX_FRAMES = 4_096
         const val SAMPLE_MS = 5L
         const val PROFILE_LINES = 60

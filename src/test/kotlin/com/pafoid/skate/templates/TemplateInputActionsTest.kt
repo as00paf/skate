@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 val TEMPLATES_WITH_ACTIONS: List<ProjectTemplate> =
-    listOf(MarbleRunTemplate, TetrisTemplate, BigIslandTemplate, ParkourTemplate, RacingTemplate)
+    listOf(MarbleRunTemplate, TetrisTemplate, BigIslandTemplate, ParkourTemplate, RacingTemplate, FpsArenaTemplate)
 
 private val SCRIPTS = mapOf(
     MarbleRunTemplate.ID to listOf(MarbleRunTemplate.SCRIPT_RESOURCE),
@@ -17,6 +17,7 @@ private val SCRIPTS = mapOf(
     BigIslandTemplate.ID to listOf(BigIslandTemplate.SCRIPT_RESOURCE),
     ParkourTemplate.ID to listOf(ParkourTemplate.SCRIPT_RESOURCE),
     RacingTemplate.ID to listOf(RacingTemplate.SCRIPT_RESOURCE),
+    FpsArenaTemplate.ID to listOf(FpsArenaTemplate.SCRIPT_RESOURCE),
 )
 
 private val RAW_INPUT = Regex("""\b(isKeyDown|isKeyPressed|isKeyReleased|isMouseButtonDown)\(""")

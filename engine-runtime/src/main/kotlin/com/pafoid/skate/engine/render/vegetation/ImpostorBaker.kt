@@ -33,6 +33,9 @@ class ImpostorBaker(
     private val device: () -> RhiDevice = RhiContext::require,
 ) : FoliageImpostorBaker {
 
+    /** True when it draws with [renderer]: the renderer that registered it is being destroyed. */
+    fun bakesWith(renderer: ModelRenderer): Boolean = renderer === modelRenderer
+
     override fun bake(type: FoliageType, out: File): Boolean {
         if (type.kind != FoliageKind.MESH) return false
         val lod = type.effectiveLods().lastOrNull() ?: return false

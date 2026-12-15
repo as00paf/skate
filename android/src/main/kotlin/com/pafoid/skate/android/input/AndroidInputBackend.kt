@@ -19,6 +19,7 @@ object AndroidInput {
  */
 class AndroidInputBackend(private val state: AndroidInputState = AndroidInput.state) : InputBackend {
     private var mouse: MouseListener? = null
+    private var connection: ((jid: Int, connected: Boolean) -> Unit)? = null
 
     override fun attach(keys: KeyListener, mouse: MouseListener) {
         this.mouse = mouse
@@ -29,7 +30,18 @@ class AndroidInputBackend(private val state: AndroidInputState = AndroidInput.st
     override val joystickSlots: Int get() = state.slots
 
     override fun setConnectionCallback(callback: (jid: Int, connected: Boolean) -> Unit) {
+        connection = callback
         state.connectionCallback = callback
+    }
+
+    /**
+     * The engine is gone: the shared [state] outlives it and must not keep its callback, which reaches the whole
+     * engine. A newer engine's callback stays.
+     */
+    override fun detach() {
+        if (state.connectionCallback === connection) state.connectionCallback = null
+        connection = null
+        mouse = null
     }
 
     override fun isJoystickPresent(jid: Int): Boolean = state.isPresent(jid)

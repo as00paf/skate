@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
  * [invalidate]. Never builds a [File] from a reference string.
  */
 class EngineDefaultResolver(
-    private val engineRoot: File = File(System.getProperty("user.dir")),
+    private val engineRoot: File = EngineRoot.dir,
     private val projectRoot: () -> File? = { null },
 ) {
     private class Override(val file: File, val copySha256: String?)

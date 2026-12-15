@@ -32,4 +32,9 @@ object DebrisSettings {
         debris.maxActiveDebris = maxActiveDebris
         return debris
     }
+
+    /** The system is destroyed: forget it, if it is still the attached one. */
+    fun detach(debris: DebrisSystem) {
+        if (system === debris) system = null
+    }
 }

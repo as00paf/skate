@@ -119,6 +119,21 @@ class AndroidInputBackendTest {
     }
 
     @Test
+    fun detach_dropsTheEnginesCallbackFromTheSharedState_butKeepsANewerEngines() {
+        assertTrue("the engine listens for pads", state.connectionCallback != null)
+        (input.backend as AndroidInputBackend).detach()
+        assertNull("the closed engine is not reachable from the shared state", state.connectionCallback)
+
+        val next = InputProvider(LoggerService(), AndroidInputBackend(state)).also { it.initializeGamepad() }
+        val newer = state.connectionCallback
+        assertTrue(newer != null)
+        (input.backend as AndroidInputBackend).detach()
+        assertTrue("an older engine's detach leaves the newer one's callback", state.connectionCallback === newer)
+        (next.backend as AndroidInputBackend).detach()
+        assertNull(state.connectionCallback)
+    }
+
+    @Test
     fun reset_forgetsEveryPad() {
         state.deviceAdded(7, "Pad")
         frame()

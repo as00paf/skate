@@ -43,6 +43,7 @@ class AndroidInputDeviceTest {
     @Before
     fun setUp() {
         PlayerActivity.gameFactory = { PlayerGame { _, _ -> hold.await() } }
+        ScreenAwake.wake()
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
         input = InputProvider(LoggerService(), AndroidInputBackend(AndroidInput.state)).also {
             it.attach()

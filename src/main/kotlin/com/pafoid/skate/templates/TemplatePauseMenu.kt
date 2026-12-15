@@ -3,7 +3,6 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.game.input.SkateControls
-import com.pafoid.skate.game.ui.ControlHints
 
 /**
  * The pause menu a template's projects start with: the built-in [entries] ([PauseMenu.HIDEABLE_ENTRIES]) and the game
@@ -17,10 +16,10 @@ data class TemplatePauseMenu(val entries: Set<String>, val options: Set<String>)
     companion object {
         /** Every option the hosts register; an option missing here shows in every template. */
         val KNOWN_OPTIONS = setOf(
-            FrameRateOption.OPTION_ID, SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID, ControlHints.OPTION_ID,
+            FrameRateOption.OPTION_ID, SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID,
         )
 
-        /** No skater: the skate control scheme, input device and control hints mean nothing. */
+        /** No skater: the skate control scheme and input device mean nothing. */
         val GENERIC = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), setOf(FrameRateOption.OPTION_ID))
         val SKATE = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), KNOWN_OPTIONS)
 

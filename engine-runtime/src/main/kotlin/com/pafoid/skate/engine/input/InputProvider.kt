@@ -25,6 +25,17 @@ class InputProvider(
     /** Starts the [backend]'s key, text and pointer events (the host calls it once its window exists). */
     fun attach() = backend.attach(keyListener, mouseListener)
 
+    /** True once [detach] ran. */
+    var isDetached: Boolean = false
+        private set
+
+    /** Detaches the [backend] when the engine shuts down; later calls do nothing. */
+    fun detach() {
+        if (isDetached) return
+        isDetached = true
+        backend.detach()
+    }
+
     fun initializeGamepad() {
         gamepadListener.init()
     }

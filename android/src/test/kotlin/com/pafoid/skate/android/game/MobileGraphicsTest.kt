@@ -1,6 +1,7 @@
 package com.pafoid.skate.android.game
 
 import com.pafoid.skate.engine.core.DebrisSettings
+import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.MobileQualityTier
 import com.pafoid.skate.engine.render.MsaaSettings
@@ -22,6 +23,8 @@ import org.junit.Test
 
 class MobileGraphicsTest {
     private val shadow = ShadowSettings.quality
+    private val localUpdates = ShadowSettings.localUpdatesPerFrame
+    private val debugDraw = DebugDrawSettings.enabled
     private val msaa = MsaaSettings.samples
     private val lodScale = LodSettings.pixelErrorScale
     private val lodBias = LodSettings.bias
@@ -31,6 +34,8 @@ class MobileGraphicsTest {
     @After
     fun restore() {
         ShadowSettings.quality = shadow
+        ShadowSettings.localUpdatesPerFrame = localUpdates
+        DebugDrawSettings.enabled = debugDraw
         MsaaSettings.samples = msaa
         LodSettings.pixelErrorScale = lodScale
         LodSettings.bias = lodBias
@@ -110,5 +115,7 @@ class MobileGraphicsTest {
         assertEquals(2, LodSettings.bias)
         assertEquals(TextureQualityLevel.MEDIUM, TextureQualitySettings.level)
         assertEquals(DebrisSettings.budgetFor("LOW"), DebrisSettings.maxActiveDebris)
+        assertEquals(MobileGraphics.LOCAL_SHADOW_UPDATES_PER_FRAME, ShadowSettings.localUpdatesPerFrame)
+        assertEquals(false, DebugDrawSettings.enabled)
     }
 }

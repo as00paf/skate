@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.game.input.SkateControls
-import com.pafoid.skate.game.ui.ControlHints
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -38,7 +37,6 @@ class TemplatePauseMenuTest {
         register(FrameRateOption.option(FrameLimiter(), projectFps = 0))
         register(SkateControls.option())
         register(SkateControls.deviceOption(InputSchemeTracker()))
-        register(ControlHints.option())
     }
 
     /** The rows of the pause menu a new [templateId] project shows, read back from its `game.settings.json`. */
@@ -53,7 +51,7 @@ class TemplatePauseMenuTest {
     private val head = listOf("Title", PauseMenu.RESUME)
     private val tail = listOf(PauseMenu.QUIT, PauseMenu.VOLUME_LABEL, PauseMenu.VOLUME)
     private val frameRate = PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID
-    private val skateOptions = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID, ControlHints.OPTION_ID)
+    private val skateOptions = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
         .map { PauseMenu.OPTION_PREFIX + it }
 
     private val expected: Map<String, List<String>> = mapOf(
@@ -65,6 +63,7 @@ class TemplatePauseMenuTest {
         BigIslandTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate, PauseMenu.QUIT),
         ParkourTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
         RacingTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
+        FpsArenaTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
     )
 
     @Test

@@ -201,8 +201,14 @@ class GlesDevice private constructor(
         objects -= resource
     }
 
+    /**
+     * The context goes with the device (the player destroys it next): resources still alive are dropped, not deleted,
+     * so their retained texture levels and buffer copies are not kept for a restore that never comes.
+     */
     override fun close() {
         isClosed = true
+        objects.clear()
+        lostContentReports.clear()
         if (RhiContext.device === this) RhiContext.device = null
     }
 
@@ -260,6 +266,7 @@ class GlesDevice private constructor(
             timerQueries = f.timerQueries,
             blockCompression = false,
             blockFormats = GlesFormats.blockFormats(f),
+            shaderLimits = if (f.es32) emptyMap() else GlslToGles.ES30_LIMITS,
         )
     }
 

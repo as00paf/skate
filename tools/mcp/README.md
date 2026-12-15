@@ -237,7 +237,7 @@ completes later.
 | `scene_entities` | query | A scene's entity tree with each entity's path and component types | `scene`* (string): Scene name |
 | `scene_list` | query | The project's scenes with their root entity counts |  |
 | `scene_rename` | edit | Renames an open scene and its file | `scene`* (string): Scene name<br>`newName`* (string): New scene name |
-| `scene_run` | query | Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60) |
+| `scene_run` | query | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60) |
 | `scene_save` | file | Writes one open scene (or prefab) to its file | `scene`* (string): Scene name |
 | `scene_saveAs` | file | Writes an open scene to another .scene file and renames the scene after it | `scene`* (string): Scene name<br>`path`* (string): Target .scene file |
 

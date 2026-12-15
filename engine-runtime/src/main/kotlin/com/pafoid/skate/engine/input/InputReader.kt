@@ -70,6 +70,8 @@ class ActionInputReader(
     val contexts: InputContextStack = InputContextStack.withDefaults(),
     /** When set, only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
     val schemes: InputSchemeTracker? = null,
+    /** Values set from outside the devices ([InputTimelinePlayer]); read as one more binding of each action. */
+    val scripted: ScriptedActions? = null,
 ) : InputReader, RawInput by raw {
 
     private val wasDown = HashMap<String, Boolean>()
@@ -139,8 +141,18 @@ class ActionInputReader(
         val all = actions.bindings(name).let { list -> if (scheme == null) list else list.filter { it.scheme() == scheme } }
         return if (hidden.isEmpty()) all else all.filter { it.physicalSourceId() !in hidden }
     }
+    /** [scripted]'s value of [name] while its context is active, else 0. */
+    private fun scriptedValue(name: String): Float {
+        val value = scripted?.value(name) ?: return 0f
+        if (value == 0f) return 0f
+        val def = actions.definition(name) ?: return 0f
+        return if (def.context in resolution()) value else 0f
+    }
+
+    private fun isScriptedDown(name: String): Boolean = scripted != null && abs(scriptedValue(name)) >= pressThreshold
+
     override fun actionValue(name: String): Float {
-        var best = 0f
+        var best = scriptedValue(name)
         for (b in bindingsOf(name)) {
             val v = valueOf(b)
             if (abs(v) > abs(best)) best = v
@@ -148,9 +160,11 @@ class ActionInputReader(
         return best
     }
 
-    override fun isActionDown(name: String): Boolean = bindingsOf(name).any { isDown(it) }
+    override fun isActionDown(name: String): Boolean = isScriptedDown(name) || bindingsOf(name).any { isDown(it) }
 
-    private fun isActionDown(name: String, scheme: InputScheme): Boolean = bindingsOf(name, scheme).any { isDown(it) }
+    // A scripted value belongs to no device, so it is down in every scheme: switching device keeps it held.
+    private fun isActionDown(name: String, scheme: InputScheme): Boolean =
+        isScriptedDown(name) || bindingsOf(name, scheme).any { isDown(it) }
 
     override fun wasActionPressed(name: String): Boolean {
         if (watched.add(name)) {

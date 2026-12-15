@@ -196,7 +196,9 @@ class AndroidExportTest {
     fun BundleSigning_RefusesTheDebugKeystore_InEveryForm() {
         val debug = File(dir, "debug.keystore").apply { writeText("debug") }
         assertTrue(AndroidExport.usesDebugKeystore(project(), debug), "no project keystore signs with the debug one")
-        assertTrue(assertThrows<IOException> { AndroidExport.bundleSigning(project(), null, debug) }.message!!.contains("debug keystore"))
+        val refused = assertThrows<AndroidExportException> { AndroidExport.bundleSigning(project(), null, debug) }
+        assertEquals(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, refused.detail)
+        assertEquals(emptyList<String>(), refused.args)
         val pointsAtDebug = project(android = AndroidSettings(keystorePath = debug.path, keyAlias = "mykey"))
         assertTrue(AndroidExport.usesDebugKeystore(pointsAtDebug, debug), "the debug keystore chosen as the project's")
         assertTrue(AndroidExport.usesDebugKeystore(project(android = AndroidSettings(keystorePath = "other.jks", keyAlias = ApkSigning.DEBUG_ALIAS)), debug))
@@ -240,8 +242,9 @@ class AndroidExportTest {
         val packaging = AndroidPackaging(apk, { GameJarSearch(template(), emptyList()) }, never, { GameJarSearch(null, listOf(searched)) }, { File(dir, "debug.keystore") }) { null }
 
         val debug = packaging.assemble(project(), packed(), sdk().path, null, logger, AndroidFormat.AAB)
-        assertEquals(ExportDetail.ANDROID_FAILED, debug.detail)
-        assertTrue(debug.detailArgs.single().contains("debug keystore"), "${debug.detailArgs}")
+        assertEquals(ExportFailure.ANDROID_FAILED, debug.failure)
+        assertEquals(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, debug.detail)
+        assertEquals(emptyList<String>(), debug.detailArgs)
 
         val noTemplate = packaging.assemble(uploadProject(), packed(), sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
         assertEquals(ExportFailure.ANDROID_FAILED, noTemplate.failure)

@@ -43,7 +43,6 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.game.player.SkateCharacter
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.skater
 import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
@@ -110,7 +109,6 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
     val dt = 1f / 60f
 
     init {
-        SkateGameplay.register()
         SkateControls.select(scheme.id)
         EngineWiring.registerInteraction()
         CharacterActions.register(map)

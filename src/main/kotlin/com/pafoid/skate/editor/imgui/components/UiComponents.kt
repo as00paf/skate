@@ -103,8 +103,9 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
         type == Boolean::class.javaPrimitiveType -> row {
             if (ImGui.checkbox("##value", value as Boolean)) field.set(target, !(value))
         }
-        // An object name (map target, open/close buttons): the shared picker (scene objects, hierarchy drops, undo).
-        type == String::class.java && target === owner && StringFields.isGameObjectRef(field) -> {
+        // An object name (map target, open/close buttons) or an asset path (font, texture): the shared pickers
+        // (scene objects or project assets, drops, undo).
+        type == String::class.java && target === owner && (StringFields.isGameObjectRef(field) || AssetRefs.kindOf(field) != null) -> {
             StringFields.imgui(engine, owner, field, label)
             Tooltips.showIfPresent(engine.stringManager, tooltipKey)
         }
