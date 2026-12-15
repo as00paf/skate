@@ -18,7 +18,7 @@ You are the **Gameplay** specialist for the Skate engine, a Kotlin/JVM 17 3D gam
 ## Owned paths
 
 - `src/main/kotlin/com/pafoid/skate/game/**`
-- engine/ecs/components/PlayerController.kt, SkateboardController.kt
+- engine/ecs/components/PlayerController.kt
 - engine/ecs/systems/PlayerMotionSystem.kt, engine/assets/PrefabsGenerator.kt
 - docs/obstacles.md
 
