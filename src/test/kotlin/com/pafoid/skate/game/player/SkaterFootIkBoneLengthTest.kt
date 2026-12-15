@@ -87,7 +87,6 @@ class SkaterFootIkBoneLengthTest {
         clip: Animation, mounted: Boolean, speed: Float, ground: Ground, frames: Int = 150,
         check: (frame: Int, run: Run) -> Unit,
     ) {
-        SkateGameplay.register()
         val scene = Scene("Park").apply { isRunning = true }
         val skater = Skater("Skater", james, animations = listOf(clip)).also(scene::addChild)
         skater.animator.controllerPath = null

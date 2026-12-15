@@ -48,6 +48,7 @@ import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
@@ -124,6 +125,9 @@ import java.io.File
 
 /** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
 class Engine(referenceOnlyAssets: Boolean = false) {
+    // The built-in features (skate) join the component, preset and item registries before anything reads them.
+    init { BuiltInFeatures.register() }
+
     private val nativeLibraryLoader = NativeLibraryLoader()
 
     val serializer = Serializer()
@@ -418,6 +422,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         engineSystems.forEach {
             systemManager.addSystem(it)
         }
+        // After the systems they wire to (input sample, physics, respawn); idle in scenes without their components.
+        BuiltInFeatures.install(this)
         systemManager.start()
     }
 

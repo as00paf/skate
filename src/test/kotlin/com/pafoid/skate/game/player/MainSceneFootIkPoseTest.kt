@@ -122,7 +122,6 @@ class MainSceneFootIkPoseTest {
 
     @Test
     fun MainScene_WalkThenPush_LegBonesKeepTheirLength_AndNoLegLocksStraight() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val scene = openMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }

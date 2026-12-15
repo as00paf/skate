@@ -28,7 +28,6 @@ class SkaterConfigOverrideTest {
     private val paths = AssetPaths().also { it.projectRoot = project }
 
     init {
-        SkateGameplay.register()
         CharacterConfigs.reader = { paths.readText(it) }
     }
 

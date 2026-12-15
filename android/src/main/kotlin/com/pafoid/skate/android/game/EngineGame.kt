@@ -29,7 +29,6 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.game.GameLoop
 import com.pafoid.skate.game.GameView
-import com.pafoid.skate.game.player.SkateGameplay
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
@@ -70,7 +69,6 @@ class EngineGame(
 
     private fun start(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource, session: Session) {
         val engine = session.engine
-        SkateGameplay.register()
         val game = PackedGame.read(pack, engine.serializer)
         val project = game.project
         val device = host.createGlesDevice().also { session.device = it }
@@ -90,7 +88,6 @@ class EngineGame(
             DexScriptLoader.host(engine.serializer.assetPaths::readBytes) { path -> readScriptAsset(files, path) },
         )
         MobileTiming.apply(project, engine.systemManager)
-        SkateGameplay.install(engine)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
         if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {
             error("the pack's default scene '${project.defaultScene}' did not load")

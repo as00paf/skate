@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.SpotCameraSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.BuiltInFeature
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.getComponent
@@ -20,10 +21,12 @@ import com.pafoid.skate.game.net.SkaterPredictionModel
 import com.pafoid.skate.game.ui.ControlHints
 import com.pafoid.skate.game.ui.SkateHudSystem
 
-/** Safe to call more than once. */
-object SkateGameplay {
-    /** Per engine, once it has started (editor and exported game). Call [register] first. */
-    fun install(engine: Engine) {
+/**
+ * Skating, built into the engine like swimming: the engine installs it in every project (see
+ * [com.pafoid.skate.engine.gameplay.BuiltInFeatures]) and its systems act only on objects with a [SkateStateComponent].
+ */
+class SkateFeature : BuiltInFeature {
+    override fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
         engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
         engine.gameOptions.register(ControlHints.option())
@@ -60,7 +63,7 @@ object SkateGameplay {
         }
     }
 
-    fun register() {
+    override fun register() {
         ActionPresets.register(SkateActions.CATEGORY, SkateActions::register)
         GameComponents.register { SkateStateComponent() }
         GameComponents.register { SkateComboComponent() }
