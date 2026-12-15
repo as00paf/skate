@@ -106,6 +106,7 @@
 | `project.validate` | query | skate-project, skate-testing | Checks the project file, its scenes and assets folders; missing asset references are warnings |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
+| `scene.capture` | file, needs display | skate-scenes, skate-testing | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots) |
 | `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene and its file (not the last open scene) |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |

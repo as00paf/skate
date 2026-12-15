@@ -19,7 +19,16 @@ import java.io.File
  * What an operation works on: the engine, the open project and its undo history. The editor builds one from the
  * instances it owns; the CLI and MCP server build one with [headlessEditorSession].
  */
-class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRedo: UndoRedoManager) {
+class EditorSession(
+    val engine: Engine,
+    val projects: ProjectManager,
+    val undoRedo: UndoRedoManager,
+    /**
+     * Opens the [RenderHost] of the pixel operations; null: this session cannot draw (the editor's own session, whose
+     * engine already owns the process's GL context).
+     */
+    private val renderHostFactory: (() -> RenderHost)? = null,
+) {
     private var savedUndoCount = undoRedo.getUndoCount()
 
     val project: Project get() = projects.currentProject ?: throw OpFailure("No project is open")
@@ -87,7 +96,17 @@ class EditorSession(val engine: Engine, val projects: ProjectManager, val undoRe
         return systems.getSystem<PhysicsSystem>()!!.queries
     }
 
+    private var renderHost: RenderHost? = null
+
+    /** The session's render host, opened on first use and kept until [close]. */
+    fun renderHost(): RenderHost = renderHost ?: run {
+        val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")
+        factory().also { renderHost = it }
+    }
+
     fun close() {
+        renderHost?.let { host -> runCatching { host.close() } }
+        renderHost = null
         if (projects.hasProject()) projects.closeProject()
         headlessPhysics?.destroy()
         headlessPhysics = null

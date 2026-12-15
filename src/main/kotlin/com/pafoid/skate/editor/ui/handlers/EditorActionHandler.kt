@@ -71,6 +71,7 @@ class EditorActionHandler(
         },
     )
     val fractureActionHandler = FractureActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
+    val aiFilesActionHandler = AiFilesActionHandler(engine.eventSystem, session, engine.logger, engine.stringManager)
     val engineAssetActionHandler = EngineAssetActionHandler(
         engine.eventSystem, session, engine.logger, engine.stringManager,
         projectDir = { projectManager.getProjectDirectory()?.takeIf { projectManager.hasProject() }?.absoluteFile },
