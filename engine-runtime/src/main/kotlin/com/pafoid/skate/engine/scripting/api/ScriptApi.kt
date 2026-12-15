@@ -377,7 +377,9 @@ object NoScriptSaves : ScriptSaves {
 interface ScriptEvents {
     /**
      * Custom string-keyed events, usable across languages. Handlers are removed when the script is destroyed. The engine
-     * also sends [ScriptAiEvents], [ScriptAnimationEvents] and [ScriptUiEvents] here.
+     * also sends every gameplay event here under its event name (`trick.completed`, `inventory.added`, `gameplay.hit`, …):
+     * the payload is a read-only map of script types (entities, `{itemId, count}` for item stacks, vector copies), or a
+     * typed facade for [ScriptAiEvents]. [ScriptAnimationEvents] and [ScriptUiEvents] arrive here too.
      */
     fun on(name: String, handler: (Any?) -> Unit)
     fun emit(name: String, payload: Any? = null)

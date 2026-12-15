@@ -50,6 +50,7 @@ object OperationSearch {
                         put("id", op.id)
                         put("tool", op.toolName)
                         put("kind", OperationDocs.kind(op.kind))
+                        if (op.needsDisplay) put("needsDisplay", true)
                         put("description", op.description)
                         putJsonArray("options") {
                             op.params.forEach { p ->

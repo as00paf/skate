@@ -20,4 +20,4 @@ find "$src" -maxdepth 1 -type f -name '*.fbx' -print0 | while IFS= read -r -d ''
   cp -- "$f" "$dest/"
 done
 cd "$root"
-tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.MixamoParkourBuildTest" --rerun
+tools/herdr/build.sh test --tests "com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourBuildTest" --rerun

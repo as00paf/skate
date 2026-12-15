@@ -23,5 +23,10 @@ it headlessly: hiding `torso` hides only the torso.
 
 ## Reproducing the model
 
-`tools/scripts/split_james.py` rebuilds the committed file byte for byte from the original in git history (see the
-script's header).
+`tools/scripts/split_james.py` rebuilt the committed file byte for byte from the original in git history. AST-85
+deleted the script in commit `fc66a5af8` (it was a one-time split, docs/design/TLG-86.md §3.4). To reproduce, take it
+from the commit before:
+
+    git show fc66a5af8^:tools/scripts/split_james.py > split_james.py
+    git show 9377ecfb1:assets/Models/james.glb > james_original.glb
+    python3 -I split_james.py james_original.glb assets/Models/james.glb

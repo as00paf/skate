@@ -221,10 +221,6 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/SkateboardShape.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapes.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/Skater.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/FeatureShowcase.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/MixamoParkourClips.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/MixamoSwimClips.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/ParkourClips.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/PreferredStance.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/SkateboardController.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/Stance.kt",
@@ -275,56 +271,15 @@ class EngineGameBoundaryGuardTest {
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkLayoutTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkaterSwimDefaultsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseAiTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCameraCycleTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityGpuTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityLayersTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCombatTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCratePickerTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCreateAndPlayTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseDestructionTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseDrivingTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseExportedScriptsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseImportedModelTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseInputTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseIslandShelfTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseItemsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseJoltSmokeTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseMusicTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseOceanTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcasePlayTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcasePoolAudioTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseShelfGpuTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseSmokeTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseSwimTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseVehicleTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseWalkerTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoClipBuild.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoParkourBuildTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoParkourClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoSwimBuildTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoSwimClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ParkourClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseChartTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseClipsGoldenTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseCoverageTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/ui/PauseMenuParityTest.kt",
         )
 
-        /** Rule 2, engine side: until the prefab catalog and the Feature Showcase leave the `game` package. */
+        /** Rule 2, engine side: until the prefab catalog leaves the `game` package. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = setOf(
             "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
         )
 
-        /** Rule 3: until the Feature Showcase moves to the editor's templates. */
-        val SAMPLE_CONTENT_ALLOWED: Set<String> = setOf(
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/FeatureShowcase.kt",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseInput.kts",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcasePicker.lua",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseSeed.kts",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseVehicle.kts",
-        )
+        /** Rule 3: empty since the Feature Showcase moved to the editor's templates (SMP-5), and it stays empty. */
+        val SAMPLE_CONTENT_ALLOWED: Set<String> = emptySet()
     }
 }
