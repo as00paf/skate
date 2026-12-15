@@ -1,6 +1,6 @@
 id: GPL-85
 title: AiSystem drives the humanoid controller's combat parameters
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 

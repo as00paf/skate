@@ -1,6 +1,6 @@
 id: TLG-25
 title: Showcase follow-ups left by TLG-23: pool audio check and clothing remap demo
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GPL-28

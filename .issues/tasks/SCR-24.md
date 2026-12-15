@@ -1,6 +1,6 @@
 id: SCR-24
 title: Scripts read Health (ScriptHealth facade) and restart the scene
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 

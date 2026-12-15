@@ -1,6 +1,6 @@
 id: TLG-59
 title: TLG-13a: FPS arena demo with enemies
-status: blocked
+status: doing
 priority: P2
 assignee: skate-gameplay
 deps: GPL-77, ANI-57, SCR-20, GPL-73, SCR-24

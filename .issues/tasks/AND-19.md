@@ -1,6 +1,6 @@
 id: AND-19
 title: Release the engine when PlayerActivity closes
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 

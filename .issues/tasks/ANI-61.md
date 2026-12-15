@@ -1,6 +1,6 @@
 id: ANI-61
 title: Review AND-20's Animation and SkeletonComponent changes (channel grouping, per-skeleton bone binding)
-status: doing
+status: done
 priority: P1
 assignee: skate-animation
 deps: 
