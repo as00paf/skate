@@ -80,6 +80,45 @@ class ScriptHostRegistrationTest {
     }
 
     @Test
+    fun ScriptingSystem_Destroy_ClosesTheHostsItBuilt() {
+        val scripting = ScriptingSystem()
+        val platform = FakeHost()
+        scripting.registerHost(platform)
+
+        scripting.destroy()
+
+        assertTrue(platform.closed)
+    }
+
+    @Test
+    fun ScriptingSystem_Destroy_LeavesTheCallersHostsOpen() {
+        val host = FakeHost()
+        val scripting = ScriptingSystem(hosts = ScriptHostRegistry().apply { register(host) })
+
+        scripting.destroy()
+
+        assertFalse(host.closed)
+    }
+
+    @Test
+    fun Registry_CloseAll_ClosesEachHostOnce() {
+        var closes = 0
+        val both = object : ScriptHost {
+            override val language = ScriptLanguage.KOTLIN
+            override val fileExtensions = setOf("kts", "ts")
+            override fun load(source: ScriptSource): ScriptLoadResult = ScriptLoadResult.Failure(emptyList())
+            override fun close() {
+                closes++
+            }
+        }
+        val registry = ScriptHostRegistry().apply { register(both) }
+
+        registry.closeAll()
+
+        assertEquals(1, closes)
+    }
+
+    @Test
     fun ScriptingSystem_KotlinHost_IsThePrecompiledOne() {
         assertIs<PrecompiledKotlinScriptHost>(ScriptingSystem().hostFor("a.kts"))
     }

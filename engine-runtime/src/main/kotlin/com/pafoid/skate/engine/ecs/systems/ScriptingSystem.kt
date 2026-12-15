@@ -45,7 +45,12 @@ class ScriptingSystem(
     private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
     /** The game module Kotlin scripts compile against; set through [gameModule]. */
     private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
-    private val hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
+    /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
+    hosts: ScriptHostRegistry? = null,
+) : System(priority = ExecutionPriority.DEFAULT) {
+
+    private val ownsHosts = hosts == null
+    private val hosts: ScriptHostRegistry = hosts ?: ScriptHostRegistry().apply {
         // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
         // host is built on the first script that needs it: an exported Android game carries no compiler.
         val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }, module = gameModuleSlot::get) }
@@ -53,8 +58,7 @@ class ScriptingSystem(
         register(LuaScriptHost())
         // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
-    },
-) : System(priority = ExecutionPriority.DEFAULT) {
+    }
 
     private val nativeScripts = query(NativeScriptComponent::class)
     private val sourceScripts = query(ScriptComponent::class)
@@ -81,7 +85,7 @@ class ScriptingSystem(
     }
 
     private val runtime = ScriptRuntime(
-        hosts = hosts,
+        hosts = this.hosts,
         services = ScriptServices(
             services.input, services.physics, switcher, services.random,
             services.inputContexts, services.saves, services.teleport, services.projectContext,
@@ -177,6 +181,8 @@ class ScriptingSystem(
 
     override fun destroy() {
         runtime.stop()
+        // Releases the hosts' engines (the TypeScript host's GraalJS engine); `scene.run` builds a system per run.
+        if (ownsHosts) hosts.closeAll()
         super.destroy()
     }
 }
