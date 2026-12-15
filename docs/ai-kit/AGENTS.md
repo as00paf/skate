@@ -26,7 +26,7 @@ the engine's bundled defaults). Never write an absolute path into a project file
    project open. Scripts, strings and other text assets you may edit as files.
 2. **Inspect before you edit.** `scene.entities` and `entity.get` show what is there in the exact form the edit
    operations take. Try an edit on a scene you have not inspected with `--dry-run` first.
-3. **Never guess an operation or an option.** Look it up (`skate ops --area <area>`, or the skill's
+3. **Never guess an operation or an option.** Look it up (`skate ops --grep <words>`, `skate ops --area <area>`, or the skill's
    `references/operations.md`). An unknown option is an error, not a no-op.
 4. **Every `.meta` file belongs to its asset** (it holds the asset's id). Move or rename assets with `file.move` and
    `file.rename`, which keep the id; never move an asset without its `.meta`.
@@ -42,17 +42,20 @@ when you do not. Both run the same operations: `entity.create` is `skate op enti
 
 ```
 skate ops --area entity                     # the operations of an area, with their options
-skate ops | grep -i light                   # find an operation by a word
+skate ops --grep light                      # find an operation by words (MCP: operations_search)
 skate op scene.entities . --scene MainScene # what is in a scene
 skate op entity.get . --scene MainScene --path Player
 skate op entity.transform . --scene MainScene --entity Player --position 0,1,0 --dry-run
 skate batch . build-level.jsonl             # many operations in one session, saved at the end
 skate validate .                            # project file, every scene, the assets folder
 skate run . --scene MainScene --frames 300  # run a scene headless and print engine stats
+skate ai update .                           # update these AI files to the installed engine's
 ```
 
 `skate op` saves the changed scenes and the project file when the operation succeeds. In MCP, edits stay in memory
-until you call `save` (`undo` and `redo` work until then).
+until you call `save` (`undo` and `redo` work until then). When `skate validate .` warns that the AI files are older
+than the engine, run `skate ai update .`: a file you changed is kept, with the new version beside it as `<file>.new`
+to merge.
 
 **Done means checked.** After a change:
 
