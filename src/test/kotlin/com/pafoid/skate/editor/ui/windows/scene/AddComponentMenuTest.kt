@@ -26,7 +26,6 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.game.player.SkateComboComponent
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.game.player.SkateTrickInputComponent
 import imgui.ImGui
@@ -47,7 +46,6 @@ class AddComponentMenuTest {
     private val strings = StringManager(logger, "en").apply { assertTrue(loadStrings(Assets.Strings.EDITOR_STRINGS)) }
 
     init {
-        SkateGameplay.register()
     }
 
     @AfterEach
@@ -145,7 +143,10 @@ class AddComponentMenuTest {
         assertEquals(ComponentCategory.GENERAL, byType.getValue(Transform::class).category)
         assertEquals(ComponentCategory.UI, byType.getValue(UIMapComponent::class).category)
         assertEquals(ComponentCategory.SCENE, byType.getValue(EnvironmentComponent::class).category)
-        assertEquals(ComponentCategory.GAME, byType.getValue(SkateStateComponent::class).category)
+        // Skate is built into the engine like swim: its components are in Gameplay, not Game.
+        for (type in listOf(SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class)) {
+            assertEquals(ComponentCategory.GAMEPLAY, byType.getValue(type).category, "$type")
+        }
         assertTrue(AddableComponents.all().filter { it.category == ComponentCategory.GAME }.all { GameComponents.isRegistered(it.type) },
             "only registered game components are in Game")
     }
@@ -243,9 +244,9 @@ class AddComponentMenuTest {
             assertNotNull(add, "the Add Component button is drawn")
             click(add!!)
             frame()
-            val game = window.lastAddGroups["Game"]
-            assertNotNull(game, "the open menu lists its groups: ${window.lastAddGroups.keys}")
-            io.addMousePosEvent((game!!.rect[0] + game.rect[2]) / 2f, (game.rect[1] + game.rect[3]) / 2f)
+            val gameplay = window.lastAddGroups["Gameplay"]
+            assertNotNull(gameplay, "the open menu lists its groups: ${window.lastAddGroups.keys}")
+            io.addMousePosEvent((gameplay!!.rect[0] + gameplay.rect[2]) / 2f, (gameplay.rect[1] + gameplay.rect[3]) / 2f)
             repeat(30) { frame() }
             val row = window.lastAddMenu["SkateStateComponent"]
             assertNotNull(row, "the open menu lists the skater's state: ${window.lastAddMenu.keys}")

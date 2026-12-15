@@ -41,13 +41,8 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.engine.ui.UICanvasComponent
-import com.pafoid.skate.engine.ui.UIElementComponent
-import com.pafoid.skate.engine.ui.UIProgressBarComponent
-import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.game.prefabs.Floor
 import com.pafoid.skate.game.samples.FeatureShowcase
-import com.pafoid.skate.game.ui.GameUi
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.game.prefabs.PrefabCatalog
 import com.pafoid.skate.game.prefabs.PrefabType
@@ -64,7 +59,6 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import org.joml.Vector4f
 import java.io.File
 
 /**
@@ -275,7 +269,7 @@ class PrefabsGenerator(
         val skater = spawnSkater()
         val skate = spawnSkateboard()
         return listOf(camera, firstPerson, spotCamera, skate, skater) + spawnSkatepark() + spawnTrailPatches() + spawnSwimBasin() +
-            spawnCameraSpots() + spawnHud()
+            spawnCameraSpots()
     }
 
     /** The spot camera films from the one nearest the skater. */
@@ -391,33 +385,6 @@ class PrefabsGenerator(
         return GameObject(name).addComponent(Transform(center)).addComponent(terrain)
     }
 
-    /** The one HUD of editor Play and the exported game. */
-    fun spawnHud(): GameObject {
-        val canvas = GameObject("HUD").addComponent(UICanvasComponent())
-        fun text(name: String, size: Float, anchorY: Float, y: Float, width: Float) = canvas.addChild(
-            GameObject(name)
-                .addComponent(UIElementComponent().placed(0.5f, anchorY, 0f, y, width, size * 1.3f))
-                .addComponent(UITextComponent("", fontSize = size, alignX = 0.5f))
-        )
-        text(COMBO_TEXT, 48f, 0f, 30f, 1600f)
-        text(TRICK_TEXT, 72f, 1f, -120f, 1000f)
-        text(HINT_TEXT, 30f, 1f, -50f, 1600f)
-        canvas.addChild(
-            GameObject(BALANCE_METER)
-                .addComponent(UIElementComponent(visible = false).placed(0.5f, 1f, 0f, -230f, 360f, 18f))
-                .addComponent(UIProgressBarComponent(value = 0.5f, fillColor = Vector4f(0.95f, 0.75f, 0.2f, 1f)))
-        )
-        text(PROMPT_TEXT, 40f, 1f, -280f, 800f)
-        // Hidden while full.
-        text(BREATH_LABEL, 26f, 0f, 100f, 400f)
-        canvas.addChild(
-            GameObject(BREATH_METER)
-                .addComponent(UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 140f, 300f, 14f))
-                .addComponent(UIProgressBarComponent(value = 1f, fillColor = Vector4f(0.35f, 0.75f, 1f, 1f)))
-        )
-        return canvas
-    }
-
     companion object {
         const val DEFAULT_SCENE = "MainScene"
 
@@ -446,13 +413,6 @@ class PrefabsGenerator(
         /** Follows the skater from the nearest zone spot. */
         const val CAMERA_SPOT = "SpotCamera"
         const val CAMERA_SPOT_TAG = "CameraSpot"
-        const val TRICK_TEXT = GameUi.TRICK_NAME
-        const val COMBO_TEXT = GameUi.COMBO_NAME
-        const val HINT_TEXT = GameUi.HINT_NAME
-        const val BALANCE_METER = GameUi.BALANCE_NAME
-        const val PROMPT_TEXT = GameUi.PROMPT_NAME
-        const val BREATH_METER = GameUi.BREATH_NAME
-        const val BREATH_LABEL = GameUi.BREATH_LABEL_NAME
 
         const val GRINDABLE_TAG = "GRINDABLE"
 

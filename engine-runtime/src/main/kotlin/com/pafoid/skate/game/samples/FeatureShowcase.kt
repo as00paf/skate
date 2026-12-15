@@ -95,7 +95,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
-import com.pafoid.skate.game.ui.GameUi
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -182,7 +181,6 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -812,7 +810,7 @@ object FeatureShowcase {
     const val ITEMS_GLASSES_Z = 2.0f
     /** Metres; the hat is offered within the Interactable's default reach. */
     const val ITEMS_AUTO_REACH = 0.8f
-    /** Game strings key, shown in [com.pafoid.skate.game.ui.GameUi.PROMPT_NAME]. */
+    /** Game strings key, carried by `InteractionFocusChanged`. */
     const val PICKUP_PROMPT = "prompt.pickup"
     /** Reach is metres from the chest's centre. */
     const val OPEN_PROMPT = "prompt.open"
@@ -1058,7 +1056,6 @@ object FeatureShowcase {
         private lateinit var scene: Scene
 
         fun populate(target: Scene): Scene {
-            SkateGameplay.register()
             scene = target
             scene.addComponent(ScenePhysicsComponent())
                 .addComponent(GridLines())
@@ -2005,15 +2002,6 @@ object FeatureShowcase {
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
                     .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
             })
-            // 560 wide at the bottom centre: it clears the minimap corner and the widget panel down to 5:4 screens.
-            canvas.addChild(uiNode(GameUi.PROMPT_NAME, 0.5f, 1f, 0f, -160f, 560f, 50f)
-                .addComponent(UITextComponent("", color = Vector4f(1f, 0.95f, 0.6f, 1f), fontSize = 38f, alignX = 0.5f)))
-            canvas.addChild(uiNode(GameUi.BREATH_LABEL_NAME, 0.5f, 0f, 0f, 130f, 400f, 34f)
-                .addComponent(UITextComponent("", fontSize = 26f, alignX = 0.5f)))
-            canvas.addChild(GameObject(GameUi.BREATH_NAME)
-                .addComponent(UIElementComponent(visible = false).placed(0.5f, 0f, 0f, 168f, 300f, 14f))
-                .addComponent(UIProgressBarComponent(value = 1f, fillColor = Vector4f(0.35f, 0.75f, 1f, 1f))))
-
             // The title and buttons are children of the panel, placed from its top-left corner.
             val legend = listOf(OVERVIEW to "showcase.overview") + AREAS.map { it.key to "showcase.area.${it.key}" }
             canvas.addChild(uiNode(LEGEND_PANEL, 0f, 0f, 20f, 140f, 560f, 70f + legend.size * legendRow)

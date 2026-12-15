@@ -125,16 +125,21 @@ object AiKit {
             path to file
         }
         val manifest = File(projectDir, MANIFEST)
-        if (!manifest.exists()) manifest.writeText(manifestJson(written.associate { (path, file) -> path to file.readText() }))
+        if (!manifest.exists()) {
+            manifest.writeText(manifestJson(projectName, templateId, written.associate { (path, file) -> path to sha256(file.readText()) }))
+        }
         addGitIgnoreEntries(File(projectDir, ".gitignore"))
         return written.map { it.second }
     }
 
-    fun manifestJson(files: Map<String, String>): String {
+    /** [hashes]: project-relative path to [sha256] of the file the kit wrote. */
+    fun manifestJson(projectName: String, templateId: String, hashes: Map<String, String>): String {
         val json = JsonObject(
             mapOf(
                 "engineVersion" to JsonPrimitive(BuildConfig.ENGINE_VERSION),
-                "files" to JsonObject(files.toSortedMap().mapValues { JsonPrimitive(sha256(it.value)) }),
+                "projectName" to JsonPrimitive(projectName),
+                "template" to JsonPrimitive(templateId),
+                "files" to JsonObject(hashes.toSortedMap().mapValues { JsonPrimitive(it.value) }),
             ),
         )
         return PRETTY.encodeToString(JsonObject.serializer(), json) + "\n"

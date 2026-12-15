@@ -123,14 +123,15 @@ class SceneSaveDeterminismTest {
 
     @Test
     fun Copy_GivesTheWholeTreeNewIds() {
-        val hud = mainScene().children.single { it.name == "HUD" }
-        assertTrue(hud.children.isNotEmpty())
-        val copy = hud.copy(serializer)
-        val original = all(hud).map { it.guid }.toSet()
+        // The board holds its visual and the IK sockets.
+        val tree = mainScene().children.single { it.name == "Skateboard" }
+        assertTrue(tree.children.isNotEmpty())
+        val copy = tree.copy(serializer)
+        val original = all(tree).map { it.guid }.toSet()
         val copied = all(copy).map { it.guid }
-        assertEquals(all(hud).size, copied.size)
+        assertEquals(all(tree).size, copied.size)
         assertTrue(copied.none { it in original }, "a copy shares no guid with its source")
-        assertTrue(all(copy).map { it.uId }.none { id -> all(hud).any { it.uId == id } })
+        assertTrue(all(copy).map { it.uId }.none { id -> all(tree).any { it.uId == id } })
     }
 
     @Test

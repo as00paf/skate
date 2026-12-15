@@ -104,6 +104,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-operations",
+            areas = listOf("operations"),
             extraReferences = listOf(AiReference("operation-index.md", "Operation index", "{{opIndex}}")),
         ),
         AiSkill("skate-physics", areas = listOf("physics", "fracture"), components = listOf(ComponentCategory.PHYSICS)),

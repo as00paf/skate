@@ -26,7 +26,7 @@ Checks the project file, its scenes and assets folders; missing asset references
 
 ### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed
+Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

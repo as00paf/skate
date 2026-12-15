@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.player.SkateGameplay
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -54,7 +53,6 @@ class AnimatorCharacterParametersTest {
     }
 
     private fun skater(): Animator {
-        SkateGameplay.register()
         val animator = Animator()
         GameObject("Skater").addComponent(animator).addComponent(PlayerController()).addComponent(SkateStateComponent())
         return animator

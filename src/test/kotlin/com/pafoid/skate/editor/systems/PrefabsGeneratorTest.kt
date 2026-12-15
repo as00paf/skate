@@ -29,9 +29,6 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
-import com.pafoid.skate.engine.ui.UIButtonComponent
-import com.pafoid.skate.engine.ui.UICanvasComponent
-import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
@@ -61,8 +58,6 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.input.InputReader
-import com.pafoid.skate.engine.ui.UIElementComponent
-import com.pafoid.skate.engine.ui.UIProgressBarComponent
 
 class PrefabsGeneratorTest {
 
@@ -95,7 +90,7 @@ class PrefabsGeneratorTest {
                 PrefabsGenerator(engine).spawnSkatepark().map { it.name } +
                 PrefabsGenerator(engine).spawnTrailPatches().map { it.name } +
                 PrefabsGenerator(engine).spawnSwimBasin().map { it.name } +
-                PrefabsGenerator(engine).spawnCameraSpots().map { it.name } + "HUD",
+                PrefabsGenerator(engine).spawnCameraSpots().map { it.name },
             spawned.map { it.name },
         )
         assertNotNull(spawned[0].getComponent<CameraComponent>())
@@ -184,23 +179,6 @@ class PrefabsGeneratorTest {
         assertTrue(spots.all { s -> s.getComponent<Transform>()!!.translation.let { kotlin.math.abs(it.x) <= half && kotlin.math.abs(it.z) <= half } })
         assertEquals(SkateControllerConfig().spotCamera.spotTag, PrefabsGenerator.CAMERA_SPOT_TAG)
         assertEquals(SkateControllerConfig().spotCamera.cameraName, PrefabsGenerator.CAMERA_SPOT)
-    }
-
-    @Test
-    fun `HUD canvas holds the combo, trick, hint, balance and prompt widgets and no score or camera button`() {
-        val hud = PrefabsGenerator(engine).spawnHud()
-
-        assertNotNull(hud.getComponent<UICanvasComponent>())
-        assertTrue(hud.children.none { it.name == "ScoreText" })
-        assertTrue(hud.children.none { it.getComponent<UIButtonComponent>() != null })
-        assertTrue(hud.children.none { it.name == "CameraButton" })
-        assertTrue(hud.children.none { it.name == "RestartButton" })
-        listOf(PrefabsGenerator.TRICK_TEXT, PrefabsGenerator.COMBO_TEXT, PrefabsGenerator.HINT_TEXT, PrefabsGenerator.PROMPT_TEXT).forEach { name ->
-            assertEquals("", hud.children.single { it.name == name }.getComponent<UITextComponent>()!!.key, name)
-        }
-        val meter = hud.children.single { it.name == PrefabsGenerator.BALANCE_METER }
-        assertNotNull(meter.getComponent<UIProgressBarComponent>())
-        assertEquals(false, meter.getComponent<UIElementComponent>()!!.visible)
     }
 
     @Test
@@ -314,7 +292,7 @@ class PrefabsGeneratorTest {
     @Test
     fun `createDefaultScenes attaches objects through the scene API so cached queries see them`() {
         lateinit var currentScene: Scene
-        val canvases = ComponentQuery(root = { currentScene }, required = listOf(UICanvasComponent::class))
+        val cameras = ComponentQuery(root = { currentScene }, required = listOf(CameraComponent::class))
         val before = EcsChanges.version
 
         val dir = kotlin.io.path.createTempDirectory("prefabs-query").toFile()
@@ -328,8 +306,8 @@ class PrefabsGeneratorTest {
         assertTrue(EcsChanges.version > before)
         scenes.forEach { scene -> scene.children.forEach { assertSame(scene, it.parent) } }
         val names = mutableListOf<String>()
-        canvases.forEach { names += it.name }
-        assertEquals(listOf("HUD"), names)
+        cameras.forEach { names += it.name }
+        assertEquals(listOf("Camera", "FirstPersonCamera", "SpotCamera"), names)
     }
 
     @Test

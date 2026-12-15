@@ -221,8 +221,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `destroy` | `fun destroy(entity: ScriptEntity): Boolean` | Removes the entity and its children at the end of this frame's script update; false when not in the scene. |
 | `find` | `fun find(name: String): ScriptEntity?` | First entity with the given name, or null. |
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
-| `load` | `fun load(sceneName: String): Boolean` |  |
-| `name` | `val name: String` |  |
+| `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
+| `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
 
 ## `ScriptTime`

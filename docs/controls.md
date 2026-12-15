@@ -12,9 +12,6 @@ project folder in the editor, next to `game.bin` in the exported game):
 
 Gamepad **B** brakes while riding. Until the pause action moves to Start (GUI-34), B also opens the pause menu.
 
-The on-screen hint under the trick name shows the controls of the current scheme on the current device only
-(**Control hints: On/Off** in the pause menu).
-
 Letter keys are physical positions named after the US layout (on AZERTY, **W A S D** are the keys labelled
 **Z Q S D**). Gamepad buttons use Xbox names (A bottom, B right, X left, Y top).
 
@@ -75,8 +72,8 @@ the trick stick there. Buttons keeps the orbit.
 ## Tricks
 
 A flip or shove-it needs air time to finish: land before the board is round (0.4 s flip, 0.3 s shove-it, 0.5 s 360
-shove-it) and you bail. Landed tricks score points (ollie 100, shove-it 300, flip 500, 360 shove-it 800), and the HUD
-shows the trick's name. After a stick trick the sticks must come back to the centre before the next one. The flip
+shove-it) and you bail. Landed tricks score points (ollie 100, shove-it 300, flip 500, 360 shove-it 800), and each landed
+trick publishes a `TrickCompleted` event (the engine shows no skate HUD: a game builds its own, GPL-92). After a stick trick the sticks must come back to the centre before the next one. The flip
 button + a direction in the air turns an ollie (or a fall off a ledge) into that flip. Times and points are in the
 skater config under `tricks`: `Assets/Data/skater.character.json` in a project (edit it in the Properties window),
 else the engine default `engine:Data/skater.character.json`. The gesture and ollie tuning per scheme (manual band,
@@ -91,7 +88,6 @@ of every scheme. A rider driven without the skate actions (an AI, a script) stee
 with the character's own move.
 
 Code: `game/input/ControlSchemes.kt` (bindings per scheme), `SkateTrickInput.kt` (gestures, ollie release, half-stick
-manual), `SkateIntent.kt`, `FlickRecognizer.kt`, `game/ui/ControlHints.kt` (hints, strings
-`hint.<scheme>.<situation>.gamepad` and `hint.skate.<situation>.keyboard` in `assets/Data/strings/game/hud*.properties`).
+manual), `SkateIntent.kt`, `FlickRecognizer.kt`.
 Tests: `MainSceneControlSchemesTest` (every action of every scheme on both devices, on MainScene through the real input
 path), `ControlSchemesTest` (the bindings of each scheme), `SkateTricksTest`.
