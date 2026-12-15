@@ -1,8 +1,8 @@
 id: INP-31
 title: CLI-5 INP: scripted input timeline feeding the action map
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-12-14

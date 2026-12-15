@@ -1,8 +1,8 @@
 id: TLG-89
 title: Build queue run lane: launch the editor or a game, capture screenshots and video
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-14

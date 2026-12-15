@@ -1,8 +1,8 @@
 id: AND-22
 title: Showcase on the Pixel 8 Pro dropped below 30 fps (29.1, 24.8) after round 60b-29
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-android
 deps: 
 note: 
 created: 2026-12-14
