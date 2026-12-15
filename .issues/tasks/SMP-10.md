@@ -1,6 +1,6 @@
 id: SMP-10
 title: Drop the AI kit prose workarounds fixed by CLI-12
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: CLI-12
