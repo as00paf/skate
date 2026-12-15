@@ -205,7 +205,8 @@ context, live on that thread; the activity only reports to the host from the UI 
   - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
   - `safeArea`: the display cutout and system bar insets, in pixels;
   - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
-    context current, then destroys it and finishes the activity.
+    context current, then destroys it, forgets the graphics device and finishes the activity. A game that fails
+    before its frame loop leaves its context to `release()`, which the activity's frame thread always calls last.
 - **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
   as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
 - **`PlayerGame`**: what the frame thread runs. The default, `EngineGame` (`android/.../game/`), is the exported game:
@@ -413,10 +414,6 @@ them), then samples the frame thread for 10 s (after the record: stack sampling 
 as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
 `Showcase profile` lines (inclusive, self, and self by engine caller with its line) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
-The record lives in that test because a second showcase load in the same instrumentation process runs out of Java heap
-(576 MB): the first `Engine` stays reachable after its activity closes (244 MB retained after GC, 2026-12-14). A game
-relaunched in the same process would hit the same leak.
-
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
 | Run | fps | frame p50 | Main costs (share of the frame thread) |
@@ -444,6 +441,27 @@ local shadow budget, so compare runs by their `Showcase device` line and repeat 
 
 Left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
 8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
+
+### Closing the player (AND-19)
+
+Android keeps the process after `PlayerActivity` finishes, so the next launch runs in the same heap (576 MB on the
+emulator) and must find nothing of the last game. Before AND-19 the first `Engine` stayed reachable (244 MB retained
+after GC, 2026-12-14) and a second showcase load ran out of heap. `EngineGame` now ends the game once, from the frame
+loop's close or, for a game that failed to start, from `play`'s `finally`:
+
+- the platform services shut down, `ProjectRuntime.reset()` puts back the project statics (pack readers for collision
+  meshes, terrain, fractures and CPU meshes, with their caches; physics and net settings; save slots);
+- `Engine.destroy()`, which also clears the statics that captured the engine: `CharacterConfigs.reader`,
+  `MainThread.violationHandler`, the attached `DebrisSystem` and the foliage `ImpostorBaker` (each only while it is
+  still this engine's), and `SceneSun`'s cached scene;
+- the activity's input state forgets the engine's pad callback (`AndroidInputBackend.detach`); the foliage, foliage
+  collider and skeleton config caches are emptied;
+- `GlesDevice.close()` drops its live resources with their retained texture levels and buffer copies; the host then
+  destroys the EGL context and forgets the device.
+
+`PlayerReleaseTest` (device lane) plays the showcase, closes the activity, checks that the EGL context is destroyed and
+that the engine, its scene, assets, renderer, systems, audio and device are all collected, then relaunches it and
+waits for frames. Emulator, 2026-12-14: collected within 1 s of the close; the relaunch plays.
 
 ## Google Play: the App Bundle (AND-8)
 

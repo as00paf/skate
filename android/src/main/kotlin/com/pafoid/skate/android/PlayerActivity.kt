@@ -64,6 +64,9 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
             } catch (e: Throwable) {
                 Log.e(TAG, "The game stopped", e)
                 runOnUiThread { finish() }
+            } finally {
+                // A game that failed before its frame loop leaves its context behind
+                host.release()
             }
         }, "skate-frame").also { it.start() }
     }
@@ -84,6 +87,7 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
         host.requestClose()
         frameThread?.join(CLOSE_TIMEOUT_MILLIS)
         if (frameThread?.isAlive == true) Log.w(TAG, "The frame thread is still busy after ${CLOSE_TIMEOUT_MILLIS} ms")
+        frameThread = null
         super.onDestroy()
     }
 

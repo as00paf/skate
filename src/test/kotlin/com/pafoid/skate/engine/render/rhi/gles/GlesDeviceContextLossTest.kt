@@ -252,6 +252,17 @@ class GlesDeviceContextLossTest {
     }
 
     @Test
+    fun Close_DropsLiveResources_SoTheirRetainedCopiesAreNotKept() {
+        device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(1f))
+        device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 1, 1))
+        assertEquals(2, device.liveObjects)
+        device.close()
+        assertTrue(device.isClosed)
+        assertEquals(0, device.liveObjects, "a closed device keeps nothing for a restore")
+        assertEquals(null, RhiContext.device)
+    }
+
+    @Test
     fun DepthClampFallback_SetsTheShaderUniformPerPipeline() {
         val shader = device.createShader(ShaderDesc("s", SOURCE, SOURCE)) as GlesShader
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))

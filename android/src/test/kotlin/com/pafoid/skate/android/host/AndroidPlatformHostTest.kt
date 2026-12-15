@@ -207,6 +207,31 @@ class AndroidPlatformHostTest {
     }
 
     @Test
+    fun close_forgetsTheGraphicsDevice_soTheClosedHostKeepsNothingOfTheGame() {
+        host.graphics = RecordingGraphics(egl)
+        start()
+        host.surfaceCreated(WINDOW, 64, 64)
+        framesAfter()
+        host.requestClose()
+        frameThread!!.join(5_000)
+        assertEquals(null, host.graphics)
+        host.release()
+        assertEquals("release after run destroys nothing more", 1, egl.contexts)
+    }
+
+    @Test
+    fun release_afterAGameThatFailedBeforeItsLoop_destroysTheContext_andForgetsTheDevice() {
+        host.attach()
+        host.graphics = RecordingGraphics(egl)
+        host.release()
+        assertFalse(egl.hasContext)
+        assertEquals(null, host.graphics)
+        assertTrue("a later surfaceDestroyed does not wait", host.surfaceDestroyed(timeoutMillis = 0))
+        host.attach()
+        assertEquals("a relaunch makes a new context", 2, egl.contexts)
+    }
+
+    @Test
     fun time_neverGoesBack() {
         val a = host.time()
         Thread.sleep(2)

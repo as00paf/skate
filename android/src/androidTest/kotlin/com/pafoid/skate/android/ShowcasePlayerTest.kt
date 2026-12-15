@@ -27,9 +27,6 @@ import java.util.concurrent.CopyOnWriteArrayList
  * the engine runtime: the default scene loads, its Kotlin scripts load from the dex beside the pack, and the scene
  * renders to the window. It records the frame rate under the mobile quality tier, and keeps rendering the same scene
  * after a pause, a stop (the window goes away) and a context loss.
- *
- * One test loads the showcase once: a second load in the same instrumentation process runs out of heap, because the
- * first engine stays reachable after its activity closes.
  */
 @RunWith(AndroidJUnit4::class)
 class ShowcasePlayerTest {
