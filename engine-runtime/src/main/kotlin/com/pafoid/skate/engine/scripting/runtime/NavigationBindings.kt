@@ -3,8 +3,6 @@ package com.pafoid.skate.engine.scripting.runtime
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
-import com.pafoid.skate.engine.events.AiStateChanged
-import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.navigation.NavPath
@@ -13,7 +11,6 @@ import com.pafoid.skate.engine.gameplay.navigation.NavigationData
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptAi
-import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -125,15 +122,10 @@ internal class AiFacade(private val ai: AiComponent, private val env: ScriptFaca
     }
 }
 
-private class AiStateChange(override val entity: ScriptEntity, override val from: String, override val to: String) : ScriptAiStateChange
+internal class AiStateChange(override val entity: ScriptEntity, override val from: String, override val to: String) : ScriptAiStateChange
 
-private class AiTargetSpottedPayload(override val entity: ScriptEntity, override val target: ScriptEntity) : ScriptAiTargetSpotted
+internal class AiTargetSpottedPayload(override val entity: ScriptEntity, override val target: ScriptEntity) : ScriptAiTargetSpotted
 
-/** The script event name and payload of an engine event scripts receive ([ScriptAiEvents]); null for any other. */
-internal fun scriptEventOf(event: GameplayEvent, env: ScriptFacadeEnv): Pair<String, Any>? = when (event) {
-    is AiStateChanged -> ScriptAiEvents.STATE_CHANGED to
-        AiStateChange(ScriptEntityImpl(event.ai, env), event.from.name, event.to.name)
-    is AiTargetSpotted -> ScriptAiEvents.TARGET_SPOTTED to
-        AiTargetSpottedPayload(ScriptEntityImpl(event.ai, env), ScriptEntityImpl(event.target, env))
-    else -> null
-}
+/** The script event name and payload of an engine event ([GameplayEventBindings]); null for a type with no binding. */
+internal fun scriptEventOf(event: GameplayEvent, env: ScriptFacadeEnv): Pair<String, Any>? =
+    GameplayEventBindings.scriptEventOf(event, env)

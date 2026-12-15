@@ -1,0 +1,143 @@
+package com.pafoid.skate.editor.capture
+
+import com.pafoid.skate.editor.operations.CaptureOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIImageComponent
+import com.pafoid.skate.engine.ui.UiScaleMode
+import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.GpuTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import org.joml.Vector4f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.io.path.createTempDirectory
+
+/**
+ * `scene.capture` end to end on the real [GlRenderHost]: a new project's scene with an unsaved magenta game-UI panel,
+ * captured at two sizes. The PNGs have the requested size, the panel is at its place (so the session's unsaved edit
+ * reached the host), and `ui false` drops it. Images stay in `build/cli9`.
+ */
+@GpuTest
+class SceneCaptureOpGpuTest {
+    private val keep = File("build/cli9").apply { mkdirs() }
+
+    @Test
+    fun SceneCapture_WritesPngsAtTheRequestedSize_WithTheSessionsUnsavedUi() {
+        val dir = createTempDirectory("skate-cli9").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Cli9")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            session.scenes.single().addChild(uiPanel())
+
+            val wide = CaptureOps.capture.invoke(session, buildJsonObject { put("frames", 2); put("width", 640); put("height", 360) })
+            assertTrue(wide is OpResult.Ok, "$wide")
+            val wideFile = (wide as OpResult.Ok).attachments.single().file
+            val image = ImageIO.read(wideFile).also { wideFile.copyTo(File(keep, "wide.png"), overwrite = true) }
+            assertEquals(640 to 360, image.width to image.height)
+            val inPanel = magentaShare(image)
+            assertTrue(inPanel > 0.95, "the unsaved UI panel is drawn: ${"%.2f".format(inPanel)} of its pixels magenta")
+
+            val square = CaptureOps.capture.invoke(session, buildJsonObject {
+                put("at", "0,2"); put("width", 300); put("height", 300); put("ui", false)
+            })
+            assertTrue(square is OpResult.Ok, "$square")
+            val data = (square as OpResult.Ok).data.jsonObject
+            assertEquals(2, data["shots"]!!.jsonArray.size)
+            val projectDir = session.projectFile.parentFile
+            val shot = File(projectDir, data["shots"]!!.jsonArray.last().jsonObject["path"]!!.jsonPrimitive.content)
+            val squareImage = ImageIO.read(shot).also { shot.copyTo(File(keep, "square-no-ui.png"), overwrite = true) }
+            assertEquals(300 to 300, squareImage.width to squareImage.height)
+            assertTrue(magentaShare(squareImage) < 0.05, "ui false hides the panel")
+            assertEquals("sheet.png", square.attachments.single().file.name)
+            assertTrue(square.attachments.single().file.isFile)
+            assertTrue(session.scenes.single().findFirstByName("CaptureCanvas") != null, "the session's scene is untouched")
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    /** A real sample: its scene, assets, scripts and game camera draw a varied frame, with no errors logged. */
+    @Test
+    fun SceneCapture_DrawsTheFeatureShowcase() {
+        val dir = createTempDirectory("skate-cli9-showcase").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Showcase")
+                put("folder", dir.path)
+                put("template", "feature-showcase")
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            val result = CaptureOps.capture.invoke(session, buildJsonObject { put("at", "0,30"); put("width", 640); put("height", 360) })
+            assertTrue(result is OpResult.Ok, "$result")
+            val data = (result as OpResult.Ok).data.jsonObject
+            println("showcase capture: errors ${data["errors"]}, warnings ${data["warnings"]!!.jsonArray.size}, stats ${data["stats"]}")
+            val projectDir = session.projectFile.parentFile
+            val shots = data["shots"]!!.jsonArray.map { File(projectDir, it.jsonObject["path"]!!.jsonPrimitive.content) }
+            shots.forEachIndexed { i, f -> f.copyTo(File(keep, "showcase-$i.png"), overwrite = true) }
+            result.attachments.single().file.copyTo(File(keep, "showcase-sheet.png"), overwrite = true)
+            val colors = ImageIO.read(shots.last()).let { image ->
+                (0 until image.height step 4).flatMap { y -> (0 until image.width step 4).map { x -> image.getRGB(x, y) and 0xF0F0F0 } }.toSet().size
+            }
+            assertTrue(colors > 50, "the showcase frame has geometry, not one flat colour: $colors colours")
+            assertEquals(emptyList<String>(), data["errors"]!!.jsonArray.map { it.jsonPrimitive.content }, "no errors logged")
+            assertTrue(!result.hasErrors)
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    private fun uiPanel(): GameObject {
+        val canvas = GameObject("CaptureCanvas").addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL))
+        val panel = GameObject("Panel")
+            .addComponent(UIElementComponent().placed(0f, 0f, PANEL_X.toFloat(), PANEL_Y.toFloat(), PANEL_W.toFloat(), PANEL_H.toFloat()))
+            .addComponent(UIImageComponent(tint = Vector4f(1f, 0f, 1f, 1f)))
+        canvas.addChild(panel)
+        return canvas
+    }
+
+    /** Share of the panel's pixels (inset by 2) that are magenta. */
+    private fun magentaShare(image: BufferedImage): Double {
+        var magenta = 0
+        var total = 0
+        for (y in PANEL_Y + 2 until PANEL_Y + PANEL_H - 2) for (x in PANEL_X + 2 until PANEL_X + PANEL_W - 2) {
+            val c = image.getRGB(x, y)
+            val r = c shr 16 and 0xFF
+            val g = c shr 8 and 0xFF
+            val b = c and 0xFF
+            if (r > 230 && b > 230 && g < 25) magenta++
+            total++
+        }
+        return magenta.toDouble() / total
+    }
+
+    private companion object {
+        const val PANEL_X = 20
+        const val PANEL_Y = 20
+        const val PANEL_W = 120
+        const val PANEL_H = 60
+    }
+}

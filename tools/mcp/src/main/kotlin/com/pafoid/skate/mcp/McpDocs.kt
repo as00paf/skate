@@ -1,6 +1,7 @@
 package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.OperationDocs
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -24,7 +25,9 @@ object McpDocs {
         appendLine("     `tools/herdr/build.sh test --module tools:mcp` and commit the file McpDocsTest rewrites. -->")
         appendLine()
         appendLine("Model Context Protocol server (stdio, newline-delimited JSON-RPC 2.0) over the Skate editor's operations. It")
-        appendLine("is headless and never opens a window.")
+        appendLine("is headless, except for the pixel operations (kind `needs display`, such as `scene_capture`): they render in")
+        appendLine("one hidden window the session opens on first use, on its own render thread, and return each image as MCP")
+        appendLine("`image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).")
         appendLine()
         appendLine("Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.")
         appendLine()
@@ -65,7 +68,7 @@ object McpDocs {
             ops.sortedBy { it.id }.forEach { op ->
                 check(toolName(op) in listed) { "${toolName(op)} is not in tools/list" }
                 val args = op.params.joinToString("<br>") { p -> "`${p.name}`${if (p.required) "*" else ""} (${p.type.jsonType}): ${p.doc}" }
-                appendLine("| `${toolName(op)}` | ${op.kind.name.lowercase()} | ${cell(op.description)} | ${cell(args)} |")
+                appendLine("| `${toolName(op)}` | ${OperationDocs.kind(op)} | ${cell(op.description)} | ${cell(args)} |")
             }
         }
     }

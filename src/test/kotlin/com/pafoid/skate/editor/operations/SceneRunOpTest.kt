@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -108,5 +109,41 @@ class SceneRunOpTest {
         assertTrue(run(buildJsonObject { put("frames", 0) }) is OpResult.Failed)
         assertTrue(run(buildJsonObject { put("dt", -1) }) is OpResult.Failed)
         assertTrue(run(JsonObject(mapOf("scene" to JsonPrimitive("Nope")))) is OpResult.Failed)
+    }
+
+    @Test
+    fun SceneRun_PlaysAnInputTimeline_StepsTheInputSystem_AndReportsUnknownActions() {
+        if (!session.projects.hasProject()) create()
+        val input = session.engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!
+        val known = input.actionMap.names.first()
+        val timeline = """[{"frame": 0, "action": "$known", "press": true}, {"frame": 1, "action": "NoSuchAction", "tap": true}]"""
+        val result = run(buildJsonObject { put("frames", 2); put("input", timeline) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val unknown = (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("NoSuchAction"), unknown)
+        assertEquals(null, input.timeline, "the timeline stops with the run")
+    }
+
+    @Test
+    fun SceneRun_GivesScriptsTheTimelinesActions() {
+        if (!session.projects.hasProject()) create()
+        val action = session.engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!.actionMap.names.first()
+        withScript("Reader", "function onUpdate(ctx, dt)\n  if ctx.input.isActionDown('$action') then error('saw $action') end\nend") {
+            val quiet = run(buildJsonObject { put("frames", 3) })
+            assertTrue(quiet is OpResult.Ok, "no timeline, no action: $quiet")
+
+            val result = run(buildJsonObject { put("frames", 3); put("input", """[{"frame": 1, "action": "$action", "press": true}]""") })
+            assertTrue(result is OpResult.Failed, "the script read the scripted action: $result")
+            val message = (result as OpResult.Failed).message
+            assertTrue("Assets/Scripts/Reader.lua:2" in message && "saw $action" in message, message)
+        }
+    }
+
+    @Test
+    fun SceneRun_ReportsTheTimelinesParseError() {
+        if (!session.projects.hasProject()) create()
+        val result = run(buildJsonObject { put("input", """[{"frame": -1, "action": "Jump", "tap": true}]""") })
+        assertTrue(result is OpResult.Failed, "$result")
+        assertTrue((result as OpResult.Failed).message.startsWith("Input timeline: event 1:"), result.message)
     }
 }

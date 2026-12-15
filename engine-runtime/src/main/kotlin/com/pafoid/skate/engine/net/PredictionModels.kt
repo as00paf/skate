@@ -28,6 +28,9 @@ object PredictionModels {
         models[id] = model
     }
 
+    /** Removes the model registered under [id]; returns whether there was one. */
+    fun unregister(id: String): Boolean = models.remove(id) != null
+
     operator fun get(id: String): PredictionModel? {
         BuiltInFeatures.register()
         return models[id]

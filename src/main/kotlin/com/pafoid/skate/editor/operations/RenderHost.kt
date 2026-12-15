@@ -1,0 +1,76 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.input.InputTimeline
+import org.joml.Vector3f
+import java.io.File
+
+/**
+ * Draws for the pixel operations ([Operation.needsDisplay]): one hidden window, RHI device and engine per session,
+ * opened on first use ([EditorSession.renderHost]) and closed with the session. GL work stays on the host's own
+ * render thread, so a long-lived MCP server keeps one window for every call. The implementation lives outside
+ * `editor/operations` (`editor.capture.GlRenderHost`): operations import no windowing or UI code.
+ */
+interface RenderHost : AutoCloseable {
+    /** Plays [request]'s scene copy at a fixed step and writes a PNG at each requested frame. */
+    fun capture(request: CaptureRequest): CaptureOutcome
+
+    override fun close()
+
+    companion object {
+        /** The start of the failure a pixel operation reports when no window or GL context can be created. */
+        const val NO_DISPLAY = "needs a GPU and a desktop session"
+    }
+}
+
+/** What a capture draws from. Angles in degrees, as on a camera entity's rotation (X pitch, Y yaw). */
+sealed interface CaptureViewSpec {
+    /** The scene's active game camera. */
+    data object Game : CaptureViewSpec
+
+    /** An entity with a camera component, by path in the scene. */
+    data class Camera(val path: String) : CaptureViewSpec
+
+    /** A free camera at [position]; [pitch] above 0 looks down, [yaw] 0 looks along -Z. */
+    data class Free(val position: Vector3f, val yaw: Float, val pitch: Float, val fov: Float) : CaptureViewSpec
+
+    /** A free camera at [position] that keeps looking at the entity [target] (a path) while the copy plays. */
+    data class LookAt(val position: Vector3f, val target: String, val fov: Float) : CaptureViewSpec
+}
+
+/**
+ * One `scene.capture` run. [snapshot] is the session's scene as it is now (unsaved edits included); [shots] are
+ * sorted, distinct frame numbers (0 is the loaded state). Files go to [outDir]: `frame-<n>.png` and, with [sheet],
+ * `sheet.png`.
+ */
+data class CaptureRequest(
+    val projectFile: File,
+    val sceneName: String,
+    val snapshot: ScenePlaySnapshot,
+    val shots: List<Int>,
+    val dt: Float,
+    val width: Int,
+    val height: Int,
+    val view: CaptureViewSpec,
+    val ui: Boolean,
+    val timeline: InputTimeline?,
+    val outDir: File,
+    val sheet: Boolean,
+) {
+    init {
+        require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }
+    }
+
+    val lastFrame: Int get() = shots.last()
+}
+
+/** [errors] and [warnings]: logged while the copy played, script errors included. */
+data class CaptureOutcome(
+    val shots: List<Shot>,
+    val sheet: File?,
+    val run: ScenePlayer.Run,
+    val errors: List<String>,
+    val warnings: List<String>,
+) {
+    data class Shot(val frame: Int, val file: File)
+}

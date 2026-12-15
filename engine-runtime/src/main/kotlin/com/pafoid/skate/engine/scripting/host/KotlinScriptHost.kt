@@ -103,7 +103,6 @@ class KotlinScriptHost(
     )
 
     private val memoryCache = ConcurrentHashMap<String, CompiledScript>()
-    private val compileLock = Any()
 
     /** Compiles read back from [cacheDir] instead of running the compiler. */
     @Volatile
@@ -129,7 +128,7 @@ class KotlinScriptHost(
     private fun compile(source: ScriptSource, useCache: Boolean): ScriptLoadResult {
         val key = Hashing.sha256(source.text)
         if (useCache) memoryCache[key]?.let { return ScriptLoadResult.Success(factoryFor(source.path, it)) }
-        return synchronized(compileLock) {
+        return synchronized(EmbeddedKotlinCompiler.lock) {
             memoryCache[key].takeIf { useCache }?.let { ScriptLoadResult.Success(factoryFor(source.path, it)) }
                 ?: compileLocked(source, key)
         }
