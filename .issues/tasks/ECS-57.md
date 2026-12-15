@@ -1,6 +1,6 @@
 id: ECS-57
 title: Cleanup: ECS dead code, EngineExtensions getComponent(ComponentType), engine/utils and core rows
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
