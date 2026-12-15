@@ -329,6 +329,72 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) migrate render runtime files from org.lwjgl.system to NativeMemory.
   - Done when: no render runtime file imports org.lwjgl.system; render and GPU tests green.
   - Deps: ECS-49
+- [x] **REN-83** `P2` Android export (TLG-12 slice 17): mobile quality tier
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) define a Mobile tier (one shadow cascade, no SSAO, half-res bloom, no MSAA on HDR, lower terrain LOD); AND tunes it on device until the Showcase holds 30 fps on the emulator.
+  - Done when: the tier exists with tests; AND reports 30 fps on the emulator.
+  - Deps: AND-3
+- [x] **REN-84** `P1` Rendering issues on Big Island and the Feature Showcase island water
+  - Do: (human, Discord 2026-12-10) Big Island has multiple rendering issues, and the water around the Feature Showcase island looks weird. Render both from several viewpoints (GPU screenshot harness), list every visible defect (shore/ocean blending, terrain seams, LOD popping, fog, shadows, water depth colour, etc.) and fix the rendering causes; report NEEDS TLG for template-content causes.
+  - Done when: defect list with causes in the result; fixes with GPU screenshot tests for both scenes; docs/testing steps.
+- [x] **REN-85** `P0` Comment cleanup (REN files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to REN (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh REN reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **REN-86** `P1` Review AND-2's rhi/glcommon move and UniformCache.relocate
+  - Do: (NEEDS from AND-2, agents/android) review the move of shared GL code into rhi/glcommon and UniformCache.relocate; fix or report.
+  - Done when: review result with findings fixed or filed; render GPU tests green.
+  - Deps: AND-2
+- [x] **REN-87** `P2` Prefab scatter caps prefer items near the camera
+  - Do: TerrainScatterEntitySystem's maxEntities cap keeps the lowest-random items among resident chunks, so loading a chunk can despawn a crate next to the player. Rank by distance to the camera (with stable tie-break) so nearby items are never evicted.
+  - Done when: a test shows loading a far chunk at the cap never despawns an item within the near radius.
+- [x] **REN-88** `P3` Drop the 'impostor bake is GL only' notes after VK-15
+  - Do: (VK-15 result) the ImpostorBaker class comment (render/vegetation/ImpostorBaker.kt) and the 'Not in 38d' list in docs/design/REN-38.md still say the impostor bake is GL only; VK-15 showed bake and drawing work on Vulkan. Remove both notes.
+  - Done when: neither note claims GL-only; comment-only diff.
+  - Deps: VK-15
+- [x] **REN-89** `P2` Review AND-12's RHI additions for compressed block uploads
+  - Do: (AND-12 result) review the RHI additions AND-12 made on agents/android (caps.blockFormats, TextureDesc.blocks, uploadBlocks, GL ES glCompressedTexImage2D path, ASTC probe upload) against the RHI design; check the GL desktop and Vulkan backends report caps correctly and refuse uploadBlocks cleanly.
+  - Done when: findings written to docs/design/AND-12-review.md and fixed or filed; RHI unit tests green.
+  - Deps: AND-12
+- [x] **REN-90** `P2` RHI: refuse block-compressed texture descs at createTexture on desktop GL and Vulkan
+  - Do: (REN-89 F1, docs/design/AND-12-review.md) add a shared RhiCaps.requireBlocks(desc) check in rhi/ and call it first in createTexture on OpenGlDevice, VulkanDevice and GlesDevice (replacing GlesTexture's inline require). Also F2 (uploadBlocks default message prints null) and F3 (TextureDesc does not limit format when blocks is set).
+  - Done when: OpenGlDevice and VulkanDevice (mocked) refuse a blocks = ETC2_RGB8 desc at creation; F2/F3 fixed; RHI unit tests green.
+  - Note: rhi/vulkan is skate-vulkan's; do rhi/ and rhi/opengl and the GL ES require, then NEEDS VK for the VulkanDevice call + test (or coordinate a one-line change via the lead).
+- [x] **REN-91** `P2` Review the GL ES 3.0 fallback path (AND-10)
+  - Do: (AND-10 result) review the GL ES 3.0 path on master: the sampler-array rewrite in GlslToGles, the float render-target fallbacks, the version-line change on 3.2. Write findings to docs/design/AND-10-review.md.
+  - Done when: review written, findings fixed or filed with owners.
+- [x] **REN-92** `P3` Test helper: record shader uniform uploads as copies (vec2/3/4, mat4)
+  - Do: a shared test helper (e.g. ShaderUploads.record(shader)) returning copied (name, value) lists; migrate render tests that verify uploadVec*f; QA guard flags verify { uploadVec[234]f( in render tests.
+  - Done when: no render test verifies a vector upload by reference.
+- [x] **REN-93** `P3` GlTexture: a region upload into a texture without level-0 storage is dropped silently
+  - Do: verify whether createTexture allocates level 0; if not, allocate it on the first uploadRegion (or fail loudly).
+  - Done when: a GPU test uploads a region into a fresh texture and reads it back.
+- [x] **REN-94** `P2` GL ES 3.0 picking without float color buffers returns a wrong entity
+  - Do: (REN-91 F2, docs/design/AND-10-review.md) on a GL ES 3.0 device without float color buffers, picking reads a lossy fallback and returns the wrong entity. Encode IDs in an integer or RGBA8 target there.
+  - Done when: a test forces the no-float caps path and picking returns the right entity.
+- [x] **REN-95** `P3` GlslToGles sampler-array rewrite covers every call form
+  - Do: (REN-91 F4) the sampler-array rewrite handles one call form only; cover the others or fail loudly.
+  - Done when: unit tests for each form the engine shaders use.
+- [x] **REN-96** `P2` Upload each skeleton's skinning palette once per frame
+  - Do: (AND-17 NEEDS REN) skinning palettes are uploaded with glBufferSubData once per local-shadow face per skinned draw (21% of the emulator frame). Upload once per skeleton per frame (buffer per skeleton or a ring) and reuse it in every pass; consider a maxLocalShadows field in MobileQualityTier.
+  - Done when: one palette upload per skeleton per frame, asserted by a test counting uploads with N shadow faces; the render tests pass on GL and GL ES.
+- [x] **REN-97** `P3` Inspector @Range lower bound for DayNightCycleComponent.dayDuration
+  - Do: (QA-21 NEEDS REN) add the bound; then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
+  - Done when: ComponentInspectorWidgetTest has no REN pendingGaps line and passes.
+  - Deps: QA-21
+- [x] **REN-98** `P1` shader_3d_default.glsl links within 224 fragment uniform vectors (GL ES 3.0 minimum)
+  - Do: (AND-18 NEEDS REN) on SwiftShader (GL_MAX_FRAGMENT_UNIFORM_VECTORS 261) the default 3D shader fails to link, so android-smoke's ShowcasePlayerTest and ExportedApkTest cannot render (run 49382991552). Move uLocalShadowMatrices[18] and uCascadeMatrices[4] (or similar) into a std140 uniform block, on GL and GL ES.
+  - Done when: a test asserts the default 3D shader's fragment uniform vector count is <= 224 on both backends; render tests pass on GL and GL ES.
+- [x] **REN-99** `P1` Review AND-20's render changes (shadow budget, GL ES heap-buffer textures, terrain/caster caching)
+  - Do: (AND-20 NEEDS REN) review agents/android commits 33a10b64f, a917477f7 and the TerrainRenderer/ShadowLayerCache/ShadowQualityLevel edits; fix in agents/android via your own branch or request changes from skate-android.
+  - Done when: you report approve or a list of required changes; any fix is committed with tests.
+- [x] **REN-100** `P2` Spot and point light shadows render nothing in the Showcase shadows area
+  - Do: (REN-98 NEEDS REN) 0 changed pixels with the shadow pass on vs off for local lights, on master too; find the cause, fix it.
+  - Done when: an on/off GPU test for spot and point shadows shows changed pixels; the Showcase shadows area shows them.
+- [x] **REN-101** `P1` Review AND-19 Renderer.destroy and ImpostorBaker edits
+  - Do: review agents/android AND-19 edits in Renderer.destroy and ImpostorBaker.
+  - Done when: approve or required changes.
+- [x] **REN-102** `P1` CLI-5 REN: offscreen render of a scene from a game or free camera
+  - Do: slice REN of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: a GPU test renders a scene to a target at a given size with game UI and no editor overlays.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -621,6 +687,36 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Dropped by the human 2026-12-14: no Linux or macOS machine to test on. Not verified; archived to leave the backlog. The export code stays.
   - Note: REN-69 and PHY-48 done; code complete, needs one run of a Linux and a macOS export on a real machine (human)
   - Deps: REN-69, PHY-48
+- [x] **AST-76** `P2` Export cooks ETC2 textures alongside ASTC (GL ES 3.0 devices)
+  - Do: (human 2026-12-09, GL ES 3.0 fallback) Android export also cooks each texture to ETC2 (RGB8/RGBA8 EAC) in KTX2 with mips, next to the ASTC 4x4 file; the runtime picks ASTC when supported, else ETC2; desktop decode fallback for both.
+  - Done when: round-trip and decode tests for ETC2; an exported pack carries both and loads on desktop; asset tests green.
+  - Deps: AST-73
+- [x] **AST-77** `P0` Comment cleanup (AST files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to AST (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh AST reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **AST-78** `P1` TLG-62 s2: AssetsManager reference-only mode for headless sessions
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 2: promote the test-only gpuFreeAssets into a production reference-only mode (paths kept, missing files reported, no GL); QA-14's end-to-end test uses it.
+  - Done when: a headless open of a default project touches no GL; tests.
+- [x] **AST-79** `P2` Speed up slow export tests
+  - Do: (QA-38) ExportSettingsTest 34 s, ExportLauncherTest 27 s, JarAppenderTest 22 s build real jars. Use small fixture jars or build once per JVM.
+  - Done when: the three classes run under half their current time with the same assertions.
+  - Deps: QA-38
+- [x] **AST-80** `P2` Load cooked ASTC/ETC2 textures directly when the RHI supports block formats
+  - Do: (AND-12 result) in TextureLoader and AssetsManager.resolveTexture, when RhiContext.require().caps.blockFormats is not empty, load TextureCooker.cookedPathFor(path, ASTC_4X4 if in caps.blockFormats else ETC2), decode with Ktx2.decode, create TextureDesc(mipLevels = image.levels.size, blocks = ASTC_4X4 | ETC2_RGBA8 | ETC2_RGB8 from vkFormat, SRGBA8/RGBA8 from image.srgb) and uploadBlocks each level instead of decoding to RGBA8. Desktop keeps the decode fallback.
+  - Done when: with block-format caps the loader uploads cooked levels (unit test with a fake RHI), without them the RGBA8 path is unchanged; AND-12's device test still green.
+  - Deps: AND-12
+- [x] **AST-81** `P2` GameJarLocator dev-run path works with split module build directories
+  - Do: (TLG-61 design Q1a, approved by the lead 2026-12-13; docs/design/TLG-61.md §1.2 on agents/tooling, on master after round 60b-14a) §3.1: GameJarLocator assumes one build directory in dev runs; make it find classes across module output directories.
+  - Done when: a test covers the dev-run lookup with two module output dirs; export unchanged.
+- [x] **AST-82** `P2` Texture cook cache keyed on source bytes and cooking-relevant import settings; parallel cooking
+  - Do: (EDT-186 NEEDS AST) key CookCache.contentKey / AssetsPacker on the source bytes plus only the import settings that affect cooking (not the GUID or copied-source bookkeeping); consider cooking textures in parallel. Exports are 29 of ProjectLifecycleEndToEndTest's 38 s and most of the AST export tests.
+  - Done when: re-export of an unchanged project with new GUIDs hits the cache; ProjectLifecycleEndToEndTest time before/after in the result.
+- [x] **AST-83** `P3` Export label: lbl.export.target.android reads Android; translate the missing skate-player.aab failure
+  - Do: (EDT-190 NEEDS AST) in assets.properties rename lbl.export.target.android to "Android" (it builds an APK or an App Bundle); add an ExportDetail translation for a missing skate-player.aab.
+  - Done when: the label and the new detail exist in every locale file and the translation-coverage test passes.
+- [x] **AST-84** `P3` ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE with en/fr text
+  - Do: (EDT-191 NEEDS AST) add ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE (no args) with en/fr text in assets*.properties so EDT can replace the English AndroidExport.DEBUG_KEYSTORE_REFUSED string (EDT follow-up after).
+  - Done when: the detail exists in every locale file and the translation-coverage test passes.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -800,6 +896,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) add PlatformHost with the desktop implementation behind it; desktop identical.
   - Done when: desktop runs through PlatformHost; tests with a fake host; tests green.
   - Deps: ECS-49
+- [x] **ECS-51** `P0` Comment cleanup (ECS files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to ECS (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh ECS reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **ECS-52** `P1` Review INP-27's one-line change in Engine.createInputSystem
+  - Do: (NEEDS from INP-27, agents/input) INP-27 added activeCamera = { cameraManager.camera } to Engine.createInputSystem in ECS-owned engine/core/Engine.kt; confirm or adjust.
+  - Done when: reviewed; fix committed if needed.
+  - Deps: INP-27
+- [x] **ECS-53** `P1` Review AND-20's EngineExtensions allocation-free traversal
+  - Do: (AND-20 NEEDS ECS) review agents/android commit 0537165e8 (getAllChildren, getComponent, getAllComponents) and EngineExtensionsTraversalTest.
+  - Done when: approve or a list of required changes.
+- [x] **ECS-54** `P1` Review AND-19 Engine.kt/SceneSun.kt and SCR-24 Engine.kt restart hook
+  - Do: review agents/android AND-19 edits in Engine.kt and SceneSun.kt, and agents/scripting SCR-24's scriptServices restart hook in Engine.kt.
+  - Done when: approve or required changes.
+- [x] **ECS-55** `P2` Review AND-22's Engine.kt debug-draw sinks
+  - Do: review agents/android at 9b847629bade2b1f9c8dd89b76924e80d3bcdd10: Engine.kt's navigation/AI and IK debug sinks now go through DebugDrawSettings.sink(...).
+  - Done when: approve or required changes.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1049,6 +1161,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AST-72, docs/design/AST-72.md) AssimpCollisionMeshReader reads packed models through CookedModels/ModelData (engine/assets/cooked) in the game; Assimp stays editor-only. Merge agents/assets.
   - Done when: an exported pack builds mesh colliders without Assimp (test like CookedRuntimeOffAssimpTest); physics tests green.
   - Deps: AST-72
+- [x] **PHY-64** `P0` Comment cleanup (PHY files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to PHY (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh PHY reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **PHY-65** `P2` PhysicsSystem without a GL debug renderer for headless editor sessions
+  - Do: (EDT-183 NEEDS) the headless EditorSession (CLI/MCP) needs a physics world for navigation bake queries: let PhysicsSystem run without the GL debug renderer (no GL context).
+  - Done when: a headless session builds a physics world from a scene and answers ray/overlap queries; test without a GL context.
+- [x] **PHY-66** `P3` Shared edit-mode physics test harness (PhysicsSystem + PhysicsFrameSystem)
+  - Do: one test helper that builds a scene with both systems, used by tests that move bodies by editing transforms.
+  - Done when: a test that moves a static body in edit mode passes through the helper.
+- [x] **PHY-67** `P3` Inspector @Range lower bounds for collider and rigid body fields
+  - Do: (QA-21 NEEDS PHY) @Range min 0 on BoxCollider3D.margin and RigidBody3D.mass, friction, linearDamping, angularDamping; then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
+  - Done when: ComponentInspectorWidgetTest has no PHY pendingGaps line and passes.
+  - Deps: QA-21
+- [x] **PHY-68** `P1` Review AND-19 DebrisSettings/DebrisSystem edits
+  - Do: review agents/android AND-19 edits in DebrisSettings and DebrisSystem.
+  - Done when: approve or required changes.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1266,6 +1394,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AST-72, docs/design/AST-72.md) JointRemap gets its joint data from CookedModels/ModelData in the game; Assimp stays editor-only. Merge agents/assets.
   - Done when: an exported pack remaps joints without Assimp (test); animation tests green.
   - Deps: AST-72
+- [x] **ANI-57** `P2` GPL-74 ANI: enemy clips (aim/fire layer, melee, hit, death)
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) aim-and-fire upper-body layer, melee swing, hit reaction and death clip on the default humanoid, mapped in the character controller (death used only if the ragdoll is off).
+  - Done when: clip import tests; a controller test for the layer and the additive hit.
+  - Lead 2026-12-14: pack in ~/quaternius/Universal Animation Library[Standard].zip (CC0 1.0; Unity/UAL1_Standard.fbx, Unreal-Godot/UAL1_Standard.glb, _RM = root motion variants).
+- [x] **ANI-59** `P1` Foot IK stretches the skater's feet
+  - Do: (human, Discord 2026-12-10) in the skate game the foot IK looks wrong: the feet stretch. Find why (IK target beyond leg reach, bone scale/translation written instead of rotation, deck-lock sockets too far, two-bone solver not clamping) on foot and board, walking and skating; fix so bone lengths are preserved.
+  - Done when: test asserts thigh/shin/foot bone lengths stay within tolerance across walk, skate, push and stairs; GPU screenshot or pose test in MainScene; docs/testing steps.
+- [x] **ANI-60** `P0` Comment cleanup (ANI files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to ANI (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh ANI reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **ANI-61** `P1` Review AND-20's Animation and SkeletonComponent changes (channel grouping, per-skeleton bone binding)
+  - Do: (AND-20 NEEDS ANI) review agents/android commit c9d0c7859.
+  - Done when: approve or a list of required changes.
+  - Review verdict: code correct; required: unit test in AnimationUpdateTest for per-skeleton bone binding (one clip on two skeletons with different bone indices; rebinding after skeleton.bones[i] is replaced). Lead: skate-animation adds it on agents/animation after merging agents/android.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -1365,6 +1507,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AST-71) StreamingPlayer opens streams through PlatformDecoders.audio.openStream instead of decoding directly. Merge agents/assets.
   - Done when: streaming tests pass through the seam with a fake decoder; audio tests green.
   - Deps: AST-71
+- [x] **AUD-27** `P0` Comment cleanup (AUD files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to AUD (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh AUD reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **AUD-28** `P2` PcmStreamDecoder in its own file
+  - Do: (AND-9 NEEDS AUD) move PcmStreamDecoder out of StreamingPlayer.kt into its own file in the same package, no API change, so the Android build includes it directly.
+  - Done when: file moved, audio tests green; AND can drop the copy step in android/build.gradle.kts.
 
 ## Input — `INP` (`skate-input`)
 
@@ -1452,6 +1600,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-25** `P2` GPL-74 INP: AI input source
   - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) InputSource.AI (the sampler skips it), a world-axes move flag read by LocomotionSystem / CharacterInputs, TakeControl's release source.
   - Done when: input tests: an AI state is not overwritten; a world-axes move walks the same way whatever the camera.
+- [x] **INP-26** `P0` Comment cleanup (INP files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to INP (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh INP reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **INP-27** `P1` Capture the cursor during Play for third-person player scenes (Esc releases)
+  - Do: (NEEDS from GPL-80) capture the mouse cursor during editor Play and in exported games for third-person player scenes, Esc releases it (and re-click recaptures), so mouse look works without holding the right button.
+  - Done when: input tests for capture/release; works in the Parkour template and MainScene; docs/testing steps.
+- [x] **INP-28** `P1` Friendly binding names for keys and gamepad buttons, EN/FR
+  - Do: (TLG-64 split) a name table for ActionBinding: keys (Space, Esc, Left Shift, arrows...), mouse buttons, gamepad buttons by face (A/B/X/Y, LB/RB, LT/RT, left/right stick, Start/Back, D-pad), axes; EN and FR via game string tables; API used by GUI's {action:<id>} placeholder.
+  - Done when: every Keys/GamepadConstants value used in default bindings has an EN and FR name; unit test checks completeness.
+- [x] **INP-29** `P2` Input backend from the platform, not a hard-coded GlfwInputBackend
+  - Do: (TLG-61 design Q1a, approved by the lead 2026-12-13; docs/design/TLG-61.md §1.2 on agents/tooling, on master after round 60b-14a) core/Engine.kt:142 and input/InputProvider.kt:20 default to GlfwInputBackend(). Get the InputBackend from the platform (ServiceLoader or PlatformHost) as AudioDevice does; desktop registers GLFW.
+  - Done when: no runtime-home file references input/glfw/*; desktop input unchanged; tests.
+- [x] **INP-30** `P2` Input backend seam: detach hook on engine shutdown
+  - Do: (AND-19 NEEDS INP) the InputBackend seam has no detach hook, so a released engine leaves the backend attached; add one and call it from the engine's shutdown.
+  - Done when: a test shows shutdown detaches the input backend once.
+- [x] **INP-31** `P1` CLI-5 INP: scripted input timeline feeding the action map
+  - Do: slice INP of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: a timeline file drives actions in a headless run; parser tests.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -1752,6 +1918,38 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from SCR-20, commit d53b85b20 on agents/scripting) review AiBrain.forced and how AiSystem.update applies it; fix or simplify in GPL paths if needed. Merge agents/scripting.
   - Done when: the hook is reviewed, covered by an AiSystem test, gameplay tests green.
   - Deps: SCR-20
+- [x] **GPL-74** `P2` Enemy AI and navigation: design note
+  - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split) design note docs/design/GPL-74.md for enemy AI and navigation usable by the FPS arena and later games: navigation (navmesh bake or grid, path queries, agents avoiding each other), an AI component (perception: sight/hearing; states: idle, patrol, chase, attack, flee; uses AttackComponent and HealthComponent), editor support, debug drawing; sliced per domain with owners.
+  - Done when: the note is approved by the lead (and the human for its questions); slices are filed.
+  - Approved 2026-12-08; slices GPL-75 AST-74 INP-25 GPL-76 GPL-77 ANI-57 EDT-167 SCR-20 TLG-60; FPS arena TLG-59 depends on them. Close GPL-74 when TLG-60 is done.
+- [x] **GPL-80** `P1` Parkour controls and jump rework
+  - Do: (human, Discord 2026-12-10) in the Parkour template the controls are unusable and the jump needs a lot of work. Play it, list the concrete defects (input mapping, responsiveness, camera-relative movement, move triggers, jump height/arc/air control/landing), compare to standard third-person parkour games, and fix them in the parkour controller. Questions for the human go in the result as BLOCKED, not guesses.
+  - Done when: defect list with fixes in the result; controller tests for jump arc, coyote time/buffering, and each parkour move's trigger; docs/testing steps in the Parkour template.
+- [x] **GPL-81** `P1` Skate template control scheme still wrong
+  - Do: (human, Discord 2026-12-10) the skate game's control scheme is wrong (again, after GPL-47 and INP-20). Write a short note docs/design/<ID>.md: the current bindings per scheme (keyboard, gamepad), how reference skate games map them (Skate 3/Session flick-it, Tony Hawk buttons), what is wrong in ours, and the scheme you propose, with Questions for the human. Implement after approval.
+  - Done when: design note approved, scheme implemented, binding tests per scheme, docs/testing steps in MainScene.
+- [x] **GPL-82** `P0` Comment cleanup (GPL files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to GPL (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh GPL reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **GPL-83** `P2` Speed up ExportedGameModelsTest
+  - Do: (QA-38) ExportedGameModelsTest takes 43 s. Avoid a full export per case.
+  - Done when: under 20 s with the same assertions.
+  - Deps: QA-38
+- [x] **GPL-84** `P3` Inspector @Range lower bounds for gameplay components
+  - Do: (QA-21 NEEDS GPL) @Range lower bounds on GroundStateComponent (probeStartHeight, groundedDistance, snapDistance, sampleRadius, stepHeight, stepProbeDistance, maxSnapSpeed), FirstPersonCameraComponent.eyeHeight, InteractableComponent.radius, PickupComponent.count, TrailWriterComponent.wheelHeight (signed offsets state their own minimum); then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
+  - Done when: ComponentInspectorWidgetTest has no GPL pendingGaps line and passes.
+  - Deps: QA-21
+- [x] **GPL-85** `P2` AiSystem drives the humanoid controller's combat parameters
+  - Do: (TLG-60 NEEDS GPL) AiSystem sets aim/aimPitch while a ranged attack aims, fires the fire, melee and hit triggers, and death when there is no ragdoll, so enemies use ANI-57's clips; Showcase enemies then set controllerPath = HUMANOID_CONTROLLER (ask SMP via NEEDS).
+  - Done when: an AiSystem test checks each parameter and trigger against the attack state.
+- [x] **GPL-91** `P1` TLG-85 S1: skate mechanics built into the engine like swim
+  - Do: slice S1 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §5 (SkateGameplay and its four call sites go; skate components in the editor type registry; empty-scene no-skate-work test).
+  - Done when: skating works in editor Play and a desktop export with no SkateGameplay calls; tests per the note.
+  - Deps: QA-52
+- [x] **GPL-92** `P1` TLG-85 S2: delete the skate HUD
+  - Do: slice S2 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §6: SkateHudSystem, GameUi, ControlHints, HUD spawn and strings, TemplatePauseMenu hints option; skate events stay public.
+  - Done when: no HUD code or strings remain; pause menu and parity tests pass.
+  - Deps: QA-52
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -1870,6 +2068,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (NEEDS from AST-73) SdfFont.create(file, settings) reads CookedFonts.readFile(file.path) before generating, and the default font uses CookedFonts.readDefault(paths) (engine/assets/cooked/CookedFontFormat.kt); Engine.loadFont and default-font call sites included, so an exported game needs no font rasterizer. Merge agents/assets.
   - Done when: test: an exported pack's fonts load with the rasterizer mocked to fail; UI tests green.
   - Deps: AST-73, GUI-30
+- [x] **GUI-32** `P0` Comment cleanup (GUI files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to GUI (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh GUI reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **GUI-33** `P1` Load project string tables into the game strings (editor Play and export)
+  - Do: (NEEDS from TLG-65) load each project's Assets/strings.properties and its _<locale> variants into engine.gameStrings when a project opens, and ship them in the export pack next to the engine tables. Repro: create a Marble Run or Tetris project, press Play: the HUD shows !!marble.level!! placeholders; the exported game too. If the export pack part is AST code, report NEEDS AST.
+  - Done when: Marble Run and Tetris HUD text shows in Play and in an exported game; tests for load, locale fallback and packing.
+- [x] **GUI-34** `P1` In-game pause on its own action: Start and Esc, not ui.cancel
+  - Do: (human, 2026-12-13, GPL-81 Q4) give the in-game pause its own input action bound to gamepad Start and keyboard Esc instead of ui.cancel (gamepad B), so B is free while riding. ui.cancel still closes menus.
+  - Done when: Start/Esc open and close the pause menu, B during play does not pause, B still backs out of menus; binding tests.
+- [x] **GUI-35** `P1` Game UI text shows an action's current bindings: {action:<id>} placeholder
+  - Do: (TLG-64 split) a {action:<id>} placeholder in game UI text, resolved from ActionMap bindings + InputSchemeTracker.active (keyboard/mouse vs gamepad), refreshed when the device or the bindings change; binding names from game string tables EN/FR using INP's button name table. Optional script accessor ctx.input.bindingName(action) (coordinate with SCR via NEEDS if you add it).
+  - Done when: a label with {action:ui.pause} shows Esc on keyboard and Start on gamepad and updates on device switch and on rebind; tests.
+  - Deps: INP-28
+- [x] **GUI-36** `P1` ActionPlaceholders regex: escape the closing brace (Android's regex engine rejects it)
+  - Do: (AND-3 NEEDS GUI) engine/ui ActionPlaceholders.kt:58's regex has an unescaped closing brace; Android's java.util.regex rejects it and the engine crashes starting its UI systems. Escape it (patch from skate-android: /tmp/claude-1000/-mnt-c-workspace-kotlin-skate-worktrees-android/d54cc7d6-cc89-4ab2-9c15-2225aaad06c4/scratchpad/gui-action-placeholders.patch).
+  - Done when: the pattern compiles on Android (AND-3's Showcase emulator test passes) and desktop placeholder tests still pass; a unit test pins the pattern.
+- [x] **GUI-37** `P3` UI inspector: @Range bounds and @AssetRef pickers for UI components
+  - Do: (QA-21 NEEDS GUI) @Range lower bounds on fontSize, referenceWidth/referenceHeight, width/height, itemHeight; draw @AssetRef pickers in the UI inspector and annotate UIImageComponent.texturePath and UITextComponent.fontPath; then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
+  - Done when: ComponentInspectorWidgetTest has no GUI pendingGaps line and passes.
+  - Deps: QA-21
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -1949,6 +2167,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) navigation, agent and AI facades, events, publishNoise; completion index and docs.
   - Done when: script API tests in Kotlin Script and Lua.
   - Deps: GPL-77
+- [x] **SCR-21** `P0` Comment cleanup (SCR files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to SCR (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh SCR reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **SCR-22** `P2` Cut the first Kotlin script compile cost in test JVMs
+  - Do: (QA-38) the first .kts compile in each test JVM costs 20–30 s, across many domains' tests. Investigate a shared warm compiler/host, a compiled-script cache keyed by source hash, or a precompiled fixture for tests that don't test compilation.
+  - Done when: the first compile in a test JVM is measured before/after and is under 10 s, or the note explains why not.
+  - Deps: QA-38
+- [x] **SCR-23** `P2` Script hosts found through ServiceLoader (no hard-coded TypeScriptHost)
+  - Do: (TLG-61 design Q1a, approved by the lead 2026-12-13; docs/design/TLG-61.md §1.2 on agents/tooling, on master after round 60b-14a) ecs/systems/ScriptingSystem.kt:43 registers TypeScriptHost() directly. Discover script hosts through ServiceLoader; desktop registers TypeScript (Graal).
+  - Done when: no runtime-home file references TypeScriptHost; .ts scripts still run on desktop; tests.
+- [x] **SCR-24** `P2` Scripts read Health (ScriptHealth facade) and restart the scene
+  - Do: (TLG-59 NEEDS SCR) a read-only ScriptHealth facade (current, max, dead) registered as "Health", and scene.restart() reloading the scene as the pause menu does; on every script host.
+  - Done when: script API tests read Health on an entity and restart a scene; docs list both.
+- [x] **SCR-25** `P1` CLI-5 SCR: script API doc strings, generated scripting-api.md, script errors fail scene.run
+  - Do: slice SCR of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: every Script API member has a doc string, docs/scripting-api.md is generated under a sync test, a throwing script fails scene.run.
+  - Deps: CLI-7
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -2015,6 +2250,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Dropped by the human 2026-12-14 (Steamworks needs a 100 USD fee): not done. Archived to leave the backlog; the Steam code already written (07b/07c, SteamPlatformServices) stays for a later revisit.
   - Note: 07b/07c done; 07a spike needs the human's Steamworks account time (decision Q6); 07d/07e/07f follow it
   - Deps: AST-43, AST-31
+- [x] **NET-17** `P0` Comment cleanup (NET files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to NET (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh NET reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **NET-18** `P2` PlatformServices provider through ServiceLoader (no default SteamPlatformServices)
+  - Do: (TLG-61 design Q1a, approved by the lead 2026-12-13; docs/design/TLG-61.md §1.2 on agents/tooling, on master after round 60b-14a) platform/NoOpPlatformServices.kt:84 defaults to SteamPlatformServices.tryCreate(). Make PlatformServices a ServiceLoader provider registered by desktop; runtime falls back to NoOp.
+  - Done when: no runtime-home file references SteamPlatformServices/SteamPeerNetwork; Steam still works on desktop; tests.
+- [x] **NET-19** `P1` PlatformServicesProvider: import ServiceConfigurationError (rule 14b)
+  - Do: (QA-43 NEEDS NET) engine/platform/PlatformServicesProvider.kt:22 names java.util.ServiceConfigurationError fully qualified; QA-42's guard fails once agents/online meets master. Import it.
+  - Done when: KotlinCodeQualityGuardTest green with master + agents/online.
+  - Deps: NET-18
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -2625,6 +2870,110 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) inspectors with EN/FR, Bake button with progress and status, Navigation viewport overlay, gizmos (cone, hearing, route), live state, profile save and load.
   - Done when: inspector tests (ranged rows, strings in both languages), a bake-off-thread test.
   - Deps: GPL-75, GPL-77
+- [x] **EDT-166** `P2` Android export (TLG-12 slice 16): Export window target Android
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) Export window target Android: SDK path preference (auto-filled from %LOCALAPPDATA%\Android\Sdk), package id and keystore in Project Settings, Install on device (adb install).
+  - Done when: editor tests cover the target, settings and the install command; an export from the editor produces the APK.
+  - Deps: AND-7, TLG-84
+- [x] **EDT-170** `P2` Viewport full-screen toggle button
+  - Do: (human, Discord 2026-12-10) add a button to the Game Viewport toolbar that toggles the existing F12 viewport full screen (view state, EDT-89). Icon, tooltip EN+FR, and the button shows whether full screen is on.
+  - Done when: clicking the button enters and leaves full screen exactly as F12 does, with no Undo entry; toolbar model test; docs/testing steps.
+- [x] **EDT-171** `P1` Load progress screen missing when opening a project
+  - Do: (human, Discord 2026-12-10) opening a project in the editor shows no load progress screen. Find why for every open path (File > Open, Recent Projects menu, project wizard, startup last project): load on the UI thread, or the screen not drawn before the load starts (rule 10). Show the progress screen with real progress until the scene is ready.
+  - Done when: every open path shows the progress screen until the scene is ready and the UI stays responsive; a test through the real ProjectManager open path asserts progress is published and the load runs off the UI thread.
+- [x] **EDT-172** `P2` Recent projects hide projects that no longer exist
+  - Do: (human, Discord 2026-12-10) the recent projects lists (File > Recent Projects, switch-project menu, project wizard, startup last project) show projects whose folder or .skateproject was deleted or moved. Skip missing ones when building the lists and prune them from the editor settings.
+  - Done when: delete a project folder, then it no longer appears in any recent list and the startup path does not try to open it; test.
+- [x] **EDT-173** `P2` New Project dialog close (X) button; audit other dialogs
+  - Do: (human, Discord 2026-12-10) the New Project dialog has no close (X) button unlike the other dialogs. Add it (closing cancels and creates nothing); check every other modal dialog and add X where it is missing.
+  - Done when: X closes the New Project dialog without creating a project; list of the other dialogs checked/fixed in the result; test.
+- [x] **EDT-174** `P0` Comment cleanup (EDT files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to EDT (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh EDT reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **EDT-175** `P2` TLG-62 s3a: project settings and input settings operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 3 (settings part): route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Note (TLG-70 result): this first EDT slice builds EditorSession(engine, projectManager, undoRedoManager) in Editor.kt (one construction site) and removes the save commands from the guard's migrating list. Engine now takes Engine(referenceOnlyAssets = false) for headless sessions.
+  - Deps: TLG-70, AST-78
+- [x] **EDT-176** `P2` TLG-62 s3b: project lifecycle, files and export operations (ExportWizard + ProjectExporter)
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 3 (lifecycle, files, export; Swing dialogs out of the operation path): route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Deps: TLG-70, AST-78
+- [x] **EDT-177** `P2` TLG-62 s4: scene and entity operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 4 (dialog out of SaveSceneAsCommand): route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-178** `P2` TLG-62 s5: component and prefab operations (generic component.set)
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 5: route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-179** `P2` TLG-62 s6a: material, texture, environment, post-process and water operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 6a (tinyfd out of MaterialActionHandler): route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-180** `P2` TLG-62 s6b: terrain operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 6b: route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-181** `P2` TLG-62 s7: animation, audio, physics and script operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 7: route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-182** `P2` TLG-62 s8: asset import and engine asset operations
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 8: route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-183** `P2` TLG-62 s9: bake operations (nav bake, fracture)
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 9: route the commands through operations in editor/operations; the editor handlers call the operation (one construction site); remove the routed commands from the guard's pending list.
+  - Done when: operations run on a headless session and from the editor; their pending entries removed; CliMcpParityGuardTest green; tests.
+  - Lead-assigned (human 2026-12-13, docs/design/TLG-62.md Q1 revised): you own this slice although it sits under editor/. You may edit its operation file in editor/operations, the editor handlers/call sites of the commands you route, and the CliMcpParityGuardTest pending list entries for them. Shared framework code (Operation, EditorSession, EditorOperations registry beyond adding your entries) stays TLG/EDT: report NEEDS TLG/EDT instead of changing it. Follow EDT-175's pattern (editor/operations, one EditorSession built in Editor.kt).
+  - Deps: TLG-70, AST-78
+- [x] **EDT-184** `P2` Project Settings > Game > Pause menu: checkboxes for the built-in rows
+  - Do: (NEEDS from TLG-63) checkboxes for GameSettings.hiddenEntries (values in PauseMenu.HIDEABLE_ENTRIES) in Project Settings > Game > Pause menu options, through a command, EN+FR.
+  - Done when: toggling a row hides it in Play; undoable; test.
+  - Deps: TLG-63
+- [x] **EDT-185** `P1` NavBakesTest frame-budget assertion flaky on CI
+  - Do: NavBakesTest.Frames_StayWithinTheirBudget_WhileTheWorkerBakes failed on CI (PR #171, run 48844006848: 'no frame blocks on the bake: 1302643 µs') on a comment-only branch. Make the test deterministic (assert the frame does not wait on the worker, e.g. with a latch or by counting main-thread work, not wall-clock on a shared runner).
+  - Done when: no wall-clock frame assertion left; test green 20 runs in a row locally.
+- [x] **EDT-186** `P2` Speed up slow editor tests with a shared read-only project fixture
+  - Do: (QA-38) EDT tests are 48% of CI test time: ProjectManagerCreateTest 99 s, ProjectLifecycleEndToEndTest 63 s, RecentProjectReopenTest 54 s, PrefabOverridesShowcaseTest 54 s. Share one read-only project fixture per JVM (copy-on-write where a test mutates) and cut repeated project creation.
+  - Done when: those four classes take under half their current time with the same assertions; no shared mutable state across classes.
+  - Deps: QA-38
+- [x] **EDT-187** `P2` Key Bindings window: Pause action label and editor Play handling for ui.pause
+  - Do: (GUI-34) the UI context has a new action ui.pause (Esc, gamepad Start; ui.cancel is now Esc and gamepad B only). Add action.ui.pause to editor/strings core.properties and core_fr.properties (Pause / Pause) so Window > Key Bindings shows a translated label, and check that in editor Play, Esc and Start reach the game's pause action the same way they reach an exported game (no editor shortcut swallows them).
+  - Done when: Key Bindings lists Pause with its EN and FR labels and Esc + gamepad Start defaults; a translation-completeness test covers the key; in editor Play, Start/Esc open and close the pause menu (test or docs/testing steps).
+  - Deps: GUI-34
+- [x] **EDT-188** `P2` EngineAssetCopier rescans every sidecar after each copied engine default
+  - Do: (GPL-83 result) EngineAssetCopier.copyEngineDefaults calls copy(), which calls projectResolver.invalidate() after every file, so the next overrideFile rescans and parses every sidecar under Assets/ (~6 s of a feature-showcase project creation in copy mode). Check the overrides once before the batch, or update the index without rescanning.
+  - Done when: copy-mode project creation does one sidecar scan per batch (test counts scans) and the feature-showcase creation time before/after is in the result.
+- [x] **EDT-189** `P2` AndroidExport uses ApkAssembler.hasLauncherIcons
+  - Do: (AND-16 NEEDS EDT) in AndroidExport (EDT-166) replace the private hasLauncherIcons path check with ApkAssembler.hasLauncherIcons(template); the path check skips the project icon with the release template.
+  - Done when: an editor export from the release template carries the project icon; test.
+  - Deps: AND-16
+- [x] **EDT-190** `P2` Android export: App Bundle (Google Play) choice
+  - Do: (AND-8 NEEDS EDT) add an 'App Bundle (Google Play)' choice to the Android export: AabAssembler(D8.fromSdk(sdk), BundleSigner.find()) with the skate-player.aab template, refuse the debug keystore, write PlayListing.icon next to the .aab; through project.export so the CLI gets it.
+  - Done when: the editor exports a signed .aab (test keystore) that bundletool validates; refusal with the debug keystore; test.
+  - Deps: AND-8
+- [x] **EDT-191** `P3` Android export: missing skate-player.aab fails with ANDROID_BUNDLE_TEMPLATE_MISSING
+  - Do: (AST-83 NEEDS EDT) in AndroidExport.kt, when skate-player.aab is missing, return fail(ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING, searched) instead of ANDROID_FAILED with the hard-coded English string; update the AndroidExportTest assertion. Merge agents/assets first for the new ExportDetail.
+  - Done when: AndroidExportTest asserts the new detail and no English failure string is left in AndroidExport.kt.
+  - Deps: AST-83
+- [x] **EDT-192** `P3` Inspector @Range lower bound for GridLines.centerMarkerDistance
+  - Do: (QA-21 NEEDS EDT) add the bound; then delete their pendingGaps lines in ComponentInspectorWidgetTest (QA-21).
+  - Done when: ComponentInspectorWidgetTest has no EDT pendingGaps line and passes.
+  - Deps: QA-21
+- [x] **EDT-193** `P3` Animator inspector offers the bundled humanoid controller
+  - Do: (ANI-57 NEEDS EDT) add HUMANOID_CONTROLLER to AnimatorControllerCatalog.BUNDLED so it can be picked in the Animator inspector without copying it into the project (ANI-53 known limit).
+  - Done when: the catalog test lists the humanoid controller and picking it in the inspector assigns it.
+- [x] **EDT-194** `P3` App Bundle export: debug keystore refusal uses ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE
+  - Do: (AST-84 NEEDS EDT) replace AndroidExport.DEBUG_KEYSTORE_REFUSED with ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE so the message is translated.
+  - Done when: AndroidExportTest asserts the detail and no English failure string is left in AndroidExport.kt.
+  - Deps: AST-84
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -2846,6 +3195,127 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: wire the racing car's wheel objects to the PHY wheel visual sync; use handBrake for drifts.
   - Done when: the racing template's car wheels steer and spin in a test; template tests green.
   - Deps: PHY-61, TLG-57
+- [x] **TLG-25** `P2` Showcase follow-ups left by TLG-23: pool audio check and clothing remap demo
+  - Do: (from TLG-23) item 1: once AUD-15 lands, verify the pool's WaterComponent audio fields in the Feature Showcase and add the check to docs/testing; item 6: once skinned equipment shows in AppearanceSystem (GPL-24f), demo ANI-19's clothing remap in MainScene.
+  - Done when: both demos are in place and listed in the docs/samples.md checklist.
+  - Owner: skate-samples (TLG split, 2026-12-13).
+  - Lead 2026-12-14: GPL-28 is done (archived); item 6 (clothing remap demo in MainScene) is unblocked.
+  - Deps: GPL-28
+- [x] **TLG-56** `P2` Android export (TLG-12 slice 15): skate export --target android
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) headless cook + AND-6 from the CLI; SampleExportTest-style coverage for the FeatureShowcase.
+  - Done when: skate export --target android produces an installable Showcase APK in a test.
+  - Owner: skate-cli (TLG split, 2026-12-13).
+  - EDT-166 added ExportTarget.ANDROID and the Android branch of project.export (round 60b-23); once on master, skate-cli verifies the CLI path end to end.
+  - Deps: AND-7, TLG-84
+- [x] **TLG-59** `P2` TLG-13a: FPS arena demo with enemies
+  - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split §3, scope changed to an arena with enemies) FPS template: arena, enemies using the GPL-74 AI and navigation slices, crosshair, health, score and timer, restart; registry entry, EN/FR strings, tests, docs.
+  - Done when: the demo is selectable in New Project, enemies chase and attack, the player can win and lose; plays in the editor and exports; template tests green.
+  - Owner: skate-samples (TLG split, 2026-12-13).
+  - Deps: GPL-77, ANI-57, SCR-20, GPL-73, SCR-24
+- [x] **TLG-60** `P2` GPL-74 TLG: Feature Showcase [AI] area
+  - Do: (GPL-74 slice, docs/design/GPL-74.md §8, approved 2026-12-08 (lead Q1 own grid, Q2 editor bake + .nav, Q3 character controller via AI input; human Q4 tinted humanoid + new clips, Q5 ragdoll then gone after 5 s)) Feature Showcase [AI] area: a baked floor with a wall, a patrol guard (Shooter profile, slow fire, low damage) and a Rusher in a pen, tinted humanoids; Take Control of the Walker to be chased (rule 12).
+  - Done when: showcase test: the area exists and is baked; a headless Play in which the guard spots the Walker.
+  - From GPL-75: place a Navigation object over the demo floor and remove Navigation from ShowcaseCoverageTest's excluded list.
+  - Note (GPL-76): Navigation object with Debug Draw over a floor with walls, Nav Agents (Character mode, Input State source AI) following the Walker.
+  - Owner: skate-samples (TLG split, 2026-12-13).
+  - Deps: GPL-77, ANI-57, EDT-167
+- [x] **TLG-61** `P2` Android export (TLG-12 slice 2b): move to :engine-runtime / :engine-desktop modules
+  - Do: (docs/design/TLG-55.md 2b, approved by the lead 2026-12-08: Q1 a, Q2 a root stays the editor, Q3 a real directories) one pure git-mv commit into engine-runtime/ and engine-desktop/, gameJar from the three outputs, tools keep project(":"); the lead merges it between rounds and every worktree merges master.
+  - Done when: the three modules build, the guard passes, the game jar class list is unchanged and the editor runs; full suite green.
+  - Design approved by the lead 2026-12-13: Q1a (seam cuts first: INP-29 NET-18 SCR-23 AST-81), Q2a (interim LWJGL jars in :engine-runtime accepted), Q3a (TLG changes the 57 path-reading tests in one mechanical commit). The move runs in a quiet window the lead schedules.
+  - Deps: INP-29, NET-18, SCR-23, AST-81
+- [x] **TLG-62** `P1` CLI and MCP parity with the editor: audit and design note
+  - Do: (human, Discord 2026-12-10) GameEngine.md rule 15. Audit what the editor can do with project data (editor Commands, window actions, import, bake, export, settings) against tools/cli and tools/mcp (today: create, validate, export, run_scene, list/get entities, logs). Write docs/design/<ID>.md: gap table, the shared layer both use (the editor's own commands/services run headless, no second implementation), a guard test idea that fails when an editor command has no CLI/MCP route, and the slices per owning domain.
+  - Done when: design note with gap table, architecture and slices, BLOCKED awaiting design approval.
+- [x] **TLG-63** `P2` Pause menu tailored to each template
+  - Do: (human, Discord 2026-12-10) the same pause menu appears in every template; it should fit each one (no control scheme option in Marble Run, etc.). Each template declares its own pause menu entries and game options (GUI-24 GameOptions / hidden options). If the engine pause menu (engine/ui/PauseMenu.kt) cannot be configured per project, report NEEDS GUI with the API you need.
+  - Done when: each template's pause menu shows only entries relevant to it (list per template in the result); a test snapshots each template's pause menu.
+- [x] **TLG-64** `P2` Brief instructions (controls, goal) in every template's game UI
+  - Do: (human, Discord 2026-12-10) every game template shows brief instructions in its game UI: the controls and the goal. Build the control lines from the project's action bindings for the active scheme (keyboard or gamepad) so they stay correct when bindings change; strings EN+FR; can be hidden (e.g. a key or fade after some seconds).
+  - Done when: every template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing) shows instructions on Play; test asserts each template's scene has the instructions UI with non-empty text matching its bindings.
+  - Owner: skate-samples (TLG split, 2026-12-13).
+  - Deps: GUI-35, TLG-75
+- [x] **TLG-65** `P1` Marble Run template: missing text
+  - Do: (human, Discord 2026-12-10) text is missing in the Marble Run template's game. Find which texts do not render (HUD, level names, instructions) and why (template content, strings, font, or the engine UI text path). Fix template causes; report NEEDS GUI with a repro if it is the engine.
+  - Done when: every text element of Marble Run renders in Play and in the exported game; a test (GPU screenshot or UI snapshot) covers it.
+  - Deps: GUI-33
+- [x] **TLG-66** `P2` Feature Showcase city: textured, larger, in the background but reachable
+  - Do: (human, Discord 2026-12-10) the showcase city is untextured and very small. Place it in the background of the showcase (out of the way of the demo areas) at a believable scale, still reachable by walking/driving, with textured buildings and streets. If the OSM city generator cannot produce materials/textures, report NEEDS AST with what is missing.
+  - Done when: Feature Showcase city is textured, at the new scale and position, and reachable; GPU screenshot test; docs/testing steps.
+  - Owner: skate-samples (TLG split, 2026-12-13).
+- [x] **TLG-67** `P1` Big Island template: realistic island shape
+  - Do: (human, Discord 2026-12-10) the Big Island terrain is very weirdly shaped and unrealistic. Rework its generation (heightmap/noise, coast falloff, beaches, mountains, rivers if available) into a believable island.
+  - Done when: GPU screenshot from a few viewpoints shows a believable island; generation test (coastline closed, heights in range); docs/testing steps.
+  - (NEEDS from REN-84) Big Island's start view (BigIslandTemplate.startView) and its plateau sit among high peaks, and the biome rules shade the plateau and most of the island as grey rock: fix both with the reshape.
+- [x] **TLG-68** `P1` Parkour template: bigger arena with every supported parkour obstacle
+  - Do: (human, Discord 2026-12-10) the parkour arena is too small. Make it larger and include every parkour obstacle/move the engine supports (vault, step up, wall climb, ladder, hang and hop, drop, rope swing, roll, swim/dive if supported), each labeled.
+  - Done when: arena contains one labeled obstacle per supported move (list in the result); test that the template scene contains them; docs/testing steps.
+- [x] **TLG-69** `P0` Comment cleanup (TLG files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to TLG (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh TLG reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **TLG-70** `P1` TLG-62 s1: operation framework, headless EditorSession, generated MCP tools and CLI op/ops/batch, CliMcpParityGuardTest
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) §4-§5 slice 1.
+  - Done when: query operations work from both tools; MCP tools/list and CLI ops generated from EditorOperations.all; guard green with exempt/pending lists, each pending entry naming its slice task; tools:cli and tools:mcp tests.
+  - Note (AST-78): build the headless session's AssetsManager with referenceOnly = true and report missingReferences in results (TLG-62 design §4.2).
+- [x] **TLG-71** `P2` TLG-62 s10: delete SkateCliService duplicates, pending list empty, CLI/MCP docs generated from the registry
+  - Do: (TLG-62 slice, docs/design/TLG-62.md, approved 2026-12-10 by the lead: Q1a TLG owns the framework, area op files belong to the command owner (EDT); Q2a generic skate op/ops/batch, old commands as aliases; Q3a save on success, --dry-run; Q4a stateful MCP session with undo/redo; Q5a VCS exempt) slice 10.
+  - Done when: guard pending list empty; no loader/export duplicates in tools; docs/cli.md and tools/mcp/README.md generated; tests.
+  - Owner: skate-cli (TLG split, 2026-12-13).
+  - Deps: EDT-175, EDT-176, EDT-177, EDT-178, EDT-179, EDT-180, EDT-181, EDT-182, EDT-183
+- [x] **TLG-72** `P1` Feature Showcase island shelf: deeper and sloping down before the terrain edge
+  - Do: (NEEDS from REN-84) the showcase island (showcaseIslandTerrain / SHOWCASE_ISLAND recipe) has a flat 0.6 m-deep shelf (floor -1.6 m, sea level -1 m) running to the terrain's square edge; deepen it and slope it down before the edge so the surf stays a band along the beaches.
+  - Done when: GPU screenshot shows surf only along the beaches, no square edge visible; terrain recipe test.
+- [x] **TLG-73** `P2` Speed up slow sample and CLI tests
+  - Do: (QA-38) FeatureShowcaseDrivingTest 40 s, FeatureShowcaseCreateAndPlayTest 26 s, tools:cli CreateTemplatesTest 47 s, SampleExportTest 33 s. Share generated projects per JVM, narrow what each test builds.
+  - Done when: those four run under half their current time with the same assertions.
+  - Owner: skate-cli (TLG split, 2026-12-13).
+  - Deps: QA-38
+- [x] **TLG-74** `P2` Headless EditorSession gets an InputSystem with the built-in actions
+  - Do: (EDT-175 result) a headless EditorSession has no InputSystem (only created in Engine.initializeSystems() after a window exists), so input.editBindings / input.editProjectActions fail from the CLI and MCP. Give the headless session an input system with the engine's built-in actions registered (no window, no devices).
+  - Done when: input.editBindings and input.editProjectActions work from skate op and the MCP tool; tools:cli and tools:mcp tests.
+  - Owner: skate-cli (TLG split, 2026-12-13).
+- [x] **TLG-75** `P1` Marble Run, Tetris, Big Island, Parkour scripts use project actions instead of raw keys
+  - Do: (TLG-64 split, template side) define project actions for Marble Run, Tetris, Big Island and Parkour (keyboard + gamepad defaults) and move their scripts from raw key checks to those actions.
+  - Done when: each template plays the same with keyboard and gamepad through actions; tests per template that its actions exist and its scripts read no raw keys.
+- [x] **TLG-76** `P2` Builder: Smart App Control native-load blocks are host failures (exit 70)
+  - Do: add 'An Application Control policy has blocked this file' to INFRA_SIGNATURES in tools/herdr/builder.py (infra: smart_app_control, with a count); let full run testGpu even when :test fails (--continue inside the builder). docs/bugs.md already documents the cause (PHY-42).
+  - Done when: a builder_test case with the SAC message returns infra_failed/exit 70, not exit 1.
+- [x] **TLG-77** `P2` Builder: tree_state ignores docs/** and *.md; optionally build the commit snapshotted at submit
+  - Do: tree_state() in tools/herdr/builder.py hashes only paths that can change the build (exclude docs/**, *.md). Optional second step: snapshot the tree at submit (git stash create) and build that.
+  - Done when: a builder_test case that edits docs/x.md during a run reports no tree_changed warning; a .kt edit still does.
+- [x] **TLG-78** `P3` Builder: report and refuse a server older than master's builder.py
+  - Do: the server records the sha256 of builder.py at start in state.json; build.sh warns (or the request carries the client's hash and the server refuses) when they differ; document 'restart with builder.sh serve' as the fix.
+  - Done when: builder_test covers a hash mismatch; an env field the server does not apply is never silently dropped.
+- [x] **TLG-79** `P2` integrate.sh: accept <domain>=<sha>, create the branch with zero domains, refuse a stale copy
+  - Do: arguments d=sha merge <sha> with message 'Merge agents/<d> at <sha>' after git merge-base --is-ancestor <sha> agents/<d>; with only a round name, create or switch integration/<round> from BASE and stop; refuse to run when its own blob differs from origin/master's tools/herdr/integrate.sh.
+  - Done when: integrate.test.sh covers all three.
+- [x] **TLG-80** `P2` dispatch.sh --await: block until the agent is done or blocked, then print its last status lines
+  - Do: after sending the prompt, --await runs herdr agent wait <agent> --until done --until blocked and prints the status lines written after the dispatch (never older scrollback). The lead runs it with run_in_background.
+  - Done when: the lead file and herdr-dispatch name 'dispatch.sh --await' as the one dispatch command.
+- [x] **TLG-81** `P3` tools/herdr/verify-stack.sh: compile and guard-test every stacked part in order
+  - Do: for each part branch, build.sh compile, then build.sh test --tests 'com.pafoid.skate.architecture.*' plus the coverage guards; stop at the first failing part and print it.
+  - Done when: the integrate-round skill names it for stacked rounds.
+- [x] **TLG-82** `P3` Pre-push hook: refuse non-fast-forward pushes to integration/* and master
+  - Do: tools/herdr/hooks/pre-push, installed by install-hooks.sh.
+  - Done when: a test pushes a rewritten branch and is refused; a new branch and a fast-forward pass.
+- [x] **TLG-83** `P3` herd.sh: no default agent kind/worktree mode for agents it starts implicitly
+  - Do: herd.sh reads kind and worktree mode from a committed herd config (or from the running agents) instead of copilot/no-worktree defaults; or herd.sh --builder-only.
+  - Done when: herd-setup.test.sh: a bare herd.sh with one agent missing starts it like the others, never in the main checkout.
+  - Lead: after merge, update GameEngine.md (herd.sh example block ~line 132) to say herd.sh follows the running herd, then tools/herdr/herd.conf (claude, worktrees).
+- [x] **TLG-84** `P2` Ship the release player APK as the Android export template
+  - Do: (AND-7 NEEDS TLG) build the :android release player APK (unsigned) as part of the editor/CLI distribution so Android export (TLG-56, EDT-166) uses it as its template.
+  - Done when: the distribution contains the template APK at a documented path; the exporter finds it from both the editor and the CLI; test.
+  - Deps: AND-7
+- [x] **TLG-85** `P1` Engine/game separation: design note
+  - Do: (phase 61 step 1, docs/plans/phase-61.md) design note docs/design/TLG-85.md: inventory game code living in the engine (com.pafoid.skate.game.*, SkateGameplay, samples, templates) and engine code living in games; how a user project ships its own code (scripts only, or compiled Kotlin modules), the module boundaries (engine-runtime, engine-desktop, editor, game, samples), what moves where, a guard test for the boundary, and the migration slices per owner. Measure lines moved/removed. Questions for the human in the note.
+  - Done when: the note is approved by the lead (and the human for its questions) and its slices are filed.
+- [x] **TLG-89** `P1` Build queue run lane: launch the editor or a game, capture screenshots and video
+  - Do: (human 2026-12-14: agents may open windows on this machine to test for real) add a builder lane (build.sh run) that starts the editor or an exported game from a worktree's build, one window session at a time, with a timeout, and saves screenshots and an optional video in the job directory; agents never call gradlew directly. Document it in the agent files' build section.
+  - Done when: build.sh run launches the editor and a game in turn, captures a PNG and a short video, closes them, and a test covers the lane's argument handling.
+- [x] **TLG-94** `P1` CLI-5 TLG: skate and skate-mcp launchers in the editor distribution, on the PATH
+  - Do: slice TLG of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md); verify engine defaults resolve from an installed CLI outside the repo.
+  - Done when: an installed editor puts both on the PATH and skate validate works in a folder outside the repo.
+  - CLI-7 NEEDS TLG: the kit's .mcp.json and .vscode/mcp.json run skate-mcp with no path; on Windows the launchers are .bat files that MCP clients may not start without cmd /c: confirm or adjust the command.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -2949,6 +3419,70 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-33** `P3` ProjectRelativePathsGuardTest: no false positives on 'profile' and GUID fields
   - Do: (NEEDS from GPL-77) the guard flags any saved String field whose name contains 'file', so 'profile' counts as a path. Match whole words (file, path, folder) and skip @AssetRef GUID fields.
   - Done when: guard tests cover a 'profile' field and an @AssetRef field (not flagged) and a real path field (flagged); architecture tests green.
+- [x] **QA-21** `P2` Inspector guard becomes a hard failure; widget pass
+  - Do: (from QA-20): once the allowlist of `component-inspector-allowlist.txt` is empty, make the guard a hard failure and add a reflection-driven widget test (widget, range, asset picker per field).
+  - Done when: The allowlist is empty and the guard fails on any gap.
+  - Lead 2026-12-14: component-inspector-allowlist.txt has no entries left and every dep is archived; unblocked.
+  - Deps: ECS-29, PHY-36, PHY-38, REN-50, ANI-35
+- [x] **QA-31** `P2` Android export (TLG-12 slice 18): CI Android build job + emulator smoke
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) an Android build job (assemble + JVM tests) on every PR; an emulator smoke test nightly or on demand.
+  - Done when: CI runs the Android job green on a PR; the smoke workflow runs on demand.
+  - Deps: AND-7
+- [x] **QA-34** `P3` CI test JVM crash 0xC0000409 (round 58, run 48243645465)
+  - Do: the Windows CI test JVM exited -1073740791 (0xC0000409) with no failing test on integration/58e's push run; a rerun passed. Get the hs_err from the run's reports artifact if kept, find the native frame (Bullet, Jolt, OpenAL, STB), and make the crash reproducible or guarded; keep hs_err files in the CI artifact.
+  - Done when: the cause is named in docs/design/ with a fix or a guard, or the hs_err capture is in CI for the next occurrence.
+- [x] **QA-35** `P0` Comment cleanup (QA files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to QA (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh QA reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **QA-36** `P0` Pre-commit hook rejecting task-ID, banner and commented-out-code comments
+  - Do: (human 2026-12-10, rule 13; it was broken in ~2,000 new comment lines since 2026-12-05 because nothing enforced it) a git pre-commit hook under tools/herdr (shared by every worktree: core.hooksPath, set up by herd.sh and idempotent) that rejects staged ADDED lines in .kt/.kts that are comments naming a task ID or design section, banners, or commented-out code (same patterns as tools/herdr/comment-scan.sh: share them, do not copy them). Clear message naming file:line and rule 13. Removed lines and unchanged context never fail.
+  - Done when: shell test (like discord-dm.test.sh) covers each kind plus a clean commit; herd.sh installs it for the main checkout and all worktrees; README line.
+- [x] **QA-37** `P0` Comment guard test (rule 13) turned on after the cleanup round
+  - Do: (rule 13) architecture guard test failing on any comment naming a task ID or design-note section, banners and commented-out code in src/main, src/test and tools (no allowlist), using the same patterns as the pre-commit hook; run on the integrated round-60 branch and fix any leftovers.
+  - Done when: guard green on the integrated round with zero allowlist entries; detection test for each kind.
+  - Deps: EDT-174, REN-85, PHY-64, GPL-82, ECS-51, AST-77, ANI-60, TLG-69, VK-18, NET-17, GUI-32, AUD-27, INP-26, SCR-21, QA-35, AND-11
+- [x] **QA-38** `P0` Cut CI time from ~23 min to under 10
+  - Do: (human 2026-12-11: CI takes 20-25 min per PR and slows every round). Lead's measurement on run 48843959645 (windows-latest, 23.5 min): setup + cache restore ~1 min (Gradle cache restores fine); configure + compileKotlin ~3 min; compileTestKotlin ~3 min; unit tests ~15.5 min (18:15:30 to 18:31:05) with the jacoco agent on, maxParallelForks = 4 vCPU / 2 = 2, forkEvery = 100. Also every integration PR runs CI twice (push on integration/** AND pull_request), and master runs get cancelled/re-run. Measure first: per-class test durations from the test-results XML of a recent run (artifact 'reports'), top 30 slowest classes and their share; fork startup cost; compile time. Then cut: (1) one run per PR (pull_request for PRs, push only on master); (2) coverage off on PR runs (keep it on master or a nightly); (3) shard unit tests over a matrix of parallel jobs, balanced by measured duration, with the Gradle build cache shared so shards do not each recompile from scratch (or compile once and pass classes as an artifact); (4) more forks per runner if memory allows, and reconsider forkEvery; (5) evaluate running the tests that need no Windows natives on ubuntu runners. Report slow test classes per owning domain as NEEDS so their owners speed them up.
+  - Done when: a PR's CI wall time (first job start to last job end) is under 10 min on two consecutive integration PRs, with the same tests run; before/after table in docs/design/<ID>.md; NEEDS lines for the slowest test classes.
+- [x] **QA-39** `P2` Point test JVMs at the shared Kotlin script compile cache
+  - Do: (SCR-22, docs/design/SCR-22.md 'What is left') in build.gradle.kts tasks.withType<Test>().configureEach add systemProperty("skate.scripts.compileCache", layout.buildDirectory.dir("kts-cache").get().asFile.absolutePath) so test JVMs load compiled .kts jars instead of warming the compiler. Optionally cache build/kts-cache in CI with actions/cache keyed on a hash of src/main/kotlin/com/pafoid/skate/engine/scripting/api/** and the Kotlin version.
+  - Done when: the property is set for :test and :testGpu; a rerun of a script-heavy test class shows the first compile under 1 s (SharedScriptCache hits > 0); CI timings before/after noted in the result.
+  - Note: tests that assert KotlinScriptHost compilations/diskCacheHits counts or compile errors may change once the shared cache is on; check them (or construct those hosts with sharedCacheDir = null).
+  - Deps: SCR-22
+- [x] **QA-40** `P1` Root build.gradle.kts task-ID comments and guard coverage for root .kts files
+  - Do: (QA-37 result) reword the ~10 task-ID comments in the root build.gradle.kts (REN-13, PHY-17/20, AST-27/34/54, EDT-60, GPL-26, QA-24, AND-1), comment-only, and extend CommentRulesGuardTest to scan root *.kts (build.gradle.kts, settings.gradle.kts) with the same patterns.
+  - Done when: guard scans the root .kts files, zero allowlist entries, a full-suite run (build.sh full) is green.
+  - Deps: QA-37
+- [x] **QA-41** `P2` pre-commit hook: on a merge commit, check only lines the merge introduces
+  - Do: (AND-13 result) tools/herdr/hooks/pre-commit rejects a master merge into an agent branch over rule-13 comments that already exist on master. When MERGE_HEAD exists, check only lines not present in either parent, so merges of master never trip on master's own lines.
+  - Done when: a merge that brings in an existing offending line from master commits cleanly, a merge resolution that adds one is still refused; hook test for both.
+- [x] **QA-42** `P2` KotlinCodeQualityGuardTest: flag qualified kotlin.* / java.* calls; clean the existing ones in src/main
+  - Do: (rule 14b, human 2026-12-13: widen the guard) extend KotlinCodeQualityGuardTest to flag fully qualified kotlin.* and java.* names in code (imports, KDoc and string literals excluded) and replace the ~64 existing ones in src/main with imports. Comment-only and import-only edits in other domains' files are allowed for this task.
+  - Done when: guard green with no allowlist; detection test for kotlin.* and java.*; build.sh full green.
+- [x] **QA-43** `P2` RuntimeDesktopApiGuardTest: TypeScriptHost is a desktop implementation, not an ALLOWED leftover
+  - Do: (SCR-23 NEEDS QA) move engine/scripting/host/TypeScriptHost.kt from ALLOWED to DESKTOP_IMPLEMENTATIONS (ScriptHost); check the INP-29 and NET-18 seams the same way (GlfwInputBackend, SteamPlatformServices/SteamPeerNetwork).
+  - Done when: ALLOWED no longer lists files that sit behind a ServiceLoader seam; guard green.
+  - Deps: SCR-23
+- [x] **QA-44** `P3` Guard: render tests never verify vector/matrix uploads by reference
+  - Do: (REN-92 NEEDS QA) architecture guard that flags verify { ... uploadVec[234]f( / uploadMat4f( in src/test/kotlin/com/pafoid/skate/engine/render/**, pointing to engine.render.shader.ShaderUploads.
+  - Done when: guard green on master with no allowlist; detection test.
+  - Deps: REN-92
+- [x] **QA-45** `P3` FakeGlesApi records texSubImage2D and allocation order
+  - Do: (REN-93 NEEDS QA) the fake texSubImage2D in FakeGlesApi only logs the call, so GLES unit tests cannot check that level 0 is allocated before region writes. Record calls in order and add the REN-93 unit test.
+  - Done when: a GLES unit test fails without REN-93's allocate-on-first-region fix.
+- [x] **QA-46** `P3` ProjectLifecycleEndToEndTest export timeout under full-suite load
+  - Do: (round 60b-15a) tests 6-9 of ProjectLifecycleEndToEndTest time out on export under full-suite load and pass alone (17/0). Check after AST-82 (cooking cache + 4-thread pool) and raise or remove the timeout, or make the export lighter.
+  - Done when: three full-suite runs without the timeout.
+- [x] **QA-47** `P1` android-smoke.yml fails: showcasePack runs the CLI on Linux without LWJGL natives
+  - Do: (QA-31 first run, gh run 49288237365) :android:showcasePack runs 'skate project.create' on the ubuntu runner and fails with 'Failed to locate library: liblwjgl.so'. Find why a headless project.create loads LWJGL natives (the CLI must run headless, TLG rules) and either stop that load (NEEDS to the owner) or add the Linux natives to the CLI runtime classpath; or run the smoke job's pack step on a Windows runner.
+  - Done when: android-smoke.yml passes once (gh workflow run android-smoke.yml).
+  - Deps: CLI-2
+- [x] **QA-48** `P3` NavBakesTest.Frames_WithAZeroBudget_ServeAtMostOneQueryEach is flaky under load
+  - Do: (60b-26 integrator NEEDS QA) the test failed in the full suite ('the bake did not end') but passes alone; make it deterministic under load (no wall-clock bound) or record it in docs/bugs.md.
+  - Done when: the test passes in three full-suite runs, or it is listed in docs/bugs.md with an owner task.
+- [x] **QA-52** `P1` TLG-85 S0: engine/editor/templates boundary guard with shrinking allowlists
+  - Do: slice S0 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §7.
+  - Done when: EngineGameBoundaryGuardTest replaces the two old guards, passes with today's offenders allowlisted, and fails on a new offender.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -3008,6 +3542,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: All Vulkan GpuTests pass with validation on and zero messages; VK-01..06 marked done.
   - Human 2026-12-08: official LunarG Vulkan SDK 1.4.363.1 installed at C:\VulkanSDK\1.4.363.1; VkLayer_khronos_validation is registered under HKLM\SOFTWARE\Khronos\Vulkan\ExplicitLayers, so the builder no longer forces SKATE_VK_VALIDATION=0. Run with SKATE_RHI=vulkan; do not load any other layer build.
   - Deps: QA-16
+- [x] **VK-14** `P3` Vulkan parity for REN-32 skinned clothes and texture compositing
+  - Do: (NEEDS from REN-32) run SkinnedClothesGpuTest's views on Vulkan: texture_composite.glsl compiles to SPIR-V and the composite target's UV orientation matches OpenGL. Parked with the rest of VK (deferred indefinitely, human 2026-11-09).
+  - Done when: the views match OpenGL within the parity tolerance on Vulkan.
+  - Deps: REN-32
+- [x] **VK-15** `P3` Vulkan parity for the vegetation pass (REN-38 task 14b)
+  - Do: (NEEDS from REN-38) vegetation pass on Vulkan at parity. Parked with the rest of VK.
+  - Done when: parity views match within tolerance.
+- [x] **VK-17** `P3` Vulkan parity for the ocean (water.glsl OCEAN variants, fog mode 4)
+  - Do: (NEEDS from REN-39) Vulkan parity for water.glsl OCEAN and OCEAN+PICKING: uOceanCutA/B[8] uniform arrays, the R8 mask sampled in vertex and fragment stages on unit 15, fog.glsl mode 4; port the OceanGpuTest views as parity views. Parked with the other VK parity tasks (human 2026-11-09).
+  - Done when: ocean parity views pass on build.sh gpu --rhi vulkan.
+  - Deps: REN-39
+- [x] **VK-18** `P0` Comment cleanup (VK files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to VK (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh VK reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **VK-19** `P2` Review AND-2's two parity test files
+  - Do: (NEEDS from AND-2, agents/android) review the two GL ES parity test files against the Vulkan parity test conventions.
+  - Done when: findings fixed or filed.
+  - Deps: AND-2
+- [x] **VK-20** `P2` VulkanDevice refuses block-compressed texture descs at createTexture
+  - Do: (REN-90 NEEDS VK) in VulkanDevice.createTexture call caps.requireBlocks(desc) before resources.createTexture(desc).
+  - Done when: a mocked test shows a blocks = ETC2_RGB8 desc is refused before any Vulkan call; rhi unit tests green.
+  - Deps: REN-90
 
 ## Android — `AND` (`skate-android`)
 
@@ -3019,3 +3575,142 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-12-09: every AVD on this host (Pixel_8_Pro API 37.2 ps16k, Medium_Phone API 37 google_apis and playstore; host/angle/swiftshader, GLESDynamicVersion) gives GL ES 3.0; only the physical Pixel 8 Pro (37301FDJG004HB) gives 3.2. Device lane: emulator for non-render tests, phone (ANDROID_SERIAL) for GL tests. Finish: merge agents/android in round 59 (after 58), restart skate-builder, ask the human to plug in the phone, run build.sh android device.
   - Human 2026-12-09 (revises TLG-12 Q2): the GL ES backend also supports GL ES 3.0 with fallbacks so GPU tests run on the emulator (GL ES 3.0 here) without the phone. AND-1's device check now needs GL ES 3.0 or newer on the emulator; the phone stays optional (ANDROID_SERIAL).
   - Deps: TLG-55
+- [x] **AND-2** `P2` GL ES 3.2 RHI backend
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) GL ES 3.2 RHI over GlesApi; GLSL 330 to #version 320 es translation; the §2 fallbacks; context-loss rebuild of every GPU resource. Tested in testGpu on desktop through LWJGL opengles (REN reviews).
+  - Done when: GPU tests pass on the GLES backend on desktop, with a context-loss test; desktop GL unchanged.
+  - Deps: ECS-50, REN-82
+- [x] **AND-3** `P2` Android player app
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) Activity + EGL 3.2 thread, AndroidPlatformHost (pause, resume, context loss, safe area, back to the pause menu), pack from the APK asset, saves in filesDir, NoOpPlatformServices.
+  - Done when: an instrumented test on the emulator loads the Showcase pack, renders, pauses and resumes keeping the scene.
+  - Note (AND-10): AND-10's remaining check moves here: the emulator renders the showcase test scene on a GL ES 3.0 context through the player app.
+  - Note: the remaining check waits on TLG-61 (engine runtime building for Android).
+  - Deps: AND-1, AND-2, AST-72, AST-73
+- [x] **AND-4** `P2` d8 of cooked scripts, InMemoryDexClassLoader, LuaJ check
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) d8 the cooked script classes and load them with InMemoryDexClassLoader behind ScriptLoader; check LuaJ (SCR reviews).
+  - Done when: instrumented test: the Showcase's .kts scripts run on the emulator.
+  - From SCR-19 (4bf0106c0): implement ScriptLoader with InMemoryDexClassLoader (extension dex); d8 each skate/scripts/<hash>.jar into skate/scripts/<hash>.dex; register PrecompiledKotlinScriptHost(paths::readBytes, loader = <dex loader>) with no fallback.
+  - Lead-assigned to skate-scripting (2026-12-14) to run AND-4..6 in parallel; skate-android reviews.
+  - Deps: AND-3, SCR-19
+- [x] **AND-5** `P2` Android input backend (gamepads, touch as UI pointer)
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) gamepads (InputDevice axes, buttons, hot-plug, rumble with VibratorManager) into the existing gamepad model; touch as UI pointer events only (INP reviews).
+  - Done when: tests map Android key and motion events to engine gamepad state; hot-plug works on the emulator.
+  - Lead-assigned to skate-input (2026-12-14) to run AND-4..6 in parallel; skate-android reviews.
+  - Deps: AND-3, INP-24
+- [x] **AND-6** `P2` OpenAL Soft (NDK, AAudio) behind AudioDevice
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) build OpenAL Soft with the NDK (AAudio backend) and a JNI binding for the AudioDevice calls, EFX included (AUD reviews).
+  - Done when: instrumented test plays a 3D source with reverb on the emulator; desktop audio unchanged.
+  - Lead-assigned to skate-audio (2026-12-14) to run AND-4..6 in parallel; skate-android reviews.
+  - Deps: AND-3, AUD-25
+- [x] **AND-7** `P2` APK assembly in engine/export/android
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) template APK + game.bin (STORED) + dex + manifest (label, icon, package id, version) + zipalign + apksigner (debug keystore by default).
+  - Done when: an assembled Showcase APK installs and launches on the emulator.
+  - From SCR-19: stop the Android export with androidUnsupportedMessage(androidUnsupportedScripts(paths)) when that list is not empty.
+  - Note (AND-4): APK assembly must call ScriptDexer.dexPack(game.bin, <apk assets dir>) so exported APKs carry assets/skate/scripts/<key>.dex (today only the test APK has them); also used by TLG-56 skate export --target android.
+  - Deps: AND-4, AND-5, AND-6
+- [x] **AND-8** `P2` Play Store (aab, release signing, listing) - nice to have
+  - Do: (TLG-12 Android, docs/design/TLG-12.md §6, approved by the human 2026-12-07) Android App Bundle, release signing and upload key, target SDK policy, store listing assets; never commit keystores.
+  - Done when: an .aab builds and validates with bundletool; docs/android.md covers the upload.
+  - Deps: TLG-56, EDT-166
+- [x] **AND-9** `P2` Android AudioDecoder: Ogg Vorbis via MediaCodec; KTX2 ASTC upload emulator test
+  - Do: (AST-73 Q1, lead decision 2026-12-08) Android AudioDecoder decodes Ogg Vorbis with MediaExtractor + MediaCodec (no JOrbis). Add an emulator test that uploads a cooked .ktx2 (ASTC 4x4) and compares it with Astc.decode.
+  - Done when: device lane tests: an Ogg clip decodes to the same length and rate as stb_vorbis on desktop; the KTX2 upload matches Astc.decode.
+  - Deps: AST-73, AND-1
+- [x] **AND-10** `P2` GL ES 3.0 fallbacks in the GL ES backend
+  - Do: (human 2026-12-09, revises TLG-12 §9 Q2) the GL ES backend runs on GL ES 3.0 as well as 3.2, choosing at context creation: shaders translated to #version 300 es when 3.2 is missing; RGBA16F targets only with EXT_color_buffer_float, else R11F_G11F_B10F, else RGBA8 with a mobile tonemap; depth clamp through EXT_depth_clamp else clamped in the vertex shader; timer queries only with EXT_disjoint_timer_query; textures ASTC when KHR_texture_compression_astc_ldr is present, else ETC2. REN reviews.
+  - Done when: GPU tests pass on desktop with the backend forced to the 3.0 path; the emulator (GL ES 3.0) renders the showcase test scene through the device lane; 3.2 path unchanged.
+  - Deps: AND-2, AST-76
+- [x] **AND-11** `P0` Comment cleanup (AND files, rule 13)
+  - Do: (human, Discord 2026-12-10; GameEngine.md rule 13, round 60) remove the useless comments in every file tools/herdr/comment-scan.sh attributes to AND (src/main, src/test, tools): all comments and KDoc naming a task ID or design-note section, banners, commented-out code, narrating comments, and KDoc that restates the name or type. Keep only a non-obvious why (invariant, ordering, native/API quirk, a unit the name cannot carry), rewritten without the task reference. Comments only: no code, name or behaviour change. Commit in a few commits by package.
+  - Done when: comment-scan.sh AND reports taskid=0 banner=0 code=0 and kdoc+line clearly reduced (before/after numbers in the result); git diff on the branch removes or rewrites comment lines only; your tiered tests green.
+- [x] **AND-12** `P1` GL ES texture path picks ASTC or ETC2 cooked files
+  - Do: (NEEDS from AST-76) in the GL ES texture path choose the cooked file with TextureCooker.cookedPathFor(path, supportsAstc) (ASTC via GL_KHR_texture_compression_astc_ldr) and upload each level with glCompressedTexImage2D using Ktx2.glInternalFormat(image.vkFormat).
+  - Done when: emulator/device test compares uploads against Etc2.decode and Astc.decode; GL ES GPU tests green.
+  - Deps: AST-76, AND-2
+- [x] **AND-13** `P0` Fix the REN-86 and VK-19 review findings on agents/android
+  - Do: fix findings 1–5 of docs/design/REN-86.md (on agents/render: git show agents/render:docs/design/REN-86.md): GlesBackendGpuTest's context-loss test samples undefined glyph texels (upload zeros first), UniformCache.changed records values for location -1 so relocate replays them (+ relocate unit test), check GL_GPU_DISJOINT_EXT in the GLES timer, drop task-ID references and the GlShaderParams-only wording. Then fix AND-a..AND-h of docs/design/VK-19.md (git show agents/vulkan:docs/design/VK-19.md) in GlesShowcaseParityGpuTest: terrain-state check, exact GL ES tolerances, GL error check, skip without an ES 3.2 context. Do not touch FeatureShowcaseVulkanParityGpuTest.kt (agents/vulkan changes it).
+  - Done when: build.sh gpu --tests 'com.pafoid.skate.engine.render.*' is green on agents/android, the relocate unit test passes, every listed finding is fixed or answered in the result.
+- [x] **AND-14** `P2` Device check: float readback with only half-float or packed-float extensions
+  - Do: (REN-91 F3) on a GL ES 3.0 device (or emulator profile) exposing only EXT_color_buffer_half_float, create an RGBA16F target, read it back, assert no GL error.
+  - Done when: build.sh android device test covers it.
+  - Dispatch to skate-android after AND-9.
+- [x] **AND-15** `P2` ExportedApkTest tolerates a cold-emulator am start timeout
+  - Do: (round 60b-21) ExportedApkTest fails on a cold emulator because am start -W times out. Accept 'Status: timeout' and rely on awaitPid and the play-log checks, or give the launch a longer wait.
+  - Done when: the test passes on a freshly booted emulator 3 times.
+  - Accepted on warm-emulator runs (f2a4bddc6); cold-boot coverage comes from the nightly android-smoke.yml (QA-31).
+- [x] **AND-16** `P2` Player template keeps ic_launcher resource names so exports get the project icon
+  - Do: (EDT-166 NEEDS AND) :android:playerTemplate shortens resource paths in the release build, so ApkAssembler cannot replace res/mipmap-*/ic_launcher.png with the project icon. Turn off resource path shortening (or record the mapping) for the template.
+  - Done when: an exported APK carries the project icon; test.
+- [x] **AND-17** `P2` Wire the mobile quality tier on Android and tune it to 30 fps
+  - Do: (REN-83 NEEDS AND) apply MobileQualityTier on Android before the renderer creates its scene frame buffer (MSAA is read at creation), mapping ShadowQualityLevel/msaaSamples/lodErrorScale/lodBias from the project; tune the tier's fields until the Showcase holds 30 fps on the emulator.
+  - Done when: Showcase at >=30 fps on the emulator with the tier on; device test records fps.
+  - Lead 2026-12-14: tier wired and fps recorded (f57fef25d). The emulator's GL ES 3.0 translator (3.3-4.0 fps) is not the target: the 30 fps goal moves to AND hardware task below. Closed on the wiring.
+  - Deps: REN-83
+- [x] **AND-18** `P1` android-smoke: showcaseApk works without ~/.android/debug.keystore
+  - Do: (60b-25 integrator NEEDS AND) create the debug keystore with keytool when it is missing (build task), or generate it in android-smoke.yml before the build; run 49326107698 failed on it.
+  - Done when: android-smoke.yml passes on a clean runner (gh workflow run android-smoke.yml), which also closes QA-47.
+  - Lead 2026-12-14: master run 49352873746 got past the build (keystore and CLI natives fixed) but the emulator did not boot within 10 minutes (exit 124).
+  - Lead 2026-12-14: master run 49445546568 (REN-98 merged): 7/9 pass; ShowcasePlayerTest times out waiting for frames (0 frames) and ExportedApkTest fails, on the SwiftShader emulator.
+  - Human 2026-12-14: if the two showcase tests pass on the real device, drop them from the emulator smoke set instead of fixing SwiftShader.
+  - Deps: REN-98
+- [x] **AND-19** `P2` Release the engine when PlayerActivity closes
+  - Do: (AND-17 finding) the engine stays in memory after PlayerActivity finishes. Shut it down in onDestroy (when isFinishing) and release GL, audio and asset caches.
+  - Done when: a test or device check shows the engine and its GL context released after the activity finishes, and relaunching the activity starts cleanly.
+- [x] **AND-20** `P3` Showcase holds 30 fps on GL ES 3.2 hardware with the mobile tier
+  - Do: (AND-17 follow-up; lead decision 2026-12-14: the 30 fps target applies to GL ES 3.2 hardware, not the emulator's GL ES 3.0 translator) profile the Showcase on a device and tune MobileQualityTier and systems cost (physics fixed steps, animation) to 30 fps.
+  - Done when: build.sh android device on GL ES 3.2 hardware records >=30 fps for the Showcase.
+  - Lead 2026-12-14: Pixel 2 XL (Android 11, API 30) tried, can't install (minSdk 36). Waiting for the human's newer phone over wireless adb (USB port broken).
+  - Lead 2026-12-14: Pixel 8 Pro connected over USB (serial 37301FDJG004HB, API 37); REN-96 is done. Pixel 5 (API 34) dropped by the human.
+  - Lead 2026-12-14: Pixel 8 Pro now on Wi-Fi adb, serial 10.0.0.249:34159 (paired).
+  - Deps: REN-96
+- [x] **AND-21** `P3` Drop EngineGame's explicit input detach (Engine.destroy does it)
+  - Do: (INP-30 NEEDS AND) remove (engine.inputProvider.backend as? AndroidInputBackend)?.detach() from EngineGame.Session.close(); Engine.destroy() now detaches the input backend. Merge agents/input first.
+  - Done when: the call is gone and the android input and release tests pass.
+  - Deps: INP-30
+- [x] **AND-22** `P2` Showcase on the Pixel 8 Pro dropped below 30 fps (29.1, 24.8) after round 60b-29
+  - Do: (AND-18 finding) find the regression or run-to-run variance since AND-20's 33.9/32.8 fps (suspects: REN-100 now renders local shadows, REN-98 ShadowBlock UBO); tune the mobile tier or ask REN via NEEDS.
+  - Done when: two device runs on 10.0.0.249:34159 record >=30 fps.
+  - Human (told skate-android directly, 2026-12-14): Android is good enough for now. Debug drawing off on Android; last valid run 26.2 fps (charging, warm). Closed; reopen as a new task when Android perf is picked up again.
+
+## CLI & MCP — `CLI` (`skate-cli`)
+
+- [x] **CLI-1** `P2` Headless navigation.bake operation
+  - Do: (EDT-183 follow-up) navigation.bake as an operation usable from the editor, CLI and MCP: bake on the headless session's physics world (PHY-65) and set the scene's navData without the editor's event handler; remove its pending guard entry.
+  - Done when: skate op navigation.bake writes Scenes/<scene>.nav and sets navData; editor Bake uses the same operation; tools:cli/tools:mcp tests.
+  - Deps: PHY-65
+- [x] **CLI-2** `P1` CLI runtime classpath carries the host OS's LWJGL natives (Linux, macOS)
+  - Do: (QA-47, BUG-032) tools/cli/build.gradle.kts: add runtimeOnly("org.lwjgl:<module>:3.3.6:natives-<host>") chosen by host OS (natives-linux, natives-macos/-arm64) for the root's LWJGL module list (at least lwjgl, lwjgl-assimp), so the CLI can create and open projects on Linux. Unblocks android-smoke.yml.
+  - Done when: skate project.create works on Linux (WSL JDK 17 by hand, or a test); QA-47 closes after gh workflow run android-smoke.yml passes.
+- [x] **CLI-3** `P2` skate export --target android --bundle (Google Play .aab)
+  - Do: (AND-8) expose the App Bundle path of project.export (EDT-190) in the CLI and MCP.
+  - Done when: skate export --target android --bundle writes a signed .aab in a test.
+  - Deps: EDT-190
+- [x] **CLI-4** `P1` CLI registers game Component serializers (SkateStateComponent) when loading a project pack
+  - Do: (60b-25 integrator NEEDS) the showcase pack's scene load in the CLI fails: no serializer for com.pafoid.skate.game.player.SkateStateComponent. Register the game modules' Component serializers in the CLI the same way the editor/player does (ServiceLoader or the existing registry), without hand-listing game classes.
+  - Done when: the CLI loads and packs the Showcase and MainScene scenes with no missing-serializer error; a test covers a game component round trip through the CLI loader.
+- [x] **CLI-5** `P1` Project AI kit: design note (split skate-project into focused skills, generated and kept in sync)
+  - Do: (phase 61 step 2, docs/plans/phase-61.md) design note docs/design/CLI-5.md for the AI files New Project generates (src/main/resources/templates/ai: AGENTS.md, SKILL.md, copilot-instructions.md): split into focused skills (layout and assets, scenes and prefabs, scripting API, CLI and MCP operations, physics and vehicles, game UI, animation, audio, multiplayer and export, testing a game headless) and decide whether some should be user-side agents; which files each AI tool reads (Claude, Copilot, Codex/AGENTS.md, others); generate the operation and script API sections from the engine's registries with a sync test; how existing projects get updates. Survey existing skill collections first with the find-skills skill and cite what you reuse. Template files are owned by SMP: slice the work per owner. Questions for the human in the note.
+  - Done when: the note is approved by the lead (and the human for its questions) and its slices are filed.
+- [x] **CLI-7** `P1` CLI-5a: AiKit renderer, manifest, sync test, golden docs/ai-kit
+  - Do: slice CLI-5a of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: AiKitSyncTest passes, docs/ai-kit is generated, today's files ported to the new layout.
+- [x] **CLI-8** `P1` CLI-5b: project.updateAiFiles, skate ai update, ops --grep, old-kit warning
+  - Do: slice CLI-5b of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: the op and aliases exist with parity guard green and tests.
+  - Deps: CLI-7
+
+## Samples & templates — `SMP` (`skate-samples`)
+
+- [x] **SMP-1** `P1` BigIslandScreenshotGpuTest fails on master
+  - Do: (round 60b-16) BigIslandScreenshotGpuTest fails on master (owner was TLG-67, now samples). Find whether the template or the test expectation is wrong after TLG-67/TLG-72 and fix it; add it to docs/bugs.md only if it cannot be fixed now.
+  - Done when: build.sh gpu --tests '*BigIslandScreenshotGpuTest' green on master.
+- [x] **SMP-2** `P2` Showcase [AI] enemies use the humanoid controller
+  - Do: (GPL-85 NEEDS SMP) set the Feature Showcase [AI] enemies' Animator controllerPath = HUMANOID_CONTROLLER (engine:Animations/humanoid.controller.json); check the guard aims and recoils and the Rusher punches (docs/testing/GPL-85.md). Merge agents/gameplay first.
+  - Done when: the showcase test asserts the enemies' controller path; FeatureShowcaseAiTest still passes.
+- [x] **SMP-6** `P1` CLI-5 SMP-a: prose for five kit skills and the AGENTS.md hub
+  - Do: slice SMP-a of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: five skills and the hub pass AiKitSyncTest with worked examples.
+  - Deps: CLI-7
+- [x] **SMP-7** `P1` CLI-5 SMP-b: prose for the other five kit skills
+  - Do: slice SMP-b of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
+  - Done when: the other five skills pass AiKitSyncTest with worked examples.
+  - Deps: CLI-7
