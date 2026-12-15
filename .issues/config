@@ -36,3 +36,5 @@ prefix.CLI.name = CLI & MCP
 prefix.CLI.owner = skate-cli
 prefix.SMP.name = Samples & templates
 prefix.SMP.owner = skate-samples
+prefix.CB.name = CrashBang! game (separate repo, built as an engine user)
+prefix.CB.owner = skate-gamedev
