@@ -1,8 +1,8 @@
 id: GPL-92
 title: TLG-85 S2: delete the skate HUD
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gameui
 deps: QA-52
 note: 
 created: 2026-12-14

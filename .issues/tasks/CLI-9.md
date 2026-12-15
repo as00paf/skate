@@ -10,3 +10,4 @@ updated: 2026-12-14
 ---
 - Do: slice CLI-5c of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
 - Done when: scene.capture writes a PNG through CLI and MCP (image content); tests.
+- INP-31 NEEDS CLI: ScenePlayer must call InputSystem.playTimeline(InputTimeline.parse(text)) for --input, report unknown actions and InputTimelineException messages, and run InputSystem.update(dt) before each copy.update(dt).

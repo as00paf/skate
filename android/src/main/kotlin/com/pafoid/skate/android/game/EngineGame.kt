@@ -7,7 +7,6 @@ import com.pafoid.skate.android.PlayerGame
 import com.pafoid.skate.android.createGlesDevice
 import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.android.host.AndroidPlatformHost
-import com.pafoid.skate.android.input.AndroidInputBackend
 import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
@@ -128,9 +127,8 @@ class EngineGame(
             release("platform services") { platform?.shutdown() }
             // Project statics (asset sources, physics and net settings, save slots) hold the pack's readers and caches
             release("project") { ProjectRuntime(engine).reset() }
+            // Also detaches the input backend: the activity's input state outlives the engine
             engine.destroy()
-            // The activity's input state outlives the engine
-            (engine.inputProvider.backend as? AndroidInputBackend)?.detach()
             // Engine-wide caches filled from this pack
             release("caches") {
                 FoliageAssets.clear()

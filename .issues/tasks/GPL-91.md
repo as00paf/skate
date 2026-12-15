@@ -1,8 +1,8 @@
 id: GPL-91
 title: TLG-85 S1: skate mechanics built into the engine like swim
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gameplay
 deps: QA-52
 note: 
 created: 2026-12-14

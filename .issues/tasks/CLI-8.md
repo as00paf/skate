@@ -1,8 +1,8 @@
 id: CLI-8
 title: CLI-5b: project.updateAiFiles, skate ai update, ops --grep, old-kit warning
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: CLI-7
 note: 
 created: 2026-12-14

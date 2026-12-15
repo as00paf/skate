@@ -1,8 +1,8 @@
 id: SCR-25
 title: CLI-5 SCR: script API doc strings, generated scripting-api.md, script errors fail scene.run
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: CLI-7
 note: 
 created: 2026-12-14

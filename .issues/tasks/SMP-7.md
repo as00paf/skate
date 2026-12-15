@@ -1,8 +1,8 @@
 id: SMP-7
 title: CLI-5 SMP-b: prose for the other five kit skills
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-animation
 deps: CLI-7
 note: 
 created: 2026-12-14
