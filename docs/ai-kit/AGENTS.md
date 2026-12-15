@@ -83,11 +83,11 @@ Read the skill for your task before you start. Tools without skill support read 
 | [`skate-scripting`](.claude/skills/skate-scripting/SKILL.md) | Writing or fixing scripts and their inspector properties |
 | [`skate-operations`](.claude/skills/skate-operations/SKILL.md) | Finding the operation for a task and running operations from the shell or through MCP |
 | [`skate-physics`](.claude/skills/skate-physics/SKILL.md) | Rigid bodies, colliders, joints, vehicles, fracture and physics settings |
-| [`skate-game-ui`](.claude/skills/skate-game-ui/SKILL.md) | HUD, menus and other in-game UI |
+| [`skate-game-ui`](.claude/skills/skate-game-ui/SKILL.md) | HUD, menus, strings and other in-game UI |
 | [`skate-animation`](.claude/skills/skate-animation/SKILL.md) | Animation clips, controllers, masks, root motion and IK |
-| [`skate-audio`](.claude/skills/skate-audio/SKILL.md) | Sound sources, the mixer buses, reverb zones and sound imports |
+| [`skate-audio`](.claude/skills/skate-audio/SKILL.md) | Sound sources, music, the mixer buses, reverb zones and sound imports |
 | [`skate-ship`](.claude/skills/skate-ship/SKILL.md) | Exports, packing, Android builds, Steam and multiplayer settings |
-| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs and reading the logs |
+| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, game tests and reading the logs |
 
 ## Agents
 
