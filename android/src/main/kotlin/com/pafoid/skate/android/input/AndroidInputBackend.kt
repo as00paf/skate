@@ -38,7 +38,7 @@ class AndroidInputBackend(private val state: AndroidInputState = AndroidInput.st
      * The engine is gone: the shared [state] outlives it and must not keep its callback, which reaches the whole
      * engine. A newer engine's callback stays.
      */
-    fun detach() {
+    override fun detach() {
         if (state.connectionCallback === connection) state.connectionCallback = null
         connection = null
         mouse = null
