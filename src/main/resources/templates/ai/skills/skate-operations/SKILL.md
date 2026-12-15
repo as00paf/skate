@@ -23,7 +23,9 @@ index in `references/operation-index.md` names it).
 
 1. The index (`references/operation-index.md`) lists every id with a one-line description and its skill.
 2. `skate ops --area <area>` prints an area's operations with every option, its type and whether it is required.
-3. `skate ops | grep -i <word>` searches all of them (option lines match too).
+3. `skate ops --grep <words>` lists only the operations whose id, description or options contain every word, id
+   matches first (`skate ops --grep rigid body`); `--area` narrows it. In MCP: the `operations_search` tool
+   (`query`, optional `area`).
 
 Never guess an id or an option name: an unknown one is an error. Option types: `string`, `int`, `float`, `bool`,
 `path` (relative to the project), `entity` (a path, `Parent/Child`), `component` (a type such as `BoxCollider3D`),
@@ -55,7 +57,7 @@ operations: it is faster (one project load), atomic, and the file documents what
 ## Worked example: put a crate on the ramp
 
 ```
-skate ops | grep -i primitive                              # how to make a box: entity.createPrimitive
+skate ops --grep primitive                                 # how to make a box: entity.createPrimitive
 skate ops --area entity                                    # its options: --scene, --type, --name, --halfExtents
 skate op scene.entities . --scene MainScene                # is there a Level/Ramp? where is it?
 skate op entity.get . --scene MainScene --path Level/Ramp  # its Transform, to pick a position

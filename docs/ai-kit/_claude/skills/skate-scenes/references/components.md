@@ -620,7 +620,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `splashSpeed` | Float | `2` | Speed, in m/s, from which entering or leaving the water makes a splash. 0 turns the splashes off. |
 | `breathSeconds` | Float | `20` | How long the swimmer holds its breath with the head under water, in seconds. When it runs out the swimmer bails and respawns. 0 means unlimited. |
 | `breathRefillRate` | Float | `5` | Seconds of breath regained per second with the head out of the water. |
-| `breathWarning` | Float | `0.3` | Share of the breath (0 to 1) below which the HUD breath meter turns red. |
+| `breathWarning` | Float | `0.3` | Share of the breath (0 to 1) below which BreathChanged events report a warning. |
 | `animations` | Map<String, String> |  | Animation clip per swim state (TREAD, SURFACE_SWIM, DIVE, UNDER_IDLE, UNDER_SWIM, SURFACING, DIVE_IN). The clips also get the swimSpeed (0 to 1) and swimPitch (degrees) parameters. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SwimComponent"` |  |

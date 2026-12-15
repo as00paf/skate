@@ -391,6 +391,23 @@ slices.
 - **CLI commands in the kit** are checked by `AiKitCommandsTest` in `tools/cli` (the root test cannot see
   `CliArguments`); the read-only MCP session tools by `AiKitToolsTest` in `tools/mcp`.
 
+## Notes from CLI-5b
+
+- **Operations:** `project.updateAiFiles` (kind `file`, option `force`; CLI alias `skate ai update <project>
+  [--force]`) runs `AiKitUpdater` (package `templates`); `operations.search` (kind `query`, options `query`, `area`;
+  MCP tool `operations_search`) shares `OperationSearch` with `skate ops --grep <words>`. Every word must appear in
+  the id, the description or an option, case-insensitive; matches in the id rank first. The new area `operations`
+  belongs to the `skate-operations` skill.
+- **Manifest:** `.skate-ai-kit.json` also records `projectName` and `template`, so an update renders `{{template}}`
+  again. A kit with no manifest (the AiFiles kit) takes the template from its `AGENTS.md` ("created from the `x`
+  template"), else `empty`, and all its files count as changed by the user (they get `.new` files).
+- **Update rules as built:** a file that already matches the current kit is left as it is and recorded; a kept file
+  keeps its old recorded hash, so it still counts as changed next time; copying the `.new` content over the file makes
+  the next update record it and delete the `.new` file. `force` overwrites changed files but never deletes a changed
+  file the kit dropped. Manifest paths outside the project are ignored.
+- **Validate:** warns when the manifest's `engineVersion` is older than the engine (numbers compared one by one), when
+  the manifest cannot be read, or when the old kit's `skate-project` skill exists with no manifest.
+
 ## Questions for the human (answered)
 
 A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.
