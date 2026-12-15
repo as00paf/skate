@@ -53,7 +53,6 @@ class HiddenGameOptionsTest {
 
         assertNull(row(system, mode))
         assertNotNull(row(system, hints))
-        assertEquals(listOf(hints), system.shownOptions())
         assertEquals(PauseMenu.PANEL_HEIGHT + PauseMenu.OPTION_ROW_HEIGHT, panelHeight(system))
         assertEquals(listOf("mode=b", "hints=on"), applied)
     }

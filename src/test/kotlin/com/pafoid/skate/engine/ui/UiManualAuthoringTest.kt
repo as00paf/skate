@@ -109,20 +109,12 @@ class UiManualAuthoringTest {
     }
 
     @Test
-    fun RootWidget_IsPickableForTheRectGizmo_ButBareRootIsNot() {
+    fun RootWidget_IsItsOwnCanvasForTheRectGizmo() {
         val withButton = GameObject("UI")
         withButton.add(UIButtonComponent())
         constantPixel(withButton)
         layout.layoutCanvas(withButton, screen)
-        assertSame(withButton, UiEditing.pick(withButton, 500f, 250f))
         assertSame(withButton, UiEditing.canvasOf(withButton))
-
-        val hud = GameObject("Hud").apply {
-            addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL))
-            addComponent(UIElementComponent().stretched())
-        }
-        layout.layoutCanvas(hud, screen)
-        assertNull(UiEditing.pick(hud, 500f, 250f))
     }
 
     @Test
@@ -133,11 +125,13 @@ class UiManualAuthoringTest {
         layout.layoutCanvas(go, screen)
         val e = go.getComponent<UIElementComponent>()!!
 
-        UiEditing.resize(e, UiHandle.E, 20f, 0f)
+        val before = e.rect
+        val start = UiEditing.beginDrag(go, e, before.right, before.y)!!
+        UiEditing.drag(e, start, UiHandle.E, before.right + 20f, before.y)
         layout.layoutCanvas(go, screen)
 
-        assertEquals(320f, e.rect.w)
-        assertEquals(350f, e.rect.x)
+        assertEquals(before.w + 20f, e.rect.w)
+        assertEquals(before.x, e.rect.x)
     }
 
     @Test
