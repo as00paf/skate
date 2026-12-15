@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.ecs.components.MAX_BONES
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
@@ -95,5 +96,12 @@ class SkinningUboTest {
         device.events.clear()
         assertTrue(SkinningUbo.bind(shader, dropped))
         assertEquals(1, uploads())
+    }
+
+    @Test
+    fun aSkeletonOverTheDevicesJointLimit_IsReported_OnlyWhereTheShaderIsSmaller() {
+        assertTrue(SkinningUbo.warnIfOverLimit(boneCount = 65, limit = 56, backend = "OpenGL ES 3.0"))
+        assertFalse(SkinningUbo.warnIfOverLimit(boneCount = 56, limit = 56, backend = "OpenGL ES 3.0"))
+        assertFalse(SkinningUbo.warnIfOverLimit(boneCount = 65, limit = MAX_BONES, backend = "OpenGL"))
     }
 }

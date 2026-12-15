@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.lighting.SceneLights
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.render.shadow.CascadeFitter
 import com.pafoid.skate.engine.render.shadow.CascadeSplits
 import com.pafoid.skate.engine.render.shadow.LocalShadows
@@ -77,8 +78,9 @@ class ShadowPass(
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
 
         val light = SceneSun.of(scene)?.takeIf { it.castShadows }
-        SceneLights.collect(scene, sceneLights)
-        LocalShadows.allocate(sceneLights, cameraPosition, q.localLayers, frame.localSlots)
+        SceneLights.collect(scene, sceneLights, cameraPosition)
+        val localLayers = RhiContext.shaderLimit(ShaderLimits.MAX_LOCAL_SHADOW_LAYERS, q.localLayers)
+        LocalShadows.allocate(sceneLights, cameraPosition, localLayers, frame.localSlots)
         if (light == null && frame.localSlots.isEmpty()) return
 
         shadowRenderer.collect(scene)
