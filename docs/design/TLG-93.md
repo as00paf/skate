@@ -169,6 +169,13 @@ reload or Play, and reports a `ScriptError` whose file and line come from the fi
 module's loader (the class files keep `SourceFile` and line tables). Exported games behave the same: log, disable,
 carry on.
 
+As built (S4): `SystemManager` has no error hook, so `ProjectModuleHost` adds each module system wrapped in a
+`GuardedSystem` (phase, order and pause flags forwarded) and records it with `HookLedger.track`, which also calls
+`destroy()` on release. Two limits follow: `getSystem<ModuleSystem>()` does not find it, and `runsAfter`/`runsBefore`
+naming a module system type match nothing. A guard hook in `SystemManager` (ECS) would lift both. The host uses two
+ledger owners, `<project>/Code` (register) and `<project>/Code (Play)` (install), on the process-wide
+`HookLedger.process`.
+
 ## 6. Script bindings for the hooks (project scripts)
 
 Project scripts are the `.kts`, `.lua` and `.ts` files in `Code/`. They run in path order at project load, after the

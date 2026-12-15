@@ -31,6 +31,15 @@ class HookLedger(
     private val onHandlerError: (owner: String, error: Throwable) -> Unit = { _, _ -> },
 ) : GameHooks, EngineHooks {
 
+    companion object {
+        /**
+         * The ledger every project module and project script in this process registers through, so a conflict
+         * between two owners is always seen. Its handler errors are dropped: owners guard their own handlers
+         * (`ProjectModuleHost` reports them with the module's file and line).
+         */
+        val process: HookLedger by lazy { HookLedger() }
+    }
+
     /** The per-engine registries [EngineHooks] write to. */
     class EngineTargets(val systems: SystemManager, val events: EventSystem, val options: GameOptions) {
         companion object {

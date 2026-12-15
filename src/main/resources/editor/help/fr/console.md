@@ -24,6 +24,10 @@ Les onglets **Moteur** et **Éditeur** séparent les messages du moteur de jeu d
 
 Les erreurs de script qui surviennent pendant le jeu apparaissent aussi ici, avec le nom du script et la ligne.
 
+## Onglet Code
+
+L'onglet **Code** liste les erreurs du code du jeu du projet (`Code/`) : erreurs de compilation et erreurs levées par ses systèmes en mode Jeu (un système en échec s'arrête jusqu'au prochain rechargement ou mode Jeu). Cliquez sur une erreur pour ouvrir son fichier à la ligne dans l'[Éditeur de scripts](script_editor.md). Tant que le code a des erreurs, la dernière version qui a compilé continue de tourner.
+
 ## Fenêtres liées
 
 - [Historique des commandes](command_history.md) : les actions de l'éditeur derrière les lignes Action.
