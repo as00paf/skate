@@ -1,6 +1,6 @@
 id: SCR-26
 title: Script facades: Animator parameters and events, UI clicks and focus
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
