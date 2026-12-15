@@ -69,8 +69,9 @@ to merge.
    ```
 
    Save these lines as `check.jsonl`, run `skate batch . check.jsonl`, and fix every `ERROR` entry.
-3. A headless run does not yet play scripts or physics: it proves the scene loads, not that the game works. Say
-   which gameplay you could not check, so a person tries it in the editor's Play.
+3. A headless run plays the scene's scripts (a script that throws fails it), but has no window, no sound and no
+   player input: it proves the scene loads and runs, not that the game plays well. Say which gameplay you could not
+   check, so a person tries it in the editor's Play.
 4. Write what you learned about the game in `GAME.md`.
 
 A new game: read `skate-project` first (its "New game" section), then `skate-scenes` and `skate-scripting`.
