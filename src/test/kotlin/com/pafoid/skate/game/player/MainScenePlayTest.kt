@@ -97,7 +97,6 @@ class MainScenePlayTest {
 
     @Test
     fun MainScene_LoadsAtTheCurrentSchema_AndTheSkaterMovesOnPlay() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val systems = SystemManager()
         val text = saveMainScene(physics, systems)
@@ -151,7 +150,6 @@ class MainScenePlayTest {
 
     @Test
     fun MainScene_BoardFlickIsTunedAndTheFirstPersonCameraStepsWhileWalking() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val text = saveMainScene(physics, SystemManager())
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
@@ -196,7 +194,6 @@ class MainScenePlayTest {
 
     @Test
     fun MainScene_ALandingRaisesTheGroundsParticles_ThroughTheRealGroundAndSurfaceQueries() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val text = saveMainScene(physics, SystemManager())
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
@@ -205,7 +202,7 @@ class MainScenePlayTest {
         val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
         val chain = CharacterSystemsChain(cameras).init(scene)
         val surfaces = physics.surfaceQueries
-        // Wired as SkateGameplay.install wires it.
+        // Wired as SkateFeature.install wires it.
         val particles = SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } })
             .also { it.init(scene) }
         scene.start()

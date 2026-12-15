@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import com.pafoid.skate.editor.imgui.components.FieldKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.game.player.SkateGameplay
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.modules.SerializersModuleCollector
 import org.joml.Vector2f
@@ -39,7 +38,6 @@ class ComponentInspectorCoverageGuardTest {
 
     private fun registeredComponents(): List<KClass<out Component>> {
         // The game's components join the module only when the game registers them.
-        SkateGameplay.register()
         val found = ArrayList<KClass<out Component>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
             override fun <T : Any> contextual(kClass: KClass<T>, serializer: KSerializer<T>) {}

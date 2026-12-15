@@ -31,7 +31,6 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
-import com.pafoid.skate.game.player.SkateGameplay
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -224,7 +223,6 @@ class MountRecallTest {
     fun RecallIsBoundToRAndGamepadY_RIsFree_YIsSharedOnlyWithTheMountToggle() {
         val map = CharacterActions.register(ActionMap())
         EngineWiring.registerInteraction()
-        SkateGameplay.register()
         ActionPresets.applyTo(map)
         val r = ActionBinding.Key(Keys.R).sourceId()
         val y = ActionBinding.GamepadButton(3).sourceId()

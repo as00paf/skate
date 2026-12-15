@@ -96,7 +96,6 @@ class SkateAnimationFromDiskTest {
 
     @Test
     fun DefaultScene_FromDisk_LedgeIsGrindableUnderfootAndDrivesTheGrindState() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val scene = loadMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }
@@ -138,7 +137,6 @@ class SkateAnimationFromDiskTest {
 
     @Test
     fun DefaultScene_FromDisk_SkaterWalksAndRidesThroughTheAnimationSystems() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val scene = loadMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }
@@ -181,7 +179,6 @@ class SkateAnimationFromDiskTest {
     }
     @Test
     fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored() {
-        SkateGameplay.register()
         val physics = PhysicsSystem(debug, physics3d = world)
         val scene = loadMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }

@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.random.resolveSeed
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.fileExtension
@@ -45,7 +44,6 @@ private val engine = Engine()
 private val frameLimiter = FrameLimiter()
 
 fun main(args: Array<String>) {
-    SkateGameplay.register()
     val pack = GameBin.read(engine.logger) ?: return
     // A jar cannot carry -Dskate.debug, so a Debug export with the pack inside the jar records it in the pack index.
     if (pack.debug && System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")
@@ -80,7 +78,6 @@ fun main(args: Array<String>) {
     if (project.physicsFPS > 0) {
         engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
     }
-    SkateGameplay.install(engine)
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
 
     GameStartup.useScenePath(engine.foliageSystem, project)

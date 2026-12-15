@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.acceptsName
 import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.net.PredictionModelRef
-import com.pafoid.skate.game.player.SkateGameplay
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -43,7 +42,6 @@ class ComponentInspectorWidgetTest {
 
     @OptIn(ExperimentalSerializationApi::class) // SerializersModule.dumpTo is the only way to list the registered components
     private fun registeredComponents(): List<Class<*>> {
-        SkateGameplay.register() // the game's components join the module only once registered
         val classes = ArrayList<Class<*>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
             override fun <T : Any> contextual(kClass: KClass<T>, serializer: KSerializer<T>) {}

@@ -31,7 +31,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.game.player.SkateComboComponent
 import com.pafoid.skate.game.player.SkateStateComponent
 import com.pafoid.skate.game.player.SkateTrickInputComponent
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
@@ -64,7 +63,6 @@ class Skater(
     val playerController = PlayerController(waterResponse = WaterResponse.SWIM)
 
     init {
-        SkateGameplay.register()
         skate?.addChild(this)
 
         addComponent(transform)

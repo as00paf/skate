@@ -153,7 +153,6 @@ class MountPoseTest {
     }
 
     private fun rig(boardAt: Vector3f, boardYaw: Float): Rig {
-        SkateGameplay.register()
         val scene = Scene("test").apply { isRunning = true }
         val rider = FakeHandle(Vector3f(0f, 0f, 0f))
         val board = FakeHandle(boardAt, boardYaw)

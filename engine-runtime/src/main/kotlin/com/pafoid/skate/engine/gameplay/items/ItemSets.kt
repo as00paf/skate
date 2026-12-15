@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import java.io.File
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * Bundled item files a game contributes without the engine importing it. The project's `Assets/Items/` files load
@@ -21,9 +22,10 @@ object ItemSets {
         sets.remove(id)
     }
 
-    val ids: Set<String> get() = sets.keys
+    val ids: Set<String> get() = sets.keys.also { BuiltInFeatures.register() }
 
     fun load(db: ItemDatabase, projectRoot: File?, read: (String) -> String? = CharacterConfigs::readText, packed: List<String> = emptyList()) {
+        BuiltInFeatures.register()
         sets.values.forEach { db.loadAll(it, read) }
         projectRoot?.let { db.loadFolder(ProjectLayout.typeDir(it, AssetFolder.ITEMS)) }
         db.loadAll(packed, read)

@@ -19,7 +19,6 @@ import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.skater
 import com.pafoid.skate.game.player.withSkateComponents
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.player.TrickType
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
@@ -41,7 +40,6 @@ class SkateHudSystemTest {
     private val rider: SkateCharacter
 
     init {
-        SkateGameplay.register()
         SkateControls.select(ControlSchemes.BUTTONS.id)
         events.subscribe<TrickCompleted> { completed += it }
         val skater = GameObject("Skater").addComponent(PlayerController()).withSkateComponents()
