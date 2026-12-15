@@ -1,8 +1,8 @@
 id: SCR-34
 title: SceneScripts services parameter: scene.run input reaches scripts
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: CLI-9
 note: 
 created: 2026-12-15
