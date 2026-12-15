@@ -47,12 +47,30 @@ onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }
 
 ## Headless tools
 
-The Skate CLI works on this folder without opening a window:
+The Skate CLI and MCP server work on this folder without opening a window. Use `skate` when you can run shell
+commands; the MCP tools (server `skate`, configured in `.mcp.json` and `.vscode/mcp.json`) are for clients with no
+shell.
 
 ```
 skate validate .                 # checks the project file, every scene and the assets folder
 skate run . --frames 120         # runs the default scene headless and prints engine stats
 skate pack .                     # packs the assets into Builds/
+skate ops --area scene           # lists the operations of an area and their options
+skate op entity.get . --scene Main --path Player
 ```
 
-Run `skate validate .` after changing project files.
+Run `skate validate .` after changing project files, and `skate op logs.list .` after a gameplay run: it must show
+no errors. Try an edit with `--dry-run` first on a scene you have not inspected.
+
+## Skills
+
+Read the skill for your task before you start. Tools without skill support read the `SKILL.md` file directly.
+Project-specific notes go in `GAME.md`, which the engine never writes.
+
+{{skills}}
+
+## Agents
+
+Claude Code (`.claude/agents/`) and GitHub Copilot (`.github/agents/`) can delegate work to these agents:
+
+{{agents}}

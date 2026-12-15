@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "skate": {
+      "type": "stdio",
+      "command": "skate-mcp"
+    }
+  }
+}
