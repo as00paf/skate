@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach

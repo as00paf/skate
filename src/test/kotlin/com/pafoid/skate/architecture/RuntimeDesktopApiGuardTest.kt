@@ -99,7 +99,6 @@ class RuntimeDesktopApiGuardTest {
             "engine/physics3d/AssimpCollisionMeshReader.kt" to setOf(ASSIMP),
             "engine/render/ui/SdfFont.kt" to setOf(MEMORY),
             "engine/render/vegetation/ImpostorBaker.kt" to setOf(AWT),
-            "game/samples/FeatureShowcase.kt" to setOf(AWT),
             "engine/assets/project/FileTypes.kt" to setOf(ASSIMP),
             "engine/utils/IcoWriter.kt" to setOf(AWT),
         )
