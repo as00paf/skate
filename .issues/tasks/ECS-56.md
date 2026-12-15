@@ -1,6 +1,6 @@
 id: ECS-56
 title: SystemManager error hook so module systems run unwrapped
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: SCR-31
