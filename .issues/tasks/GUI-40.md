@@ -1,6 +1,6 @@
 id: GUI-40
 title: How to play panel: unresolved {action:instructions.toggle}; bottom hint line overlaps the panel
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: 
