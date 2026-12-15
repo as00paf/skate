@@ -1,6 +1,6 @@
 id: AND-21
 title: Drop EngineGame's explicit input detach (Engine.destroy does it)
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: INP-30

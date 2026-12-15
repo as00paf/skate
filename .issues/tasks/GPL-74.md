@@ -1,12 +1,12 @@
 id: GPL-74
 title: Enemy AI and navigation: design note
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
 note: 
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-14
 ---
 - Do: (docs/design/TLG-13.md, decisions 2026-12-08: human Q2 mouse look, Q3 arena with enemies, Q4 wheel visuals; lead Q1 split) design note docs/design/GPL-74.md for enemy AI and navigation usable by the FPS arena and later games: navigation (navmesh bake or grid, path queries, agents avoiding each other), an AI component (perception: sight/hearing; states: idle, patrol, chase, attack, flee; uses AttackComponent and HealthComponent), editor support, debug drawing; sliced per domain with owners.
 - Done when: the note is approved by the lead (and the human for its questions); slices are filed.
