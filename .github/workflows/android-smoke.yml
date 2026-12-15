@@ -1,0 +1,178 @@
+name: Android smoke
+
+# The Android player's instrumented tests on an emulator (QA-31, TLG-12 §6 slice 18), nightly on master and on demand:
+#   gh workflow run android-smoke.yml [--ref <branch>] [-f tests=all | -f tests=com.pafoid.skate.android.X,...]
+# The smoke set checks the toolchain (GL ES, physics natives), the player activity and the showcase's scripts (dex and
+# LuaJ); the showcase played and exported run on a phone (see SMOKE_TESTS). The image is API 36 (minSdk),
+# google_apis, x86_64: the API 37.0 image's gralloc mapper aborts SurfaceFlinger under emulator 37.3 on Linux
+# ("Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma", any -gpu mode), which restarts system_server mid-run
+# (AND-18). The runner has no GPU, so it renders with SwiftShader (GL ES 3.0, the engine's 3.0 path, AND-10).
+# The image, -gpu mode and extra emulator flags are dispatch inputs, to try another combination without an edit.
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Instrumented test classes, comma separated (fully qualified), or 'all'; empty runs the smoke set"
+        required: false
+        default: ""
+      image:
+        description: "Emulator system image (sdkmanager package)"
+        required: false
+        default: ""
+      gpu:
+        description: "Emulator -gpu mode"
+        required: false
+        default: "swiftshader_indirect"
+      emulator_flags:
+        description: "Extra emulator flags (e.g. -feature -GLDMA2)"
+        required: false
+        default: ""
+
+concurrency:
+  group: android-smoke-${{ github.ref }}-${{ github.event.inputs.image }}-${{ github.event.inputs.gpu }}-${{ github.event.inputs.emulator_flags }}
+  cancel-in-progress: true
+
+env:
+  SYSTEM_IMAGE: ${{ github.event.inputs.image || 'system-images;android-36;google_apis;x86_64' }}
+  # ShowcasePlayerTest and ExportedApkTest are left out (AND-18, lead 2026-12-14): they run on a phone through the device
+  # lane (build.sh android device --tests ...). On the runner's SwiftShader (legacy GL ES 3.0) the default 3D shader
+  # cannot link: its uniform blocks (LightBlock 256 vectors, ShadowBlock 88) take registers in the same file as the
+  # plain uniforms, so plain uniforms land past GL_MAX_FRAGMENT_UNIFORM_VECTORS (261) and the showcase renders no frame
+  # (run 49445546568). The ANGLE modes (-gpu swangle_indirect, guest) lose the emulator during the tests (runs
+  # 49448998107, 49449001487). Pass -f tests=all or name them to run them here anyway.
+  SMOKE_TESTS: >-
+    com.pafoid.skate.android.DeviceToolchainTest,com.pafoid.skate.android.PlayerActivityTest,com.pafoid.skate.android.ShowcaseScriptsTest
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools emulator platforms;android-37.0 build-tools;36.0.0 ndk;30.0.16248370 cmake;4.1.2
+            ${{ env.SYSTEM_IMAGE }}
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The x86_64 image runs only with hardware acceleration: give the runner user /dev/kvm.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Built before the emulator starts, so the build and the boot do not share the runner's 4 vCPUs. The test APK
+      # carries the showcase pack and the exported showcase APK (showcasePack, showcaseApk in android/build.gradle.kts).
+      - name: Build the app and test APKs
+        run: |
+          bash ./gradlew -Pskate.android=true :android:assembleDebug :android:assembleDebugAndroidTest \
+            -Pkotlin.incremental=false --console=plain
+
+      # QEMU_AUDIO_DRV=none: the guest keeps its audio device (OpenAL Soft opens AAudio as on a phone), the host
+      # side discards the sound; the runner has no sound server.
+      - name: Start the emulator
+        env:
+          QEMU_AUDIO_DRV: none
+          GPU: ${{ github.event.inputs.gpu || 'swiftshader_indirect' }}
+          EMULATOR_FLAGS: ${{ github.event.inputs.emulator_flags }}
+        run: |
+          # avdmanager and the emulator do not agree on the default AVD folder on the runner (run 49352873746:
+          # "Unknown AVD name [smoke]"), so both get it explicitly.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | avdmanager create avd --force -n smoke -k "$SYSTEM_IMAGE" -d pixel_6 -p "$ANDROID_AVD_HOME/smoke.avd"
+          # The default data partition fills up during the first boot ("Failed to free ... on storage device at /data",
+          # run 49374203900), and then the test APK cannot be installed.
+          printf 'disk.dataPartition.size=8G\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/smoke.avd/config.ini"
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds
+          if ! "$emulator" -list-avds | grep -qx smoke; then
+            echo "::error::the smoke AVD was not created"; ls -la "$ANDROID_AVD_HOME" "$HOME/.android" || true; exit 1
+          fi
+          ls -l /dev/kvm
+          "$emulator" -accel-check || true
+          echo "gpu=$GPU flags=$EMULATOR_FLAGS"
+          # shellcheck disable=SC2086
+          nohup "$emulator" -avd smoke -no-window -no-boot-anim -no-snapshot -gpu "$GPU" $EMULATOR_FLAGS \
+            -partition-size 8192 -accel on -memory 4096 -cores 3 -camera-back none -camera-front none > emulator.log 2>&1 &
+          emulator_pid=$!
+          adb="$ANDROID_HOME/platform-tools/adb"
+          # Up to 15 minutes for the first boot of a cold image; stop at once if the emulator process exits.
+          booted=0
+          for _ in $(seq 1 180); do
+            if ! kill -0 "$emulator_pid" 2>/dev/null; then
+              echo "::error::the emulator exited before it booted"; tail -80 emulator.log; exit 1
+            fi
+            if [ "$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=1; break; fi
+            sleep 5
+          done
+          if [ "$booted" != 1 ]; then
+            echo "::error::the emulator did not boot within 15 minutes"; tail -80 emulator.log; exit 1
+          fi
+          # sys.boot_completed can come before system_server settles (run 49371713522: "Can't find service: settings"
+          # just after the boot): wait until the settings and package services answer 3 times in a row.
+          "$adb" logcat -v threadtime > logcat-boot.txt 2>&1 &
+          ok=0
+          for _ in $(seq 1 60); do
+            if "$adb" shell cmd settings list global > /dev/null 2>&1 && "$adb" shell pm path android > /dev/null 2>&1; then
+              ok=$((ok + 1)); [ "$ok" -ge 3 ] && break
+            else
+              ok=0
+            fi
+            sleep 5
+          done
+          if [ "$ok" -lt 3 ]; then
+            echo "::error::system_server did not settle after the boot"
+            "$adb" logcat -d -b crash | tail -120 || true
+            tail -40 emulator.log; exit 1
+          fi
+          "$adb" shell df -h /data || true
+          "$adb" shell settings put global window_animation_scale 0
+          "$adb" shell settings put global transition_animation_scale 0
+          "$adb" shell settings put global animator_duration_scale 0
+          "$adb" shell input keyevent 82
+          echo "API $("$adb" shell getprop ro.build.version.sdk | tr -d '\r'), $("$adb" shell getprop ro.product.cpu.abi | tr -d '\r')"
+
+      - name: Instrumented tests
+        env:
+          TESTS: ${{ github.event.inputs.tests }}
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" logcat -c
+          "$adb" logcat -v threadtime > logcat.txt 2>&1 &
+          selection="${TESTS:-$SMOKE_TESTS}"
+          filter=()
+          if [ "$selection" != all ]; then filter=("-Pandroid.testInstrumentationRunnerArguments.class=$selection"); fi
+          echo "Tests: $selection"
+          bash ./gradlew -Pskate.android=true :android:connectedDebugAndroidTest "${filter[@]}" \
+            -Pkotlin.incremental=false --console=plain
+
+      - name: Screenshot
+        if: always()
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          "$adb" exec-out screencap -p > screenshot.png || true
+          "$adb" emu kill || true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke
+          path: |
+            android/build/reports/androidTests
+            android/build/outputs/androidTest-results
+            logcat.txt
+            logcat-boot.txt
+            emulator.log
+            screenshot.png
+          if-no-files-found: ignore

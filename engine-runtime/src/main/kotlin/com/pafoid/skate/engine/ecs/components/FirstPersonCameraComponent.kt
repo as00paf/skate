@@ -14,7 +14,7 @@ import org.joml.Vector3f
 @Serializable
 class FirstPersonCameraComponent(
     @GameObjectRef var targetName: String = "Skater",
-    var eyeHeight: Float = 1.6f,
+    @Range(min = 0.0) var eyeHeight: Float = 1.6f,
     var forwardOffset: Float = 0.25f,
     var pitch: Float = 10f,
     var followSharpness: Float = 25f,

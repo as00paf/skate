@@ -5,9 +5,18 @@
     <!-- GL ES 3.0 or newer; 3.2 runs the full renderer, 3.0 the fallbacks (TLG-12 §9 Q2, revised 2026-12-09) -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
+    <!-- Gamepad rumble (AndroidRumble). Gamepads and touch are optional: a phone without a pad still plays -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- The label and icon are the template's: an export replaces both (ApkAssembler) -->
+    <!-- largeHeap: the engine's buffers and decoded textures live on the Java heap on Android (direct buffers too) -->
     <application
         android:allowBackup="false"
+        android:largeHeap="true"
         android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
         android:label="Skate"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <activity

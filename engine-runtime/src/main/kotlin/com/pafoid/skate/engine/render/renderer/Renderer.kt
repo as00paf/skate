@@ -1,15 +1,23 @@
 package com.pafoid.skate.engine.render.renderer
 
+import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.RenderResources
 import com.pafoid.skate.engine.render.cache.GpuResources
+import com.pafoid.skate.engine.render.capture.CaptureCameraRig
+import com.pafoid.skate.engine.render.capture.CaptureView
+import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 
 class Renderer(
     var renderResources: RenderResources,
@@ -25,18 +33,78 @@ class Renderer(
 
     private var lastScene: Scene? = null
 
+    /**
+     * While set, every frame draws [CaptureView]: its camera, the game UI or not, and no editor overlays. For offscreen
+     * captures (the CLI and MCP render host); the scene and the active camera are left as they were.
+     */
+    var capture: CaptureView? = null
+
+    private val captureRig = CaptureCameraRig()
+
     fun render(scene: Scene) {
         lastScene = scene
         EngineStats.resetDrawCalls()
         EngineStats.resetStateChanges()
         // ImGui changes GL state between frames.
         device().beginFrame()
+        SkinningUbo.beginFrame()
 
         try {
-            renderResources.renderGraph.execute(scene)
+            val view = capture
+            if (view == null) renderResources.renderGraph.execute(scene) else renderCapture(scene, view)
         } finally {
             // The underwater fog is per frame: previews and thumbnails drawn later never inherit it
             FogUniforms.underwater = null
+        }
+    }
+
+    private fun renderCapture(scene: Scene, view: CaptureView) {
+        val passes = renderResources.renderPasses
+        val width = frameBuffer.width
+        val height = frameBuffer.height
+        val gameCamera = cameraManager.camera
+        val gameTransform = cameraManager.transform
+        if (captureRig.aim(view.camera, width, height)) {
+            cameraManager.camera = captureRig.camera
+            cameraManager.transform = captureRig.transform
+        } else {
+            captureRig.fitActive(gameCamera, width, height)
+        }
+        if (!view.ui) passes.geometry.renderer2D.ui.clear()
+        // Editor overlays: grid, debug lines and gizmos, selection outline, and the picking pass that serves them
+        val debugOn = passes.debug.isEnabled
+        val outlineOn = passes.selectionOutline.isEnabled
+        val pickingOn = passes.picking.isEnabled
+        passes.debug.isEnabled = false
+        passes.selectionOutline.isEnabled = false
+        passes.picking.isEnabled = false
+        try {
+            renderResources.renderGraph.execute(scene)
+        } finally {
+            passes.debug.isEnabled = debugOn
+            passes.selectionOutline.isEnabled = outlineOn
+            passes.picking.isEnabled = pickingOn
+            // The skipped debug pass did not age this frame's lines: age them here, or they pile up over a recording
+            if (debugOn) renderResources.renderers.debug.beginFrame()
+            cameraManager.camera = gameCamera
+            cameraManager.transform = gameTransform
+        }
+    }
+
+    /** Reads back the last rendered frame at the renderer's size. */
+    fun readFrame(): CapturedFrame {
+        val target = frameBuffer.target
+        val width = target.width
+        val height = target.height
+        val bytes = width * height * CapturedFrame.BYTES_PER_PIXEL
+        val pixels = NativeMemory.alloc(bytes)
+        try {
+            device().readPixels(target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, pixels)
+            val rows = ByteArray(bytes)
+            pixels.get(0, rows)
+            return CapturedFrame.fromBottomUp(width, height, rows)
+        } finally {
+            NativeMemory.free(pixels)
         }
     }
 
@@ -96,6 +164,10 @@ class Renderer(
         renderResources.localShadowMap?.destroy()
 
         renderResources.renderPasses.postProcess.destroy()
+
+        // The static baker holds the asset manager and this model renderer
+        val baker = FoliageImpostors.baker
+        if (baker is ImpostorBaker && baker.bakesWith(renderResources.renderers.model)) FoliageImpostors.baker = null
     }
 
     fun resize(width: Int, height: Int) {

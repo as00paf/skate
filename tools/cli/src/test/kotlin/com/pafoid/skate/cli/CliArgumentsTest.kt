@@ -43,6 +43,17 @@ class CliArgumentsTest {
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p")) }
         assertEquals(CliCommand.Export("p", "o", ExportTarget.LINUX), CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "linux")))
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "amiga")) }
+        assertEquals(
+            CliCommand.Export("p", "o", ExportTarget.ANDROID, "sdk"),
+            CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "android", "--android-sdk", "sdk")),
+        )
+        assertEquals(
+            CliCommand.Export("p", "o", ExportTarget.ANDROID, bundle = true),
+            CliArguments.parse(listOf("export", "p", "--bundle", "--out", "o", "--target", "android")),
+        )
+        val noAndroid = assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p", "--out", "o", "--bundle")) }
+        assertTrue(noAndroid.message!!.contains("--target android"), noAndroid.message)
+        assertFailsWith<CliParseException> { CliArguments.parse(listOf("export", "p", "--out", "o", "--target", "linux", "--bundle")) }
     }
 
     @Test

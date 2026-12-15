@@ -3,6 +3,7 @@ package com.pafoid.skate.android
 import android.content.Context
 import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
 import com.pafoid.skate.engine.assets.pack.PackSource
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
 import java.io.FileNotFoundException
 
@@ -22,8 +23,18 @@ class PlayerFiles(private val context: Context) {
         return descriptor.use { FileChannelPackSource(File(context.packageCodePath), it.startOffset, it.length) }
     }
 
+    /** An APK asset's bytes (the scripts' dex beside the pack), or null when the APK has none at [path]. */
+    fun readAsset(path: String): ByteArray? = try {
+        context.assets.open(path).use { it.readBytes() }
+    } catch (_: FileNotFoundException) {
+        null
+    }
+
     /** A game's save folder: removed with the app, never backed up (allowBackup is off). */
     fun saves(gameName: String): File = File(context.filesDir, "saves/$gameName")
+
+    /** The player's `game.settings.json` (language, quality), next to the saves. */
+    fun settings(): File = gameSettingsFileIn(context.filesDir)
 
     companion object {
         const val PACK_ASSET = "game.bin"

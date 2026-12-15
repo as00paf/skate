@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.lighting.ShadowMatrixUbo
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import com.pafoid.skate.engine.render.shadow.CascadeSplits
 import com.pafoid.skate.engine.render.shadow.LocalShadows
 import com.pafoid.skate.engine.render.shadow.ShadowBias
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
@@ -44,7 +44,7 @@ class LightingUniformsLoader {
 
     /**
      * Null [frame] turns shadows off. The sampler units are always set so the shadow samplers never alias the material
-     * samplers on unit 0.
+     * samplers on unit 0, and the light-space matrices block is always backed by [ShadowMatrixUbo].
      */
     fun loadShadowUniforms(shader: Shader, frame: ShadowFrame?) {
         shader.uploadInt(Uniforms.CASCADE_SHADOW_MAP, Uniforms.SHADOW_TEXTURE_UNIT)
@@ -53,7 +53,13 @@ class LightingUniformsLoader {
         val local = if (frame != null && frame.localTexture != null) frame.localSlots.size else 0
         shader.uploadInt(Uniforms.CASCADE_COUNT, cascades)
         shader.uploadInt(Uniforms.SHADOWED_LIGHT_COUNT, local)
-        if (frame == null || (cascades == 0 && local == 0)) return
+        if (frame == null || (cascades == 0 && local == 0)) {
+            ShadowMatrixUbo.bind(shader, null)
+            return
+        }
+        var localLayers = 0
+        for (s in 0 until local) localLayers = maxOf(localLayers, frame.localSlots[s].baseLayer + frame.localSlots[s].layerCount)
+        ShadowMatrixUbo.bind(shader, frame, cascades, localLayers)
 
         val pcf = frame.quality.pcfRadius
         shader.uploadInt(Uniforms.PCF_RADIUS, pcf)
@@ -61,7 +67,6 @@ class LightingUniformsLoader {
         if (cascades > 0) {
             for (i in 0 until cascades) {
                 val fit = frame.cascades[i]
-                shader.uploadMat4f(CASCADE_MATRIX_NAMES[i], fit.matrix)
                 vec4Set(splits, i, frame.splits[i + 1])
                 vec4Set(normalOffsets, i, ShadowBias.normalOffset(fit.texelWorldSize, pcf, frame.extraNormalOffset))
                 vec4Set(depthBiases, i, ShadowBias.depthBias(fit.depthRange, frame.extraDepthBias))
@@ -81,9 +86,6 @@ class LightingUniformsLoader {
                 lightIndices[s] = slot.lightIndex
                 lightBases[s] = slot.baseLayer
                 shader.uploadFloat(LIGHT_TEXEL_NAMES[s], LocalShadows.texelWorldSize(1f, slot.tanHalfFov, frame.localResolution))
-                for (layer in slot.baseLayer until slot.baseLayer + slot.layerCount) {
-                    shader.uploadMat4f(LOCAL_MATRIX_NAMES[layer], frame.localMatrices[layer])
-                }
             }
             shader.uploadIntArray(Uniforms.SHADOW_LIGHT_INDEX, lightIndices)
             shader.uploadIntArray(Uniforms.SHADOW_LIGHT_BASE, lightBases)
@@ -112,8 +114,6 @@ class LightingUniformsLoader {
         /** Sun shadows fade out over the last 10% of the shadow distance instead of ending in a hard line. */
         const val FADE_START_FRACTION = 0.9f
         private val ZERO = Vector3f()
-        private val CASCADE_MATRIX_NAMES = Array(CascadeSplits.MAX_CASCADES) { "${Uniforms.CASCADE_MATRICES}[$it]" }
-        private val LOCAL_MATRIX_NAMES = Array(LocalShadows.MAX_LAYERS) { "${Uniforms.LOCAL_SHADOW_MATRICES}[$it]" }
         private val LIGHT_TEXEL_NAMES = Array(LocalShadows.MAX_SHADOWED_LIGHTS) { "${Uniforms.SHADOW_LIGHT_TEXEL}[$it]" }
 
         /** For draws that reuse the default shader outside the scene (thumbnails). */
@@ -122,6 +122,7 @@ class LightingUniformsLoader {
             shader.uploadInt(Uniforms.LOCAL_SHADOW_MAP, Uniforms.LOCAL_SHADOW_TEXTURE_UNIT)
             shader.uploadInt(Uniforms.CASCADE_COUNT, 0)
             shader.uploadInt(Uniforms.SHADOWED_LIGHT_COUNT, 0)
+            ShadowMatrixUbo.bind(shader, null)
         }
     }
 }

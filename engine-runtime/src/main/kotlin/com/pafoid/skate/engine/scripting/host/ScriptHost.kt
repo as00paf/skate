@@ -58,11 +58,38 @@ interface ScriptHost {
     fun close() {}
 }
 
+/**
+ * A host built on its first use. The Kotlin compiler host is the runtime fallback of precompiled scripts; building it
+ * names the compiler's classes, which an exported Android game does not carry, so it is built only when a script
+ * needs compiling.
+ */
+class LazyScriptHost(
+    override val language: ScriptLanguage,
+    override val fileExtensions: Set<String> = language.extensions,
+    create: () -> ScriptHost,
+) : ScriptHost {
+    private val host = lazy(create)
+
+    override fun load(source: ScriptSource): ScriptLoadResult = host.value.load(source)
+
+    override fun reload(source: ScriptSource): ScriptLoadResult = host.value.reload(source)
+
+    override val completionProvider: CompletionProvider? get() = host.value.completionProvider
+
+    override fun close() {
+        if (host.isInitialized()) host.value.close()
+    }
+}
+
 class ScriptHostRegistry {
     private val hosts = mutableMapOf<String, ScriptHost>()
 
-    fun register(host: ScriptHost) {
+    /** Returns the hosts [host] replaced for all of their extensions, which the caller may close. */
+    fun register(host: ScriptHost): List<ScriptHost> {
+        val before = hosts.values.distinct()
         host.fileExtensions.forEach { hosts[it.lowercase().removePrefix(".")] = host }
+        val after = hosts.values.toSet()
+        return before.filter { it !in after }
     }
 
     /**

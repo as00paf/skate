@@ -105,6 +105,18 @@ class GlesDeviceContextLossTest {
     }
 
     @Test
+    fun Texture_OnAnApiThatReadsHeapBuffers_IsRestoredFromItsOwnCopy_WithoutStaging() {
+        api.readsHeapBuffers = true
+        val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 2, 1)) as GlesTexture
+        val pixels = ByteArray(8) { (it + 1).toByte() }
+        texture.upload(0, 0, ByteBuffer.wrap(pixels))
+        api.texImageDirect.clear()
+        restoreInNewContext()
+        assertEquals(listOf<Boolean?>(false), api.texImageDirect)
+        assertArrayEquals(pixels, api.images[listOf(texture.id, Gles.TEXTURE_2D, 0, 0)])
+    }
+
+    @Test
     fun Texture_RegionsOfAnOddWidthTexture_AreRestoredWithFourByteAlignedRows() {
         val mask = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 3, 2)) as GlesTexture
         mask.upload(0, 0, null)
@@ -237,6 +249,17 @@ class GlesDeviceContextLossTest {
         assertEquals(emptyList<String>(), api.stale)
         kept.close()
         assertEquals(0, api.live("buffer"))
+    }
+
+    @Test
+    fun Close_DropsLiveResources_SoTheirRetainedCopiesAreNotKept() {
+        device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(1f))
+        device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 1, 1))
+        assertEquals(2, device.liveObjects)
+        device.close()
+        assertTrue(device.isClosed)
+        assertEquals(0, device.liveObjects, "a closed device keeps nothing for a restore")
+        assertEquals(null, RhiContext.device)
     }
 
     @Test

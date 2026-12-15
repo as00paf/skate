@@ -3,6 +3,7 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpParam
 import com.pafoid.skate.editor.operations.OpParamType
+import com.pafoid.skate.editor.operations.OperationSearch
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.ExportTarget
@@ -24,11 +25,23 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
-    /** [target] null: pack only, as before `project.export` (the editor's export) took over. */
-    data class Export(val project: String, val output: String, val target: ExportTarget? = null) : CliCommand
+    /**
+     * [target] null: pack only, as before `project.export` (the editor's export) took over. [androidSdk]: the Android
+     * SDK folder for [ExportTarget.ANDROID]; null finds it (ANDROID_HOME, ANDROID_SDK_ROOT, the default install).
+     * [bundle]: an App Bundle (.aab, Google Play) instead of an APK; [ExportTarget.ANDROID] only.
+     */
+    data class Export(
+        val project: String,
+        val output: String,
+        val target: ExportTarget? = null,
+        val androidSdk: String? = null,
+        val bundle: Boolean = false,
+    ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float) : CliCommand
-    data class Ops(val area: String? = null) : CliCommand
+    /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
+    data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
+    data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
     data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
@@ -41,6 +54,7 @@ object CliArguments {
     const val DEFAULT_FRAMES = 60
     const val DEFAULT_DT = 1f / 60f
     const val DRY_RUN = "--dry-run"
+    const val BUNDLE = "--bundle"
 
     val usage: String = """
         Usage: skate <command> [options]
@@ -55,22 +69,32 @@ object CliArguments {
           pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                                     pack index's size, entries and decode time (AST-32)
           export <project> --out <folder> [--target ${ExportTarget.entries.joinToString("|") { it.name.lowercase() }}]
+                 [--android-sdk <folder>] [--bundle]
                                                     Export the game into <folder> as the editor does (project.export);
-                                                    default target pack_only (game.bin only, no game jar)
+                                                    default target pack_only (game.bin only, no game jar); android
+                                                    writes a signed <name>.apk (needs the Android SDK and the player
+                                                    template, see docs/android.md); android --bundle writes the App
+                                                    Bundle <name>.aab for Google Play instead, signed with the
+                                                    project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                                     Run a copy of a scene headless and print engine stats (scene.run)
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
-          ops [--area <area>]                       List the editor operations and their options
+          ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
+                                                    only those whose id, description or options contain every word
           op <id> <project> [--<option> <value>]... [--dry-run]
                                                     Run one operation; edits are saved unless --dry-run
           batch <project> <file.jsonl> [--dry-run]  Run one operation per line ({"op": <id>, "args": {...}}) in one
                                                     session, stopping at the first failure; saved at the end
+          ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
+                                                    this engine's kit; files you changed are kept, with the new
+                                                    version beside them as <file>.new, unless --force
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export and run
-        are aliases of the operations project.create, project.validate, project.pack, project.export and scene.run;
-        they print the operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
+        ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+        scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+        warnings). See docs/cli.md.
     """.trimIndent()
 
     fun parse(args: List<String>): CliCommand {
@@ -82,12 +106,11 @@ object CliArguments {
             "create" -> parseCreate(rest)
             "validate" -> CliCommand.Validate(parseArgs(name, rest, emptySet()).positional())
             "pack" -> parseArgs(name, rest, emptySet(), flags = setOf("--stats")).let { CliCommand.Pack(it.positional(), "--stats" in it.flags) }
-            "export" -> parseArgs(name, rest, setOf("--out", "--target")).let {
-                CliCommand.Export(it.positional(), it.required("--out"), it.options["--target"]?.let { t -> enumOption<ExportTarget>("--target", t) })
-            }
+            "export" -> parseExport(rest)
             "run" -> parseRun(rest)
             "sample" -> parseSample(rest)
-            "ops" -> CliCommand.Ops(parseArgs(name, rest, setOf("--area")).also { it.noPositionals() }.options["--area"])
+            "ops" -> parseOps(rest)
+            "ai" -> parseAi(rest)
             "op" -> parseOp(rest)
             "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
                 if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
@@ -95,6 +118,23 @@ object CliArguments {
             }
             else -> throw CliParseException("Unknown command '$name'")
         }
+    }
+
+    /** `ops [--area <a>] [--grep <words>...]`: words after the grep value join the query, so quotes are optional. */
+    private fun parseOps(rest: List<String>): CliCommand.Ops {
+        val parsed = parseArgs("ops", rest, setOf("--area", "--grep"))
+        val grep = parsed.options["--grep"]
+        if (grep == null) parsed.noPositionals()
+        val query = grep?.let { (listOf(it) + parsed.positionals).joinToString(" ") }
+        if (query != null && OperationSearch.words(query).isEmpty()) throw CliParseException("--grep needs at least one word")
+        return CliCommand.Ops(parsed.options["--area"], query)
+    }
+
+    private fun parseAi(rest: List<String>): CliCommand {
+        val sub = rest.firstOrNull() ?: throw CliParseException("'ai' expects a subcommand: ai update <project>")
+        if (sub != "update") throw CliParseException("Unknown 'ai' subcommand '$sub' (available: update)")
+        val parsed = parseArgs("ai update", rest.drop(1), emptySet(), flags = setOf("--force"))
+        return CliCommand.AiUpdate(parsed.positional(), "--force" in parsed.flags)
     }
 
     /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */
@@ -139,6 +179,14 @@ object CliArguments {
             throw CliParseException("--${param.name} must be JSON: ${e.message?.lineSequence()?.firstOrNull()}")
         }
         OpParamType.STRING, OpParamType.PATH, OpParamType.ENTITY, OpParamType.COMPONENT -> JsonPrimitive(value)
+    }
+
+    private fun parseExport(rest: List<String>): CliCommand.Export {
+        val parsed = parseArgs("export", rest, setOf("--out", "--target", "--android-sdk"), flags = setOf(BUNDLE))
+        val target = parsed.options["--target"]?.let { enumOption<ExportTarget>("--target", it) }
+        val bundle = BUNDLE in parsed.flags
+        if (bundle && target != ExportTarget.ANDROID) throw CliParseException("$BUNDLE is an Android export: add --target android")
+        return CliCommand.Export(parsed.positional(), parsed.required("--out"), target, parsed.options["--android-sdk"], bundle)
     }
 
     private fun parseSample(rest: List<String>): CliCommand.Sample {

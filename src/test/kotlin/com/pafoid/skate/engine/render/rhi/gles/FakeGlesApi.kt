@@ -12,6 +12,11 @@ class FakeGlesApi(
 ) : GlesApi {
     private var error = Gles.NO_ERROR
 
+    override var readsHeapBuffers = false
+
+    /** Whether each texImage2D's data was a direct buffer (null: no data). */
+    val texImageDirect = ArrayList<Boolean?>()
+
     private var nextName = 1
     private val names = HashMap<Int, String>()
 
@@ -28,6 +33,9 @@ class FakeGlesApi(
 
     /** (texture, level) -> internal format of texImage2D. */
     val internalFormats = HashMap<List<Int>, Int>()
+
+    /** (texture, image target, level) -> (width, height) of the texImage2D, to place texSubImage2D rows. */
+    private val imageSizes = HashMap<List<Int>, Pair<Int, Int>>()
 
     /** What readPixels writes, from the start of the buffer; the last read's format and type. */
     var framebufferBytes: ByteArray? = null
@@ -63,7 +71,7 @@ class FakeGlesApi(
 
     fun loseContext() {
         names.clear()
-        buffers.clear(); boundBuffer.clear(); images.clear(); compressedFormats.clear(); boundTexture.clear(); textureParameters.clear()
+        buffers.clear(); boundBuffer.clear(); images.clear(); imageSizes.clear(); compressedFormats.clear(); boundTexture.clear(); textureParameters.clear()
         vertexArrays.clear(); elementBuffers.clear(); framebuffers.clear(); sources.clear(); uniforms.clear(); blockBindings.clear()
         boundVertexArray = 0; boundFramebuffer = 0; currentProgram = 0
     }
@@ -166,22 +174,46 @@ class FakeGlesApi(
     override fun texParameterf(target: Int, pname: Int, value: Float) { textureParameters[boundTexture.getValue(target) to pname] = value }
     private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gles.TEXTURE_CUBE_MAP else target)
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
-        images[listOf(bound2D(target), target, level, 0)] = bytes(data)
-        internalFormats[listOf(bound2D(target), level)] = internalFormat
+        val texture = bound2D(target)
+        calls += "texImage2D $texture $target $level"
+        texImageDirect += data?.isDirect
+        images[listOf(texture, target, level, 0)] = bytes(data)
+        imageSizes[listOf(texture, target, level)] = width to height
+        internalFormats[listOf(texture, level)] = internalFormat
     }
     override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
         if (internalFormat in refusedFormats || internalFormat !in driverFormats) {
             error = Gles.INVALID_ENUM
             return
         }
+        calls += "compressedTexImage2D ${bound2D(target)} $target $level"
         images[listOf(bound2D(target), target, level, 0)] = bytes(data)
         compressedFormats[listOf(bound2D(target), level)] = internalFormat
     }
     override fun texImage3D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer?) {
+        calls += "texImage3D ${boundTexture.getValue(target)} $target $level"
         for (layer in 0 until depth) images[listOf(boundTexture.getValue(target), target, level, layer)] = null
     }
     override fun texSubImage2D(target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
-        calls += "texSubImage2D $x $y $width $height"
+        val texture = bound2D(target)
+        calls += "texSubImage2D $texture $level $x $y $width $height"
+        val key = listOf(texture, target, level, 0)
+        // A region into a level texImage2D never allocated, or outside it, is a GL error and writes nothing
+        val size = imageSizes[listOf(texture, target, level)]
+        if (key !in images || size == null) {
+            error = Gles.INVALID_OPERATION
+            return
+        }
+        val (levelWidth, levelHeight) = size
+        if (x + width > levelWidth || y + height > levelHeight) {
+            error = INVALID_VALUE
+            return
+        }
+        // Rows are tightly packed (UNPACK_ALIGNMENT 1), so the texel size follows from the region's byte count
+        val region = bytes(data)!!
+        val texel = region.size / (width * height)
+        val image = images[key] ?: ByteArray(levelWidth * levelHeight * texel).also { images[key] = it }
+        for (row in 0 until height) region.copyInto(image, ((y + row) * levelWidth + x) * texel, row * width * texel, (row + 1) * width * texel)
     }
     override fun texSubImage3D(target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer) {
         images[listOf(boundTexture.getValue(target), target, level, z)] = bytes(data)
@@ -244,6 +276,8 @@ class FakeGlesApi(
     override fun getQueryObjectui(query: Int, pname: Int): Int { use("query", query); return if (pname == Gles.QUERY_RESULT) -1 else 1 }
 
     companion object {
+        /** GL_INVALID_VALUE: the engine never reads it, so [Gles] does not declare it. */
+        const val INVALID_VALUE = 0x0501
         private val CUBE_FACES = Gles.TEXTURE_CUBE_MAP_POSITIVE_X until Gles.TEXTURE_CUBE_MAP_POSITIVE_X + 6
 
         /** A driver that reads every cooked format. */

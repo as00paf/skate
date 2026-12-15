@@ -40,6 +40,7 @@ class SampleExportTest {
         Sample("marble-run") { TestProjects.sample("marble-run", it) },
         Sample("parkour") { TestProjects.sample("parkour", it) },
         Sample("racing") { TestProjects.sample("racing", it) },
+        Sample("fps") { TestProjects.sample("fps", it) },
         Sample("feature-showcase") { TestProjects.sample("feature-showcase", it) },
         Sample("new-project") { TestProjects.create("Blank", it) },
     )

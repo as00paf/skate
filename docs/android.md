@@ -99,6 +99,31 @@ system image. The `google_apis` image was installed with `cmdline-tools/latest/b
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
 
+## CI: android-smoke (AND-18)
+
+`.github/workflows/android-smoke.yml` runs the smoke set nightly on a GitHub runner (4 vCPU, KVM, no GPU). What it
+needs, found in runs 49352873746 to 49382991552:
+
+- `ANDROID_AVD_HOME` set for both avdmanager and the emulator: without it the emulator does not find the AVD
+  (`Unknown AVD name [smoke]`) and the step waited 10 minutes for nothing.
+- An 8 GB data partition (`disk.dataPartition.size=8G`, `-partition-size 8192`): the default one is full after the
+  first boot and the test APK does not install.
+- Image `system-images;android-36;google_apis;x86_64` (minSdk). The API 37.0 image's gralloc mapper aborts
+  SurfaceFlinger (`Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma`) under emulator 37.3.10 on Linux,
+  with every `-gpu` mode tried (`swiftshader_indirect`, `angle_indirect`, `guest`) and with `-feature -GLDMA2` or
+  `-GLDMA,-GLDMA2`. Each abort restarts system_server, so installs and tests fail at random.
+- A wait after `sys.boot_completed` until the settings and package services answer 3 times in a row.
+
+The image, `-gpu` mode and extra emulator flags are dispatch inputs (`-f image=... -f gpu=... -f emulator_flags=...`).
+The smoke set leaves out `ShowcasePlayerTest` and `ExportedApkTest` (lead, 2026-12-14): they run on a phone through
+`build.sh android device --tests ...`, and `-f tests=all` still runs them on the runner. On the runner they cannot
+render. The emulator's legacy SwiftShader (GL ES 3.0, `GL_MAX_FRAGMENT_UNIFORM_VECTORS` 261) gives uniform blocks
+registers in the same file as plain uniforms (`OutputASM::allocate`), and checks only the plain uniforms' register
+index against 261. `shader_3d_default.glsl` has `LightBlock` (256 vectors) and `ShadowBlock` (88, REN-98), so plain
+uniforms first used after them land past 261 and the link fails (run 49445546568). Moving more uniforms into blocks
+does not help there. The ANGLE modes (`-gpu swangle_indirect` gives GL ES 3.1, and `guest`) lose the emulator during
+the tests (runs 49448998107, 49449001487).
+
 ## The GL ES 3.2 backend (AND-2)
 
 `render/rhi/gles/` implements the RHI over `GlesApi`, an interface of plain GL ES calls. It holds no LWJGL and no
@@ -186,20 +211,101 @@ context, live on that thread; the activity only reports to the host from the UI 
   - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
   - `safeArea`: the display cutout and system bar insets, in pixels;
   - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
-    context current, then destroys it and finishes the activity.
+    context current, then destroys it, forgets the graphics device and finishes the activity. A game that fails
+    before its frame loop leaves its context to `release()`, which the activity's frame thread always calls last.
 - **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
   as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
-- **`PlayerGame`**: what the frame thread runs. Until the engine runtime builds for Android, the default,
-  `PlaceholderGame`, clears the screen and logs whether the APK carries a pack. `NoOpPlatformServices` (no Steam)
-  comes with the engine's game startup.
+- **`PlayerGame`**: what the frame thread runs. The default, `EngineGame` (`android/.../game/`), is the exported game:
+  the engine runtime (`:engine-runtime`) on the host's GL ES context, playing the pack's default scene as the desktop's
+  `GameMain` does:
+  - `PackedGame` reads the pack's index and project; `Engine.start(0, device)` (no GLFW window);
+    `ProjectRuntime.openPacked` opens the default scene; saves go to `PlayerFiles.saves`, the player's
+    `game.settings.json` to `filesDir`;
+  - the platform runtime finds no provider and runs without Steam (`NoOpPlatformServices`);
+  - each frame runs `GameLoop` (shared with the desktop) and blits the engine's frame buffer to the window. Back
+    toggles the pause menu, going to the background opens it, Quit closes the activity;
+  - engine log lines go to logcat under `SkateEngine`;
+  - the project's graphics settings apply under the mobile quality tier (see *The mobile quality tier*), before
+    `Engine.start`, because the renderer reads MSAA when it creates the scene frame buffer.
 
-Still to come: the engine runtime on Android. The app compiles only the engine sources it uses (the host seam, the
-pack reader, the game loop and the GL ES backend), synced from `src/main/kotlin` by the `engineSources` task. Loading
-the showcase pack needs the runtime as a module without desktop APIs.
+  No pack in the APK stops the activity with `the APK carries no game pack` in logcat.
 
-The JVM tests (`android test`) run the host's loop over a fake EGL. The emulator tests (`PlayerActivityTest`,
-`PlayerFilesTest`) run the activity with a test game: frames, pause, stop (the window goes away), a context loss,
-back and closing, with the rendered texels checked each time; and the pack read from the test APK.
+### What the app takes from the engine
+
+The app depends on `:engine-runtime` (`android/build.gradle.kts`), minus the Kotlin compiler
+(`kotlin-scripting-compiler-embeddable`, `kotlin-compiler-embeddable`, `kotlin-scripting-dependencies`): an exported
+game runs its scripts precompiled. Also:
+
+- **Bullet and Jolt**: their classes come from the engine's class jars (the Windows natives are separate jars, not
+  pulled in), the Android natives from the AARs.
+- **`GameLoop` and `GameView`** live in `:engine-desktop` but use no desktop API: the `engineSources` task copies
+  their two sources into the app.
+- **Engine shaders and skater configs**: the classpath copies `EngineDefaults.classpathResource` reads (`/shaders/`,
+  `/configs/`) come with `:engine-runtime`'s jar, whose `processResources` copies them from `assets/` (TLG-91).
+- **Images**: `AndroidImageDecoder` (`android/.../decode/`) is the app's `ImageDecoder`, through `BitmapFactory`,
+  unpremultiplied, converted to the channel count asked for as STB does. A 4096x4096 texture is 64 MiB of Java heap
+  (direct buffers live on the heap on Android), so it is decoded with one copy and the app sets `largeHeap`.
+- **Kotlin scripts, as dex** (AND-4): the export precompiles each `.kts` into a jar in the pack
+  (`skate/scripts/<key>.jar`, SCR-19). ART cannot load JVM classes, so `ScriptDexer`
+  (`engine-desktop/.../engine/export/android/`) runs the SDK's `d8` (newest stable build-tools, `--min-api 36`,
+  the newest platform's `android.jar`) on each jar and writes `skate/scripts/<key>.dex`. These are APK assets at the
+  same paths, beside `game.bin`; the pack is unchanged, so one pack serves every platform. `EngineGame` registers
+  `DexScriptLoader.host` with the scripting system before the scene opens: it reads the index from the pack and
+  each dex from the APK (`PlayerFiles.readAsset`), then loads the class with `InMemoryDexClassLoader` (no file
+  written), parented to the app's class loader. There is no compiler: a script missing from the index fails with
+  an error naming it. The engine builds its compiler host only when a script needs compiling, so the app carries
+  no compiler stand-ins.
+- **Lua scripts**: `LuaScriptHost` runs on ART unchanged. LuaJ's compiler produces Lua bytecode for its
+  interpreter, never JVM classes; the showcase's `ShowcasePicker.lua` runs on the emulator (`ShowcaseScriptsTest`).
+- **Packaging**: Netty's and LWJGL's jar metadata (`META-INF/INDEX.LIST`, ...) is dropped; Jolt's Metal and Vulkan
+  shaders, which both its class jar and its AAR carry, are packed once.
+
+Not on Android yet:
+- TypeScript and JavaScript scripts (GraalJS): the Android export refuses them (`androidUnsupportedScripts`);
+- on-screen touch controls for gameplay: touch drives the UI only (TLG-12 Q5).
+
+The JVM tests (`android test`) run the host's loop over a fake EGL, plus the image decoder's pixel conversion. The
+emulator tests:
+- `PlayerActivityTest` runs the activity with a test game: frames, pause, stop (the window goes away), a context
+  loss, back and closing, with the rendered texels checked each time;
+- `PlayerFilesTest` reads the pack from the test APK;
+- `ShowcaseScriptsTest` runs the showcase's default scene's scripts for three frames: the four Kotlin ones from
+  dex, the Lua one through LuaJ, with no script error;
+- `ShowcasePlayerTest` plays the FeatureShowcase pack through `EngineGame`. The `showcasePack` task builds it before
+  the test APK, with the CLI (`skate sample feature-showcase`, then `skate pack`; about 60 MB) on the build host. It
+  checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the four
+  Kotlin scripts from dex, then that the same scene keeps
+  rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
+  `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
+  the scene, so it shows about 2,700.
+
+## Audio output (AND-6)
+
+The player's `AudioDevice` is `AndroidAudioDevice` (`android/.../audio/`), registered in
+`META-INF/services/com.pafoid.skate.engine.audio.AudioDevice`, so `AudioDevices.default` picks it as the desktop picks
+`LwjglAudioDevice`. Every engine call reaches the same OpenAL as on the desktop: OpenAL Soft, with EFX, so 3D sources,
+the reverb zones and the low-pass filters behave the same.
+
+- **Native build.** `android/src/main/cpp/CMakeLists.txt`, through AGP's `externalNativeBuild` (NDK 30.0.16248370,
+  CMake 4.1.2, both ABIs). At configure time it downloads OpenAL Soft 1.25.2 and Oboe 1.11.2 and checks their SHA-256
+  (network needed on the first build of a clean tree; `-DFETCHCONTENT_SOURCE_DIR_OPENALSOFT=<dir>` or
+  `-DFETCHCONTENT_SOURCE_DIR_OBOE=<dir>` builds from a local copy). AGP's work tree is `android/build/cxx/`, not `android/.cxx/`: the downloads hold
+  Kotlin samples, which the source guards (`CommentRulesGuardTest`) would scan.
+- **AAudio.** OpenAL Soft has no AAudio backend of its own: its Oboe backend is the AAudio one. Oboe is linked into
+  `libopenal.so` statically. The OpenSL ES backend is off (minSdk 36 always has AAudio). The device's log shows
+  `[ALSOFT] (II) Initialized backend "oboe"` and `AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK`.
+- **Libraries.** `libopenal.so` (OpenAL Soft, LGPL, kept its own shared library so a game ships it replaceable; about
+  6 MB per ABI in a debug build, its HRTF data embedded) and `libskate_openal.so`, the JNI binding in C
+  (`skate_openal_jni.c`). The C++ STL is static: no `libc++_shared.so`. Notices: `THIRD_PARTY_NOTICES.md`.
+- **Binding.** `OpenAlNatives` lists the JNI calls; `OpenAlJni` implements them. EFX and extension enums stay in C,
+  from OpenAL Soft's headers, so no enum value is copied by hand; Kotlin passes only the core values in `Al`.
+  `OpenAlDevice` maps `AudioDevice` onto them (buffer data from direct, heap or read-only buffers, buffer info, loop
+  points). When `libskate_openal.so` does not load, `AndroidAudioDevice` is `SilentAudioDevice`: the game runs silent.
+- **Tests.** JVM: `AndroidAudioDeviceTest` (the mapping on a mock, and the silent fallback through `ServiceLoader`).
+  Device: `OpenAlDeviceTest` opens the device through `AudioEngine`, plays a mono 440 Hz source at (3, 0, -2) with the
+  `HALL` reverb and a send and low-pass on it, and checks it is playing, that its sample offset moves, and that OpenAL
+  reports no error; and that `AL_SOFT_loop_points` is accepted. It passes on the emulator, which runs with `-no-audio`
+  (AAudio still opens a stream and consumes it).
 
 ## Audio decoding (AND-9)
 
@@ -228,3 +334,217 @@ The test fixture `android/src/androidTest/assets/audio/noise-22050-stereo.ogg` c
 and exact length against those, and the peak within 10% (the platform decoder is fixed-point); the stream against `decode`, after `rewind` and in mono. The JVM tests
 cover `WavReader`, the PCM queue and the downmix. The cooked KTX2 ASTC 4x4 upload is checked against `Astc.decode`
 by `CookedTextureUploadTest` (AND-12).
+
+## The APK export (AND-7)
+
+`ApkAssembler` (`engine-desktop/.../engine/export/android/`) makes a game's APK from the player's APK (the template)
+and the game's `game.bin`, with no `aapt2` and no Gradle:
+
+1. **Checks.** The app (`AndroidApp`: package id, name, version code and name, icon) must be valid: a package id of
+   two or more parts, a version code from 1 to 2,100,000,000. A pack holding TypeScript or JavaScript stops the export
+   with `androidUnsupportedMessage`. `AndroidApp.of(project)` takes the project's name and version (1.2.3 is code
+   10203) and `com.skate.<name>` as the package id until Project Settings has one.
+2. **Copy.** Every template entry is copied, stored or deflated as it was (`resources.arsc`, the dex and the `.so`
+   files must stay stored), except its old signature (`META-INF/MANIFEST.MF`, `*.SF`, `*.RSA`, ...), its
+   `assets/game.bin` and its `assets/skate/scripts/`.
+3. **Manifest.** `BinaryManifest` edits the compiled `AndroidManifest.xml`: it appends the new strings to the string
+   pool and points `package`, `android:versionCode`, `android:versionName` and the application's `android:label` at
+   them. Provider authorities and permission names under the old package id are renamed with it, so two exported
+   games never clash; activity class names stay.
+4. **Icon.** The template's `mipmap/ic_launcher` PNGs (a placeholder skateboard on dark blue) are replaced by the
+   game's icon, scaled to each one's size. There is no adaptive icon, so these are the icons launchers show. The
+   release template (`:android:playerTemplate`) has its resource paths shortened by AGP (`res/9w.png`, ...), so
+   `ResourceTable` reads `resources.arsc` for the files `mipmap/ic_launcher` points to; a template without a table
+   entry falls back to `res/mipmap-<density>/ic_launcher.png`. `ApkAssembler.hasLauncherIcons(template)` tells a
+   front end whether an icon will be applied. Shortening stays on (`android.enableResourceOptimizations` is
+   deprecated and goes away in AGP 9; the table works either way).
+5. **Game.** `assets/game.bin` is added stored (the player reads it in place), and `ScriptDexer.dexPack` adds each
+   Kotlin script's dex at `assets/skate/scripts/<key>.dex`.
+6. **Align and sign.** The SDK's `zipalign -P 16 -f 4` (16 KiB pages for the native libraries), then `apksigner`
+   with v2 and v3 signatures (no v1 at minSdk 36, no v4 `.idsig`). `ApkSigning.debug()` is the SDK's debug keystore
+   (`$ANDROID_USER_HOME` or `~/.android/debug.keystore`). A project keystore's passwords reach `apksigner` through
+   its environment, never its command line. Both tools come from the newest stable build-tools
+   (`ApkTools.fromSdk`).
+
+`ApkAssemblerKt.main` runs it from a command line (debug keystore). The `showcaseApk` task does that on the debug
+APK and the showcase pack (about 115 MB). `ExportedApkTest` streams the result to `pm install`, checks its version in
+`dumpsys package`, launches it (a cold emulator's `am start -W` may answer `Status: timeout`; the test accepts it
+and waits up to 120 s for the process) and waits for the player's `Playing 'FeatureShowcase'` log line. Then it checks the
+game is still running 10 s later, with no crash and no precompiled-script error. A real export should use an
+unsigned release build of the player as its template; shipping that template with the editor and the CLI belongs to
+the export's front ends.
+
+## The mobile quality tier (AND-17)
+
+`MobileGraphics.apply` (`android/.../game/MobileGraphics.kt`) maps the project's settings through REN-83's
+`MobileQualityTier` before `Engine.start`. Each tier field caps the project's value, so a project set lower keeps
+its own:
+
+| Setting | From the project | Mobile cap (`MobileGraphics.TIER` = `MobileQualityTier.DEFAULT`) |
+|---|---|---|
+| Shadows | `shadowQuality` | `LOW`: one 1024 cascade, no PCF, 6 local layers |
+| Post-processing | `graphicsQuality` | `MEDIUM`: bloom and FXAA, no SSAO |
+| MSAA | `msaaSamples` (0..8) | 0 |
+| LOD pixel error | `lodErrorScale`, else the quality's default | at least 2 |
+| LOD bias | `lodBias` (-2..4) | kept |
+| Terrain rings, debris budget | `graphicsQuality` | `LOW` |
+| Textures | `textureQuality` | kept |
+
+The log shows the result: `Mobile quality tier: Resolved(shadow=LOW, postProcess=MEDIUM, msaaSamples=0, ...)`.
+
+On top of the tier, the player sets (`MobileGraphics`, `MobileTiming`, `PlayerActivity`):
+
+- **Local shadow budget.** `ShadowSettings.localUpdatesPerFrame = 2`: a local shadow layer whose light did not move but
+  whose casters did waits its turn, so a point light's six faces refresh over three frames. A light that moved or
+  changed layers redraws at once. The desktop keeps the unlimited default.
+- **No debug drawing.** `DebugDrawSettings.enabled = false`: navigation, AI and IK debug lines are neither built nor
+  drawn, even when a scene turns them on (the Showcase's [AI] area cost about 2% of the frame on the Pixel 8 Pro). The
+  desktop keeps them.
+- **Fixed-step catch-up.** At most 2 physics steps a frame (the desktop allows 5). A slow frame slows game time instead
+  of owing more steps, which made the next frame slower still (17 fps instead of 27 on the Pixel 8 Pro).
+- **ADPF.** A `PerformanceHintManager` session for the frame thread, target 33.3 ms, told each frame's work time
+  (`AdpfFrameHint`), so the system sets CPU clocks and cores for the game.
+- **Screen on.** `FLAG_KEEP_SCREEN_ON` while the player is in front: a gamepad game never touches the screen. Debug
+  builds also show over the lock screen and turn the screen on (`src/debug/AndroidManifest.xml`), for the device lane
+  on a phone on wireless adb, which is not charging and sleeps behind its lock.
+- **Textures from heap.** Android's `GLES30` reads heap buffers (`GlesApi.readsHeapBuffers`), so textures upload and
+  restore after a context loss from their own copy, without a native staging block (64 MB for the Showcase, which ran
+  out of memory).
+
+Streamed music decodes on its own thread (`ReadAheadPcmStream`, 2 s ahead): `MediaCodec` answers each buffer
+through binder calls to the media service, and on the frame thread these took about a third of the frame.
+
+### Frame rate record
+
+`ShowcasePlayerTest` (device lane), once the FeatureShowcase has rendered and loaded its scripts, waits 10 s and then
+records 15 s through `FrameRateProbe`: average fps, frame p50/p95, per-pass CPU times (GPU timers when the driver has
+them), then samples the frame thread for 10 s (after the record: stack sampling suspends the thread and costs frames),
+as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
+`Showcase profile` lines (inclusive, self, self by engine caller with its line, and by system: the first engine class `SystemManager` calls) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
+
+Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
+
+| Run | fps | frame p50 | Main costs (share of the frame thread) |
+|---|---|---|---|
+| Tier on, music decoded on the frame thread | 2.8 (0.6 to 2.8 with the host busy) | 333 ms | music decode 29%, local shadows 19% (skinning UBO uploads 17%) |
+| Tier on, read-ahead music | 3.3 | 289 ms | local shadows 30% (skinning UBO `glBufferSubData` 21%), physics 14%, geometry 11% |
+| Same, shadow pass switched off (measurement only) | 5.8 | 162 ms | systems ~100 ms (physics up to 5 fixed steps a frame, animation, prediction), geometry 43 ms |
+
+The frame thread is busy the whole frame and the swap takes 1%, so the emulator is CPU- and GL-call-bound: the
+translator sends every GL call to the host. Tier fields cannot reach 30 fps there. What is left is in the renderer
+and the systems (see the AND-17 report): one skinning palette upload per skeleton per frame instead of per local
+shadow face, and fewer GL calls per draw.
+
+Pixel 8 Pro (`build.sh android device --serial 10.0.0.249:34159`, wireless adb, not charging, debuggable build),
+2244x1008, GL ES 3.2 (Mali), 2026-12-14 (AND-20). Runs on the same build moved between 15 and 28 fps until the
+local shadow budget, so compare runs by their `Showcase device` line and repeat a run before trusting it:
+
+| Change | fps | frame p50 / p95 | What it removed |
+|---|---|---|---|
+| Baseline (tier on, REN-96) | 17.3 | 59.5 / 68.7 ms | |
+| Terrain chunk bounds cached per upload, caster signatures hashed once per collect | 27.6 (17 to 24 on later runs) | 40.4 / 53.3 ms | a scan of every terrain height per shadow layer (11% of the frame thread), per-layer caster hashing |
+| Allocation-free `getComponent` / `getAllComponents`, 2 fixed steps, ADPF | 20.8 to 33.6 | bimodal | per-frame lists; physics spiral |
+| Local shadow budget (2 faces a frame) | 24.2 | 40.0 / 51.2 ms | ShadowPass 14 to 19 ms CPU and GPU down to 8.5 |
+| Animation channels grouped once, bones bound per skeleton, bulk palette copy | **33.9, 32.8** | 28.0 / 37.5, 28.8 / 37.9 ms | O(bones²) name searches per skeleton per frame |
+
+Left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
+8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
+
+### Closing the player (AND-19)
+
+Android keeps the process after `PlayerActivity` finishes, so the next launch runs in the same heap (576 MB on the
+emulator) and must find nothing of the last game. Before AND-19 the first `Engine` stayed reachable (244 MB retained
+after GC, 2026-12-14) and a second showcase load ran out of heap. `EngineGame` now ends the game once, from the frame
+loop's close or, for a game that failed to start, from `play`'s `finally`:
+
+- the platform services shut down, `ProjectRuntime.reset()` puts back the project statics (pack readers for collision
+  meshes, terrain, fractures and CPU meshes, with their caches; physics and net settings; save slots);
+- `Engine.destroy()`, which also clears the statics that captured the engine: `CharacterConfigs.reader`,
+  `MainThread.violationHandler`, the attached `DebrisSystem` and the foliage `ImpostorBaker` (each only while it is
+  still this engine's), and `SceneSun`'s cached scene;
+- the activity's input state forgets the engine's pad callback (`AndroidInputBackend.detach`); the foliage, foliage
+  collider and skeleton config caches are emptied;
+- `GlesDevice.close()` drops its live resources with their retained texture levels and buffer copies; the host then
+  destroys the EGL context and forgets the device.
+
+`PlayerReleaseTest` (device lane) plays the showcase, closes the activity, checks that the EGL context is destroyed and
+that the engine, its scene, assets, renderer, systems, audio and device are all collected, then relaunches it and
+waits for frames. Emulator, 2026-12-14: collected within 1 s of the close; the relaunch plays.
+
+## Google Play: the App Bundle (AND-8)
+
+Design and the questions that need the human's account: [docs/design/AND-8.md](design/AND-8.md).
+
+Google Play takes an Android App Bundle (`.aab`), signed with the developer's upload key. `AabAssembler`
+(`engine-desktop/.../engine/export/android/`) makes one, as `ApkAssembler` makes an APK:
+
+- **Template.** `build/libs/skate-player.aab`, the player's unsigned release bundle. `build.sh android template`
+  (`:android:playerTemplate`) builds it next to `skate-player.apk` (`:android:playerBundleTemplate`).
+- **Manifest and icon.** A bundle's manifest and resource table are aapt2's protocol buffers
+  (`base/manifest/AndroidManifest.xml`, `base/resources.pb`), so `ProtoManifest` and `ProtoResources` edit them (the
+  same edits as `BinaryManifest` and `ResourceTable`), through `ProtoMessage`, a small wire-format reader and writer.
+  No protobuf library, no aapt2.
+- **Game.** `base/assets/game.bin` (stored) and the scripts' dex at `base/assets/skate/scripts/<key>.dex`.
+  `BundleConfig.pb` must keep `assets/game.bin` uncompressed in the APKs Play makes, or the player cannot read the
+  pack in place: AGP's config already does (`noCompress "bin"`), and `BundleConfigs.keepUncompressed` adds the path
+  if a template lacks it.
+- **Refused.** A debuggable template (Play rejects it), an APK given as the template, TypeScript or JavaScript
+  scripts, an invalid app identity.
+- **Signing.** `BundleSigner` runs the JDK's `jarsigner` (a JAR signature, which is what Play reads on a bundle),
+  found in the running JDK, else `$JAVA_HOME`. The passwords go through `SKATE_APK_STORE_PASSWORD` and
+  `SKATE_APK_KEY_PASSWORD`, never the command line. A JRE without `jarsigner` cannot sign: `BundleSigner.find()` is
+  null. No zipalign: bundletool aligns the APKs it makes.
+- **Command line.** `AabAssemblerKt.main <template.aab> <game.bin> <out.aab> <package id> <label> <version code>
+  <version name> <keystore> <key alias> [<sdk>]`, passwords from the environment.
+- **Skate CLI.** `skate export <project> --out <folder> --target android --bundle` runs the editor's export
+  (`project.export` with `androidFormat` AAB; MCP `project_export`) and writes `<folder>/<name>.aab` and the Play
+  listing icon, signed with the project's upload key; the password comes from `SKATE_APK_STORE_PASSWORD` (CLI-3).
+
+Nothing in the repository holds a real key. The engine's tests make throwaway keys with `keytool` in temporary folders.
+
+### The upload key and Play App Signing
+
+Use Play App Signing: Google keeps the key that signs the APKs it serves, and you sign each upload with your
+**upload key**. Make it once, outside the project and the repository, and back it up:
+
+```
+keytool -genkeypair -keystore <private folder>\upload.p12 -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then Project Settings › Android: the keystore path and the alias `upload`. The password is typed in the Export window
+or set in `SKATE_APK_STORE_PASSWORD` (and `SKATE_APK_KEY_PASSWORD` if the key has its own); it is never saved. Never
+upload a bundle signed with the debug keystore: Play refuses it.
+
+### Uploading
+
+1. Play Console › create the app (its package id is permanent: set yours in Project Settings › Android first, not the
+   default `com.skate.<name>`).
+2. Testing › Internal testing › Create release › upload the `.aab`. Play App Signing is on by default for new apps.
+3. Each new upload needs a higher version code: raise the project's version (1.2.3 is 10203).
+4. Play checks the target API level: the template targets API 37 (`android/build.gradle.kts`), above Play's
+   requirement in December 2026. Raise `targetSdk` in the template when Google raises the rule.
+5. Play limits the base module (the game included) to 200 MB compressed. The showcase bundle is 80 MB. Bigger games
+   need Play Asset Delivery, which the export doesn't support yet.
+
+### Store listing
+
+Play Console asks for these on the app's listing page; the export makes only the icon:
+
+| Asset | Rule (Play Console) | Source |
+|---|---|---|
+| App icon | 512x512, 32-bit PNG | `PlayListing.icon(projectIcon)` |
+| Feature graphic | 1024x500, JPEG or 24-bit PNG | by hand |
+| Phone screenshots | at least 2 | from the game (the device lane keeps a `screenshot.png` per run) |
+| Short and full description | 80 and 4000 characters at most | by hand |
+| Data safety form, content rating, target audience, privacy policy | questionnaires in Play Console | by hand. The player requests only `VIBRATE` and sends no data. A game that adds networking or Steam must declare them |
+
+### Tests
+
+- JVM: `AabAssemblerTest` on the real release bundle's `.pb` files (`src/test/resources/export/android/player-bundle-*.pb`)
+  and a real `keytool` + `jarsigner` signature checked with `jarsigner -verify`.
+- Build: `:android:showcaseBundle` runs before the instrumented tests. It makes a throwaway upload key under
+  `android/build/showcaseBundle/work/`, assembles the FeatureShowcase bundle and runs bundletool 1.18.3 (Apache-2.0,
+  the `:android` build's `bundletool` configuration only): `validate`, `dump manifest` (the package id),
+  `build-apks --mode=universal`. It also checks that `assets/game.bin` is stored in the universal APK.
+- Device: `ExportedBundleTest` installs that universal APK, as Play would serve it, and plays it as `ExportedApkTest`
+  does. It passed on the emulator on 2026-12-14: 80 MB bundle, 90 MB universal APK.

@@ -67,6 +67,19 @@ class SettingsDialogFootersTest {
     }
 
     @Test
+    fun Export_FinishedAndroidExportOffersInstallOnDevice() {
+        var installs = 0
+        val footer = ExportWizardWindow.footer(FooterState.FINISHED, hasOutputFolder = true, canInstall = true, onInstall = { installs++ })
+        assertEquals(listOf("btn.export.open_folder", "btn.export.back", "btn.close", "btn.export.install_android"), labels(footer))
+        val install = footer.single { it.labelKey == "btn.export.install_android" }
+        assertEquals(Role.PRIMARY, install.role)
+        assertFalse(install.closes, "the dialog shows the install's result")
+        install.onClick()
+        assertEquals(1, installs)
+        assertFalse(labels(ExportWizardWindow.footer(FooterState.FINISHED, canInstall = false)).contains("btn.export.install_android"))
+    }
+
+    @Test
     fun Export_FinishedOffersOpenFolderOnlyWhenItExists() {
         assertEquals(
             listOf("btn.export.open_folder", "btn.export.back", "btn.close"),

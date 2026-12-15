@@ -8,11 +8,13 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.game.input.SkateActions
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.prefabs.PrefabType
@@ -26,6 +28,8 @@ object SkateGameTemplate : ProjectTemplate {
     const val ID = "skate-game"
     const val SCENE_NAME = "MainScene"
     private const val PICKUP_PROMPT = "prompt.pickup"
+    const val SKATER_NAME = "Skater"
+    const val JACKET_SLOT = "TORSO"
 
     override val id = ID
     override val category = TemplateCategory.GAME
@@ -55,10 +59,20 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(DayNightCycleComponent())
         SceneSun.addDefaults(scene)
         val park = prefabs.spawnDefaultsSync()
+        wearJacket(park)
         park.forEach { scene.addChild(it) }
         // Path references only: generation never loads an asset, so it can run on a worker.
         if (park.isNotEmpty()) extras(prefabs.referencesOnly()).forEach { scene.addChild(it) }
         return listOf(scene)
+    }
+
+    /**
+     * The clothing remap demo: the skater also wears the bundled skinned jacket. AppearanceSystem
+     * remaps its joints onto the skater's skeleton by bone name and hides the body's torso under it.
+     */
+    internal fun wearJacket(objects: List<GameObject>) {
+        objects.firstOrNull { it.name == SKATER_NAME }?.getComponent<EquipmentComponent>()
+            ?.equipped?.put(JACKET_SLOT, ItemStack(SkateItems.JACKET, 1))
     }
 
     /** Placed clear of the park's obstacles. */

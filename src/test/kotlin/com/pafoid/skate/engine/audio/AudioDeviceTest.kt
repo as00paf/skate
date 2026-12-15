@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.openal.AL10
+import org.lwjgl.openal.AL11
 
 /** Every AL, ALC and EFX call goes through AudioDevice. */
 class AudioDeviceTest {
@@ -29,7 +30,7 @@ class AudioDeviceTest {
             Al.PAUSED to AL10.AL_PAUSED, Al.STOPPED to AL10.AL_STOPPED, Al.BUFFERS_QUEUED to AL10.AL_BUFFERS_QUEUED,
             Al.BUFFERS_PROCESSED to AL10.AL_BUFFERS_PROCESSED, Al.FORMAT_MONO8 to AL10.AL_FORMAT_MONO8,
             Al.FORMAT_MONO16 to AL10.AL_FORMAT_MONO16, Al.FORMAT_STEREO8 to AL10.AL_FORMAT_STEREO8,
-            Al.FORMAT_STEREO16 to AL10.AL_FORMAT_STEREO16,
+            Al.FORMAT_STEREO16 to AL10.AL_FORMAT_STEREO16, Al.SAMPLE_OFFSET to AL11.AL_SAMPLE_OFFSET,
         )
         expected.forEach { (ours, openAl) -> assertEquals(openAl, ours) }
     }

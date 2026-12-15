@@ -38,6 +38,8 @@ class ShadowCaster {
     lateinit var drawTransform: Transform
     val center = Vector3f()
     var radius = 0f
+    /** What this caster draws (model, pose, materials), hashed once per [ShadowRenderer.collect]. */
+    var signature = 0L
 }
 
 /**
@@ -73,6 +75,8 @@ class ShadowRenderer(
         caster.drawTransform = SkinSource.transformOf(go, model, transform)
         caster.radius = ModelBounds.of(model).toWorld(transform.worldMatrix, caster.center) *
             (if (caster.skeleton != null) SKINNED_BOUNDS_SCALE else 1f)
+        // Once here, not per layer: every cascade and local face it touches mixes it in
+        caster.signature = casterSignature(ShadowSignature.SEED, caster)
         casters.add(caster)
     }
 
@@ -87,7 +91,7 @@ class ShadowRenderer(
     /** Its matrix plus every caster [drawCascade] would draw. */
     fun cascadeSignature(fit: CascadeFit): Long {
         var h = ShadowSignature.mix(ShadowSignature.SEED, fit.matrix)
-        for (c in casters) if (ShadowCulling.intersectsCascade(fit, c.center, c.radius)) h = casterSignature(h, c)
+        for (c in casters) if (ShadowCulling.intersectsCascade(fit, c.center, c.radius)) h = ShadowSignature.mix(h, c.signature)
         for (source in sources) h = source.signature(h)
         return h
     }
@@ -95,7 +99,7 @@ class ShadowRenderer(
     /** Its matrix plus every caster [drawLocal] would draw. */
     fun localSignature(lightPosition: Vector3f, range: Float, matrix: Matrix4f): Long {
         var h = ShadowSignature.mix(ShadowSignature.SEED, matrix)
-        for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) h = casterSignature(h, c)
+        for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) h = ShadowSignature.mix(h, c.signature)
         for (source in sources) h = source.signature(h)
         return h
     }

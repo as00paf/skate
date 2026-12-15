@@ -11,11 +11,13 @@ import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.FakeInputBackend
 import com.pafoid.skate.engine.input.GamepadRegistry
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.RumbleBackend
 import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.ui.UiActions
 import io.mockk.every
@@ -189,5 +191,21 @@ class InputSystemTest {
 
         assertEquals(1, connected.size)
         verify(exactly = 1) { provider.initializeGamepad() }
+    }
+
+    @Test
+    fun Rumble_DrivesTheInputBackendsMotors() {
+        val sent = mutableListOf<Triple<Int, Float, Float>>()
+        val backend = FakeInputBackend().apply {
+            rumble = object : RumbleBackend {
+                override val supported = true
+                override fun setRumble(pad: Int, strong: Float, weak: Float) { sent += Triple(pad, strong, weak) }
+            }
+        }
+        val system = InputSystem(inputProvider = InputProvider(mockk(relaxed = true), backend), eventSystem = EventSystem())
+
+        assertTrue(system.rumble.supported)
+        system.rumble.play(1, strong = 0.5f, weak = 0.25f)
+        assertEquals(listOf(Triple(1, 0.5f, 0.25f)), sent)
     }
 }

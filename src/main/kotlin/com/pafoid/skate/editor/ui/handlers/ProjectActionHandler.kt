@@ -49,6 +49,8 @@ import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ProjectExporter
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
@@ -90,6 +92,7 @@ class ProjectActionHandler(
 
     /** True from an export request until its result is published (main thread only). */
     private var exportRunning = false
+    private var installRunning = false
 
     init {
         eventSystem.subscribe<OpenProjectRequested> { event ->
@@ -115,6 +118,7 @@ class ProjectActionHandler(
         eventSystem.subscribe<ProjectEvent.SetCollisionLayersRequested> { edit(ops.setCollisionLayers, it.table) }
         eventSystem.subscribe<ProjectEvent.SetNetConfigRequested> { edit(ops.setNetConfig, it.config) }
         eventSystem.subscribe<ProjectEvent.SetSteamSettingsRequested> { edit(ops.setSteamSettings, it.settings) }
+        eventSystem.subscribe<ProjectEvent.SetAndroidSettingsRequested> { edit(ops.setAndroidSettings, it.settings) }
         eventSystem.subscribe<ProjectEvent.SetPauseMenuEntryShownRequested> {
             edit(ops.setPauseMenuEntryShown, ProjectSettingsOps.PauseEntry(it.entry, it.shown))
         }
@@ -245,6 +249,9 @@ class ProjectActionHandler(
                             }
                         },
                         onResult = { exported = it },
+                        androidSdkPath = { settingsManager.editorSettings.androidSdkPath },
+                        keystorePasswords = event.keystorePasswords,
+                        androidFormat = event.androidFormat,
                     )
                     // A failed export is reported through its result; the operation's failure only repeats it.
                     try {
@@ -260,6 +267,22 @@ class ProjectActionHandler(
                     exportRunning = false
                     tracker?.finish()
                     eventSystem.publish(ProjectEvent.ExportFinished(result))
+                }
+            }
+        }
+
+        eventSystem.subscribe<ProjectEvent.InstallAndroidRequested> { event ->
+            if (projectManager.currentProject == null || installRunning) return@subscribe
+            installRunning = true
+            jobSystem.runIO {
+                val args = ExportOps.InstallAndroid(event.apk, androidSdkPath = { settingsManager.editorSettings.androidSdkPath })
+                val finished = when (val result = runCatching { ExportOps.installAndroid.run(session, args) }.getOrElse { OpResult.Failed(it.message ?: it.javaClass.simpleName) }) {
+                    is OpResult.Ok -> ProjectEvent.InstallAndroidFinished(true, (result.data as? JsonObject)?.get("packageId")?.jsonPrimitive?.content.orEmpty())
+                    is OpResult.Failed -> ProjectEvent.InstallAndroidFinished(false, result.message)
+                }
+                executeOnMainThread {
+                    installRunning = false
+                    eventSystem.publish(finished)
                 }
             }
         }

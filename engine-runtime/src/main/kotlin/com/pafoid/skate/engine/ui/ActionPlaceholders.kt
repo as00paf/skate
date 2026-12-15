@@ -55,7 +55,12 @@ class ActionPlaceholders(
     companion object {
         const val PREFIX = "{action:"
         const val SEPARATOR = " / "
-        private val PATTERN = Regex("""\{action:([A-Za-z0-9_.\-]+)}""")
+        /**
+         * The placeholder pattern. Every brace is escaped: Android's java.util.regex rejects a bare `}`
+         * that the desktop JVM accepts as a literal.
+         */
+        const val PATTERN_SOURCE = """\{action:([A-Za-z0-9_.\-]+)\}"""
+        private val PATTERN = Regex(PATTERN_SOURCE)
 
         /** The placeholder for [actionId], for code that builds UI text. */
         fun placeholder(actionId: String): String = "$PREFIX$actionId}"

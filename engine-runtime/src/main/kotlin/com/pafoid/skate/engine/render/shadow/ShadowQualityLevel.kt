@@ -30,6 +30,14 @@ object ShadowSettings {
     @Volatile
     var quality: ShadowQualityLevel = ShadowQualityLevel.fromName(System.getProperty(QUALITY_PROPERTY))
 
+    /**
+     * Local shadow layers whose light did not move but whose casters did, redrawn per frame; the others keep their
+     * last depth for a few frames, taking turns. A light that moved or changed layers is always redrawn. Unlimited by
+     * default; mobile players lower it.
+     */
+    @Volatile
+    var localUpdatesPerFrame: Int = Int.MAX_VALUE
+
     fun cycle(): ShadowQualityLevel {
         val all = ShadowQualityLevel.entries
         quality = all[(quality.ordinal + 1) % all.size]

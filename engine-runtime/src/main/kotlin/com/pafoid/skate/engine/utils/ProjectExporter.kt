@@ -26,6 +26,9 @@ enum class ExportTarget(val gameJar: String?) {
     /** `run-game.sh` starts Java on the main thread, which GLFW needs on macOS. */
     MACOS(GameJarLocator.MACOS_NAME),
 
+    /** The pack only; the editor assembles the APK from it and the player's template APK. */
+    ANDROID(null),
+
     /** To refresh the data of an existing build. */
     PACK_ONLY(null),
 }
@@ -51,7 +54,8 @@ data class ExportOptions(
     val embedPack: Boolean = false,
 )
 
-enum class ExportStep { COLLECTING, PACKING, VERIFYING, COPYING_JAR, WRITING_LAUNCHER, DONE }
+/** [ASSEMBLING_APK] is the editor's, after the pack of an [ExportTarget.ANDROID] export. */
+enum class ExportStep { COLLECTING, PACKING, VERIFYING, COPYING_JAR, WRITING_LAUNCHER, ASSEMBLING_APK, DONE }
 
 /** [fraction] is 0..1 of [step]. */
 data class ExportProgress(val step: ExportStep, val fraction: Float = 0f, val detail: String = "") {
@@ -74,6 +78,9 @@ enum class ExportFailure {
 
     /** `jpackage` could not build the `.exe`. */
     LAUNCHER_FAILED,
+
+    /** No Android SDK or template APK, or the APK could not be assembled, signed or installed. */
+    ANDROID_FAILED,
 }
 
 /** Keys of the editor's `assets` string area, so the wizard shows them in the editor language; [ExportResult.detailArgs] fill `%s`. */
@@ -94,6 +101,21 @@ enum class ExportDetail(val key: String) {
 
     /** Args: the end of jpackage's output. */
     LAUNCHER_FAILED("lbl.export.detail.launcher_failed"),
+
+    /** Args: the folders searched, `; `-separated. */
+    ANDROID_SDK_MISSING("lbl.export.detail.android_sdk_missing"),
+
+    /** Args: the folders searched, `; `-separated. */
+    ANDROID_TEMPLATE_MISSING("lbl.export.detail.android_template_missing"),
+
+    /** No `skate-player.aab` for an App Bundle export. Args: the folders searched, `; `-separated. */
+    ANDROID_BUNDLE_TEMPLATE_MISSING("lbl.export.detail.android_bundle_template_missing"),
+
+    /** An App Bundle export would be signed with the debug keystore, which Google Play refuses. No args. */
+    ANDROID_BUNDLE_DEBUG_KEYSTORE("lbl.export.detail.android_bundle_debug_keystore"),
+
+    /** Args: the assembler's or a build tool's message. */
+    ANDROID_FAILED("lbl.export.detail.android_failed"),
 }
 
 /** None of these stops the export. Keys of the editor's `assets` string area; [ExportNotice.args] fill `%s`. */
@@ -119,6 +141,9 @@ enum class ExportWarning(val key: String) {
 
     /** Args: the icon file; the exe keeps the default icon. */
     EXE_ICON_UNREADABLE("lbl.export.warning.exe_icon_unreadable"),
+
+    /** Args: the template APK, which has no named launcher icons; the APK keeps the template's icon. */
+    ANDROID_ICON_NOT_APPLIED("lbl.export.warning.android_icon_not_applied"),
 }
 
 data class ExportNotice(val warning: ExportWarning, val args: List<String> = emptyList())
@@ -408,10 +433,12 @@ class ProjectExporter(
         /** Pauses on a non-zero exit so the console stays readable. */
         fun debugLauncher(exe: String): String = "@ECHO OFF\r\ncd /d \"%~dp0\"\r\n\"$exe\"\r\nif errorlevel 1 pause\r\n"
 
-        /** Linux and macOS builds go to its `linux` and `macos` folders. */
+        private val PLATFORM_FOLDERS = setOf(ExportTarget.LINUX, ExportTarget.MACOS, ExportTarget.ANDROID)
+
+        /** Linux, macOS and Android builds go to its `linux`, `macos` and `android` folders. */
         fun outputDir(project: Project, options: ExportOptions): File =
             options.outputDir?.takeIf { it.isNotBlank() }?.let(::File) ?: AssetsPacker.defaultOutputDir(project).let { builds ->
-                if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) File(builds, options.target.name.lowercase()) else builds
+                if (options.target in PLATFORM_FOLDERS) File(builds, options.target.name.lowercase()) else builds
             }
 
         fun validateOutput(project: Project, outputDir: File): ExportDetail? {

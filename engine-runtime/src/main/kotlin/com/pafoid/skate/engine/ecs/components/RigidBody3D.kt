@@ -19,11 +19,12 @@ import org.joml.Vector3f
 
 @Serializable
 open class RigidBody3D(
-    var mass: Float = 1.0f,
+    @field:Range(min = 0.0, step = 0.1) var mass: Float = 1.0f,
     var bodyType: BodyType = BodyType.Dynamic,
     var useCCD: Boolean = false
 ) : Component(), IPhysicsBody3D {
 
+    @field:Range(min = 0.0, step = 0.01)
     var friction: Float = 0.5f
         set(value) {
             field = value
@@ -70,12 +71,14 @@ open class RigidBody3D(
             rawBody?.isTrigger = value
         }
 
+    @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var linearDamping: Float = 0.0f
         set(value) {
             field = value
             rawBody?.setDamping(value, angularDamping)
         }
 
+    @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var angularDamping: Float = 0.0f
         set(value) {
             field = value

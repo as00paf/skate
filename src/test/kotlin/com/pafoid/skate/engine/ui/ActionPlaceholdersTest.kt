@@ -119,4 +119,12 @@ class ActionPlaceholdersTest {
         system.draw(UiDrawList(), listOf(c))
         assertEquals(listOf("Press Start to pause", "Resume (Start)"), drawn)
     }
+
+    @Test
+    fun `pattern escapes every brace so Android's regex engine accepts it`() {
+        val source = ActionPlaceholders.PATTERN_SOURCE
+        val bare = Regex("""(?<!\\)[{}]""").findAll(source).map { it.range.first }.toList()
+        assertEquals(emptyList(), bare, "unescaped brace in $source")
+        assertEquals("jump", Regex(source).find("Press {action:jump} now")?.groupValues?.get(1))
+    }
 }

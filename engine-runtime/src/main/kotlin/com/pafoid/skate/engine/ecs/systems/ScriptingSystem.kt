@@ -10,13 +10,17 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
+import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
 import java.io.File
@@ -35,9 +39,11 @@ class ScriptingSystem(
      * scripts and their precompiled classes from the pack; plain files by default.
      */
     private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
-    hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
-        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time.
-        register(PrecompiledKotlinScriptHost(readBytes, fallback = KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } })))
+    private val hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
+        // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
+        // host is built on the first script that needs it: an exported Android game carries no compiler.
+        val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }) }
+        register(PrecompiledKotlinScriptHost(readBytes, fallback = compiler))
         register(LuaScriptHost())
         // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
         registerDiscovered(onError = { logger?.logError("Script host unavailable", it) })
@@ -48,12 +54,22 @@ class ScriptingSystem(
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
+    private var pendingRestart: (() -> Unit)? = null
 
+    /** Switches through [sceneManager] when there is one, else through the given services' switcher. */
     private val switcher = object : ScriptSceneSwitcher {
-        override val currentName: String get() = sceneManager?.currentScene?.name.orEmpty()
+        override val currentName: String
+            get() = if (sceneManager != null) sceneManager.currentScene?.name.orEmpty() else services.scenes.currentName
+
         override fun request(name: String): Boolean {
-            val target = sceneManager?.openScenes?.firstOrNull { it.name == name } ?: return false
+            if (sceneManager == null) return services.scenes.request(name)
+            val target = sceneManager.openScenes.firstOrNull { it.name == name } ?: return false
             pendingScene = target
+            return true
+        }
+
+        override fun restart(): Boolean {
+            pendingRestart = services.restart ?: return false
             return true
         }
     }
@@ -61,10 +77,11 @@ class ScriptingSystem(
     private val runtime = ScriptRuntime(
         hosts = hosts,
         services = ScriptServices(
-            services.input, services.physics, if (sceneManager != null) switcher else services.scenes, services.random,
+            services.input, services.physics, switcher, services.random,
             services.inputContexts, services.saves, services.teleport, services.projectContext,
             navigation = services.navigation,
             noise = { noise -> eventSystem?.publish(noise) },
+            restart = services.restart,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -81,6 +98,17 @@ class ScriptingSystem(
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
         // EventSystem dispatches on the exact class: one subscription per bound GameplayEvent type.
         GameplayEventBindings.types.forEach { type -> eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }
+        eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+    }
+
+    /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
+    fun uiClicked(button: GameObject) {
+        if (scene.isRunning) runtime.postUiClick(button)
+    }
+
+    /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
+    fun uiFocusChanged(from: GameObject?, to: GameObject?) {
+        if (scene.isRunning) runtime.postUiFocus(from, to)
     }
 
     override fun init(scene: Scene) {
@@ -91,6 +119,14 @@ class ScriptingSystem(
     }
 
     fun precompile(scene: Scene) = runtime.precompile(scriptPaths(scene))
+
+    /**
+     * Replaces the host of [host]'s extensions and closes the hosts it displaces. A platform registers its own before
+     * the first scene opens (Android: precompiled Kotlin from dex, no compiler), since loaded scripts keep their host.
+     */
+    fun registerHost(host: ScriptHost) = hosts.register(host).forEach { it.close() }
+
+    fun hostFor(path: String): ScriptHost? = hosts.hostFor(path)
 
     override fun update(dt: Float) {
         nativeScripts.forEach { go ->
@@ -107,6 +143,11 @@ class ScriptingSystem(
             pendingScene?.let { target ->
                 pendingScene = null
                 sceneManager?.switchScene(target)
+            }
+            // Once per frame however many scripts asked; the restart itself runs once the frame is done.
+            pendingRestart?.let { restart ->
+                pendingRestart = null
+                restart()
             }
         } else if (wasRunning) {
             runtime.stop()

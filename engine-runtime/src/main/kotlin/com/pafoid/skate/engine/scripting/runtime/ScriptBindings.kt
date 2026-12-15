@@ -19,6 +19,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
@@ -62,6 +66,8 @@ class ScriptServices(
     val projectContext: (String) -> ProjectContext? = { null },
     val navigation: ScriptNavigation = NoScriptNavigation,
     val noise: (NoiseEvent) -> Unit = {},
+    /** Restarts the running scene as the pause menu does (deferred to the end of the frame); null when unavailable. */
+    val restart: (() -> Unit)? = null,
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -78,6 +84,9 @@ val NoFacadeEnv = ScriptFacadeEnv()
 interface ScriptSceneSwitcher {
     val currentName: String
     fun request(name: String): Boolean
+
+    /** Asks for a restart of the running scene, applied after the current update; false when unavailable. */
+    fun restart(): Boolean = false
 }
 
 object NoOpScriptSceneSwitcher : ScriptSceneSwitcher {
@@ -143,6 +152,12 @@ object ScriptFacades {
 
         registerWithEnv(ScriptAi::class) { go, env -> go.getComponent<AiComponent>()?.let { AiFacade(it, env) } }
         registerName("Ai", ScriptAi::class)
+
+        register(ScriptHealth::class) { go -> go.getComponent<HealthComponent>()?.let { HealthFacade(it) } }
+        registerName("Health", ScriptHealth::class)
+
+        register(ScriptAnimator::class) { go -> go.getComponent<Animator>()?.let { AnimatorFacade(it) } }
+        registerName("Animator", ScriptAnimator::class)
     }
 
     fun <T : Any> register(type: KClass<T>, factory: (GameObject) -> T?) {
@@ -229,6 +244,12 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
 }
 
+private class HealthFacade(private val health: HealthComponent) : ScriptHealth {
+    override val current: Float get() = health.current
+    override val max: Float get() = health.max
+    override val dead: Boolean get() = health.dead
+}
+
 /** `TAKEN` is recorded by [ScatterItem.detach] itself. */
 private class ScatterItemFacade(private val item: ScatterItem) : ScriptScatterItem {
     override val ruleId: String get() = item.key?.ruleId.orEmpty()
@@ -268,6 +289,8 @@ class ScriptSceneImpl(
     override val name: String get() = switcher.currentName
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
+
+    override fun restart(): Boolean = switcher.restart()
 
     override fun destroy(entity: ScriptEntity): Boolean = (entity as? ScriptEntityImpl)?.gameObject?.let(destroyer) ?: false
 

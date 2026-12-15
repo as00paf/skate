@@ -1,0 +1,44 @@
+package com.pafoid.skate.engine.launcher
+
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.ecs.systems.FoliageSystem
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.platform.PlatformServices
+import com.pafoid.skate.engine.render.lod.LodSettings
+import com.pafoid.skate.engine.ui.FrameLimiter
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.GameSettingsStore
+
+/** Kept out of [main] so the parity test runs the same code as the game. */
+object GameStartup {
+
+    /** The player's own choice, else the startup language the export took from the editor. */
+    fun applyLanguage(project: Project, settings: GameSettingsStore) {
+        settings.update {
+            it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))
+        }
+    }
+
+    /** Replaces the engine's unpaced Frame rate row in place, so the row keeps its position. */
+    fun installFrameRate(options: GameOptions, limiter: FrameLimiter, project: Project, settings: GameSettingsStore) {
+        val option = FrameRateOption.option(limiter, Project.normalizedTargetFps(project.targetFps))
+        option.apply(FrameRateOption.saved(settings.settings))
+        options.register(option)
+    }
+
+    /** The engine shuts them down when the window closes. */
+    fun startPlatform(project: Project, runtime: PlatformRuntime): PlatformServices = runtime.start(project.steam)
+
+    /** An empty project value clears the override, so the graphics quality's tier value applies. */
+    fun applyLod(project: Project?) {
+        LodSettings.pixelErrorScale = project?.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale)
+        LodSettings.bias = project?.lodBias?.let(GraphicsSettings::sanitizeLodBias)
+    }
+
+    /** So the scene's foliage sidecars (`<scene>.foliage/`) load from the pack. */
+    fun useScenePath(foliage: FoliageSystem, project: Project) {
+        foliage.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
+    }
+}

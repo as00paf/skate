@@ -1,53 +1,58 @@
 # AND-3 manual test: the Android player app
 
-Branch: `agents/android`. AND-3 adds the player app's frame thread, its platform host (pause, resume, context loss,
-back button, safe area), the pack read from the APK and the save folder. The app cannot load a game yet: the engine
-runtime does not build for Android until it is a module of its own. Until then the app clears the screen to dark
-blue-grey. Everything below runs through the build queue, from the repository root in WSL. The builder boots the
-emulator; do not start it yourself.
+Branch: `agents/android`. AND-3 adds the player app:
+- its frame thread and platform host (pause, resume, context loss, back button, safe area);
+- the pack read from the APK, and the save folder;
+- the engine runtime playing the pack's default scene (`EngineGame`).
 
-## A. The host's logic (JVM, no emulator)
+Everything below runs through the build queue, from the repository root in WSL. The builder boots the emulator; do
+not start it yourself.
+
+What the game does not do on Android yet:
+- the showcase's Kotlin scripts don't run (dex scripts, AND-4), so the seeded colours, the vehicle and the
+  instructions panel stay as authored;
+- there is no input (AND-5) and no sound (AND-6).
+
+## A. The host's logic and the image decoder (JVM, no emulator)
 
 1. `tools/herdr/build.sh android test`
-   Expected: exit 0, `tests: 15 run, 0 failures`. Twelve of them cover the host over a fake EGL:
-   - no frames without a window or in the background;
-   - the first frame after a resume has a time step of 0;
-   - back toggles the game's pause menu, going to the background opens it;
-   - a lost context is replaced and the device rebuilt on the new one;
-   - `surfaceDestroyed` returns only once the window is released;
-   - closing runs with the context current.
+   Expected: exit 0, `tests: 35 run, 0 failures`. They cover:
+   - the host over a fake EGL: no frames without a window or in the background, a time step of 0 on the first
+     frame after a resume, back toggling the pause menu, a lost context replaced and the device rebuilt,
+     `surfaceDestroyed` returning only once the window is released, closing with the context current;
+   - the image decoder's conversion to 1 to 4 channels and its vertical flip;
+   - the audio decoder (AND-9).
 
 ## B. On the emulator
 
-2. `tools/herdr/build.sh android device --tests "com.pafoid.skate.android.PlayerActivityTest" --tests "com.pafoid.skate.android.PlayerFilesTest"`
-   Expected: exit 0, `tests: 6 run, 0 failures`, and `android device: emulator-5554, ... GL ES 3.0`. It can take
-   10 minutes on a cold emulator.
-   - `PlayerActivityTest` starts the player with a test game that draws an 8x8 texture into a target and stretches
-     it over the window. The texels must match in the target and at the window's centre:
-     - at start;
-     - after a pause;
-     - after a stop (the window is destroyed and created again);
-     - after a context loss (the device rebuilds every resource on a new context).
+2. `tools/herdr/build.sh android device`
+   Expected: exit 0, `tests: 22 run, 0 failures, 1 skipped`, and `android device: emulator-5554, ... GL ES 3.0`. The
+   first run takes about 10 minutes: the build makes the FeatureShowcase pack with the CLI (`Showcase pack: ... KiB`
+   in the job's `log.txt`, about 60 000 KiB) before it installs the test APK. Later runs reuse the pack and take about
+   3 minutes. The skip is `DeviceToolchainTest`'s GL ES 3.2 check, which the emulator (3.0) cannot pass.
+   - `ShowcasePlayerTest` plays the showcase pack in the player. It checks that the scene renders, then pauses,
+     stops and resumes the activity and loses the GL context. After each step it checks that the same scene still
+     renders with its objects.
+   - `PlayerActivityTest` runs the player with a test game and checks the drawn texels through pause, stop and
+     context loss, plus back and closing.
+   - `PlayerFilesTest` reads the test APK's pack in place and puts saves under the app's files folder.
+3. Open the job's `logcat.txt` (path printed by the command) and search for `Showcase`.
+   Expected, in this order:
+   - `Player on OpenGL ES 3.0 (...): FeatureShowcase`
+   - `Showcase test on OpenGL ES 3.0 (...): scene 'FeatureShowcase', 259 objects, 2400x1080, <n> colours`, with n
+     in the thousands (about 9,000)
+   - `Showcase frame after a pause`, `after a stop (new window)`, `after a context loss`, each with about 2,700
+     colours: the game opens its pause menu when it goes to the background, and the menu covers the scene.
+4. In the same `logcat.txt`, search for `SkateEngine`. Expected errors, and only these:
+   - `Cannot load precompiled script class ...: can't load this type of class file` (4 scripts, AND-4);
+   - `AudioEngine: Failed to open OpenAL device` (AND-6).
 
-     It also checks that back reaches the game and that closing the activity closes the game and its device.
-   - `PlayerFilesTest` reads the test APK's `game.bin` in place, finds no pack where there is none, and puts saves
-     under the app's files folder.
-3. Open the job's `logcat.txt` (path printed by the command) and search for `Player test on`.
-   Expected: `Player test on OpenGL ES 3.0 (...), window 2400x1080` (the emulator's landscape size).
+   No `The game stopped` line.
 
-## C. The app by hand (optional)
+## C. Desktop unchanged
 
-4. After step 2 the player app is installed on the emulator. In the emulator window, open the app list and start
-   **Skate**.
-   Expected: a full-screen dark blue-grey screen, landscape.
-5. Press Home, then open **Skate** again from Recents.
-   Expected: the same screen comes back; the app does not restart.
-6. Press the emulator's Back button.
-   Expected: the app stays open (back goes to the game's pause menu, which this placeholder doesn't draw).
-7. Optional: `adb logcat -s SkateGles` while you start the app.
-   Expected: `Player on OpenGL ES 3.0 (...), pack: none`. Only if you have `adb` set up yourself; agents don't run it.
-
-## D. Desktop unchanged
-
-8. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.rhi.gles.*" --tests "com.pafoid.skate.architecture.*"`
+5. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.render.rhi.gles.*" --tests "com.pafoid.skate.architecture.*"`
    Expected: exit 0, no `FAILED` line. AND-3 changes no desktop source.
+
+The app installed on the emulator by step 2 has no pack of its own (the template APK; packing a game into it is
+AND-7), so starting **Skate** by hand closes it at once, with `the APK carries no game pack` in logcat.

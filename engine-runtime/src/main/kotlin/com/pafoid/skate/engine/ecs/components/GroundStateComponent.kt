@@ -8,14 +8,14 @@ import kotlinx.serialization.Transient
 @Serializable
 class GroundStateComponent(
     var footOffset: Float = 0f,
-    var probeStartHeight: Float = 0.1f,
-    var groundedDistance: Float = 0.05f,
-    var snapDistance: Float = 0.3f,
-    var sampleRadius: Float = 0.15f,
+    @Range(min = 0.0) var probeStartHeight: Float = 0.1f,
+    @Range(min = 0.0) var groundedDistance: Float = 0.05f,
+    @Range(min = 0.0) var snapDistance: Float = 0.3f,
+    @Range(min = 0.0) var sampleRadius: Float = 0.15f,
     var maxSlopeDeg: Float = 50f,
-    var stepHeight: Float = 0.3f,
-    var stepProbeDistance: Float = 0.4f,
-    var maxSnapSpeed: Float = 6f,
+    @Range(min = 0.0) var stepHeight: Float = 0.3f,
+    @Range(min = 0.0) var stepProbeDistance: Float = 0.4f,
+    @Range(min = 0.0) var maxSnapSpeed: Float = 6f,
     var snapToGround: Boolean = true,
     var stepUp: Boolean = true,
 ) : Component() {

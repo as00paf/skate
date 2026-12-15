@@ -9,7 +9,7 @@ import org.joml.Vector3f
 data class BoxCollider3D(
     @Contextual val halfExtents: Vector3f = Vector3f(1f, 1f, 1f),
     @Contextual override val offset: Vector3f = Vector3f(),
-    var margin: Float = 0.04f
+    @field:Range(min = 0.0, max = 1.0, step = 0.001) var margin: Float = 0.04f
 ) : Component(), Collider3D {
 
     override fun toShape(): ColliderShape = ColliderShape.Box(Vector3f(halfExtents), margin)

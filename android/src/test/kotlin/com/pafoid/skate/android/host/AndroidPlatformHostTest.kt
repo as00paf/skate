@@ -2,7 +2,7 @@ package com.pafoid.skate.android.host
 
 import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.platform.host.SurfaceSize
-import com.pafoid.skate.game.GameLoop
+import com.pafoid.skate.engine.launcher.GameLoop
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -207,10 +207,66 @@ class AndroidPlatformHostTest {
     }
 
     @Test
+    fun close_forgetsTheGraphicsDevice_soTheClosedHostKeepsNothingOfTheGame() {
+        host.graphics = RecordingGraphics(egl)
+        start()
+        host.surfaceCreated(WINDOW, 64, 64)
+        framesAfter()
+        host.requestClose()
+        frameThread!!.join(5_000)
+        assertEquals(null, host.graphics)
+        host.release()
+        assertEquals("release after run destroys nothing more", 1, egl.contexts)
+    }
+
+    @Test
+    fun release_afterAGameThatFailedBeforeItsLoop_destroysTheContext_andForgetsTheDevice() {
+        host.attach()
+        host.graphics = RecordingGraphics(egl)
+        host.release()
+        assertFalse(egl.hasContext)
+        assertEquals(null, host.graphics)
+        assertTrue("a later surfaceDestroyed does not wait", host.surfaceDestroyed(timeoutMillis = 0))
+        host.attach()
+        assertEquals("a relaunch makes a new context", 2, egl.contexts)
+    }
+
+    @Test
     fun time_neverGoesBack() {
         val a = host.time()
         Thread.sleep(2)
         assertTrue(host.time() > a)
+    }
+
+    private class RecordingHint : FrameHint {
+        val calls = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val threads = java.util.concurrent.ConcurrentHashMap.newKeySet<Thread>()
+        @Volatile var frames = 0
+        override fun begin() { calls += "begin"; threads += Thread.currentThread() }
+        override fun frameDone(workNanos: Long) {
+            check(workNanos >= 0)
+            frames++
+            threads += Thread.currentThread()
+        }
+        override fun end() { calls += "end"; threads += Thread.currentThread() }
+    }
+
+    @Test
+    fun theHint_hearsEveryFrameOnTheFrameThread_betweenBeginAndEnd() {
+        val egl = FakeEgl()
+        val hint = RecordingHint()
+        val host = AndroidPlatformHost(egl, hint = hint)
+        val app = RecordingApp(egl)
+        val thread = Thread { host.attach(); host.run(app) }.also { it.start() }
+        host.surfaceCreated(Any(), 640, 360)
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (hint.frames < 3) { check(System.nanoTime() < end) { "no frames" }; Thread.sleep(2) }
+        host.requestClose()
+        thread.join(5_000)
+        assertFalse(thread.isAlive)
+        assertEquals(listOf("begin", "end"), hint.calls.toList())
+        assertEquals("one frame report per frame", app.frames, hint.frames)
+        assertEquals(setOf(thread), hint.threads.toSet())
     }
 
     private class RecordingApp(private val egl: FakeEgl) : HostApp {

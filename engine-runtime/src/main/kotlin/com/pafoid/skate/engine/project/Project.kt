@@ -66,6 +66,7 @@ data class Project(
     var steamPublish: SteamPublishTarget? = null,
     var network: NetConfig = NetConfig(),
     var steam: SteamSettings = SteamSettings(),
+    var android: AndroidSettings = AndroidSettings(),
     /** A scene overrides single fields with its `PostProcessComponent`; the editor copies edits back here. */
     var postProcess: PostProcessProfile = PostProcessProfile(),
 ) {

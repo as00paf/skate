@@ -7,6 +7,6 @@ class InteractableComponent(
     var actionId: String = "pickup",
     var promptKey: String = "",
     /** Reach in metres. */
-    var radius: Float = 1.5f,
+    @Range(min = 0.0) var radius: Float = 1.5f,
     var requiresItem: String = "",
 ) : Component()

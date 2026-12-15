@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.scripting.runtime.SceneScripts
 import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -134,7 +135,7 @@ object QueryOps {
      * changed, so a run never leaves edits to save.
      */
     val sceneRun = object : Operation<Run>(
-        "scene.run", "Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed", OpKind.QUERY,
+        "scene.run", "Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed", OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
             OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
@@ -152,13 +153,23 @@ object QueryOps {
             val serializer = session.engine.serializer
             val copy = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
             session.engine.sceneManager.resolveSceneReferences(copy)
+            val paths = serializer.assetPaths
+            val scripts = SceneScripts(copy, projectRoot = { paths.projectRoot }, readBytes = paths::readBytes)
             val wallMillis = try {
                 copy.start()
                 val start = System.nanoTime()
-                repeat(args.frames) { copy.update(args.dt) }
+                repeat(args.frames) {
+                    copy.update(args.dt)
+                    scripts.update(args.dt)
+                }
                 (System.nanoTime() - start) / 1_000_000.0
             } finally {
+                scripts.close()
                 copy.destroyScene()
+            }
+            // A game's smoke test: a script that does not compile or throws fails the run (non-zero exit in the CLI).
+            if (scripts.errors.isNotEmpty()) {
+                throw OpFailure("Script errors in scene '${source.name}':\n" + scripts.errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             return OpResult.Ok(buildJsonObject {
                 put("scene", source.name)
@@ -179,6 +190,10 @@ object QueryOps {
         val name = sceneName(session.project.defaultScene)
         return scenes.firstOrNull { it.name == name } ?: scenes.first()
     }
+
+    /** Project-relative with forward slashes when [path] is inside [root]. */
+    private fun projectPath(path: String, root: File?): String =
+        root?.let { File(path).relativeToOrNull(it) }?.takeIf { !it.path.startsWith("..") }?.invariantSeparatorsPath ?: path
 
     private fun countObjects(obj: GameObject): Int = 1 + obj.children.sumOf { countObjects(it) }
 

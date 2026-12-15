@@ -113,7 +113,6 @@ class BoardFlickTest {
 
     @Test
     fun Tuning_IsSavedWithTheSkaterAndCopiedNotShared() {
-        SkateGameplay.register()
         val c = SkateStateComponent(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(lift = 0.3f, durationSec = 0.5f)))
         val json = Serializer().json
         val back = json.decodeFromString(Component.serializer(), json.encodeToString(Component.serializer(), c)) as SkateStateComponent

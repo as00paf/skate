@@ -14,9 +14,14 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
+import com.pafoid.skate.editor.project.AndroidExport
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.ExportMemory
+import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
+import com.pafoid.skate.editor.project.ExportWizard.AndroidReadiness
+import com.pafoid.skate.editor.project.ExportWizard.InstallPhase
 import com.pafoid.skate.editor.project.ExportWizard.Phase
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -34,6 +39,7 @@ import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.engine.utils.ProjectExporter
 import imgui.ImGui
+import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImFloat
 import imgui.type.ImInt
 import imgui.type.ImString
@@ -73,11 +79,17 @@ class ExportWizardWindow(
     private val gameJar: File? get() = jarSearch.jar
     private val jarInput = ImString(1024)
     private val jarLocator = ExportWizard.gameJarLocator { settingsManager.editorSettings.gameJarPath }
+    private val sdkInput = ImString(1024)
+    private val storePassword = ImString(PASSWORD_CAPACITY)
+    private val keyPassword = ImString(PASSWORD_CAPACITY)
+    private var templateSearches = emptyMap<AndroidFormat, GameJarSearch>()
+    private val templateSearch: GameJarSearch get() = templateSearches[wizard.androidFormat] ?: GameJarSearch(null, emptyList())
     private var lastFrame = Int.MIN_VALUE
 
     init {
         eventSystem.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
         eventSystem.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
+        eventSystem.subscribe<ProjectEvent.InstallAndroidFinished> { wizard.onInstallFinished(it.success, it.message) }
     }
 
     override fun footerButtons(): List<FooterButton> {
@@ -90,14 +102,21 @@ class ExportWizardWindow(
         val outputDir = wizard.result?.outputDir ?: ProjectExporter.outputDir(project, wizard.options(project))
         return footer(
             state,
-            canStart = wizard.canStart(project, gameJar, summary.snapshot?.art),
+            canStart = wizard.canStart(project, gameJar, summary.snapshot?.art, androidReadiness(project)),
             hasOutputFolder = state == FooterState.FINISHED && outputDir.isDirectory,
             onStart = {
                 wizard.start()
-                eventSystem.publish(ProjectEvent.ExportRequested(wizard.options(project)))
+                eventSystem.publish(ProjectEvent.ExportRequested(wizard.options(project), typedPasswords(project), wizard.androidFormat))
             },
             onOpenFolder = { openFolder(outputDir) },
             onBack = { wizard.reset(); summary.clear() },
+            canInstall = state == FooterState.FINISHED && wizard.canInstall(),
+            onInstall = {
+                wizard.exportedApk?.let { apk ->
+                    wizard.onInstallStarted()
+                    eventSystem.publish(ProjectEvent.InstallAndroidRequested(apk))
+                }
+            },
         )
     }
 
@@ -123,6 +142,21 @@ class ExportWizardWindow(
         wizard.outputDir = outputInput.get()
         jarInput.set(settingsManager.editorSettings.gameJarPath.orEmpty())
         jarSearch = jarLocator.locate()
+        sdkInput.set(settingsManager.editorSettings.androidSdkPath.orEmpty())
+        templateSearches = AndroidFormat.entries.associateWith(AndroidExport::templateSearch)
+    }
+
+    /** Null unless the target is Android: the SDK and template checks only apply there. */
+    private fun androidReadiness(project: Project): AndroidReadiness? {
+        if (wizard.target != ExportTarget.ANDROID) return null
+        val passwords = AndroidExport.keystoreFile(project) == null || storePassword.get().isNotEmpty()
+        return AndroidReadiness(AndroidExport.sdkDir(settingsManager.editorSettings.androidSdkPath), templateSearch.jar, passwords)
+    }
+
+    private fun typedPasswords(project: Project): KeystorePasswords? {
+        if (wizard.target != ExportTarget.ANDROID || AndroidExport.keystoreFile(project) == null) return null
+        val store = storePassword.get().toCharArray()
+        return KeystorePasswords(store, keyPassword.get().ifEmpty { null }?.toCharArray() ?: store)
     }
 
     private fun options(project: Project) {
@@ -137,6 +171,7 @@ class ExportWizardWindow(
             launcherSection()
             gameJarSection()
         }
+        if (wizard.target == ExportTarget.ANDROID) androidSection(project)
 
         gameSection(project)
 
@@ -172,9 +207,10 @@ class ExportWizardWindow(
 
         summarySection(project)
 
-        val issues = wizard.issues(project, gameJar, summary.snapshot?.art)
+        val issues = wizard.issues(project, gameJar, summary.snapshot?.art, androidReadiness(project))
         if (ExportWizard.Issue.INVALID_OUTPUT in issues) MImGui.errorText(strings.getString("lbl.export.failure.invalid_output"))
         if (ExportWizard.Issue.ICON_UNREADABLE in issues) MImGui.errorText(strings.getString("lbl.export.issue.icon_unreadable"))
+        ANDROID_ISSUES.filter { it in issues }.forEach { MImGui.errorText(strings.getString(issueKey(it))) }
     }
 
     private fun gameSection(project: Project) {
@@ -405,6 +441,82 @@ class ExportWizardWindow(
         }
     }
 
+    private fun androidSection(project: Project) {
+        MImGui.labeledSeparator(strings.getString("lbl.export.android.section"))
+        MImGui.propertyRow(strings.getString("lbl.export.android.format"), strings.getString("lbl.export.android.format.tooltip")) {
+            AndroidFormat.entries.forEachIndexed { i, format ->
+                if (i > 0) ImGui.sameLine()
+                val key = formatKey(format)
+                if (strings.tipped(ImGui.radioButton(strings.label(key), wizard.androidFormat == format), key)) wizard.androidFormat = format
+            }
+        }
+        val sdk = AndroidExport.sdkDir(settingsManager.editorSettings.androidSdkPath)
+        if (sdk != null) MImGui.textDisabled(strings.getString("lbl.export.android.sdk_found", sdk.path))
+        else MImGui.errorText(strings.getString("lbl.export.android.sdk_missing", AndroidExport.sdkSearched(settingsManager.editorSettings.androidSdkPath)))
+        ImGui.text(strings.getString("lbl.export.android.sdk"))
+        val sdkBrowse = strings.label("btn.export.android.sdk_browse")
+        val sdkClear = strings.label("btn.export.android.sdk_clear")
+        val sdkRow = TrailingButtons.begin(sdkBrowse, sdkClear)
+        ImGui.inputTextWithHint("##export_android_sdk", strings.getString("lbl.export.android.sdk.hint"), sdkInput)
+        probe("android_sdk")
+        Tooltips.show(strings, "lbl.export.android.sdk.tooltip")
+        if (ImGui.isItemDeactivatedAfterEdit()) setSdkPath(sdkInput.get())
+        sdkRow.next()
+        if (strings.tipped(ImGui.button(sdkBrowse), "btn.export.android.sdk_browse")) browseForSdk()
+        sdkRow.next()
+        if (strings.tipped(ImGui.button(sdkClear), "btn.export.android.sdk_clear")) setSdkPath("")
+
+        val template = templateSearch.jar
+        if (template != null && template.isFile) MImGui.textDisabled(strings.getString("lbl.export.android.template_found", template.path))
+        else MImGui.errorText(strings.getString("lbl.export.android.template_missing", ProjectExporter.searchedList(templateSearch)))
+
+        val settings = project.android
+        MImGui.propertyRowReadOnly(
+            strings.getString("lbl.export.android.package_id"),
+            AndroidExport.packageId(project),
+            strings.getString("lbl.export.android.package_id.tooltip"),
+        )
+        val keystore = AndroidExport.keystoreFile(project)
+        MImGui.propertyRowReadOnly(
+            strings.getString("lbl.export.android.keystore"),
+            keystore?.path ?: strings.getString("lbl.export.android.keystore.debug"),
+            strings.getString("lbl.export.android.keystore.tooltip"),
+        )
+        if (keystore != null) {
+            MImGui.propertyRow(strings.getString("lbl.export.android.store_password"), strings.getString("lbl.export.android.store_password.tooltip")) {
+                ImGui.setNextItemWidth(-1f)
+                ImGui.inputText("##export_android_store_password", storePassword, ImGuiInputTextFlags.Password)
+                probe("android_store_password")
+            }
+            MImGui.propertyRow(strings.getString("lbl.export.android.key_password"), strings.getString("lbl.export.android.key_password.tooltip")) {
+                ImGui.setNextItemWidth(-1f)
+                ImGui.inputTextWithHint("##export_android_key_password", strings.getString("lbl.export.android.key_password.hint"), keyPassword, ImGuiInputTextFlags.Password)
+                probe("android_key_password")
+            }
+            if (settings.keyAlias.isNotBlank()) MImGui.textDisabled(strings.getString("lbl.export.android.key_alias", settings.keyAlias))
+        }
+        ImGui.pushTextWrapPos(0f)
+        MImGui.textDisabled(strings.getString("lbl.export.android.settings_note"))
+        ImGui.popTextWrapPos()
+    }
+
+    private fun setSdkPath(path: String) {
+        sdkInput.set(path)
+        settingsManager.updateAndroidSdkPath(path)
+    }
+
+    private fun browseForSdk() {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
+            val chooser = JFileChooser(AndroidExport.sdkDir(settingsManager.editorSettings.androidSdkPath))
+            chooser.fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+            chooser.dialogTitle = strings.getString("dialog.export.select_android_sdk")
+            if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) setSdkPath(chooser.selectedFile.absolutePath)
+        } catch (e: Exception) {
+            logger.logEditor("Error browsing for the Android SDK: ${e.message}", LogLevel.ERROR)
+        }
+    }
+
     private fun sceneList(project: Project) {
         val projectDir = File(project.projectPath).parentFile
         if (wizard.scenes.isEmpty()) {
@@ -441,6 +553,19 @@ class ExportWizardWindow(
                     strings.getString("lbl.export.succeeded", result.assetCount, formatBytes(result.packedBytes, strings), result.outputDir.path)
                 )
                 ImGui.progressBar(1f, -1f, 0f, "100%")
+                wizard.exportedApk?.let { apk ->
+                    MImGui.textDisabled(strings.getString("lbl.export.android.apk", apk.path))
+                    installStatus()
+                }
+                wizard.exportedBundle?.let { bundle ->
+                    MImGui.textDisabled(strings.getString("lbl.export.android.bundle", bundle.path))
+                    projectManager.currentProject?.let { File(bundle.parentFile, AndroidExport.playIconName(it)) }?.takeIf { it.isFile }?.let {
+                        MImGui.textDisabled(strings.getString("lbl.export.android.play_icon", it.path))
+                    }
+                    ImGui.pushTextWrapPos(0f)
+                    MImGui.textDisabled(strings.getString("lbl.export.android.bundle_note"))
+                    ImGui.popTextWrapPos()
+                }
                 if (result.warnings.isNotEmpty()) {
                     MImGui.labeledSeparator(strings.getString("lbl.export.warnings"))
                     warningList(result.warnings, null)
@@ -452,6 +577,20 @@ class ExportWizardWindow(
                 result.detail?.let { MImGui.textDisabled(strings.getString(it.key, *result.detailArgs.toTypedArray())) }
             }
             Phase.EDITING -> Unit
+        }
+    }
+
+    private fun installStatus() {
+        when (wizard.installPhase) {
+            InstallPhase.IDLE -> Unit
+            InstallPhase.RUNNING -> ImGui.text(strings.getString("lbl.export.android.installing"))
+            InstallPhase.SUCCEEDED -> MImGui.successText(strings.getString("lbl.export.android.installed", wizard.installMessage))
+            InstallPhase.FAILED -> {
+                MImGui.errorText(strings.getString("lbl.export.android.install_failed"))
+                ImGui.pushTextWrapPos(0f)
+                MImGui.textDisabled(wizard.installMessage)
+                ImGui.popTextWrapPos()
+            }
         }
     }
 
@@ -493,6 +632,21 @@ class ExportWizardWindow(
 
         const val SLIDER_EMS = 8f
         const val CUSTOM_FPS_EMS = 6f
+        private const val PASSWORD_CAPACITY = 256
+
+        private val ANDROID_ISSUES = listOf(
+            ExportWizard.Issue.ANDROID_SDK_MISSING,
+            ExportWizard.Issue.ANDROID_TEMPLATE_MISSING,
+            ExportWizard.Issue.ANDROID_APP_INVALID,
+            ExportWizard.Issue.ANDROID_KEY_ALIAS_MISSING,
+            ExportWizard.Issue.ANDROID_KEYSTORE_MISSING,
+            ExportWizard.Issue.ANDROID_PASSWORD_MISSING,
+            ExportWizard.Issue.ANDROID_DEBUG_KEYSTORE,
+        )
+
+        fun formatKey(format: AndroidFormat): String = "lbl.export.android.format.${format.name.lowercase()}"
+
+        fun issueKey(issue: ExportWizard.Issue): String = "lbl.export.issue.${issue.name.lowercase()}"
 
         /** Test hook: (field, its right edge, the clip rectangle's right edge) for every new field drawn. */
         internal var fieldProbe: ((String, Float, Float) -> Unit)? = null
@@ -509,6 +663,8 @@ class ExportWizardWindow(
             onStart: () -> Unit = {},
             onOpenFolder: () -> Unit = {},
             onBack: () -> Unit = {},
+            canInstall: Boolean = false,
+            onInstall: () -> Unit = {},
         ): List<FooterButton> = when (state) {
             FooterState.NO_PROJECT, FooterState.RUNNING -> listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
             FooterState.EDITING -> listOf(
@@ -516,6 +672,7 @@ class ExportWizardWindow(
                 FooterButton("btn.export.start", FooterButton.Role.PRIMARY, enabled = canStart, closes = false, onClick = onStart),
             )
             FooterState.FINISHED -> buildList {
+                if (canInstall) add(FooterButton("btn.export.install_android", FooterButton.Role.PRIMARY, closes = false, onClick = onInstall))
                 if (hasOutputFolder) add(FooterButton("btn.export.open_folder", FooterButton.Role.SECONDARY, closes = false, onClick = onOpenFolder))
                 add(FooterButton("btn.export.back", FooterButton.Role.SECONDARY, closes = false, onClick = onBack))
                 add(FooterButton("btn.close", FooterButton.Role.CANCEL))

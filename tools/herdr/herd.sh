@@ -7,9 +7,11 @@
 #          scripting online editor tooling cli samples qa vulkan android integrator   (default: all)
 #
 # Options:
-#   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run (default: copilot)
+#   --kind copilot|opencode|claude|kiro|agy  Agent CLI to run
 #   --worktrees              One git worktree + herdr workspace per domain agent
 #                            (branch agents/<domain>) instead of tabs in one workspace
+#   --no-worktrees           Domain agents in tabs of the main checkout
+#   --builder-only           Start only the skate-builder build queue (no lead, no domains)
 #   --no-lead                Don't start the skate-lead orchestrator
 #   --no-builder             Don't start the skate-builder build queue (TLG-33; tools/herdr/builder.sh)
 #   --no-auto                Copilot: don't add --autopilot --allow-all; agy: don't add --mode auto
@@ -18,12 +20,16 @@
 #   --workspace LABEL        herdr workspace label to use/create (default: skate)
 #   -- ARGS...               Extra arguments passed to every agent CLI
 #                            (e.g. -- --allow-all-tools)
+#
+# Without --kind / --(no-)worktrees, new agents start like the herd agents already running
+# (same kind; in worktrees if the running domain agents are), else as tools/herdr/herd.conf says.
 set -euo pipefail
 
 ALL_DOMAINS=(render assets ecs physics animation audio input gameplay gameui scripting online editor tooling cli samples qa vulkan android integrator)
-kind=copilot
-worktrees=0
+kind=""
+worktrees=""
 lead=1
+builder_only=0
 builder=1
 start=1
 auto=1
@@ -35,12 +41,14 @@ while (($#)); do
   case "$1" in
     --kind) kind="$2"; shift 2 ;;
     --worktrees) worktrees=1; shift ;;
+    --no-worktrees) worktrees=0; shift ;;
+    --builder-only) builder_only=1; shift ;;
     --no-lead) lead=0; shift ;;
     --no-builder) builder=0; shift ;;
     --no-start) start=0; shift ;;
     --no-auto) auto=0; shift ;;
     --workspace) ws_label="$2"; shift 2 ;;
-    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --) shift; extra=("$@"); break ;;
     all) domains=("${ALL_DOMAINS[@]}"); shift ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
@@ -51,26 +59,77 @@ while (($#)); do
       domains+=("$1"); shift ;;
   esac
 done
-((${#domains[@]})) || domains=("${ALL_DOMAINS[@]}")
-[[ "$kind" == copilot || "$kind" == opencode || "$kind" == claude || "$kind" == kiro || "$kind" == agy ]] || { echo "--kind must be copilot, opencode, claude, kiro or agy" >&2; exit 2; }
+if ((builder_only)); then
+  ((${#domains[@]} == 0)) || { echo "--builder-only takes no domains" >&2; exit 2; }
+  ((builder)) || { echo "--builder-only and --no-builder contradict each other" >&2; exit 2; }
+  lead=0
+fi
+((${#domains[@]} || builder_only)) || domains=("${ALL_DOMAINS[@]}")
+valid_kind() { [[ "$1" == copilot || "$1" == opencode || "$1" == claude || "$1" == kiro || "$1" == agy ]]; }
+[[ -z "$kind" ]] || valid_kind "$kind" || { echo "--kind must be copilot, opencode, claude, kiro or agy" >&2; exit 2; }
+
+for bin in herdr jq git issues python3; do
+  command -v "$bin" >/dev/null || { echo "missing required command: $bin" >&2; exit 1; }
+done
+herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
+
+repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+worktree_root="${repo%/*}/$(basename "$repo")-worktrees"
+
+# Kind and worktree mode for agents this run starts: flags, then the running herd, then herd.conf.
+kind_from="--kind"
+worktrees_from="flag"
+if ((builder_only)); then
+  kind_from="unused"; worktrees_from="unused"
+elif [[ -z "$kind" || -z "$worktrees" ]]; then
+  running="$(herdr agent list 2>/dev/null | jq -c '[.result.agents[]? | select(.name | startswith("skate-"))]' 2>/dev/null || echo '[]')"
+  if [[ -z "$kind" ]]; then
+    kinds="$(jq -r '[.[].agent | if . == "kiro-cli" then "kiro" else . end] | unique | join(" ")' <<<"$running")"
+    if [[ "$kinds" == *" "* ]]; then
+      echo "running herd agents use several kinds ($kinds); pass --kind" >&2; exit 2
+    elif [[ -n "$kinds" ]]; then
+      kind="$kinds"; kind_from="running herd"
+      valid_kind "$kind" || { echo "running herd agents are '$kind', which herd.sh cannot start; pass --kind" >&2; exit 2; }
+    fi
+  fi
+  if [[ -z "$worktrees" ]]; then
+    in_wt="$(jq -r --arg r "$worktree_root/" '[.[] | select(.name != "skate-lead") | (.cwd | startswith($r))] | unique | join(" ")' <<<"$running")"
+    case "$in_wt" in
+      true) worktrees=1; worktrees_from="running herd" ;;
+      false) worktrees=0; worktrees_from="running herd" ;;
+      "") ;;
+      *) echo "running domain agents are partly in worktrees, partly in the main checkout; pass --worktrees or --no-worktrees" >&2; exit 2 ;;
+    esac
+  fi
+  conf="$repo/tools/herdr/herd.conf"
+  if [[ -f "$conf" ]]; then
+    while IFS='=' read -r key value; do
+      value="${value%$'\r'}"
+      case "$key" in
+        kind) [[ -n "$kind" ]] || { kind="$value"; kind_from="herd.conf"; } ;;
+        worktrees) [[ -n "$worktrees" ]] || { worktrees="$value"; worktrees_from="herd.conf"; } ;;
+      esac
+    done < <(grep -E '^[a-z]+=' "$conf")
+  fi
+  [[ -n "$kind" ]] || { kind=copilot; kind_from="default"; }
+  [[ -n "$worktrees" ]] || { worktrees=0; worktrees_from="default"; }
+  valid_kind "$kind" || { echo "herd.conf: kind must be copilot, opencode, claude, kiro or agy (got '$kind')" >&2; exit 2; }
+  [[ "$worktrees" == 0 || "$worktrees" == 1 ]] || { echo "herd.conf: worktrees must be 0 or 1 (got '$worktrees')" >&2; exit 2; }
+fi
 
 # Map kind to the actual CLI binary name.
 case "$kind" in
   kiro) cli=kiro-cli ;;
   *)    cli="$kind" ;;
 esac
-
-for bin in herdr jq git issues python3 "$cli"; do
-  command -v "$bin" >/dev/null || { echo "missing required command: $bin" >&2; exit 1; }
-done
-herdr status server >/dev/null 2>&1 || { echo "herdr server is not running (run 'herdr' first)" >&2; exit 1; }
-
-repo="$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
-[[ "$kind" != copilot ]] && "$repo/tools/herdr/sync-agents.sh"
+if ((!builder_only)); then
+  command -v "$cli" >/dev/null || { echo "missing required command: $cli" >&2; exit 1; }
+  [[ "$kind" != copilot ]] && "$repo/tools/herdr/sync-agents.sh"
+fi
 # Rule 13 pre-commit hook (comment patterns) for the main checkout and every worktree.
 "$repo/tools/herdr/install-hooks.sh" "$repo"
 
-if ((worktrees)); then
+if ((worktrees && !builder_only)); then
   # Worktrees only contain committed files, so the agent definitions must be committed.
   case "$kind" in
     opencode) agent_dir=".opencode/agents" ;;
@@ -105,7 +164,7 @@ new_tab_pane() { # label cwd -> pane id
 worktree_pane() { # domain -> pane id (root pane of the worktree workspace)
   local d="$1" out wsid
   # Keep worktrees on the same (Windows) drive as the repo: cmd.exe/gradlew.bat can't run from \\wsl$ paths.
-  local path="${repo%/*}/$(basename "$repo")-worktrees/$d"
+  local path="$worktree_root/$d"
   if ! out="$(herdr worktree create --cwd "$repo" --branch "agents/$d" --path "$path" --label "skate-$d" --no-focus 2>/dev/null)"; then
     out="$(herdr worktree open --cwd "$repo" --branch "agents/$d" --label "skate-$d" --no-focus)"
   fi
@@ -162,7 +221,11 @@ start_agent() { # name pane
   fi
 }
 
-echo "workspace $ws_label ($ws_id), kind=$kind, worktrees=$worktrees"
+if ((builder_only)); then
+  echo "workspace $ws_label ($ws_id), builder only"
+else
+  echo "workspace $ws_label ($ws_id), kind=$kind ($kind_from), worktrees=$worktrees ($worktrees_from)"
+fi
 
 # Shared code graph (graphify): agents read it before grepping; worktrees link to the main checkout's copy.
 if ! command -v graphify >/dev/null; then
@@ -214,8 +277,9 @@ for d in "${domains[@]}"; do
   herdr pane rename "$pane" "$d" >/dev/null 2>&1 || true
   start_agent "$name" "$pane"
 done
-if ((worktrees)) && command -v graphify >/dev/null; then "$repo/tools/herdr/graph.sh" link; fi
+if ((worktrees && ${#domains[@]})) && command -v graphify >/dev/null; then "$repo/tools/herdr/graph.sh" link; fi
 
+((builder_only)) && exit 0
 cat <<MSG
 
 Dispatch work through the lead, or directly:

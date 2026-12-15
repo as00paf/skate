@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.SceneCheckSystem
@@ -44,8 +45,10 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.ReaderFlyInputSource
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
@@ -122,6 +125,9 @@ import java.io.File
 
 /** [referenceOnlyAssets]: a headless session (CLI, MCP) whose assets stay path references and never reach GL. */
 class Engine(referenceOnlyAssets: Boolean = false) {
+    // The built-in features (skate) join the component, preset and item registries before anything reads them.
+    init { BuiltInFeatures.register() }
+
     private val nativeLibraryLoader = NativeLibraryLoader()
 
     val serializer = Serializer()
@@ -139,7 +145,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     val gameOptions = GameOptions().also(EngineWiring::registerFrameRate)
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
-    init { CharacterConfigs.reader = { assetsManager.readText(it) } }
+    /** Kept to clear in [destroy]: they capture this engine, and the statics outlive it. */
+    private val characterReader: (String) -> String? = { assetsManager.readText(it) }
+    private val violationHandler: (String) -> Unit = { logger.log(it, LogLevel.ERROR) }
+    init { CharacterConfigs.reader = characterReader }
     val audioEngine = AudioEngine(logger)
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
@@ -186,7 +195,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun start(glfwWindow: Long, device: RhiDevice) {
         this.device = device
         MainThread.bind()
-        MainThread.violationHandler = { logger.log(it, LogLevel.ERROR) }
+        MainThread.violationHandler = violationHandler
         initCallbacks(glfwWindow)
 
         val resources = RenderResourcesFactory(this@Engine).create(1920, 1080)
@@ -277,6 +286,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         teleport = teleport,
         projectContext = { id -> inputSystem?.projectActions?.context(id) },
         navigation = navigation,
+        // As the pause menu's Restart: after the frame, since it reloads the scene and reinitializes every system.
+        restart = { afterFrame.addLast { pauseActions.restart() } },
     )
 
     private fun initializeSystems() {
@@ -298,7 +309,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
-        val debugLines = DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+        val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -372,11 +383,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             IkSetupSystem(),
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
-                it.ikDebugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+                it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
             },
             // Probes the ground under the animated feet (LATE_UPDATE) for the next solve.
             FootIkSystem(physicsSystem.groundQueries).also {
-                it.debugSink = IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) }
+                it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
             },
             RagdollSystem(),
             destructionDust,
@@ -411,6 +422,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         engineSystems.forEach {
             systemManager.addSystem(it)
         }
+        // After the systems they wire to (input sample, physics, respawn); idle in scenes without their components.
+        BuiltInFeatures.install(this)
         systemManager.start()
     }
 
@@ -478,6 +491,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {
+                it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = pauseMenu::open
             },
@@ -550,8 +564,16 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         release("scenes") { sceneManager.destroy() }
         release("systems") { systemManager.destroy() }
         release("audio") { audioEngine.close() }
+        release("input") { inputProvider.detach() }
         release("events") { eventSystem.destroy() }
         release("jobs") { jobSystem.destroy() }
+        // Statics that would keep this engine and its scene reachable once it is gone (an Android player relaunched
+        // in the same process)
+        release("statics") {
+            if (CharacterConfigs.reader === characterReader) CharacterConfigs.reader = null
+            if (MainThread.violationHandler === violationHandler) MainThread.violationHandler = {}
+            SceneSun.forget()
+        }
         MainThread.unbind()
     }
 

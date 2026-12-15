@@ -1,8 +1,10 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.TemplateRegistry
@@ -16,7 +18,7 @@ data class OperationCall(val op: String, val project: String?, val args: JsonObj
 
 /**
  * The operation each of the original commands runs: `create`, `sample`, `validate`, `pack`, `export` and `run` stay as
- * aliases, so the CLI holds no project loading or export code of its own.
+ * aliases (and `ai update` is one), so the CLI holds no project loading or export code of its own.
  */
 fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Create -> OperationCall(ProjectLifecycleOps.create.id, null, createArgs(name, File(directory), settings))
@@ -29,12 +31,15 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Export -> OperationCall(ExportOps.export.id, project, buildJsonObject {
         put("outputDir", File(output).absolutePath)
         put("target", (target ?: ExportTarget.PACK_ONLY).name)
+        androidSdk?.let { put("androidSdk", File(it).absolutePath) }
+        if (bundle) put("androidFormat", AndroidFormat.AAB.name)
     })
     is CliCommand.Run -> OperationCall(QueryOps.sceneRun.id, project, buildJsonObject {
         scene?.let { put("scene", it) }
         put("frames", frames)
         put("dt", dt)
     })
+    is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     CliCommand.Help, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 

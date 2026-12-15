@@ -70,6 +70,8 @@ class ProjectSettingsWindow(
 
     private val steamPanel = SteamSettingsPanel(stringManager, eventSystem) { projectManager.currentProject?.let { it.steam to it.network } }
 
+    private val androidPanel = AndroidSettingsPanel(stringManager, eventSystem, engine.logger) { projectManager.currentProject }
+
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
@@ -86,6 +88,7 @@ class ProjectSettingsWindow(
             SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
             SettingsCategory("network", "settings.project.network", listOf("network", "multiplayer", "netcode", "tick", "snapshot", "interpolation", "players", "lag", "prediction", "réseau", "joueurs")) { networkPanel.render() },
             SettingsCategory("steam", "settings.project.steam", listOf("steam", "steamworks", "app", "appid", "achievement", "achievements", "succès", "platform", "plateforme")) { steamPanel.render() },
+            SettingsCategory("android", "settings.project.android", listOf("android", "apk", "package", "keystore", "signing", "alias", "mobile", "phone", "téléphone", "signature")) { androidPanel.render() },
             SettingsCategory("input", "settings.project.input", listOf("input", "gamepad", "dead", "zone", "deadzone", "stick", "trigger", "threshold")) { renderInput() },
         )
     }

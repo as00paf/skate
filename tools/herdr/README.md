@@ -20,27 +20,30 @@
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
+| `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
 Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
 
 ## Requirements
 
 - A running herdr server (`herdr status server`), plus `jq`, `git` and `python3` (the build queue).
-- `copilot` (default), `opencode`, `claude` or `kiro` on `PATH`.
+- `claude`, `copilot`, `opencode`, `kiro` or `agy` on `PATH` (the kind `herd.sh` starts; see below).
 - Run from WSL. Agents build with `cmd.exe /c gradlew.bat ...` because the LWJGL/Bullet natives are Windows-only.
 - New panes must reach a shell prompt without waiting for input. If your shell startup prompts (for example `ssh-add` asking for a passphrase), skip that step inside herdr with `[[ $HERDR_ENV == 1 ]] || ssh-add ...`.
 
 ## Usage
 
 ```bash
-tools/herdr/herd.sh                          # lead + all domains, tabs in the "skate" workspace
+tools/herdr/herd.sh                          # lead + all missing domains, started like the running herd
 tools/herdr/herd.sh render physics           # lead + selected domains
 tools/herdr/herd.sh --no-lead qa             # one domain agent only
-tools/herdr/herd.sh --kind opencode ecs      # OpenCode instead of Copilot CLI
-tools/herdr/herd.sh --kind claude ecs        # Claude Code instead of Copilot CLI
-tools/herdr/herd.sh --kind kiro ecs          # Kiro instead of Copilot CLI
-tools/herdr/herd.sh --kind agy ecs           # Antigravity CLI (agy) instead of Copilot CLI
+tools/herdr/herd.sh --builder-only           # only the skate-builder build queue
+tools/herdr/herd.sh --kind opencode ecs      # OpenCode
+tools/herdr/herd.sh --kind copilot ecs       # Copilot CLI
+tools/herdr/herd.sh --kind kiro ecs          # Kiro
+tools/herdr/herd.sh --kind agy ecs           # Antigravity CLI (agy)
 tools/herdr/herd.sh --worktrees render ecs   # isolated git worktree per domain
+tools/herdr/herd.sh --no-worktrees render    # tab in the main checkout instead
 tools/herdr/herd.sh --no-start               # layout only
 tools/herdr/herd.sh --no-builder ecs         # don't start the skate-builder build queue
 tools/herdr/herd.sh --no-auto render           # Copilot without autopilot/allow-all
@@ -48,6 +51,12 @@ tools/herdr/herd.sh render -- --model gpt-5       # extra args for the agent CLI
 ```
 
 The script is idempotent: agents that are already running (by herdr name) are skipped.
+
+**Kind and worktree mode.** Without `--kind` and `--worktrees`/`--no-worktrees`, new agents start like the
+`skate-*` agents already running: their kind (`herdr agent list`), and in worktrees if the running domain agents
+work under `../skate-worktrees/`. With no herd running, `tools/herdr/herd.conf` decides (committed: `kind=claude`,
+`worktrees=1`). If the running agents disagree (two kinds, or some in worktrees and some not), `herd.sh` stops and
+asks for the flag. The first output line names the source, e.g. `kind=claude (running herd), worktrees=1 (herd.conf)`.
 
 - **Copilot CLI:** started as `copilot --agent skate-<domain> --autopilot --allow-all --max-autopilot-continues 50` so agents never stall on approval prompts (`--no-auto` disables; `--deny-tool` rules still win).
 - **OpenCode:** The TUI has no `--agent` flag, so the script sets `OPENCODE_CONFIG_CONTENT='{"default_agent":"skate-<domain>"}'` in the pane and starts `opencode --standalone`. The standalone private server reads that environment variable; the shared background service would not.
@@ -97,23 +106,51 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*"   # :test wi
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project (TLG-95)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
-tools/herdr/build.sh android compile | test | clean | assemble | device                   # the :android module (AND-1)
+tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
+tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
+tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 ```
 
+- Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
+  with `--module`, with `--continue` so every module reports. A finding a module's `detekt-baseline.xml` does not
+  hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
+  module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
+  the baselines: a QA decision, never a way to make a change pass.
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
-  `clean` use the normal slots; `assemble` runs one at a time and names the APK; `device` runs one at a time and never
-  beside a GPU job. Its target is an emulator (it boots the AVD `Medium_Phone_API_37.0` headless when none is
+  `clean` use the normal slots; `assemble` runs one at a time and names the APK; `template` (TLG-84) builds the
+  unsigned release APK and copies it to `build/libs/skate-player.apk`, the Android export's template, one at a time;
+  `device` runs one at a time and never beside a GPU job. Its target is an emulator (it boots the AVD `Medium_Phone_API_37.0` headless when none is
   online), or a phone named with `--serial S`. It leaves an emulator it booted running for the next job. adb comes from the
   SDK, never from `PATH`. It reports the device's GL ES version (`android device: ...`), runs the connected tests
   (`--tests a.Class` or `a.Class#method`) and keeps `logcat.txt` and `screenshot.png` in the job directory. An
   emulator that never boots is a host failure (`emulator_down`, retried once). Overrides: `SKATE_BUILDER_ADB`,
   `SKATE_BUILDER_EMULATOR`, `SKATE_BUILDER_AVD`, `SKATE_BUILDER_EMULATOR_GPU` (default `host`),
   `SKATE_BUILDER_EMULATOR_BOOT_S` (default 300).
+- Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
+  Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
+  `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one
+  (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900), then `run-host.ps1` (PowerShell, user32 `PrintWindow`
+  with `PW_RENDERFULLCONTENT`; it comes back all black for the GLFW windows, see below) saves `shot-<T>s.png` at each
+  `--shot T` (default: one at the end) and, with `--video`, JPEG frames at 8 fps that the builder packs into an MJPEG
+  `video.avi` (no ffmpeg needed; Windows' players open it). After `--seconds` (default 15, max 120) it sends
+  `WM_CLOSE` and kills the app after 15 s. Everything lands in the job directory with `run.json` (title, size, how it
+  closed); the result prints `app window: ...`, `screenshot: ...` and `video: ...`. The job fails when the app exits
+  before its window opens (its compile errors are listed) or the window closes by itself before the end. A failing
+  helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
+  device`. A cancelled or timed-out job stops the app it opened (`app.json`). Overrides: `SKATE_BUILDER_RUN_HOST`
+  (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
+  All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
+  black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
+  On this host every GDI capture of an editor or game window is black (`PrintWindow` flags 0 to 3, the window DC,
+  the screen DC, with the window in front or not; checked 2026-12-15): the GL swap chain skips DWM's redirection
+  surface, and the screen DC itself was black while the display was off. A terminal window does capture. The fix
+  is an in-app readback of the back buffer (see TLG-96), not a better desktop grab.
 
 - Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab between jobs (lead only).
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
@@ -149,6 +186,7 @@ tools/herdr/build.sh android compile | test | clean | assemble | device         
 ## Integration and PRs
 
 - `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
+- `tools/herdr/verify-stack.sh <part...>` verifies a stacked PR part by part (TLG-81): it checks each part out (bottom first, detached) in `../skate-worktrees/verify-stack` and runs `build.sh compile`, then `build.sh test` with the guard patterns (`GUARDS`, default `com.pafoid.skate.architecture.* *CoverageTest`). It stops at the first failing part and names the part and the step (exit 1). Exit 75 prints the job to `build.sh wait` and the command that resumes from the running part; 69/70 pass through. `WAIT_MAX` works as in `integrate.sh`. Test: `tools/herdr/verify-stack.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.
 

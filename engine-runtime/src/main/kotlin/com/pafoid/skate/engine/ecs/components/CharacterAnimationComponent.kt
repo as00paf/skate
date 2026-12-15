@@ -41,6 +41,14 @@ class CharacterAnimationComponent(
     @Transient
     val floats: MutableMap<String, Float> = LinkedHashMap()
 
+    /** Kept across requests (an aim held over several frames). */
+    @Transient
+    val bools: MutableMap<String, Boolean> = LinkedHashMap()
+
+    /** Sent once, on the next apply, even without a request (a shot, a hit). */
+    @Transient
+    val triggers: MutableSet<String> = LinkedHashSet()
+
     /** Also clears last frame's parameters. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
@@ -54,6 +62,14 @@ class CharacterAnimationComponent(
         floats[name] = value
     }
 
+    fun setBool(name: String, value: Boolean) {
+        bools[name] = value
+    }
+
+    fun trigger(name: String) {
+        triggers += name
+    }
+
     override fun reset() {
         state = ""
         requestedState = ""
@@ -61,6 +77,8 @@ class CharacterAnimationComponent(
         remount = false
         pending = false
         floats.clear()
+        bools.clear()
+        triggers.clear()
     }
 }
 

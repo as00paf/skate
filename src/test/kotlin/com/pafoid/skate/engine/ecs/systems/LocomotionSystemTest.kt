@@ -21,7 +21,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.game.player.skater
 import com.pafoid.skate.game.player.withSkateComponents
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
@@ -145,6 +144,22 @@ class LocomotionSystemTest {
     }
 
     @Test
+    fun Walker_AimPitch_IsForwardedToTheCombatLayer_AfterTheRequestClearsTheFloats() {
+        val controller = PlayerController()
+        val (go, _) = character(controller)
+        chain.init(scene)
+        chain.update(dt)
+        val animation = go.getComponent<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>()!!
+        assertFalse(com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH in animation.floats, "no aim: no pitch")
+        controller.aimPitch = 30f
+        chain.update(dt)
+        assertEquals(30f, animation.floats[com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH])
+        controller.aimPitch = Float.NaN
+        chain.update(dt)
+        assertFalse(com.pafoid.skate.engine.animation.CombatAnimation.AIM_PITCH in animation.floats)
+    }
+
+    @Test
     fun Walker_JumpLeavesAtTheSpeedForItsHeight_UnderTheScenesGravity_WithNoImpulse() {
         scene.addComponent(ScenePhysicsComponent(gravity = Vector3f(0f, -20f, 0f)))
         val (go, body) = character(locomotion = LocomotionComponent(jumpHeight = 1.25f))
@@ -182,7 +197,6 @@ class LocomotionSystemTest {
 
     @Test
     fun Skater_WalksWithItsOwnLocomotionComponent_AndLocomotionSystemLeavesItToTheSkateSystem() {
-        SkateGameplay.register()
         val (go, body) = character(PlayerController(), LocomotionComponent(walkSpeed = 1.5f, acceleration = 1000f))
         go.withSkateComponents()
         chain.init(scene)
@@ -197,7 +211,6 @@ class LocomotionSystemTest {
 
     @Test
     fun Skater_MountedIsDrivenByTheSkateSystems_NotByLocomotion() {
-        SkateGameplay.register()
         val (go, body) = character(PlayerController(), LocomotionComponent(acceleration = 1000f))
         go.withSkateComponents()
         go.skater.mounted = true

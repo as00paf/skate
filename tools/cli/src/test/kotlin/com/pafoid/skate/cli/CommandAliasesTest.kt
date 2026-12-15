@@ -46,6 +46,13 @@ class CommandAliasesTest {
         assertEquals("project.export", export.op)
         assertEquals(ExportTarget.PACK_ONLY.name, export.args["target"]!!.jsonPrimitive.content, "pack only by default, as before")
         assertEquals(File("out").absolutePath, export.args["outputDir"]!!.jsonPrimitive.content)
+        assertNull(export.args["androidSdk"], "no SDK option: the operation finds the SDK")
+        val android = CliCommand.Export("p", "out", ExportTarget.ANDROID, "sdk").operationCall()!!.args
+        assertEquals(ExportTarget.ANDROID.name, android["target"]!!.jsonPrimitive.content)
+        assertEquals(File("sdk").absolutePath, android["androidSdk"]!!.jsonPrimitive.content)
+        assertNull(android["androidFormat"], "an APK unless --bundle")
+        val bundle = CliCommand.Export("p", "out", ExportTarget.ANDROID, bundle = true).operationCall()!!.args
+        assertEquals("AAB", bundle["androidFormat"]!!.jsonPrimitive.content, "--bundle: the App Bundle for Google Play")
         assertNull(CliCommand.Create("A", "x").operationCall()!!.project, "create runs on a session with no project")
         assertNull(CliCommand.Ops().operationCall())
 

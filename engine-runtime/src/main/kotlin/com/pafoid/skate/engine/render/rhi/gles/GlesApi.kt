@@ -4,9 +4,15 @@ import java.nio.ByteBuffer
 
 /**
  * The GL ES 3.2 calls the backend makes on the current context, named like GL without the `gl` prefix. Buffers
- * passed in are direct, native order, and read from position to limit.
+ * passed in are native order and read from position to limit; direct unless [readsHeapBuffers].
  */
 interface GlesApi {
+    /**
+     * Texture data may be a heap buffer (Android's `GLES30` reads arrays). Otherwise (LWJGL) the backend copies it into
+     * a direct staging buffer, which for a large texture is one large native block.
+     */
+    val readsHeapBuffers: Boolean get() = false
+
     fun getError(): Int
     fun getString(name: Int): String?
     fun getStringi(name: Int, index: Int): String?

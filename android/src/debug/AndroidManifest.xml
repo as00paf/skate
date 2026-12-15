@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only (the device lane's): the player shows over a locked screen and turns it on, so a phone on wireless
+  adb, which is not charging and sleeps behind its PIN lock, still gives the device tests a surface. Release builds and
+  the export template keep the normal lock behaviour.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".PlayerActivity"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+    </application>
+</manifest>

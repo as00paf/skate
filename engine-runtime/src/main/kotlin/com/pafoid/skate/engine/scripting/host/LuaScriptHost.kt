@@ -30,8 +30,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import java.io.File
@@ -149,6 +154,7 @@ internal object LuaContextWrapper {
             fn("find") { a -> c.scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
             fn("findAll") { a -> list(c.scene.findAll(a.checkjstring(1)).map { entity(it) }) }
             fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { c.scene.destroy(it.entity) } ?: false) }
+            fn("restart") { bool(c.scene.restart()) }
         })
         ctx.set("input", LuaTable().apply {
             fn("isKeyDown") { a -> bool(c.input.isKeyDown(a.checkint(1))) }
@@ -270,10 +276,45 @@ internal object LuaContextWrapper {
                 is ScriptScatterItem -> scatterItem(comp)
                 is ScriptNavAgent -> navAgent(comp)
                 is ScriptAi -> ai(comp)
+                is ScriptHealth -> health(comp)
+                is ScriptAnimator -> animator(comp)
                 else -> LuaValue.NIL
             }
         }
     }
+
+    private fun animator(an: ScriptAnimator): LuaTable = object : LuaTable() {
+        init {
+            fn("setFloat") { a -> bool(an.setFloat(a.checkjstring(1), a.checkdouble(2).toFloat())) }
+            fn("getFloat") { a -> num(an.getFloat(a.checkjstring(1)).toDouble()) }
+            fn("setBool") { a -> bool(an.setBool(a.checkjstring(1), a.checkboolean(2))) }
+            fn("getBool") { a -> bool(an.getBool(a.checkjstring(1))) }
+            fn("setTrigger") { a -> bool(an.setTrigger(a.checkjstring(1))) }
+            fn("play") { a -> an.play(a.checkjstring(1)); LuaValue.NIL }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "hasController" -> bool(an.hasController)
+            "state" -> LuaValue.valueOf(an.state)
+            else -> super.get(key)
+        }
+    }
+
+    /** Read only: writes to its fields are ignored. */
+    private fun health(h: ScriptHealth): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "current" -> num(h.current.toDouble())
+            "max" -> num(h.max.toDouble())
+            "dead" -> bool(h.dead)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            if (key.tojstring() !in HEALTH_FIELDS) super.set(key, value)
+        }
+    }
+
+    private val HEALTH_FIELDS = setOf("current", "max", "dead")
 
     private fun scatterItem(s: ScriptScatterItem): LuaTable = object : LuaTable() {
         init {
@@ -458,6 +499,16 @@ internal object LuaContextWrapper {
         is Vector3f -> vectorProxy(Vector3f(v))
         is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }
         is List<*> -> list(v.map { toLua(it) })
+        is ScriptAnimationEvent -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("name", LuaValue.valueOf(v.name))
+            set("state", LuaValue.valueOf(v.state))
+        }
+        is ScriptUiClick -> LuaTable().apply { set("entity", entity(v.entity)) }
+        is ScriptUiFocusChange -> LuaTable().apply {
+            set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
+            set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
+        }
         else -> LuaValue.valueOf(v.toString())
     }
 

@@ -14,6 +14,10 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.editor.project.AndroidFormat
+import com.pafoid.skate.editor.project.KeystorePasswords
+import java.io.File
 
 sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class Opened(val project: Project) : ProjectEvent("editor.project_opened")
@@ -47,6 +51,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
         ProjectEvent("project.action.set_collision_layers")
     data class SetNetConfigRequested(val config: NetConfig) : ProjectEvent("project.action.set_net_config")
     data class SetSteamSettingsRequested(val settings: SteamSettings) : ProjectEvent("project.action.set_steam_settings")
+    data class SetAndroidSettingsRequested(val settings: AndroidSettings) : ProjectEvent("project.action.set_android_settings")
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
     /** Shows or hides a built-in pause menu row ([com.pafoid.skate.engine.ui.PauseMenu.HIDEABLE_ENTRIES]). */
     data class SetPauseMenuEntryShownRequested(val entry: String, val shown: Boolean) :
@@ -78,8 +83,16 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
     data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
 
-    data class ExportRequested(val options: ExportOptions = ExportOptions()) : ProjectEvent("project.action.export_project_requested")
+    /** [keystorePasswords]: typed in the Export window for a project keystore; null reads the environment. */
+    data class ExportRequested(
+        val options: ExportOptions = ExportOptions(),
+        val keystorePasswords: KeystorePasswords? = null,
+        val androidFormat: AndroidFormat = AndroidFormat.APK,
+    ) : ProjectEvent("project.action.export_project_requested")
     /** Published on the main thread for every export step while an export runs. */
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
     data class ExportFinished(val result: ExportResult) : ProjectEvent("project.action.export_finished")
+    data class InstallAndroidRequested(val apk: File) : ProjectEvent("project.action.install_android_requested")
+    /** [message]: adb's output, or why the install failed. */
+    data class InstallAndroidFinished(val success: Boolean, val message: String) : ProjectEvent("project.action.install_android_finished")
 }

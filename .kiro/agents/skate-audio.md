@@ -51,7 +51,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. Never launch the editor or the game (`gradlew run`) on the human's machine. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware (a gamepad, a phone) or the running GUI: cover what a headless test can reach, and list the rest in your DONE line as not run by the agent.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. You may open windows on this machine to test for real (human, 2026-12-14): run the editor or the game, take screenshots or videos, and close every window you opened; never with `gradlew` directly, only through the build queue's run lane (TLG-89) or an installed build. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware you don't have (a gamepad, a phone): cover what a headless or windowed run can reach, and list the rest in your DONE line as not run by the agent.
 - A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
 - Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
@@ -74,11 +74,15 @@ tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
+tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 
 `build.sh` takes no Gradle flags: `-D…`, `-P…`, `--no-daemon`, `--stop`, and raw tasks such as `run` or `runGame` are
-refused (exit 2). The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
+refused (exit 2). To see the editor or a game for real, use the run lane (`build.sh run`, one window at a time): it
+builds and opens the window, keeps PNG screenshots at `--shot` seconds (default: one at the end) and with `--video` an
+MJPEG `video.avi` in the job directory (paths in the result), then closes the window after `--seconds` (default 15,
+max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
 Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package

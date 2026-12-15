@@ -8,14 +8,23 @@ import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
+import com.pafoid.skate.editor.project.AdbInstaller
+import com.pafoid.skate.editor.project.AndroidExport
+import com.pafoid.skate.editor.project.AndroidFormat
+import com.pafoid.skate.editor.project.AndroidPackaging
+import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
+import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.systems.PreparedProject
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
+import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.ProjectExporter
@@ -26,6 +35,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
+import java.io.IOException
 
 private fun EditorSession.opened(): OpResult = OpResult.Ok(buildJsonObject {
     put("name", project.name)
@@ -184,11 +194,13 @@ object ProjectFileOps {
     val all: List<Operation<*>> = listOf(create, rename, move, delete)
 }
 
-/** Export (the editor's Export dialog): validate, pack and build the game. */
+/** Export (the editor's Export dialog): validate, pack and build the game; for Android, assemble the APK or App Bundle and install the APK. */
 object ExportOps {
     /**
      * [save]: write the project first (the editor saves on its main thread before exporting in the background).
      * [gameJarPath]: the editor's configured game jar. [onResult] receives the full result (the editor's dialog).
+     * [androidSdkPath]: the SDK preference (null or blank finds it); [keystorePasswords]: null reads the environment.
+     * [androidFormat]: an APK, or an App Bundle for Google Play (signed with the project's upload key, never the debug one).
      */
     data class Export(
         val options: ExportOptions,
@@ -196,6 +208,10 @@ object ExportOps {
         val gameJarPath: () -> String? = { null },
         val onProgress: (ExportProgress) -> Unit = {},
         val onResult: (ExportResult) -> Unit = {},
+        val androidSdkPath: () -> String? = { null },
+        val keystorePasswords: KeystorePasswords? = null,
+        val android: AndroidPackaging = AndroidPackaging(),
+        val androidFormat: AndroidFormat = AndroidFormat.APK,
     )
 
     val export = object : Operation<Export>(
@@ -209,10 +225,16 @@ object ExportOps {
             OpParam("onlyReferenced", OpParamType.BOOL, required = false, doc = "Pack only referenced assets (default true)"),
             OpParam("embedPack", OpParamType.BOOL, required = false, doc = "Put the pack inside the game jar"),
             OpParam("excludedScenes", OpParamType.STRING, required = false, doc = "Comma-separated scene paths left out"),
+            OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
+            OpParam(
+                "androidFormat", OpParamType.STRING, required = false,
+                doc = "Android target only: ${AndroidFormat.entries.joinToString("|")} (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Export {
             val d = ExportOptions()
+            val sdk = args.optString("androidSdk")
             return Export(ExportOptions(
                 target = args.optString("target")?.let { args.enum<ExportTarget>("target") } ?: d.target,
                 excludedScenes = args.optString("excludedScenes")?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet() ?: d.excludedScenes,
@@ -222,27 +244,91 @@ object ExportOps {
                 mode = args.optString("mode")?.let { args.enum<BuildMode>("mode") } ?: d.mode,
                 launcher = args.optString("launcher")?.let { args.enum<GameLauncher>("launcher") } ?: d.launcher,
                 embedPack = args.bool("embedPack", d.embedPack),
-            ))
+            ), androidSdkPath = { sdk }, androidFormat = args.optString("androidFormat")?.let { args.enum<AndroidFormat>("androidFormat") } ?: AndroidFormat.APK)
         }
 
         override fun run(session: EditorSession, args: Export): OpResult {
             val project = session.project
             if (args.save && !session.projects.saveProject()) throw OpFailure(session.projects.lastError ?: "Could not save the project")
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
-            val result = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate).export(project, args.options, args.onProgress)
+            val android = args.options.target == ExportTarget.ANDROID
+            // The pack's DONE is not the end of an Android export: the APK or bundle comes next.
+            val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
+            val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate).export(project, args.options, packProgress)
+            val result = if (android && packed.success) {
+                val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
+                args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)
+            } else packed
             args.onResult(result)
             if (result.failure != null) {
-                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} ${result.detailArgs.joinToString()}".trim())
+                val why = result.detail?.let { ExportDetailText.english(it, result.detailArgs) }
+                    ?: result.detailArgs.joinToString()
+                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} $why".trim())
             }
             return OpResult.Ok(buildJsonObject {
                 put("outputDir", result.outputDir.path)
                 put("assets", result.assetCount)
                 put("packedBytes", result.packedBytes)
-                result.launcher?.let { put("launcher", it.path) }
+                result.launcher?.let { put(launcherKey(android, it), it.path) }
+                if (android && args.androidFormat == AndroidFormat.AAB) {
+                    File(result.outputDir, AndroidExport.playIconName(project)).takeIf { it.isFile }?.let { put("playIcon", it.path) }
+                }
                 putJsonArray("warnings") { result.warnings.forEach { add(JsonPrimitive(it.toString())) } }
             })
         }
     }
 
-    val all: List<Operation<*>> = listOf(export)
+    /** [apk]: null installs the project's last Android export. [installer] runs adb. */
+    data class InstallAndroid(
+        val apk: File? = null,
+        val androidSdkPath: () -> String? = { null },
+        val device: String? = null,
+        val installer: AdbInstaller = AdbInstaller(),
+    )
+
+    val installAndroid = object : Operation<InstallAndroid>(
+        "project.installAndroid", "Installs the Android export on the connected device or emulator (adb install)", OpKind.FILE,
+        listOf(
+            OpParam("apk", OpParamType.PATH, required = false, doc = "The APK (default: <project>/Builds/android/<name>.apk)"),
+            OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
+            OpParam("device", OpParamType.STRING, required = false, doc = "Device serial from `adb devices`; needed only when several are connected"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): InstallAndroid {
+            val sdk = args.optString("androidSdk")
+            return InstallAndroid(args.optString("apk")?.let(::File), androidSdkPath = { sdk }, device = args.optString("device"))
+        }
+
+        override fun run(session: EditorSession, args: InstallAndroid): OpResult {
+            val project = session.project
+            val apk = args.apk ?: defaultApk(project)
+            val sdkPath = args.androidSdkPath()
+            val sdk = AndroidExport.sdkDir(sdkPath) ?: throw OpFailure("No Android SDK found in ${AndroidExport.sdkSearched(sdkPath)}")
+            val output = try {
+                args.installer.install(sdk, apk, args.device)
+            } catch (e: IOException) {
+                throw OpFailure(e.message ?: "adb install failed")
+            }
+            session.engine.logger.logEditor("Installed ${apk.path} on the device", LogLevel.INFO)
+            return OpResult.Ok(buildJsonObject {
+                put("apk", apk.path)
+                put("packageId", AndroidExport.packageId(project))
+                put("output", output)
+            })
+        }
+    }
+
+    /** Where an Android export with the default output folder writes its APK. */
+    fun defaultApk(project: Project): File =
+        File(ProjectExporter.outputDir(project, ExportOptions(target = ExportTarget.ANDROID)), AndroidExport.apkName(project))
+
+    private fun launcherKey(android: Boolean, file: File): String = when {
+        !android -> "launcher"
+        file.extension == "aab" -> "bundle"
+        else -> "apk"
+    }
+
+    private const val ANDROID_SDK_DOC = "Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\\Android\\Sdk)"
+
+    val all: List<Operation<*>> = listOf(export, installAndroid)
 }

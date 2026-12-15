@@ -1,0 +1,133 @@
+---
+name: skate-testing
+description: "Testing a game headless: validate, `scene.run` with frames and a fixed time step, the project seed for repeatable runs, `logs.list`, a smoke run per scene, test scripts that log PASS or FAIL, and proving a check can fail. Use for checking that a change works, smoke runs, game tests and reading the logs. Not for fixing what a test finds (read the skill of that area)."
+---
+
+# Skate Testing
+
+Nothing is done until it is checked. A Skate project has no unit-test runner; you check it with three tools that
+work headless and exit non-zero on failure: `skate validate`, `skate run` (the `scene.run` operation) and the log
+(`logs.list`). Never report work done on the strength of "it should work".
+
+## After every change
+
+1. `skate validate .`: the project file, every scene and the assets folder. Errors must be zero. Read every warning:
+   `Missing asset: ...` is a broken reference the game will hit.
+2. For scenes and gameplay: run the scene and read the log in the **same session**:
+
+   ```
+   skate batch . check.jsonl
+   ```
+   with `check.jsonl`:
+   ```jsonl
+   {"op": "scene.run", "args": {"scene": "MainScene", "frames": 300}}
+   {"op": "logs.list", "args": {"limit": 200}}
+   ```
+
+   Each `skate op` call is a new session with an empty log, so `skate run .` followed by `skate op logs.list .`
+   shows nothing of the run. Use `skate batch`, or the MCP tools (one long session), or read the engine log lines
+   that `skate run` prints on stderr.
+3. Zero entries with `"level": "ERROR"`. Warnings are allowed only when you know why each one is there.
+
+## What `scene.run` does
+
+`scene.run` copies a scene, starts the copy, updates it `--frames` times with a fixed `--dt` (default 1/60 s), then
+throws the copy away: the project is never changed, so it is safe to run at any time. It reports `frames`,
+`simulatedSeconds`, `wallMillis`, `gameObjects` and `components`. A scene that fails to load, or a component that
+throws while starting or updating, fails the run.
+
+How much of the game a headless run simulates depends on the engine version: check it before you trust it (next
+section). There is no window, no rendering and no sound in a headless run, and no player input.
+
+## Prove the check can fail
+
+A check that cannot fail proves nothing. Before you trust one:
+
+1. Break the thing it checks on purpose (wrong value, deleted entity, a script that throws).
+2. Run the check and see it fail, with the error you expect.
+3. Undo the break and see it pass again.
+
+Do this once per new kind of check, and every time a check passes suspiciously easily.
+
+## Game tests: scripts that log PASS or FAIL
+
+A test is a script on an entity of a **test scene** that watches the game and logs the result. Errors in the log
+are the failure signal, so a test logs `ctx.log.error` for a failure and `ctx.log.info` for progress.
+
+```kotlin
+// Assets/Scripts/Tests/BallFallsTest.kts: the ball must fall below y = 1 within 2 seconds.
+var done = false
+
+onCreate { ctx -> ctx.log.info("TEST BallFalls: started") }
+
+onUpdate { ctx, dt ->
+    if (done) return@onUpdate
+    val ball = ctx.scene.find("Ball")
+    if (ball == null) { ctx.log.error("TEST BallFalls: FAIL no Ball"); done = true; return@onUpdate }
+    if (ball.transform.position.y < 1f) { ctx.log.info("TEST BallFalls: PASS"); done = true }
+    else if (ctx.time.elapsed > 2f) { ctx.log.error("TEST BallFalls: FAIL y=${ball.transform.position.y}"); done = true }
+}
+```
+
+Rules:
+
+- Every test logs `started` in `onCreate` and ends with exactly one `PASS` or `FAIL`. **No `PASS` line in the log
+  is a failure**, even with zero errors: it means the test never ran or never finished (too few frames, or a
+  headless run that does not run scripts in your engine version). Report that instead of a pass.
+- Put tests in their own scenes (`Scenes/Test_*.scene`), never in a shipped scene, and leave them out of exports
+  with `project.export --excludedScenes`.
+- Give each test enough frames: `--frames` = seconds x 60 plus a margin.
+- One behaviour per test, named after it. Scripts find entities by name (`ctx.scene.find`), so a test also catches
+  renamed entities.
+
+## Repeatable runs
+
+- `ctx.random` draws from the project seed, so the same seed gives the same game. Set it with
+  `skate op project.setRandomSeed . --seed 12345` (skate-project) before comparing two runs.
+- Keep `--dt` the same between runs you compare; physics results change with the step.
+- A test that passes only sometimes is a failing test: run it several times before you call it fixed.
+
+## A smoke run of every scene
+
+Before a hand-off or an export, run every scene: `skate op scene.list .` lists them, then one batch line per scene
+(`{"op": "scene.run", "args": {"scene": "<name>", "frames": 120}}`) followed by one `logs.list`. Report per scene:
+ran or failed, and the errors.
+
+## Reading results
+
+- `skate op`, `skate run` and each `skate batch` line print one JSON value on stdout (`skate validate` prints its
+  errors and warnings as text); engine log lines go to stderr. A non-zero exit code is a failure
+  even when the JSON looks fine.
+- `logs.list` entries have `level` (`INFO`, `ACTION`, `WARN`, `ERROR`), `source` (`engine`, `editor`, `game`) and
+  `message`. Script log lines start with the script's path in brackets.
+- A script that throws is disabled and logged as an `ERROR` with the script path and line; the rest of the scene
+  keeps running, so the run itself may still report success. Always read the log.
+- `entity.get` and `scene.entities` show the saved state, not the state at the end of a run: a run never writes
+  back. Log the values you want to check from a test script instead.
+
+## Worked example
+
+Adds the test above to the default scene and runs it in one session (`skate batch . test.jsonl`). In a real game,
+put it in a test scene with the entities it checks.
+
+```jsonl
+{"op": "script.save", "args": {"path": "Assets/Scripts/Tests/SmokeTest.kts", "text": "onCreate { ctx -> ctx.log.info(\"TEST Smoke: started\") }\nonUpdate { ctx, dt -> if (ctx.time.elapsed > 0.5f) ctx.log.info(\"TEST Smoke: PASS\") }\n"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "SmokeTest"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "SmokeTest", "type": "ScriptComponent"}}
+{"op": "script.setPath", "args": {"scene": "MainScene", "entity": "SmokeTest", "path": "Assets/Scripts/Tests/SmokeTest.kts"}}
+{"op": "project.validate", "args": {}}
+{"op": "scene.run", "args": {"scene": "MainScene", "frames": 60}}
+{"op": "logs.list", "args": {"limit": 100}}
+```
+
+Then look for `TEST Smoke: PASS` and no `ERROR` in the last result. `skate batch` saves the scene at the end; use
+`--dry-run` to try the same lines without keeping the test entity.
+
+## Hand-off report
+
+End a testing task with: what was checked (commands, scenes, tests), pass or fail for each, every error message
+verbatim, and what could not be checked headless (looks, sound, feel), so the next agent or a human checks it.
+
+## References
+
+{{references}}

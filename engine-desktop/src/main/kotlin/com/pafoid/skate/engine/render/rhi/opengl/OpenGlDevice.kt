@@ -128,8 +128,12 @@ class OpenGlDevice private constructor(
     companion object {
         const val BACKEND = "OpenGL 3.3 core"
 
-        /** @param debugOutput Receives KHR_debug messages (debug contexts only) */
-        fun create(debugOutput: PrintStream? = null): OpenGlDevice {
+        /**
+         * @param debugOutput Receives KHR_debug messages (debug contexts only)
+         * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
+         * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
+         */
+        fun create(debugOutput: PrintStream? = null, shaderLimits: Map<String, Int> = emptyMap()): OpenGlDevice {
             val capabilities = GL.createCapabilities()
             debugOutput?.let { GLUtil.setupDebugMessageCallback(it) }
 
@@ -149,6 +153,7 @@ class OpenGlDevice private constructor(
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
                 // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
                 blockCompression = capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
+                shaderLimits = shaderLimits,
             )
             return OpenGlDevice(capabilities, caps).also { RhiContext.device = it }
         }

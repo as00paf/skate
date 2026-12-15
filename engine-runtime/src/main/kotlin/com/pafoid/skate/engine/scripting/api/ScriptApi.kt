@@ -144,6 +144,23 @@ interface ScriptScene {
      * get `onDestroy` on the next frame. False when [entity] is not in the running scene (already destroyed, or the root).
      */
     fun destroy(entity: ScriptEntity): Boolean = false
+
+    /**
+     * Restarts the running scene as the pause menu's Restart does, once this frame is done: an exported game reloads
+     * the scene as it was at launch, editor Play restarts from the pre-play state. False when restarting is unavailable.
+     */
+    fun restart(): Boolean = false
+}
+
+/**
+ * Facade of an entity's health (name "Health"), read only: damage and healing go through combat (hits, damage
+ * events), not scripts.
+ */
+interface ScriptHealth {
+    val current: Float
+    val max: Float
+    /** True once [current] reached 0. */
+    val dead: Boolean
 }
 
 /** Component name "AudioSource". */
@@ -215,6 +232,38 @@ interface ScriptAi {
      * name and for `DEAD` (health decides that).
      */
     fun forceState(state: String): Boolean
+}
+
+/**
+ * Facade of an entity's Animator (name "Animator"). Parameters drive its animation controller's transitions. Without a
+ * controller (none assigned, or not built yet on the first frame) the setters return false and the getters read 0 or
+ * false. Undeclared parameter names work too (as in the controller itself).
+ */
+interface ScriptAnimator {
+    /** True once the Animator runs an animation controller, so parameters have an effect. */
+    val hasController: Boolean
+
+    /** The controller state playing on the base layer (the one being left during a crossfade); empty without a controller. */
+    val state: String
+
+    /** Sets a float parameter; false without a controller or for a NaN or infinite value. */
+    fun setFloat(name: String, value: Float): Boolean
+
+    fun getFloat(name: String): Float
+
+    /** Sets a bool parameter; false without a controller. */
+    fun setBool(name: String, value: Boolean): Boolean
+
+    fun getBool(name: String): Boolean
+
+    /** Sets a trigger: it stays set until a transition that uses it fires. False without a controller. */
+    fun setTrigger(name: String): Boolean
+
+    /**
+     * With a controller, asks for [state]: sets its bool parameter (and clears the previous request) so the
+     * controller's transitions go there. Without one, plays the first clip whose name contains [state].
+     */
+    fun play(state: String)
 }
 
 /** Facade of an entity's render material (name "Material"). Colors are RGBA in [0, 1]; setters copy their argument. */
@@ -330,7 +379,7 @@ interface ScriptEvents {
      * Custom string-keyed events, usable across languages. Handlers are removed when the script is destroyed. The engine
      * also sends every gameplay event here under its event name (`trick.completed`, `inventory.added`, `gameplay.hit`, …):
      * the payload is a read-only map of script types (entities, `{itemId, count}` for item stacks, vector copies), or a
-     * typed facade for [ScriptAiEvents].
+     * typed facade for [ScriptAiEvents], [ScriptAnimationEvents] and [ScriptUiEvents].
      */
     fun on(name: String, handler: (Any?) -> Unit)
     fun emit(name: String, payload: Any? = null)
@@ -356,6 +405,41 @@ interface ScriptAiStateChange {
 interface ScriptAiTargetSpotted {
     val entity: ScriptEntity
     val target: ScriptEntity
+}
+
+/** Animation events scripts receive through [ScriptEvents.on], sent before the scripts' next update. */
+object ScriptAnimationEvents {
+    /** An event marker of a controller state's clip was crossed; the payload is a [ScriptAnimationEvent]. */
+    const val EVENT = "animation.event"
+}
+
+interface ScriptAnimationEvent {
+    /** The animated entity. */
+    val entity: ScriptEntity
+    /** The marker's name (e.g. `footstep`). */
+    val name: String
+    /** The controller state whose clip holds the marker. */
+    val state: String
+}
+
+/** Game UI events scripts receive through [ScriptEvents.on], sent before the scripts' next update. */
+object ScriptUiEvents {
+    /** A button was clicked, tapped or confirmed with keyboard or gamepad; the payload is a [ScriptUiClick]. */
+    const val CLICKED = "ui.clicked"
+    /** The focused widget changed (navigation or pointer); the payload is a [ScriptUiFocusChange]. */
+    const val FOCUS_CHANGED = "ui.focus_changed"
+}
+
+interface ScriptUiClick {
+    /** The clicked button's entity. */
+    val entity: ScriptEntity
+}
+
+interface ScriptUiFocusChange {
+    /** The widget that lost focus; null when none had it. */
+    val from: ScriptEntity?
+    /** The widget that has focus now; null when focus left every widget. */
+    val to: ScriptEntity?
 }
 
 /** The scene's baked navigation: the floor characters can walk on. */

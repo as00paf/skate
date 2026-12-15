@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.render.lighting.LightCulling
 import com.pafoid.skate.engine.render.lighting.LightData
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.lighting.SceneLights
+import com.pafoid.skate.engine.render.lighting.ShadowMatrixUbo
 import com.pafoid.skate.engine.render.material.FramePrograms
 import com.pafoid.skate.engine.render.material.TextureCompositor
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
@@ -83,7 +84,7 @@ class SceneFrame(
         FogUniforms.underwater = underwaterView?.update(
             scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
         )
-        SceneLights.collect(scene, sceneLights)
+        SceneLights.collect(scene, sceneLights, cameraPosition)
         lightBuffer.upload(sceneLights)
         programs.beginFrame()
         transparent.clear()
@@ -129,6 +130,7 @@ class SceneFrame(
     fun destroy() {
         transparent.clear()
         lightBuffer.destroy()
+        ShadowMatrixUbo.destroy()
         environmentProbe?.destroy()
         textureCompositor?.destroy()
         RuntimeMeshPool.shared.clear()

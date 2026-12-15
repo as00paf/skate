@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.ecs.GameObject
 import java.util.concurrent.ConcurrentHashMap
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * A game's predicted player: the deterministic [step] that server and clients both run, and a scripted input source
@@ -30,8 +31,14 @@ object PredictionModels {
     /** Removes the model registered under [id]; returns whether there was one. */
     fun unregister(id: String): Boolean = models.remove(id) != null
 
-    operator fun get(id: String): PredictionModel? = models[id]
+    operator fun get(id: String): PredictionModel? {
+        BuiltInFeatures.register()
+        return models[id]
+    }
 
     /** Registered ids, sorted (the inspector's model picker lists these). */
-    fun ids(): List<String> = models.keys.sorted()
+    fun ids(): List<String> {
+        BuiltInFeatures.register()
+        return models.keys.sorted()
+    }
 }

@@ -9,6 +9,7 @@ data class GameJarSearch(val jar: File?, val searched: List<File>, val stale: Bo
  * Searches, independently of the working directory: next to the editor (its jar's folder, or in a dev run the root
  * project's `build/libs`, from any module's class folder), then [configuredPath], then the [SYSTEM_PROPERTY]. In a
  * folder `skate-game.jar` wins, else the newest `*-game.jar`; Linux and macOS exports look for their own jar names.
+ * The Android export's template APK ([ANDROID_TEMPLATE_NAME]) is found the same way, by its name.
  */
 class GameJarLocator(
     private val editorCodeSource: File? = codeSourceOf(GameJarLocator::class.java),
@@ -34,6 +35,12 @@ class GameJarLocator(
         const val PREFERRED_NAME = "skate-game.jar"
         const val LINUX_NAME = "skate-game-linux.jar"
         const val MACOS_NAME = "skate-game-macos.jar"
+        /**
+         * The Android player's unsigned release APK (`:android:playerTemplate`), the template an Android export
+         * (`ApkAssembler`) turns into a game's APK. It sits beside the game jars: the root `build/libs` in a dev run,
+         * the distribution's `lib` folder in an installed editor or CLI.
+         */
+        const val ANDROID_TEMPLATE_NAME = "skate-player.apk"
         private val PLATFORM_NAMES = setOf(LINUX_NAME, MACOS_NAME)
         private const val SUFFIX = "-game.jar"
         /** File systems and copies blur timestamps a little; only clearly older jars are stale. */
@@ -41,7 +48,13 @@ class GameJarLocator(
         private val SETTINGS_FILES = listOf("settings.gradle", "settings.gradle.kts")
 
         fun besideEditor(codeSource: File): File {
-            if (codeSource.isFile) return codeSource.absoluteFile.parentFile
+            if (codeSource.isFile) {
+                val folder = codeSource.absoluteFile.parentFile
+                // A dev run on module jars (`gradlew :tools:cli:run` puts <module>/build/libs/<module>.jar on the
+                // class path): the root project's build/libs. An installed distribution's folder is `lib`, never this.
+                if (folder.name == "libs" && folder.parentFile?.name == "build") gradleRoot(folder)?.let { return File(it, "build/libs") }
+                return folder
+            }
             // Dev run: the gameJar task writes to the root project's build/libs, whichever module's class folder
             // (<repo>/build/classes/kotlin/main, <repo>/engine-runtime/build/classes/kotlin/main) this is.
             gradleRoot(codeSource)?.let { return File(it, "build/libs") }
