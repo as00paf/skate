@@ -209,13 +209,13 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 | ANI (clip playback) | Animation | **Showcase** `Animation` |
 | ANI-23, ANI-26 | Animator blend trees, published parameters | **Showcase** `Animation` `[Animation] Blend tree` (round 44) |
 | ANI-13..ANI-22, ANI-24, ANI-25 | `.skanim`, Animation editor, curve editor, video to animation, Animator window | **Editor** |
-| ANI-19 | Clothing remap by bone name | **missing**: ANI-19 is a pure remap function; `AppearanceSystem` does not show skinned items until GPL-24f (GPL-28, after REN-32), so there is nothing to see in a scene yet; the MainScene demo is TLG-25 item 6 |
+| ANI-19, GPL-28 | Clothing remap by bone name | **MainScene**: the `Skater` also wears the bundled skinned jacket (`TORSO`, set by `SkateGameTemplate`); in Play `AppearanceSystem` remaps its joints onto the skater's skeleton by bone name, skins it with the skater's palette and hides the body's torso and arms under it (TLG-25 item 6, `SkateGameTemplateJacketTest`). Also **Showcase** `Items` (`[Items] Mannequin`, the equip screen) |
 | ANI-28, GPL-38, ANI-34 (GPL-40g) | Foot IK (FootIkComponent, inspector and debug view) | **MainScene** skater |
 | GPL-04, GPL-20 | Prefab library | **Showcase** `Prefabs`, **MainScene** |
 | ECS-28 | Prefab instance overrides: listed in the inspector, revert per property (undoable) | **Showcase** `Prefabs` (`[Prefabs] Instance`) |
 | GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
 | GPL-26 | Skater configs in project assets | **Editor** |
-| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
+| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses, and the template adds the skinned jacket (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
 | ECS-14 | Seeded RNG | **Showcase** UI (seed and dice) |
 | ECS-21 | First-person camera edits reach the Game Viewport | **Showcase** `[Camera] FirstPerson`; **MainScene** `FirstPersonCamera` |
 | INP-12, EDT-119 | Input action picker on action reference fields | **Showcase** `[Camera] Cycle` (`actionId`; C cycles the cameras in Play) |
@@ -232,7 +232,7 @@ Automated coverage: `FeatureShowcaseTest` (structure), `FeatureShowcaseSmokeTest
 - **Area labels in 3D**: there is no world-space text, so areas are labelled by name and by the overlay legend buttons.
 - **CLI sample animation**: the headless CLI cannot load the character's skeleton, so in `skate sample` output the character stays in bind pose; the editor's template project animates.
 - **Post-processing in Play**: the `PostFX` overrides are toggled in the editor; there is no Play cycle button like fog and wind.
-- **Skinned clothing, terrain prefab scatter** (grass is demoed since TLG-48): see the **missing** lines above.
+- **Terrain prefab scatter** (grass is demoed since TLG-48): see the **missing** line above.
 - **Enemy combat animation**: the `AI` area's enemies walk, run and ragdoll, but do not aim, fire, flinch or play the death clip: `AiSystem` sets none of the humanoid controller's combat parameters (ANI-57's layers). Requested from GPL.
 
 ## Marble Run (`MarbleRun`)
