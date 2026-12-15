@@ -1,6 +1,6 @@
 id: TLG-86
 title: Python audit: keep, port to Kotlin, or delete
-status: doing
+status: done
 priority: P2
 assignee: skate-tooling
 deps: 
