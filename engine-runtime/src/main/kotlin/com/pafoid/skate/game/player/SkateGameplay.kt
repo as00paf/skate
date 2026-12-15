@@ -17,8 +17,6 @@ import com.pafoid.skate.game.input.SkateControls
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.net.SkaterPredictionModel
-import com.pafoid.skate.game.ui.ControlHints
-import com.pafoid.skate.game.ui.SkateHudSystem
 
 /** Safe to call more than once. */
 object SkateGameplay {
@@ -26,11 +24,10 @@ object SkateGameplay {
     fun install(engine: Engine) {
         engine.gameOptions.register(SkateControls.option())
         engine.gameOptions.register(SkateControls.deviceOption(engine.inputSchemes))
-        engine.gameOptions.register(ControlHints.option())
         val systems = engine.systemManager
         if (systems.getSystem<SkateStateSystem>() == null) {
             val inputSample = systems.getSystem<InputSampleSystem>()
-            val states = SkateStateSystem(engine.cameraManager, inputSample)
+            val states = SkateStateSystem(engine.cameraManager, inputSample, engine.eventSystem)
             systems.addSystem(SkateIntentSystem(engine.cameraManager, inputSample))
             systems.addSystem(states)
             systems.getSystem<RespawnSystem>()?.addParticipant(states)
@@ -48,16 +45,9 @@ object SkateGameplay {
             systems.addSystem(SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } }))
         }
         if (systems.getSystem<SkateBailCraterSystem>() == null) systems.addSystem(SkateBailCraterSystem())
-        // Once per engine: a second HUD would report every trick twice.
         if (systems.getSystem<SpotCameraSystem>() == null) systems.addSystem(
             SpotCameraSystem(SkateStateComponent::class) { it.getComponent<SkateStateComponent>()?.spotCamera },
         )
-        if (systems.getSystem<SkateHudSystem>() == null) {
-            val strings = engine.gameStrings
-            systems.addSystem(SkateHudSystem(engine.eventSystem, device = { engine.inputSchemes.active }, string = { key, args ->
-                if (args.isEmpty()) strings.getString(key) else strings.getString(key, *args)
-            }))
-        }
     }
 
     fun register() {
