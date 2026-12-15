@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
