@@ -17,7 +17,7 @@ Commands:
          [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
          [--splash <png/jpg>] [--ai-files] [--vcs]
                                             Create a new project (default folder: current directory,
-                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing
+                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
@@ -31,7 +31,7 @@ Commands:
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                             Run a copy of a scene headless and print engine stats (scene.run)
-  sample [feature-showcase|marble-run|tetris|big-island|parkour|racing] [--dir <folder>]
+  sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>]                       List the editor operations and their options
   op <id> <project> [--<option> <value>]... [--dry-run]

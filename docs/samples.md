@@ -76,7 +76,7 @@ The showcase project declares its own action in `Assets/Data/input.actions.json`
 
 ## How-to-play panel in every template (TLG-64)
 
-Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
+Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Parkour, Racing, FPS arena) declares a `TemplateInstructions` (`templates/TemplateInstructions.kt`): a one-line goal and its control lines. `ProjectCreator` adds it to the template's first scene as the canvas `Instructions` (panel `InstructionsPanel`: `InstructionsTitle`, `InstructionsGoal`, one `Instruction_<id>` per line) with `InstructionsController` (script `Assets/Scripts/instructions.kts`). It writes the text to `Assets/strings.properties` and `Assets/strings_fr.properties` (keys `instructions.*`), and adds the project action `instructions.toggle` (H, gamepad right stick click) to `Assets/Data/input.actions.json`.
 
 - Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
 - The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
@@ -310,6 +310,35 @@ Checked by:
 - `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, without touching the walls or the infield. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension.
 - `RacingSampleTest` (`tools:cli`): the generated project validates and runs headless with its script, strings and actions. It also covers the script's drive and hand-brake mapping, gate order, laps, times, best lap, finish, reset, and flip and fall recovery.
 - `SampleExportTest` exports it.
+
+## FPS arena (`FpsArena`)
+
+A first-person arena with enemies (TLG-59, TLG-13a) built by `FpsArenaTemplate` on the GPL-74 AI and navigation: **FPS arena** in the New Project wizard (template id `fps`), or `skate sample fps --dir <folder>`. Open `FpsArena.skateproject`, scene `Arena`, and press Play.
+
+| Part | Contents |
+|---|---|
+| Arena | `Floor`; 4.5 m walls `Wall_North/South/East/West` round a 30 x 30 m floor; cover boxes `Cover_1..5` (1.2 m) and `Crate_1/2` (2 m); a 2.5 m `Platform` against the north wall, reached by `Ramp_West` and `Ramp_East` (22.6°). |
+| `Navigation` | A `NavigationComponent` over the 30 x 30 m floor, baked when Play starts (the editor's **Bake** saves it as a `.nav` asset instead). |
+| `Player` | No model: a character capsule (1.8 m) with `InputStateComponent` (Local), `PlayerController`, `LocomotionComponent` and `HealthComponent` (100). Its child `Gun` has a RANGED `AttackComponent` on `fps.fire` (25 damage, 60 m, 0.15 s), fired from eye height along the look. |
+| `Camera` | `FirstPersonCameraComponent` on `Player` at 1.6 m, with mouse and right-stick look (GPL-73): looking turns the body and aims the gun. |
+| `Enemy_<wave>_<n>` | The default humanoid, tinted: red **Rushers** (melee 12 damage, 50 health, run, never flee) and blue **Shooters** (ranged 5 damage, 75 health, keep 12 m, strafe, flee under 25 % health). Each has `AiComponent` (tuning in the component, editable in the inspector), `NavAgentComponent` (Character mode, Input State source AI), a character body, `RagdollComponent` (it goes limp when it dies and is removed 5 s later) and its weapon child. |
+| `Holding pen` | A floor 60 m below the arena: waves 2 and 3 wait there, out of sight and hearing. |
+| `Hud` | `HealthText`, `ScoreText`, `WaveText`, `EnemiesText`, `TimeText`, `Crosshair` and `HintText`; keys `fps.*` in `Assets/strings.properties` and `Assets/strings_fr.properties`. |
+| `ArenaController` | `Assets/Scripts/arena.kts`. |
+
+Controls: the engine's character actions (move, look, run, jump) and the project action `fps.fire` (left mouse button, right trigger or RB), rebindable in Key Bindings. The cursor is captured in Play; Esc gives it back.
+
+Rules (the script):
+- Waves of 3, 5 and 8 enemies. Wave 1 stands in the arena and is sent at the player after 2 s. When a wave is down, the next is announced, and 4 s later its enemies are put on the spawn points and sent at the player.
+- 100 points per enemy, 250 per wave cleared; the clock runs until the end.
+- Clearing the three waves wins: *Arena cleared in ...! Score ...*. The pause menu's **Restart** plays again (a script cannot bring back enemies removed after their death).
+- The player's death should lose (*You fell on wave ...*), but scripts cannot read health yet, so the health HUD stays at 100 and the player cannot lose (see the known gap below).
+
+Known gap: scripts have no health facade, so `arena.kts` cannot show the player's health or end the game on its death (`playerHealth` returns null until one exists). The enemies still hurt and kill the player: its `HealthComponent` reaches 0 and the enemies stop targeting it.
+
+Checked by:
+- `FpsArenaTemplateTest` (root `:test`): the arena is static and solid and the navigation covers it; the player, gun and camera; every enemy's AI, agent, health, weapon and start (wave 1 on the spawns, the others in the pen); the script's waves and spawns match the template. On Bullet with the engine's systems: the baked navigation climbs a ramp to the platform and goes round cover; wave 1 chases and hurts the player, and the player's gun kills an enemy; with `arena.kts`, clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins.
+- `TemplateHudStringsTest`: every HUD key has text. `CreateTemplatesTest` and `ProjectManagerCreateTest` create, validate and run it headless; `SampleExportTest` exports it.
 
 ## Big Island (`BigIsland`)
 
