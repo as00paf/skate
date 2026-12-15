@@ -24,6 +24,8 @@ import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ui.UiButtonClicked
+import com.pafoid.skate.engine.ui.UiFocusChanged
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -100,6 +102,8 @@ class ScriptingSystem(
         eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
+        eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
     }
 
     /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
