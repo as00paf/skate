@@ -1,6 +1,6 @@
 id: CLI-13
 title: AiKit MCP config on Windows (cmd /c skate-mcp) and installed-CLI docs intros
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: TLG-94
