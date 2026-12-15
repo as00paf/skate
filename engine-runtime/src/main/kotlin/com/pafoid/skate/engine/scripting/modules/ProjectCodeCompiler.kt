@@ -20,16 +20,19 @@ const val CODE_DIR = "Code"
 const val CODE_CACHE_DIR = "${ProjectLayout.HIDDEN_DIR}/cache/code"
 const val GAME_MODULE_TYPE = "com.pafoid.skate.engine.modules.GameModule"
 
-/** Packages game code may not link to even if a jar on the runtime classpath would resolve them. */
+/**
+ * Packages game code may not link to even if a jar on the runtime classpath would resolve them, as JVM internal name
+ * prefixes (`org/lwjgl/`).
+ */
 val FORBIDDEN_MODULE_PACKAGES = listOf(
-    "com/pafoid/skate/editor/",
-    "com/pafoid/skate/templates/",
-    "org/lwjgl/",
-    "imgui/",
-    "com/jme3/",
-    "com/github/stephengold/joltjni/",
-    "org/luaj/",
-)
+    "com.pafoid.skate.editor",
+    "com.pafoid.skate.templates",
+    "org.lwjgl",
+    "imgui",
+    "com.jme3",
+    "com.github.stephengold.joltjni",
+    "org.luaj",
+).map { it.replace('.', '/') + "/" }
 
 /**
  * Compiles a project's `Code/**/*.kt` into its game module jar, in this JVM with the embedded Kotlin compiler and the
