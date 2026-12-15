@@ -280,6 +280,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
 
+### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
+
 ### `project.setLod` (edit)
 
 Terrain and water LOD overrides; a missing value follows the graphics quality

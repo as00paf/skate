@@ -4,11 +4,15 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.float
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -103,10 +107,62 @@ class SceneRunOpTest {
     }
 
     @Test
+    fun SceneRun_StepsPhysics_ADynamicPrimitiveFallsOntoAStaticOne_AndTrackReportsWhereItEnds() {
+        if (!session.projects.hasProject()) create()
+        val scene = session.scenes.single()
+        val undoCount = session.undoRedo.getUndoCount()
+        fun edit(op: Operation<*>, args: String) = assertTrue(op.invoke(session, Json.parseToJsonElement(args).jsonObject) is OpResult.Ok, args)
+        // Ground: top at y = 1 + 0.5. Ball: radius 0.7 x 0.5 = 0.35, dropped from y = 6.
+        edit(EntityOps.createPrimitive, """{"scene":"${scene.name}","type":"cube","name":"Ground","halfExtents":"10,0.5,10"}""")
+        edit(EntityOps.createPrimitive, """{"scene":"${scene.name}","type":"sphere","name":"Ball","halfExtents":"0.5,0.5,0.5","body":"dynamic"}""")
+        edit(EntityOps.transform, """{"scene":"${scene.name}","entity":"Ball","position":"0,6,0"}""")
+        try {
+            val result = run(buildJsonObject { put("frames", 180); put("track", "Ball, Ground") })
+            assertTrue(result is OpResult.Ok, "$result")
+            val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
+            val ballY = tracked["Ball"]!!.jsonArray[1].jsonPrimitive.float
+            assertTrue(ballY in 1.6f..2.2f, "the ball fell and rests on the ground, not through it: y = $ballY")
+            assertEquals(1f, tracked["Ground"]!!.jsonArray[1].jsonPrimitive.float, 1e-3f, "a static body stays")
+            assertEquals(6f, session.entity(scene, "Ball").getComponent<Transform>()!!.translation.y, "the session's scene did not move")
+            assertTrue(run(buildJsonObject { put("track", "Nobody") }) is OpResult.Failed, "an unknown tracked entity is refused")
+        } finally {
+            while (session.undoRedo.getUndoCount() > undoCount) session.undo()
+        }
+    }
+
+    @Test
+    fun SceneRun_CopiesWhatThePlayLogs_IntoTheSessionsLog() = withScript("Logs", "function onCreate(ctx) ctx.log.info('hello from the run') end") {
+        val result = run(buildJsonObject { put("frames", 2) })
+        assertTrue(result is OpResult.Ok, "$result")
+        assertTrue(session.engine.logger.logs.any { "hello from the run" in it.message }, "logs.list shows it")
+    }
+
+    @Test
     fun SceneRun_RefusesBadArguments() {
         if (!session.projects.hasProject()) create()
         assertTrue(run(buildJsonObject { put("frames", 0) }) is OpResult.Failed)
         assertTrue(run(buildJsonObject { put("dt", -1) }) is OpResult.Failed)
         assertTrue(run(JsonObject(mapOf("scene" to JsonPrimitive("Nope")))) is OpResult.Failed)
+    }
+
+    @Test
+    fun SceneRun_PlaysAnInputTimeline_StepsTheInputSystem_AndReportsUnknownActions() {
+        if (!session.projects.hasProject()) create()
+        val input = session.playEngine().engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!
+        val known = input.actionMap.names.first()
+        val timeline = """[{"frame": 0, "action": "$known", "press": true}, {"frame": 1, "action": "NoSuchAction", "tap": true}]"""
+        val result = run(buildJsonObject { put("frames", 2); put("input", timeline) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val unknown = (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("NoSuchAction"), unknown)
+        assertEquals(null, input.timeline, "the timeline stops with the run")
+    }
+
+    @Test
+    fun SceneRun_ReportsTheTimelinesParseError() {
+        if (!session.projects.hasProject()) create()
+        val result = run(buildJsonObject { put("input", """[{"frame": -1, "action": "Jump", "tap": true}]""") })
+        assertTrue(result is OpResult.Failed, "$result")
+        assertTrue((result as OpResult.Failed).message.startsWith("Input timeline: event 1:"), result.message)
     }
 }

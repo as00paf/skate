@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.operations.OperationSearch
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
@@ -44,7 +45,7 @@ class OperationRunner(
             return 1
         }
         ops.forEach { op ->
-            out("${op.id}  [${op.kind.name.lowercase()}]  ${op.description}")
+            out("${op.id}  [${OperationDocs.kind(op)}]  ${op.description}")
             op.params.forEach { p ->
                 out("    --${p.name} <${p.type.name.lowercase()}>${if (p.required) " (required)" else ""}  ${p.doc}")
             }
@@ -115,7 +116,9 @@ class OperationRunner(
         return when (result) {
             is OpResult.Ok -> {
                 out(result.data.toString())
-                true
+                // A pixel operation that logged errors: the result (and its files) are there, the run is still a failure.
+                if (result.hasErrors) err("skate: $id: errors were logged (see \"errors\" in the result)")
+                !result.hasErrors
             }
             is OpResult.Failed -> {
                 err("skate: $id: ${result.message}")

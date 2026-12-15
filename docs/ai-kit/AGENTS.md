@@ -91,7 +91,7 @@ Read the skill for your task before you start. Tools without skill support read 
 | [`skate-animation`](.claude/skills/skate-animation/SKILL.md) | Animation clips, controllers, masks, root motion and IK |
 | [`skate-audio`](.claude/skills/skate-audio/SKILL.md) | Sound sources, music, the mixer buses, reverb zones and sound imports |
 | [`skate-ship`](.claude/skills/skate-ship/SKILL.md) | Exports, packing, Android builds, Steam and multiplayer settings |
-| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, game tests and reading the logs |
+| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs |
 
 ## Agents
 

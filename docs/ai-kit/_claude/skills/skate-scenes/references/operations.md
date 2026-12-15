@@ -96,14 +96,15 @@ Creates a light object in a scene
 
 ### `entity.createPrimitive` (edit)
 
-Creates a primitive (mesh, collider and body) in a scene
+Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--type` | string | yes | PLANE, CUBE, CYLINDER, SPHERE |
 | `--name` | string | no | Object name; default the type |
-| `--halfExtents` | string | no | x,y,z; default 0.5,0.5,0.5 |
+| `--halfExtents` | string | no | x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5 |
+| `--body` | string | no | Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 
 ### `entity.createUi` (edit)
 
@@ -381,6 +382,29 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
 
+### `scene.capture` (file, needs display)
+
+Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames simulated before the shot (default 1; 0 is the loaded state) |
+| `--at` | string | no | Several shots in one run: comma-separated frame numbers, such as 0,60,120; overrides frames |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Image width in pixels (default 1280) |
+| `--height` | int | no | Image height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
+| `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
+
 ### `scene.create` (edit)
 
 Creates a scene file in the project's scenes folder and opens it
@@ -420,13 +444,15 @@ Renames an open scene and its file
 
 ### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 
 ### `scene.save` (file)
 

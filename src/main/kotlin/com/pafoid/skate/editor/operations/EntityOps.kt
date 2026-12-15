@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.commandForEach
@@ -92,27 +93,33 @@ object EntityOps {
         }
     }
 
-    data class CreatePrimitive(val scene: SceneRef, val name: String, val type: PrimitiveType, val halfExtents: Vector3f)
+    /** [body] null: no rigid body (the collider alone). */
+    data class CreatePrimitive(val scene: SceneRef, val name: String, val type: PrimitiveType, val halfExtents: Vector3f, val body: BodyType? = BodyType.Static)
 
     val createPrimitive = object : Operation<CreatePrimitive>(
-        "entity.createPrimitive", "Creates a primitive (mesh, collider and body) in a scene", OpKind.EDIT,
+        "entity.createPrimitive", "Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)", OpKind.EDIT,
         listOf(
             sceneParam,
             OpParam("type", OpParamType.STRING, required = true, doc = enumValues<PrimitiveType>().joinToString(", ")),
             OpParam("name", OpParamType.STRING, required = false, doc = "Object name; default the type"),
-            OpParam("halfExtents", OpParamType.STRING, required = false, doc = "x,y,z; default 0.5,0.5,0.5"),
+            OpParam("halfExtents", OpParamType.STRING, required = false, doc = "x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5"),
+            OpParam("body", OpParamType.STRING, required = false, doc = "Rigid body type: ${BodyType.entries.joinToString("|") { it.name.uppercase() }}|NONE (collider only); default STATIC"),
         ),
     ) {
         override fun parse(args: OpArgs): CreatePrimitive {
             val type = enumArg<PrimitiveType>(args.string("type"), "type")
             val halfExtents = args.json("halfExtents")?.let { vector(it, "halfExtents") } ?: Vector3f(0.5f)
-            return CreatePrimitive(args.sceneRef(), args.optString("name") ?: displayName(type), type, halfExtents)
+            val body = when (val raw = args.optString("body")) {
+                null -> BodyType.Static
+                else -> if (raw.equals("none", ignoreCase = true)) null else enumArg<BodyType>(raw, "body")
+            }
+            return CreatePrimitive(args.sceneRef(), args.optString("name") ?: displayName(type), type, halfExtents, body)
         }
 
         override fun run(session: EditorSession, args: CreatePrimitive): OpResult {
             val scene = args.scene.resolve(session)
             val engine = session.engine
-            session.execute(CreatePrimitiveCommand(args.name, args.type, args.halfExtents, scene, engine.gameObjectManager, engine.assetsManager))
+            session.execute(CreatePrimitiveCommand(args.name, args.type, args.halfExtents, scene, engine.gameObjectManager, engine.assetsManager, args.body))
             return OpResult.Ok(JsonPrimitive(args.name))
         }
     }

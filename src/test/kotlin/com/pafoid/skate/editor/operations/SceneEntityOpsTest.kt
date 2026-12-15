@@ -5,7 +5,12 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
+import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
@@ -20,6 +25,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -129,6 +135,8 @@ class SceneEntityOpsTest {
     fun EntityCreatePrimitiveLightAndUi_BuildTheirComponents() {
         ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","name":"OpsCube","halfExtents":"1,1,1"}""")
         assertNotNull(entity("OpsCube").getComponent<RenderComponent>())
+        assertEquals(Vector3f(1f), entity("OpsCube").getComponent<BoxCollider3D>()!!.halfExtents, "fits the cube mesh")
+        assertEquals(BodyType.Static, entity("OpsCube").getComponent<RigidBody3D>()!!.bodyType, "static by default")
 
         ok(EntityOps.createLight, """{"scene":"$main","type":"point","name":"OpsLight"}""")
         assertNotNull(entity("OpsLight").getComponent<PointLightComponent>())
@@ -143,6 +151,20 @@ class SceneEntityOpsTest {
         assertEquals(7f, element.x)
         assertTrue(session.undo())
         assertTrue(element.width != 321f)
+    }
+
+    @Test
+    fun EntityCreatePrimitive_FitsAColliderToEachMesh_AndTakesTheBodyType() {
+        ok(EntityOps.createPrimitive, """{"scene":"$main","type":"sphere","name":"OpsBall","body":"dynamic"}""")
+        assertEquals(0.7f, entity("OpsBall").getComponent<CapsuleCollider3D>()!!.radius)
+        assertEquals(BodyType.Dynamic, entity("OpsBall").getComponent<RigidBody3D>()!!.bodyType)
+        ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cylinder","name":"OpsPost","body":"none"}""")
+        assertNotNull(entity("OpsPost").getComponent<CylinderCollider3D>())
+        assertNull(entity("OpsPost").getComponent<RigidBody3D>(), "body none: the collider alone")
+        assertTrue(failure(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","body":"floating"}""").startsWith("'body' must be one of"))
+        session.undo()
+        session.undo()
+        assertFalse(exists("OpsBall"))
     }
 
     @Test
