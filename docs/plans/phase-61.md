@@ -4,7 +4,7 @@ Source: docs/plans/owner-goals-2026-12-14.txt (the owner's goals). The order bel
 
 1. **Cleanup** (step 2 of the chat): Kotlin linters (detekt, ktlint) in the build and CI; dead-code and duplicate-code
    detection, fixes only where the tools point; Python audit (keep, port to Kotlin, or delete); design note on the
-   engine/game split (TLG-87). Design notes are approved before code changes.
+   engine/game split (TLG-85). Design notes are approved before code changes.
 2. **Project AI kit rewrite**: the generated `skate-project` skill becomes a set of focused skills (and possibly
    user-side agents), generated from the engine's operation registry and script API where possible, with a sync test
    (CLI-5 design note first).
