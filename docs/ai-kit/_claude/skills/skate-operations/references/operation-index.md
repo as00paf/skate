@@ -109,7 +109,7 @@
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
 | `scene.rename` | edit | skate-scenes | Renames an open scene and its file |
-| `scene.run` | query | skate-scenes, skate-testing | Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed |
+| `scene.run` | query | skate-scenes, skate-testing | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
 | `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |

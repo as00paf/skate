@@ -1,6 +1,9 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import java.io.File
 import kotlin.io.path.createTempDirectory
 
 /** `scene.run` and the session with no project that `project.create` starts from. */
@@ -65,6 +69,37 @@ class SceneRunOpTest {
         assertEquals(children, scene.children.toList(), "nor changed")
         assertFalse(scene.isRunning, "only the copy ran")
         assertEquals(undoCount, session.undoRedo.getUndoCount())
+    }
+
+    /** Adds a scripted entity to the default scene for the test, removed afterwards. */
+    private fun withScript(name: String, source: String, block: () -> Unit) {
+        if (!session.projects.hasProject()) create()
+        val path = "Assets/Scripts/$name.lua"
+        File(File(session.project.projectPath).parentFile, path).apply { parentFile.mkdirs() }.writeText(source)
+        val scene = session.scenes.single()
+        val holder = GameObject(name).addComponent(Transform()).addComponent(ScriptComponent(path))
+        scene.addChild(holder)
+        try {
+            block()
+        } finally {
+            scene.removeChild(holder)
+        }
+    }
+
+    @Test
+    fun SceneRun_RunsTheScenesScripts_AndPassesWhenNoneFails() = withScript(
+        "Fine", "function onUpdate(ctx, dt) ctx.entity.transform.position.x = ctx.entity.transform.position.x + 1 end",
+    ) {
+        val result = run(buildJsonObject { put("frames", 3) })
+        assertTrue(result is OpResult.Ok, "$result")
+    }
+
+    @Test
+    fun SceneRun_FailsWithFileAndLine_WhenAScriptThrows() = withScript("Boom", "function onUpdate(ctx, dt)\n  error('kaboom')\nend") {
+        val result = run(buildJsonObject { put("frames", 3) })
+        assertTrue(result is OpResult.Failed, "$result")
+        val message = (result as OpResult.Failed).message
+        assertTrue("Assets/Scripts/Boom.lua:2" in message && "kaboom" in message, message)
     }
 
     @Test
