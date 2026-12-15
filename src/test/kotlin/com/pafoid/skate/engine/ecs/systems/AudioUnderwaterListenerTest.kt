@@ -24,7 +24,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

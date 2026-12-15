@@ -135,11 +135,14 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 - Run lane (TLG-89, human 2026-12-14: agents may open windows on this machine): `build.sh run editor|game` runs
   Gradle `:run` (the editor) or `:runGame -PskateBin=<pack>` (an exported game, `--bin` required) through
   `builder.py run-session`. It notes the visible GLFW windows (class `GLFW30`) before the start, waits for a new one
-  (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900), then `run-host.ps1` (PowerShell, user32 `PrintWindow`
-  with `PW_RENDERFULLCONTENT`; it comes back all black for the GLFW windows, see below) saves `shot-<T>s.png` at each
-  `--shot T` (default: one at the end) and, with `--video`, JPEG frames at 8 fps that the builder packs into an MJPEG
-  `video.avi` (no ffmpeg needed; Windows' players open it). After `--seconds` (default 15, max 120) it sends
-  `WM_CLOSE` and kills the app after 15 s. Everything lands in the job directory with `run.json` (title, size, how it
+  (build included, `SKATE_BUILDER_RUN_STARTUP_S`, default 900). The app captures its own frames (REN-103's
+  `RunCapture`, from the back buffer before present): the builder sets `SKATE_RUN_CAPTURE_DIR` (the job directory as
+  a Windows path), `SKATE_RUN_CAPTURE_SHOTS` (the `--shot` times, default one at the end) and `SKATE_RUN_CAPTURE_FPS`
+  (8 with `--video`, else 0), exported through `WSLENV`. The app writes `shot-<T>s.png` at T s after its window shows
+  (a shot still due when it closes is taken from its last frame) and `frames/frame-<ms>.jpg`, which the builder packs
+  into an MJPEG `video.avi` (no ffmpeg needed; Windows' players open it). `run-host.ps1 session` (PowerShell, user32)
+  sends `WM_CLOSE` after `--seconds` (default 15, max 120) and kills the app after 15 s; the builder reads the files
+  once Gradle has ended. Everything lands in the job directory with `run.json` (title, size, how it
   closed); the result prints `app window: ...`, `screenshot: ...` and `video: ...`. The job fails when the app exits
   before its window opens (its compile errors are listed) or the window closes by itself before the end. A failing
   helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
@@ -147,10 +150,11 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
   All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
   black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
+  A shot the app did not write is listed (`the app wrote no screenshot at ...`); with none at all the job fails.
   On this host every GDI capture of an editor or game window is black (`PrintWindow` flags 0 to 3, the window DC,
   the screen DC, with the window in front or not; checked 2026-12-15): the GL swap chain skips DWM's redirection
-  surface, and the screen DC itself was black while the display was off. A terminal window does capture. The fix
-  is an in-app readback of the back buffer (see TLG-96), not a better desktop grab.
+  surface, and the screen DC itself was black while the display was off. A terminal window does capture. Hence the
+  in-app readback (REN-103) instead of a desktop grab; the helper no longer captures anything.
 
 - Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab between jobs (lead only).
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
