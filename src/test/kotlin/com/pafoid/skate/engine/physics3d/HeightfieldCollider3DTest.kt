@@ -216,8 +216,7 @@ class HeightfieldCollider3DTest {
         while (tasks.isNotEmpty()) tasks.removeFirst().run()
         collider.sync(terrain, Vector3f(), async = true, maxChanges = 1, urgent = { it == 3 })
         assertEquals(1, collider.bodyCount)
-        assertTrue(collider.hasCollider(3), "the urgent chunk comes first")
-        assertTrue(terrain.runtime.colliderPresent[3])
+        assertTrue(terrain.runtime.colliderPresent[3], "the urgent chunk comes first")
 
         repeat(3) { collider.sync(terrain, Vector3f(), async = true, maxChanges = 1) }
         assertEquals(4, collider.bodyCount)

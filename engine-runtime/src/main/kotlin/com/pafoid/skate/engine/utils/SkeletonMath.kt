@@ -53,13 +53,4 @@ object SkeletonMath {
             }
         }
     }
-
-    fun resetToBindPose(pose: SkeletonPose) {
-        for (i in 0 until pose.skeleton.boneCount) {
-            val bone = pose.skeleton.bones[i]
-            if (bone != null) {
-                pose.localTransforms[i].set(bone.bindLocalTransform)
-            }
-        }
-    }
 }

@@ -42,9 +42,6 @@ class MapTransform(val bounds: MapBounds, val mapWidth: Float, val mapHeight: Fl
     fun toMapX(worldX: Float): Float = offsetX + (worldX - bounds.minX) * scale
     fun toMapY(worldZ: Float): Float = offsetY + (worldZ - bounds.minZ) * scale
 
-    fun toWorldX(mapX: Float): Float = if (scale == 0f) bounds.minX else bounds.minX + (mapX - offsetX) / scale
-    fun toWorldZ(mapY: Float): Float = if (scale == 0f) bounds.minZ else bounds.minZ + (mapY - offsetY) / scale
-
     /** A world rectangle centred on ([x], [z]) with full sizes [width] x [depth], on the map. */
     fun toMapRect(x: Float, z: Float, width: Float, depth: Float): UiRectF {
         val w = width * scale

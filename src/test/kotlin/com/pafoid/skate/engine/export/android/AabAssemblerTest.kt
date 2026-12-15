@@ -27,6 +27,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
+/** The bundle manifest's `package` value, read back through [ProtoManifest.attributes]. */
+private fun ProtoManifest.packageId(manifest: ByteArray): String =
+    checkNotNull(attributes(manifest).single { it.element == "manifest" && it.name == "package" && it.resourceId == 0 }.value)
+
 /**
  * The App Bundle export. The fixtures `player-bundle-*.pb` are the release player bundle's manifest,
  * resource table and bundle config, as AGP 8.13 wrote them (`build.sh android template`, 2026-12-14).

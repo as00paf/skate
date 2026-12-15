@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.rhi.ShaderParams
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 

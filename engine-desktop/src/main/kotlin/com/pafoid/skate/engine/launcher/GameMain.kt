@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.core.DesktopPlatformHost
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.ui.PauseMenuSystem
-import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
@@ -96,7 +95,7 @@ fun main(args: Array<String>) {
         // -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
-        installGameUi(host, settings, project)
+        installGameUi(host, settings)
         host.run(GameLoop(host, gameLoopTarget()))
     }
 }
@@ -129,7 +128,7 @@ private fun gameLoopTarget() = object : GameLoop.Target {
 }
 
 /** Only Restart and Quit are the game's: Restart reloads the scene as it was at launch. */
-private fun installGameUi(host: PlatformHost, settings: GameSettingsStore, project: Project) {
+private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
     val scene = engine.sceneManager.currentScene ?: return
     loadGameStrings()
     engine.gameLocale.attach(settings)
@@ -169,8 +168,6 @@ private fun presentFrame() {
 
 private var presentRect = IntRect(0, 0, 0, 0)
 
-fun readFileHeader(binFile: ByteArray): Pair<Atlas?, Int> = readFileHeader(ByteArrayPackSource(binFile))
-
 /** The entries after the header are not read. */
 fun readFileHeader(binFile: PackSource): Pair<Atlas?, Int> {
     val headerSizeData = ByteBuffer.wrap(binFile.read(0, Int.SIZE_BYTES))
@@ -185,9 +182,6 @@ fun readFileHeader(binFile: PackSource): Pair<Atlas?, Int> {
     }
     return null to 0
 }
-
-fun loadProjectAndIcon(binFile: ByteArray, atlas: Atlas, offset: Int): Pair<Project?, ByteArray?> =
-    loadProjectAndIcon(ByteArrayPackSource(binFile), atlas, offset)
 
 fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Project?, ByteArray?> {
     var currentOffset = offset

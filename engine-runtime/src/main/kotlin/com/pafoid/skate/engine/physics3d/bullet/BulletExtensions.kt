@@ -11,8 +11,6 @@ fun JmeVector3f.toVector3f(): Vector3f = Vector3f(x, y, z)
 
 fun Vector3f.toJme(): JmeVector3f = JmeVector3f(x, y, z)
 
-fun Quaternion.toQuaternionf(): Quaternionf = Quaternionf(x, y, z, w)
-
 fun Quaternionf.toQuaternion(): Quaternion = Quaternion(x, y, z, w)
 
 fun org.joml.Matrix3f.toJme(): Matrix3f {

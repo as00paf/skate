@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.data.SourceApi
 import java.nio.ByteBuffer
 import java.nio.ShortBuffer
 
@@ -32,15 +31,3 @@ interface BufferApi {
 
     fun bufferData(buffer: Int, format: Int, data: ShortBuffer, sampleRate: Int)
 }
-
-/**
- * An [AudioDevice] put together from its parts, each [AudioDevices.default]'s unless given: pass fakes to run the real
- * engine and `AudioSystem` without an audio device, e.g. in scene play tests.
- */
-class AudioBackend(
-    val alc: AlcApi = AudioDevices.default,
-    val listener: ListenerApi = AudioDevices.default,
-    val sources: SourceApi = AudioDevices.default,
-    val efx: EffectsApi = AudioDevices.default,
-    val buffers: BufferApi = AudioDevices.default,
-) : AudioDevice, AlcApi by alc, ListenerApi by listener, SourceApi by sources, EffectsApi by efx, BufferApi by buffers

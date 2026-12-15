@@ -26,6 +26,9 @@ class ScriptDocument(val file: File, text: String) {
 
     /** Only Kotlin scripts are compiled and completed; shaders are plain highlighted text. */
     val isCompiled: Boolean get() = language == ScriptLanguage.KOTLIN
+
+    /** A `.kt` file of the project's game module: the module compiler reports its errors, not the script host. */
+    val isModuleSource: Boolean get() = file.extension.equals("kt", ignoreCase = true)
     val isDirty: Boolean get() = text != savedText
 
     fun edit(newText: String) {

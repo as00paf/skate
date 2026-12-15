@@ -60,8 +60,6 @@ class SoundLoader(
         return decoder.decode(path)
     }
 
-    fun decodeWav(file: File): DecodedAudio = decode(file.path)
-
     fun delete(sound: SoundBuffer) = sound.delete(device)
 
     /** -1 is none. */

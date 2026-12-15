@@ -17,7 +17,7 @@ class VkOrientationTest {
 
     @Test
     fun Viewport_BackBufferIsFlipped() {
-        assertArrayEquals(ClipSpace.flippedViewport(10, 20, 300, 200, 720), VkOrientation.viewport(10, 20, 300, 200, 720, topFirst = true))
+        assertArrayEquals(floatArrayOf(0f, 720f, 1280f, -720f), VkOrientation.viewport(0, 0, 1280, 720, 720, topFirst = true))
         assertArrayEquals(floatArrayOf(10f, 700f, 300f, -200f), VkOrientation.viewport(10, 20, 300, 200, 720, topFirst = true))
     }
 
@@ -25,7 +25,7 @@ class VkOrientationTest {
     fun RectOffset_ScissorAndReadback() {
         assertArrayEquals(intArrayOf(5, 40), VkOrientation.rectOffset(5, 40, 100, 720, topFirst = false))
         assertArrayEquals(intArrayOf(5, 580), VkOrientation.rectOffset(5, 40, 100, 720, topFirst = true))
-        assertEquals(ClipSpace.scissor(5, 40, 50, 100, 720)[1], VkOrientation.rectOffset(5, 40, 100, 720, topFirst = true)[1])
+        assertArrayEquals(intArrayOf(10, 650), VkOrientation.rectOffset(10, 20, 50, 720, topFirst = true), "bottom-left -> top-left")
     }
 
     @Test

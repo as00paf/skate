@@ -54,12 +54,21 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
 }
 
 object EmptySpaceMenu {
-    fun render(strings: StringManager, popupId: String, items: List<EmptySpaceItem>, onPick: (EmptySpaceItem) -> Unit) {
+    /** [createExtra] draws more create entries (a submenu) after the last create item. */
+    fun render(
+        strings: StringManager,
+        popupId: String,
+        items: List<EmptySpaceItem>,
+        createExtra: (() -> Unit)? = null,
+        onPick: (EmptySpaceItem) -> Unit,
+    ) {
         if (items.isEmpty()) return
         if (!ImGui.beginPopupContextWindow(popupId, ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
+        val lastCreate = items.indexOfLast { it.group == EmptySpaceItem.Group.CREATE }
         items.forEachIndexed { i, item ->
             if (EmptySpaceItem.separatorBefore(items, i)) ImGui.separator()
             if (strings.tipped(ImGui.menuItem("${item.icon} ${strings.getString(item.labelKey)}"), item.labelKey)) onPick(item)
+            if (i == lastCreate) createExtra?.invoke()
         }
         ImGui.endPopup()
     }

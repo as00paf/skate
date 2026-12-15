@@ -15,15 +15,6 @@ object ControllerParameters {
         else -> ParameterType.FLOAT
     }
 
-    /** In first-use order. */
-    fun usedNames(asset: AnimationControllerAsset): List<String> {
-        val names = LinkedHashSet<String>()
-        allTransitions(asset).forEach { t -> t.conditions.forEach { names += it.parameter } }
-        asset.motions.values.forEach { names += blendParameters(it) }
-        asset.tilts.forEach { names += it.parameter }
-        return names.toList()
-    }
-
     /** Undeclared ones are inferred: a bool for `TRUE`/`FALSE`, a trigger for `TRIGGER`, a float otherwise. */
     fun effective(asset: AnimationControllerAsset): List<ParameterDef> {
         val declared = asset.parameters.map { it.name }.toSet()

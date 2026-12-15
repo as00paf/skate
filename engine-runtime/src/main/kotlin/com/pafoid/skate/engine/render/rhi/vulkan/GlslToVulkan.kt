@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.rhi.ShaderParams
-
 /**
  * Loose uniforms of both stages move into one std140 block, `Params`, declared identically in both stages. Exclusive
  * `#if`/`#else` branches each number their fragment outputs from the same start, so a variant's own output cannot push
@@ -172,17 +170,4 @@ void main() {
     }
 
     private fun stripComment(line: String) = line.substringBefore("//")
-}
-
-/** Fix-ups so GL-style projection matrices keep working on Vulkan. */
-object ClipSpace {
-    /** NDC depth -1..1 becomes 0..1, so depth tests and clears agree. */
-    fun vulkanZ(z: Float, w: Float): Float = (z + w) * 0.5f
-
-    /** Negative height (VK_KHR_maintenance1, core 1.1): the image lands in memory top row first. */
-    fun flippedViewport(x: Int, y: Int, width: Int, height: Int, targetHeight: Int): FloatArray =
-        floatArrayOf(x.toFloat(), (targetHeight - y).toFloat(), width.toFloat(), -height.toFloat())
-
-    fun scissor(x: Int, y: Int, width: Int, height: Int, targetHeight: Int): IntArray =
-        intArrayOf(x, targetHeight - (y + height), width, height)
 }

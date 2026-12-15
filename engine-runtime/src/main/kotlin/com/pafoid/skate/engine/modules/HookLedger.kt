@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.modules
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.systems.System
@@ -34,12 +33,11 @@ class HookLedger(
 
     companion object {
         /**
-         * The process's ledger: the project's module and its project scripts register here, so a registration from one
-         * is refused when the other holds it. Handler errors go to the engine log.
+         * The ledger every project module and project script in this process registers through, so a conflict
+         * between two owners is always seen. Its handler errors are dropped: owners guard their own handlers
+         * (`ProjectModuleHost` reports them with the module's file and line).
          */
-        val process: HookLedger by lazy {
-            HookLedger { owner, e -> LoggerService().logError("Event handler of '$owner' failed", e) }
-        }
+        val process: HookLedger by lazy { HookLedger() }
     }
 
     /** The per-engine registries [EngineHooks] write to. */

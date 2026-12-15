@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.engine.assets.AssetRegistry
-import java.io.File
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -45,12 +43,6 @@ class ModelCollisionMeshSource(
                 error("$path has no cooked collision mesh and this platform cannot import it (export the game again): ${e.message}")
             }
         }
-
-        /** Resolves GUIDs (and paths) through a project's [registry]; files are read from the project folder. */
-        fun forRegistry(registry: AssetRegistry) = ModelCollisionMeshSource(
-            resolve = registry::resolve,
-            localPath = { File(registry.root, it).path },
-        )
     }
 }
 

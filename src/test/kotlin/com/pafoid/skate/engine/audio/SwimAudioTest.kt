@@ -18,7 +18,7 @@ class SwimAudioTest {
         for (clip in SwimSounds.ALL) {
             val file = File("assets", clip.removePrefix("engine:"))
             assertTrue(file.isFile, "missing $file")
-            assertEquals(1, loader.decodeWav(file).channels, "$file: 3D sounds must be mono")
+            assertEquals(1, loader.decode(file.path).channels, "$file: 3D sounds must be mono")
         }
         assertTrue(File("assets/Sounds/Swim/CREDITS.txt").readText().contains("CC0"))
     }

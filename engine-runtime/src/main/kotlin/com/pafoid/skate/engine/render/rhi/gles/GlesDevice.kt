@@ -234,7 +234,8 @@ class GlesDevice private constructor(
     private fun accepts(blockFormat: Int, debugOutput: Boolean): Boolean {
         val debug = debugOutput && api.isEnabled(Gles.DEBUG_OUTPUT)
         if (debug) api.disable(Gles.DEBUG_OUTPUT)
-        for (i in 0 until MAX_PENDING_ERRORS) if (api.getError() == Gles.NO_ERROR) break
+        var drained = 0
+        while (drained++ < MAX_PENDING_ERRORS && api.getError() != Gles.NO_ERROR) Unit
         val texture = api.genTexture()
         api.bindTexture(Gles.TEXTURE_2D, texture)
         api.compressedTexImage2D(Gles.TEXTURE_2D, 0, blockFormat, 4, 4, staging.take(PROBE_BLOCK_BYTES).also { it.put(ByteArray(PROBE_BLOCK_BYTES)).flip() })
