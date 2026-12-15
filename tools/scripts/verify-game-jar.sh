@@ -1,7 +1,54 @@
 #!/usr/bin/env bash
 # TLG-10 acceptance check: change game code, build it the way the editor is started, export a project, and check the
 # exported skate-game.jar contains the change. Run from WSL/Git Bash (uses gradlew.bat via cmd.exe when available).
+#
+# --diff BEFORE AFTER (TLG-97): compare two jars' entry lists instead, and build nothing. Prints every removed (-) and
+# added (+) entry, the counts per folder, then entries, uncompressed and on-disk sizes before and after (MB = 10^6
+# bytes). Exit 0 whatever the difference; 2 on bad arguments or an unreadable jar. Test: verify-game-jar.test.sh
 set -euo pipefail
+
+list_jar() { if command -v unzip >/dev/null 2>&1; then unzip -Z1 "$1"; else python3 -c 'import sys,zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$1"; fi; }
+
+# Prints "<entries> <uncompressed bytes>" for a jar.
+jar_totals() {
+  python3 -c 'import sys,zipfile; i=zipfile.ZipFile(sys.argv[1]).infolist(); print(len(i), sum(e.file_size for e in i))' "$1"
+}
+
+jar_diff() {
+  local before=$1 after=$2 f ta tb
+  for f in "$before" "$after"; do [ -f "$f" ] || { echo "verify-game-jar: no such jar: $f" >&2; exit 2; }; done
+  ta=$(jar_totals "$before" 2>/dev/null) || { echo "verify-game-jar: not a jar: $before" >&2; exit 2; }
+  tb=$(jar_totals "$after" 2>/dev/null) || { echo "verify-game-jar: not a jar: $after" >&2; exit 2; }
+  read -r -a ta <<<"$ta"; read -r -a tb <<<"$tb"
+  local a b
+  a=$(list_jar "$before" | LC_ALL=C sort -u); b=$(list_jar "$after" | LC_ALL=C sort -u)
+  local removed added
+  removed=$(LC_ALL=C comm -23 <(printf '%s\n' "$a") <(printf '%s\n' "$b") | sed '/^$/d')
+  added=$(LC_ALL=C comm -13 <(printf '%s\n' "$a") <(printf '%s\n' "$b") | sed '/^$/d')
+  [ -z "$removed" ] || sed 's/^/- /' <<<"$removed"
+  [ -z "$added" ] || sed 's/^/+ /' <<<"$added"
+  # Per folder: the entry's directory cut to four levels under com/pafoid/skate/ (the package), two elsewhere (the
+  # library or resource folder); a top-level file counts as "(root)".
+  folders() { awk -v s="$1" 'NF { n = split($0, p, "/"); k = ($0 ~ /^com\/pafoid\/skate\//) ? 4 : 2; d = ""
+      for (i = 1; i < n && i <= k; i++) d = d p[i] "/"; if (d == "") d = "(root)"; c[d]++ }
+    END { for (d in c) printf "%s %7d  %s\n", s, c[d], d }'; }
+  { folders - <<<"$removed"; folders + <<<"$added"; } | LC_ALL=C sort -k1,1 -k2,2nr -k3
+  mb() { awk -v b="$1" -v p="$2" 'BEGIN { printf "%.*f", p, b / 1e6 }'; }
+  local da db
+  da=$(wc -c <"$before"); db=$(wc -c <"$after")
+  echo "entries: ${ta[0]} -> ${tb[0]}"
+  echo "uncompressed: $(mb "${ta[1]}" 1) -> $(mb "${tb[1]}" 1) MB"
+  echo "on disk: $(mb "$da" 0) -> $(mb "$db" 0) MB"
+  echo "$(grep -c . <<<"$removed" || true) removed, $(grep -c . <<<"$added" || true) added"
+}
+
+if [ "${1:-}" = "--diff" ]; then
+  [ $# -eq 3 ] || { echo "usage: verify-game-jar.sh [--diff BEFORE AFTER]" >&2; exit 2; }
+  jar_diff "$2" "$3"
+  exit 0
+fi
+[ $# -eq 0 ] || { echo "usage: verify-game-jar.sh [--diff BEFORE AFTER]" >&2; exit 2; }
+
 cd "$(dirname "$0")/../.."
 if command -v cmd.exe >/dev/null 2>&1 && [ -f gradlew.bat ]; then gradle() { cmd.exe /c gradlew.bat "$@"; }; else gradle() { ./gradlew "$@"; }; fi
 
@@ -26,7 +73,6 @@ echo "2/4 built like the editor launch (gradlew run schedules gameJar; IntelliJ:
 
 # Both physics backends' natives must ship in the game jar (PHY-17: Bullet and Jolt)
 jar=build/libs/skate-game.jar
-list_jar() { if command -v unzip >/dev/null 2>&1; then unzip -Z1 "$1"; else python3 -c 'import sys,zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$1"; fi; }
 entries=$(list_jar "$jar")
 for native in native/windows/x86_64/bulletjme.dll windows/x86-64/com/github/stephengold/joltjni.dll; do
   grep -qx "$native" <<<"$entries" || { echo "FAIL: $jar is missing $native"; exit 1; }

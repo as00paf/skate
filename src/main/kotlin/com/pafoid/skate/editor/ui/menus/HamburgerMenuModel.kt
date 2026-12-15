@@ -43,6 +43,7 @@ object HamburgerMenuModel {
             Item("save_project", "menu.file.save_project", Icons.SAVE),
             Item("save_project_as", "menu.file.save_project_as", Icons.SAVE),
             Item("close_project", "menu.file.close_project", Icons.WINDOW_CLOSE),
+            Item("update_ai_files", "menu.file.update_ai_files", Icons.ARROW_ROTATE),
             Separator,
             Item("new_scene", "menu.file.new_scene", Icons.PLUS, EditorShortcuts.NEW_SCENE),
             Item("save_scene", "menu.file.save_scene", Icons.SAVE, EditorShortcuts.SAVE_SCENE),

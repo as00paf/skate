@@ -408,6 +408,32 @@ slices.
 - **Validate:** warns when the manifest's `engineVersion` is older than the engine (numbers compared one by one), when
   the manifest cannot be read, or when the old kit's `skate-project` skill exists with no manifest.
 
+## Notes from CLI-5c
+
+- **Render host:** `RenderHost` (interface, `editor/operations`) and `GlRenderHost` (`editor/capture`, outside the
+  operations folder, whose guard forbids windowing and AWT imports). The host is a hidden `Window` (the only class the
+  RHI guard lets create a GL device) and a full `Engine` that opens the project with the editor's `ProjectManager`,
+  so assets load for real; the session's scene reaches it as a `ScenePlaySnapshot`, so unsaved edits show. Unsaved
+  project settings (input actions, render settings) do not: the host reads the project file. The host never calls
+  `closeProject` (it saves dirty scenes); it destroys its engine. All GL work runs on the host's own thread, so the
+  MCP server needs no render thread of its own. Headless sessions (`headlessEditorSession`) get a `GlRenderHost`;
+  the editor's own session has none (a second engine would rebind the process's GL statics), so `scene.capture`
+  fails there with a message.
+- **ScenePlayer:** shared loop, two worlds. `HeadlessPlayWorld` (`scene.run`): `InputSystem.update(dt)`, then
+  `copy.update(dt)`, then the scripts. The host's world runs `Engine.update(dt)` with `runtimePlaying` (systems,
+  physics, scripts and rendering, as the exported game), waits for scripts to compile before frame 1, and draws
+  frame 0 as an edit-mode frame (`dt` 0). The timeline starts after frame 0, so its frame 0 is the first step.
+- **Headless scripts do not read the timeline:** `SceneScripts` builds its `ScriptingSystem` with the default
+  `ScriptServices` (no-op input). `scene.run --input` steps the input system, so native components see it; scripts
+  only in `scene.capture`. Routing it needs a `services` parameter on `SceneScripts` (SCR).
+- **Result:** `OpResult.Ok` gained `attachments` (the MCP image content) and `hasErrors` (the CLI prints the result
+  and exits 1; the MCP result is `isError`). The MCP tool attaches the sheet when there are several shots, else the
+  shot, so a 10-shot capture does not send 10 images. Output folder `Captures/capture/<scene>-<yyyyMMdd-HHmmss>`
+  (`-2`, `-3` when taken in the same second). Option names are the operation's parameters, so `--lookAt`, not
+  `--look-at`.
+- **PNG and sheet** use Java2D on in-memory images (`CaptureImages`), no window; the MCP preview halves an image until
+  it is at most 1 MB.
+
 ## Questions for the human (answered)
 
 A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.

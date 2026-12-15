@@ -1,6 +1,9 @@
 package com.pafoid.skate.mcp
 
+import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.OpAttachment
+import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
@@ -25,12 +28,16 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
+import java.util.Base64
 
 private const val PROJECT = "Path to a .skateproject file or its folder"
 private const val PROJECT_ARG = "project"
 const val PROTOCOL_VERSION = "2024-11-05"
 const val SERVER_NAME = "skate-mcp"
 const val SERVER_VERSION = "0.1.0"
+
+/** Larger images are sent to the client as a downscaled preview. */
+const val MAX_IMAGE_BYTES = 1_000_000
 
 /** Reported to the client as a tool error, not a protocol error. */
 class ToolException(message: String) : Exception(message)
@@ -46,8 +53,8 @@ fun toolName(op: Operation<*>): String = op.toolName
  * operation tools run on a session with none ([newSession]), where `project_create` and `project_load` open one.
  */
 class SkateMcpServer(
-    private val openSession: (File) -> EditorSession = ::headlessEditorSession,
-    private val newSession: () -> EditorSession = ::emptyHeadlessEditorSession,
+    private val openSession: (File) -> EditorSession = { headlessEditorSession(it) },
+    private val newSession: () -> EditorSession = { emptyHeadlessEditorSession() },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private var session: EditorSession? = null
@@ -57,8 +64,15 @@ class SkateMcpServer(
         val description: String,
         val properties: Map<String, JsonObject>,
         val required: List<String>,
-        val handler: (JsonObject) -> JsonElement,
+        val call: (JsonObject) -> ToolOutput,
     )
+
+    /** A tool whose result is JSON only. */
+    private fun jsonTool(name: String, description: String, properties: Map<String, JsonObject>, required: List<String>, handler: (JsonObject) -> JsonElement) =
+        Tool(name, description, properties, required) { ToolOutput(handler(it)) }
+
+    /** A tool's JSON result, the images it shows (sent as image content) and whether it reports errors. */
+    private class ToolOutput(val data: JsonElement, val images: List<OpAttachment> = emptyList(), val isError: Boolean = false)
 
     private fun prop(type: String, description: String) = buildJsonObject { put("type", type); put("description", description) }
 
@@ -66,25 +80,26 @@ class SkateMcpServer(
 
     private fun operationTool(op: Operation<*>) = Tool(
         toolName(op),
-        "${op.description} [${op.kind.name.lowercase()}]",
+        "${op.description} [${OperationDocs.kind(op)}]",
         op.params.associate { it.name to prop(it.type.jsonType, it.doc) } +
             (PROJECT_ARG to prop("string", "$PROJECT; opened first when it is not the open project")),
         op.params.filter { it.required }.map { it.name },
     ) { a ->
         val current = a.optStr(PROJECT_ARG)?.let(::sessionFor) ?: session ?: newSession().also { session = it }
+        // Pixel operations draw on the session's render host, whose own render thread holds the GL context.
         when (val r = op.invoke(current, JsonObject(a - PROJECT_ARG))) {
-            is OpResult.Ok -> r.data
+            is OpResult.Ok -> ToolOutput(r.data, r.attachments, r.hasErrors)
             is OpResult.Failed -> throw ToolException(r.message)
         }
     }
 
     private val sessionTools = listOf(
-        Tool("project_open", "Open a project for the operation tools; it stays open until project_close",
+        jsonTool("project_open", "Open a project for the operation tools; it stays open until project_close",
             strings("project" to PROJECT), listOf("project")) { a ->
             sessionFor(a.str("project"))
             sessionInfo()
         },
-        Tool("project_close", "Close the open project; unsaved edits are refused unless discard is true",
+        jsonTool("project_close", "Close the open project; unsaved edits are refused unless discard is true",
             mapOf("discard" to prop("boolean", "Close even with unsaved edits")), emptyList()) { a ->
             val current = session?.takeIf { it.projects.hasProject() } ?: throw ToolException("No project is open")
             if (current.hasChanges && a["discard"]?.jsonPrimitive?.booleanOrNull != true) {
@@ -95,13 +110,13 @@ class SkateMcpServer(
             session = null
             buildJsonObject { put("closed", file.path) }
         },
-        Tool("undo", "Undo the last edit of the open project", emptyMap(), emptyList()) {
+        jsonTool("undo", "Undo the last edit of the open project", emptyMap(), emptyList()) {
             buildJsonObject { put("undone", requireSession().undo()); history() }
         },
-        Tool("redo", "Redo the last undone edit of the open project", emptyMap(), emptyList()) {
+        jsonTool("redo", "Redo the last undone edit of the open project", emptyMap(), emptyList()) {
             buildJsonObject { put("redone", requireSession().redo()); history() }
         },
-        Tool("save", "Write the open project's scenes and project file", emptyMap(), emptyList()) {
+        jsonTool("save", "Write the open project's scenes and project file", emptyMap(), emptyList()) {
             val current = requireSession()
             current.save()
             buildJsonObject { put("saved", current.projectFile.path) }
@@ -184,7 +199,8 @@ class SkateMcpServer(
         val tool = tools.firstOrNull { it.name == name } ?: throw ToolException("Unknown tool '$name'")
         val args = params["arguments"] as? JsonObject ?: JsonObject(emptyMap())
         return try {
-            toolResult(json.encodeToString(JsonElement.serializer(), tool.handler(args)), isError = false)
+            val output = tool.call(args)
+            toolResult(json.encodeToString(JsonElement.serializer(), output.data), output.isError, output.images)
         } catch (e: ToolException) {
             toolResult(e.message.orEmpty(), isError = true)
         } catch (e: OpFailure) {
@@ -194,9 +210,21 @@ class SkateMcpServer(
         }
     }
 
-    private fun toolResult(text: String, isError: Boolean) = buildJsonObject {
-        putJsonArray("content") { add(buildJsonObject { put("type", "text"); put("text", text) }) }
+    private fun toolResult(text: String, isError: Boolean, images: List<OpAttachment> = emptyList()) = buildJsonObject {
+        putJsonArray("content") {
+            add(buildJsonObject { put("type", "text"); put("text", text) })
+            images.filter { it.mimeType.startsWith("image/") && it.file.isFile }.forEach { add(imageContent(it)) }
+        }
         put("isError", isError)
+    }
+
+    /** MCP image content; a PNG over [MAX_IMAGE_BYTES] is sent as a downscaled preview (the file stays full size). */
+    private fun imageContent(image: OpAttachment) = buildJsonObject {
+        val bytes = image.file.readBytes()
+        val png = image.mimeType == OpAttachment.PNG
+        put("type", "image")
+        put("data", Base64.getEncoder().encodeToString(if (png) CaptureImages.preview(bytes, MAX_IMAGE_BYTES) else bytes))
+        put("mimeType", image.mimeType)
     }
 
     private fun result(id: JsonElement, result: JsonElement) = json.encodeToString(JsonElement.serializer(),

@@ -13,7 +13,8 @@ import java.util.concurrent.Executor
  * Runs the source scripts of a running [scene] outside the engine's loop: the headless `scene.run` plays a copy of a
  * scene that no system manager drives. Scripts compile on the caller's thread, so the first [update] already runs
  * every script. A script that fails to compile or throws is disabled as in Play and its error lands in [errors];
- * nothing is thrown to the caller.
+ * nothing is thrown to the caller. [services] are what the scripts see of the engine: `scene.run` passes the session
+ * input system's reader, so an input timeline reaches `ctx.input`; inert by default.
  */
 class SceneScripts(
     private val scene: Scene,
@@ -21,6 +22,7 @@ class SceneScripts(
     readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
     logger: LoggerService? = null,
     hosts: ScriptHostRegistry? = null,
+    services: ScriptServices = ScriptServices(),
 ) : AutoCloseable {
     private val events = EventSystem()
     private val found = ArrayList<ScriptError>()
@@ -29,9 +31,9 @@ class SceneScripts(
     val errors: List<ScriptError> get() = found
 
     private val system = if (hosts == null) {
-        ScriptingSystem(logger, events, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes)
+        ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes)
     } else {
-        ScriptingSystem(logger, events, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes, hosts = hosts)
+        ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes, hosts = hosts)
     }
 
     init {

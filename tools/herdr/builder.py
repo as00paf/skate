@@ -45,8 +45,9 @@ screenshot in the job directory. adb always comes from the SDK (never from PATH)
 
 Run lane (TLG-89): `build.sh run editor|game` starts the editor (Gradle :run) or an exported game (:runGame on a
 game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for the app's GLFW
-window, keeps PNG screenshots (--shot) and an optional MJPEG video (--video) of it in the job directory, then closes it
-(WM_CLOSE, killed after 15 s). One window session at a time, never beside the GPU or device lanes. Environment:
+window, then closes it after --seconds (WM_CLOSE, killed after 15 s). The app captures itself (REN-103): run-session
+sets SKATE_RUN_CAPTURE_DIR (the job directory), _SHOTS (--shot) and _FPS (--video), and packs its JPEG frames into an
+MJPEG video.avi. One window session at a time, never beside the GPU or device lanes. Environment:
   SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
@@ -1076,8 +1077,12 @@ def format_result(res: dict) -> str:
     if black:
         every = len(black) == len(res.get("screenshots", []))
         lines.append("WARNING: " + ("every screenshot is" if every else f"{len(black)} screenshot(s) are") +
-                     " all black: the capture did not see the rendered frame (TLG-96)" +
+                     " all black: the app's back buffer held a black frame (TLG-96)" +
                      ("; the job fails" if every else ""))
+    missing = (win or {}).get("missing") or []
+    if missing:
+        lines.append(f"WARNING: the app wrote no screenshot at {', '.join(f'{t:g}' for t in missing)} s (its "
+                     "[run-capture] lines are in the log)" + ("; the job fails" if not res.get("screenshots") else ""))
     if res.get("video"):
         lines.append(f"video: {res['video']}")
     if res.get("tree_changed"):
@@ -1509,7 +1514,8 @@ def black_shots(job_dir: Path, shots: list) -> list[str]:
 
 
 def describe_window(win: dict) -> str:
-    text = f"'{win.get('title', '')}' ({win.get('width', 0)}x{win.get('height', 0)}, pid {win.get('pid', '?')})"
+    size = f"{win['width']}x{win['height']}, " if win.get("width") else ""
+    text = f"'{win.get('title', '')}' ({size}pid {win.get('pid', '?')})"
     if win.get("gone_at") is not None:
         return text + f"; it closed by itself after {win['gone_at']} s, before the session ended"
     how = {"wm_close": "closed", "killed": "did not close within 15 s and was killed"}.get(win.get("closed"), "closed")
@@ -1538,7 +1544,7 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     except (RuntimeError, ValueError, KeyError) as e:
         say(f"window helper failed: {e}")
         return EXIT_FAILED
-    proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL)
+    proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
     deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
     poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
     win = None
@@ -1562,40 +1568,98 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
         else:
             time.sleep(poll)
     write_json(job_dir / "app.json", win)
-    say(f"window '{win.get('title', '')}' (pid {win.get('pid')}) is up: capturing for {spec['seconds']} s")
-    # The helper writes into the job directory: a Windows path, except for a test's fake helper.
-    out_dir = str(job_dir) if os.environ.get("SKATE_BUILDER_RUN_HOST") else windows_path(str(job_dir))
+    say(f"window '{win.get('title', '')}' (pid {win.get('pid')}) is up: running for {spec['seconds']} s")
     try:
-        report = json.loads(run_host("capture", str(win["hwnd"]), f"{spec['seconds']:g}",
-                                     ",".join(f"{t:g}" for t in spec.get("shots", [])),
-                                     str(RUN_VIDEO_FPS if spec.get("video") else 0), out_dir,
-                                     timeout=spec["seconds"] + 120))
+        report = json.loads(run_host("session", str(win["hwnd"]), f"{spec['seconds']:g}", timeout=spec["seconds"] + 120))
     except (RuntimeError, ValueError) as e:
         say(f"window helper failed: {e}")
         stop_run_app(job_dir)
         return finish_gradle(proc, EXIT_FAILED)
-    frames = report.get("frames") or []
-    if frames:
-        data = [((job_dir / f["file"]).read_bytes(), f["w"], f["h"]) for f in frames if (job_dir / f["file"]).is_file()]
-        if data:
-            span = (frames[-1]["ms"] - frames[0]["ms"]) / 1000
-            write_mjpeg_avi(job_dir / "video.avi", data, len(data) / span if span > 0 else RUN_VIDEO_FPS)
-        for f in frames:
-            (job_dir / f["file"]).unlink(missing_ok=True)
-        try:
-            (job_dir / "frames").rmdir()
-        except OSError:
-            pass
-    report["frames"] = len(frames)  # the frames are in video.avi now
+    finish_gradle(proc, EXIT_OK)  # the app writes its last shot as it closes: wait for it before reading the files
+    report.update(collect_run_capture(job_dir, spec))
     report["target"] = spec.get("target")
-    shots = report.get("shots") or []
+    shots = report["shots"]
     report["black"] = black_shots(job_dir, shots)
     write_json(job_dir / "run.json", report)
     say(describe_window(report))
+    if report["missing"]:
+        say(f"the app wrote no screenshot at {', '.join(f'{t:g}' for t in report['missing'])} s "
+            "(see the [run-capture] lines in the log)")
     if report["black"]:
         say(f"all-black screenshots: {', '.join(report['black'])}")
-    blank = bool(shots) and len(report["black"]) == len(shots)  # nothing was captured: the run proves nothing
-    return finish_gradle(proc, EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED)
+    # No screenshot, or only black ones: the run proves nothing.
+    blank = not shots or len(report["black"]) == len(shots)
+    return EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED
+
+
+def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict:
+    """The app's environment for a run session: REN-103's RunCapture writes shot-<t>s.png at each --shot (seconds after
+    its window shows) and, with --video, frames/frame-<ms>.jpg into the job directory, read from the back buffer
+    before present. A capture from outside the app (PrintWindow, the screen) sees a black GL window on this host."""
+    env = dict(os.environ if base is None else base)
+    # A Windows path for the Windows app, except under a test's fake helper (the fake app runs here).
+    extra = {"SKATE_RUN_CAPTURE_DIR": str(job_dir) if os.environ.get("SKATE_BUILDER_RUN_HOST") else windows_path(str(job_dir)),
+             "SKATE_RUN_CAPTURE_SHOTS": ",".join(f"{t:g}" for t in spec.get("shots", [])),
+             "SKATE_RUN_CAPTURE_FPS": str(RUN_VIDEO_FPS if spec.get("video") else 0)}
+    env.update(extra)
+    shared = [e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] not in extra]
+    env["WSLENV"] = ":".join(shared + sorted(extra))
+    return env
+
+
+def png_size(data: bytes) -> tuple[int, int] | None:
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR" or len(data) < 24:
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def jpeg_size(data: bytes) -> tuple[int, int] | None:
+    """(width, height) from a JPEG's start-of-frame marker; None when there is none."""
+    i = 2
+    while i + 9 <= len(data) and data[i] == 0xFF:
+        marker = data[i + 1]
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            i += 2
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + length
+    return None
+
+
+def collect_run_capture(job_dir: Path, spec: dict) -> dict:
+    """What the app's RunCapture left in the job directory: the shots it wrote (and the ones it did not), and its JPEG
+    frames packed into video.avi (the frames are deleted)."""
+    shots, missing, size = [], [], None
+    for t in spec.get("shots", []):
+        f = job_dir / f"shot-{t:g}s.png"
+        if f.is_file():
+            shots.append({"file": f.name, "at": t})
+            size = size or png_size(f.read_bytes())
+        else:
+            missing.append(t)
+    frame_dir = job_dir / "frames"
+    files = sorted(frame_dir.glob("frame-*.jpg")) if frame_dir.is_dir() else []
+    data = []
+    for f in files:
+        b = f.read_bytes()
+        wh = jpeg_size(b)
+        if wh:
+            data.append((b, *wh, int(f.stem.split("-")[1])))
+    if data:
+        data = [d for d in data if d[1:3] == data[0][1:3]]  # an AVI has one frame size: drop frames of a resized window
+        span = (data[-1][3] - data[0][3]) / 1000
+        write_mjpeg_avi(job_dir / "video.avi", [d[:3] for d in data], (len(data) - 1) / span if span > 0 else RUN_VIDEO_FPS)
+        size = size or data[0][1:3]
+    for f in files:
+        f.unlink(missing_ok=True)
+    try:
+        frame_dir.rmdir()
+    except OSError:
+        pass
+    w, h = size or (0, 0)
+    return {"shots": shots, "missing": missing, "frames": len(data), "width": w, "height": h}
 
 
 def finish_gradle(proc: subprocess.Popen, code: int) -> int:

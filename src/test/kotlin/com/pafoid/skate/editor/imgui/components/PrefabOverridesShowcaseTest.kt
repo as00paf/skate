@@ -31,7 +31,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import io.mockk.every
