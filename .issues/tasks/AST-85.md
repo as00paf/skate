@@ -1,6 +1,6 @@
 id: AST-85
 title: TLG-86 P2+P3: name metal_texture.py in EngineDefaults; delete split_james.py
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: TLG-97
