@@ -9,12 +9,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.player.SkateComboComponent
 import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.player.SkateTrickInputComponent
 import com.pafoid.skate.game.skateboard.PreferredStance
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
@@ -24,15 +21,15 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.TestInstance
 import java.io.File
 import java.nio.file.Files
-import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A CLI process starts with no game registered, unlike this JVM once a sample is generated: each test unregisters the
- * game's components first, so the CLI's own loader has to register them before it reads a scene.
+ * The game's components (the skater's) load and save through the CLI's loader. The engine registers them
+ * once per process as a built-in feature (`BuiltInFeatures`), so these tests no longer unregister them first: nothing
+ * would register them again, and every later test in the JVM would fail to read a skate scene.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GameComponentsCliTest {
@@ -54,7 +51,6 @@ class GameComponentsCliTest {
         scene.addChild(GameObject("Rider").addComponent(SkateStateComponent(preferredStance = PreferredStance.GOOFY)))
         sceneFile.writeText(serializer.encodeFile(FileKind.SCENE, scene))
 
-        forgetGameComponents()
         withSession(projectFile) { session ->
             val rider = session.entity(session.scene(EmptyTemplate.SCENE_NAME), "Rider")
             val skate = assertNotNull(rider.getComponent<SkateStateComponent>(), "the game component was not loaded")
@@ -65,7 +61,6 @@ class GameComponentsCliTest {
     @Test
     fun Pack_ShowcaseSample_LoadsItsSkaterComponents() {
         val projectFile = TestProjects.sample("feature-showcase", File(root, "showcase").also(File::mkdirs))
-        forgetGameComponents()
         assertPacks(projectFile)
         withSession(projectFile) { session ->
             assertTrue(session.scenes.any { scene -> scene.anyDescendant { it.getComponent<SkateStateComponent>() != null } },
@@ -77,7 +72,6 @@ class GameComponentsCliTest {
     fun Pack_SkateGameMainScene_HasNoMissingSerializer() {
         val projectFile = TestProjects.create("Skate", File(root, "skate").also(File::mkdirs),
             NewProjectSettings(SkateGameTemplate.ID))
-        forgetGameComponents()
         assertPacks(projectFile)
     }
 
@@ -93,15 +87,5 @@ class GameComponentsCliTest {
     private fun withSession(projectFile: File, block: (EditorSession) -> Unit) {
         val session = headlessEditorSession(projectFile) { _, _ -> }
         try { block(session) } finally { session.close() }
-    }
-
-    /** `GameComponents.unregister` is internal to the runtime module (public on the JVM, under a mangled name). */
-    private fun forgetGameComponents() {
-        val unregister = GameComponents::class.java.methods.first {
-            it.name.startsWith("unregister") && it.parameterTypes.contentEquals(arrayOf(KClass::class.java))
-        }
-        listOf<KClass<out Component>>(SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class)
-            .forEach { unregister.invoke(GameComponents, it) }
-        check(!GameComponents.isRegistered(SkateStateComponent::class))
     }
 }

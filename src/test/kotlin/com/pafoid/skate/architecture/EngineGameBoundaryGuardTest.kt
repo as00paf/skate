@@ -79,7 +79,7 @@ class EngineGameBoundaryGuardTest {
     @Test
     fun GameReferences_FindTheGamePackage_NotGameplay() {
         val source = """
-            import com.pafoid.skate.game.player.SkateGameplay
+            import com.pafoid.skate.game.player.SkateFeature
             import com.pafoid.skate.engine.gameplay.SwimSystem
             // com.pafoid.skate.game.InAComment
             val x = com.pafoid.skate.game.prefabs.PrefabCatalog.FLOOR
@@ -203,7 +203,7 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateBailCraterSystem.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateCharacter.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateControllerConfig.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateGameplay.kt",
+            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateFeature.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateLandingLook.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateStateComponent.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateStep.kt",
@@ -228,9 +228,6 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/PreferredStance.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/SkateboardController.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/Stance.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/ui/ControlHints.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/ui/GameUi.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/ui/SkateHudSystem.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlSchemesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlTuningTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/FakeActions.kt",
@@ -256,10 +253,12 @@ class EngineGameBoundaryGuardTest {
             "src/test/kotlin/com/pafoid/skate/game/player/SkateAnimationPipelineTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateCharacterTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateComboBehaviorTest.kt",
+            "src/test/kotlin/com/pafoid/skate/game/player/SkateFeatureTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateLandingLookTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateSurfaceAudioTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateSurfaceParticlesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateSurfaceResponseTest.kt",
+            "src/test/kotlin/com/pafoid/skate/game/player/SkateTrickCompletedTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateTrickInputControlsPickerTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkateWaterBailTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/player/SkaterConfigOverrideTest.kt",
@@ -310,11 +309,7 @@ class EngineGameBoundaryGuardTest {
             "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseChartTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseClipsGoldenTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseCoverageTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/ui/BreathMeterHudTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/ui/ControlHintsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/ui/InteractionPromptHudTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/ui/PauseMenuParityTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/ui/SkateHudSystemTest.kt",
         )
 
         /** Rule 2, engine side: until the prefab catalog and the Feature Showcase leave the `game` package. */

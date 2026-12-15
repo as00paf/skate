@@ -38,8 +38,7 @@ class ToolException(message: String) : Exception(message)
 /** The session's own tools, next to one tool per [EditorOperations] entry. */
 val SESSION_TOOLS = listOf("project_open", "project_close", "undo", "redo", "save")
 
-/** MCP tool name of an operation: its id with `.` as `_`. */
-fun toolName(op: Operation<*>): String = op.id.replace('.', '_')
+fun toolName(op: Operation<*>): String = op.toolName
 
 /**
  * One project at a time stays open in a headless [EditorSession] (`project_open`, or the `project` argument of any

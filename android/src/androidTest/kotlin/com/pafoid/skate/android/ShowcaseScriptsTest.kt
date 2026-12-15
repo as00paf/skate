@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.utils.AssetsResolver
-import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,7 +36,6 @@ class ShowcaseScriptsTest {
 
     @Test
     fun showcaseScripts_runFromDexAndLuaJ_withoutErrors() {
-        SkateGameplay.register()
         val source = checkNotNull(testApk.openPack(PACK)) { "the test APK carries $PACK, stored" }
         source.use {
             val game = PackedGame.read(source, Serializer())

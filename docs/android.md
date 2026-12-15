@@ -397,6 +397,9 @@ On top of the tier, the player sets (`MobileGraphics`, `MobileTiming`, `PlayerAc
 - **Local shadow budget.** `ShadowSettings.localUpdatesPerFrame = 2`: a local shadow layer whose light did not move but
   whose casters did waits its turn, so a point light's six faces refresh over three frames. A light that moved or
   changed layers redraws at once. The desktop keeps the unlimited default.
+- **No debug drawing.** `DebugDrawSettings.enabled = false`: navigation, AI and IK debug lines are neither built nor
+  drawn, even when a scene turns them on (the Showcase's [AI] area cost about 2% of the frame on the Pixel 8 Pro). The
+  desktop keeps them.
 - **Fixed-step catch-up.** At most 2 physics steps a frame (the desktop allows 5). A slow frame slows game time instead
   of owing more steps, which made the next frame slower still (17 fps instead of 27 on the Pixel 8 Pro).
 - **ADPF.** A `PerformanceHintManager` session for the frame thread, target 33.3 ms, told each frame's work time
@@ -417,7 +420,7 @@ through binder calls to the media service, and on the frame thread these took ab
 records 15 s through `FrameRateProbe`: average fps, frame p50/p95, per-pass CPU times (GPU timers when the driver has
 them), then samples the frame thread for 10 s (after the record: stack sampling suspends the thread and costs frames),
 as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
-`Showcase profile` lines (inclusive, self, and self by engine caller with its line) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
+`Showcase profile` lines (inclusive, self, self by engine caller with its line, and by system: the first engine class `SystemManager` calls) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 

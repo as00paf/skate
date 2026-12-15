@@ -22,6 +22,8 @@ abstract class Operation<A>(
 ) {
     val area: String get() = id.substringBefore('.')
 
+    val toolName: String get() = id.replace('.', '_')
+
     abstract fun parse(args: OpArgs): A
 
     abstract fun run(session: EditorSession, args: A): OpResult

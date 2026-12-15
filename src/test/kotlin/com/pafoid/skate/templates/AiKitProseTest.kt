@@ -1,0 +1,99 @@
+package com.pafoid.skate.templates
+
+import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
+import com.pafoid.skate.engine.ecs.GameObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlin.io.path.createTempDirectory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The hand-written kit prose (CLI-5 slices SMP-a and SMP-b): every finished skill teaches by a worked example that
+ * runs real operations, and the hub tells the agent how to check its work. [AiKitSyncTest] checks that every name
+ * in the prose exists; this checks the prose is there.
+ */
+class AiKitProseTest {
+    private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID) }
+
+    @Test
+    fun AiKitProse_EveryFinishedSkillHasAWorkedExampleWithRealOperations() {
+        WRITTEN.forEach { name ->
+            val skill = AiKitManifest.skill(name) ?: error("no skill $name")
+            val text = rendered.getValue("${skill.folder}/SKILL.md")
+            val example = text.substringAfter("\n## Worked example", missingDelimiterValue = "")
+                .substringBefore("\n## ")
+            assertTrue(example.isNotEmpty(), "$name: no '## Worked example' section")
+            val ops = AiKitSyncTest.operationIds(example)
+            assertTrue(ops.isNotEmpty(), "$name: the worked example runs no operation")
+            ops.forEach { assertTrue(EditorOperations.find(it) != null, "$name: no operation `$it`") }
+            assertTrue("## Common mistakes" in text, "$name: no '## Common mistakes' section")
+        }
+    }
+
+    @Test
+    fun AiKitProse_HubTellsTheAgentHowToCheckItsWork() {
+        val hub = rendered.getValue("AGENTS.md")
+        listOf("## Rules", "## How to work", "skate validate .", "logs.list", "skate batch", "GAME.md").forEach {
+            assertTrue(it in hub, "AGENTS.md lacks '$it'")
+        }
+        WRITTEN.forEach { assertTrue("`$it`" in hub, "AGENTS.md does not name skill $it") }
+        val copilot = rendered.getValue(".github/copilot-instructions.md")
+        assertTrue("AGENTS.md" in copilot && ".claude/skills/" in copilot, "the Copilot file must point at the hub and the skills")
+    }
+
+    /** The batch lines of the worked examples run, in order, on a new empty project, as a reader would run them. */
+    @Test
+    fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
+        // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
+        val dir = createTempDirectory("skate-ai-kit-prose").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "KitTest")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            val lines = WRITTEN.flatMap { name ->
+                rendered.getValue("${AiKitManifest.skill(name)!!.folder}/SKILL.md").lines()
+                    .map { it.trim() }.filter { it.startsWith("{\"op\"") }.map { name to it }
+            }
+            assertTrue(lines.size >= 10, "the worked examples hold ${lines.size} batch lines")
+            lines.forEach { (name, line) ->
+                val call = Json.parseToJsonElement(line).jsonObject
+                val id = call.getValue("op").jsonPrimitive.content
+                val op = EditorOperations.find(id) ?: error("$name: no operation $id")
+                val result = op.invoke(session, call["args"]?.jsonObject ?: JsonObject(emptyMap()))
+                assertTrue(result is OpResult.Ok, "$name: $line -> $result")
+            }
+            val scene = session.scenes.single { it.name == "MainScene" }
+            fun find(path: String): GameObject = path.split('/').fold<String, GameObject>(scene) { parent, child ->
+                parent.children.single { it.name == child }
+            }
+            assertEquals(setOf("BoxCollider3D", "RigidBody3D"), components(find("Level/Ramp")) intersect setOf("BoxCollider3D", "RigidBody3D"))
+            assertTrue("CapsuleCollider3D" in components(find("Ball")) && "RigidBody3D" in components(find("Ball")))
+            assertTrue("RigidBody3D" in components(find("Crate")), "the skate-operations crate")
+            listOf("RampLight", "PlayerStart", "GoalPad").forEach { find(it) }
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    private fun components(go: GameObject): Set<String> = go.components.map { it::class.simpleName.orEmpty() }.toSet()
+
+    private companion object {
+        /** Skills whose prose is written; SMP-b adds the other five. */
+        val WRITTEN = listOf("skate-project", "skate-scenes", "skate-scripting", "skate-operations", "skate-physics")
+    }
+}

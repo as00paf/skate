@@ -81,7 +81,6 @@ class SkaterFootIkTest {
 
     @Test
     fun FootIk_IsOnForTheSkaterAndPlantsTheFeetOnRaisedGround() {
-        SkateGameplay.register()
         val scene = Scene("Park").apply { isRunning = true }
         val skater = Skater("Skater", james).also(scene::addChild)
         skater.getComponent<Transform>()!!.worldMatrix.identity() // standing at the origin: the floor is y = 0

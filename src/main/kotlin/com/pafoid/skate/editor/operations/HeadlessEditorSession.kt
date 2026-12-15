@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
-import com.pafoid.skate.game.player.SkateGameplay
 import java.io.File
 
 /**
@@ -37,9 +36,6 @@ fun headlessEditorSession(project: File, console: ((String, LogLevel) -> Unit)? 
  * as the editor starts before a project is chosen.
  */
 fun emptyHeadlessEditorSession(console: ((String, LogLevel) -> Unit)? = null): EditorSession {
-    // As the editor's and the player's main do, before anything reads a scene: the game's components (the skater's
-    // SkateStateComponent) join the serializer, and its action presets join the input system built below.
-    SkateGameplay.register()
     val engine = Engine(referenceOnlyAssets = true)
     console?.let { engine.logger.consoleSink = it }
     val projects = ProjectManager(engine)
