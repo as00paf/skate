@@ -314,7 +314,6 @@ class EngineGameBoundaryGuardTest {
 
         /** Rule 2, engine side: until the prefab catalog and the Feature Showcase leave the `game` package. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = setOf(
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameMain.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
         )
 
