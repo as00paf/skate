@@ -1,6 +1,6 @@
 id: SCR-37
 title: ProjectModuleHost adopts the SystemManager error hook; delete GuardedSystem
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: ECS-56, SCR-36
