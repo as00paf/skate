@@ -1,8 +1,8 @@
 id: SCR-31
 title: TLG-93 S4: ProjectModuleHost (load at open, Play install/release, hot reload)
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: SCR-28, SCR-29, AST-86
 note: 
 created: 2026-12-15

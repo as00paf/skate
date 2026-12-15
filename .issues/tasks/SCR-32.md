@@ -1,8 +1,8 @@
 id: SCR-32
 title: TLG-93 S7: project scripts and ScriptHooks (Kotlin, Lua, TS); ScriptDataComponent
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: SCR-29, AST-86
 note: 
 created: 2026-12-15
