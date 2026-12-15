@@ -1,7 +1,7 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.EditorOperations
-import com.pafoid.skate.editor.operations.OpKind
+import com.pafoid.skate.editor.operations.OperationDocs
 
 /**
  * `docs/cli.md`, generated from [CliArguments.usage] and [EditorOperations.all]; `CliDocsTest` rewrites the file when
@@ -41,22 +41,8 @@ object CliDocs {
             appendLine("### $area")
             ops.sortedBy { it.id }.forEach { op ->
                 appendLine()
-                appendLine("#### `${op.id}` (${kind(op.kind)})")
-                appendLine()
-                appendLine(op.description)
-                if (op.params.isNotEmpty()) {
-                    appendLine()
-                    appendLine("| Option | Type | Required | Description |")
-                    appendLine("|--------|------|----------|-------------|")
-                    op.params.forEach { p ->
-                        appendLine("| `--${p.name}` | ${p.type.name.lowercase()} | ${if (p.required) "yes" else "no"} | ${cell(p.doc)} |")
-                    }
-                }
+                append(OperationDocs.section(op))
             }
         }
     }
-
-    private fun kind(kind: OpKind) = kind.name.lowercase()
-
-    private fun cell(text: String) = text.replace("|", "\\|").replace("\n", " ")
 }
