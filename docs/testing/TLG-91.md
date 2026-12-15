@@ -10,7 +10,7 @@ the jar an export ships.
 ## Steps
 
 1. Build the editor and the game jars: `.\gradlew.bat assemble` (or start the editor from IntelliJ with `PAFSK8`).
-   - Expected: `build/libs/skate-game.jar` is about 9 MB smaller than before (154 MB to 144 MB on disk; see the jar diff below). Opening it in
+   - Expected: `build/libs/skate-game.jar` is about 10 MB smaller than before (154 MB to 144 MB on disk; see the jar diff below). Opening it in
      7-Zip shows `com/pafoid/skate/engine/launcher/GameMainKt.class`, `shaders/`, `configs/`, and no
      `com/pafoid/skate/editor/`, `com/pafoid/skate/templates/` or `imgui/` folders.
 2. Open the editor on the Skate template project, scene `MainScene`. File > Export Project (desktop, pack and jar).
@@ -25,8 +25,14 @@ the jar an export ships.
 
 ## Jar diff (before/after, Windows `skate-game.jar`)
 
-`module-split.py jar-diff`, before = the 2026-12-14 jar, after = the jar `runGame` built on this branch:
-62,763 to 59,201 entries, 392.9 to 368.2 MB uncompressed, 154 to 144 MB on disk; 3,575 entries removed, 13 added.
+`tools/scripts/verify-game-jar.sh --diff BEFORE AFTER` (it replaced `module-split.py jar-diff` in TLG-97, with the
+same entry lists), before = the 2026-12-14 jar, after = the jar `runGame` built on this branch: 62,763 to 59,201
+entries, 392.9 to 368.2 MB uncompressed, 154 to 144 MB on disk; 3,575 entries removed, 13 added. Its per-folder
+counts give the breakdown below (`com/pafoid/skate/editor/` 2,751, `com/pafoid/skate/templates/` 43,
+`com/pafoid/skate/game/` 12, `com/pafoid/skate/engine/` +13).
+
+To repeat it: keep a copy of `build/libs/skate-game.jar` from before the change, build again, then
+`tools/scripts/verify-game-jar.sh --diff <copy> build/libs/skate-game.jar`. The last four lines are the totals above.
 
 - Removed: 2,751 `com/pafoid/skate/editor/` and 43 `com/pafoid/skate/templates/` classes, `MainKt`; ImGui (`imgui/`,
   `io/imgui/` with its native); JGit's leftover dependencies (commons-codec 249, JavaEWAH, slf4j-api); editor resources
