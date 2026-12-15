@@ -67,6 +67,33 @@ jobs:
       - name: Assemble
         run: bash ./gradlew assemble -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
+  # detekt with ktlint's rules on every JVM module (build.gradle.kts, config/detekt/detekt.yml). Each module's
+  # detekt-baseline.xml holds the findings older than the linters, so only a new finding fails. Locally:
+  # tools/herdr/build.sh lint. The other jobs skip detekt (-x detekt), so a finding fails this job only.
+  lint:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Lint
+        run: bash ./gradlew detekt --console=plain --warning-mode=fail
+      - name: Upload lint reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-lint
+          path: |
+            build/reports/detekt
+            */build/reports/detekt
+            tools/*/build/reports/detekt
+          if-no-files-found: ignore
+
   # The Android player app (QA-31, TLG-12 §6 slice 18): its debug APK, its JVM tests, and its instrumented tests'
   # sources compiled (they run on an emulator in android-smoke.yml). :android is included only with
   # -Pskate.android=true (settings.gradle); the SDK packages are the ones android/build.gradle.kts pins.
@@ -119,7 +146,7 @@ jobs:
         run: tar -xf classes.tar && rm classes.tar
       - name: Test tools
         shell: bash
-        run: bash ./gradlew :tools:cli:check :tools:mcp:check -x compileKotlin -x compileTestKotlin --console=plain --warning-mode=fail
+        run: bash ./gradlew :tools:cli:check :tools:mcp:check -x detekt -x compileKotlin -x compileTestKotlin --console=plain --warning-mode=fail
       - name: Upload tools test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -231,7 +258,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Naming jacocoTestReport turns on the coverage agent.
       - name: Build, test and coverage
-        run: .\gradlew.bat build test testGpu jacocoTestReport --console=plain --warning-mode=fail
+        run: .\gradlew.bat build test testGpu jacocoTestReport -x detekt --console=plain --warning-mode=fail
       - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v4

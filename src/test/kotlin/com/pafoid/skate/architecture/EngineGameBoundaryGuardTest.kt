@@ -189,12 +189,6 @@ class EngineGameBoundaryGuardTest {
 
         /** Rule 2: the `game` package, until skate moves into the engine. Main files are also exempt from [ModuleLayoutGuardTest]. */
         val GAME_PACKAGE_ALLOWED: Set<String> = setOf(
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameBin.kt",
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameGraphics.kt",
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameLoop.kt",
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameMain.kt",
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameStartup.kt",
-            "engine-desktop/src/main/kotlin/com/pafoid/skate/game/GameView.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/input/ControlSchemes.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/input/ControlTuning.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/input/FlickRecognizer.kt",
@@ -234,14 +228,6 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/PreferredStance.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/SkateboardController.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/Stance.kt",
-            "src/test/kotlin/com/pafoid/skate/game/ExportedGameModelsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameBinTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameFoliageMasksTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameGraphicsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameLoopTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameStartupTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameViewTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/GameVulkanStartGpuTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlSchemesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlTuningTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/FakeActions.kt",
@@ -328,6 +314,7 @@ class EngineGameBoundaryGuardTest {
 
         /** Rule 2, engine side: until the prefab catalog and the Feature Showcase leave the `game` package. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = setOf(
+            "engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameMain.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
         )
 

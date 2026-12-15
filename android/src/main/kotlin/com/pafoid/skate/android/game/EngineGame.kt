@@ -17,6 +17,8 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.launcher.GameLoop
+import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.engine.physics3d.FoliageColliders
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.project.ProjectRuntime
@@ -27,8 +29,6 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
-import com.pafoid.skate.game.GameLoop
-import com.pafoid.skate.game.GameView
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
