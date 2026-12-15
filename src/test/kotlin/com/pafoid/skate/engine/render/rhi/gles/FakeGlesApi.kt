@@ -12,6 +12,11 @@ class FakeGlesApi(
 ) : GlesApi {
     private var error = Gles.NO_ERROR
 
+    override var readsHeapBuffers = false
+
+    /** Whether each texImage2D's data was a direct buffer (null: no data). */
+    val texImageDirect = ArrayList<Boolean?>()
+
     private var nextName = 1
     private val names = HashMap<Int, String>()
 
@@ -171,6 +176,7 @@ class FakeGlesApi(
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
         val texture = bound2D(target)
         calls += "texImage2D $texture $target $level"
+        texImageDirect += data?.isDirect
         images[listOf(texture, target, level, 0)] = bytes(data)
         imageSizes[listOf(texture, target, level)] = width to height
         internalFormats[listOf(texture, level)] = internalFormat

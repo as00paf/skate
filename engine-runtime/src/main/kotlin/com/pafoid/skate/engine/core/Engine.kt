@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.SceneCheckSystem
@@ -139,7 +140,10 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
     val gameOptions = GameOptions().also(EngineWiring::registerFrameRate)
     init { assetsManager.attachAsyncLoading(jobSystem, eventSystem) }
-    init { CharacterConfigs.reader = { assetsManager.readText(it) } }
+    /** Kept to clear in [destroy]: they capture this engine, and the statics outlive it. */
+    private val characterReader: (String) -> String? = { assetsManager.readText(it) }
+    private val violationHandler: (String) -> Unit = { logger.log(it, LogLevel.ERROR) }
+    init { CharacterConfigs.reader = characterReader }
     val audioEngine = AudioEngine(logger)
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
@@ -186,7 +190,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     fun start(glfwWindow: Long, device: RhiDevice) {
         this.device = device
         MainThread.bind()
-        MainThread.violationHandler = { logger.log(it, LogLevel.ERROR) }
+        MainThread.violationHandler = violationHandler
         initCallbacks(glfwWindow)
 
         val resources = RenderResourcesFactory(this@Engine).create(1920, 1080)
@@ -552,6 +556,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         release("audio") { audioEngine.close() }
         release("events") { eventSystem.destroy() }
         release("jobs") { jobSystem.destroy() }
+        // Statics that would keep this engine and its scene reachable once it is gone (an Android player relaunched
+        // in the same process)
+        release("statics") {
+            if (CharacterConfigs.reader === characterReader) CharacterConfigs.reader = null
+            if (MainThread.violationHandler === violationHandler) MainThread.violationHandler = {}
+            SceneSun.forget()
+        }
         MainThread.unbind()
     }
 

@@ -6,6 +6,7 @@ import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.WeakHashMap
 
 @Serializable
 class Animation(
@@ -30,13 +31,30 @@ class Animation(
         return out[0].coerceIn(0f, 1f)
     }
 
+    /** [channels] by target bone, grouped once: they never change after loading. Delegated, so never serialized. */
+    private val channelsByBone: List<Pair<String, List<AnimationChannel>>> by lazy {
+        channels.groupBy { it.targetNodeName }.toList()
+    }
+
+    /** Per skeleton, the bone each group of [channelsByBone] targets: a name search per bone per frame added up. */
+    @Transient
+    private val boundBones = WeakHashMap<Skeleton, Array<Bone?>>()
+
+    private fun bone(skeleton: Skeleton, group: Int, name: String): Bone? {
+        val bound = boundBones.getOrPut(skeleton) { arrayOfNulls(channelsByBone.size) }
+        val cached = bound[group]
+        // Still that skeleton's bone of that name (bones can be renamed or replaced in the editor)
+        if (cached != null && cached.name == name && skeleton.bones.getOrNull(cached.index) === cached) return cached
+        return skeleton.getBoneByName(name).also { bound[group] = it }
+    }
+
     fun update(time: Float, skeleton: Skeleton) {
         val loopTime = time % duration
 
-        val channelsByBone = channels.groupBy { it.targetNodeName }
-
-        for ((boneName, boneChannels) in channelsByBone) {
-            val bone = skeleton.getBoneByName(boneName) ?: continue
+        val groups = channelsByBone
+        for (group in groups.indices) {
+            val (boneName, boneChannels) = groups[group]
+            val bone = bone(skeleton, group, boneName) ?: continue
 
             val pos = Vector3f()
             val rot = Quaternionf()

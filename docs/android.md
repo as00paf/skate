@@ -99,6 +99,25 @@ system image. The `google_apis` image was installed with `cmdline-tools/latest/b
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
 
+## CI: android-smoke (AND-18)
+
+`.github/workflows/android-smoke.yml` runs the smoke set nightly on a GitHub runner (4 vCPU, KVM, no GPU). What it
+needs, found in runs 49352873746 to 49382991552:
+
+- `ANDROID_AVD_HOME` set for both avdmanager and the emulator: without it the emulator does not find the AVD
+  (`Unknown AVD name [smoke]`) and the step waited 10 minutes for nothing.
+- An 8 GB data partition (`disk.dataPartition.size=8G`, `-partition-size 8192`): the default one is full after the
+  first boot and the test APK does not install.
+- Image `system-images;android-36;google_apis;x86_64` (minSdk). The API 37.0 image's gralloc mapper aborts
+  SurfaceFlinger (`Assertion failed: !rcEnc->featureInfo()->hasReadColorBufferDma`) under emulator 37.3.10 on Linux,
+  with every `-gpu` mode tried (`swiftshader_indirect`, `angle_indirect`, `guest`) and with `-feature -GLDMA2` or
+  `-GLDMA,-GLDMA2`. Each abort restarts system_server, so installs and tests fail at random.
+- A wait after `sys.boot_completed` until the settings and package services answer 3 times in a row.
+
+The image, `-gpu` mode and extra emulator flags are dispatch inputs (`-f image=... -f gpu=... -f emulator_flags=...`).
+On SwiftShader `GL_MAX_FRAGMENT_UNIFORM_VECTORS` is 261, and `shader_3d_default.glsl` does not link within it (the
+`lighting.glsl` shadow matrices alone take 88 vectors). The showcase tests fail on the runner until the shader fits.
+
 ## The GL ES 3.2 backend (AND-2)
 
 `render/rhi/gles/` implements the RHI over `GlesApi`, an interface of plain GL ES calls. It holds no LWJGL and no
@@ -186,7 +205,8 @@ context, live on that thread; the activity only reports to the host from the UI 
   - the back button and gesture (`OnBackInvokedCallback`) reach `HostApp.backPressed()`: the game's pause menu;
   - `safeArea`: the display cutout and system bar insets, in pixels;
   - `requestClose()` (the pause menu's Quit) or the activity's destruction calls `HostApp.closing()` with the
-    context current, then destroys it and finishes the activity.
+    context current, then destroys it, forgets the graphics device and finishes the activity. A game that fails
+    before its frame loop leaves its context to `release()`, which the activity's frame thread always calls last.
 - **`PlayerFiles`**: the pack is the APK's `game.bin` asset, stored uncompressed (`noCompress "bin"`), read in place
   as a window of the APK file (`FileChannelPackSource`), with no copy. Saves go to `filesDir/saves/<game>`.
 - **`PlayerGame`**: what the frame thread runs. The default, `EngineGame` (`android/.../game/`), is the exported game:
@@ -367,6 +387,22 @@ its own:
 
 The log shows the result: `Mobile quality tier: Resolved(shadow=LOW, postProcess=MEDIUM, msaaSamples=0, ...)`.
 
+On top of the tier, the player sets (`MobileGraphics`, `MobileTiming`, `PlayerActivity`):
+
+- **Local shadow budget.** `ShadowSettings.localUpdatesPerFrame = 2`: a local shadow layer whose light did not move but
+  whose casters did waits its turn, so a point light's six faces refresh over three frames. A light that moved or
+  changed layers redraws at once. The desktop keeps the unlimited default.
+- **Fixed-step catch-up.** At most 2 physics steps a frame (the desktop allows 5). A slow frame slows game time instead
+  of owing more steps, which made the next frame slower still (17 fps instead of 27 on the Pixel 8 Pro).
+- **ADPF.** A `PerformanceHintManager` session for the frame thread, target 33.3 ms, told each frame's work time
+  (`AdpfFrameHint`), so the system sets CPU clocks and cores for the game.
+- **Screen on.** `FLAG_KEEP_SCREEN_ON` while the player is in front: a gamepad game never touches the screen. Debug
+  builds also show over the lock screen and turn the screen on (`src/debug/AndroidManifest.xml`), for the device lane
+  on a phone on wireless adb, which is not charging and sleeps behind its lock.
+- **Textures from heap.** Android's `GLES30` reads heap buffers (`GlesApi.readsHeapBuffers`), so textures upload and
+  restore after a context loss from their own copy, without a native staging block (64 MB for the Showcase, which ran
+  out of memory).
+
 Streamed music decodes on its own thread (`ReadAheadPcmStream`, 2 s ahead): `MediaCodec` answers each buffer
 through binder calls to the media service, and on the frame thread these took about a third of the frame.
 
@@ -374,12 +410,9 @@ through binder calls to the media service, and on the frame thread these took ab
 
 `ShowcasePlayerTest` (device lane), once the FeatureShowcase has rendered and loaded its scripts, waits 10 s and then
 records 15 s through `FrameRateProbe`: average fps, frame p50/p95, per-pass CPU times (GPU timers when the driver has
-them) and a sampling profile of the frame thread, as `Showcase fps`, `Showcase update` and `Showcase profile` lines in
-the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
-
-The record lives in that test because a second showcase load in the same instrumentation process runs out of Java heap
-(576 MB): the first `Engine` stays reachable after its activity closes (244 MB retained after GC, 2026-12-14). A game
-relaunched in the same process would hit the same leak.
+them), then samples the frame thread for 10 s (after the record: stack sampling suspends the thread and costs frames),
+as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
+`Showcase profile` lines (inclusive, self, and self by engine caller with its line) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
@@ -393,6 +426,42 @@ The frame thread is busy the whole frame and the swap takes 1%, so the emulator 
 translator sends every GL call to the host. Tier fields cannot reach 30 fps there. What is left is in the renderer
 and the systems (see the AND-17 report): one skinning palette upload per skeleton per frame instead of per local
 shadow face, and fewer GL calls per draw.
+
+Pixel 8 Pro (`build.sh android device --serial 10.0.0.249:34159`, wireless adb, not charging, debuggable build),
+2244x1008, GL ES 3.2 (Mali), 2026-12-14 (AND-20). Runs on the same build moved between 15 and 28 fps until the
+local shadow budget, so compare runs by their `Showcase device` line and repeat a run before trusting it:
+
+| Change | fps | frame p50 / p95 | What it removed |
+|---|---|---|---|
+| Baseline (tier on, REN-96) | 17.3 | 59.5 / 68.7 ms | |
+| Terrain chunk bounds cached per upload, caster signatures hashed once per collect | 27.6 (17 to 24 on later runs) | 40.4 / 53.3 ms | a scan of every terrain height per shadow layer (11% of the frame thread), per-layer caster hashing |
+| Allocation-free `getComponent` / `getAllComponents`, 2 fixed steps, ADPF | 20.8 to 33.6 | bimodal | per-frame lists; physics spiral |
+| Local shadow budget (2 faces a frame) | 24.2 | 40.0 / 51.2 ms | ShadowPass 14 to 19 ms CPU and GPU down to 8.5 |
+| Animation channels grouped once, bones bound per skeleton, bulk palette copy | **33.9, 32.8** | 28.0 / 37.5, 28.8 / 37.9 ms | O(bones²) name searches per skeleton per frame |
+
+Left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
+8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
+
+### Closing the player (AND-19)
+
+Android keeps the process after `PlayerActivity` finishes, so the next launch runs in the same heap (576 MB on the
+emulator) and must find nothing of the last game. Before AND-19 the first `Engine` stayed reachable (244 MB retained
+after GC, 2026-12-14) and a second showcase load ran out of heap. `EngineGame` now ends the game once, from the frame
+loop's close or, for a game that failed to start, from `play`'s `finally`:
+
+- the platform services shut down, `ProjectRuntime.reset()` puts back the project statics (pack readers for collision
+  meshes, terrain, fractures and CPU meshes, with their caches; physics and net settings; save slots);
+- `Engine.destroy()`, which also clears the statics that captured the engine: `CharacterConfigs.reader`,
+  `MainThread.violationHandler`, the attached `DebrisSystem` and the foliage `ImpostorBaker` (each only while it is
+  still this engine's), and `SceneSun`'s cached scene;
+- the activity's input state forgets the engine's pad callback (`AndroidInputBackend.detach`); the foliage, foliage
+  collider and skeleton config caches are emptied;
+- `GlesDevice.close()` drops its live resources with their retained texture levels and buffer copies; the host then
+  destroys the EGL context and forgets the device.
+
+`PlayerReleaseTest` (device lane) plays the showcase, closes the activity, checks that the EGL context is destroyed and
+that the engine, its scene, assets, renderer, systems, audio and device are all collected, then relaunches it and
+waits for frames. Emulator, 2026-12-14: collected within 1 s of the close; the relaunch plays.
 
 ## Google Play: the App Bundle (AND-8)
 

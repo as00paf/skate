@@ -1,6 +1,7 @@
 package com.pafoid.skate.android
 
 import android.util.Log
+import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,6 +52,7 @@ class PlayerActivityTest {
     @Before
     fun setUp() {
         PlayerActivity.gameFactory = { TestGame(record) }
+        ScreenAwake.wake()
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
     }
 
@@ -84,6 +86,14 @@ class PlayerActivityTest {
         record.await("restored") { record.calls.contains("restored") }
         assertFrameKept(record.awaitFrames(), "after a context loss")
         assertEquals(listOf("lost", "restored"), record.calls.filter { it == "lost" || it == "restored" })
+    }
+
+    @Test
+    fun theScreen_staysOnWhileTheGameIsInFront() {
+        record.awaitFrames()
+        var flags = 0
+        scenario.onActivity { flags = it.window.attributes.flags }
+        assertTrue("FLAG_KEEP_SCREEN_ON", flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
     }
 
     @Test

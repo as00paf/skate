@@ -34,6 +34,9 @@ data class SkeletonComponent(
     @Transient
     private val packed: FloatBuffer = BufferUtils.createFloatBuffer(minOf(pose.skeleton.boneCount, MAX_BONES) * 16)
 
+    @Transient
+    private val packScratch = FloatArray(packed.capacity())
+
     /** Model space, bind pose. */
     @Transient
     val boundsCenter = Vector3f()
@@ -56,7 +59,11 @@ data class SkeletonComponent(
     fun packedPalette(): FloatBuffer {
         if (packedVersion != paletteVersion) {
             val count = packed.capacity() / 16
-            for (i in 0 until count) matrixPalette[i].get(i * 16, packed)
+            val scratch = packScratch
+            for (i in 0 until count) matrixPalette[i].get(scratch, i * 16)
+            // One bulk copy: per-float writes into the direct buffer cost a few percent of a mobile frame
+            packed.clear()
+            packed.put(scratch, 0, count * 16)
             packed.position(0).limit(count * 16)
             packedVersion = paletteVersion
         }
