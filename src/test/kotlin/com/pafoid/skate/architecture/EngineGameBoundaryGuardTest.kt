@@ -334,7 +334,6 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapes.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/Skater.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/PreferredStance.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/SkateboardController.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/Stance.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlSchemesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlTuningTest.kt",
