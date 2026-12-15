@@ -9,6 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
+/** The manifest's `package` value, read back through [BinaryManifest.attributes]. */
+internal fun BinaryManifest.packageId(manifest: ByteArray): String =
+    checkNotNull(attributes(manifest).single { it.element == "manifest" && it.name == "package" && it.resourceId == 0 }.string)
+
 class BinaryManifestTest {
 
     private val patch = ManifestPatch("com.example.showcase", 10203, "1.2.3", "Feature Showcase")
