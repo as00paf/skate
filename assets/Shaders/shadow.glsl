@@ -25,7 +25,7 @@ mat4 modelMatrix() { return uModelMatrix; }
 uniform mat4 uLightSpaceMatrix;
 uniform bool u_HasSkin;
 
-const int MAX_BONES = 100;
+#define MAX_BONES 100 // SkeletonComponent.MAX_BONES; GL ES 3.0 caps it (GlslToGles.ES30_LIMITS)
 layout(std140) uniform SkinBlock {
     mat4 u_JointMatrices[MAX_BONES];
 };

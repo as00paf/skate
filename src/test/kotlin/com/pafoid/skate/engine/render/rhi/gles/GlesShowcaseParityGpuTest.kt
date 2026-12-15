@@ -76,13 +76,17 @@ class GlesShowcaseParityGpuTest {
     fun FullFrame_Es30PathWithoutExtensions_EveryShowcaseAreaAndMainScene_MatchesOpenGl() {
         val views = showcase.views
         val harness = BackendParityHarness(File("build/and10"), candidate = "OpenGL ES 3.0")
-        val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
+        // The same lights and shadow layers as the 3.0 path keeps (GlslToGles.ES30_LIMITS): only the translation differs
+        val gl = harness.renderAll({ OpenGlDevice.create(shaderLimits = GlslToGles.ES30_LIMITS) }, gl = true, views)
+        val uncapped = harness.renderAll({ OpenGlDevice.create() }, gl = true, views.filter { it.name == LIGHTS_VIEW })
         var device: GlesDevice? = null
         val es = gles(harness, views, es30 = true) { device = it }
         val features = checkNotNull(device).features
         assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
         val (report, failures) = harness.compare("GL ES 3.0 path full-frame parity (every pass)", views, gl, es, ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
+        // The showcase Lights area has more lights than the 3.0 path keeps: without the limits the reference differs
+        assertTrue(!uncapped.getValue(LIGHTS_VIEW).contentEquals(es.getValue(LIGHTS_VIEW)), "the light limit decides nothing in $LIGHTS_VIEW")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
 
@@ -116,6 +120,7 @@ class GlesShowcaseParityGpuTest {
 
     private companion object {
         const val WARM_UP = "showcase-lights"
+        const val LIGHTS_VIEW = "showcase-lights"
         val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)
