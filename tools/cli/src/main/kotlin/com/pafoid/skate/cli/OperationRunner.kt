@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.OperationDocs
+import com.pafoid.skate.editor.operations.OperationSearch
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.headlessEditorSession
@@ -30,14 +32,20 @@ class OperationRunner(
     private val openSession: (File) -> EditorSession = { headlessEditorSession(it) { text, _ -> log(text) } },
     private val newSession: () -> EditorSession = { emptyHeadlessEditorSession { text, _ -> log(text) } },
 ) {
-    fun list(area: String?): Int {
-        val ops = EditorOperations.all.filter { area == null || it.area == area }
+    /** `skate ops`: every operation of [area] (all when null), or only those matching [grep] ([OperationSearch]). */
+    fun list(area: String?, grep: String? = null): Int {
+        val areas = EditorOperations.all.map { it.area }.distinct()
+        if (area != null && area !in areas) {
+            err("skate: no operations in area '$area' (areas: ${areas.joinToString()})")
+            return 1
+        }
+        val ops = if (grep != null) OperationSearch.search(grep, area) else EditorOperations.all.filter { area == null || it.area == area }
         if (ops.isEmpty()) {
-            err("skate: no operations in area '$area' (areas: ${EditorOperations.all.map { it.area }.distinct().joinToString()})")
+            err("skate: no operation matches '$grep'${area?.let { " in area '$it'" }.orEmpty()}; try fewer or other words")
             return 1
         }
         ops.forEach { op ->
-            out("${op.id}  [${op.kind.name.lowercase()}]  ${op.description}")
+            out("${op.id}  [${OperationDocs.kind(op)}]  ${op.description}")
             op.params.forEach { p ->
                 out("    --${p.name} <${p.type.name.lowercase()}>${if (p.required) " (required)" else ""}  ${p.doc}")
             }
@@ -108,7 +116,9 @@ class OperationRunner(
         return when (result) {
             is OpResult.Ok -> {
                 out(result.data.toString())
-                true
+                // A pixel operation that logged errors: the result (and its files) are there, the run is still a failure.
+                if (result.hasErrors) err("skate: $id: errors were logged (see \"errors\" in the result)")
+                !result.hasErrors
             }
             is OpResult.Failed -> {
                 err("skate: $id: ${result.message}")

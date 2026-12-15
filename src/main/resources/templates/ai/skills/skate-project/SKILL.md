@@ -5,16 +5,98 @@ description: "Work on {{projectName}}, a Skate engine game project. Covers the p
 
 # Skate project: {{projectName}}
 
-Read `AGENTS.md` at the project root first: it describes the project layout, the asset reference rules, the script
-API and the headless `skate` commands.
+A Skate project is a folder: the `{{projectName}}.skateproject` settings file, `Scenes/`, and `Assets/` with one
+folder per asset type. `AGENTS.md` at the project root has the layout table and the rules; this skill is how to
+change the project itself: settings, assets, text and input.
 
-Checklist for every change:
+## Concepts
 
-1. Make sure the Skate editor does not have the project open before editing `.scene`, `.prefab` or `.skateproject`
-   files by hand.
-2. Keep asset references project-relative (`Assets/...`) or engine references (`engine:...`); never absolute paths.
-3. Move or delete an asset together with its `.meta` file.
-4. Run `skate validate .` (and `skate run . --frames 120` for gameplay changes) and fix what it reports.
+- **Settings** live in the `.skateproject` file. Change them with the `project.set*` operations (one per setting),
+  never by editing the JSON. `project.info` shows the name, the scenes and any missing asset references.
+- **Assets** are files under `Assets/<Type>/`. Each has a `.meta` sidecar holding its id (GUID) and import
+  settings. Scenes refer to assets by path and id; `file.move` and `file.rename` keep the id, a plain `mv` breaks
+  every reference to the asset.
+- **Import settings** (texture sRGB, model scale, sound streaming, font size) are `.meta` keys, changed with
+  `asset.setTextureImport`, `asset.setModelImport`, `asset.setSoundImport` and `asset.setFontImport`. Each
+  takes only the keys to change and reimports the asset.
+- **Engine references** (`engine:Models/cube.obj`) point at the engine's bundled defaults. To change one for this
+  game only, copy it into the project with `asset.copyEngineAsset`: the project copy then overrides it.
+- **Data files** (JSON configs, items, AI profiles) are written with `asset.saveConfigFile`, which validates them
+  as the editor's inspector does.
+- **Strings**: every text the player sees is a key in `Assets/strings.properties` (`hud.score=Score: %s`, where `%s` is filled by the script), with
+  the same keys in `strings_<lang>.properties` for each other language. Scripts and UI show keys, never raw text.
+  These are plain text files: edit them directly, and keep every language file in step.
+- **Input actions** live in `Assets/Data/input.actions.json`: each action has an id (`game.jump`), a kind
+  (`button` or `axis`) and default bindings. Scripts read actions by id; players rebind them. Change the set with
+  `input.editProjectActions`, which takes the **whole** set, so read the file first and send it back changed.
+- **Random seed**: `project.setRandomSeed` fixes the seed of every random stream scripts use, so a run repeats.
+
+## New game
+
+1. Create the project from the closest template (table in `references/templates.md`); `empty` when none fits:
+   `skate create MyGame --template empty --ai-files --vcs`.
+2. Write the concept in `GAME.md`: the goal, the controls (as actions), the win and lose rules, the scenes.
+3. Define the input actions (worked example below), then the strings for the HUD and menus.
+4. Build the first playable scene (`skate-scenes`) and its game logic (`skate-scripting`): one goal, one way to
+   win, one way to lose. Then validate (`AGENTS.md`, "How to work") and commit.
+5. Grow it scene by scene; commit after each working step.
+
+## Worked example: a jump action and a move axis
+
+Read the current set, then send it back with the new actions:
+
+```
+cat Assets/Data/input.actions.json
+skate op input.editProjectActions . --actions '{"version": 1, "actions": [
+  {"id": "game.jump", "name": "Jump", "kind": "button",
+   "defaults": [{"type": "key", "key": 32}, {"type": "pad", "button": 0}]},
+  {"id": "game.move_x", "name": "Move sideways", "kind": "axis",
+   "defaults": [{"type": "key", "key": 68}, {"type": "key", "key": 65, "scale": -1}, {"type": "axis", "axis": 0}]}
+]}'
+```
+
+Keys are GLFW key codes (Space 32, A 65, D 68, arrows 262 to 265), gamepad buttons and axes are GLFW gamepad
+indices (A/cross is button 0, the left stick's X is axis 0). A script reads them with
+`ctx.input.wasActionPressed("game.jump")` and `ctx.input.action("game.move_x")` (a value from -1 to 1).
+
+Then the text, in every language file:
+
+```
+# Assets/strings.properties
+hud.jump_hint=Press Jump to leap
+# Assets/strings_fr.properties
+hud.jump_hint=Appuie sur Saut pour bondir
+```
+
+Then a setting, and the check:
+
+```
+skate op project.setDefaultScene . --scene MainScene
+skate op project.setRandomSeed . --seed 12345
+skate validate .
+```
+
+## Moving and importing assets
+
+```
+skate op file.create . --path Assets/Textures/Level1 --directory
+skate op file.move . --path Assets/Textures/wall.png --targetDir Assets/Textures/Level1
+skate op asset.setTextureImport . --path Assets/Textures/Level1/wall.png --settings '{"texture.srgb": true}'
+```
+
+Put a new asset file in the folder of its type (`Assets/Textures/`, `Assets/Sounds/`...), refer to it by its
+project-relative path, and run `skate validate .`: a missing reference shows up as a warning.
+
+## Common mistakes
+
+- Editing the `.skateproject` JSON by hand: the editor overwrites it, and a typo breaks the project. Use the
+  `project.set*` operation.
+- Moving an asset with `mv` or the file explorer: its `.meta` stays behind and scenes lose the reference. Use
+  `file.move`.
+- Sending `input.editProjectActions` only the new action: it replaces the whole set, so the old actions vanish.
+- Reading raw keys (`ctx.input.isKeyDown`) in game logic: the gamepad and rebinding stop working. Use actions.
+- Writing text the player sees in a script or a scene: put it in the strings files, in every language.
+- An absolute path (`C:/Users/...`) in any project file: the game breaks on every other machine.
 
 ## References
 

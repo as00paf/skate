@@ -191,4 +191,26 @@ class GlslToGlesTest {
             GlslToGles.translate("#version 330 core\n#ifdef A\nvoid main() {}\n#else\nvoid main() {}\n#endif\n", depthClampFallback = true)
         }
     }
+
+    @Test
+    fun Translate_ForGlEs30_LowersTheLimitedArraySizes_LineForLine() {
+        val fragment = "#version 330 core\n#define MAX_LIGHTS 64\n  #define MAX_BONES 100 // joints\n#define MAX_LOCAL_SHADOW_LAYERS 4\n" +
+            "#define MAX_CASCADES 4\nvoid main() {}\n"
+        val es30 = GlslToGles.translate(fragment, glslVersion = GlslToGles.VERSION_300).lines()
+        assertTrue("#define MAX_LIGHTS ${GlslToGles.ES30_LIMITS.getValue("MAX_LIGHTS")}" in es30, es30.toString())
+        assertTrue("  #define MAX_BONES ${GlslToGles.ES30_LIMITS.getValue("MAX_BONES")} // joints" in es30, es30.toString())
+        assertTrue("#define MAX_LOCAL_SHADOW_LAYERS 4" in es30, "already under its limit: never raised")
+        assertTrue("#define MAX_CASCADES 4" in es30, "not limited")
+        val es32 = GlslToGles.translate(fragment)
+        assertTrue("#define MAX_LIGHTS 64" in es32 && "#define MAX_BONES 100" in es32)
+        assertEquals(GlslToGles.translate(fragment).lines().size, es30.size)
+    }
+
+    @Test
+    fun Es30Limits_KeepTheLimitedShadersUnderTheirDesktopSizes() {
+        // Lower only: the CPU side keeps sizing its buffers for the desktop arrays
+        assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_LIGHTS") < 64)
+        assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_LOCAL_SHADOW_LAYERS") < 18)
+        assertTrue(GlslToGles.ES30_LIMITS.getValue("MAX_BONES") < 100)
+    }
 }

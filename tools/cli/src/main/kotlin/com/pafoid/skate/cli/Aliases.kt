@@ -1,5 +1,6 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.QueryOps
@@ -17,7 +18,7 @@ data class OperationCall(val op: String, val project: String?, val args: JsonObj
 
 /**
  * The operation each of the original commands runs: `create`, `sample`, `validate`, `pack`, `export` and `run` stay as
- * aliases, so the CLI holds no project loading or export code of its own.
+ * aliases (and `ai update` is one), so the CLI holds no project loading or export code of its own.
  */
 fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Create -> OperationCall(ProjectLifecycleOps.create.id, null, createArgs(name, File(directory), settings))
@@ -37,7 +38,9 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         scene?.let { put("scene", it) }
         put("frames", frames)
         put("dt", dt)
+        input?.let { put("input", it) }
     })
+    is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     CliCommand.Help, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 

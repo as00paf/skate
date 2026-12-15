@@ -181,7 +181,6 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
-import com.pafoid.skate.game.player.SkateGameplay
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -1057,7 +1056,6 @@ object FeatureShowcase {
         private lateinit var scene: Scene
 
         fun populate(target: Scene): Scene {
-            SkateGameplay.register()
             scene = target
             scene.addComponent(ScenePhysicsComponent())
                 .addComponent(GridLines())

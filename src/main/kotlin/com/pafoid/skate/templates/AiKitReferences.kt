@@ -49,7 +49,7 @@ object AiKitReferences {
         EditorOperations.all.sortedBy { it.id }.forEach { op ->
             val skills = AiKitManifest.skills.filter { op.area in it.areas } + AiKitManifest.skills.filter { op.id in it.ops }
             appendLine()
-            append("| `${op.id}` | ${OperationDocs.kind(op.kind)} | ${skills.joinToString(", ") { it.name }} | ${OperationDocs.cell(OperationDocs.firstSentence(op.description))} |")
+            append("| `${op.id}` | ${OperationDocs.kind(op)} | ${skills.joinToString(", ") { it.name }} | ${OperationDocs.cell(OperationDocs.firstSentence(op.description))} |")
         }
     }
 

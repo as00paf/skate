@@ -104,6 +104,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-operations",
+            areas = listOf("operations"),
             extraReferences = listOf(AiReference("operation-index.md", "Operation index", "{{opIndex}}")),
         ),
         AiSkill("skate-physics", areas = listOf("physics", "fracture"), components = listOf(ComponentCategory.PHYSICS)),
@@ -118,7 +119,7 @@ object AiKitManifest {
             ),
             components = listOf(ComponentCategory.NETWORK),
         ),
-        AiSkill("skate-testing", areas = listOf("logs"), ops = listOf("project.validate", "scene.run")),
+        AiSkill("skate-testing", areas = listOf("logs"), ops = listOf("project.validate", "scene.run", "scene.capture")),
     )
 
     private val all = listOf(AiCapability.READ, AiCapability.EDIT, AiCapability.SHELL, AiCapability.MCP)

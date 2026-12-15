@@ -4,7 +4,9 @@
      `tools/herdr/build.sh test --module tools:mcp` and commit the file McpDocsTest rewrites. -->
 
 Model Context Protocol server (stdio, newline-delimited JSON-RPC 2.0) over the Skate editor's operations. It
-is headless and never opens a window.
+is headless, except for the pixel operations (kind `needs display`, such as `scene_capture`): they render in
+one hidden window the session opens on first use, on its own render thread, and return each image as MCP
+`image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).
 
 Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.
 
@@ -159,6 +161,12 @@ completes later.
 |------|------|-------------|-----------|
 | `navigation_bake` | async | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData | `scene`* (string): Scene name<br>`entity` (string): Object with the Navigation component; default every enabled Navigation of the scene |
 
+### operations
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `operations_search` | query | Finds operations whose id, description or options contain every word of the query | `query`* (string): Words to find, such as 'rigid body' or 'export android'<br>`area` (string): Only this area (the id's first part, such as entity) |
+
 ### physics
 
 | Tool | Kind | Description | Arguments |
@@ -212,6 +220,7 @@ completes later.
 | `project_setTargetFps` | edit | Frame cap of the exported game (0: uncapped) | `fps`* (integer): Frames per second |
 | `project_setTextureQuality` | edit | Texture resolution preset | `quality`* (string): LOW\|MEDIUM\|HIGH |
 | `project_unload` | file | Closes the session's project; unsaved changes are lost |  |
+| `project_updateAiFiles` | file | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file | `force` (boolean): Overwrite files you changed too (default false) |
 | `project_validate` | query | Checks the project file, its scenes and assets folders; missing asset references are warnings |  |
 
 ### render
@@ -225,12 +234,13 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `scene_addCity` | edit | Adds an instance of a generated OpenStreetMap city prefab to a scene | `scene`* (string): Scene name<br>`prefab`* (string): The city's .prefab file, relative to the project |
+| `scene_capture` | file, needs display | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames simulated before the shot (default 1; 0 is the loaded state)<br>`at` (string): Several shots in one run: comma-separated frame numbers, such as 0,60,120; overrides frames<br>`dt` (number): Seconds per simulated frame (default 1/60)<br>`camera` (string): Draw from this entity's camera component instead of the game camera<br>`view` (string): Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch<br>`lookAt` (string): With view: the entity the free camera looks at<br>`yaw` (number): With view: degrees, 0 looks along -Z, growing toward +X (default 0)<br>`pitch` (number): With view: degrees, above 0 looks down (default 0)<br>`fov` (number): With view: vertical field of view in degrees (default 60)<br>`ui` (boolean): Draw the game UI (default true)<br>`width` (integer): Image width in pixels (default 1280)<br>`height` (integer): Image height in pixels (default 720)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`sheet` (boolean): Also write a contact sheet of the shots (default: when there are several)<br>`out` (string): Output folder (default Captures/capture/<scene>-<time> in the project) |
 | `scene_create` | edit | Creates a scene file in the project's scenes folder and opens it | `name` (string): Scene name; default NewScene_<n> |
 | `scene_delete` | file | Deletes an open scene and its file (not the last open scene) | `scene`* (string): Scene name |
 | `scene_entities` | query | A scene's entity tree with each entity's path and component types | `scene`* (string): Scene name |
 | `scene_list` | query | The project's scenes with their root entity counts |  |
 | `scene_rename` | edit | Renames an open scene and its file | `scene`* (string): Scene name<br>`newName`* (string): New scene name |
-| `scene_run` | query | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60) |
+| `scene_run` | query | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
 | `scene_save` | file | Writes one open scene (or prefab) to its file | `scene`* (string): Scene name |
 | `scene_saveAs` | file | Writes an open scene to another .scene file and renames the scene after it | `scene`* (string): Scene name<br>`path`* (string): Target .scene file |
 

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.capture.GlRenderHost
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.project.FileType
@@ -14,7 +15,6 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
-import com.pafoid.skate.game.player.SkateGameplay
 import java.io.File
 
 /**
@@ -22,9 +22,13 @@ import java.io.File
  * or ImGui: assets stay path references. [console] takes the engine's log output, so a tool can keep its stdout for
  * results.
  */
-fun headlessEditorSession(project: File, console: ((String, LogLevel) -> Unit)? = null): EditorSession {
+fun headlessEditorSession(
+    project: File,
+    renderHost: (() -> RenderHost)? = null,
+    console: ((String, LogLevel) -> Unit)? = null,
+): EditorSession {
     val file = findProjectFile(project)
-    val session = emptyHeadlessEditorSession(console)
+    val session = emptyHeadlessEditorSession(renderHost, console)
     if (!session.projects.openProjectFile(file)) {
         session.close()
         throw OpFailure(session.projects.lastError ?: "Could not open ${file.path}")
@@ -34,19 +38,20 @@ fun headlessEditorSession(project: File, console: ((String, LogLevel) -> Unit)? 
 
 /**
  * A headless session with no project open yet, for the operations that open one (`project.create`, `project.load`),
- * as the editor starts before a project is chosen.
+ * as the editor starts before a project is chosen. Pixel operations open [renderHost] on first use (by default a
+ * [GlRenderHost] whose engine logs to [console] too; tests pass a fake).
  */
-fun emptyHeadlessEditorSession(console: ((String, LogLevel) -> Unit)? = null): EditorSession {
-    // As the editor's and the player's main do, before anything reads a scene: the game's components (the skater's
-    // SkateStateComponent) join the serializer, and its action presets join the input system built below.
-    SkateGameplay.register()
+fun emptyHeadlessEditorSession(
+    renderHost: (() -> RenderHost)? = null,
+    console: ((String, LogLevel) -> Unit)? = null,
+): EditorSession {
     val engine = Engine(referenceOnlyAssets = true)
     console?.let { engine.logger.consoleSink = it }
     val projects = ProjectManager(engine)
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))
-    return EditorSession(engine, projects, undoRedo)
+    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) })
 }
 
 /**

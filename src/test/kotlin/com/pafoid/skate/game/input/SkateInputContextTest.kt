@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateControllerConfig
-import com.pafoid.skate.game.player.SkateGameplay
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -205,8 +204,7 @@ class SkateInputContextTest {
     }
 
     @Test
-    fun skateGameplayRegister_AddsTheSkatePreset_AppliedOnceWithoutTouchingBindings() {
-        SkateGameplay.register()
+    fun builtInSkate_AddsTheSkatePreset_AppliedOnceWithoutTouchingBindings() {
         val map = CharacterActions.register(ActionMap())
 
         ActionPresets.applyTo(map)
@@ -219,7 +217,6 @@ class SkateInputContextTest {
 
     @Test
     fun inputSampleSystem_ReleasesHeldContexts_OnSceneLoadAndWhenPlayStops() {
-        SkateGameplay.register()
         val rig = Rig()
         rig.frame(Keys.E)
         assertTrue(rig.skateActive)

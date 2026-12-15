@@ -27,7 +27,6 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.game.GameStartup
 import com.pafoid.skate.game.GameView
 import com.pafoid.skate.game.input.SkateControls
-import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * Esc in the exported game shows the same menu as editor Play. Each host is set up as its entry point does it; every
@@ -64,7 +64,7 @@ class PauseMenuParityTest {
         init {
             // As Engine.uiSystems: saved options apply when the settings store attaches.
             engine.gameLocale.onStoreChanged { pause.settingsChanged() }
-            SkateGameplay.install(engine)
+            BuiltInFeatures.install(engine)
             configure()
             val input = UiInputSystem { frame }.also { it.onPause = pause::open }
             listOf(pause, UiLayoutSystem(screen = { screen }), input).forEach { engine.systemManager.addSystem(it) }

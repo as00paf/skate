@@ -26,7 +26,10 @@ plugins {
 
 application {
     mainClass.set("com.pafoid.skate.MainKt")
+    // bin/skate is the CLI's (below); the folder keeps the name skate
+    applicationName = "skate-editor"
 }
+distributions.named("main") { distributionBaseName.set("skate") }
 
 repositories {
     mavenCentral()
@@ -470,6 +473,51 @@ distributions.named("main") { contents { from(androidTemplate) { into("lib") } }
 if (findProject(":android") != null) {
     tasks.named("assemble") { dependsOn(":android:playerTemplate") }
     tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configureEach { dependsOn(":android:playerTemplate") }
+}
+
+// The editor's distribution carries the CLI (bin/skate) and the MCP server (bin/skate-mcp) beside the editor
+// (bin/skate-editor), their jars in the shared lib/, and the engine's assets/ at its root, where EngineRoot finds them
+// from lib/. bin/add-to-path (src/dist) puts bin/ on the user's PATH, so a game's .mcp.json runs skate-mcp by name.
+val launchers = mapOf(
+    "skate" to (":tools:cli" to "com.pafoid.skate.cli.SkateCliKt"),
+    "skate-mcp" to (":tools:mcp" to "com.pafoid.skate.mcp.SkateMcpKt"),
+)
+for ((launcher, module) in launchers) {
+    val (path, main) = module
+    val id = launcher.replace("-", "")
+    val runtime = configurations.create("${id}LauncherRuntime") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        // The editor's runtime classpath attributes, so the launcher resolves the same variants (LWJGL natives, jvm)
+        val source = configurations.runtimeClasspath.get().attributes
+        source.keySet().forEach { key ->
+            @Suppress("UNCHECKED_CAST")
+            attributes.attribute(key as Attribute<Any>, source.getAttribute(key)!!)
+        }
+    }
+    dependencies.add(runtime.name, project(path))
+    val scripts = tasks.register<CreateStartScripts>("${id}StartScripts") {
+        group = "distribution"
+        description = "Writes the start scripts of $launcher ($path) for the editor's distribution."
+        applicationName = launcher
+        mainClass.set(main)
+        classpath = runtime
+        outputDir = layout.buildDirectory.dir("launchers/$launcher").get().asFile
+    }
+    distributions.named("main") {
+        contents {
+            from(scripts) { into("bin") }
+            from(runtime) { into("lib") }
+        }
+    }
+}
+distributions.named("main") {
+    contents {
+        // The launchers' lib/ repeats the editor's jars
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(layout.projectDirectory.dir("assets")) { into("assets") }
+        filesMatching("bin/*.sh") { permissions { unix("rwxr-xr-x") } }
+    }
 }
 
 // Runs the standalone game (GameMain) on an exported pack. From classes there is no jar folder to find

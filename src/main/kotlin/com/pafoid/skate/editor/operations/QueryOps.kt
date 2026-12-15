@@ -2,8 +2,6 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
-import com.pafoid.skate.engine.scripting.runtime.SceneScripts
 import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -127,12 +125,12 @@ object QueryOps {
         }
     }
 
-    data class Run(val scene: String?, val frames: Int, val dt: Float)
+    data class Run(val scene: String?, val frames: Int, val dt: Float, val input: String? = null)
 
     /**
-     * Plays a copy of a scene with no window, as Play in the editor does on its snapshot: the copy is decoded from the
-     * scene's current state, started and updated [Run.frames] times, then destroyed. The session's scene is not
-     * changed, so a run never leaves edits to save.
+     * Plays a copy of a scene with no window ([HeadlessPlayWorld] through [ScenePlayer]), as Play in the editor does
+     * on its snapshot: started, updated [Run.frames] times, then destroyed. The session's scene is not changed, so a
+     * run never leaves edits to save.
      */
     val sceneRun = object : Operation<Run>(
         "scene.run", "Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed", OpKind.QUERY,
@@ -140,59 +138,54 @@ object QueryOps {
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
             OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
             OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
+            OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
         ),
     ) {
         override fun parse(args: OpArgs): Run {
             val frames = args.int("frames", DEFAULT_FRAMES).also { if (it <= 0) throw OpFailure("'frames' must be a positive integer") }
             val dt = args.float("dt", DEFAULT_DT).also { if (it <= 0f) throw OpFailure("'dt' must be a positive number") }
-            return Run(args.optString("scene"), frames, dt)
+            return Run(args.optString("scene"), frames, dt, args.optString("input"))
         }
 
         override fun run(session: EditorSession, args: Run): OpResult {
             val source = args.scene?.let(session::scene) ?: defaultScene(session)
-            val serializer = session.engine.serializer
-            val copy = ScenePlaySnapshot.capture(source, serializer).decode(serializer)
-            session.engine.sceneManager.resolveSceneReferences(copy)
-            val paths = serializer.assetPaths
-            val scripts = SceneScripts(copy, projectRoot = { paths.projectRoot }, readBytes = paths::readBytes)
-            val wallMillis = try {
-                copy.start()
-                val start = System.nanoTime()
-                repeat(args.frames) {
-                    copy.update(args.dt)
-                    scripts.update(args.dt)
-                }
-                (System.nanoTime() - start) / 1_000_000.0
-            } finally {
-                scripts.close()
-                copy.destroyScene()
-            }
+            val paths = session.engine.serializer.assetPaths
+            val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
+            val world = HeadlessPlayWorld(session, source)
+            val run = ScenePlayer(args.dt, timeline).play(world, args.frames)
             // A game's smoke test: a script that does not compile or throws fails the run (non-zero exit in the CLI).
-            if (scripts.errors.isNotEmpty()) {
-                throw OpFailure("Script errors in scene '${source.name}':\n" + scripts.errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
+            val errors = world.scripts.errors
+            if (errors.isNotEmpty()) {
+                throw OpFailure("Script errors in scene '${source.name}':\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             return OpResult.Ok(buildJsonObject {
-                put("scene", source.name)
-                put("frames", args.frames)
-                put("simulatedSeconds", args.frames * args.dt)
-                put("wallMillis", wallMillis)
-                put("gameObjects", countObjects(source) - 1)
-                put("components", countComponents(source))
+                runStats(source, run, args.dt)
+                if (timeline != null) putStrings("unknownActions", run.unknownActions)
             })
         }
+    }
+
+    /** The stats `scene.run` reports, shared with the pixel operations' `stats`. */
+    fun JsonObjectBuilder.runStats(source: Scene, run: ScenePlayer.Run, dt: Float) {
+        put("scene", source.name)
+        put("frames", run.frames)
+        put("simulatedSeconds", run.frames * dt)
+        put("wallMillis", run.wallMillis)
+        put("gameObjects", countObjects(source) - 1)
+        put("components", countComponents(source))
     }
 
     const val DEFAULT_FRAMES = 60
     const val DEFAULT_DT = 1f / 60f
 
-    private fun defaultScene(session: EditorSession): Scene {
+    fun defaultScene(session: EditorSession): Scene {
         val scenes = session.scenes.ifEmpty { throw OpFailure("The project has no open scenes") }
         val name = sceneName(session.project.defaultScene)
         return scenes.firstOrNull { it.name == name } ?: scenes.first()
     }
 
     /** Project-relative with forward slashes when [path] is inside [root]. */
-    private fun projectPath(path: String, root: File?): String =
+    fun projectPath(path: String, root: File?): String =
         root?.let { File(path).relativeToOrNull(it) }?.takeIf { !it.path.startsWith("..") }?.invariantSeparatorsPath ?: path
 
     private fun countObjects(obj: GameObject): Int = 1 + obj.children.sumOf { countObjects(it) }
@@ -203,7 +196,7 @@ object QueryOps {
 
     private fun sceneName(stored: String) = File(stored.replace('\\', '/')).nameWithoutExtension
 
-    private fun JsonObjectBuilder.putStrings(key: String, values: List<String>) {
+    fun JsonObjectBuilder.putStrings(key: String, values: List<String>) {
         putJsonArray(key) { values.forEach { add(JsonPrimitive(it)) } }
     }
 

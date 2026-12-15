@@ -33,7 +33,10 @@ object CliDocs {
         appendLine("per line in one session.")
         appendLine()
         appendLine("Kinds: `query` reads only; `edit` is an undoable editor command; `file` writes files and cannot be undone;")
-        appendLine("`async` waits for a command that completes later.")
+        appendLine("`async` waits for a command that completes later. `needs display` marks a pixel operation (`scene.capture`): it")
+        appendLine("renders in a hidden window, so it needs a GPU and a desktop session, and fails fast with that message")
+        appendLine("otherwise; every other operation runs with no display. It prints the paths of the PNGs it wrote and exits")
+        appendLine("non-zero when errors were logged during the run.")
         appendLine()
         appendLine("## Operations")
         EditorOperations.all.groupBy { it.area }.toSortedMap().forEach { (area, ops) ->

@@ -27,13 +27,14 @@ object ActionPresets {
         if (presets.remove(id) != null) revision++
     }
 
-    val ids: Set<String> get() = presets.keys
+    val ids: Set<String> get() = presets.keys.also { BuiltInFeatures.register() }
 
     @Volatile
     private var cachedActions: Pair<Int, Map<String, Set<String>>>? = null
 
     /** Each preset is applied to an empty [ActionMap], so nothing live changes; cached until the next [revision]. */
     fun actions(): Map<String, Set<String>> {
+        BuiltInFeatures.register()
         val rev = revision
         cachedActions?.takeIf { it.first == rev }?.let { return it.second }
         val result: Map<String, Set<String>> = presets.mapValues { (_, preset) ->
@@ -44,6 +45,7 @@ object ActionPresets {
     }
 
     fun applyTo(map: ActionMap): ActionMap {
+        BuiltInFeatures.register()
         presets.values.forEach { it(map) }
         return map
     }

@@ -391,6 +391,14 @@ Texture resolution preset
 
 Closes the session's project; unsaved changes are lost
 
+### `project.updateAiFiles` (file)
+
+Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--force` | bool | no | Overwrite files you changed too (default false) |
+
 ### `project.validate` (query)
 
 Checks the project file, its scenes and assets folders; missing asset references are warnings

@@ -67,6 +67,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
+| `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
 | `postprocess.setDefaults` | edit | skate-scenes | The project's default post-processing profile (the whole profile) |
 | `postprocess.setScene` | edit | skate-scenes | A scene's post-processing overrides of the project defaults; null removes them |
@@ -101,9 +102,11 @@
 | `project.setTargetFps` | edit | skate-project | Frame cap of the exported game (0: uncapped) |
 | `project.setTextureQuality` | edit | skate-project | Texture resolution preset |
 | `project.unload` | file | skate-project | Closes the session's project; unsaved changes are lost |
+| `project.updateAiFiles` | file | skate-project | Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file |
 | `project.validate` | query | skate-project, skate-testing | Checks the project file, its scenes and assets folders; missing asset references are warnings |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
 | `scene.addCity` | edit | skate-scenes | Adds an instance of a generated OpenStreetMap city prefab to a scene |
+| `scene.capture` | file, needs display | skate-scenes, skate-testing | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots) |
 | `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene and its file (not the last open scene) |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
