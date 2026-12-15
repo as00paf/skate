@@ -18,8 +18,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -184,7 +189,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
-        ScriptAiTargetSpotted::class,
+        ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
+        ScriptUiFocusChange::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
@@ -194,6 +200,12 @@ private fun buildHostAccess(): HostAccess {
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
         { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
+    )
+    // JS numbers are doubles: 0.3 has no exact float, and Graal refuses lossy conversions unless mapped.
+    builder.targetTypeMapping(
+        Value::class.java, Float::class.javaObjectType,
+        { v -> v.isNumber && !v.fitsInFloat() && v.fitsInDouble() },
+        { v -> v.asDouble().toFloat() },
     )
     builder.allowAccess(Map::class.java.getMethod("get", Any::class.java))
     builder.allowAccess(Map::class.java.getMethod("put", Any::class.java, Any::class.java))

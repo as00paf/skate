@@ -10,7 +10,9 @@ import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.editor.events.ProjectEvent.CreateProjectRequested
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
+import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.systems.PreparedProject
@@ -192,12 +194,13 @@ object ProjectFileOps {
     val all: List<Operation<*>> = listOf(create, rename, move, delete)
 }
 
-/** Export (the editor's Export dialog): validate, pack and build the game; for Android, assemble and install the APK. */
+/** Export (the editor's Export dialog): validate, pack and build the game; for Android, assemble the APK or App Bundle and install the APK. */
 object ExportOps {
     /**
      * [save]: write the project first (the editor saves on its main thread before exporting in the background).
      * [gameJarPath]: the editor's configured game jar. [onResult] receives the full result (the editor's dialog).
      * [androidSdkPath]: the SDK preference (null or blank finds it); [keystorePasswords]: null reads the environment.
+     * [androidFormat]: an APK, or an App Bundle for Google Play (signed with the project's upload key, never the debug one).
      */
     data class Export(
         val options: ExportOptions,
@@ -208,6 +211,7 @@ object ExportOps {
         val androidSdkPath: () -> String? = { null },
         val keystorePasswords: KeystorePasswords? = null,
         val android: AndroidPackaging = AndroidPackaging(),
+        val androidFormat: AndroidFormat = AndroidFormat.APK,
     )
 
     val export = object : Operation<Export>(
@@ -222,6 +226,10 @@ object ExportOps {
             OpParam("embedPack", OpParamType.BOOL, required = false, doc = "Put the pack inside the game jar"),
             OpParam("excludedScenes", OpParamType.STRING, required = false, doc = "Comma-separated scene paths left out"),
             OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
+            OpParam(
+                "androidFormat", OpParamType.STRING, required = false,
+                doc = "Android target only: ${AndroidFormat.entries.joinToString("|")} (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Export {
@@ -236,7 +244,7 @@ object ExportOps {
                 mode = args.optString("mode")?.let { args.enum<BuildMode>("mode") } ?: d.mode,
                 launcher = args.optString("launcher")?.let { args.enum<GameLauncher>("launcher") } ?: d.launcher,
                 embedPack = args.bool("embedPack", d.embedPack),
-            ), androidSdkPath = { sdk })
+            ), androidSdkPath = { sdk }, androidFormat = args.optString("androidFormat")?.let { args.enum<AndroidFormat>("androidFormat") } ?: AndroidFormat.APK)
         }
 
         override fun run(session: EditorSession, args: Export): OpResult {
@@ -244,22 +252,27 @@ object ExportOps {
             if (args.save && !session.projects.saveProject()) throw OpFailure(session.projects.lastError ?: "Could not save the project")
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
             val android = args.options.target == ExportTarget.ANDROID
-            // The pack's DONE is not the end of an Android export: the APK comes next.
+            // The pack's DONE is not the end of an Android export: the APK or bundle comes next.
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
             val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate).export(project, args.options, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
-                args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.onProgress)
+                args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)
             } else packed
             args.onResult(result)
             if (result.failure != null) {
-                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} ${result.detailArgs.joinToString()}".trim())
+                val why = result.detail?.let { ExportDetailText.english(it, result.detailArgs) }
+                    ?: result.detailArgs.joinToString()
+                throw OpFailure("Export failed: ${result.failure} ${result.detail ?: ""} $why".trim())
             }
             return OpResult.Ok(buildJsonObject {
                 put("outputDir", result.outputDir.path)
                 put("assets", result.assetCount)
                 put("packedBytes", result.packedBytes)
-                result.launcher?.let { put(if (android) "apk" else "launcher", it.path) }
+                result.launcher?.let { put(launcherKey(android, it), it.path) }
+                if (android && args.androidFormat == AndroidFormat.AAB) {
+                    File(result.outputDir, AndroidExport.playIconName(project)).takeIf { it.isFile }?.let { put("playIcon", it.path) }
+                }
                 putJsonArray("warnings") { result.warnings.forEach { add(JsonPrimitive(it.toString())) } }
             })
         }
@@ -308,6 +321,12 @@ object ExportOps {
     /** Where an Android export with the default output folder writes its APK. */
     fun defaultApk(project: Project): File =
         File(ProjectExporter.outputDir(project, ExportOptions(target = ExportTarget.ANDROID)), AndroidExport.apkName(project))
+
+    private fun launcherKey(android: Boolean, file: File): String = when {
+        !android -> "launcher"
+        file.extension == "aab" -> "bundle"
+        else -> "apk"
+    }
 
     private const val ANDROID_SDK_DOC = "Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\\Android\\Sdk)"
 

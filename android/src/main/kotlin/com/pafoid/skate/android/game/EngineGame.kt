@@ -7,6 +7,7 @@ import com.pafoid.skate.android.PlayerGame
 import com.pafoid.skate.android.createGlesDevice
 import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.android.host.AndroidPlatformHost
+import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
@@ -14,30 +15,20 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.launcher.GameLoop
+import com.pafoid.skate.engine.launcher.GameView
+import com.pafoid.skate.engine.physics3d.FoliageColliders
 import com.pafoid.skate.engine.platform.PlatformRuntime
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.project.ProjectRuntime
-import com.pafoid.skate.engine.render.MsaaSettings
-import com.pafoid.skate.engine.render.lod.LodSettings
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
+import com.pafoid.skate.engine.render.MobileQualityTier
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
-import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
-import com.pafoid.skate.engine.render.shadow.ShadowSettings
-import com.pafoid.skate.engine.render.texture.TextureQualityLevel
-import com.pafoid.skate.engine.render.texture.TextureQualitySettings
-import com.pafoid.skate.engine.settings.GraphicsSettings
-import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
-import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
-import com.pafoid.skate.game.GameLoop
-import com.pafoid.skate.game.GameView
-import com.pafoid.skate.game.player.SkateGameplay
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
@@ -53,9 +44,11 @@ class EngineGame(
     /** The precompiled scripts' dex files, APK assets beside the pack. */
     private val readScriptAsset: (PlayerFiles, String) -> ByteArray? = { files, path -> files.readAsset(path) },
     private val onFrame: ((Frame) -> Unit)? = null,
+    /** Caps the project's graphics settings; tests pass their own to measure another tier. */
+    private val tier: MobileQualityTier = MobileGraphics.TIER,
 ) : PlayerGame {
-    /** What a frame hook sees. */
-    class Frame(val engine: Engine, val device: GlesDevice, val width: Int, val height: Int)
+    /** What a frame hook sees. [updateNs]: how long this frame's `Engine.update` (systems and render passes) took. */
+    class Frame(val engine: Engine, val device: GlesDevice, val width: Int, val height: Int, val updateNs: Long)
 
     override fun run(host: AndroidPlatformHost, files: PlayerFiles) {
         val pack = checkNotNull(openPack(files)) { "the APK carries no game pack (${PlayerFiles.PACK_ASSET}, stored)" }
@@ -65,49 +58,97 @@ class EngineGame(
     private fun play(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource) {
         val engine = Engine()
         engine.logger.consoleSink = { text, level -> Log.println(level.priority, ENGINE_TAG, text) }
-        SkateGameplay.register()
+        val session = Session(engine)
+        // The frame loop closes the session when it ends (Target.shutdown); this closes a game that failed to start
+        try {
+            start(host, files, pack, session)
+        } finally {
+            session.close()
+        }
+    }
+
+    private fun start(host: AndroidPlatformHost, files: PlayerFiles, pack: PackSource, session: Session) {
+        val engine = session.engine
         val game = PackedGame.read(pack, engine.serializer)
         val project = game.project
-        val device = host.createGlesDevice()
+        val device = host.createGlesDevice().also { session.device = it }
         Log.i(PlayerActivity.TAG, "Player on ${device.caps.backend} (${device.caps.version}): ${project.name}")
         val settings = GameSettingsStore(files.settings(), engine.logger)
         settings.update {
             it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))
         }
 
+        // Before start: the renderer reads MSAA when it creates the scene frame buffer
+        val graphics = MobileGraphics.apply(project, tier)
+        Log.i(PlayerActivity.TAG, "Mobile quality tier: $graphics")
         // 0: no GLFW window; the input backend is the platform's (AndroidInputBackend)
         engine.start(0L, device)
         // Before the scene opens: its scripts load as it does
         engine.systemManager.getSystem<ScriptingSystem>()?.registerHost(
             DexScriptLoader.host(engine.serializer.assetPaths::readBytes) { path -> readScriptAsset(files, path) },
         )
-        if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
-        SkateGameplay.install(engine)
+        MobileTiming.apply(project, engine.systemManager)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
         if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {
-            closeEngine(engine, device)
             error("the pack's default scene '${project.defaultScene}' did not load")
         }
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
-        applyProjectGraphics(engine, project)
         engine.runtimePlaying = true
         engine.openGameSaves(project.name, files.saves(project.name))
-        PlatformRuntime(
+        session.platform = PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
             onFallback = { engine.logger.logGame("Running without platform services: $it") },
             onWarning = { engine.logger.logGame(it, LogLevel.WARN) },
-        ).start(project.steam)
+        ).also { it.start(project.steam) }
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         installGameUi(engine, host, settings)
 
         // An exported game's install test waits for this line (ExportedApkTest)
         Log.i(PlayerActivity.TAG, "$PLAYING_LOG '${engine.sceneManager.currentScene?.name}'")
-        host.run(GameLoop(host, Target(engine, device)))
+        host.run(GameLoop(host, Target(session, device)))
     }
 
-    private inner class Target(private val engine: Engine, private val device: GlesDevice) : GameLoop.Target {
+    /**
+     * What the game made, released once when it ends: the activity finishing leaves the process alive, and the next
+     * launch must find nothing of this game in memory.
+     */
+    private class Session(val engine: Engine) {
+        var device: GlesDevice? = null
+        var platform: PlatformRuntime? = null
+        private var closed = false
+
+        fun close() {
+            if (closed) return
+            closed = true
+            release("platform services") { platform?.shutdown() }
+            // Project statics (asset sources, physics and net settings, save slots) hold the pack's readers and caches
+            release("project") { ProjectRuntime(engine).reset() }
+            // Also detaches the input backend: the activity's input state outlives the engine
+            engine.destroy()
+            // Engine-wide caches filled from this pack
+            release("caches") {
+                FoliageAssets.clear()
+                FoliageColliders.clear()
+                SkeletonConfigs.clear()
+            }
+            device?.close()
+            RhiContext.device = null
+        }
+
+        private inline fun release(what: String, action: () -> Unit) {
+            try {
+                action()
+            } catch (e: Exception) {
+                Log.w(PlayerActivity.TAG, "Releasing the game's $what failed", e)
+            }
+        }
+    }
+
+    private inner class Target(private val session: Session, private val device: GlesDevice) : GameLoop.Target {
+        private val engine = session.engine
         private var presentRect = IntRect(0, 0, 0, 0)
+        private var updateNs = 0L
 
         override fun setPointerArea(width: Int, height: Int) =
             engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
@@ -116,13 +157,17 @@ class EngineGame(
 
         override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
 
-        override fun update(dt: Float) = engine.update(dt)
+        override fun update(dt: Float) {
+            val start = System.nanoTime()
+            engine.update(dt)
+            updateNs = System.nanoTime() - start
+        }
 
         override fun present() {
             val frameBuffer = engine.renderer.frameBuffer
             presentRect = GameView.presentRect(frameBuffer.width, frameBuffer.height, presentRect)
             device.commandList().blit(frameBuffer.target, null, dstRect = presentRect, filter = Filter.LINEAR)
-            onFrame?.invoke(Frame(engine, device, frameBuffer.width, frameBuffer.height))
+            onFrame?.invoke(Frame(engine, device, frameBuffer.width, frameBuffer.height, updateNs))
             device.endFrame()
         }
 
@@ -136,13 +181,7 @@ class EngineGame(
                 if (open) menu.open() else menu.close()
             }
 
-        override fun shutdown() = closeEngine(engine, device)
-    }
-
-    private fun closeEngine(engine: Engine, device: GlesDevice) {
-        engine.destroy()
-        device.close()
-        RhiContext.device = null
+        override fun shutdown() = session.close()
     }
 
     /** Restart reloads the scene as it was at launch; Quit closes the activity. */
@@ -161,22 +200,6 @@ class EngineGame(
             engine.random.restart()
         }
         engine.pauseActions.quit = host::requestClose
-    }
-
-    /** The project's quality tiers, until a mobile tier exists. */
-    private fun applyProjectGraphics(engine: Engine, project: Project) {
-        LodSettings.pixelErrorScale = project.lodErrorScale?.let(GraphicsSettings::sanitizeLodScale)
-        LodSettings.bias = project.lodBias?.let(GraphicsSettings::sanitizeLodBias)
-        val quality = project.graphicsQuality.name
-        TerrainStreamingSettings.applyQuality(quality)
-        DebrisSettings.applyQuality(quality)
-        ShadowSettings.quality = ShadowQualityLevel.fromName(quality)
-        PostProcessQualityPreset.apply(
-            PostProcessQuality.fromGraphicsQuality(quality),
-            engine.renderer.renderResources.renderPasses.postProcess.getSettings(),
-        )
-        MsaaSettings.samples = project.msaaSamples.coerceIn(0, 8)
-        TextureQualitySettings.apply(TextureQualityLevel.fromName(project.textureQuality.name), emptyList())
     }
 
     private val LogLevel.priority: Int

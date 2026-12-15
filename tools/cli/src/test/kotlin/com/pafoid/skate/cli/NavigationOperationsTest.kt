@@ -48,6 +48,7 @@ class NavigationOperationsTest {
     fun NavigationBake_WritesTheSceneNav_AndSavesNavData() {
         val project = TestProjects.sample("feature-showcase", dir).path
         // A floor and a Navigation far from the sample's level, saved like an editor edit
+        // The showcase has its own [AI] Navigation: bake only this one, so it takes Scenes/<scene>.nav
         val sceneName = session(project) { s ->
             val scene = s.scenes.first()
             scene.addChild(
@@ -64,7 +65,7 @@ class NavigationOperationsTest {
             scene.name
         }
 
-        val code = runner.run("navigation.bake", project, JsonObject(mapOf("scene" to JsonPrimitive(sceneName))), dryRun = false)
+        val code = runner.run("navigation.bake", project, JsonObject(mapOf("scene" to JsonPrimitive(sceneName), "entity" to JsonPrimitive("Navigation"))), dryRun = false)
         assertEquals(0, code, err.joinToString())
         assertTrue(out.any { "\"baked\"" in it && "Scenes/$sceneName.nav" in it }, out.joinToString())
 

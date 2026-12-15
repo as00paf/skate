@@ -33,6 +33,13 @@ object SceneSun {
         return light.takeIf { it.enabled && go != null && !go.isDead && go.isEnabled }
     }
 
+    /** Drops the cached scene, so a destroyed engine's scene is not kept reachable. */
+    fun forget() {
+        cachedScene = null
+        cached = null
+        cachedVersion = -1L
+    }
+
     private fun find(parent: GameObject): DirectionalLightComponent? {
         for (child in parent.children) {
             if (!child.isDead) child.getComponent<DirectionalLightComponent>()?.let { return it }

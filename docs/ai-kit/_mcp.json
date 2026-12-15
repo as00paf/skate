@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "skate": {
+      "command": "skate-mcp"
+    }
+  }
+}

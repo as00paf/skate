@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
 import com.pafoid.skate.editor.project.AndroidExport
+import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.ExportMemory
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.project.ExportSummary
@@ -81,7 +82,8 @@ class ExportWizardWindow(
     private val sdkInput = ImString(1024)
     private val storePassword = ImString(PASSWORD_CAPACITY)
     private val keyPassword = ImString(PASSWORD_CAPACITY)
-    private var templateSearch = GameJarSearch(null, emptyList())
+    private var templateSearches = emptyMap<AndroidFormat, GameJarSearch>()
+    private val templateSearch: GameJarSearch get() = templateSearches[wizard.androidFormat] ?: GameJarSearch(null, emptyList())
     private var lastFrame = Int.MIN_VALUE
 
     init {
@@ -104,7 +106,7 @@ class ExportWizardWindow(
             hasOutputFolder = state == FooterState.FINISHED && outputDir.isDirectory,
             onStart = {
                 wizard.start()
-                eventSystem.publish(ProjectEvent.ExportRequested(wizard.options(project), typedPasswords(project)))
+                eventSystem.publish(ProjectEvent.ExportRequested(wizard.options(project), typedPasswords(project), wizard.androidFormat))
             },
             onOpenFolder = { openFolder(outputDir) },
             onBack = { wizard.reset(); summary.clear() },
@@ -141,7 +143,7 @@ class ExportWizardWindow(
         jarInput.set(settingsManager.editorSettings.gameJarPath.orEmpty())
         jarSearch = jarLocator.locate()
         sdkInput.set(settingsManager.editorSettings.androidSdkPath.orEmpty())
-        templateSearch = AndroidExport.templateSearch()
+        templateSearches = AndroidFormat.entries.associateWith(AndroidExport::templateSearch)
     }
 
     /** Null unless the target is Android: the SDK and template checks only apply there. */
@@ -441,6 +443,13 @@ class ExportWizardWindow(
 
     private fun androidSection(project: Project) {
         MImGui.labeledSeparator(strings.getString("lbl.export.android.section"))
+        MImGui.propertyRow(strings.getString("lbl.export.android.format"), strings.getString("lbl.export.android.format.tooltip")) {
+            AndroidFormat.entries.forEachIndexed { i, format ->
+                if (i > 0) ImGui.sameLine()
+                val key = formatKey(format)
+                if (strings.tipped(ImGui.radioButton(strings.label(key), wizard.androidFormat == format), key)) wizard.androidFormat = format
+            }
+        }
         val sdk = AndroidExport.sdkDir(settingsManager.editorSettings.androidSdkPath)
         if (sdk != null) MImGui.textDisabled(strings.getString("lbl.export.android.sdk_found", sdk.path))
         else MImGui.errorText(strings.getString("lbl.export.android.sdk_missing", AndroidExport.sdkSearched(settingsManager.editorSettings.androidSdkPath)))
@@ -548,6 +557,15 @@ class ExportWizardWindow(
                     MImGui.textDisabled(strings.getString("lbl.export.android.apk", apk.path))
                     installStatus()
                 }
+                wizard.exportedBundle?.let { bundle ->
+                    MImGui.textDisabled(strings.getString("lbl.export.android.bundle", bundle.path))
+                    projectManager.currentProject?.let { File(bundle.parentFile, AndroidExport.playIconName(it)) }?.takeIf { it.isFile }?.let {
+                        MImGui.textDisabled(strings.getString("lbl.export.android.play_icon", it.path))
+                    }
+                    ImGui.pushTextWrapPos(0f)
+                    MImGui.textDisabled(strings.getString("lbl.export.android.bundle_note"))
+                    ImGui.popTextWrapPos()
+                }
                 if (result.warnings.isNotEmpty()) {
                     MImGui.labeledSeparator(strings.getString("lbl.export.warnings"))
                     warningList(result.warnings, null)
@@ -623,7 +641,10 @@ class ExportWizardWindow(
             ExportWizard.Issue.ANDROID_KEY_ALIAS_MISSING,
             ExportWizard.Issue.ANDROID_KEYSTORE_MISSING,
             ExportWizard.Issue.ANDROID_PASSWORD_MISSING,
+            ExportWizard.Issue.ANDROID_DEBUG_KEYSTORE,
         )
+
+        fun formatKey(format: AndroidFormat): String = "lbl.export.android.format.${format.name.lowercase()}"
 
         fun issueKey(issue: ExportWizard.Issue): String = "lbl.export.issue.${issue.name.lowercase()}"
 

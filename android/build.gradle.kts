@@ -154,23 +154,12 @@ dependencies {
 // GameLoop and GameView live in :engine-desktop but use no desktop API: the app compiles them from their sources
 val engineSources = tasks.register<Sync>("engineSources") {
     from(rootProject.file("engine-desktop/src/main/kotlin")) {
-        include("com/pafoid/skate/game/GameLoop.kt", "com/pafoid/skate/game/GameView.kt")
+        include("com/pafoid/skate/engine/launcher/GameLoop.kt", "com/pafoid/skate/engine/launcher/GameView.kt")
     }
     into(layout.buildDirectory.dir("generated/engineSources"))
 }
 android.sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/engineSources"))
 tasks.matching { it.name.startsWith("compile") && it.name.endsWith("Kotlin") }.configureEach { dependsOn(engineSources) }
-
-// The engine's classpath copies of its shaders and skater configs (EngineDefaults.classpathResource), which the root
-// build puts in the editor's jar and :engine-runtime does not carry yet
-val engineClasspathResources = tasks.register<Sync>("engineClasspathResources") {
-    from(rootProject.file("assets/Shaders")) { into("shaders") }
-    from(rootProject.file("assets/Data")) { include("*.character.json"); into("configs") }
-    from(rootProject.file("assets/Animations")) { include("*.controller.json"); into("configs") }
-    into(layout.buildDirectory.dir("generated/engineResources"))
-}
-android.sourceSets.getByName("main").resources.srcDir(layout.buildDirectory.dir("generated/engineResources"))
-tasks.matching { it.name.startsWith("process") && it.name.endsWith("JavaRes") }.configureEach { dependsOn(engineClasspathResources) }
 
 // The pack is read in place from the APK (PlayerFiles), which needs it stored, not deflated
 android.androidResources.noCompress += "bin"
@@ -279,7 +268,7 @@ android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcasePack) }
 
 // The FeatureShowcase exported as its own APK (ExportedApkTest): ApkAssembler, as an export runs it, on the player's
-// debug APK as the template and the showcase pack, signed with the debug keystore. The test APK carries it, stored.
+// debug APK as the template and the showcase pack, signed with a throwaway debug keystore. The test APK carries it, stored.
 abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:Classpath
     abstract val cli: ConfigurableFileCollection
@@ -300,6 +289,10 @@ abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations)
     @get:Internal
     abstract val sdk: DirectoryProperty
 
+    /** Holds a throwaway debug keystore, so a clean machine without `~/.android/debug.keystore` builds it. */
+    @get:Internal
+    abstract val work: DirectoryProperty
+
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
@@ -308,11 +301,22 @@ abstract class ShowcaseApk @Inject constructor(private val exec: ExecOperations)
         val apk = template.get().asFile.listFiles { f -> f.extension == "apk" }.orEmpty().singleOrNull()
             ?: throw GradleException("expected one APK in ${template.get().asFile}")
         val out = output.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val work = work.get().asFile.apply { deleteRecursively(); mkdirs() }
+        val javaExe = launcher.get().executablePath.asFile
+        val keytool = File(javaExe.parentFile, if (javaExe.name.endsWith(".exe")) "keytool.exe" else "keytool")
+        // A debug keystore as the Android Gradle plugin makes it (alias androiddebugkey, password android), under
+        // android/build: ApkSigning.debug() finds it through ANDROID_USER_HOME. The user's home is never written.
+        exec.exec {
+            commandLine(keytool.absolutePath, "-genkeypair", "-keystore", File(work, "debug.keystore").absolutePath,
+                "-storetype", "PKCS12", "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048",
+                "-validity", "2", "-dname", "CN=Android Debug,O=Android,C=US", "-storepass", "android", "-keypass", "android")
+        }
         exec.javaexec {
-            executable = launcher.get().executablePath.asFile.absolutePath
+            executable = javaExe.absolutePath
             classpath = cli
             mainClass.set("com.pafoid.skate.engine.export.android.ApkAssemblerKt")
             maxHeapSize = "1g"
+            environment("ANDROID_USER_HOME", work.absolutePath)
             args(
                 apk.absolutePath, pack.get().asFile.absolutePath, File(out, "showcase-export.apk").absolutePath,
                 "com.skate.featureshowcase.test", "Feature Showcase", "10203", "1.2.3", sdk.get().asFile.absolutePath,
@@ -326,6 +330,7 @@ val showcaseApk = tasks.register<ShowcaseApk>("showcaseApk") {
     pack.set(showcasePack.flatMap { it.output.file("showcase.bin") })
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
     sdk.set(androidComponents.sdkComponents.sdkDirectory)
+    work.set(layout.buildDirectory.dir("tmp/showcaseApk"))
     output.set(layout.buildDirectory.dir("generated/showcaseApk"))
 }
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->

@@ -25,12 +25,13 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The player plays the FeatureShowcase pack (the test APK's `showcase.bin`, packed by the CLI at build time) through
  * the engine runtime: the default scene loads, its Kotlin scripts load from the dex beside the pack, and the scene
- * renders to the window. It keeps rendering the same scene after a pause, a stop (the window goes away) and a context
- * loss.
+ * renders to the window. It records the frame rate under the mobile quality tier, and keeps rendering the same scene
+ * after a pause, a stop (the window goes away) and a context loss.
  */
 @RunWith(AndroidJUnit4::class)
 class ShowcasePlayerTest {
-    private val record = Record()
+    private val probe = FrameRateProbe("Showcase")
+    private val record = Record(probe)
     private lateinit var scenario: ActivityScenario<PlayerActivity>
 
     @Before
@@ -43,6 +44,7 @@ class ShowcasePlayerTest {
                 onFrame = record::frame,
             )
         }
+        ScreenAwake.wake()
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
     }
 
@@ -53,7 +55,7 @@ class ShowcasePlayerTest {
     }
 
     @Test
-    fun theShowcase_loadsAndRenders_andKeepsItsSceneThroughPauseStopAndContextLoss() {
+    fun theShowcase_loadsRendersAndRecordsItsFrameRate_andKeepsItsSceneThroughPauseStopAndContextLoss() {
         record.awaitFrames(LOAD_TIMEOUT_SECONDS)
         val scene = checkNotNull(record.scene) { "a scene is open" }
         val first = record.capture()
@@ -65,6 +67,9 @@ class ShowcasePlayerTest {
         record.await("the showcase's $KOTLIN_SCRIPTS Kotlin scripts to load from dex (${record.kotlinLoads} so far)") {
             record.kotlinLoads >= KOTLIN_SCRIPTS
         }
+        // 30 fps is the target on GL ES 3.2 hardware; the emulator's GL ES 3.0 translator records only
+        val rate = probe.measure()
+        if (rate.gles32) assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)
 
         scenario.moveToState(Lifecycle.State.STARTED)
         record.awaitIdle()
@@ -104,7 +109,7 @@ class ShowcasePlayerTest {
     /** [objects]: the scene's top-level objects, read on the frame thread with the pixels. */
     class Capture(val width: Int, val height: Int, val colours: Int, val objects: List<GameObject>)
 
-    class Record {
+    class Record(private val probe: FrameRateProbe) {
         @Volatile var frames = 0
         @Volatile var scene: Scene? = null
         @Volatile var backend = ""
@@ -117,6 +122,7 @@ class ShowcasePlayerTest {
             val kotlin = frame.engine.systemManager.getSystem<ScriptingSystem>()?.hostFor("any.kts")
             kotlinLoads = (kotlin as? PrecompiledKotlinScriptHost)?.precompiledLoads ?: 0
             request?.let { out -> if (out.isEmpty()) out += read(frame) }
+            probe.frame(frame)
             frames++
         }
 
@@ -171,6 +177,7 @@ class ShowcasePlayerTest {
         /** The showcase loads its scene, terrain and textures before the first frame; a cold emulator is slow. */
         const val LOAD_TIMEOUT_SECONDS = 300L
         const val MIN_COLOURS = 64
+        const val MIN_FPS = 30.0
 
         /** The showcase's three and the instructions' one, as `ShowcaseScriptsTest` counts them. */
         const val KOTLIN_SCRIPTS = 4

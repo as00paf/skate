@@ -1,0 +1,89 @@
+package com.pafoid.skate.templates
+
+import com.pafoid.skate.editor.operations.OpKind
+import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.engine.BuildConfig
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class AiKitTest {
+    @TempDir
+    lateinit var dir: File
+
+    @Test
+    fun AiKit_WritesEveryFileAndRecordsTheirHashes() {
+        val written = AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        val rendered = AiKit.render("Demo", TetrisTemplate.ID)
+        assertEquals(rendered.keys, written.map { it.relativeTo(dir).invariantSeparatorsPath }.toSet())
+        val manifest = Json.parseToJsonElement(File(dir, AiKit.MANIFEST).readText()).jsonObject
+        assertEquals(BuildConfig.ENGINE_VERSION, manifest.getValue("engineVersion").jsonPrimitive.content)
+        val files = manifest.getValue("files").jsonObject
+        assertEquals(rendered.keys, files.keys)
+        assertEquals(AiKit.sha256(rendered.getValue("AGENTS.md")), files.getValue("AGENTS.md").jsonPrimitive.content)
+        assertTrue(File(dir, ".claude/skills/skate-physics/references/operations.md").readText().contains("`physics.editJoint`"))
+        assertEquals("@AGENTS.md\n", File(dir, "CLAUDE.md").readText())
+    }
+
+    @Test
+    fun AiKit_KeepsExistingFilesAndLeavesThemOutOfTheManifest() {
+        File(dir, "AGENTS.md").writeText("mine")
+        val written = AiKit.write(dir, "Demo", EmptyTemplate.ID)
+        assertEquals("mine", File(dir, "AGENTS.md").readText())
+        assertFalse(written.any { it.name == "AGENTS.md" })
+        assertFalse("\"AGENTS.md\"" in File(dir, AiKit.MANIFEST).readText())
+    }
+
+    @Test
+    fun AiKit_AddsMissingGitIgnoreEntriesOnce() {
+        File(dir, ".gitignore").writeText("Builds/\n*.log")
+        AiKit.addGitIgnoreEntries(File(dir, ".gitignore"))
+        AiKit.addGitIgnoreEntries(File(dir, ".gitignore"))
+        assertEquals("Builds/\n*.log\nCaptures/\n", File(dir, ".gitignore").readText())
+        AiKit.addGitIgnoreEntries(File(dir, "new/.gitignore").apply { parentFile.mkdirs() })
+        assertEquals("Builds/\nCaptures/\n", File(dir, "new/.gitignore").readText())
+    }
+
+    @Test
+    fun AiKit_RendersProjectNameAndRejectsUnknownPlaceholders() {
+        val text = AiKit.expand("{{projectName}} from {{template}}", mapOf("projectName" to "Demo", "template" to "tetris"))
+        assertEquals("Demo from tetris", text)
+        assertFailsWith<IllegalArgumentException> { AiKit.expand("{{nope}}", emptyMap()) }
+        assertFailsWith<IllegalStateException> { AiKit.expand("{{ops:nope}}", emptyMap()) }
+    }
+
+    @Test
+    fun AiKit_OperationTablesListAreasAndSingleOperations() {
+        val text = AiKit.expand("{{ops:fracture,entity.createUi}}", emptyMap())
+        assertTrue("## fracture" in text && "### `fracture.create` (edit)" in text && "### `entity.createUi` (edit)" in text)
+        assertFalse("`entity.delete`" in text)
+    }
+
+    @Test
+    fun AiKit_AgentFrontmatterMapsCapabilitiesPerTool() {
+        val agent = AiKitManifest.agents.first { it.name == "skate-playtester" }
+        val claude = AiKit.agentFile(AiTool.CLAUDE_CODE, agent, "body\n")
+        val copilot = AiKit.agentFile(AiTool.COPILOT, agent, "body\n")
+        val query = EditorOperations.all.first { it.kind == OpKind.QUERY }
+        val edit = EditorOperations.all.first { it.kind == OpKind.EDIT }
+        val claudeTools = AiKit.frontmatter(claude).getValue("tools")
+        assertTrue("Read" in claudeTools && "Bash" in claudeTools && "mcp__skate__${query.toolName}" in claudeTools)
+        assertFalse("Edit" in claudeTools || "mcp__skate__*" in claudeTools || "mcp__skate__${edit.toolName}," in "$claudeTools,")
+        assertTrue("skills:\n  - skate-testing\n" in claude)
+        val copilotTools = AiKit.frontmatter(copilot).getValue("tools")
+        assertTrue("'execute'" in copilotTools && "'skate/${query.toolName}'" in copilotTools && "'edit'" !in copilotTools)
+        assertEquals(agent.description, AiKit.frontmatter(copilot)["description"])
+    }
+
+    @Test
+    fun AiKit_UseForSentenceFeedsTheSkillTable() {
+        assertEquals("Scenes and prefabs", AiKitReferences.useFor("What it is. Use for scenes and prefabs. Not for x (skate-y)."))
+    }
+}

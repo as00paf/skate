@@ -108,6 +108,12 @@ enum class ExportDetail(val key: String) {
     /** Args: the folders searched, `; `-separated. */
     ANDROID_TEMPLATE_MISSING("lbl.export.detail.android_template_missing"),
 
+    /** No `skate-player.aab` for an App Bundle export. Args: the folders searched, `; `-separated. */
+    ANDROID_BUNDLE_TEMPLATE_MISSING("lbl.export.detail.android_bundle_template_missing"),
+
+    /** An App Bundle export would be signed with the debug keystore, which Google Play refuses. No args. */
+    ANDROID_BUNDLE_DEBUG_KEYSTORE("lbl.export.detail.android_bundle_debug_keystore"),
+
     /** Args: the assembler's or a build tool's message. */
     ANDROID_FAILED("lbl.export.detail.android_failed"),
 }

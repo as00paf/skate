@@ -22,11 +22,15 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     application
     jacoco
+    alias(libs.plugins.detekt)
 }
 
 application {
     mainClass.set("com.pafoid.skate.MainKt")
+    // bin/skate is the CLI's (below); the folder keeps the name skate
+    applicationName = "skate-editor"
 }
+distributions.named("main") { distributionBaseName.set("skate") }
 
 repositories {
     mavenCentral()
@@ -134,15 +138,6 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
-}
-
-// The engine shaders live in the repo's assets/Shaders (engine:Shaders/...) and are also put in
-// the jar under /shaders/, so the editor, the tests and the exported game keep a classpath copy.
-tasks.processResources {
-    from("assets/Shaders") { into("shaders") }
-    // The skater configs are engine:Data/... and engine:Animations/... defaults with a jar copy under /configs/.
-    from("assets/Data") { include("*.character.json"); into("configs") }
-    from("assets/Animations") { include("*.controller.json"); into("configs") }
 }
 
 // Coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
@@ -290,6 +285,24 @@ allprojects {
     }
 }
 
+// Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
+// `check`. Findings older than the linters are in each module's detekt-baseline.xml, so only new ones fail;
+// `detektBaseline` rewrites the baselines. Rules and the reasons for the ones turned off: config/detekt/detekt.yml.
+val detektFormatting = libs.detekt.formatting
+allprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        apply(plugin = "io.gitlab.arturbosch.detekt")
+        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+            buildUponDefaultConfig = true
+            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+            baseline = file("detekt-baseline.xml")
+        }
+        dependencies.add("detektPlugins", detektFormatting)
+        tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
+        tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
+    }
+}
+
 tasks.withType<Test>().configureEach {
     // End-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
     providers.gradleProperty("skate.gameJarToken").orNull?.let { systemProperty("skate.gameJarToken", it) }
@@ -299,18 +312,20 @@ tasks.withType<Test>().configureEach {
 
 // Standalone game jar (build/libs/skate-game.jar), copied by the editor's export (ProjectExporter).
 // Built with the editor (run, assemble/build, and IntelliJ's PAFSK8 run configuration) so exports never ship stale
-// game code. Two steps keep it cheap: the dependencies are packed once into gameLibsJar (redone only when
-// the runtime classpath changes), then gameJar compresses just the engine/game classes and copies the dependency
-// entries raw. Same single fat jar as before, with the main classes first (they win over duplicate dependency entries).
-/** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator). */
+// game code. It holds the engine modules only: their classes and resources, and :engine-desktop's runtime
+// dependencies; the editor's classes and libraries (ImGui, JGit, JTS) stay out. Two steps keep it cheap: the
+// dependencies are packed once into gameLibsJar (redone only when the engine's runtime classpath changes), then
+// gameJar compresses just the engine classes and copies the dependency entries raw. One fat jar, with the engine
+// classes first (they win over duplicate dependency entries).
+/** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator), should one reach the engine's classpath. */
 fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core")
 
 /** The engine modules' own jars on the runtime classpath: gameJar takes their classes directly, not from the libs. */
 fun isEngineModuleJar(jarName: String): Boolean = engineModules.any { jarName == "${it.name}.jar" }
 
 /**
- * One game jar per platform, each with only its platform's natives. The runtime classpath carries Windows';
- * these configurations carry the Linux and macOS ones (LWJGL, Bullet, Jolt, imgui).
+ * One game jar per platform, each with only its platform's natives. The engine's runtime classpath carries Windows';
+ * these configurations carry the Linux and macOS ones (LWJGL, Bullet, Jolt).
  */
 val gameNativesLinux: Configuration by configurations.creating
 val gameNativesMacos: Configuration by configurations.creating
@@ -328,30 +343,30 @@ dependencies {
     add(gameNativesMacos.name, "org.lwjgl:lwjgl-vulkan:$lwjglVersion:natives-macos-arm64")
     val bullet = libs.versions.libbulletjme.get()
     val jolt = libs.versions.joltjni.get()
-    val imgui = libs.versions.imgui.get()
     add(gameNativesLinux.name, "com.github.stephengold:Libbulletjme-Linux64:$bullet:SpRelease")
     add(gameNativesLinux.name, "com.github.stephengold:jolt-jni-Linux64:$jolt:ReleaseSp")
-    add(gameNativesLinux.name, "io.github.spair:imgui-java-natives-linux:$imgui")
     add(gameNativesMacos.name, "com.github.stephengold:Libbulletjme-MacOSX64:$bullet:SpRelease")
     add(gameNativesMacos.name, "com.github.stephengold:Libbulletjme-MacOSX_ARM64:$bullet:SpRelease")
     add(gameNativesMacos.name, "com.github.stephengold:jolt-jni-MacOSX64:$jolt:ReleaseSp")
     add(gameNativesMacos.name, "com.github.stephengold:jolt-jni-MacOSX_ARM64:$jolt:ReleaseSp")
-    add(gameNativesMacos.name, "io.github.spair:imgui-java-natives-macos:$imgui")
 }
 
-/** Windows native jars (LWJGL natives, Bullet and Jolt release binaries, imgui), left out of the other platforms' jars. */
+/** Windows native jars (LWJGL natives, Bullet and Jolt release binaries), left out of the other platforms' jars. */
 fun isWindowsNative(jarName: String): Boolean =
     "natives-windows" in jarName || jarName.endsWith("-SpRelease.jar") || jarName.endsWith("-ReleaseSp.jar")
+
+/** What the exported game runs on: :engine-desktop's runtime classpath (it carries :engine-runtime's), not the editor's. */
+val gameRuntimeClasspath = project(":engine-desktop").configurations.named("runtimeClasspath")
 
 /** The merged runtime dependencies of [platform]'s game jar ([natives] replace the Windows natives when given). */
 fun gameLibsJar(name: String, platform: String, natives: Configuration?) = tasks.register<Jar>(name) {
     description = "Runtime dependencies of the standalone $platform game, merged once (input of gameJar)."
     archiveBaseName.set(if (natives == null) "skate-game-libs" else "skate-game-libs-$platform")
     destinationDirectory.set(layout.buildDirectory.dir("tmp/gameLibs"))
-    dependsOn(configurations.runtimeClasspath)
+    dependsOn(gameRuntimeClasspath)
     natives?.let { dependsOn(it) }
     from({
-        val runtime = configurations.runtimeClasspath.get()
+        val runtime = gameRuntimeClasspath.get()
             .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) && !isEngineModuleJar(it.name) }
             .filter { natives == null || !isWindowsNative(it.name) }
         (runtime + natives?.files.orEmpty()).map { zipTree(it) }
@@ -444,11 +459,10 @@ abstract class GameJarTask : DefaultTask() {
 val gameJar = tasks.register<GameJarTask>("gameJar") {
     group = "skate"
     description = "Builds build/libs/skate-game.jar (Windows) and skate-game-linux.jar / skate-game-macos.jar, the standalone games the editor exports."
-    classes.from(sourceSets.main.get().output)
-    // The engine's classes and resources come from its two modules
+    // The engine's classes and resources, from its two modules; the editor's (this project's) output stays out
     for (module in engineModules) classes.from(module.the<SourceSetContainer>()["main"].output)
     libsJar.set(gameLibsJar.flatMap { it.archiveFile })
-    mainClass.set("com.pafoid.skate.game.GameMainKt")
+    mainClass.set("com.pafoid.skate.engine.launcher.GameMainKt")
     archiveFile.set(layout.buildDirectory.file("libs/skate-game.jar"))
     platformLibsJars.from(gameLibsJarLinux.flatMap { it.archiveFile }, gameLibsJarMacos.flatMap { it.archiveFile })
     platformArchives.from(layout.buildDirectory.file("libs/skate-game-linux.jar"), layout.buildDirectory.file("libs/skate-game-macos.jar"))
@@ -469,13 +483,59 @@ if (findProject(":android") != null) {
     tasks.matching { it.name in setOf("installDist", "distZip", "distTar") }.configureEach { dependsOn(":android:playerTemplate") }
 }
 
-// Runs the standalone game (GameMain) on an exported pack. From classes there is no jar folder to find
-// game.bin in, so the pack is explicit: gradlew runGame -PskateBin=<project>/builds/game.bin (or SKATE_BIN=<path>).
+// The editor's distribution carries the CLI (bin/skate) and the MCP server (bin/skate-mcp) beside the editor
+// (bin/skate-editor), their jars in the shared lib/, and the engine's assets/ at its root, where EngineRoot finds them
+// from lib/. bin/add-to-path (src/dist) puts bin/ on the user's PATH, so a game's .mcp.json runs skate-mcp by name.
+val launchers = mapOf(
+    "skate" to (":tools:cli" to "com.pafoid.skate.cli.SkateCliKt"),
+    "skate-mcp" to (":tools:mcp" to "com.pafoid.skate.mcp.SkateMcpKt"),
+)
+for ((launcher, module) in launchers) {
+    val (path, main) = module
+    val id = launcher.replace("-", "")
+    val runtime = configurations.create("${id}LauncherRuntime") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        // The editor's runtime classpath attributes, so the launcher resolves the same variants (LWJGL natives, jvm)
+        val source = configurations.runtimeClasspath.get().attributes
+        source.keySet().forEach { key ->
+            @Suppress("UNCHECKED_CAST")
+            attributes.attribute(key as Attribute<Any>, source.getAttribute(key)!!)
+        }
+    }
+    dependencies.add(runtime.name, project(path))
+    val scripts = tasks.register<CreateStartScripts>("${id}StartScripts") {
+        group = "distribution"
+        description = "Writes the start scripts of $launcher ($path) for the editor's distribution."
+        applicationName = launcher
+        mainClass.set(main)
+        classpath = runtime
+        outputDir = layout.buildDirectory.dir("launchers/$launcher").get().asFile
+    }
+    distributions.named("main") {
+        contents {
+            from(scripts) { into("bin") }
+            from(runtime) { into("lib") }
+        }
+    }
+}
+distributions.named("main") {
+    contents {
+        // The launchers' lib/ repeats the editor's jars
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        from(layout.projectDirectory.dir("assets")) { into("assets") }
+        filesMatching("bin/*.sh") { permissions { unix("rwxr-xr-x") } }
+    }
+}
+
+// Runs the standalone game (GameMain) on an exported pack, from the game jar an export ships (skate-game.jar), so the
+// run is what players get. The pack is explicit: gradlew runGame -PskateBin=<project>/builds/game.bin (or SKATE_BIN=<path>).
 tasks.register<JavaExec>("runGame") {
     group = "skate"
     description = "Runs the exported game: -PskateBin=<path to game.bin> (File > Export Project writes it to <project>/builds)."
-    mainClass.set("com.pafoid.skate.game.GameMainKt")
-    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.pafoid.skate.engine.launcher.GameMainKt")
+    dependsOn(gameJar)
+    classpath = files(gameJar.flatMap { it.archiveFile })
     val bin = providers.gradleProperty("skateBin").orElse(providers.environmentVariable("SKATE_BIN"))
     val root = layout.projectDirectory
     doFirst {

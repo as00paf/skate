@@ -47,7 +47,6 @@ class SkateCharacterTest {
 
     @Test
     fun Skate_ComponentsAreFilledFromTheConfigAndRegisteredForScenes() {
-        SkateGameplay.register()
         val skater = SkateCharacter.standalone(cfg)
         assertEquals(cfg, skater.config, "the components hold every riding value of the preset")
         assertTrue(GameComponents.isRegistered(SkateStateComponent::class))

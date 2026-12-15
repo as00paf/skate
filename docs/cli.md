@@ -17,29 +17,37 @@ Commands:
          [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
          [--splash <png/jpg>] [--ai-files] [--vcs]
                                             Create a new project (default folder: current directory,
-                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing
+                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
   export <project> --out <folder> [--target windows|linux|macos|android|pack_only]
-         [--android-sdk <folder>]           Export the game into <folder> as the editor does (project.export);
+         [--android-sdk <folder>] [--bundle]
+                                            Export the game into <folder> as the editor does (project.export);
                                             default target pack_only (game.bin only, no game jar); android
                                             writes a signed <name>.apk (needs the Android SDK and the player
-                                            template, see docs/android.md)
+                                            template, see docs/android.md); android --bundle writes the App
+                                            Bundle <name>.aab for Google Play instead, signed with the
+                                            project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
                                             Run a copy of a scene headless and print engine stats (scene.run)
-  sample [feature-showcase|marble-run|tetris|big-island|parkour|racing] [--dir <folder>]
+  sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
-  ops [--area <area>]                       List the editor operations and their options
+  ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
+                                            only those whose id, description or options contain every word
   op <id> <project> [--<option> <value>]... [--dry-run]
                                             Run one operation; edits are saved unless --dry-run
   batch <project> <file.jsonl> [--dry-run]  Run one operation per line ({"op": <id>, "args": {...}}) in one
                                             session, stopping at the first failure; saved at the end
+  ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
+                                            this engine's kit; files you changed are kept, with the new
+                                            version beside them as <file>.new, unless --force
   help, --help, -h                          Show this help
 
-<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export and run
-are aliases of the operations project.create, project.validate, project.pack, project.export and scene.run;
-they print the operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
+<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
+ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
@@ -692,6 +700,17 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
+### operations
+
+#### `operations.search` (query)
+
+Finds operations whose id, description or options contain every word of the query
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--query` | string | yes | Words to find, such as 'rigid body' or 'export android' |
+| `--area` | string | no | Only this area (the id's first part, such as entity) |
+
 ### physics
 
 #### `physics.editJoint` (edit)
@@ -791,6 +810,7 @@ Saves, validates, packs and exports the game
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--excludedScenes` | string | no | Comma-separated scene paths left out |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
+| `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
 #### `project.info` (query)
 
@@ -993,6 +1013,14 @@ Texture resolution preset
 
 Closes the session's project; unsaved changes are lost
 
+#### `project.updateAiFiles` (file)
+
+Updates the project's AI files (AGENTS.md, skills, agents, MCP config) to this engine's kit; files you changed are kept, with the new version beside each as a .new file
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--force` | bool | no | Overwrite files you changed too (default false) |
+
 #### `project.validate` (query)
 
 Checks the project file, its scenes and assets folders; missing asset references are warnings
@@ -1057,7 +1085,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames and reports engine stats; the scene is not changed
+Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

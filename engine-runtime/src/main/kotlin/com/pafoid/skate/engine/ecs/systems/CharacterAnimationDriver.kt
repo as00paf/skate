@@ -20,9 +20,16 @@ object CharacterAnimationDriver {
 
     /**
      * A mount change always re-requests: it swaps clip sets even when the state name stays the same (on-foot IDLE ->
-     * riding IDLE). Null [animator]: the state is still remembered.
+     * riding IDLE). Null [animator]: the state is still remembered. Bools and triggers go out every frame, with or
+     * without a request; triggers once.
      */
     fun apply(animation: CharacterAnimationComponent, animator: Animator?) {
+        val parameters = animator?.parameters
+        if (parameters != null) {
+            animation.bools.forEach(parameters::setBool)
+            animation.triggers.forEach(parameters::setTrigger)
+        }
+        animation.triggers.clear()
         if (!animation.pending) return
         animation.pending = false
         if (animator != null) {
@@ -36,7 +43,7 @@ object CharacterAnimationDriver {
             if (animation.requestedState != animation.state || animation.remount) {
                 animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_CLIP_BLEND) }
             }
-            animator.parameters?.let { parameters -> animation.floats.forEach(parameters::setFloat) }
+            parameters?.let { p -> animation.floats.forEach(p::setFloat) }
         }
         animation.state = animation.requestedState
         animation.remount = false

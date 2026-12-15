@@ -1,0 +1,130 @@
+---
+name: skate-scripting
+description: "Game logic in scripts: the script lifecycle, `ctx`, events between scripts, saves, seeded random numbers and hot reload; Kotlin `.kts` first. Use for writing or fixing scripts and their inspector properties. Not for placing entities (skate-scenes) or testing a run (skate-testing)."
+---
+
+# Skate Scripting
+
+Game logic is scripts under `Assets/Scripts/`: Kotlin Script (`.kts`) first; Lua (`.lua`) and, on desktop,
+TypeScript (`.ts`) use the same API. A script runs on the entity it is attached to through a Script component
+(`ScriptComponent`). The engine calls its lifecycle functions, each with `ctx`, the script's whole view of the game.
+The full API (every type, member and signature) is in `references/script-api.md`; never call a member that is not
+listed there.
+
+## Lifecycle
+
+```kotlin
+onCreate { ctx -> }                 // once, when the scene starts (or the entity is created)
+onUpdate { ctx, dt -> }             // every frame; dt in seconds
+onFixedUpdate { ctx, dt -> }        // every physics step; move bodies here
+onDestroy { ctx -> }                // when the entity or the scene goes away
+```
+
+Top-level `val` and `var` are the script's own state; each attached entity gets its own instance. The editor
+hot-reloads a script when you save it: top-level values start again, `ctx.state` survives the reload, and
+ctx.reloadCount says how many times it happened. In the `.kts` file, the script API types, `Vector3f` and
+`Vector4f` are imported for you; import anything else (`kotlin.math.sin`) yourself.
+
+## What `ctx` gives you
+
+| Need | Use |
+|---|---|
+| This entity, its transform | `ctx.entity`, `ctx.entity.transform.position` (mutable, world space) |
+| Other entities | `ctx.scene.find("Name")`, `ctx.scene.findAll("Coin")`, `ctx.scene.destroy(e)` |
+| A component of an entity | `e.getComponent(ScriptRigidBody::class)` (also `ScriptVehicle`, `ScriptAudioSource`, `ScriptUiText`, `ScriptMaterial`, `ScriptHealth`, `ScriptAi`, `ScriptNavAgent`); null when it has none |
+| Player input | `ctx.input.action("game.move_x")` (-1 to 1), `ctx.input.isActionDown`, `ctx.input.wasActionPressed` |
+| Physics queries | `ctx.physics.raycastHit(from, to)`, `ctx.physics.overlapBox(center, halfExtents)` (see `skate-physics`) |
+| Talk to other scripts | `ctx.events.emit("score.changed", 10)`, `ctx.events.on("score.changed") { payload -> }` |
+| Time | `ctx.time.elapsed`, `ctx.time.deltaTime` |
+| Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
+| Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
+| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
+| Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |
+| Logging | `ctx.log.info`, `ctx.log.warn`, `ctx.log.error` |
+
+## Inspector properties
+
+Declare a tunable value with one comment line; the editor shows it in the inspector and stores it on the Script
+component, so a designer tunes it without touching code:
+
+```kotlin
+// @param speed: Float = 5.0
+// @param coinTag: String = Coin
+```
+
+Types: `String`, `Float`, `Int`, `Bool`. Read with `ctx.properties["speed"]?.toFloatOrNull() ?: 5f`. Set from the
+command line with `script.editProperties` (values are strings, the whole set).
+
+## Worked example: collect coins, keep score
+
+`Assets/Scripts/CoinCollector.kts`, attached to the player:
+
+```kotlin
+// Collects every entity named "Coin" the player touches and keeps the score.
+// @param pickupRadius: Float = 1.0
+
+var score = 0
+
+onCreate { ctx ->
+    score = (ctx.state["score"] as? Int) ?: 0
+    ctx.log.info("${ctx.entity.name} collects coins")
+}
+
+onUpdate { ctx, dt ->
+    val radius = ctx.properties["pickupRadius"]?.toFloatOrNull() ?: 1f
+    val me = ctx.entity.transform.position
+    for (coin in ctx.scene.findAll("Coin")) {
+        coin.transform.rotation.y += 90f * dt
+        if (coin.transform.position.distance(me) < radius) {
+            ctx.scene.destroy(coin)
+            score += 1
+            ctx.state["score"] = score
+            ctx.events.emit("score.changed", score)
+            ctx.scene.find("CoinSound")?.getComponent(ScriptAudioSource::class)?.play()
+        }
+    }
+    if (ctx.input.wasActionPressed("game.save")) ctx.saves.save("quick")
+}
+```
+
+Attach it and set its property (the entity must exist; `skate-scenes`):
+
+```
+skate op component.add . --scene MainScene --entity Player --type ScriptComponent
+skate op script.setPath . --scene MainScene --entity Player --path Assets/Scripts/CoinCollector.kts
+skate op script.editProperties . --scene MainScene --entity Player --properties '{"pickupRadius": "1.5"}'
+```
+
+Another script (the HUD) listens with `ctx.events.on("score.changed") { s -> ... }` and shows the value through
+a string key (`skate-game-ui`). Write the script file directly or with `script.save`; both are fine for scripts.
+
+## Patterns
+
+- **Find once, use often**: look entities up in `onCreate` when they never change; `ctx.scene.find` walks the
+  scene.
+- **Moving things**: set `transform.position` for kinematic or non-physics objects; for a Rigid Body set
+  `linearVelocity` (or `teleport`) in `onFixedUpdate`, never its position, or physics fights you.
+- **Timers**: count `dt` down in a top-level `var`, or compare against `ctx.time.elapsed`.
+- **Game state machine**: an `Int` or enum in a top-level `var`, a `when` in `onUpdate`.
+- **Engine events**: AI scripts receive `ai.state_changed` and `ai.target_spotted` through `ctx.events.on`.
+- **Repeatable runs**: use `ctx.random` (seeded), never `kotlin.random.Random` or `Math.random()`.
+
+## Lua and TypeScript
+
+Same lifecycle names (`onCreate(ctx)`, `onUpdate(ctx, dt)`...) and the same `ctx`; components are looked up by name,
+`ctx.entity.component("RigidBody")`, instead of by Kotlin class. Parameters are declared with `-- @param` in
+Lua and `// @param` in TypeScript. The desktop engine loads TypeScript; prefer Kotlin for a game
+that also ships on Android.
+
+## Common mistakes
+
+- Reading raw keys (`ctx.input.isKeyDown(32)`) instead of actions: the gamepad and rebinding stop working.
+- Text the player sees written in the script: use a string key (`skate-project`).
+- Keeping state in a top-level `var` that must survive a hot reload: put it in `ctx.state`.
+- Calling a member that is not in `references/script-api.md`: the script fails to compile.
+- Setting a dynamic body's position every frame: set its velocity instead.
+- Not reading the log: compile and runtime errors of scripts are logged there (`AGENTS.md`, "How to work").
+
+## References
+
+{{references}}

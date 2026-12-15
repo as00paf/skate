@@ -218,9 +218,13 @@ internal class GlesTexture(
     /** The LWJGL binding reads only direct buffers. */
     private fun direct(data: ByteBuffer): ByteBuffer = if (data.isDirect) data else staged(data)
 
-    private fun staged(data: ByteBuffer): ByteBuffer = device.staging.take(data.remaining()).also { it.put(data.duplicate()).flip() }
+    private fun staged(data: ByteBuffer): ByteBuffer =
+        if (api.readsHeapBuffers) data.duplicate()
+        else device.staging.take(data.remaining()).also { it.put(data.duplicate()).flip() }
 
-    private fun staged(bytes: ByteArray): ByteBuffer = device.staging.take(bytes.size).also { it.put(bytes).flip() }
+    private fun staged(bytes: ByteArray): ByteBuffer =
+        if (api.readsHeapBuffers) ByteBuffer.wrap(bytes)
+        else device.staging.take(bytes.size).also { it.put(bytes).flip() }
 
     private companion object {
         /** GL's default `GL_UNPACK_ALIGNMENT`, which full uploads use. */

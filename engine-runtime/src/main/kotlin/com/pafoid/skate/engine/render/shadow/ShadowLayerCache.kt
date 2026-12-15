@@ -13,6 +13,9 @@ class ShadowLayerCache(capacity: Int) {
     /** E.g. after the shadow map storage was reallocated. */
     fun invalidateAll() = signatures.fill(NONE)
 
+    /** Whether the layer holds [signature], without recording anything. */
+    fun isCurrent(layer: Int, signature: Long): Boolean = layer in signatures.indices && signatures[layer] == signature
+
     /** Records the signature as the layer's content. */
     fun needsRender(layer: Int, signature: Long): Boolean {
         if (layer !in signatures.indices) return true

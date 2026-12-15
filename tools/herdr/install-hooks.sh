@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Points git at tools/herdr/hooks (core.hooksPath) for the main checkout and every worktree. Idempotent; run by herd.sh.
+# Points git at tools/herdr/hooks (core.hooksPath) for the main checkout and every worktree, which installs every hook
+# there (pre-commit, pre-push). Idempotent; run by herd.sh.
 # The path is relative, so each worktree runs the hooks of its own checkout. A worktree with its own config
 # (extensions.worktreeConfig) that overrides core.hooksPath is reset to the same value.
 set -euo pipefail
@@ -12,4 +13,4 @@ git -C "$repo" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS=
     git -C "$wt" config --worktree core.hooksPath "$want"
   fi
 done
-echo "git hooks: core.hooksPath=$want ($(git -C "$repo" worktree list | wc -l | tr -d ' ') checkouts)"
+echo "git hooks: core.hooksPath=$want, $(ls "$repo/$want" | tr '\n' ' ')($(git -C "$repo" worktree list | wc -l | tr -d ' ') checkouts)"

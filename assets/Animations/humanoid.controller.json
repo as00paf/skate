@@ -99,6 +99,15 @@
       "motion": "parkour_climb_up",
       "loop": false,
       "pinRoot": true
+    },
+    {
+      "name": "death",
+      "motion": "combat_death",
+      "loop": false,
+      "ik": {
+        "Left foot": 0.0,
+        "Right foot": 0.0
+      }
     }
   ],
   "transitions": [
@@ -222,6 +231,17 @@
         }
       ],
       "duration": 0.15
+    },
+    {
+      "from": null,
+      "to": "death",
+      "conditions": [
+        {
+          "parameter": "death",
+          "op": "TRUE"
+        }
+      ],
+      "duration": 0.15
     }
   ],
   "motions": {
@@ -264,6 +284,33 @@
           }
         }
       ]
+    },
+    "combat_aim": {
+      "type": "blend1d",
+      "parameter": "aimPitch",
+      "children": [
+        {
+          "threshold": -69.0,
+          "motion": {
+            "type": "clip",
+            "clip": "combat_aim_up"
+          }
+        },
+        {
+          "threshold": 0.0,
+          "motion": {
+            "type": "clip",
+            "clip": "combat_aim_neutral"
+          }
+        },
+        {
+          "threshold": 79.0,
+          "motion": {
+            "type": "clip",
+            "clip": "combat_aim_down"
+          }
+        }
+      ]
     }
   },
   "clips": [
@@ -272,7 +319,14 @@
     "engine:Animations/Swim/Mixamo/swim_under_idle.skanim",
     "engine:Animations/Swim/Mixamo/swim_under.skanim",
     "engine:Animations/Swim/Mixamo/swim_dive_in.skanim",
-    "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim"
+    "engine:Animations/Parkour/Mixamo/parkour_climb_up.skanim",
+    "engine:Animations/Combat/combat_aim_neutral.skanim",
+    "engine:Animations/Combat/combat_aim_up.skanim",
+    "engine:Animations/Combat/combat_aim_down.skanim",
+    "engine:Animations/Combat/combat_fire.skanim",
+    "engine:Animations/Combat/combat_melee.skanim",
+    "engine:Animations/Combat/combat_hit.skanim",
+    "engine:Animations/Combat/combat_death.skanim"
   ],
   "tilts": [
     {
@@ -286,6 +340,213 @@
         "swim_under_idle",
         "swim_under"
       ]
+    }
+  ],
+  "layers": [
+    {
+      "name": "upper body",
+      "defaultState": "off",
+      "states": [
+        {
+          "name": "off",
+          "motion": ""
+        },
+        {
+          "name": "aim",
+          "motion": "combat_aim"
+        },
+        {
+          "name": "melee",
+          "motion": "combat_melee",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": null,
+          "to": "off",
+          "conditions": [
+            {
+              "parameter": "death",
+              "op": "TRUE"
+            }
+          ],
+          "duration": 0.2
+        },
+        {
+          "from": null,
+          "to": "melee",
+          "conditions": [
+            {
+              "parameter": "melee",
+              "op": "TRIGGER"
+            },
+            {
+              "parameter": "death",
+              "op": "FALSE"
+            }
+          ],
+          "duration": 0.1
+        },
+        {
+          "from": "melee",
+          "to": "aim",
+          "conditions": [
+            {
+              "parameter": "aim",
+              "op": "TRUE"
+            }
+          ],
+          "duration": 0.2,
+          "hasExitTime": true,
+          "exitTime": 0.85
+        },
+        {
+          "from": "melee",
+          "to": "off",
+          "conditions": [],
+          "duration": 0.2,
+          "hasExitTime": true,
+          "exitTime": 0.85
+        },
+        {
+          "from": "off",
+          "to": "aim",
+          "conditions": [
+            {
+              "parameter": "aim",
+              "op": "TRUE"
+            },
+            {
+              "parameter": "death",
+              "op": "FALSE"
+            }
+          ],
+          "duration": 0.2
+        },
+        {
+          "from": "aim",
+          "to": "off",
+          "conditions": [
+            {
+              "parameter": "aim",
+              "op": "FALSE"
+            }
+          ],
+          "duration": 0.25
+        }
+      ],
+      "mask": {
+        "preset": "UPPER_BODY"
+      },
+      "blend": "OVERRIDE"
+    },
+    {
+      "name": "recoil",
+      "defaultState": "off",
+      "states": [
+        {
+          "name": "off",
+          "motion": ""
+        },
+        {
+          "name": "fire",
+          "motion": "combat_fire",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": null,
+          "to": "off",
+          "conditions": [
+            {
+              "parameter": "death",
+              "op": "TRUE"
+            }
+          ],
+          "duration": 0.1
+        },
+        {
+          "from": null,
+          "to": "fire",
+          "conditions": [
+            {
+              "parameter": "fire",
+              "op": "TRIGGER"
+            },
+            {
+              "parameter": "death",
+              "op": "FALSE"
+            }
+          ],
+          "duration": 0.05
+        },
+        {
+          "from": "fire",
+          "to": "off",
+          "conditions": [],
+          "duration": 0.1,
+          "hasExitTime": true,
+          "exitTime": 1.0
+        }
+      ],
+      "mask": {
+        "preset": "UPPER_BODY"
+      },
+      "blend": "ADDITIVE"
+    },
+    {
+      "name": "hit",
+      "defaultState": "off",
+      "states": [
+        {
+          "name": "off",
+          "motion": ""
+        },
+        {
+          "name": "hit",
+          "motion": "combat_hit",
+          "loop": false
+        }
+      ],
+      "transitions": [
+        {
+          "from": null,
+          "to": "off",
+          "conditions": [
+            {
+              "parameter": "death",
+              "op": "TRUE"
+            }
+          ],
+          "duration": 0.1
+        },
+        {
+          "from": null,
+          "to": "hit",
+          "conditions": [
+            {
+              "parameter": "hit",
+              "op": "TRIGGER"
+            },
+            {
+              "parameter": "death",
+              "op": "FALSE"
+            }
+          ],
+          "duration": 0.05
+        },
+        {
+          "from": "hit",
+          "to": "off",
+          "conditions": [],
+          "duration": 0.1,
+          "hasExitTime": true,
+          "exitTime": 1.0
+        }
+      ],
+      "blend": "ADDITIVE"
     }
   ]
 }

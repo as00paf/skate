@@ -23,7 +23,11 @@ class FakeInputBackend(override val joystickSlots: Int = 4) : InputBackend {
     var onPoll: () -> Unit = {}
     override var rumble: RumbleBackend = NoOpRumbleBackend
 
+    var detaches = 0
+
     override fun pollEvents() = onPoll()
+
+    override fun detach() { detaches++ }
 
     override fun attach(keys: KeyListener, mouse: MouseListener) {
         this.keys = keys

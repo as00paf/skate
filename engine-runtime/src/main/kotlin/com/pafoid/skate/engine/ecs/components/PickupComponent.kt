@@ -9,6 +9,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 class PickupComponent(
     var itemId: String = "",
-    var count: Int = 1,
+    @Range(min = 1.0) var count: Int = 1,
     var autoPickup: Boolean = false,
 ) : Component()

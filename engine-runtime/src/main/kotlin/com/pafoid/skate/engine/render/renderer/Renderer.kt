@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer
 
+import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.EngineStats
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 
 class Renderer(
     var renderResources: RenderResources,
@@ -162,6 +164,10 @@ class Renderer(
         renderResources.localShadowMap?.destroy()
 
         renderResources.renderPasses.postProcess.destroy()
+
+        // The static baker holds the asset manager and this model renderer
+        val baker = FoliageImpostors.baker
+        if (baker is ImpostorBaker && baker.bakesWith(renderResources.renderers.model)) FoliageImpostors.baker = null
     }
 
     fun resize(width: Int, height: Int) {

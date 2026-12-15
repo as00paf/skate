@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.editor.settings.EditorSettings
+import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportArt
 import com.pafoid.skate.engine.utils.ExportOptions
@@ -29,6 +30,7 @@ data class ExportPreferences(
     val excludedScenes: Set<String> = emptySet(),
     val launcher: GameLauncher = GameLauncher.EXE,
     val embedPack: Boolean = false,
+    val androidFormat: AndroidFormat = AndroidFormat.APK,
 )
 
 interface ExportMemory {
@@ -59,18 +61,30 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     enum class Issue {
         INVALID_OUTPUT, GAME_JAR_MISSING, ICON_UNREADABLE,
         ANDROID_SDK_MISSING, ANDROID_TEMPLATE_MISSING, ANDROID_APP_INVALID, ANDROID_KEY_ALIAS_MISSING, ANDROID_KEYSTORE_MISSING, ANDROID_PASSWORD_MISSING,
+        ANDROID_DEBUG_KEYSTORE,
     }
 
     enum class InstallPhase { IDLE, RUNNING, SUCCEEDED, FAILED }
 
-    /** What an Android export finds on this machine; [hasPasswords] is false until a project keystore's password is typed. */
-    data class AndroidReadiness(val sdk: File?, val template: File?, val hasPasswords: Boolean = false)
+    /**
+     * What an Android export finds on this machine: [template] is the one for [androidFormat]; [hasPasswords] is false
+     * until a project keystore's password is typed; [debugKeystore] is the one Google Play refuses.
+     */
+    data class AndroidReadiness(
+        val sdk: File?,
+        val template: File?,
+        val hasPasswords: Boolean = false,
+        val debugKeystore: File = ApkSigning.debugKeystore(),
+    )
 
     var target: ExportTarget = ExportTarget.WINDOWS
     var mode: BuildMode = BuildMode.RELEASE
     var compress: Boolean = true
     var onlyReferenced: Boolean = true
     var launcher: GameLauncher = GameLauncher.EXE
+
+    /** For [ExportTarget.ANDROID]: an APK, or an App Bundle for Google Play. */
+    var androidFormat: AndroidFormat = AndroidFormat.APK
 
     /** Pack the data inside the game jar; with [GameLauncher.JAR] the build is a single file. */
     var embedPack: Boolean = false
@@ -102,6 +116,9 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
 
     val isBusy: Boolean get() = phase == Phase.SAVING || phase == Phase.RUNNING || installPhase == InstallPhase.RUNNING
 
+    /** The App Bundle of a finished Android export, for Google Play. */
+    val exportedBundle: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "aab" }
+
     /** The APK of a finished Android export, which "Install on device" installs. */
     val exportedApk: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "apk" }
 
@@ -130,7 +147,8 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     fun options(project: Project? = null): ExportOptions =
         ExportOptions(target, excluded.toSet(), compress, onlyReferenced, resolvedOutput(project), mode, launcher, embedPack)
 
-    fun preferences(): ExportPreferences = ExportPreferences(target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet(), launcher, embedPack)
+    fun preferences(): ExportPreferences =
+        ExportPreferences(target, mode, compress, onlyReferenced, outputDir.trim(), excluded.toSet(), launcher, embedPack, androidFormat)
 
     private fun applyPreferences(preferences: ExportPreferences) {
         target = preferences.target
@@ -140,6 +158,7 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         outputDir = preferences.outputDir
         launcher = preferences.launcher
         embedPack = preferences.embedPack
+        androidFormat = preferences.androidFormat
         excluded.clear()
         excluded += preferences.excludedScenes
     }
@@ -165,6 +184,8 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         if (android != null && android.sdk?.isDirectory != true) add(Issue.ANDROID_SDK_MISSING)
         if (android != null && android.template?.isFile != true) add(Issue.ANDROID_TEMPLATE_MISSING)
         if (AndroidExport.app(project).problems().isNotEmpty()) add(Issue.ANDROID_APP_INVALID)
+        val debugKeystore = android?.debugKeystore ?: ApkSigning.debugKeystore()
+        if (androidFormat == AndroidFormat.AAB && AndroidExport.usesDebugKeystore(project, debugKeystore)) add(Issue.ANDROID_DEBUG_KEYSTORE)
         val keystore = AndroidExport.keystoreFile(project) ?: return@buildList
         if (project.android.keyAlias.isBlank()) add(Issue.ANDROID_KEY_ALIAS_MISSING)
         if (!keystore.isFile) add(Issue.ANDROID_KEYSTORE_MISSING)

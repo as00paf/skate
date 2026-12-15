@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
@@ -126,6 +127,11 @@ class DebrisSystem(
         queue.clear()
         pools.clear()
         spawnedThisStep = 0
+    }
+
+    override fun destroy() {
+        DebrisSettings.detach(this)
+        super.destroy()
     }
 
     override fun shatter(request: ShatterRequest): Int {

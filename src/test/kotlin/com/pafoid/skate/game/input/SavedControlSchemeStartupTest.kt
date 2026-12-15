@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
-import com.pafoid.skate.game.player.SkateGameplay
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -27,7 +26,6 @@ class SavedControlSchemeStartupTest {
     private val pauseMenu = PauseMenuSystem(setFrozen = {}, options = options, settings = { locale.store })
 
     init {
-        SkateGameplay.register()
         SkateControls.select(ControlSchemes.DEFAULT.id)
         options.register(SkateControls.option())
         locale.onStoreChanged { pauseMenu.settingsChanged() }

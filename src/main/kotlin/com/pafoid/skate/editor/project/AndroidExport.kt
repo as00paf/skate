@@ -1,11 +1,14 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.export.android.AabAssembler
 import com.pafoid.skate.engine.export.android.AndroidApp
 import com.pafoid.skate.engine.export.android.ApkAssembler
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.export.android.ApkTools
+import com.pafoid.skate.engine.export.android.BundleSigner
 import com.pafoid.skate.engine.export.android.D8
+import com.pafoid.skate.engine.export.android.PlayListing
 import com.pafoid.skate.engine.export.android.androidSdkDir
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
@@ -36,10 +39,21 @@ class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
     }
 }
 
-/** The machine side of an Android export: where the SDK and the player's template APK are, and the APK's identity. */
+/** What an Android export builds: an APK to install on a device, or an App Bundle to upload to Google Play. */
+enum class AndroidFormat {
+    APK, AAB;
+
+    /** The player template this format is built from, found beside the game jars. */
+    val templateName: String get() = if (this == AAB) AndroidExport.BUNDLE_TEMPLATE_NAME else GameJarLocator.ANDROID_TEMPLATE_NAME
+}
+
+/** The machine side of an Android export: where the SDK and the player's templates are, and the app's identity. */
 object AndroidExport {
     /** Where an unset SDK preference looks, in order. */
     const val SDK_SEARCH = "%ANDROID_HOME%; %ANDROID_SDK_ROOT%; %LOCALAPPDATA%\\Android\\Sdk"
+
+    /** The player's release App Bundle (`:android:playerBundleTemplate`), beside the template APK. */
+    const val BUNDLE_TEMPLATE_NAME = "skate-player.aab"
 
     /** The preference when set (null if it is no folder), else the SDK Android Studio installs. */
     fun sdkDir(configured: String?, env: (String) -> String? = System::getenv): File? {
@@ -49,9 +63,15 @@ object AndroidExport {
 
     fun sdkSearched(configured: String?): String = configured?.trim()?.takeIf { it.isNotEmpty() } ?: SDK_SEARCH
 
-    fun templateSearch(): GameJarSearch = ExportWizard.gameJarLocator { null }.locate(GameJarLocator.ANDROID_TEMPLATE_NAME)
+    fun templateSearch(format: AndroidFormat = AndroidFormat.APK): GameJarSearch =
+        ExportWizard.gameJarLocator { null }.locate(format.templateName)
 
     fun apkName(project: Project): String = JPackageLauncher.exeName(project.name) + ".apk"
+
+    fun bundleName(project: Project): String = JPackageLauncher.exeName(project.name) + ".aab"
+
+    /** The 512x512 store listing icon written next to the `.aab` ([PlayListing.icon]). */
+    fun playIconName(project: Project): String = JPackageLauncher.exeName(project.name) + "-play-icon.png"
 
     fun packageId(project: Project): String =
         project.android.packageId.trim().ifEmpty { AndroidApp.defaultPackageId(project.name) }
@@ -71,7 +91,25 @@ object AndroidExport {
         passwords ?: throw IOException("no password for the keystore ${keystore.path}: type it in the Export window, or set ${ApkTools.STORE_PASSWORD_ENV}")
         return ApkSigning(keystore, alias, passwords.store, passwords.key)
     }
+
+    /** True when the project has no keystore of its own, or its keystore is the debug one: Google Play refuses both. */
+    fun usesDebugKeystore(project: Project, debugKeystore: File = ApkSigning.debugKeystore()): Boolean {
+        val keystore = keystoreFile(project) ?: return true
+        return sameFile(keystore, debugKeystore) || project.android.keyAlias.trim() == ApkSigning.DEBUG_ALIAS
+    }
+
+    /** [signing] for an App Bundle: the project's upload key, never the debug keystore. */
+    fun bundleSigning(project: Project, passwords: KeystorePasswords?, debugKeystore: File = ApkSigning.debugKeystore()): ApkSigning {
+        if (usesDebugKeystore(project, debugKeystore)) throw AndroidExportException(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE)
+        return signing(project, passwords)
+    }
+
+    private fun sameFile(a: File, b: File): Boolean =
+        runCatching { a.canonicalFile == b.canonicalFile }.getOrDefault(a.absoluteFile == b.absoluteFile)
 }
+
+/** An Android export refusal the wizard shows translated: [detail]'s key, filled with [args]. */
+class AndroidExportException(val detail: ExportDetail, val args: List<String> = emptyList()) : IOException(detail.key)
 
 /** Builds and signs the APK with the SDK's d8, zipalign and apksigner. */
 fun interface ApkBuilder {
@@ -86,10 +124,29 @@ fun interface ApkBuilder {
     }
 }
 
-/** Turns a packed Android export ([ExportResult] of the pack) into `<output>/<name>.apk`, its [ExportResult.launcher]. */
+/** Builds and signs the App Bundle with the SDK's d8 and the JDK's jarsigner. */
+fun interface BundleBuilder {
+    fun build(template: File, pack: File, app: AndroidApp, signing: ApkSigning, output: File, sdk: File): File
+
+    companion object {
+        val Sdk = BundleBuilder { template, pack, app, signing, output, sdk ->
+            val d8 = D8.fromSdk(sdk) ?: throw IOException("no build-tools with lib/d8.jar in ${sdk.path}")
+            val signer = BundleSigner.find() ?: throw IOException("no jarsigner: run the editor on a JDK, or set JAVA_HOME to one")
+            AabAssembler(d8, signer).assemble(template, pack, app, signing, output).bundle
+        }
+    }
+}
+
+/**
+ * Turns a packed Android export ([ExportResult] of the pack) into `<output>/<name>.apk`, or for [AndroidFormat.AAB]
+ * `<output>/<name>.aab` and its store listing icon; the file is the result's [ExportResult.launcher].
+ */
 class AndroidPackaging(
     private val builder: ApkBuilder = ApkBuilder.Sdk,
-    private val templateSearch: () -> GameJarSearch = AndroidExport::templateSearch,
+    private val templateSearch: () -> GameJarSearch = { AndroidExport.templateSearch(AndroidFormat.APK) },
+    private val bundleBuilder: BundleBuilder = BundleBuilder.Sdk,
+    private val bundleTemplateSearch: () -> GameJarSearch = { AndroidExport.templateSearch(AndroidFormat.AAB) },
+    private val debugKeystore: () -> File = { ApkSigning.debugKeystore() },
     private val env: (String) -> String? = System::getenv,
 ) {
     fun assemble(
@@ -98,21 +155,27 @@ class AndroidPackaging(
         sdkPath: String?,
         passwords: KeystorePasswords?,
         logger: LoggerService,
+        format: AndroidFormat = AndroidFormat.APK,
         onProgress: (ExportProgress) -> Unit = {},
     ): ExportResult {
-        val fail = { detail: ExportDetail, arg: String ->
-            logger.logEditor("Android export failed ($detail): $arg", LoggerService.LogLevel.ERROR)
-            packed.copy(failure = ExportFailure.ANDROID_FAILED, detail = detail, detailArgs = listOf(arg), launcher = null)
+        val failWith = { detail: ExportDetail, args: List<String> ->
+            logger.logEditor("Android export failed ($detail): ${args.joinToString()}", LoggerService.LogLevel.ERROR)
+            packed.copy(failure = ExportFailure.ANDROID_FAILED, detail = detail, detailArgs = args, launcher = null)
         }
+        val fail = { detail: ExportDetail, arg: String -> failWith(detail, listOf(arg)) }
+        val bundle = format == AndroidFormat.AAB
+        if (bundle && AndroidExport.usesDebugKeystore(project, debugKeystore())) return failWith(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, emptyList())
         val sdk = AndroidExport.sdkDir(sdkPath, env) ?: return fail(ExportDetail.ANDROID_SDK_MISSING, AndroidExport.sdkSearched(sdkPath))
-        val search = templateSearch()
+        val search = if (bundle) bundleTemplateSearch() else templateSearch()
+        val searched = search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }
         val template = search.jar?.takeIf { it.isFile }
-            ?: return fail(ExportDetail.ANDROID_TEMPLATE_MISSING, search.searched.joinToString("; ") { it.path }.ifEmpty { "-" })
+            ?: return fail(if (bundle) ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING else ExportDetail.ANDROID_TEMPLATE_MISSING, searched)
         onProgress(ExportProgress(ExportStep.ASSEMBLING_APK, 0f, template.path))
         return try {
             val notices = mutableListOf<ExportNotice>()
-            val icon = icon(project, logger)?.takeIf {
-                ApkAssembler.hasLauncherIcons(template).also { found ->
+            val projectIcon = icon(project, logger)
+            val icon = projectIcon?.takeIf {
+                (if (bundle) AabAssembler.hasLauncherIcons(template) else ApkAssembler.hasLauncherIcons(template)).also { found ->
                     if (!found) {
                         logger.logEditor("The template APK ${template.path} has no ic_launcher PNG (by path or in resources.arsc): the APK keeps its icon", LoggerService.LogLevel.WARN)
                         notices += ExportNotice(ExportWarning.ANDROID_ICON_NOT_APPLIED, listOf(template.path))
@@ -120,14 +183,32 @@ class AndroidPackaging(
                 }
             }
             val app = AndroidExport.app(project, icon)
-            val output = File(packed.outputDir, AndroidExport.apkName(project))
-            val apk = builder.build(template, File(packed.outputDir, AssetsPacker.BIN_FILE), app, AndroidExport.signing(project, passwords), output, sdk)
-            logger.logEditor("Android export: ${apk.path} (${app.packageId} ${app.versionName})", LoggerService.LogLevel.INFO)
+            val pack = File(packed.outputDir, AssetsPacker.BIN_FILE)
+            val built = if (bundle) {
+                val output = File(packed.outputDir, AndroidExport.bundleName(project))
+                bundleBuilder.build(template, pack, app, AndroidExport.bundleSigning(project, passwords, debugKeystore()), output, sdk)
+                    .also { writePlayIcon(project, projectIcon, packed.outputDir, logger) }
+            } else {
+                val output = File(packed.outputDir, AndroidExport.apkName(project))
+                builder.build(template, pack, app, AndroidExport.signing(project, passwords), output, sdk)
+            }
+            logger.logEditor("Android export: ${built.path} (${app.packageId} ${app.versionName})", LoggerService.LogLevel.INFO)
             onProgress(ExportProgress(ExportStep.DONE, 1f))
-            packed.copy(launcher = apk, warnings = packed.warnings + notices)
+            packed.copy(launcher = built, warnings = packed.warnings + notices)
+        } catch (e: AndroidExportException) {
+            failWith(e.detail, e.args)
         } catch (e: Exception) {
             fail(ExportDetail.ANDROID_FAILED, e.message ?: e.javaClass.simpleName)
         }
+    }
+
+    /** Google Play's 512x512 listing icon from the project's icon; none when the project keeps the engine's. */
+    private fun writePlayIcon(project: Project, icon: ByteArray?, outputDir: File, logger: LoggerService) {
+        val file = File(outputDir, AndroidExport.playIconName(project))
+        file.delete()
+        icon ?: return
+        runCatching { file.writeBytes(PlayListing.icon(icon)) }
+            .onFailure { logger.logEditor("Could not write the Play listing icon ${file.path}: ${it.message}", LoggerService.LogLevel.WARN) }
     }
 
     /** The project's PNG or JPEG icon; null keeps the template's (an engine default or another format). */

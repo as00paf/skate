@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ecs.systems.SwimSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
+import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.events.SwimDived
 import com.pafoid.skate.engine.events.SwimSurfaced
@@ -35,10 +36,6 @@ import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
-import com.pafoid.skate.engine.ui.UIElementComponent
-import com.pafoid.skate.engine.ui.UIProgressBarComponent
-import com.pafoid.skate.game.ui.GameUi
-import com.pafoid.skate.game.ui.SkateHudSystem
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -76,9 +73,8 @@ class SkaterSwimMainSceneTest {
     private val rider get() = skater.getComponent<MountRiderComponent>()!!
     private val traversal get() = skater.getComponent<TraversalComponent>()!!
     private val feet: Vector3f get() = skater.getComponent<RigidBody3D>()!!.getWorldPosition()
-    private val meter get() = scene.findFirstByName(GameUi.BREATH_NAME)!!
-    private val meterShown get() = meter.getComponent<UIElementComponent>()!!.visible
-    private val meterFill get() = meter.getComponent<UIProgressBarComponent>()!!.value
+    /** The skater's breath, as [BreathChanged] last published it. */
+    private var breath = 1f
 
     private fun play() {
         NativeLibraryLoader().loadNativeLibrary()
@@ -105,7 +101,6 @@ class SkaterSwimMainSceneTest {
             addSystem(MountFollowSystem())
             addSystem(SkateIntentSystem(cameras))
             addSystem(states)
-            addSystem(SkateHudSystem(events))
             start()
         }
         // The board beside him, both facing the basin (south, -Z).
@@ -115,6 +110,7 @@ class SkaterSwimMainSceneTest {
                 rotation.y = 180f
             }
         }
+        events.subscribe<BreathChanged> { if (it.body === skater) breath = it.fraction }
         manager.loadScene(scene)
         scene.isRunning = true
     }
@@ -167,13 +163,12 @@ class SkaterSwimMainSceneTest {
         assertEquals(SwimState.DIVE, swim.state)
         until("under water", 2f) { swim.state.underwater && swim.state != SwimState.DIVE }
         repeat(120) { frame() }
-        assertTrue(meterShown, "the breath meter shows under water")
-        assertTrue(meterFill < 0.95f, "and drains: $meterFill")
+        assertTrue(breath < 0.95f, "the breath drains under water: $breath")
         assertEquals(divesBefore + 1, dived.size, "crouch dives (falling in at speed may already have dived in)")
 
         until("surfaced", 6f, each = { jumpHeld = true }) { swim.state.atSurface }
         assertEquals(surfacedBefore + 1, surfaced.size)
-        until("the meter hides once full", 4f) { !meterShown }
+        until("the breath refills", 4f) { breath >= 1f }
 
         frame { recallPressed = true }
         assertTrue(rider.carried, "the board is in his hand")

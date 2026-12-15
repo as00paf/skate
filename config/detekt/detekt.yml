@@ -1,0 +1,35 @@
+# Overrides on top of detekt's default config (buildUponDefaultConfig) and ktlint's rules (detekt-formatting).
+# Findings older than the linters are in each module's detekt-baseline.xml; a new one fails the build.
+build:
+  maxIssues: 0
+
+style:
+  # Engine code is full of tuned constants (colors, physics gains, shader limits); naming each adds nothing.
+  MagicNumber:
+    active: false
+  # Same check as formatting > FinalNewline.
+  NewLineAtEndOfFile:
+    active: false
+
+formatting:
+  active: true
+  android: false
+  # Findings are reported, never rewritten: a fix is a reviewed change.
+  autoCorrect: false
+  # The wrapping rules below enforce one-argument-per-line layouts the code base does not use (lines are packed up to
+  # the 120 column limit); on, they flagged about 23 000 lines.
+  ArgumentListWrapping:
+    active: false
+  ParameterListWrapping:
+    active: false
+  ParameterWrapping:
+    active: false
+  PropertyWrapping:
+    active: false
+  Wrapping:
+    active: false
+  # Same checks as style > MaxLineLength and style > WildcardImport.
+  MaximumLineLength:
+    active: false
+  NoWildcardImports:
+    active: false

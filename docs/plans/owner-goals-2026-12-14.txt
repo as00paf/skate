@@ -1,0 +1,17 @@
+1. QA Phase
+We are entering a new qa phase. We need to plan it first and we will definitely need to create or install new agents/skills (use the find-skills skill if necessary). 
+First, plan for an adverserial review of the code base, I feel like we could reduce the codebase by thousands of lines and that the separation between the engine and the game needs to be rethought. I think we might be overusing python when some of it could be using kotlin. Keep every features but reduce the code as much as you can while keeping everything clean. Im not sure if we are using a linter but we should. Once the code is cleaned, we will do the same thing for the UI/UX of the editor: plan for an adverserial review of the editor ui/ux, create agents, use the find-skills skills and update herdr setup if needed. Everything in the editor needs to be very user friendly, even complex stuff like inverse kinematics need to be simple to use and understand by someone who's not an expert. I want the editor to keep its general look but I want everything to be improved to the level of a real professional software. Once the UI and UX are polished, you will plan for a Full QA pass of the editor and a test game and then you will run it autonomously and by that I mean that you can run the editor and game on this machine to perform the real tests yourself with agents.
+
+2. New things that need to be added or improved
+make sure screen aspect ratio is handled properly
+add an achievements system
+add player skills & a stats system
+add a quest system
+make sure we export a server file when exporting a game with multiplayer (some games could be client to client with a join code too)
+we have a combat system for mele but we also need to support guns and ammos, we can put this all in a FPS demo/template
+add a currency system
+add support for and demo cut scenes
+All sample projects need to be drastically improved to showcase the full scale of the abilities of the engine while keeping a good taste
+
+3. First real test game
+make sure the engine is ready for creating a first real game. It will be a GT snow racer game called CrashBang! inspired by the NOMA GT Snow Racer from the 90s. Players will race down a ski hill with a GT snow racer and will be able to knock off their opponents by throwing snow balls or kicking or tackling on them. Racers should be able to jump on their opponents and steal their GT. All races will be timed and we will include a leaderboard. Each tracks should have obstacles and jumps. the game will include a single player mode which also includes a doubles mode where there are 2 players on a single GT, and a multiplayer mode. In the single player mode, each level will need to be unlocked by completing the previous one and levels should be different mountains. In the multiplayer mode, there will be 2 modes: a normal time trial mode and another mode where either single players or duos will compete until the last one remains in an infinite race. Players and GTs should be customizable. The game should include a small tutorial. Im thinking blue, grey and yellow for the main colors. Im thinking maybe the player characters should look like kids because I actually played this game in real life when I was a kid. But I dont want the game to be for kids, it should be for everyone.

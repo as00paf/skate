@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.events.AiStateChanged
 import com.pafoid.skate.engine.events.AiTargetSpotted
+import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
 import java.io.File
@@ -54,12 +55,22 @@ class ScriptingSystem(
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
+    private var pendingRestart: (() -> Unit)? = null
 
+    /** Switches through [sceneManager] when there is one, else through the given services' switcher. */
     private val switcher = object : ScriptSceneSwitcher {
-        override val currentName: String get() = sceneManager?.currentScene?.name.orEmpty()
+        override val currentName: String
+            get() = if (sceneManager != null) sceneManager.currentScene?.name.orEmpty() else services.scenes.currentName
+
         override fun request(name: String): Boolean {
-            val target = sceneManager?.openScenes?.firstOrNull { it.name == name } ?: return false
+            if (sceneManager == null) return services.scenes.request(name)
+            val target = sceneManager.openScenes.firstOrNull { it.name == name } ?: return false
             pendingScene = target
+            return true
+        }
+
+        override fun restart(): Boolean {
+            pendingRestart = services.restart ?: return false
             return true
         }
     }
@@ -67,10 +78,11 @@ class ScriptingSystem(
     private val runtime = ScriptRuntime(
         hosts = hosts,
         services = ScriptServices(
-            services.input, services.physics, if (sceneManager != null) switcher else services.scenes, services.random,
+            services.input, services.physics, switcher, services.random,
             services.inputContexts, services.saves, services.teleport, services.projectContext,
             navigation = services.navigation,
             noise = { noise -> eventSystem?.publish(noise) },
+            restart = services.restart,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -87,6 +99,17 @@ class ScriptingSystem(
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
         eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+    }
+
+    /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
+    fun uiClicked(button: GameObject) {
+        if (scene.isRunning) runtime.postUiClick(button)
+    }
+
+    /** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */
+    fun uiFocusChanged(from: GameObject?, to: GameObject?) {
+        if (scene.isRunning) runtime.postUiFocus(from, to)
     }
 
     override fun init(scene: Scene) {
@@ -121,6 +144,11 @@ class ScriptingSystem(
             pendingScene?.let { target ->
                 pendingScene = null
                 sceneManager?.switchScene(target)
+            }
+            // Once per frame however many scripts asked; the restart itself runs once the frame is done.
+            pendingRestart?.let { restart ->
+                pendingRestart = null
+                restart()
             }
         } else if (wasRunning) {
             runtime.stop()

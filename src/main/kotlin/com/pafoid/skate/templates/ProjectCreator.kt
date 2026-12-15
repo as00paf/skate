@@ -97,7 +97,7 @@ class ProjectCreator(
         template.instructions?.let { writeInstructions(projectDir, assetsDir, it) }
         writePauseMenu(projectDir, template.pauseMenu)
         settings.splashImage?.let { copySplash(projectDir, it) }
-        if (settings.includeAiFiles) AiFiles.write(projectDir, projectName, template.id)
+        if (settings.includeAiFiles) AiKit.write(projectDir, projectName, template.id)
         projectDir
     }
 

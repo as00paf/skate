@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.project
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.export.android.ApkTools
+import com.pafoid.skate.engine.export.android.PlayListing
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.ExportDetail
@@ -178,6 +179,108 @@ class AndroidExportTest {
         assertEquals(ExportDetail.ANDROID_FAILED, failed.detail)
         assertEquals(listOf("apksigner failed (exit 1)"), failed.detailArgs)
         assertNull(failed.launcher)
+    }
+
+    private fun uploadProject(): Project {
+        val p = project(android = AndroidSettings(keystorePath = "upload.p12", keyAlias = "upload"))
+        File(p.getProjectDirectory(), "upload.p12").writeText("p12")
+        return p
+    }
+
+    private fun png(size: Int): ByteArray {
+        val image = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        return java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(image, "png", it) }.toByteArray()
+    }
+
+    @Test
+    fun BundleSigning_RefusesTheDebugKeystore_InEveryForm() {
+        val debug = File(dir, "debug.keystore").apply { writeText("debug") }
+        assertTrue(AndroidExport.usesDebugKeystore(project(), debug), "no project keystore signs with the debug one")
+        val refused = assertThrows<AndroidExportException> { AndroidExport.bundleSigning(project(), null, debug) }
+        assertEquals(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, refused.detail)
+        assertEquals(emptyList<String>(), refused.args)
+        val pointsAtDebug = project(android = AndroidSettings(keystorePath = debug.path, keyAlias = "mykey"))
+        assertTrue(AndroidExport.usesDebugKeystore(pointsAtDebug, debug), "the debug keystore chosen as the project's")
+        assertTrue(AndroidExport.usesDebugKeystore(project(android = AndroidSettings(keystorePath = "other.jks", keyAlias = ApkSigning.DEBUG_ALIAS)), debug))
+
+        val upload = uploadProject()
+        assertEquals(false, AndroidExport.usesDebugKeystore(upload, debug))
+        assertEquals("upload", AndroidExport.bundleSigning(upload, KeystorePasswords("s".toCharArray()), debug).alias)
+    }
+
+    @Test
+    fun Packaging_AppBundle_BuildsTheAab_AndWritesThePlayListingIcon() {
+        val bundleTemplate = File(dir, "skate-player.aab").also { aab ->
+            java.util.zip.ZipOutputStream(aab.outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("base/res/mipmap-mdpi/ic_launcher.png")); it.closeEntry() }
+        }
+        val calls = mutableListOf<List<Any?>>()
+        val bundles = BundleBuilder { template, pack, app, signing, output, _ ->
+            calls += listOf(template, pack.name, signing.alias, app.icon != null)
+            output.apply { writeText("aab") }
+        }
+        val never = ApkBuilder { _, _, _, _, _, _ -> error("no APK for a bundle") }
+        val packaging = AndroidPackaging(never, { GameJarSearch(template(), emptyList()) }, bundles, { GameJarSearch(bundleTemplate, emptyList()) }, { File(dir, "debug.keystore") }) { null }
+        val p = uploadProject()
+        File(p.getProjectDirectory(), "icon.png").writeBytes(png(64))
+        p.iconPath = "icon.png"
+        val packed = packed()
+        val result = packaging.assemble(p, packed, sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
+
+        assertTrue(result.success, "$result")
+        assertEquals(File(packed.outputDir, "My Game.aab"), result.launcher)
+        assertEquals(listOf(bundleTemplate, "game.bin", "upload", true), calls.single())
+        val icon = javax.imageio.ImageIO.read(File(packed.outputDir, AndroidExport.playIconName(p)))
+        assertEquals(PlayListing.ICON_SIZE, icon.width)
+        assertEquals(PlayListing.ICON_SIZE, icon.height)
+    }
+
+    @Test
+    fun Packaging_AppBundle_FailsWithoutAnUploadKeyOrABundleTemplate() {
+        val never = BundleBuilder { _, _, _, _, _, _ -> error("not called") }
+        val apk = ApkBuilder { _, _, _, _, _, _ -> error("not called") }
+        val searched = File(dir, "libs")
+        val packaging = AndroidPackaging(apk, { GameJarSearch(template(), emptyList()) }, never, { GameJarSearch(null, listOf(searched)) }, { File(dir, "debug.keystore") }) { null }
+
+        val debug = packaging.assemble(project(), packed(), sdk().path, null, logger, AndroidFormat.AAB)
+        assertEquals(ExportFailure.ANDROID_FAILED, debug.failure)
+        assertEquals(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, debug.detail)
+        assertEquals(emptyList<String>(), debug.detailArgs)
+
+        val noTemplate = packaging.assemble(uploadProject(), packed(), sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
+        assertEquals(ExportFailure.ANDROID_FAILED, noTemplate.failure)
+        assertEquals(ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING, noTemplate.detail)
+        assertEquals(listOf(searched.path), noTemplate.detailArgs)
+    }
+
+    @Test
+    fun Wizard_AppBundle_AsksForAnUploadKey_AndIsRemembered() {
+        val p = project()
+        val debug = File(dir, "debug.keystore")
+        val ready = ExportWizard.AndroidReadiness(sdk(), template(), debugKeystore = debug)
+        val memory = object : ExportMemory {
+            var saved: ExportPreferences? = null
+            override fun recall(projectPath: String) = saved
+            override fun remember(projectPath: String, preferences: ExportPreferences) { saved = preferences }
+        }
+        val w = ExportWizard(memory).also { it.load(p, emptyList()) }
+        w.target = ExportTarget.ANDROID
+        assertEquals(emptyList<ExportWizard.Issue>(), w.issues(p, null, android = ready), "the debug keystore is fine for an APK")
+        w.androidFormat = AndroidFormat.AAB
+        assertEquals(listOf(ExportWizard.Issue.ANDROID_DEBUG_KEYSTORE), w.issues(p, null, android = ready))
+        val upload = uploadProject()
+        assertEquals(emptyList<ExportWizard.Issue>(), w.issues(upload, null, android = ready.copy(hasPasswords = true)))
+
+        w.remember()
+        assertEquals(AndroidFormat.AAB, memory.saved!!.androidFormat)
+        val reopened = ExportWizard(memory).also { it.load(p, emptyList()) }
+        assertEquals(AndroidFormat.AAB, reopened.androidFormat)
+
+        val out = File(dir, "out")
+        w.start()
+        w.onFinished(ExportResult(out, launcher = File(out, "Game.aab")))
+        assertEquals(File(out, "Game.aab"), w.exportedBundle)
+        assertNull(w.exportedApk, "a bundle can't be installed with adb")
+        assertTrue(!w.canInstall())
     }
 
     @Test

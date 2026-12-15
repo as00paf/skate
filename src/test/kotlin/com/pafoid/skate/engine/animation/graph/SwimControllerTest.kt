@@ -116,7 +116,7 @@ class SwimControllerTest {
         assertEquals(setOf("swim_tread", "swim_surface", "swim_under_idle", "swim_under", "swim_dive_in"), swim.map { it.name }.toSet())
         for (s in swim) for (chain in listOf("Left foot", "Right foot")) assertEquals(0f, s.ikWeight(chain), "${s.name} $chain")
         assertTrue(asset.states.single { it.name == "swim_under_idle" }.speed < 1f)
-        assertEquals(emptyList<String>(), asset.issues(asset.motions.values.flatMap { it.clipNames() }.toSet() + asset.states.map { it.motion }))
+        assertEquals(emptyList<String>(), asset.issues(asset.motions.values.flatMap { it.clipNames() }.toSet() + (asset.states + asset.layers.flatMap { it.states }).map { it.motion }))
     }
 
     /** Two per loop of the stroke clip, while the hands sweep back; none while treading. */

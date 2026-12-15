@@ -4,15 +4,18 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.hardware.input.InputManager
 import android.os.Bundle
+import android.os.PerformanceHintManager
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import android.view.WindowManager
 import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import com.pafoid.skate.android.game.EngineGame
+import com.pafoid.skate.android.host.AdpfFrameHint
 import com.pafoid.skate.android.host.AndroidEgl
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.host.SafeArea
@@ -36,7 +39,7 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
     @SuppressLint("ClickableViewAccessibility") // the touch is the game's pointer, not a click
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        host = AndroidPlatformHost(AndroidEgl())
+        host = AndroidPlatformHost(AndroidEgl(), hint = AdpfFrameHint(getSystemService(PerformanceHintManager::class.java)))
         host.onClosed = { runOnUiThread { if (!isFinishing) finish() } }
         val view = SurfaceView(this)
         view.holder.addCallback(this)
@@ -48,6 +51,8 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
             v.onApplyWindowInsets(insets)
         }
         setContentView(view)
+        // A game played with a gamepad never touches the screen: without this the phone sleeps mid-game
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
 
         val game = gameFactory()
@@ -59,6 +64,9 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
             } catch (e: Throwable) {
                 Log.e(TAG, "The game stopped", e)
                 runOnUiThread { finish() }
+            } finally {
+                // A game that failed before its frame loop leaves its context behind
+                host.release()
             }
         }, "skate-frame").also { it.start() }
     }
@@ -79,6 +87,7 @@ class PlayerActivity : Activity(), SurfaceHolder.Callback {
         host.requestClose()
         frameThread?.join(CLOSE_TIMEOUT_MILLIS)
         if (frameThread?.isAlive == true) Log.w(TAG, "The frame thread is still busy after ${CLOSE_TIMEOUT_MILLIS} ms")
+        frameThread = null
         super.onDestroy()
     }
 

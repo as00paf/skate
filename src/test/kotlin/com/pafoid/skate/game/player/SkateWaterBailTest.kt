@@ -85,7 +85,6 @@ class SkateWaterBailTest {
         val behavior get() = skater.skater
 
         init {
-            SkateGameplay.register()
             scene.addChild(skater)
             scene.addChild(pool)
             spawnAt?.let { at ->

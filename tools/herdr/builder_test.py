@@ -15,6 +15,23 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import builder  # noqa: E402
 
+
+def png_bytes(rows: list[bytes], width: int, color: int = 6, filters: tuple = (0,)) -> bytes:
+    """An 8-bit PNG of [rows] (raw RGB or RGBA scanlines), row y encoded with filters[y % len(filters)]."""
+    import struct
+    import zlib
+    bpp = 4 if color == 6 else 3
+    raw, prev = b"", bytes(width * bpp)
+    for y, row in enumerate(rows):
+        kind = filters[y % len(filters)]
+        raw += bytes([kind]) + builder._png_filter(kind, row, prev, bpp)
+        prev = row
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, len(rows), 8, color, 0, 0, 0)) +
+            chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
 HERE = Path(__file__).resolve().parent
 
 FAKE_GRADLE = textwrap.dedent(r'''
@@ -60,6 +77,15 @@ FAKE_GRADLE = textwrap.dedent(r'''
         (d / "TEST-a.GlTest.xml").write_text('<testsuite name="a.GlTest" tests="1" failures="0" errors="0" skipped="0">'
                                              '<testcase classname="a.GlTest" name="reportsGles"/></testsuite>')
     kind, _, arg = action.partition(" ")
+    if kind == "window":
+        # TLG-89: the app opens a window, then runs until the run helper closes it (or FAKE_DIR/runhost/closed).
+        host = Path(os.environ["FAKE_DIR"]) / "runhost"
+        host.mkdir(parents=True, exist_ok=True)
+        (host / "windows.json").write_text(json.dumps([{"hwnd": 1001, "pid": 4242, "title": arg or "Skate Editor"}]))
+        end = time.time() + 20
+        while not (host / "closed").exists() and time.time() < end:
+            time.sleep(0.02)
+        (host / "windows.json").write_text("[]"); record(); sys.exit(0)
     if kind == "android-xml":
         android_xml(arg); record(); sys.exit(0)
     if kind == "apk":
@@ -84,6 +110,14 @@ FAKE_GRADLE = textwrap.dedent(r'''
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
         print("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar"); record(); sys.exit(1)
+    if kind == "lint-fail":
+        print("> Task :detekt\n"
+              "w: file:///C:/x/Foo.kt:1:1 Deprecated: old\n"
+              "C:\\x\\src\\Foo.kt:12:5: The function bar is too long (66). The maximum length is 60. [LongMethod]\n"
+              "C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]\n"
+              "\tMagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar\n"
+              "> Task :detekt FAILED\n> Analysis failed with 3 weighted issues.")
+        record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -141,6 +175,48 @@ FAKE_EMULATOR = textwrap.dedent(r'''
 ''').lstrip()
 
 
+# Windows window helper stand-in for the run lane (TLG-89): `list`, `capture`, `kill` as run-host.ps1 takes them.
+FAKE_RUN_HOST = textwrap.dedent(r'''
+    #!/usr/bin/env python3
+    import json, os, sys
+    from pathlib import Path
+    state = Path(os.environ["FAKE_DIR"]) / "runhost"
+    state.mkdir(parents=True, exist_ok=True)
+    with open(state / "calls.txt", "a") as f:
+        f.write(" ".join(sys.argv[1:]) + "\n")
+    verb, args = sys.argv[1], sys.argv[2:]
+    if os.environ.get("FAKE_RUN_HOST_BROKEN"):
+        print("Add-Type failed", file=sys.stderr); sys.exit(1)
+    if verb == "list":
+        w = state / "windows.json"
+        print(w.read_text() if w.exists() else "[]")
+    elif verb == "capture":
+        hwnd, seconds, shots, fps, out = args
+        out = Path(out)
+        taken = []
+        black = os.environ.get("FAKE_RUN_BLACK", "")  # "all": every shot is a real all-black PNG; "first": the first
+        for i, t in enumerate([x for x in shots.split(",") if x]):
+            fake = b"\x89PNG fake"
+            if black == "all" or (black == "first" and i == 0):
+                fake = bytes.fromhex(os.environ["FAKE_BLACK_PNG"])
+            (out / f"shot-{t}s.png").write_bytes(fake)
+            taken.append({"file": f"shot-{t}s.png", "at": float(t)})
+        frames = []
+        if float(fps) > 0:
+            (out / "frames").mkdir(exist_ok=True)
+            for i in range(4):
+                (out / "frames" / f"{i:05d}.jpg").write_bytes(b"\xff\xd8jpeg" + bytes([i]) + b"\xff\xd9")
+                frames.append({"file": f"frames/{i:05d}.jpg", "ms": i * 125, "w": 320, "h": 200})
+        gone = os.environ.get("FAKE_RUN_GONE")
+        (state / "closed").write_text("1")
+        print(json.dumps({"pid": 4242, "title": "Skate Editor", "width": 320, "height": 200, "seconds": float(seconds),
+                          "gone_at": float(gone) if gone else None, "closed": "gone" if gone else "wm_close",
+                          "shots": taken, "frames": frames}))
+    elif verb == "kill":
+        (state / "closed").write_text("1")
+''').lstrip()
+
+
 class BuilderTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -156,6 +232,7 @@ class BuilderTest(unittest.TestCase):
         kill.chmod(0o755)
         (t / "adb-fake.py").write_text(FAKE_ADB)
         (t / "emulator-fake.py").write_text(FAKE_EMULATOR)
+        (t / "runhost-fake.py").write_text(FAKE_RUN_HOST)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
             "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
@@ -166,12 +243,15 @@ class BuilderTest(unittest.TestCase):
             "SKATE_BUILDER_ANDROID_SDK": "C:\\Sdk", "SKATE_BUILDER_ADB": f"{sys.executable} {t / 'adb-fake.py'}",
             "SKATE_BUILDER_EMULATOR": f"{sys.executable} {t / 'emulator-fake.py'}",
             "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "2",
+            # TLG-89: the run lane's window helper is a fake; window checks are fast.
+            "SKATE_BUILDER_RUN_HOST": f"{sys.executable} {t / 'runhost-fake.py'}", "SKATE_BUILDER_RUN_POLL": "0.05",
         }
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
-                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER"):
+                  "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -244,15 +324,61 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":tools:cli:test"], builder.build_request("test", wt, module="tools:cli")["tasks"])
         self.assertEqual([":testGpu"], builder.build_request("gpu", wt)["tasks"])
         self.assertEqual(["test", "testGpu"], builder.build_request("full", wt)["tasks"])
-        for verb in ("run", "runGame", "--stop", "installDist"):
+        for verb in ("runGame", "--stop", "installDist"):
             with self.assertRaises(ValueError):
                 builder.build_request(verb, wt)
+        with self.assertRaises(ValueError):
+            builder.build_request("run", wt)  # run needs a target (TLG-89)
         with self.assertRaises(ValueError):
             builder.build_request("test", wt, module="app")
         with self.assertRaises(ValueError):
             builder.build_request("compile", wt, tests=["a.*"])
         with self.assertRaises(ValueError):
             builder.build_request("test", wt, tests=["a.*; rm -rf /"])
+
+    def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
+        wt = self.worktree("tooling")
+        lint = builder.build_request("lint", wt)
+        self.assertEqual(("unit", ["detekt"]), (lint["lane"], lint["tasks"]))
+        self.assertEqual(["detektBaseline"], builder.build_request("lint", wt, baseline=True)["tasks"])
+        self.assertEqual([":tools:cli:detekt"], builder.build_request("lint", wt, module="tools:cli")["tasks"])
+        self.assertEqual([":engine-runtime:detektBaseline"],
+                         builder.build_request("lint", wt, module="engine-runtime", baseline=True)["tasks"])
+        for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}):
+            with self.assertRaises(ValueError):
+                builder.build_request("lint", wt, **kw)
+        for verb in ("test", "compile", "full"):
+            with self.assertRaises(ValueError):
+                builder.build_request(verb, wt, baseline=True)
+
+    def test_lint_continues_past_a_failing_project_and_tests_do_not(self):
+        wt = self.worktree("tooling")
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("lint", wt), {}))
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("lint", wt, baseline=True), {}))
+        self.assertNotIn("--continue", builder.gradle_args(builder.build_request("test", wt), {}))
+
+    def test_lint_failure_is_the_agents_failure_with_the_findings_listed(self):
+        res, = self.run_all(self.submit("tooling", "lint", plan=["lint-fail"]))
+        self.assertEqual(("failed", 1, 1, []), (res["status"], res["exit"], res["attempts"], res["infra"]))
+        self.assertEqual([
+            "C:\\x\\src\\Foo.kt:12:5: The function bar is too long (66). The maximum length is 60. [LongMethod]",
+            "C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]",
+            "MagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar",
+        ], res["lint_findings"])
+        self.assertEqual(3, res["lint_count"])
+        text = builder.format_result(res)
+        self.assertIn("lint findings (3; full reports in each module's build/reports/detekt):", text)
+        self.assertIn("  C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]", text)
+
+    def test_result_names_the_total_when_it_lists_only_the_first_findings(self):
+        res = {"id": "j", "status": "failed", "run_s": 1, "queued_s": 0, "attempts": 1, "infra": [],
+               "lint_findings": ["A.kt:1:1: x [R]"] * builder.LINT_FINDINGS_MAX, "lint_count": 195, "log": "log.txt"}
+        self.assertIn(f"lint findings (195, the first {builder.LINT_FINDINGS_MAX} listed;", builder.format_result(res))
+
+    def test_only_lint_jobs_list_lint_findings(self):
+        res, = self.run_all(self.submit("tooling", "compile", plan=["lint-fail"]))
+        self.assertEqual([], res["lint_findings"])
+        self.assertNotIn("lint findings", builder.format_result(res))
 
     def test_requester_and_priority_come_from_the_worktree(self):
         self.assertEqual("skate-tooling", builder.build_request("test", self.worktree("tooling"))["requester"])
@@ -370,6 +496,18 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("full", self.worktree("tooling"), profile=True)
 
+    def test_client_parses_lint_and_its_baseline_option(self):
+        self.start_server()
+        self.worktree("tooling", ["pass", "pass"])
+        self.assertEqual(0, self.cli("lint").returncode)
+        r = self.cli("lint", "--baseline")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual([["detekt"], ["detektBaseline"]],
+                         [[a for a in c["args"] if a.startswith("detekt")] for c in self.calls("tooling")])
+        r = self.cli("test", "--baseline")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("--baseline applies to lint only", r.stdout)
+
     def test_client_parses_the_test_environment_options(self):
         self.start_server()
         self.worktree("tooling", ["pass"])
@@ -420,6 +558,12 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["touch src/main/kotlin/Foo.kt"]))
         self.assertTrue(res["tree_changed"])
 
+    def test_baselines_rewritten_by_detekt_baseline_do_not_flag_its_own_run(self):
+        res, = self.run_all(self.submit("tooling", "lint", plan=["touch tools/cli/detekt-baseline.xml"], baseline=True))
+        self.assertFalse(res["tree_changed"])
+        res, = self.run_all(self.submit("tooling", "lint", plan=["touch tools/cli/detekt-baseline.xml"]))
+        self.assertTrue(res["tree_changed"])
+
     def test_changed_paths_reads_rename_sources(self):
         status = b"R  docs/new.md\0src/Old.kt\0 M a.kt\0?? docs/x.md\0"
         self.assertEqual(["docs/new.md", "src/Old.kt", "a.kt", "docs/x.md"], builder.changed_paths(status))
@@ -449,6 +593,14 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":tools:cli:clean", ":tools:cli:test"], [a for a in self.calls("tooling")[1]["args"] if a.startswith(":")])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_clean_before_a_retry_of_an_unqualified_task_cleans_every_project(self):
+        wt = self.worktree("tooling")
+        tasks = lambda req: [a for a in builder.gradle_args(req, {"clean_first": True}) if not a.startswith("-")]
+        self.assertEqual(["clean", "detekt"], tasks(builder.build_request("lint", wt)))
+        self.assertEqual(["clean", "test", "testGpu"], tasks(builder.build_request("full", wt)))
+        self.assertEqual([":tools:cli:clean", ":tools:cli:detekt"],
+                         tasks(builder.build_request("lint", wt, module="tools:cli")))
 
     def test_locked_results_kill_the_worktrees_processes_before_the_retry(self):
         res, = self.run_all(self.submit("tooling", plan=["locked", "pass"]))
@@ -484,6 +636,178 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("infra_failed", 70, ["stop_command_received", "compile_oom"]),
                          (res["status"], res["exit"], res["infra"]))
         self.assertIn("not your code", builder.format_result(res))
+
+    # ---- run lane (TLG-89)
+    def run_job(self, name, plan=("window",), **spec):
+        wt = self.worktree(name, plan)
+        return builder.submit(self.spool, builder.build_request("run", wt, run={"target": "editor", **spec}))
+
+    def host_calls(self):
+        p = self.fake_dir / "runhost" / "calls.txt"
+        return p.read_text().splitlines() if p.exists() else []
+
+    def test_run_maps_editor_and_game_to_their_gradle_tasks_with_checked_options(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("run", wt, run={"target": "editor"})
+        self.assertEqual(("run", [":run"], {"target": "editor", "bin": "", "seconds": 15, "shots": [15], "video": False}),
+                         (req["lane"], req["tasks"], req["run"]))
+        (wt / "builds").mkdir()
+        (wt / "builds" / "game.bin").write_bytes(b"SKATE")
+        game = builder.build_request("run", wt, run={"target": "game", "bin": "builds/game.bin", "seconds": 5,
+                                                     "shots": [4, 1, 4], "video": True})
+        self.assertEqual(([":runGame"], str(wt / "builds" / "game.bin"), [1, 4], True),
+                         (game["tasks"], game["run"]["bin"], game["run"]["shots"], game["run"]["video"]))
+        args = builder.gradle_args({**game, "id": "x"}, {})
+        self.assertEqual(":runGame", args[-2])
+        self.assertTrue(args[-1].startswith("-PskateBin=") and args[-1].endswith("game.bin"), args)
+        self.assertNotIn("--tests", args)
+        self.assertNotIn("--rerun", args)
+        self.assertNotEqual(builder.request_key(req), builder.request_key(game))
+        bad = [({"target": "editor2"}, {}), ({"target": "game"}, {}), ({"target": "game", "bin": "nope.bin"}, {}),
+               ({"target": "editor", "bin": "builds/game.bin"}, {}), ({"target": "editor", "seconds": 0}, {}),
+               ({"target": "editor", "seconds": 500}, {}), ({"target": "editor", "seconds": 5, "shots": [6]}, {}),
+               ({"target": "editor", "shots": list(range(11))}, {}), ({"target": "editor"}, {"tests": ["a.*"]}),
+               ({"target": "editor"}, {"rhi": "vulkan"}), ({"target": "editor"}, {"module": "tools:cli"})]
+        for spec, kw in bad:
+            with self.assertRaises(ValueError, msg=f"{spec} {kw}"):
+                builder.build_request("run", wt, run=spec, **kw)
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, run={"video": True})
+
+    def test_client_parses_the_run_options_and_refuses_bad_ones(self):
+        r = self.cli("run")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("run takes one target", r.stdout)
+        for args in (("run", "editor", "--seconds", "soon"), ("run", "editor", "game"), ("run", "editor", "--fps", "9"),
+                     ("run", "game"), ("test", "--video")):
+            self.assertEqual(2, self.cli(*args).returncode, args)
+        self.start_server()
+        self.worktree("tooling", ["window"])
+        r = self.cli("run", "editor", "--seconds", "2", "--shot", "1", "--shot", "2", "--video")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("app window: 'Skate Editor' (320x200, pid 4242), 2.0 s, closed", r.stdout)
+        self.assertEqual(2, r.stdout.count("screenshot: "))
+        self.assertIn("video: ", r.stdout)
+
+    def test_run_session_captures_screenshots_and_a_video_then_closes_the_window(self):
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3], video=True))
+        self.assertEqual(("passed", 0), (res["status"], res["exit"]), res)
+        self.assertEqual(["shot-1s.png", "shot-3s.png"], [Path(p).name for p in res["screenshots"]])
+        self.assertTrue(all(Path(p).read_bytes().startswith(b"\x89PNG") for p in res["screenshots"]))
+        avi = Path(res["video"]).read_bytes()
+        self.assertEqual((b"RIFF", b"AVI "), (avi[:4], avi[8:12]))
+        self.assertIn(b"MJPG", avi)
+        self.assertFalse((self.spool / "jobs" / res["id"] / "frames").exists(), "frames are packed into the video")
+        self.assertEqual(("Skate Editor", "wm_close", "editor", 4),
+                         (res["window"]["title"], res["window"]["closed"], res["window"]["target"],
+                          res["window"]["frames"]))
+        self.assertEqual(["list", "list", "capture 1001 3 1,3 8 " + str(self.spool / "jobs" / res["id"])],
+                         self.host_calls()[:2] + [self.host_calls()[-1]])
+        self.assertEqual([":run"], [a for a in self.calls("tooling")[0]["args"] if a.startswith(":")])
+
+    def test_run_without_video_keeps_only_the_screenshot_at_the_end(self):
+        res, = self.run_all(self.run_job("tooling", seconds=2))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(["shot-2s.png"], [Path(p).name for p in res["screenshots"]])
+        self.assertNotIn("video", res)
+        self.assertTrue(self.host_calls()[-1].startswith("capture 1001 2 2 0 "))
+
+    def test_png_is_black_reads_every_filter_and_alpha_and_finds_one_lit_pixel(self):
+        w = 7
+        opaque, clear = b"\0\0\0\xff" * w, bytes(4 * w)
+        for filters in ((0,), (1,), (2,), (3,), (4,), (4, 1, 3, 2, 0)):
+            self.assertTrue(builder.png_is_black(png_bytes([opaque] * 5, w, filters=filters)), filters)
+            self.assertTrue(builder.png_is_black(png_bytes([clear, opaque, clear], w, filters=filters)), filters)
+            self.assertTrue(builder.png_is_black(png_bytes([bytes(3 * w)] * 4, w, color=2, filters=filters)), filters)
+            lit = bytearray(opaque)
+            lit[-2] = 1  # the last pixel's blue
+            self.assertFalse(builder.png_is_black(png_bytes([opaque] * 4 + [bytes(lit)], w, filters=filters)), filters)
+            grey = b"\x10\x10\x10\xff" * w  # a dark but rendered frame
+            self.assertFalse(builder.png_is_black(png_bytes([grey] * 3, w, filters=filters)), filters)
+        for bad in (b"\x89PNG fake", b"GIF89a", png_bytes([b"\0" * 9], 3, color=2)[:40]):
+            self.assertIsNone(builder.png_is_black(bad))
+        grey_png = png_bytes([b"\0" * 9], 3, color=2).replace(b"IHDR" + (3).to_bytes(4, "big") + (1).to_bytes(4, "big")
+                                                               + b"\x08\x02", b"IHDR" + (3).to_bytes(4, "big")
+                                                               + (1).to_bytes(4, "big") + b"\x08\x00")
+        self.assertIsNone(builder.png_is_black(grey_png), "a greyscale PNG is not judged")
+
+    def test_run_whose_every_screenshot_is_black_fails_and_says_so(self):
+        os.environ["FAKE_BLACK_PNG"] = png_bytes([b"\0\0\0\xff" * 4] * 2, 4).hex()
+        os.environ["FAKE_RUN_BLACK"] = "all"
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        self.assertEqual(["shot-1s.png", "shot-3s.png"], [Path(p).name for p in res["black_screenshots"]])
+        text = builder.format_result(res)
+        self.assertEqual(2, text.count("(ALL BLACK)"), text)
+        self.assertIn("every screenshot is all black", text)
+        self.assertIn("the job fails", text)
+
+    def test_run_with_one_black_screenshot_passes_with_a_warning(self):
+        os.environ["FAKE_BLACK_PNG"] = png_bytes([b"\0\0\0\xff" * 4] * 2, 4).hex()
+        os.environ["FAKE_RUN_BLACK"] = "first"
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[0, 3]))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(["shot-0s.png"], [Path(p).name for p in res["black_screenshots"]])
+        text = builder.format_result(res)
+        self.assertIn("1 screenshot(s) are all black", text)
+        self.assertNotIn("the job fails", text)
+
+    def test_app_that_never_opens_its_window_fails_with_the_compile_errors(self):
+        res, = self.run_all(self.run_job("tooling", plan=["compile-error"]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+        self.assertIn("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar", res["compile_errors"])
+        self.assertIn("no window: the app exited with code 1", builder.format_result(res))
+        self.assertEqual([], [c for c in self.host_calls() if c.startswith("capture")])
+
+    def test_window_that_closes_before_the_session_ends_is_a_failure(self):
+        os.environ["FAKE_RUN_GONE"] = "1.5"
+        res, = self.run_all(self.run_job("tooling", seconds=5))
+        self.assertEqual("failed", res["status"])
+        self.assertIn("closed by itself after 1.5 s", builder.format_result(res))
+
+    def test_window_helper_failure_is_a_host_failure_not_the_agents(self):
+        os.environ["FAKE_RUN_HOST_BROKEN"] = "1"
+        res, = self.run_all(self.run_job("tooling"))
+        self.assertEqual(("infra_failed", ["run_host_failed", "run_host_failed"]), (res["status"], res["infra"]))
+        self.assertEqual([], self.calls("tooling"), "the app never started")
+
+    def test_cancelled_run_stops_the_app_it_opened(self):
+        os.environ["SKATE_BUILDER_RUN_STARTUP_S"] = "30"
+        job = self.run_job("tooling", seconds=60)
+        self.run_until(lambda: (self.spool / "jobs" / job / "app.json").exists())
+        (self.spool / "cancel" / job).touch()
+        res, = self.run_all(job)
+        self.assertEqual("cancelled", res["status"])
+        self.assertIn("kill 4242", self.host_calls())
+
+    def test_one_window_session_at_a_time_never_beside_the_gpu_or_device_lanes(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
+               self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
+               self.submit("c", plan=["sleep 0.4"])]
+        self.run_all(*ids)
+        self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
+                                             + self.calls("android")))
+        self.assertEqual(2, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("c")))
+
+    def test_mjpeg_avi_holds_every_frame_with_its_index(self):
+        import struct
+        path = Path(self.tmp.name) / "v.avi"
+        frames = [(b"\xff\xd8" + bytes([i]) * (i + 1) + b"\xff\xd9", 64, 48) for i in range(3)]
+        builder.write_mjpeg_avi(path, frames, 7.6)
+        data = path.read_bytes()
+        self.assertEqual(len(data) - 8, struct.unpack("<I", data[4:8])[0])
+        avih = data.index(b"avih") + 8
+        usec, _, _, flags, total = struct.unpack("<5I", data[avih:avih + 20])
+        self.assertEqual((125000, 0x10, 3), (usec, flags, total))
+        self.assertEqual((64, 48), struct.unpack("<2I", data[avih + 32:avih + 40]))
+        movi = data.index(b"movi")
+        idx = data.index(b"idx1") + 8
+        for i, (jpeg, _, _) in enumerate(frames):
+            ckid, kflags, off, size = struct.unpack("<4sIII", data[idx + 16 * i: idx + 16 * i + 16])
+            self.assertEqual((b"00dc", 0x10, len(jpeg)), (ckid, kflags, size))
+            self.assertEqual(jpeg, data[movi + off + 8: movi + off + 8 + size])
 
     # ---- Android lane (AND-1)
     def android(self, name, sub, plan=(), **kw):
@@ -858,9 +1182,9 @@ class BuilderTest(unittest.TestCase):
         saved_stale, saved_tree = builder.HEARTBEAT_STALE_S, builder.tree_state
         builder.HEARTBEAT_STALE_S = 0.5
 
-        def slow_tree_state(wt):  # git status on a big /mnt/c worktree
+        def slow_tree_state(wt, *rest):  # git status on a big /mnt/c worktree
             time.sleep(1.5)
-            return saved_tree(wt)
+            return saved_tree(wt, *rest)
         builder.tree_state = slow_tree_state
         stop = {"flag": False}
         try:
@@ -946,9 +1270,9 @@ class BuilderTest(unittest.TestCase):
     def test_client_refuses_gradle_flags_and_raw_tasks(self):
         self.assertEqual(2, self.cli("test", "--stop").returncode)
         self.assertEqual(2, self.cli("test", "--no-daemon").returncode)
-        r = self.cli("run")
+        r = self.cli("runGame")
         self.assertEqual(2, r.returncode)
-        self.assertIn("never launch the editor", r.stdout)
+        self.assertIn("build.sh run editor|game", r.stdout)
 
     def test_client_runs_a_job_end_to_end_through_the_server(self):
         self.start_server()
