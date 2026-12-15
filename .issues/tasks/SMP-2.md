@@ -1,6 +1,6 @@
 id: SMP-2
 title: Showcase [AI] enemies use the humanoid controller
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 

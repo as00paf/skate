@@ -1,6 +1,6 @@
 id: ECS-54
 title: Review AND-19 Engine.kt/SceneSun.kt and SCR-24 Engine.kt restart hook
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 

@@ -1,6 +1,6 @@
 id: PHY-68
 title: Review AND-19 DebrisSettings/DebrisSystem edits
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: 

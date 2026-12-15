@@ -1,10 +1,10 @@
 id: TLG-59
 title: TLG-13a: FPS arena demo with enemies
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: GPL-77, ANI-57, SCR-20, GPL-73, SCR-24
-note: arena committed (d1eb80cf5); losing needs SCR-24
+note: 
 created: 2026-12-08
 updated: 2026-12-14
 ---

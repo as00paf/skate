@@ -1,6 +1,6 @@
 id: INP-30
 title: Input backend seam: detach hook on engine shutdown
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
