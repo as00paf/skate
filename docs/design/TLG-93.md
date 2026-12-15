@@ -1,6 +1,6 @@
 # TLG-93: Project `Code/` modules and script bindings for the engine hooks
 
-Status: **awaiting approval.** Slice S8 of [TLG-85](TLG-85.md) §3. Author: skate-scripting. Human decisions
+Status: **approved 2026-12-15** (lead: Q1 A, Q2 A; §13 decisions accepted). Slice S8 of [TLG-85](TLG-85.md) §3. Author: skate-scripting. Human decisions
 (2026-12-14): games create their own components and systems; the engine hooks get script bindings; users never
 need a JDK or Gradle. Measured on `agents/scripting` at `9f12c931b`.
 
@@ -238,22 +238,22 @@ and entity scripts share this bridge, so a game builds its HUD from scripts (TLG
 Sizes count changed files, main plus test. Every slice has unit tests only (no integration tests). The compile tests
 compile a two-file module in a temporary folder, and the shared cache keeps them warm (SCR-22).
 
-| Slice | Owner (review) | What | Files | Deps |
-|---|---|---|---|---|
-| S1 | SCR (TLG for the build file) | `ProjectCodeCompiler`: K2JVMCompiler in process, classpath and plugin discovery, diagnostics, cache, entry discovery, forbidden-reference scan; new runtime dependency on the serialization plugin (root, CLI and MCP only); measures cold and warm compile times | ~8 | – |
-| S2 | SCR (ECS) | `engine/modules`: `GameModule`, `GameHooks`, `EngineHooks`, `HookLedger`; `unregister` on `PredictionModels` and `GameOptions`; refused duplicates; rollback when an owner fails | ~10 | – |
-| S3 | AST (SCR) | `MissingComponent`: unknown component types load, save back unchanged and are skipped by systems | ~6 | – |
-| S4 | SCR (ECS) | `ProjectModuleHost`: class loaders (shared `JarBytesClassLoader`), load at open, install and release around Play, hot reload with the JSON round trip, guarded systems, leak test | ~10 | S1, S2, S3 |
-| S5 | CLI (SCR) | `code.build`, `code.status`, module loading in `HeadlessEditorSession`, `scene.run` fails on module errors, MCP tools, parity guard entries | ~8 | S4 |
-| S6 | EDT (SCR) | Editor: `Code/` in the project browser, *New > Code file* templates (module, component, system), the watcher wired to the host, clickable compile errors, status bar compile state, generic inspector for module components and `ScriptDataComponent`, tooltips, help, EN and FR strings | ~14 | S4 |
-| S7 | SCR (ECS) | Project scripts and `ScriptHooks` in Kotlin, Lua and TypeScript; `ScriptDataComponent` and `entity.data()`; release on reload; API reference regenerated (SCR-25) | ~14 | S2, S3 |
-| S8 | SCR | Every `GameplayEvent` reaches scripts (§9), with the coverage test | ~4 | – |
-| S9 | SCR | Entity and project `.kts` compile against the module: module jar on the script classpath, module loader as the parent, module key in the script cache key | ~5 | S4 |
-| S10 | AST (SCR, TLG for the launcher) | Desktop export: module and project scripts into the pack, a module error stops the export, the launcher loads the module | ~7 | S4, TLG-85 S5 |
-| S11 | AND (SCR) | Android: `ScriptDexer` dexes the module, `DexModuleLoader`, `EngineGame` loads it; device test with the showcase module | ~6 | S10 |
-| S12 | QA | `EngineBoundaryGuardTest` rule 4: the module classpath excludes editor and backends, and a fixture module that imports `editor` fails to build | ~3 | S1, TLG-85 S0 |
-| S13 | SMP (SCR) | Feature Showcase demo (rules 9 and 12): `Code/` with a `Spinner` component and system and a project option, a Lua project script with a `Coin` data component, a HUD text driven by `TrickCompleted` from a script; user doc `docs/user/game-code.md`; `docs/testing` steps | ~8 | S6, S7, S8 |
-| S14 | lead | GameEngine.md ownership: SCR owns `engine/modules/**` and `engine/scripting/modules/**` | 1 | S2 |
+| Slice | Task | Owner (review) | What | Files | Deps |
+|---|---|---|---|---|---|
+| S1 | SCR-28 | SCR (TLG for the build file) | `ProjectCodeCompiler`: K2JVMCompiler in process, classpath and plugin discovery, diagnostics, cache, entry discovery, forbidden-reference scan; new runtime dependency on the serialization plugin (root, CLI and MCP only); measures cold and warm compile times | ~8 | – |
+| S2 | SCR-29 | ECS (SCR) | `engine/modules`: `GameModule`, `GameHooks`, `EngineHooks`, `HookLedger`; `unregister` on `PredictionModels` and `GameOptions`; refused duplicates; rollback when an owner fails | ~10 | – |
+| S3 | AST-86 | AST (SCR) | `MissingComponent`: unknown component types load, save back unchanged and are skipped by systems | ~6 | – |
+| S4 | SCR-31 | SCR (ECS) | `ProjectModuleHost`: class loaders (shared `JarBytesClassLoader`), load at open, install and release around Play, hot reload with the JSON round trip, guarded systems, leak test | ~10 | S1, S2, S3 |
+| S5 | CLI-14 | CLI (SCR) | `code.build`, `code.status`, module loading in `HeadlessEditorSession`, `scene.run` fails on module errors, MCP tools, parity guard entries | ~8 | S4 |
+| S6 | EDT-197 | EDT (SCR) | Editor: `Code/` in the project browser, *New > Code file* templates (module, component, system), the watcher wired to the host, clickable compile errors, status bar compile state, generic inspector for module components and `ScriptDataComponent`, tooltips, help, EN and FR strings | ~14 | S4 |
+| S7 | SCR-32 | SCR (ECS) | Project scripts and `ScriptHooks` in Kotlin, Lua and TypeScript; `ScriptDataComponent` and `entity.data()`; release on reload; API reference regenerated (SCR-25) | ~14 | S2, S3 |
+| S8 | SCR-30 | SCR | Every `GameplayEvent` reaches scripts (§9), with the coverage test | ~4 | – |
+| S9 | SCR-33 | SCR | Entity and project `.kts` compile against the module: module jar on the script classpath, module loader as the parent, module key in the script cache key | ~5 | S4 |
+| S10 | AST-87 | AST (SCR, TLG for the launcher) | Desktop export: module and project scripts into the pack, a module error stops the export, the launcher loads the module | ~7 | S4, TLG-85 S5 |
+| S11 | AND-23 | AND (SCR) | Android: `ScriptDexer` dexes the module, `DexModuleLoader`, `EngineGame` loads it; device test with the showcase module | ~6 | S10 |
+| S12 | QA-56 | QA | `EngineBoundaryGuardTest` rule 4: the module classpath excludes editor and backends, and a fixture module that imports `editor` fails to build | ~3 | S1, TLG-85 S0 |
+| S13 | SMP-9 | SMP (SCR) | Feature Showcase demo (rules 9 and 12): `Code/` with a `Spinner` component and system and a project option, a Lua project script with a `Coin` data component, a HUD text driven by `TrickCompleted` from a script; user doc `docs/user/game-code.md`; `docs/testing` steps | ~8 | S6, S7, S8 |
+| S14 | done (lead) | lead | GameEngine.md ownership: SCR owns `engine/modules/**` and `engine/scripting/modules/**` | 1 | S2 |
 
 Order: S1, S2, S3 and S8 in parallel; then S4 and S7; then S5, S6, S9 and S10; then S11, S12 and S13. S8 needs
 nothing else and helps the HUD that TLG-85 S2 deletes, so it can go first. CrashBang! (phase 61 step 3) needs S1–S7
@@ -272,16 +272,10 @@ and S10 to start writing its own components.
 
 ## 12. Questions for the human
 
-1. **Q1: How much of the engine can `Code/` use?**
-   - **A (recommended):** the whole public API of `:engine-runtime` (ECS, components, systems, events, math, gameplay
-     services), with no backends (GL, Bullet, ImGui, editor). A game can do what the engine's own features do, but
-     engine refactors can break game code until the API settles.
-   - B: only a curated subset marked `@GameApi`, stable across engine changes. Every type games need must be marked
-     first (a large, ongoing task), and games can do less meanwhile.
-2. **Q2: What happens when `Code/` changes while the game is playing in the editor?**
-   - **A (recommended):** reload live, like scripts. The game's components keep their field values, and the game's
-     systems restart.
-   - B: keep playing the old code; the change applies at the next Play.
+None open. Decided by the lead (2026-12-15):
+
+- **Q1: A.** `Code/` uses the whole public `:engine-runtime` API, with no backends (§3).
+- **Q2: A.** `Code/` changes reload live in Play: components keep their fields, systems restart (§5).
 
 ## 13. Decisions for the lead (assumptions until overruled)
 
