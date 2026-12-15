@@ -15,6 +15,7 @@ class EventSystem(private val logger: LoggerService = LoggerService()) {
     private val listeners = ConcurrentHashMap<KClass<out Event>, CopyOnWriteArrayList<ListenerEntry>>()
 
     private class ListenerEntry(
+        val original: Any,
         val listener: (Event) -> Unit,
         val isOneTime: Boolean
     ) {
@@ -31,6 +32,7 @@ class EventSystem(private val logger: LoggerService = LoggerService()) {
 
     private fun <T : Event> add(eventType: KClass<T>, listener: (T) -> Unit, isOneTime: Boolean) {
         val entry = ListenerEntry(
+            original = listener,
             listener = { event -> @Suppress("UNCHECKED_CAST") listener(event as T) },
             isOneTime = isOneTime
         )
@@ -58,6 +60,10 @@ class EventSystem(private val logger: LoggerService = LoggerService()) {
     fun <T : Event> unsubscribe(eventType: KClass<T>) {
         listeners.remove(eventType)
     }
+
+    /** Removes only [listener] (compared by identity), unlike [unsubscribe] which drops every listener of the type. */
+    fun <T : Event> unsubscribe(eventType: KClass<T>, listener: (T) -> Unit): Boolean =
+        listeners[eventType]?.removeIf { it.original === listener } ?: false
 
     fun clearAllListeners() {
         listeners.clear()
