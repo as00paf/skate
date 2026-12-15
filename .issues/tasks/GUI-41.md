@@ -1,6 +1,6 @@
 id: GUI-41
 title: Cleanup: GUI dead and test-only code from the QA-50 report
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
