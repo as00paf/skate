@@ -1,6 +1,6 @@
 id: GPL-94
 title: Delete the dead SkateboardController
-status: doing
+status: done
 priority: P1
 assignee: skate-gameplay
 deps: 
