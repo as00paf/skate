@@ -1,6 +1,6 @@
 id: TLG-85
 title: Engine/game separation: design note
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 
