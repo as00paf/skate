@@ -26,6 +26,9 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
+Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
+on the unit lane with --continue; the result lists the findings the log printed.
+
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
 ANDROID_HOME. `device` runs through `builder.py device-run`, which picks the target: --serial (ANDROID_SERIAL, e.g. a phone), else
@@ -112,7 +115,11 @@ EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2,
 STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
-# Order matters: the first match names the failure.
+# A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
+# `<RuleId> - ... at <file>.kt:<line>:<col>`. Kotlin's own `e:`/`w:` lines are not findings.
+LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ - .* at \S.*\.kts?:\d+:\d+")
+LINT_FINDINGS_MAX = 40
+
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
 # Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
 # makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
@@ -192,8 +199,10 @@ def requester_for(worktree: Path) -> str:
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
-                  android: str = "", serial: str = "", run: dict | None = None) -> dict:
+                  android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
+    if baseline and verb != "lint":
+        raise ValueError("--baseline applies to lint only")
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
@@ -218,12 +227,18 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
+    elif verb == "lint":
+        # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
+        task = "detektBaseline" if baseline else "detekt"
+        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
         lane, tasks = "full", ["test", "testGpu"]
     else:
         raise ValueError(f"unknown verb '{verb}'")
+    if rerun and verb == "lint":
+        raise ValueError("--rerun applies to test and gpu")
     if tests and verb not in ("test", "gpu"):
         raise ValueError("--tests only applies to test and gpu")
     for t in tests:
@@ -321,14 +336,17 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         args.append("-Pskate.testForks=2")
     else:
         args.append("--continue")  # testGpu runs (and reports) even when :test fails (TLG-76)
+    if is_lint(req):
+        args.append("--continue")  # every project's findings, not only the first failing project's
     if req["lane"] in ANDROID_LANES:
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
     if attempt_flags.get("clean_first"):
-        prefixes = sorted({t.rsplit(":", 1)[0] for t in tasks})
-        tasks = [f"{p}:clean" for p in prefixes] + tasks
+        # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
+        prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
+        tasks = [f"{p}clean" for p in prefixes] + tasks
     args += tasks
     if req["lane"] == "run":
         pack = (req.get("run") or {}).get("bin")
@@ -816,6 +834,7 @@ class Server:
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
+        findings = lint_findings(job, log_text)
         tree_end = tree_state(wt) if exists and tree_start else ""
         result = {
             "v": PROTOCOL, "id": job["id"], "status": status, "exit": STATUS_EXIT[status],
@@ -826,6 +845,7 @@ class Server:
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
             "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
+            "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
         if job.get("profile") and wt:
@@ -998,6 +1018,18 @@ def queue_position(root: Path, job_id: str) -> int:
     return ids.index(job_id) + 1 if job_id in ids else 0
 
 
+def is_lint(req: dict) -> bool:
+    return any(t.rsplit(":", 1)[-1].startswith("detekt") for t in req.get("tasks") or [])
+
+
+def lint_findings(job: dict, log_text: str) -> list[str]:
+    """The detekt findings a lint job printed, so the result names them without the log."""
+    if not is_lint(job):
+        return []
+    found = [ln.strip() for ln in log_text.splitlines() if LINT_FINDING.match(ln.rstrip())]
+    return list(dict.fromkeys(found))
+
+
 def format_result(res: dict) -> str:
     lines = [f"job {res['id']}: {res['status']} in {res['run_s']:.0f} s (queued {res['queued_s']:.0f} s, "
              f"attempts {res['attempts']}{', host failures retried: ' + ', '.join(res['infra']) if res['infra'] else ''})"]
@@ -1009,6 +1041,12 @@ def format_result(res: dict) -> str:
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
+    findings = res.get("lint_findings") or []
+    if findings:
+        count = res.get("lint_count", len(findings))
+        listed = f", the first {len(findings)} listed" if count > len(findings) else ""
+        lines.append(f"lint findings ({count}{listed}; full reports in each module's build/reports/detekt):")
+        lines += [f"  {f}" for f in findings]
     if res.get("env"):
         lines.append("test environment: " + " ".join(f"{k}={v}" for k, v in sorted(res["env"].items())))
     if res.get("profile"):
@@ -1471,6 +1509,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
+  lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
+      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -1496,7 +1537,7 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile, serial = "", False, False, ""
+    rhi, ci, profile, serial, baseline = "", False, False, "", False
     run: dict = {}
     i = 0
     while i < len(rest):
@@ -1542,6 +1583,8 @@ def client(argv: list[str], out=print) -> int:
             profile = True
         elif a == "--video":
             run["video"] = True
+        elif a == "--baseline":
+            baseline = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -1595,7 +1638,7 @@ def client(argv: list[str], out=print) -> int:
         return EXIT_USAGE
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
-                            run)
+                            run, baseline)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")

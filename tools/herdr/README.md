@@ -106,6 +106,7 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*"   # :test wi
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project (TLG-95)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
@@ -114,6 +115,11 @@ tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video         
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 ```
 
+- Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
+  with `--module`, with `--continue` so every module reports. A finding a module's `detekt-baseline.xml` does not
+  hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
+  module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
+  the baselines: a QA decision, never a way to make a change pass.
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and

@@ -93,6 +93,14 @@ FAKE_GRADLE = textwrap.dedent(r'''
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
         print("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar"); record(); sys.exit(1)
+    if kind == "lint-fail":
+        print("> Task :detekt\n"
+              "w: file:///C:/x/Foo.kt:1:1 Deprecated: old\n"
+              "C:\\x\\src\\Foo.kt:12:5: The function bar is too long (66). The maximum length is 60. [LongMethod]\n"
+              "C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]\n"
+              "\tMagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar\n"
+              "> Task :detekt FAILED\n> Analysis failed with 3 weighted issues.")
+        record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
     record(); sys.exit(0)
@@ -307,6 +315,50 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("test", wt, tests=["a.*; rm -rf /"])
 
+    def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
+        wt = self.worktree("tooling")
+        lint = builder.build_request("lint", wt)
+        self.assertEqual(("unit", ["detekt"]), (lint["lane"], lint["tasks"]))
+        self.assertEqual(["detektBaseline"], builder.build_request("lint", wt, baseline=True)["tasks"])
+        self.assertEqual([":tools:cli:detekt"], builder.build_request("lint", wt, module="tools:cli")["tasks"])
+        self.assertEqual([":engine-runtime:detektBaseline"],
+                         builder.build_request("lint", wt, module="engine-runtime", baseline=True)["tasks"])
+        for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}):
+            with self.assertRaises(ValueError):
+                builder.build_request("lint", wt, **kw)
+        for verb in ("test", "compile", "full"):
+            with self.assertRaises(ValueError):
+                builder.build_request(verb, wt, baseline=True)
+
+    def test_lint_continues_past_a_failing_project_and_tests_do_not(self):
+        wt = self.worktree("tooling")
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("lint", wt), {}))
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("lint", wt, baseline=True), {}))
+        self.assertNotIn("--continue", builder.gradle_args(builder.build_request("test", wt), {}))
+
+    def test_lint_failure_is_the_agents_failure_with_the_findings_listed(self):
+        res, = self.run_all(self.submit("tooling", "lint", plan=["lint-fail"]))
+        self.assertEqual(("failed", 1, 1, []), (res["status"], res["exit"], res["attempts"], res["infra"]))
+        self.assertEqual([
+            "C:\\x\\src\\Foo.kt:12:5: The function bar is too long (66). The maximum length is 60. [LongMethod]",
+            "C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]",
+            "MagicNumber - [bar] at C:\\x\\src\\Bar.kts:7:9 - Signature=Bar$bar",
+        ], res["lint_findings"])
+        self.assertEqual(3, res["lint_count"])
+        text = builder.format_result(res)
+        self.assertIn("lint findings (3; full reports in each module's build/reports/detekt):", text)
+        self.assertIn("  C:\\x\\src\\Foo.kt:3:1: Imports must be ordered in lexicographic order [ImportOrdering]", text)
+
+    def test_result_names_the_total_when_it_lists_only_the_first_findings(self):
+        res = {"id": "j", "status": "failed", "run_s": 1, "queued_s": 0, "attempts": 1, "infra": [],
+               "lint_findings": ["A.kt:1:1: x [R]"] * builder.LINT_FINDINGS_MAX, "lint_count": 195, "log": "log.txt"}
+        self.assertIn(f"lint findings (195, the first {builder.LINT_FINDINGS_MAX} listed;", builder.format_result(res))
+
+    def test_only_lint_jobs_list_lint_findings(self):
+        res, = self.run_all(self.submit("tooling", "compile", plan=["lint-fail"]))
+        self.assertEqual([], res["lint_findings"])
+        self.assertNotIn("lint findings", builder.format_result(res))
+
     def test_requester_and_priority_come_from_the_worktree(self):
         self.assertEqual("skate-tooling", builder.build_request("test", self.worktree("tooling"))["requester"])
         integ = builder.build_request("full", self.worktree("integration"))
@@ -423,6 +475,18 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("full", self.worktree("tooling"), profile=True)
 
+    def test_client_parses_lint_and_its_baseline_option(self):
+        self.start_server()
+        self.worktree("tooling", ["pass", "pass"])
+        self.assertEqual(0, self.cli("lint").returncode)
+        r = self.cli("lint", "--baseline")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual([["detekt"], ["detektBaseline"]],
+                         [[a for a in c["args"] if a.startswith("detekt")] for c in self.calls("tooling")])
+        r = self.cli("test", "--baseline")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("--baseline applies to lint only", r.stdout)
+
     def test_client_parses_the_test_environment_options(self):
         self.start_server()
         self.worktree("tooling", ["pass"])
@@ -502,6 +566,14 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":tools:cli:clean", ":tools:cli:test"], [a for a in self.calls("tooling")[1]["args"] if a.startswith(":")])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_clean_before_a_retry_of_an_unqualified_task_cleans_every_project(self):
+        wt = self.worktree("tooling")
+        tasks = lambda req: [a for a in builder.gradle_args(req, {"clean_first": True}) if not a.startswith("-")]
+        self.assertEqual(["clean", "detekt"], tasks(builder.build_request("lint", wt)))
+        self.assertEqual(["clean", "test", "testGpu"], tasks(builder.build_request("full", wt)))
+        self.assertEqual([":tools:cli:clean", ":tools:cli:detekt"],
+                         tasks(builder.build_request("lint", wt, module="tools:cli")))
 
     def test_locked_results_kill_the_worktrees_processes_before_the_retry(self):
         res, = self.run_all(self.submit("tooling", plan=["locked", "pass"]))
