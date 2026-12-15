@@ -1,8 +1,8 @@
 id: TLG-90
 title: TLG-85 S3: package move of skate into engine packages
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: GPL-91, GPL-92
 note: 
 created: 2026-12-14
