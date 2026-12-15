@@ -10,7 +10,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.ecs.systems.SystemErrorAction
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.engine.ecs.systems.SystemStage
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.modules.EngineHooks
 import com.pafoid.skate.engine.modules.GameModule
@@ -31,6 +33,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.reflect.KClass
 
 /**
@@ -45,7 +49,11 @@ import kotlin.reflect.KClass
  *   fields that still exist keep their values, a type that is gone becomes a [MissingComponent], and a
  *   [MissingComponent] whose type is back is restored. Nothing keeps a class of the old loader.
  * - Errors never escape: compile errors, a throwing `register`/`install`, event handler or system go to [onError]
- *   with the module file and line. A throwing system is disabled until the next reload or Play.
+ *   with the module file and line. A throwing system is disabled until the next reload or Play: module systems are
+ *   added with `SystemManager.addSystem(onError)`, unwrapped, so `getSystem<T>()` and `runsAfter`/`runsBefore` see
+ *   their type.
+ * - [status] is the state of the whole `Code/` folder (module, its errors, its systems that failed in Play, the
+ *   project scripts) for `code.status` and the editor; [loadErrors] is what stops a Play (`scene.run`).
  *
  * - The project scripts ([ProjectScripts]: `Code/**/*.kts`, `.lua`, `.ts`) share [ledger] with the module. Every
  *   [apply] (project open, then each `Code/` change) loads them after the module's `register`: a changed script is
@@ -84,6 +92,28 @@ class ProjectModuleHost(
         data class Unloaded(val replaced: Int) : LoadResult
     }
 
+    /**
+     * The state of `Code/`: the loaded module ([entry], [key]; null without one), the errors of its last build
+     * ([moduleErrors]), what failed while it played ([runErrors]: systems, event handlers; [failedSystems]: binary
+     * names of the systems that were disabled) and the project [scripts].
+     */
+    class CodeStatus(
+        val entry: String?,
+        val key: String?,
+        val moduleErrors: List<ScriptError>,
+        val runErrors: List<ScriptError>,
+        val failedSystems: List<String>,
+        val scripts: List<ProjectScripts.Status>,
+    ) {
+        /** The module's build errors and the errors of every failed script: Play must not start on them. */
+        val loadErrors: List<ScriptError> get() = moduleErrors + scripts.flatMap { it.errors }
+
+        /** Every current error: [loadErrors] then [runErrors]. */
+        val errors: List<ScriptError> get() = loadErrors + runErrors
+
+        val ok: Boolean get() = errors.isEmpty()
+    }
+
     private class Module(val classLoader: ClassLoader, val module: GameModule, val entry: String, val key: String, val jar: File?)
 
     private val owner = "${projectDir.name}/$CODE_DIR"
@@ -111,9 +141,21 @@ class ProjectModuleHost(
 
     val isPlaying: Boolean get() = playEngine != null
 
-    /** Errors of the last [apply] that did not load (cleared by the next load). */
+    /** Errors of the last [apply] that did not load (cleared by the next load, or by an apply that finds it loaded). */
     var lastErrors: List<ScriptError> = emptyList()
         private set
+
+    private val runErrors = ArrayList<ScriptError>()
+    private val failedSystems = ArrayList<String>()
+
+    /** Module systems installed in the current Play, to tell a conflict with the module from one with the engine. */
+    private val moduleSystems: MutableSet<System> = Collections.newSetFromMap(IdentityHashMap())
+
+    /** The state of `Code/` now; see [CodeStatus]. */
+    fun status(): CodeStatus = CodeStatus(entry, key, lastErrors, runErrors.toList(), failedSystems.toList(), scripts.status())
+
+    /** Errors that must stop a Play: the module's last build and the failed project scripts ([CodeStatus.loadErrors]). */
+    val loadErrors: List<ScriptError> get() = lastErrors + scripts.status().flatMap { it.errors }
 
     /**
      * The module Kotlin scripts compile against (`ScriptingSystem.gameModule`); null without a module, or for one
@@ -164,7 +206,11 @@ class ProjectModuleHost(
     fun apply(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>): LoadResult = load(artifact, entry, key, scenes, null)
 
     private fun load(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>, jar: File?): LoadResult {
-        if (current?.key == key) return LoadResult.Unchanged
+        if (current?.key == key) {
+            // A rebuild back to the loaded sources: the failed build in between is gone.
+            lastErrors = emptyList()
+            return LoadResult.Unchanged
+        }
         val next = try {
             val classLoader = loader.load(artifact)
             Module(classLoader, instantiateModule(classLoader, entry), entry, key, jar)
@@ -180,6 +226,7 @@ class ProjectModuleHost(
             return fail(listOf(errorOf(error, next.classLoader, "${next.entry}.register failed")))
         }
         current = next
+        clearRunErrors()
         playEngine?.let { install(next, it) }
         lastErrors = emptyList()
         return LoadResult.Loaded(entry, key, restoreComponents(saved))
@@ -187,7 +234,7 @@ class ProjectModuleHost(
 
     /** Releases the module: its components become [MissingComponent]s. */
     fun unload(scenes: List<Scene>): LoadResult {
-        val old = current ?: return LoadResult.Unchanged
+        val old = current ?: return LoadResult.Unchanged.also { lastErrors = emptyList() }
         val saved = saveComponents(scenes, old.classLoader)
         releaseOld()
         current = null
@@ -199,6 +246,7 @@ class ProjectModuleHost(
     fun startPlay(engine: Engine) {
         if (playEngine != null) stopPlay()
         playEngine = engine
+        clearRunErrors()
         current?.let { install(it, engine) }
         scripts.install(engine)
     }
@@ -224,6 +272,17 @@ class ProjectModuleHost(
         return LoadResult.Failed(errors)
     }
 
+    private fun clearRunErrors() {
+        runErrors.clear()
+        failedSystems.clear()
+    }
+
+    /** An error of the module while it plays: reported, and kept for [status] until the next Play or reload. */
+    private fun runError(error: ScriptError) {
+        runErrors += error
+        onError(error)
+    }
+
     private fun releaseOld() {
         ledger.release(playOwner)
         ledger.release(owner)
@@ -242,20 +301,29 @@ class ProjectModuleHost(
             .exceptionOrNull()?.let { onError(errorOf(it, loaded.classLoader, "${loaded.entry}.install failed")) }
     }
 
-    /** [EngineHooks] for module code: systems run guarded, handlers report instead of throwing. */
+    /**
+     * [EngineHooks] for module code: systems run as themselves with an error hook (the first exception disables
+     * one), handlers report instead of throwing.
+     */
     private inner class GuardedEngineHooks(private val loaded: Module, private val systems: SystemManager) : EngineHooks {
         override fun system(system: System) {
             val type = system::class
-            systems.systems.firstOrNull { (it as? GuardedSystem)?.inner?.let { inner -> inner::class == type } ?: (it::class == type) }
-                ?.let { throw HookConflictException("system", type.java.name, playOwner, if (it is GuardedSystem) playOwner else HookConflictException.ENGINE) }
-            val guarded = GuardedSystem(system) { failed, phase, error ->
-                onError(errorOf(error, loaded.classLoader, "${failed.displayName}.$phase failed; the system is disabled until the next reload or Play"))
+            systems.systems.firstOrNull { it::class == type }?.let {
+                throw HookConflictException("system", type.java.name, playOwner, if (it in moduleSystems) playOwner else HookConflictException.ENGINE)
             }
-            system.randomService = systems.random
-            systems.addSystem(guarded)
+            systems.addSystem(system, onError = { failed, stage, error ->
+                if (stage != SystemStage.DESTROY) failedSystems += failed::class.java.name
+                runError(errorOf(error, loaded.classLoader, "${failed.displayName}.${stage.callName} failed; the system is disabled until the next reload or Play"))
+                SystemErrorAction.DISABLE
+            })
+            moduleSystems += system
             ledger.track("system", type.java.name) {
-                systems.removeSystem(guarded)
-                guarded.destroy()
+                moduleSystems -= system
+                systems.removeSystem(system)
+                // Always reached, even after a failure, so the system can free what it holds.
+                runCatching { system.destroy() }.onFailure {
+                    runError(errorOf(it, loaded.classLoader, "${system.displayName}.destroy failed"))
+                }
             }
         }
 
@@ -265,7 +333,7 @@ class ProjectModuleHost(
             try {
                 handler(event)
             } catch (e: Throwable) {
-                onError(errorOf(e, loaded.classLoader, "Handler for ${type.simpleName} failed"))
+                runError(errorOf(e, loaded.classLoader, "Handler for ${type.simpleName} failed"))
             }
         }
     }

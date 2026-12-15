@@ -83,6 +83,8 @@ class ProjectModuleHostScriptsTest {
         write("Code/Game.kt", GAME)
     }
 
+    private fun moduleSystemRuns(engine: Engine) = engine.systemManager.systems.any { it.javaClass.name == "game.SpinnerSystem" }
+
     private fun scriptSystems(engine: Engine) = engine.systemManager.systems.map { it.displayName }.filter { it.startsWith("Script: ") }
 
     @Test
@@ -98,7 +100,7 @@ class ProjectModuleHostScriptsTest {
         // Play: the module's system and the script's system run.
         val engine = Engine()
         host.startPlay(engine)
-        assertTrue(engine.systemManager.systems.any { it is GuardedSystem })
+        assertTrue(moduleSystemRuns(engine))
         assertEquals(listOf("Script: scr36.spin"), scriptSystems(engine))
 
         // The watcher sees the edit: compile + apply (the module is unchanged).
@@ -109,13 +111,13 @@ class ProjectModuleHostScriptsTest {
         assertTrue(ScriptDataTypes.isRegistered("Scr36Gem"))
         assertEquals(listOf("component:script:Scr36Gem"), ledger.entries(lua))
         assertEquals(listOf("Script: scr36.glow"), scriptSystems(engine))
-        assertTrue(engine.systemManager.systems.any { it is GuardedSystem }, "the module keeps running")
+        assertTrue(moduleSystemRuns(engine), "the module keeps running")
         assertTrue(errors.isEmpty(), "$errors")
 
         // Play stops: the script's system goes with the module's.
         host.stopPlay()
         assertTrue(scriptSystems(engine).isEmpty())
-        assertTrue(engine.systemManager.systems.none { it is GuardedSystem })
+        assertTrue(!moduleSystemRuns(engine))
         assertTrue(ScriptDataTypes.isRegistered("Scr36Gem"), "components stay for edit mode")
     }
 
@@ -158,6 +160,26 @@ class ProjectModuleHostScriptsTest {
         assertEquals(lua, errors.single().path)
         assertEquals(ProjectScripts.State.FAILED, host.scripts.status().single().state)
         assertEquals(listOf("component:game.Spinner"), ledger.entries("${project.name}/Code"))
+    }
+
+    @Test
+    fun Status_FailingScript_IsALoadError_UntilItIsFixed() {
+        writeModule()
+        val lua = write("Code/broken.lua", "function register(hooks)\n  error('nope')\nend")
+        host.load(emptyList())
+
+        val status = host.status()
+        assertEquals("game.MyGame", status.entry)
+        assertTrue(status.moduleErrors.isEmpty())
+        assertEquals(listOf(lua.path), status.loadErrors.map { it.path })
+        assertEquals(status.loadErrors, host.loadErrors)
+        assertFalse(status.ok)
+
+        lua.writeText(luaRules("Scr37Fixed", "scr37.fixed"))
+        host.refreshScripts()
+        assertTrue(host.loadErrors.isEmpty(), "${host.loadErrors}")
+        assertTrue(host.status().ok)
+        assertEquals(ProjectScripts.State.LOADED, host.status().scripts.single().state)
     }
 
     @Test
