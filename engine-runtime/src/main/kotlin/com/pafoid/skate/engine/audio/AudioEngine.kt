@@ -37,8 +37,6 @@ class AudioEngine(
     /** Applies volume/mute settings live; takes effect on the next AudioSystem update. */
     fun applyConfig(config: AudioConfig) = mixer.applyConfig(config)
 
-    fun currentConfig(): AudioConfig = mixer.snapshot()
-
     fun init(): Boolean {
         if (isInitialized) return true
 
@@ -96,15 +94,7 @@ class AudioEngine(
         }
     }
 
-    fun getContext(): Long = context
-
     fun getDevice(): Long = device
-
-    fun makeContextCurrent() {
-        if (context != 0L) {
-            api.makeCurrent(context)
-        }
-    }
 
     /** Re-binds this engine's context if another one (or none) is current on this thread. */
     fun ensureContextCurrent() {

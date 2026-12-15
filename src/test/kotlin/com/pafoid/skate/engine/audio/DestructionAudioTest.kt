@@ -21,7 +21,7 @@ class DestructionAudioTest {
                     assertTrue(clip.startsWith("engine:Sounds/Destruction/$surface/${kind.suffix}_"), clip)
                     val file = File("assets", clip.removePrefix("engine:"))
                     assertTrue(file.isFile, "missing $file")
-                    val wav = loader.decodeWav(file)
+                    val wav = loader.decode(file.path)
                     assertEquals(1, wav.channels, "$file: 3D sounds must be mono")
                     assertTrue(wav.durationInSeconds in 0.1f..1.5f, "$file: ${wav.durationInSeconds} s")
                 }

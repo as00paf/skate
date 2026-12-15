@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.imgui.EnumLabels
-import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.readSoundImportSettings
@@ -173,7 +172,7 @@ fun AudioComponent.imgui(engine: Engine) {
             working.remove(this)
             engine.eventSystem.publish(AudioAction.EditComponent(this, draft))
         }
-        changed -> working[this] = AudioDraft(draft, frame)
+        changed -> trackAudioDraft(this, draft, frame)
         draft0 === draft && !ImGui.isAnyItemActive() -> working.remove(this)
     }
     ImGui.popID()
