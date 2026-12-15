@@ -20,6 +20,10 @@ Sous le texte se trouve la liste des erreurs. Les erreurs de **Compilation** son
 
 Pour qu'un script tourne, ajoutez un composant **Script** à un objet dans [Propriétés](properties.md) et choisissez le script.
 
+## Fichiers du code du jeu
+
+L'éditeur ouvre aussi les fichiers `.kt` du dossier `Code/` du projet (voir [Projet](project.md)). Leurs erreurs viennent du compilateur du code du jeu après l'enregistrement, et s'affichent dans la liste des erreurs et dans l'onglet Code de la [Console](console.md).
+
 ## Fenêtres liées
 
 - [Projet](project.md) : trouver et ranger vos scripts.
