@@ -1,8 +1,8 @@
 id: SCR-29
 title: TLG-93 S2: engine/modules GameModule, GameHooks, EngineHooks, HookLedger
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-15
