@@ -97,8 +97,6 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         return "$stem $n"
     }
 
-    fun setPositions(positions: Map<String, NodePos>) = edit { copy(layout = layout + positions) }
-
     /** Names that are taken get a free name; returns the old -> new names. */
     fun pasteStates(states: List<StateDef>, transitions: List<TransitionDef>, positions: Map<String, NodePos>, offset: NodePos): Map<String, String> {
         val renames = LinkedHashMap<String, String>()
@@ -176,8 +174,6 @@ class ControllerEditor(asset: AnimationControllerAsset) {
 
     fun addClipFile(path: String) = edit { if (path in clips) this else copy(clips = clips + path) }
 
-    fun removeClipFile(path: String) = edit { copy(clips = clips - path) }
-
     fun addTransition(transition: TransitionDef) = edit { copy(transitions = transitions + transition) }
 
     fun updateTransition(index: Int, change: (TransitionDef) -> TransitionDef) = edit {
@@ -245,7 +241,4 @@ class ControllerEditor(asset: AnimationControllerAsset) {
         @Suppress("UNCHECKED_CAST")
         copy(motions = motions + (key to change(current as T)))
     }
-
-    fun updateBlend1D(key: String, change: (Blend1DDef) -> Blend1DDef) = updateMotion(key, Blend1DDef::class.java, change)
-    fun updateBlend2D(key: String, change: (Blend2DDef) -> Blend2DDef) = updateMotion(key, Blend2DDef::class.java, change)
 }
