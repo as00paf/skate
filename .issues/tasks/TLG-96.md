@@ -1,8 +1,8 @@
 id: TLG-96
 title: build.sh run lane screenshots are black for every app
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-tooling
 deps: 
 note: 
 created: 2026-12-15

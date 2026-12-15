@@ -1,6 +1,6 @@
 id: TLG-95
 title: build.sh lint verb (detekt in all projects, --baseline)
-status: doing
+status: done
 priority: P1
 assignee: skate-tooling
 deps: 
