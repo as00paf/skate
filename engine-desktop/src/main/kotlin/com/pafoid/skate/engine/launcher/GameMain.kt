@@ -81,7 +81,11 @@ fun main(args: Array<String>) {
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
 
     GameStartup.useScenePath(engine.foliageSystem, project)
+    // The game module registers before the first scene, so the scenes' module components load.
+    val gameModule = GameModuleStartup.register(project.name, GameModuleStartup.reader(binFile, header, headerSize), engine.serializer, engine.logger)
     if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
+        // install after the engine starts: the module's systems, options and event handlers.
+        gameModule?.startPlay(engine)
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
