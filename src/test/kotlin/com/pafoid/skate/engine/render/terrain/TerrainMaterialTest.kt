@@ -10,14 +10,12 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
-import com.pafoid.skate.engine.terrain.ScatterPlacer
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainGenerator
 import com.pafoid.skate.engine.terrain.TerrainLayout
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import io.mockk.mockk
-import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
