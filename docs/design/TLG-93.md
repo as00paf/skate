@@ -125,11 +125,14 @@ the editor both use it):
 5. **Diagnostics:** the `MessageCollector` turns every error into `ScriptError(path, line, column, message)`,
    relative to the project. Warnings go to the log at debug level.
 6. **Post-checks:** entry-point discovery (§3) and the forbidden-reference scan. Both report as compile errors.
-7. **Output:** the jar plus `module.json` (`{ key, entry }`) beside it.
+7. **Output:** `<key>.jar`; older jars in the folder are deleted. A cache hit scans the jar for its entry again
+   (cheap: no class loading). `module.json` is only written into the pack, by the export (S10).
 
-Expected cost, from SCR-22: 3–6 s for the first compile in a JVM, under 1 s warm for a few files. S1 measures it,
-and the editor shows a status bar spinner while it compiles. There is no incremental compile in v1: `Code/` is
-small, and the whole module recompiles.
+Measured (SCR-28, `ProjectCodeCompilerTest`, root test JVM through the build queue): the first compile in a JVM
+takes **4.6 s** (compiler warm-up plus the classpath fingerprint walk); after that a two-file module with a
+`@Serializable` component compiles in **0.5–0.7 s**, a compile that stops on a type error in **0.1–0.2 s**, and a
+cache hit takes **19 ms**. The editor shows a status bar spinner while it compiles. There is no incremental compile
+in v1: `Code/` is small, and the whole module recompiles.
 
 ## 5. Loading, Play and hot reload
 

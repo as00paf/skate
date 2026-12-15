@@ -31,6 +31,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-compiler-embeddable:$kotlinVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-dependencies:$kotlinVersion")
+    // ProjectCodeCompiler calls K2JVMCompiler, which the scripting compiler only brings at run time
+    implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kotlinVersion")
 
     // Interim: class jars only, for the runtime files RuntimeDesktopApiGuardTest still allows.
     // They go when that list is empty.
