@@ -100,16 +100,16 @@ object AndroidExport {
 
     /** [signing] for an App Bundle: the project's upload key, never the debug keystore. */
     fun bundleSigning(project: Project, passwords: KeystorePasswords?, debugKeystore: File = ApkSigning.debugKeystore()): ApkSigning {
-        if (usesDebugKeystore(project, debugKeystore)) throw IOException(DEBUG_KEYSTORE_REFUSED)
+        if (usesDebugKeystore(project, debugKeystore)) throw AndroidExportException(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE)
         return signing(project, passwords)
     }
-
-    const val DEBUG_KEYSTORE_REFUSED =
-        "Google Play refuses bundles signed with the debug keystore: choose your upload keystore and key alias in Project Settings > Android"
 
     private fun sameFile(a: File, b: File): Boolean =
         runCatching { a.canonicalFile == b.canonicalFile }.getOrDefault(a.absoluteFile == b.absoluteFile)
 }
+
+/** An Android export refusal the wizard shows translated: [detail]'s key, filled with [args]. */
+class AndroidExportException(val detail: ExportDetail, val args: List<String> = emptyList()) : IOException(detail.key)
 
 /** Builds and signs the APK with the SDK's d8, zipalign and apksigner. */
 fun interface ApkBuilder {
@@ -158,12 +158,13 @@ class AndroidPackaging(
         format: AndroidFormat = AndroidFormat.APK,
         onProgress: (ExportProgress) -> Unit = {},
     ): ExportResult {
-        val fail = { detail: ExportDetail, arg: String ->
-            logger.logEditor("Android export failed ($detail): $arg", LoggerService.LogLevel.ERROR)
-            packed.copy(failure = ExportFailure.ANDROID_FAILED, detail = detail, detailArgs = listOf(arg), launcher = null)
+        val failWith = { detail: ExportDetail, args: List<String> ->
+            logger.logEditor("Android export failed ($detail): ${args.joinToString()}", LoggerService.LogLevel.ERROR)
+            packed.copy(failure = ExportFailure.ANDROID_FAILED, detail = detail, detailArgs = args, launcher = null)
         }
+        val fail = { detail: ExportDetail, arg: String -> failWith(detail, listOf(arg)) }
         val bundle = format == AndroidFormat.AAB
-        if (bundle && AndroidExport.usesDebugKeystore(project, debugKeystore())) return fail(ExportDetail.ANDROID_FAILED, AndroidExport.DEBUG_KEYSTORE_REFUSED)
+        if (bundle && AndroidExport.usesDebugKeystore(project, debugKeystore())) return failWith(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, emptyList())
         val sdk = AndroidExport.sdkDir(sdkPath, env) ?: return fail(ExportDetail.ANDROID_SDK_MISSING, AndroidExport.sdkSearched(sdkPath))
         val search = if (bundle) bundleTemplateSearch() else templateSearch()
         val searched = search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }
@@ -194,6 +195,8 @@ class AndroidPackaging(
             logger.logEditor("Android export: ${built.path} (${app.packageId} ${app.versionName})", LoggerService.LogLevel.INFO)
             onProgress(ExportProgress(ExportStep.DONE, 1f))
             packed.copy(launcher = built, warnings = packed.warnings + notices)
+        } catch (e: AndroidExportException) {
+            failWith(e.detail, e.args)
         } catch (e: Exception) {
             fail(ExportDetail.ANDROID_FAILED, e.message ?: e.javaClass.simpleName)
         }
