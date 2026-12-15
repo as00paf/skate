@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.modules
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.systems.System
@@ -30,6 +31,16 @@ import kotlin.reflect.KClass
 class HookLedger(
     private val onHandlerError: (owner: String, error: Throwable) -> Unit = { _, _ -> },
 ) : GameHooks, EngineHooks {
+
+    companion object {
+        /**
+         * The process's ledger: the project's module and its project scripts register here, so a registration from one
+         * is refused when the other holds it. Handler errors go to the engine log.
+         */
+        val process: HookLedger by lazy {
+            HookLedger { owner, e -> LoggerService().logError("Event handler of '$owner' failed", e) }
+        }
+    }
 
     /** The per-engine registries [EngineHooks] write to. */
     class EngineTargets(val systems: SystemManager, val events: EventSystem, val options: GameOptions) {
@@ -109,6 +120,22 @@ class HookLedger(
         entries += Entry(owner, kind, key, scope, undo)
     }
 
+    /**
+     * A registration of [kind] under [key] that these hooks do not know (script data components, script systems):
+     * refused like the others when another owner holds it, or when [heldByRegistry]; otherwise [apply] runs and
+     * [release] runs [undo]. [scope] separates registries (one per engine); null for process-wide ones.
+     */
+    @Synchronized
+    internal fun claimExternal(kind: String, key: String, scope: Any?, heldByRegistry: Boolean, apply: () -> Unit, undo: () -> Unit) =
+        claim(kind, key, scope, heldByRegistry, undo, apply)
+
+    /** [system] under [key] instead of its class (several script systems share one class). Needs [EngineTargets]. */
+    @Synchronized
+    internal fun system(system: System, key: String) {
+        val systems = targets().systems
+        claim("system", key, systems, false, { systems.removeSystem(system); system.destroy() }) { systems.addSystem(system) }
+    }
+
     /** Records a registration made outside these hooks, so [release] and rollbacks undo it with the others. */
     @Synchronized
     internal fun track(kind: String, key: String, undo: () -> Unit) {
@@ -143,7 +170,7 @@ class HookLedger(
     override fun system(system: System) {
         val systems = targets().systems
         val type = system::class
-        claim("system", type.java.name, systems, systems.systems.any { it::class == type }, { systems.removeSystem(system) }) {
+        claim("system", type.java.name, systems, systems.systems.any { it::class == type }, { systems.removeSystem(system); system.destroy() }) {
             systems.addSystem(system)
         }
     }

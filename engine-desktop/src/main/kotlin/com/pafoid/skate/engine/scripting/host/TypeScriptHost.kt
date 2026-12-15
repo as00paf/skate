@@ -1,5 +1,8 @@
 package com.pafoid.skate.engine.scripting.host
 
+import com.pafoid.skate.engine.scripting.api.ScriptAction
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
@@ -133,7 +136,7 @@ class TypeScriptHost : ScriptHost {
         private val context: Context,
         private val source: Source,
         private val lines: SourceMapLines?,
-    ) : Script {
+    ) : Script, DisposableScript {
         private var handlers: Map<String, Value?> = emptyMap()
         private var wrapped: Value? = null
 
@@ -162,6 +165,26 @@ class TypeScriptHost : ScriptHost {
             }
         }
 
+        override fun dispose() = context.close(true)
+
+        /** A project script's exported `register(hooks)`; the callbacks it stores run later, each through [guard]. */
+        override fun onRegister(hooks: ScriptHooks) {
+            val register = handlers["register"] ?: return
+            val wrapped = context.getBindings("js").getMember("__skateHooks").execute(GuardedHooks(hooks))
+            guard { register.execute(wrapped) }
+        }
+
+        /** Reports an error in a stored callback with the script's file and line, like the lifecycle calls. */
+        private inner class GuardedHooks(private val hooks: ScriptHooks) : ScriptHooks by hooks {
+            override fun system(name: String, requires: List<String>, phase: String, update: (ScriptSystemContext, Float) -> Unit) =
+                hooks.system(name, requires, phase) { c, dt -> guard { update(c, dt) } }
+
+            override fun option(id: String, values: List<String>, default: String, labelKey: String, onChange: (String) -> Unit) =
+                hooks.option(id, values, default, labelKey) { v -> guard { onChange(v) } }
+
+            override fun on(event: String, handler: (Any?) -> Unit) = hooks.on(event) { p -> guard { handler(p) } }
+        }
+
         private inline fun <T> guard(block: () -> T): T = try {
             block()
         } catch (e: PolyglotException) {
@@ -173,7 +196,7 @@ class TypeScriptHost : ScriptHost {
     }
 }
 
-private val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy")
+private val HANDLER_NAMES = listOf("onCreate", "onUpdate", "onFixedUpdate", "onDestroy", "register")
 
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
 private fun buildHostAccess(): HostAccess {
@@ -190,7 +213,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class,
+        ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

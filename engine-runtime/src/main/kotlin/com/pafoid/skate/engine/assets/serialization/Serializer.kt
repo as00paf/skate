@@ -33,6 +33,8 @@ import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponentSerializer
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
@@ -209,6 +211,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(InputStateComponent::class)
             subclass(InputContextComponent::class)
             subclass(PrefabInstance::class)
+            subclass(ScriptDataComponent::class, ScriptDataComponentSerializer)
 
             GameComponents.all.forEach { it.addTo(this) }
             defaultDeserializer(::missingComponentDeserializer)
