@@ -86,8 +86,7 @@ object ShaderTemplates {
         |        + ambientLighting(N, V, F0, albedo.rgb, roughness, metallic, 1.0)
         |        + u_EmissiveFactor;
         |
-        |    lit = lit / (lit + vec3(1.0));          // Reinhard, like the default shader
-        |    lit = pow(lit, vec3(1.0 / 2.2));
+        |    lit = toneMap(lit);                     // exposure, tone curve and gamma, like the default shader
         |    color = vec4(applyFog(lit, uCameraPos, fWorldPos), u_AlphaMode == 2 ? albedo.a : 1.0);
         |}
         |""".trimMargin()

@@ -351,8 +351,7 @@ void main()
     vec3 lit = sunLighting(fWorldPos, fViewDepth, N, V, geomN, F0, albedo, roughness, metallic)
         + localLighting(fWorldPos, N, V, geomN, F0, albedo, roughness, metallic)
         + ambientLighting(N, V, F0, albedo, roughness, metallic, ao);
-    vec3 mapped = lit / (lit + vec3(1.0));
-    mapped = pow(mapped, vec3(1.0 / 2.2));
+    vec3 mapped = toneMap(lit);
     if (uSelected > 0.5) mapped = mix(mapped, vec3(1.0, 0.6, 0.1), uSelected > 1.5 ? 0.12 : 0.25);
     color = vec4(applyFog(mapped, uCameraPos, fWorldPos), 1.0);
 }

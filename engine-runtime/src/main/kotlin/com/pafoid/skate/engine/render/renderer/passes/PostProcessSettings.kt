@@ -17,6 +17,10 @@ class PostProcessSettings {
     var tonemappingEnabled: Boolean = false
     var acesExposure: Float = 1.0f
 
+    /** The scene shaders' tone curve (ACES fitted when true, Reinhard when false) and exposure; not a post stage. */
+    var sceneFilmicCurve: Boolean = true
+    var sceneExposure: Float = 1.0f
+
     var gammaCorrectionEnabled: Boolean = false
     var gammaValue: Float = 2.2f
 
@@ -85,6 +89,8 @@ class PostProcessSettings {
 
         tonemappingEnabled = false
         acesExposure = 1.0f
+        sceneFilmicCurve = true
+        sceneExposure = 1.0f
 
         gammaCorrectionEnabled = false
         gammaValue = 2.2f
@@ -105,6 +111,8 @@ class PostProcessSettings {
         copy.bloomThreshold = bloomThreshold
         copy.tonemappingEnabled = tonemappingEnabled
         copy.acesExposure = acesExposure
+        copy.sceneFilmicCurve = sceneFilmicCurve
+        copy.sceneExposure = sceneExposure
         copy.gammaCorrectionEnabled = gammaCorrectionEnabled
         copy.gammaValue = gammaValue
         copy.fxaaEnabled = fxaaEnabled

@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.render.state.DrawQueue
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
 import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.post.ToneUniforms
 import com.pafoid.skate.engine.render.water.UnderwaterView
 
 /**
@@ -80,6 +81,8 @@ class SceneFrame(
         this.sun = SceneSun.of(scene)
         this.environment = environment
         this.shadows = GeometryPass.shadowsThisFrame(shadowFrame) // consumed once per frame
+        // Before the underwater fog, whose colour goes through the tone curve
+        ToneUniforms.resolve(scene)
         // Cleared by the renderer after the frame
         FogUniforms.underwater = underwaterView?.update(
             scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,

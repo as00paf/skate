@@ -8,7 +8,7 @@
 // - Normal Mapping (TBN Space)
 // - Lighting (shared lighting.glsl: sun, lights, shadows, IBL)
 // - Fog (shared fog.glsl: linear/exp/exp2 + height fog)
-// - HDR Tonemapping & Gamma Correction
+// - Exposure, tone curve (ACES fitted or Reinhard) and gamma (tone.glsl)
 // ----------------------------------------------------------------------------
 
 #type vertex
@@ -299,12 +299,8 @@ void main()
     vec3 ambient = ambientLighting(N, V, F0, albedo.rgb, roughness, metallic, ao);
     vec3 colorOut = ambient + Lo + emissive;
 
-    // 6. HDR Tonemapping & Gamma Correction
-    // Simple Reinhard tonemapping to bring HDR values into [0,1] range.
-    colorOut = colorOut / (colorOut + vec3(1.0));
-
-    // Linear to sRGB conversion.
-    colorOut = pow(colorOut, vec3(1.0/2.2));
+    // 6. Exposure, tone curve and gamma (tone.glsl)
+    colorOut = toneMap(colorOut);
 
     vec4 finalColor = vec4(colorOut, alpha);
 

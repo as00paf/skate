@@ -45,6 +45,9 @@ object ShaderConst {
         const val SUN_DIRECTION = "uSunDirection"
         const val SUN_COLOR = "uSunColor"
 
+        const val TONE_CURVE = "uToneCurve"
+        const val EXPOSURE_EV = "uExposureEv"
+
         const val FOG_COLOR = "uFogColor"
         const val FOG_DENSITY = "uFogDensity"
         const val FOG_MODE = "uFogMode"
