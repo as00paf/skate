@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {

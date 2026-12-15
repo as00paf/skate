@@ -50,6 +50,27 @@ class AiKitProseTest {
         assertTrue("AGENTS.md" in copilot && ".claude/skills/" in copilot, "the Copilot file must point at the hub and the skills")
     }
 
+    /** SMP-c: every agent body is a job with boundaries, a way to check it and a report form; the rules say how to read logs. */
+    @Test
+    fun AiKitProse_EveryAgentHasAJobBoundariesChecksAndAReport() {
+        AiKitManifest.agents.forEach { agent ->
+            listOf(AiTool.CLAUDE_CODE, AiTool.COPILOT).forEach { tool ->
+                val body = rendered.getValue("${tool.agentsDir}/${agent.name}${tool.agentSuffix}").substringAfter("\n---\n")
+                listOf("## Job", "## Boundaries", "## Report", "## Rules").forEach {
+                    assertTrue(it in body, "${agent.name} (${tool.name}): no '$it' section")
+                }
+                assertTrue("## Checking your work" in body || agent.name == "skate-playtester", "${agent.name}: no '## Checking your work'")
+                // One session for the run and its log: a lone `skate op logs.list .` after `skate run` shows nothing.
+                assertTrue("skate batch" in body && "logs.list" in body && "skate validate ." in body, "${agent.name}: rules lack the checks")
+                agent.skills.forEach { assertTrue(".claude/skills/$it/SKILL.md" in body, "${agent.name}: does not name skill $it") }
+            }
+        }
+        val playtester = AiKitManifest.agents.single { it.name == "skate-playtester" }
+        assertTrue(AiCapability.EDIT !in playtester.capabilities && AiCapability.MCP !in playtester.capabilities, "the playtester is read-only")
+        val body = AiKit.resource("agents/skate-playtester.md")
+        assertTrue("--dry-run" in body && "never fix" in body, "the playtester's body must keep it read-only")
+    }
+
     /** The batch lines of the worked examples run, in order, on a new empty project, as a reader would run them. */
     @Test
     fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
