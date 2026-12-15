@@ -1,6 +1,6 @@
 id: SCR-28
 title: TLG-93 S1: ProjectCodeCompiler (Code/ .kt compiled in process)
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 

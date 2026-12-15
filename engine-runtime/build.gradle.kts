@@ -45,3 +45,12 @@ dependencies {
 kotlin {
     jvmToolchain(17)
 }
+
+// The engine shaders live in the repo's assets/Shaders (engine:Shaders/...) and are also put in this module's jar under
+// /shaders/, so the editor, the tests, the exported game and the Android player keep a classpath copy. The skater
+// configs are engine:Data/... and engine:Animations/... defaults with a jar copy under /configs/.
+tasks.processResources {
+    from(rootProject.file("assets/Shaders")) { into("shaders") }
+    from(rootProject.file("assets/Data")) { include("*.character.json"); into("configs") }
+    from(rootProject.file("assets/Animations")) { include("*.controller.json"); into("configs") }
+}
