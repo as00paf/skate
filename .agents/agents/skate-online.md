@@ -89,7 +89,7 @@ up to date.
 Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package
 (`build.sh test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus
 `--tests "com.pafoid.skate.architecture.*"` (and `build.sh gpu` when you touch rendering). Do not run the full suite:
-the lead runs it once per integration round and CI runs it on every PR. Run it yourself (`build.sh full`) only when
+CI runs the unit suite on every PR and the integrator runs the GPU tests once per round (human, 2026-12-15). Run it yourself (`build.sh full`) only when
 the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 - `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
