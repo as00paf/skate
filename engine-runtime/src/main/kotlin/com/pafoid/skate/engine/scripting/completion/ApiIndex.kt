@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
@@ -66,7 +67,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
-    ScriptAiTargetSpotted::class,
+    ScriptAiTargetSpotted::class, ScriptHealth::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -159,6 +160,10 @@ internal object Docs {
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
+        "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
+        "ScriptHealth.current" to "Current health (read only).",
+        "ScriptHealth.max" to "Maximum health (read only).",
+        "ScriptHealth.dead" to "True once current health reached 0.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",
