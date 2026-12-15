@@ -14,12 +14,11 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test

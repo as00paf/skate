@@ -21,7 +21,7 @@ import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScaleMode
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f

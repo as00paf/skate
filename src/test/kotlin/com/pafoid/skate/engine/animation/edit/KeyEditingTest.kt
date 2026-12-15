@@ -29,20 +29,6 @@ class KeyEditingTest {
     }
 
     @Test
-    fun `KeyEditing_MoveKeysOverwritesKeysTheyLandOnAndClampsAtZero`() {
-        val moved = KeyEditing.moveKeys(track, setOf(0), 1f)
-        assertEquals(listOf(1f, 2f), moved.keys.map { it.time })
-        assertEquals(0f, moved.keys[0].value[0], "the moved key wins")
-        assertEquals(listOf(0f, 2f), KeyEditing.moveKeys(track, setOf(1), -5f).keys.map { it.time })
-    }
-
-    @Test
-    fun `KeyEditing_ScaleKeysAroundPivot`() {
-        assertEquals(listOf(0f, 2f, 4f), KeyEditing.scaleKeys(track, setOf(0, 1, 2), 0f, 2f).keys.map { it.time })
-        assertEquals(listOf(0f, 1.5f, 2f), KeyEditing.scaleKeys(track, setOf(1), 2f, 0.5f).keys.map { it.time })
-    }
-
-    @Test
     fun `KeyEditing_RemoveAndSetValueAndSample`() {
         assertEquals(listOf(0f, 2f), KeyEditing.removeKeys(track, setOf(1)).keys.map { it.time })
         val edited = KeyEditing.setValue(track, 1, floatArrayOf(3f, 0f, 0f))

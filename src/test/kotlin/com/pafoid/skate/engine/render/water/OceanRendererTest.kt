@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.water
 
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent

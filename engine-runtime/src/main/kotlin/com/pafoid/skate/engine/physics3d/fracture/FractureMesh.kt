@@ -21,9 +21,4 @@ class FractureMesh(
 
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = indices.size / 3
-
-    /** True when every array matches [other]'s bit for bit (determinism checks). */
-    fun contentEquals(other: FractureMesh): Boolean =
-        positions.contentEquals(other.positions) && normals.contentEquals(other.normals) && uvs.contentEquals(other.uvs) &&
-            indices.contentEquals(other.indices) && materials.contentEquals(other.materials)
 }

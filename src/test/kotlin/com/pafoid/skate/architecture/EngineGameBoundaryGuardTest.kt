@@ -2,8 +2,16 @@ package com.pafoid.skate.architecture
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
+import com.pafoid.skate.engine.scripting.modules.FORBIDDEN_MODULE_PACKAGES
+import com.pafoid.skate.engine.scripting.modules.ModuleClasspath
+import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.zip.ZipFile
 
 /**
  * The boundary between the engine and the editor, its templates and the samples. The engine is the `engine-runtime`
@@ -14,6 +22,9 @@ import java.io.File
  *    feature, the launcher becomes `engine.launcher`); until then, `engine.*` code uses no `game` class.
  * 3. The engine holds no sample or template content: no `Showcase` name and no `samples/` or `templates/` path in its
  *    code, and no such resource.
+ * 4. A project's `Code/` module (its game code) compiles against `:engine-runtime` and its `api` libraries
+ *    only: no class of the editor, the templates, `:engine-desktop` or a backend library (LWJGL, Bullet, Jolt, ImGui,
+ *    LuaJ) is on its classpath, and a module that imports one fails to build.
  *
  * Today's offenders are allowlisted per rule, by repo-relative path. The lists may only shrink: a new offender fails,
  * and so does an entry that no longer offends (delete it). Comments may name anything.
@@ -96,6 +107,7 @@ class EngineGameBoundaryGuardTest {
             val script = javaClass.getResource("/samples/x.kts")
             val project = File(root, "templates/skate")
             val fine = "examples/x"
+            val forbidden = listOf("com/pafoid/skate/templates/")
         """.trimIndent()
         assertEquals(listOf(1, 3, 4, 5), matchingCodeOrStringLines(source, SAMPLE_CONTENT))
     }
@@ -107,6 +119,67 @@ class EngineGameBoundaryGuardTest {
         assertTrue(isSampleResource("scripts/ShowcasePicker.lua"))
         assertTrue(!isSampleResource("shaders/pbr.frag"))
         assertTrue(!isSampleResource("examples/x.kts"))
+    }
+
+    @Test
+    fun ModuleClasspath_HoldsNoEditorTemplatesDesktopOrBackendClass() {
+        val entries = ModuleClasspath.discover().map { it.absoluteFile }
+        assertTrue(locationOf(Engine::class.java.name) in entries, "the engine is on the module classpath: $entries")
+
+        val offending = entries.associateWith { forbiddenClassesIn(it).take(3) }.filterValues { it.isNotEmpty() }
+        assertTrue(offending.isEmpty(), "Code/ classpath entries holding forbidden classes: $offending")
+        val excluded = (BACKEND_CLASSES + DESKTOP_CLASS + EDITOR_CLASS).associateWith(::locationOf).filterValues { it in entries }
+        assertTrue(excluded.isEmpty(), "Code/ classpath reaches the editor, the desktop module or a backend through: $excluded")
+    }
+
+    @Test
+    fun ForbiddenClassScan_FindsTheEditorAndEveryBackend() {
+        assertTrue(forbiddenClassesIn(locationOf(EDITOR_CLASS)).any { it.startsWith("com/pafoid/skate/editor/") })
+        BACKEND_CLASSES.forEach { name ->
+            val classFile = name.replace('.', '/') + ".class"
+            assertTrue(classFile in forbiddenClassesIn(locationOf(name)), "the scan sees $name")
+        }
+        assertTrue(forbiddenClassesIn(locationOf(Engine::class.java.name)).isEmpty(), "the engine itself is clean")
+    }
+
+    @Test
+    fun CodeModule_ImportingTheEditor_FailsToBuild(@TempDir project: File) {
+        writeModule(project, "import com.pafoid.skate.editor.Editor", "val editor: Editor? = null")
+
+        val errors = (moduleCompiler().compile(project) as? CodeCompileResult.Failure)?.errors
+
+        assertTrue(errors != null && errors.any { it.path == FIXTURE_PATH && it.line == 3 && "editor" in it.message },
+            "the editor import fails at line 3: $errors")
+    }
+
+    @Test
+    fun CodeModule_ImportingTemplatesDesktopOrABackend_FailsToBuildOnEachImport(@TempDir project: File) {
+        val imports = (listOf(TEMPLATES_CLASS, DESKTOP_CLASS) + BACKEND_CLASSES).map { "import $it" }
+        writeModule(project, imports.joinToString("\n"), "")
+
+        val errors = (moduleCompiler().compile(project) as? CodeCompileResult.Failure)?.errors.orEmpty()
+
+        val failedLines = errors.filter { it.path == FIXTURE_PATH }.mapNotNull { it.line }.toSet()
+        assertEquals((3 until 3 + imports.size).toSet(), failedLines, "every forbidden import fails: $errors")
+    }
+
+    @Test
+    fun CodeModule_UsingTheEngineAndItsApiLibraries_Builds(@TempDir project: File) {
+        writeModule(project, "import com.pafoid.skate.engine.core.Engine\nimport org.joml.Vector3f", "val up = Vector3f(0f, 1f, 0f)\n    val engine: Engine? = null")
+
+        val result = moduleCompiler().compile(project, useCache = false)
+
+        assertTrue(result is CodeCompileResult.Success, "the fixture without forbidden imports builds, so the failures above are the imports: $result")
+    }
+
+    @Test
+    fun CodeModule_EditorLeakedOntoTheClasspath_IsRefusedByTheBytecodeCheck(@TempDir project: File) {
+        writeModule(project, "import com.pafoid.skate.editor.Editor", "val type = Editor::class.java")
+        val leaky = ProjectCodeCompiler(classpath = { ModuleClasspath.discover() + locationOf(EDITOR_CLASS) }, entryType = Script::class.java.name)
+
+        val errors = (leaky.compile(project, useCache = false) as? CodeCompileResult.Failure)?.errors
+
+        assertTrue(errors != null && errors.any { "uses com.pafoid.skate.editor" in it.message }, "the bytecode check refuses it: $errors")
     }
 
     private fun assertAllowlisted(rule: String, allowed: Set<String>, offenders: List<String>) {
@@ -124,7 +197,8 @@ class EngineGameBoundaryGuardTest {
         private val EDITOR_OR_TEMPLATES = Regex("""\bcom\.pafoid\.skate\.(editor|templates)\b(?!\w)""")
         private val GAME = Regex("""\bcom\.pafoid\.skate\.game\b(?!\w)""")
         private val GAME_PACKAGE = Regex("""^\s*package\s+com\.pafoid\.skate\.game(\.|\s|$)""", RegexOption.MULTILINE)
-        private val SAMPLE_CONTENT = Regex("""Showcase|\bsamples/|\btemplates/""")
+        /** `com/pafoid/skate/templates/` is the templates package's internal name (rule 4 refuses it), not a template path. */
+        private val SAMPLE_CONTENT = Regex("""Showcase|\bsamples/|(?<!com/pafoid/skate/)\btemplates/""")
 
         /** Repo-relative path of [file], with `/` separators. */
         private fun rel(file: File): String = file.absoluteFile.relativeTo(repo).invariantSeparatorsPath
@@ -184,6 +258,44 @@ class EngineGameBoundaryGuardTest {
             return (code + resources).sorted()
         }
 
+        private const val EDITOR_CLASS = "com.pafoid.skate.editor.Editor"
+        private const val TEMPLATES_CLASS = "com.pafoid.skate.templates.AiKit"
+        private const val DESKTOP_CLASS = "com.pafoid.skate.engine.core.DesktopPlatformHost"
+
+        /** One class per backend library game code must not reach: LWJGL, Bullet, Jolt, ImGui, LuaJ. */
+        private val BACKEND_CLASSES = listOf(
+            "org.lwjgl.glfw.GLFW",
+            "com.jme3.bullet.PhysicsSpace",
+            "com.github.stephengold.joltjni.PhysicsSystem",
+            "imgui.ImGui",
+            "org.luaj.vm2.LuaValue",
+        )
+
+        private const val FIXTURE_PATH = "Code/Game.kt"
+
+        /** Where the running JVM loaded [className] from: a jar or a classes folder. */
+        fun locationOf(className: String): File =
+            File(Class.forName(className, false, EngineGameBoundaryGuardTest::class.java.classLoader).protectionDomain.codeSource.location.toURI()).absoluteFile
+
+        /** Class files in [entry] (a jar or a classes folder) under a [FORBIDDEN_MODULE_PACKAGES] prefix. */
+        fun forbiddenClassesIn(entry: File): List<String> {
+            val classes = if (entry.isDirectory) {
+                entry.walkTopDown().filter { it.isFile }.map { it.relativeTo(entry).invariantSeparatorsPath }.toList()
+            } else {
+                ZipFile(entry).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+            }
+            return classes.filter { name -> name.endsWith(".class") && FORBIDDEN_MODULE_PACKAGES.any { name.startsWith(it) } }
+        }
+
+        /** A one-file `Code/` module whose entry class is a [Script] (`GameModule` does not exist yet), [imports] on line 3. */
+        fun writeModule(project: File, imports: String, body: String) {
+            File(project, FIXTURE_PATH).apply { parentFile.mkdirs() }.writeText(
+                "package game\n\n$imports\nimport com.pafoid.skate.engine.scripting.api.Script\n\nobject Game : Script {\n    $body\n}\n",
+            )
+        }
+
+        fun moduleCompiler() = ProjectCodeCompiler(entryType = Script::class.java.name)
+
         /** Rule 1: empty, and it stays empty. */
         val NO_EDITOR_ALLOWED: Set<String> = emptySet()
 
@@ -221,12 +333,7 @@ class EngineGameBoundaryGuardTest {
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/SkateboardShape.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapes.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/prefabs/Skater.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/FeatureShowcase.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/MixamoParkourClips.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/MixamoSwimClips.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/ParkourClips.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/PreferredStance.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/SkateboardController.kt",
             "engine-runtime/src/main/kotlin/com/pafoid/skate/game/skateboard/Stance.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlSchemesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/input/ControlTuningTest.kt",
@@ -275,56 +382,15 @@ class EngineGameBoundaryGuardTest {
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkLayoutTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkateparkShapesTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/prefabs/SkaterSwimDefaultsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseAiTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCameraCycleTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityGpuTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCityLayersTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCombatTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCratePickerTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCreateAndPlayTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseDestructionTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseDrivingTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseExportedScriptsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseImportedModelTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseInputTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseIslandShelfTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseItemsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseJoltSmokeTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseMusicTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseOceanTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcasePlayTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcasePoolAudioTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseShelfGpuTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseSmokeTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseSwimTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseVehicleTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseWalkerTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoClipBuild.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoParkourBuildTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoParkourClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoSwimBuildTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/MixamoSwimClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ParkourClipsTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseChartTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseClipsGoldenTest.kt",
-            "src/test/kotlin/com/pafoid/skate/game/samples/ShowcaseCoverageTest.kt",
             "src/test/kotlin/com/pafoid/skate/game/ui/PauseMenuParityTest.kt",
         )
 
-        /** Rule 2, engine side: until the prefab catalog and the Feature Showcase leave the `game` package. */
+        /** Rule 2, engine side: until the prefab catalog leaves the `game` package. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = setOf(
             "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
         )
 
-        /** Rule 3: until the Feature Showcase moves to the editor's templates. */
-        val SAMPLE_CONTENT_ALLOWED: Set<String> = setOf(
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
-            "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/FeatureShowcase.kt",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseInput.kts",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcasePicker.lua",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseSeed.kts",
-            "engine-runtime/src/main/resources/samples/showcase/ShowcaseVehicle.kts",
-        )
+        /** Rule 3: empty since the Feature Showcase moved to the editor's templates (SMP-5), and it stays empty. */
+        val SAMPLE_CONTENT_ALLOWED: Set<String> = emptySet()
     }
 }

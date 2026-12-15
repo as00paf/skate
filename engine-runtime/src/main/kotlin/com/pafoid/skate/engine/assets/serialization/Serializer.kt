@@ -192,7 +192,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(ScenePhysicsComponent::class)
             subclass(EnvironmentComponent::class)
             subclass(DayNightCycleComponent::class)
-            subclass(PostProcessComponent::class) // per-scene override
+            subclass(PostProcessComponent::class)
 
             subclass(UICanvasComponent::class)
             subclass(UIElementComponent::class)
@@ -211,7 +211,9 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(PrefabInstance::class)
 
             GameComponents.all.forEach { it.addTo(this) }
+            defaultDeserializer(::missingComponentDeserializer)
         }
+        polymorphicDefaultSerializer(Component::class, ::missingComponentSerializer)
     }
 
     @Volatile

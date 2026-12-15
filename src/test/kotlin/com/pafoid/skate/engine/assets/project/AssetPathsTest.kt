@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`

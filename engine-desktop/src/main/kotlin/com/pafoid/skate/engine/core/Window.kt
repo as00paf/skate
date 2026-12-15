@@ -5,6 +5,7 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.platform.host.FrameClock
+import com.pafoid.skate.engine.render.capture.RunCapture
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.glfw.GLFW.GLFW_DECORATED
 import org.lwjgl.glfw.GLFW.GLFW_DONT_CARE
@@ -220,6 +221,11 @@ class Window(
     private fun loop(updateCallback: (Float) -> Unit, onClose: () -> Unit) {
         val clock = FrameClock(GLFW::glfwGetTime)
         var dt = 0.0f
+        // The build queue's run lane reads frames from the app: null unless SKATE_RUN_CAPTURE_DIR is set
+        val capture = RunCapture.fromEnvironment()
+        val shownAt = GLFW.glfwGetTime()
+        val fbWidth = IntArray(1)
+        val fbHeight = IntArray(1)
 
         while (!glfwWindowShouldClose(glfwWindow)) {
             glfwPollEvents()
@@ -230,6 +236,10 @@ class Window(
             }
 
             updateCallback(dt)
+            if (capture != null) {
+                GLFW.glfwGetFramebufferSize(glfwWindow, fbWidth, fbHeight)
+                capture.onFrame(device, GLFW.glfwGetTime() - shownAt, fbWidth[0], fbHeight[0], glfwWindowShouldClose(glfwWindow))
+            }
             // Vulkan submits and presents the frame here; OpenGL's endFrame is a no-op and the swap presents.
             device.endFrame()
             if (backend == GraphicsBackend.OPENGL) glfwSwapBuffers(glfwWindow)

@@ -1,0 +1,46 @@
+# tools/scripts
+
+Offline generators of committed engine assets, plus the game-jar check. Nothing here runs in the engine, the editor
+or the Gradle build: a human or an agent runs a generator by hand when its output must change, and commits the
+output. GameEngine.md rule 16 says where Python may live and what a generator's header must say. Each script's
+header has the details: purpose, usage line and dependencies.
+
+Run them from the repository root. `python3 -I` keeps the current folder off the import path.
+
+## Asset generators
+
+| Script | Output | Inputs | Needs | Command |
+|---|---|---|---|---|
+| `foliage_models.py` (AST-65) | `assets/Models/Foliage/*.glb`: two trees with two LODs each and a bush, wind weights in `COLOR_0`, CC0 | none (deterministic) | python3 | `python3 -I tools/scripts/foliage_models.py assets/Models/Foliage` |
+| `metal_texture.py` (AST-10) | `assets/Textures/metal.png`: brushed steel, 1024 x 1024, tileable | none (fixed seed) | python3, Pillow | `python3 -I tools/scripts/metal_texture.py assets/Textures/metal.png` |
+| `tattoo_star.py` (GPL-28) | `assets/Textures/tattoo_star.png`: placeholder tattoo, 256 x 256 RGBA | none | python3, Pillow | `python3 -I tools/scripts/tattoo_star.py assets/Textures/tattoo_star.png` |
+| `skate_jacket.py` (GPL-28) | `assets/Models/skate_jacket.glb`: placeholder skinned jacket on James's rig | `assets/Models/james.glb` | python3 | `python3 -I tools/scripts/skate_jacket.py assets/Models/james.glb assets/Models/skate_jacket.glb` |
+| `quaternius_parkour.py` (ANI-48) | `assets/Animations/Parkour/QuaterniusParkour.glb`: clip subset, Mixamo bone names, root motion in the hips | Quaternius UAL1 and UAL2 "Standard" root-motion GLBs (CC0, not in the repo; THIRD_PARTY_NOTICES.md) | python3 | `python3 -I tools/scripts/quaternius_parkour.py UAL1_Standard_RM.glb UAL2_Standard_RM.glb assets/Animations/Parkour/QuaterniusParkour.glb` |
+| `quaternius_combat.py` (ANI-57) | `assets/Animations/Combat/QuaterniusCombat.glb`, built like the parkour file | Quaternius UAL1 "Standard" root-motion GLB (not in the repo) | python3, `quaternius_parkour.py` next to it | `python3 -I tools/scripts/quaternius_combat.py UAL1_Standard_RM.glb assets/Animations/Combat/QuaterniusCombat.glb` |
+| `mixamo_parkour.sh` (ANI-51) | `assets/Animations/Parkour/Mixamo/*.skanim` | Mixamo FBX downloads (never committed; file names in `MixamoParkourClips.SPECS`) | bash, the build queue (`tools/herdr/build.sh`) | `tools/scripts/mixamo_parkour.sh [folder, default ~/mixamo/parkour]` |
+| `mixamo_swim.sh` (ANI-52) | `assets/Animations/Swim/Mixamo/*.skanim` | Mixamo FBX downloads (never committed; file names in `MixamoSwimClips.SPECS`) | bash, the build queue | `tools/scripts/mixamo_swim.sh [folder, default ~/mixamo/swim]` |
+
+The scripts without inputs are deterministic. `metal_texture.py` gives the committed bytes with Pillow 12.1.1, and
+another Pillow version may encode the PNG differently. To check a generator, run it into a temporary file and `cmp`
+the result with the committed asset.
+
+## Audit reports
+
+| Script | Output | Command |
+|---|---|---|
+| `cleanup_report.sh` and `cleanup_report_*.py` (QA-50) | `docs/audit/cleanup-candidates.tsv` and the numbers and per-owner tables of `docs/audit/cleanup-report.md`: dead code (detekt, a name cross-reference scan, ProGuard reachability) and duplicate code (PMD CPD). Downloads detekt-cli, PMD and ProGuard into the work folder and runs them with java, never Gradle. Compile first (`tools/herdr/build.sh compile`, and `--module tools:cli` / `--module tools:mcp`) | `tools/scripts/cleanup_report.sh /tmp/qa50` |
+
+## Game-jar check
+
+| Script | What | Command |
+|---|---|---|
+| `verify-game-jar.sh` (TLG-10) | Builds the game jar the way the editor launch does and checks its contents (natives, shaders, no editor classes) and that an export ships a code change. Runs Gradle directly, so it is for a human's machine, not for herd agents (they use `tools/herdr/build.sh`) | `tools/scripts/verify-game-jar.sh` |
+| `verify-game-jar.sh --diff` (TLG-97) | Compares two jars without building: removed and added entries, counts per folder, entries and sizes before and after | `tools/scripts/verify-game-jar.sh --diff BEFORE.jar AFTER.jar` |
+
+Test: `tools/scripts/verify-game-jar.test.sh` (offline, covers `--diff`).
+
+## Generators elsewhere
+
+Fixture generators live next to their fixtures: `android/tools/make_vorbis_fixture.py` (Android Ogg Vorbis decoder
+fixture, docs/android.md) and `src/test/resources/audio/make_mp3_fixtures.py` (MP3 test tones, that folder's
+README). `.github/workflows/shards/update_durations.py` refreshes the CI shard durations (docs/design/QA-38.md).

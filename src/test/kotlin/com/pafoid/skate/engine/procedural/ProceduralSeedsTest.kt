@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.procedural
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.ecs.random.RandomService
 import com.pafoid.skate.engine.ecs.random.streamSeed
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue

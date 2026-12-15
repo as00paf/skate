@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.audio.AudioDevice
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

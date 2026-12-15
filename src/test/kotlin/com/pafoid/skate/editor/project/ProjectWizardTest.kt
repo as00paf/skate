@@ -40,6 +40,17 @@ class ProjectWizardTest {
     }
 
     @Test
+    fun ProjectWizard_AiFilesAreOnByDefault_AndAfterReset() {
+        val wizard = ProjectWizard()
+        assertTrue(wizard.includeAiFiles)
+        assertTrue(wizard.settings().includeAiFiles)
+
+        wizard.includeAiFiles = false
+        wizard.reset()
+        assertTrue(wizard.includeAiFiles)
+    }
+
+    @Test
     fun ProjectWizard_ValidatesFpsSplashAndExistingProject() {
         val wizard = wizard()
         assertTrue(wizard.canCreate())

@@ -9,6 +9,7 @@ import textwrap
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -48,7 +49,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
     start = time.time()
     def record():
         with open(state / "calls.jsonl", "a") as f:
-            env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL") if k in os.environ}
+            env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
+                                              "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -85,6 +87,21 @@ FAKE_GRADLE = textwrap.dedent(r'''
         end = time.time() + 20
         while not (host / "closed").exists() and time.time() < end:
             time.sleep(0.02)
+        # REN-103's RunCapture: the shots (written as the app closes) and the JPEG frames, from SKATE_RUN_CAPTURE_*.
+        # FAKE_RUN_BLACK "all": every shot is an all-black PNG, "first": the first; FAKE_RUN_NO_SHOTS: none written.
+        out = os.environ.get("SKATE_RUN_CAPTURE_DIR")
+        if out and not os.environ.get("FAKE_RUN_NO_SHOTS"):
+            out = Path(out)
+            black = os.environ.get("FAKE_RUN_BLACK", "")
+            for i, t in enumerate(x for x in os.environ.get("SKATE_RUN_CAPTURE_SHOTS", "").split(",") if x):
+                png = os.environ["FAKE_BLACK_PNG" if black == "all" or (black == "first" and i == 0) else "FAKE_LIT_PNG"]
+                (out / f"shot-{t}s.png").write_bytes(bytes.fromhex(png))
+            if float(os.environ.get("SKATE_RUN_CAPTURE_FPS", "0")) > 0:
+                (out / "frames").mkdir(exist_ok=True)
+                for i in range(4):  # a baseline JPEG: SOI, an APP0 segment, SOF0 with height 200 and width 320
+                    sof = bytes.fromhex("ffc0001108") + (200).to_bytes(2, "big") + (320).to_bytes(2, "big") + bytes(12)
+                    jpeg = bytes.fromhex("ffd8ffe000041234") + sof + bytes([i]) + bytes.fromhex("ffd9")
+                    (out / "frames" / f"frame-{i * 125:07d}.jpg").write_bytes(jpeg)
         (host / "windows.json").write_text("[]"); record(); sys.exit(0)
     if kind == "android-xml":
         android_xml(arg); record(); sys.exit(0)
@@ -175,7 +192,7 @@ FAKE_EMULATOR = textwrap.dedent(r'''
 ''').lstrip()
 
 
-# Windows window helper stand-in for the run lane (TLG-89): `list`, `capture`, `kill` as run-host.ps1 takes them.
+# Windows window helper stand-in for the run lane (TLG-89): `list`, `session`, `kill` as run-host.ps1 takes them.
 FAKE_RUN_HOST = textwrap.dedent(r'''
     #!/usr/bin/env python3
     import json, os, sys
@@ -190,28 +207,12 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
     if verb == "list":
         w = state / "windows.json"
         print(w.read_text() if w.exists() else "[]")
-    elif verb == "capture":
-        hwnd, seconds, shots, fps, out = args
-        out = Path(out)
-        taken = []
-        black = os.environ.get("FAKE_RUN_BLACK", "")  # "all": every shot is a real all-black PNG; "first": the first
-        for i, t in enumerate([x for x in shots.split(",") if x]):
-            fake = b"\x89PNG fake"
-            if black == "all" or (black == "first" and i == 0):
-                fake = bytes.fromhex(os.environ["FAKE_BLACK_PNG"])
-            (out / f"shot-{t}s.png").write_bytes(fake)
-            taken.append({"file": f"shot-{t}s.png", "at": float(t)})
-        frames = []
-        if float(fps) > 0:
-            (out / "frames").mkdir(exist_ok=True)
-            for i in range(4):
-                (out / "frames" / f"{i:05d}.jpg").write_bytes(b"\xff\xd8jpeg" + bytes([i]) + b"\xff\xd9")
-                frames.append({"file": f"frames/{i:05d}.jpg", "ms": i * 125, "w": 320, "h": 200})
+    elif verb == "session":
+        hwnd, seconds = args
         gone = os.environ.get("FAKE_RUN_GONE")
         (state / "closed").write_text("1")
-        print(json.dumps({"pid": 4242, "title": "Skate Editor", "width": 320, "height": 200, "seconds": float(seconds),
-                          "gone_at": float(gone) if gone else None, "closed": "gone" if gone else "wm_close",
-                          "shots": taken, "frames": frames}))
+        print(json.dumps({"pid": 4242, "title": "Skate Editor", "seconds": float(seconds),
+                          "gone_at": float(gone) if gone else None, "closed": "gone" if gone else "wm_close"}))
     elif verb == "kill":
         (state / "closed").write_text("1")
 ''').lstrip()
@@ -245,13 +246,15 @@ class BuilderTest(unittest.TestCase):
             "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "2",
             # TLG-89: the run lane's window helper is a fake; window checks are fast.
             "SKATE_BUILDER_RUN_HOST": f"{sys.executable} {t / 'runhost-fake.py'}", "SKATE_BUILDER_RUN_POLL": "0.05",
+            # TLG-96: the fake app's screenshots show a rendered (one lit pixel) 320x200 frame unless a test says otherwise.
+            "FAKE_LIT_PNG": png_bytes([bytes(320 * 4)] * 199 + [b"\x40\x80\xc0\xff" + bytes(319 * 4)], 320).hex(),
         }
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
-                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -701,16 +704,26 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("Skate Editor", "wm_close", "editor", 4),
                          (res["window"]["title"], res["window"]["closed"], res["window"]["target"],
                           res["window"]["frames"]))
-        self.assertEqual(["list", "list", "capture 1001 3 1,3 8 " + str(self.spool / "jobs" / res["id"])],
-                         self.host_calls()[:2] + [self.host_calls()[-1]])
-        self.assertEqual([":run"], [a for a in self.calls("tooling")[0]["args"] if a.startswith(":")])
+        self.assertEqual(["list", "list", "session 1001 3"], self.host_calls()[:2] + [self.host_calls()[-1]])
+        call = self.calls("tooling")[0]
+        self.assertEqual([":run"], [a for a in call["args"] if a.startswith(":")])
+        # REN-103: the app captures itself; the variables reach Windows through WSLENV.
+        self.assertEqual((str(self.spool / "jobs" / res["id"]), "1,3", "8"),
+                         (call["env"]["SKATE_RUN_CAPTURE_DIR"], call["env"]["SKATE_RUN_CAPTURE_SHOTS"],
+                          call["env"]["SKATE_RUN_CAPTURE_FPS"]))
+        self.assertTrue({"SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS"}
+                        <= set(call["env"]["WSLENV"].split(":")), call["env"]["WSLENV"])
+        self.assertEqual((320, 200, [], []), (res["window"]["width"], res["window"]["height"], res["window"]["missing"],
+                                              res["black_screenshots"]))
 
     def test_run_without_video_keeps_only_the_screenshot_at_the_end(self):
         res, = self.run_all(self.run_job("tooling", seconds=2))
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(["shot-2s.png"], [Path(p).name for p in res["screenshots"]])
         self.assertNotIn("video", res)
-        self.assertTrue(self.host_calls()[-1].startswith("capture 1001 2 2 0 "))
+        self.assertEqual("session 1001 2", self.host_calls()[-1])
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(("2", "0"), (env["SKATE_RUN_CAPTURE_SHOTS"], env["SKATE_RUN_CAPTURE_FPS"]))
 
     def test_png_is_black_reads_every_filter_and_alpha_and_finds_one_lit_pixel(self):
         w = 7
@@ -752,12 +765,32 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("1 screenshot(s) are all black", text)
         self.assertNotIn("the job fails", text)
 
+    def test_run_whose_app_writes_no_screenshot_fails_and_names_the_missing_times(self):
+        os.environ["FAKE_RUN_NO_SHOTS"] = "1"
+        res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 2.5]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        self.assertEqual(([], [1, 2.5]), (res["screenshots"], res["window"]["missing"]))
+        self.assertIn("the app wrote no screenshot at 1, 2.5 s", builder.format_result(res))
+
+    def test_capture_env_uses_bare_wslenv_names_and_keeps_shared_ones(self):
+        env = builder.run_capture_env(Path("/x/job"), {"shots": [0.5, 2, 10], "video": False},
+                                      base={"WSLENV": "CI:SKATE_RUN_CAPTURE_FPS/u"})
+        self.assertEqual(("/x/job", "0.5,2,10", "0"), (env["SKATE_RUN_CAPTURE_DIR"], env["SKATE_RUN_CAPTURE_SHOTS"],
+                                                      env["SKATE_RUN_CAPTURE_FPS"]))
+        self.assertEqual("CI:SKATE_RUN_CAPTURE_DIR:SKATE_RUN_CAPTURE_FPS:SKATE_RUN_CAPTURE_SHOTS", env["WSLENV"])
+
+    def test_jpeg_size_reads_the_frame_header_after_other_segments(self):
+        sof = bytes.fromhex("ffc2001108") + (480).to_bytes(2, "big") + (640).to_bytes(2, "big") + bytes(12)
+        self.assertEqual((640, 480), builder.jpeg_size(bytes.fromhex("ffd8ffe00004abcdffdb0003ff") + sof))
+        self.assertIsNone(builder.jpeg_size(b"\xff\xd8\xff\xd9"))
+        self.assertIsNone(builder.jpeg_size(b"not a jpeg"))
+
     def test_app_that_never_opens_its_window_fails_with_the_compile_errors(self):
         res, = self.run_all(self.run_job("tooling", plan=["compile-error"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
         self.assertIn("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar", res["compile_errors"])
         self.assertIn("no window: the app exited with code 1", builder.format_result(res))
-        self.assertEqual([], [c for c in self.host_calls() if c.startswith("capture")])
+        self.assertEqual([], [c for c in self.host_calls() if c.startswith("session")])
 
     def test_window_that_closes_before_the_session_ends_is_a_failure(self):
         os.environ["FAKE_RUN_GONE"] = "1.5"
@@ -785,7 +818,7 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
-               self.submit("c", plan=["sleep 0.4"])]
+               self.submit("c", plan=["sleep 1.2"])]  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -1057,13 +1090,78 @@ class BuilderTest(unittest.TestCase):
             os.environ.pop("SKATE_BUILDER_TIMEOUT_UNIT")
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
 
+    def leave_running(self, job, attempts=1):
+        """[job] as a stopped builder leaves it: in running/, its interrupted run counted by launch()."""
+        src = next(p for p in (self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json") if p.exists())
+        data = json.loads(src.read_text())
+        data["attempts"] = attempts
+        (self.spool / "running" / f"{job}.json").write_text(json.dumps(data))
+        if src.parent.name == "queue":
+            src.unlink()
+
     def test_job_left_running_by_a_crashed_builder_is_requeued_once(self):
         job = self.submit("a", plan=["pass"])
-        os.replace(self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json")
+        self.leave_running(job)
         self.server.recover()
+        self.assertTrue((self.spool / "queue" / f"{job}.json").exists(), "one restart re-queues the running job")
         res, = self.run_all(job)
         self.assertEqual(("passed", ["builder_restarted"]), (res["status"], res["infra"]))
         self.assertIn(str(self.trees / "a"), self.kills.read_text())
+
+    def test_job_interrupted_by_two_builder_restarts_fails(self):
+        job = self.submit("a", plan=["pass"])
+        self.leave_running(job)
+        self.server.recover()
+        queued = self.spool / "queue" / f"{job}.json"
+        os.replace(queued, self.spool / "running" / f"{job}.json")
+        self.leave_running(job, attempts=2)  # re-launched after the first restart, interrupted again
+        self.server.recover()
+        res = self.result(job)
+        self.assertEqual(("infra_failed", ["builder_restarted", "builder_restarted"]), (res["status"], res["infra"]))
+        self.assertIn("restarted mid-run twice", res.get("note", ""))
+        self.assertFalse(queued.exists())
+
+    def test_job_phase_never_loses_a_job_that_moves_on_between_its_checks(self):
+        # TLG-98: the client said "unknown job" when the server moved a job between two of job_phase()'s checks.
+        job = self.submit("a", plan=["pass"])
+        stages = [self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json",
+                  self.spool / "jobs" / job / "result.json"]
+        (self.spool / "jobs" / job).mkdir(parents=True, exist_ok=True)
+        real_exists = Path.exists
+        for stage in range(2):
+            for after in range(1, 4):
+                for i, f in enumerate(stages):  # the job at [stage]
+                    if i == stage:
+                        f.write_text("{}")
+                    else:
+                        f.unlink(missing_ok=True)
+                calls = {"n": 0}
+
+                def exists(path, *a, **kw):
+                    calls["n"] += 1
+                    if calls["n"] == after + 1:  # the server moves the job on, right after the check number [after]
+                        stages[stage + 1].write_text("{}")
+                        stages[stage].unlink(missing_ok=True)
+                    return real_exists(path, *a, **kw)
+                with unittest.mock.patch.object(Path, "exists", exists):
+                    phase = builder.job_phase(self.spool, job, looks=1)
+                self.assertNotEqual("unknown", phase, f"stage {stage}, moved after check {after}")
+
+    def test_job_phase_says_unknown_only_for_a_job_that_is_nowhere(self):
+        self.assertEqual("unknown", builder.job_phase(self.spool, "20990101-000000-nobody-0000", settle=0))
+
+    def test_refused_job_has_its_result_before_it_leaves_the_queue(self):
+        job = self.submit("a", plan=["pass"])
+        queued = self.spool / "queue" / f"{job}.json"
+        data = json.loads(queued.read_text())
+        data["v"] = -1
+        queued.write_text(json.dumps(data))
+        seen = []
+        real = self.server.finish_record
+        self.server.finish_record = lambda j, *a, **kw: (seen.append(queued.exists()), real(j, *a, **kw))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", [True]), (res["status"], seen))
+        self.assertFalse(queued.exists())
 
     def test_request_from_another_protocol_version_is_refused(self):
         job = self.submit("a")

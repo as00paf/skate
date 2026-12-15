@@ -16,17 +16,20 @@ import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
+import com.pafoid.skate.engine.scripting.host.ScriptModule
+import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
-import com.pafoid.skate.engine.events.AiStateChanged
-import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ui.UiButtonClicked
+import com.pafoid.skate.engine.ui.UiFocusChanged
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 class ScriptingSystem(
     private val logger: LoggerService? = null,
@@ -40,10 +43,12 @@ class ScriptingSystem(
      * scripts and their precompiled classes from the pack; plain files by default.
      */
     private val readBytes: (String) -> ByteArray? = { path -> File(path).takeIf { it.isFile }?.readBytes() },
+    /** The game module Kotlin scripts compile against; set through [gameModule]. */
+    private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
     private val hosts: ScriptHostRegistry = ScriptHostRegistry().apply {
         // Precompiled classes when the export cooked them; the editor (no pack) compiles at run time. The compiler
         // host is built on the first script that needs it: an exported Android game carries no compiler.
-        val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }) }
+        val compiler = LazyScriptHost(ScriptLanguage.KOTLIN) { KotlinScriptHost(cacheDir = { projectRoot()?.let { File(it, SCRIPT_CACHE_DIR) } }, module = gameModuleSlot::get) }
         register(PrecompiledKotlinScriptHost(readBytes, fallback = compiler))
         register(LuaScriptHost())
         // The platform's other hosts (the desktop lists TypeScriptHost in META-INF/services).
@@ -91,15 +96,29 @@ class ScriptingSystem(
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
 
+    /**
+     * The project's game module (`ProjectModuleHost.scriptModule`), set after every module load. A change recompiles
+     * the Kotlin scripts, so none keeps classes of the old module.
+     */
+    var gameModule: ScriptModule?
+        get() = gameModuleSlot.get()
+        set(value) {
+            val old = gameModuleSlot.getAndSet(value)
+            if (old?.key == value?.key && old?.classLoader === value?.classLoader) return
+            runtime.recompile { path -> hosts.hostFor(path)?.language == ScriptLanguage.KOTLIN }
+        }
+
     /** True while Play waits for scripts to compile; the editor shows "Compiling scripts…". */
     val isCompiling: Boolean get() = runtime.isCompiling
 
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
-        eventSystem?.subscribe<AiStateChanged> { if (scene.isRunning) runtime.post(it) }
-        eventSystem?.subscribe<AiTargetSpotted> { if (scene.isRunning) runtime.post(it) }
+        // EventSystem dispatches on the exact class: one subscription per bound GameplayEvent type.
+        GameplayEventBindings.types.forEach { type -> eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
+        eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
+        eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
     }
 
     /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */

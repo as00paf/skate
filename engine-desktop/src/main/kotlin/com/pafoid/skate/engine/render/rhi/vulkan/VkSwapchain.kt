@@ -102,10 +102,6 @@ internal class VkSwapchain(
     private var framebuffers = emptyArray<HashMap<Long, Long>>()
     private var outOfDate = true
 
-    fun invalidate() {
-        outOfDate = true
-    }
-
     private fun framebufferSize(): IntArray = stackPush().use { s ->
         val w = s.mallocInt(1)
         val h = s.mallocInt(1)

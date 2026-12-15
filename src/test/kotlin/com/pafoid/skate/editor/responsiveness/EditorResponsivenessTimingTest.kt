@@ -26,7 +26,7 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll
@@ -191,7 +191,7 @@ class EditorResponsivenessTimingTest {
     @Test
     @Order(5)
     fun ScriptCompile_ShowcaseSeedScript_ColdAndWarm() {
-        val text = javaClass.getResource("/samples/showcase/${FeatureShowcase.SEED_SCRIPT}")!!.readText()
+        val text = javaClass.getResource("/templates/showcase/${FeatureShowcase.SEED_SCRIPT}")!!.readText()
         val source = ScriptSource(FeatureShowcase.SEED_SCRIPT, text)
         val host = KotlinScriptHost()
         try {
