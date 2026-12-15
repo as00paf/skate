@@ -1,6 +1,6 @@
 id: GUI-39
 title: Publish UiButtonClicked and UiFocusChanged on the scene EventSystem
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: 

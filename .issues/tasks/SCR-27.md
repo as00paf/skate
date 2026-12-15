@@ -1,8 +1,8 @@
 id: SCR-27
 title: Wire ui.clicked and ui.focus_changed to the GUI events
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: GUI-39
 note: 
 created: 2026-12-15
