@@ -1,6 +1,8 @@
 # CLI-5: Project AI kit
 
-Status: design note, awaiting approval. No code changes until it is approved.
+Status: revision 2 (2026-12-14), after the lead's review: the direction is approved, and the five questions of
+revision 1 are answered (see Decisions). Revision 2 adds the user-side agents and the pixel operations (screenshots,
+video, windowed play). Awaiting approval of this revision. No code changes until it is approved.
 
 ## Goal
 
@@ -34,7 +36,11 @@ Gaps that matter for an agent working outside the engine repo (each one is a sli
   Android template, but not `skate` or `skate-mcp`.
 - **Engine assets resolve from `user.dir`** (`EngineDefaultResolver`, `AssetsPacker`), with a classpath fallback.
   Whether `skate validate/pack/export` works from a game repo's folder with an installed CLI is unverified.
-- **The agent cannot see the game.** No operation renders a frame to a PNG. `scene.run` prints engine stats only.
+- **The agent cannot see the game.** No operation renders a frame to a PNG or records a video, and nothing runs the
+  real game loop in a window. `scene.run` prints engine stats only. Building blocks exist: `FrameCapture` (read back
+  a render target, write a PNG), hidden GLFW windows in the GPU tests and `Window`, `ScenePlaySnapshot` (the copy
+  `scene.run` plays). Section "Pixel operations" designs the operations.
+- **No scripted input.** Nothing can press a game action from outside, so an agent cannot play a level headless.
 - **No game-test convention.** `scene.run` does not fail when a script throws. A game has no way to assert anything
   headless (the survey's Godot headless-testing skill builds its whole workflow on a runner that exits non-zero).
 - **No operation search.** `skate ops [--area]` lists everything. With 119 operations, an agent greps the help, which
@@ -77,9 +83,11 @@ Consequences for the design:
 - **`CLAUDE.md` is one line:** `@AGENTS.md` (Claude Code's import syntax), so Claude Code loads the hub too.
 - **`.github/copilot-instructions.md`** stays a pointer to `AGENTS.md`.
 - **Skills live in one place**, `.claude/skills/skate-*/`, read natively by Claude Code, Copilot and OpenCode, and
-  by everyone else through the `AGENTS.md` table. No mirrored copies (`.agents/skills/` for Codex would be a second
-  copy to keep in sync; Question 1).
-- **MCP config:** `.mcp.json` and `.vscode/mcp.json`, both running `skate-mcp` from the PATH (Question 5).
+  by everyone else through the `AGENTS.md` table. No mirrored copies (decision 1).
+- **Agents are written for the two tools that load project agents:** `.claude/agents/` and `.github/agents/`, from
+  one manifest (section "User-side agents").
+- **MCP config:** `.mcp.json` and `.vscode/mcp.json`, both running `skate-mcp` with no path; the editor install puts
+  it on the PATH (decision 5).
 
 ## The kit
 
@@ -92,7 +100,9 @@ CLAUDE.md                              @AGENTS.md
 .mcp.json, .vscode/mcp.json            skate-mcp server entry
 .claude/skills/skate-<topic>/SKILL.md  ten skills below                                                (≤ 200 lines each)
 .claude/skills/skate-<topic>/references/*.md  generated tables, read on demand
-.claude/agents/skate-playtester.md     optional, Question 2
+.claude/agents/skate-<role>.md         six user-side agents (Claude Code)
+.github/agents/skate-<role>.agent.md   the same six agents (Copilot)
+.gitignore entries                     Captures/ (screenshots and videos), Builds/
 .skate/ai-kit.json                     kit manifest: engine version, file list and hashes (for updates)
 ```
 
@@ -101,9 +111,11 @@ CLAUDE.md                              @AGENTS.md
 - **How to work** (from the Unity skill): use `skate` in a shell, the MCP tools when the client has no shell; find
   an operation with `skate ops --grep <words>` instead of guessing; `--dry-run` first for edits on a scene you have
   not inspected; after every change `skate validate .`, and for gameplay `skate run . --frames <n>` plus
-  `skate op logs.list .` with zero errors; the editor overwrites hand edits while it has the project open, so edit
-  project data through operations, not by hand.
+  `skate op logs.list .` with zero errors; look at the result with `scene.capture` before calling visual work done;
+  the editor overwrites hand edits while it has the project open, so edit project data through operations, not by
+  hand.
 - **The skill table:** name, path, "read when".
+- **The agent table:** role, when to delegate to it, for tools that load project agents.
 
 ### The ten skills
 
@@ -122,17 +134,163 @@ Each body is hand-written guidance (concepts, the workflow, the common mistakes)
 | `skate-animation` | Clips, controllers and state machines, masks, root motion, IK targets, LOD. | `animation.*` operations; animation components. |
 | `skate-audio` | Sources, buses, reverb zones, spatial audio, sound import. | `audio.*` operations, `asset.setSoundImport`; audio components. |
 | `skate-ship` | Export targets (desktop, Android APK/AAB), packing, splash, icon, Steam settings, multiplayer config (`project.setNetConfig`), the server build. | `project.export/pack/installAndroid/set*Android*/setSteamSettings/setNetConfig`; export targets. |
-| `skate-testing` | Testing a game headless: validate, `scene.run` with frames and a fixed `dt`, project seed for repeatable runs, `logs.list`, a scripted smoke test per scene, checking a change really fails a test before trusting it (from the Godot skill), and later screenshots. | `project.validate` checks; `scene.run` and `logs.list` options. |
+| `skate-testing` | Testing a game: validate, `scene.run` with frames and a fixed `dt`, the project seed for repeatable runs, input timelines, `logs.list`, a smoke test per scene, checking a change really fails a test before trusting it (from the Godot skill); looking at the game with `scene.capture`, `scene.record` and `project.play`, and reading contact sheets. | `project.validate` checks; `scene.run`, `scene.capture`, `scene.record`, `project.play`, `logs.list` options; the input timeline format. |
 
 Input is not its own skill: actions and bindings are project settings (`skate-project`) and are read from scripts
 (`skate-scripting`). Every operation area maps to exactly one skill; the sync test enforces it.
 
 ### User-side agents
 
-Skills carry knowledge; an agent is worth adding only where a separate context helps. One candidate:
-**`skate-playtester`** (Claude Code `.claude/agents/`, Copilot `.github/agents/`): runs `validate`, `scene.run` over
-every scene, reads the logs, and returns a short pass/fail report, so long engine logs never fill the main agent's
-context. Other roles (level designer, UI designer) add nothing that a skill does not already give. Question 2.
+Decision 2: several agents. Knowledge stays in the skills; an agent file holds only a **job**: what it owns, what it
+must not touch, the skills it reads before it starts, the tools it may use, how it checks its own work, and the
+report it returns. The main session (the user's agent, or the CrashBang herd agent) plans the game and delegates a
+piece to one of them; each works in its own context, so long logs and image reads never fill the main session.
+
+Common rules, in every agent: edit scenes, prefabs and the project file only through operations (never by hand);
+run `skate validate .` before reporting; never report visual work done without a capture; return a report of at most
+20 lines: what changed (files, entities, operations run), how it was checked, open problems.
+
+| Agent | Job | Owns / must not touch | Reads skills | Tools | Checks its work with |
+|---|---|---|---|---|---|
+| `skate-gameplay-programmer` | Game rules and behaviour: player and vehicle control, game modes, scoring, timers, AI opponents, saves, input actions. | Owns `Assets/Scripts/`, script properties, input actions, physics settings on gameplay entities. Does not place level geometry or style UI. | scripting, scenes, physics, project, testing | read, edit, shell, skate MCP | `scene.run` with an input timeline, `logs.list` with zero errors, a capture of the moment it changed |
+| `skate-level-designer` | Levels: terrain, track layout, obstacles and jumps, prefab placement, spawn points, checkpoints, lighting and environment per level, navigation bake. | Owns scene layout. Changes scenes **only through operations** (no file-edit tool). Does not write scripts. | scenes, operations, physics, testing | read, shell, skate MCP | `scene.capture` from several cameras (overview, player start, each checkpoint), `scene.record` of a scripted run through the level |
+| `skate-ui-designer` | HUD, menus, pause menu, results and leaderboard screens, tutorial prompts, localization strings, gamepad navigation. | Owns UI entities and `Assets/strings*.properties`; may write UI scripts. Does not change gameplay rules. | game-ui, project, scripting, testing | read, edit, shell, skate MCP | `scene.capture` at 16:9, 21:9 and 4:3 and in each language; a timeline that navigates every menu with the gamepad actions |
+| `skate-technical-artist` | Look and sound: materials, textures and their import settings, shaders, post-processing, animation setup (controllers, masks, IK), audio buses and sources, performance budgets (LOD, quality settings). | Owns `Assets/Materials`, `Shaders`, `Animations`, `Sounds` settings. Does not change gameplay rules or level layout. | scenes, animation, audio, project, testing | read, edit, shell, skate MCP | captures before and after, `scene.run` frame times, `project.play` with `--record` for animation and audio timing |
+| `skate-playtester` | Plays the game and reports what is broken or no fun; never fixes anything. Runs validate, every scene, the scripted timelines, `project.play` sessions; compares captures with the brief. | Read-only: no edit tool, and no operation of kind `edit` or `file` except captures. | testing, operations | read, shell, skate MCP (read and capture only) | n/a: its output is the report (pass/fail per check, contact sheets, log errors, frame times) |
+| `skate-release-engineer` | Ship: export for each target, Android APK/AAB, Steam settings, multiplayer server build, icons and splash, the build checklist. | Owns export settings; never changes game content. | ship, project, testing | read, shell, skate MCP | `project.export` for each target, `project.play` of the exported build, validate with zero warnings |
+
+Tool names differ per AI tool, so the manifest lists abstract capabilities (`read`, `edit`, `shell`, `mcp:skate`,
+`mcp:skate:read`) and the renderer maps them: Claude Code frontmatter `tools: Read, Grep, Glob, Edit, Write, Bash,
+mcp__skate__*`; Copilot frontmatter `tools: ['read', 'search', 'edit', 'runCommands', 'skate/*']`. "Read only"
+for the playtester is enforced in two places: the tool list (no edit tool), and for MCP an allow-list of its query
+and capture tools generated from the operation kinds (Claude Code allows `mcp__skate__<tool>` names one by one;
+Copilot `skate/<tool>`). Shell access cannot be limited the same way, so the playtester's job text forbids
+`skate op` with edit operations, and `--dry-run` is the documented way to try one. Each agent body is ≤ 60 lines and
+starts with "Read these skills first", naming the `SKILL.md` paths, which works whether or not the tool can preload
+skills (Claude Code's `skills` frontmatter field is used too where it exists; checked in slice CLI-5a).
+
+The exact frontmatter of both formats is verified against each tool's documentation in slice CLI-5a; the sync test
+checks every agent names existing skills and only capabilities the renderer knows.
+
+## Pixel operations: screenshots, video, windowed play
+
+Decision 3 removes the old no-window rule: **data operations stay headless** (CI runs them with no display), and
+**pixel operations may open a window**. Three new operations let an agent see and play the game. They are ordinary
+operations, so the CLI and the MCP server get them from the registry like any other (rule 15, parity guard).
+
+This is separate from TLG-89 (a build-queue lane that lets herd agents run the engine's editor and game from source).
+These operations are user-facing: they ship in the installed `skate` and `skate-mcp` and work in a game repo.
+
+### Shared pieces
+
+1. **Pixel flag.** `Operation` gets `needsDisplay: Boolean` (default false). The generated CLI and MCP docs mark
+   those operations, and the CLI fails fast with a clear message ("needs a GPU and a desktop session") when no
+   OpenGL 4.x context can be created. Every other operation keeps running with no display.
+2. **Render host.** One hidden GLFW window, RHI device and renderer per session, created on first use and closed with
+   the session. The MCP server is long-lived, so it keeps one window for all calls, not one per call. GL contexts are
+   bound to a thread: the MCP server runs operations with `needsDisplay` on one dedicated render thread. The window is
+   never shown for `scene.capture` and `scene.record`; it renders into an offscreen target at the requested size, so
+   the desktop's resolution does not matter.
+3. **Scene player.** The loop `scene.run` uses today (copy the scene through `ScenePlaySnapshot`, start it, update it
+   with a fixed `dt`, destroy the copy) moves into a `ScenePlayer` that `scene.run`, `scene.capture` and
+   `scene.record` share. Same copy, same seed, same timeline, so a capture shows the frame `scene.run` simulated.
+   The session's scene is never changed, so these operations never leave edits to save.
+4. **What is drawn.** The game's view, as an exported game draws it: the scene's active game camera, game UI on top,
+   no editor gizmos, grids or selection. Options to choose the view:
+   - `--camera <entity path>`: an entity with a camera component;
+   - `--view x,y,z` with `--look-at <entity path>` or `--yaw/--pitch`, and `--fov`: a free camera for overviews;
+   - `--ui false` hides the game UI.
+5. **Input timeline.** Pressing game actions from outside, so an agent can drive the car, jump, open a menu. A JSONL
+   file (or an inline JSON array) of events keyed by simulated frame (`scene.*`) or seconds (`project.play`):
+   ```
+   {"frame": 0,   "action": "Steer", "value": -0.5}
+   {"frame": 60,  "action": "Jump",  "press": true}
+   {"frame": 64,  "action": "Jump",  "press": false}
+   {"t": 2.5,     "action": "Pause", "tap": true}
+   ```
+   Events name the project's input actions (Project Settings > Input), never raw keys, so one timeline works for
+   keyboard and gamepad games. The engine side is a scripted input source that feeds the action map before input is
+   sampled (INP slice). `scene.run` takes `--input` too.
+6. **Output.** Files go to `Captures/<operation>/<scene>-<yyyyMMdd-HHmmss>/` in the project (git-ignored by the kit),
+   or `--out <folder>`. Results list project-relative paths.
+7. **Images in MCP results.** `OpResult` gains attachments (path and MIME type). The MCP server returns each PNG as
+   an MCP `image` content block next to the JSON text, so the agent sees it without another call; an image over 1 MB
+   is sent as a downscaled preview (the file stays full size). The CLI prints the paths; shell agents open the PNG
+   with their file-read tool.
+8. **Contact sheet.** One PNG with a grid of frames, each labelled with its frame number and time. Agents cannot
+   watch a video, but they can read one image, so every multi-frame operation writes a sheet.
+9. **Errors.** Every pixel operation reports script errors and warnings logged during the run (like `logs.list`), and
+   the CLI exits non-zero when one was an error, so a capture doubles as a smoke test.
+
+### `scene.capture` (kind `file`, needs display)
+
+Renders one or more still frames of a scene copy.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--scene` | default scene | Scene to play. |
+| `--frames` | `1` | Frames simulated before the shot (let physics settle, let an animation reach a pose). `0` is the loaded state. |
+| `--at` | none | Several shots in one run: comma-separated frame numbers (`0,60,120`); overrides `--frames`. |
+| `--dt` | `1/60` | Seconds per simulated frame. |
+| `--camera`, `--view`, `--look-at`, `--yaw`, `--pitch`, `--fov`, `--ui` | game camera, UI on | What is drawn (shared piece 4). |
+| `--width`, `--height` | `1280`, `720` | Image size; the aspect ratio follows (UI designers capture 16:9, 21:9, 4:3). |
+| `--input` | none | Input timeline (shared piece 5). |
+| `--sheet` | on when several shots | Write a contact sheet too. |
+| `--out` | `Captures/...` | Output folder. |
+
+Result: `{ "shots": [{"frame", "path"}], "sheet", "stats": {as scene.run}, "errors": [], "warnings": [] }`.
+
+### `scene.record` (kind `file`, needs display)
+
+Records a video of a scene copy, rendered offline: the simulation steps at a fixed `dt` and every Nth frame is
+rendered, so the result is the same on a slow and a fast machine, and recording can run faster or slower than real
+time. No audio (an offline render has no real-time mix; `project.play --record` has the same limit in v1).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--scene`, `--dt`, view options, `--input`, `--out` | as `scene.capture` | |
+| `--seconds` / `--frames` | `10` s | Length, in simulated time. |
+| `--fps` | `30` | Video frame rate: with `dt` 1/60, every 2nd simulated frame is rendered. |
+| `--width`, `--height` | `1280`, `720` | Video size. |
+| `--format` | `mp4` | `mp4` (H.264 through the video encoder, Question A), or `frames` (a numbered PNG sequence). |
+| `--sheet` | `12` | Frames in the contact sheet, spread evenly over the clip. `0` for none. |
+| `--keep-frames` | off | Keep the PNG sequence next to the mp4. |
+
+Result: `{ "video", "frames", "sheet", "stats", "errors", "warnings" }`. When no encoder is available, the
+operation still writes the frames and the sheet, and the result says why there is no mp4.
+
+### `project.play` (kind `query`, needs display)
+
+Plays the real game in a window, in real time. The scene operations play one scene copy at a fixed step; this one
+shows what they cannot: scene changes, menus and pause, the real frame loop and its pacing, audio, saves, and the
+code path of an exported game. It is the playtester's and release engineer's main tool, and a human can watch it.
+
+- Runs the game player (the same entry point as an exported game) as a **child process**, so a crash or a hang never
+  takes down the MCP server; the process is killed after `--seconds` plus a grace period.
+- The player reads one automation file the operation writes: duration, start scene, input timeline (in seconds),
+  capture times, log file. Without that argument the player behaves exactly as it does today.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--scene` | default scene | Start scene. |
+| `--seconds` | `30` | Play time, at most 600. |
+| `--window` | `visible` | `visible` or `hidden` (a hidden window still renders; for agents on a shared desktop). |
+| `--width`, `--height` | project setting | Window size. |
+| `--input` | none | Input timeline with `t` in seconds. |
+| `--shot-at`, `--shot-every` | none | Screenshots at these times, or every N seconds; a contact sheet of them. |
+| `--record` | off | Record the session to mp4 at the window size (no audio in v1). |
+| `--build <folder>` | none | Play an exported build instead of the project (release engineer). |
+
+Result: `{ "exit": "ok" | "crash" | "timeout", "crash": stack or null, "errors", "warnings", "fps": {"avg",
+"low1"}, "shots", "sheet", "video" }`. A crash or a logged error makes the CLI exit non-zero.
+
+### Tests
+
+Unit tests (the `test` lane): option parsing, timeline parsing and timing, output naming, contact-sheet layout,
+encoder command line, the automation file, attachment encoding in MCP. GPU tests (the `testGpu` lane): a small
+scene captured at two sizes with a known pixel at a known place; one 10-frame record to frames. `project.play` is
+tested through its parts (automation file written and read, child process timeout); no test launches the game
+window.
 
 ## Generation and the sync test
 
@@ -176,43 +334,51 @@ created it. Nothing generated is checked into the engine repo except one golden 
 
 ## Slices
 
-Each slice is under 50 files and within one domain plus at most one other. `CLI-5a` comes first; the prose slices
-depend on its placeholders.
+Each slice is under 50 files and within one domain plus at most one other. CLI-5a comes first; the prose and agent
+slices depend on its placeholders and manifest. The pixel slices (CLI-5c to CLI-5e) can run in parallel with the kit
+slices.
 
 | Slice | Owner | Content | Depends on |
 |---|---|---|---|
-| CLI-5a | CLI (SMP reviews `templates/`) | `AiKit` renderer and manifest, placeholders from the registries, `CliDocs` table code shared, `AiKitSyncTest`, golden `docs/ai-kit/`, `.skate/ai-kit.json`; today's three files ported as they are (the new layout with empty skill stubs). Verify the tool table above. | approval |
-| CLI-5b | CLI | `project.updateAiFiles` op and `skate ai update` alias, `ops --grep` search (CLI and an MCP `ops.search`-style query op), validate warning for an old kit, `CliMcpParityGuardTest`. | CLI-5a |
-| SMP | SMP | Prose for the ten skills, `AGENTS.md` hub, `CLAUDE.md`, Copilot file; two slices of five skills. Each skill has a worked example that the sync test checks (operation ids, ctx members). | CLI-5a |
-| SCR | SCR | Doc strings on every script API member that lacks one (they flow into `{{scriptApi}}`), `docs/scripting-api.md` generated with a sync test; `scene.run` reports script errors and a failing run exits non-zero (with CLI for the exit code). | CLI-5a for the placeholder |
-| TLG | TLG | Ship `skate` and `skate-mcp` launchers in the editor's distribution and put them on the PATH (Question 5); verify engine defaults resolve from an installed CLI outside the repo. | none |
-| EDT | EDT | Wizard: AI files on by default (Question 4); Project menu "Update AI files" through `project.updateAiFiles`; strings. | CLI-5b |
-| REN + CLI | REN, CLI | `scene.capture`: render one frame of a scene to a PNG with a hidden window (Question 3). | Question 3 |
-| QA | QA | Kit eval before CrashBang starts: fresh agents with only the installed engine and an empty folder, three briefs (a marble run, a small racer, a menu with saves); record where they got stuck; gaps become tasks. | all above |
+| CLI-5a | CLI (SMP reviews `templates/`) | `AiKit` renderer and manifest (skills, agents, capability mapping per tool), placeholders from the registries, `CliDocs` table code shared, `AiKitSyncTest`, golden `docs/ai-kit/`, `.skate/ai-kit.json`, MCP config files, `.gitignore` entries; today's three files ported as they are (new layout, stub skills and agents). Verify the tool table and both agent frontmatter formats against current docs. | approval |
+| CLI-5b | CLI | `project.updateAiFiles` op and `skate ai update` alias, `ops --grep` search (CLI, and a query op for MCP), validate warning for an old kit, `CliMcpParityGuardTest`. | CLI-5a |
+| SMP-a, SMP-b | SMP | Prose for the ten skills (five per slice), the `AGENTS.md` hub, `CLAUDE.md`, the Copilot file. Each skill has a worked example the sync test checks (operation ids, ctx members). | CLI-5a |
+| SMP-c | SMP | The six agent bodies (job, boundaries, skills to read, how they check their work, report format). | CLI-5a, SMP-a/b |
+| SCR | SCR | Doc strings on every script API member that lacks one (they flow into `{{scriptApi}}`); `docs/scripting-api.md` generated with a sync test; script errors during `scene.run` are reported (CLI makes the exit code non-zero). | CLI-5a for the placeholder |
+| INP | INP | Scripted input source: an input timeline feeds the project's action map before sampling; timeline format and parser (shared with CLI). | none |
+| REN | REN | Offscreen render of a scene from a game camera or a free camera into a render target at a given size, game UI on, no editor overlays, usable without the editor UI (for the render host). | none |
+| CLI-5c | CLI | Pixel framework: `needsDisplay`, render host (hidden window, MCP render thread), `ScenePlayer` shared with `scene.run`, `--input` on `scene.run`, `OpResult` attachments and MCP image content, contact sheet; `scene.capture`. | INP, REN |
+| CLI-5d | CLI | `scene.record`: offline recording, frame sequence, contact sheet, video encoder interface and the encoder chosen in Question A. | CLI-5c, Question A |
+| CLI-5e | CLI + owner of the game player entry point (per TLG-85) | `project.play`: automation file read by the game player, child process with timeout, screenshots, `--record`, `--build`; crash and log capture. | CLI-5c, CLI-5d for `--record` |
+| TLG | TLG | Ship `skate` and `skate-mcp` launchers in the editor's distribution and put them on the PATH; verify engine defaults resolve from an installed CLI outside the repo. (Separate from TLG-89.) | none |
+| EDT | EDT | Wizard: AI files on by default, checkbox kept; Project menu "Update AI files" through `project.updateAiFiles`; strings. | CLI-5b |
+| QA | QA | Kit eval before CrashBang starts: fresh agents with only the installed engine and an empty folder, three briefs (a marble run, a small racer, a menu with saves), with and without delegating to the kit's agents; record where they got stuck; gaps become tasks. | all above |
+
+## Decisions (revision 1 questions, answered 2026-12-14)
+
+1. **AI tools (lead):** skills in `.claude/skills/` only; `AGENTS.md` is the hub that points every other tool at them.
+2. **User-side agents (human):** several agents, each with a clear job and tool list, for Claude Code
+   (`.claude/agents/`) and Copilot (`.github/agents/`); knowledge stays in skills and the agents read them. Section
+   "User-side agents" proposes six.
+3. **Windows (human):** the CLI may open windows, take screenshots and record videos. Data operations stay headless
+   for CI; pixel operations may open a window. Section "Pixel operations".
+4. **AI files on by default (lead),** the checkbox kept.
+5. **PATH (lead):** the editor install puts `skate` and `skate-mcp` on the PATH; the MCP config runs them with no
+   path.
 
 ## Questions for the human
 
-1. **Which AI tools does the kit target?**
-   - **(Recommended)** Claude Code, GitHub Copilot and any `AGENTS.md` reader (Codex, Cursor, Gemini CLI, OpenCode):
-     skills in `.claude/skills/` only, and `AGENTS.md` tells the other tools where to read them.
-   - Same, plus a mirrored copy in `.agents/skills/` so Codex loads the skills natively (two copies per project; the
-     sync test keeps them equal).
-   - Claude Code only.
-2. **Should the kit ship user-side agents as well as skills?**
-   - **(Recommended)** One agent, `skate-playtester`, that runs the headless checks and returns a short report; all
-     other knowledge stays in skills.
-   - Skills only, no agents.
-   - Several agents (playtester, level designer, UI designer).
-3. **May an operation open a hidden window to render a screenshot?** The CLI must never need a window (CLI rules), but
-   without pixels the agent cannot check what the game looks like.
-   - **(Recommended)** Yes, one opt-in operation, `scene.capture`, with a hidden window that is never shown; every
-     other operation stays windowless, and `scene.capture` fails with a clear message on a machine without a GPU.
-   - No: the agent works without screenshots; the human checks the look.
-4. **Should New Project write the AI files by default?** Today they are opt-in.
-   - **(Recommended)** On by default, with the checkbox kept to turn it off.
-   - Keep opt-in.
-5. **How does a game repo find `skate` and `skate-mcp`?**
-   - **(Recommended)** The editor install puts both launchers on the PATH; the kit's MCP config runs `skate-mcp`
-     with no path, so the files work on any machine.
-   - The kit writes the absolute install path into `.mcp.json` (works without PATH changes, breaks when the repo moves
-     to another machine).
+A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.
+   - **(Recommended)** Use `ffmpeg` when it is on the PATH; without it, write the PNG frames and the contact sheet
+     and say in the result that the mp4 needs ffmpeg. No new dependency, best quality and speed; agents mostly read
+     the contact sheet anyway, the mp4 is for people.
+   - Bundle a pure-Java H.264 encoder (JCodec, about 1 MB): mp4 always works, but encoding is slow (a few frames
+     per second at 720p) and the quality is lower.
+   - Ship an ffmpeg binary with the editor install: always works and fast, but adds about 80 MB and ffmpeg's
+     LGPL/GPL licence terms to the distribution.
+
+B. **Is the agent set right?** Proposed: gameplay programmer, level designer, UI designer, technical artist (look
+   and sound), playtester (read-only), release engineer.
+   - **(Recommended)** These six.
+   - Five: drop the release engineer (the main session ships with the `skate-ship` skill).
+   - Seven: split the technical artist into a technical artist (look, animation) and a sound designer.
