@@ -1,8 +1,8 @@
 id: SCR-36
 title: Wire ProjectScripts into ProjectModuleHost
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: SCR-32, SCR-31
 note: 
 created: 2026-12-15

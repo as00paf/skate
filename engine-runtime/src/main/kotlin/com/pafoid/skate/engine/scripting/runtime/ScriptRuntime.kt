@@ -297,6 +297,27 @@ class ScriptRuntime(
         }
     }
 
+    /**
+     * Compiles again every script whose path passes [filter], although its source did not change: what it compiles
+     * against did (the game module). Running scripts reload as on a source edit; failed ones get another chance; a
+     * first compile in flight starts over, so it never instantiates against the old module.
+     */
+    fun recompile(filter: (String) -> Boolean = { true }) {
+        instances.values.toList().forEach { instance ->
+            val path = instance.component.path
+            if (!filter(path)) return@forEach
+            val text = readSource(path) ?: return@forEach
+            when {
+                instance.script != null || instance.failed -> {
+                    instance.sourceHash = text.hashCode()
+                    instance.parameters = ScriptParameters.parse(text)
+                    compile(instance, text, reload = true)
+                }
+                instance.compiling -> compile(instance, text, reload = false)
+            }
+        }
+    }
+
     /** Hot reload: swap in the recompiled script; on any error the running script is kept. */
     private fun checkForChanges(active: List<ScriptComponent>) {
         active.forEach { component ->
