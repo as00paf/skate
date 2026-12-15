@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.CombatAnimation
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
@@ -58,7 +59,10 @@ class LocomotionSystem(
             val motion = step.update(locomotion, character, dt)
             noise(go, locomotion, before, dt)
             CharacterInputs.intentOf(go).set(motion)
-            characterAnimationOf(go).request(motion)
+            val animation = characterAnimationOf(go)
+            animation.request(motion)
+            // After the request, which clears the floats: the combat layer's aim follows the character's aim.
+            controller.aimPitch.takeUnless { it.isNaN() }?.let { animation.setFloat(CombatAnimation.AIM_PITCH, it) }
         }
     }
 

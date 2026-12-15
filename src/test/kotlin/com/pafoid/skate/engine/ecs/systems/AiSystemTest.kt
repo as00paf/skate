@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.CombatAnimation
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.AiProfiles
@@ -13,6 +14,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -37,6 +39,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -419,5 +422,156 @@ class AiSystemTest {
         frames(1)
         assertEquals(AiState.FLEE, brain(guard).state)
         assertTrue(agent(guard).state.destination.distance(Vector3f(6f, 0f, 6f)) < 0.01f, "not away from the world's origin: ${agent(guard).state.destination}")
+    }
+
+    /** Triggers sent each frame, as `CharacterAnimationSystem` would send and clear them. */
+    private val sent = ArrayList<Set<String>>()
+
+    private fun animated(go: GameObject) = CharacterAnimationComponent().also { go.addComponent(it) }
+
+    private fun animatedFrames(animation: CharacterAnimationComponent, n: Int) = repeat(n) {
+        frames(1)
+        sent += animation.triggers.toSet()
+        animation.triggers.clear()
+    }
+
+    private fun sentCount(trigger: String) = sent.count { trigger in it }
+
+    @Test
+    fun RangedAttack_AimsWhileAttacking_PitchedAtTheChest_AndFiresOneTriggerPerShot() {
+        val target = player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0.4f, burstShots = 3, burstPause = 1f, aimError = 0f))
+        val animation = animated(guard)
+        animatedFrames(animation, 2)
+        assertEquals(AiState.ALERT, brain(guard).state)
+        assertEquals(false, animation.bools[CombatAnimation.AIM], "no aim before the attack")
+        assertEquals(0, sentCount(CombatAnimation.FIRE))
+
+        animatedFrames(animation, 120)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        assertEquals(true, animation.bools[CombatAnimation.AIM])
+        val controller = guard.getComponent<PlayerController>()!!
+        val chest = Vector3f(0f, 1.8f * 0.7f, 10f)
+        val expected = Math.toDegrees(-atan2((chest.y - 1.4f).toDouble(), 10.0)).toFloat()
+        assertEquals(expected, controller.aimPitch, 1e-3f, "aimPitch: + down, at the chest from the gun's height")
+        assertEquals(requests.size, sentCount(CombatAnimation.FIRE), "one fire trigger per shot")
+        assertTrue(requests.size >= 3)
+        assertEquals(0, sentCount(CombatAnimation.MELEE))
+
+        target.getComponent<HealthComponent>()!!.dead = true
+        animatedFrames(animation, 2)
+        assertNotEquals(AiState.ATTACK, brain(guard).state)
+        assertEquals(false, animation.bools[CombatAnimation.AIM], "the aim drops with the attack")
+        assertTrue(controller.aimPitch.isNaN())
+    }
+
+    @Test
+    fun MeleeAttack_SwingsOneTriggerPerBlow_WithoutAiming() {
+        player(Vector3f(0f, 0f, 1f))
+        val brute = ai("Brute", Vector3f(), tuning = AiProfile(reactionTime = 0f), gun = false)
+        brute.addChild(GameObject("Fist").addComponent(Transform()).addComponent(AttackComponent(kind = AttackKind.MELEE, range = 1.5f, cooldown = 0.5f)))
+        val animation = animated(brute)
+        animatedFrames(animation, 120)
+        assertEquals(AiState.ATTACK, brain(brute).state)
+        assertTrue(requests.size >= 2, "${requests.size} blows")
+        assertEquals(requests.size, sentCount(CombatAnimation.MELEE), "one melee trigger per blow")
+        assertEquals(0, sentCount(CombatAnimation.FIRE))
+        assertEquals(false, animation.bools[CombatAnimation.AIM])
+    }
+
+    @Test
+    fun AHit_TriggersTheFlinch_ButNotOnceDead() {
+        val attacker = player(Vector3f(0f, 0f, -10f))
+        val guard = ai("Guard", Vector3f())
+        val animation = animated(guard)
+        frames(2)
+        events.publish(HitEvent(attacker, guard, 5f, "physical", Vector3f(), Vector3f()))
+        assertTrue(CombatAnimation.HIT in animation.triggers)
+        animation.triggers.clear()
+        events.publish(HitEvent(attacker, guard, 0f, "physical", Vector3f(), Vector3f()))
+        assertFalse(CombatAnimation.HIT in animation.triggers, "no flinch for no damage")
+
+        guard.getComponent<HealthComponent>()!!.dead = true
+        frames(1)
+        animation.triggers.clear()
+        events.publish(HitEvent(attacker, guard, 5f, "physical", Vector3f(), Vector3f()))
+        assertFalse(CombatAnimation.HIT in animation.triggers, "the dead do not flinch")
+    }
+
+    @Test
+    fun DeadWithoutARagdoll_RequestsTheDeathState_AndDropsTheAim() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f))
+        val animation = animated(guard)
+        frames(30)
+        assertEquals(true, animation.bools[CombatAnimation.AIM])
+        guard.getComponent<HealthComponent>()!!.dead = true
+        frames(1)
+        assertEquals(AiState.DEAD, brain(guard).state)
+        assertEquals("DEATH", animation.requestedState)
+        assertEquals(CombatAnimation.DEATH, animation.clip)
+        assertTrue(animation.pending)
+        assertEquals(false, animation.bools[CombatAnimation.AIM])
+    }
+
+    @Test
+    fun DeadWithARagdoll_GoesLimp_WithoutTheDeathClip() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f)).addComponent(RagdollComponent())
+        val animation = animated(guard)
+        frames(10)
+        guard.getComponent<HealthComponent>()!!.dead = true
+        frames(1)
+        assertEquals(RagdollState.RAGDOLL, guard.getComponent<RagdollComponent>()!!.state)
+        assertNotEquals("DEATH", animation.requestedState)
+    }
+
+    @Test
+    fun ACharacterThatDoesNotAnimate_GetsNoAnimationComponent() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f))
+        frames(30)
+        guard.getComponent<HealthComponent>()!!.dead = true
+        frames(1)
+        assertNull(guard.getComponent<CharacterAnimationComponent>())
+    }
+
+    /** The real humanoid controller on James: the attack's parameters reach its combat layers. */
+    @Test
+    fun HumanoidController_AnAttackingAi_AimsAndRecoilsInTheCombatLayers() {
+        val james = com.pafoid.skate.engine.assets.loaders.AssimpLoader(io.mockk.mockk(relaxed = true), io.mockk.mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton!!
+        fun load(path: String): com.pafoid.skate.engine.assets.data.models.animations.Animation {
+            val file = File(com.pafoid.skate.engine.assets.defaults.EngineDefaults.REPO_ASSETS_DIR, com.pafoid.skate.engine.assets.defaults.EngineDefaults.logicalPath(path)!!)
+            return if (file.extension == "skanim") com.pafoid.skate.engine.animation.edit.SkAnimFormat.toAnimation(com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(file.readText()), file.path)
+            else com.pafoid.skate.engine.assets.loaders.AnimationLoader().loadAnimations(file.path).first()
+        }
+        val animator = com.pafoid.skate.engine.ecs.components.Animator(
+            animations = listOf("idle_0", "walking", "running", "jump", "falling idle")
+                .map { com.pafoid.skate.engine.assets.data.models.animations.Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList(),
+        ).apply {
+            controllerPath = com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
+            assertTrue(resolveController(com.pafoid.skate.engine.core.LoggerService(), james, loadClip = ::load))
+        }
+        val machine = animator.stateMachine!!
+        fun layer(name: String) = machine.layers[machine.controller.layers.indexOfFirst { it.name == name }]
+
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, aimError = 0f))
+        val animation = animated(guard)
+        var recoiled = false
+        repeat(90) {
+            frames(1)
+            animation.setFloat(CombatAnimation.AIM_PITCH, guard.getComponent<PlayerController>()!!.aimPitch.takeUnless { it.isNaN() } ?: 0f)
+            animation.pending = true
+            CharacterAnimationDriver.apply(animation, animator)
+            machine.update(dt)
+            val recoil = layer(CombatAnimation.RECOIL_LAYER)
+            if ((recoil.nextState ?: recoil.currentState) == "fire") recoiled = true
+        }
+        assertEquals(AiState.ATTACK, brain(guard).state)
+        assertEquals("aim", layer(CombatAnimation.UPPER_BODY_LAYER).currentState)
+        assertTrue(requests.isNotEmpty())
+        assertTrue(recoiled, "a shot plays the recoil")
     }
 }

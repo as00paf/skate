@@ -65,6 +65,7 @@ class TemplatePauseMenuTest {
         BigIslandTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate, PauseMenu.QUIT),
         ParkourTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
         RacingTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
+        FpsArenaTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, frameRate) + tail,
     )
 
     @Test
