@@ -8,6 +8,8 @@ The editor's completion popup (EDT-26) shows these entries, generated from `Comp
 | `ctx.entity` (`id`, `name`, `transform.position/rotation/scale`, `getComponent`, `hasComponent`) | The entity the script is attached to |
 | `getComponent("RigidBody")` (`mass`, `linearVelocity`, `angularVelocity`, `teleport(position, rotation?)`) | Rigid body. In Play the physics step owns the transform, so move a body with `teleport`: it moves it (rotation in Euler degrees, optional), stops it and restarts its interpolation; false and no move for NaN or infinite input (SCR-16). TypeScript takes `{ x, y, z }` objects for vectors |
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14) |
+| `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game reloads the scene as it was at launch (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
+| `getComponent("Health")` (`current`, `max`, `dead`) | Health of an entity with a `HealthComponent`, read only: combat (hits, damage) changes it, scripts read it. `dead` turns true once `current` reaches 0. Kotlin: `getComponent<ScriptHealth>()` (SCR-24) |
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events |
@@ -42,6 +44,23 @@ Components: Kotlin `ctx.entity.getComponent<ScriptRigidBody>()`; TypeScript/Lua 
 Scatter items (SCR-18): `getComponent<ScriptScatterItem>()` / `getComponent("ScatterItem")` on an entity a prefab scatter rule spawned (REN-68). Read `ruleId` and `isRecording`; call `detach()` before you move or keep the item (picked up, carried, thrown). It is recorded as taken, exactly like a gameplay `ScatterItem.detach()`: it keeps its world position, becomes an ordinary scene object and does not come back when its chunk reloads. Returns false (and changes nothing) when the entity is not a managed scatter item. Destroying the entity (`scene.destroy`) records it as destroyed instead.
 
 Vehicle (SCR-12): `getComponent<ScriptVehicle>()` / `getComponent("Vehicle")` on an entity with a `VehicleComponent`. Set `throttle` (-1..1), `steering` (-1 left..1 right), `brake` (0..1) and `handBrake` (0..1) every frame or fixed step; read `speed` (m/s, negative in reverse), `forward` and `groundedWheels`. `wheels` lists each wheel's state after the last physics step, in wheel order (PHY-61): `grounded`, `compression` (m), `steerAngle` (radians, positive right), `angularVelocity` (rad/s, positive rolling forward), `rotationAngle`, `load` (N), `longitudinalSlip` and `lateralSlip` (radians). It is a copy (read it again for new values); Lua tables start at 1 (`car.wheels[1]` is wheel 0). For wheel meshes, put a `VehicleWheelComponent` on each wheel's child object instead: physics places it every frame. Example: the Feature Showcase's `ShowcaseVehicle.kts`.
+
+Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
+
+```kotlin
+onUpdate { ctx, _ ->
+    val health = ctx.scene.find("Player")?.getComponent<ScriptHealth>() ?: return@onUpdate
+    if (health.dead) ctx.scene.restart()
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  local player = ctx.scene.find("Player")
+  local health = player and player.getComponent("Health")
+  if health and health.dead then ctx.scene.restart() end
+end
+```
 
 ## Navigation and enemy AI (SCR-20)
 

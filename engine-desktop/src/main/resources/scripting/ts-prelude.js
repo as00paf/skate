@@ -63,6 +63,15 @@ globalThis.__skateWrap = function (c) {
         };
     }
 
+    // Health (SCR-24): read only; combat changes it.
+    function health(h) {
+        return {
+            get current() { return h.getCurrent(); },
+            get max() { return h.getMax(); },
+            get dead() { return h.getDead(); },
+        };
+    }
+
     // AI event payloads (ScriptAiEvents) as plain objects; anything else as is.
     function payloadOf(p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
@@ -100,6 +109,7 @@ globalThis.__skateWrap = function (c) {
                     case 'ScatterItem': return scatterItem(comp);
                     case 'NavAgent': return navAgent(comp);
                     case 'Ai': return ai(comp);
+                    case 'Health': return health(comp);
                     default: return comp;
                 }
             },
@@ -117,6 +127,7 @@ globalThis.__skateWrap = function (c) {
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
+            restart: () => scene.restart(),
         },
         input: {
             isKeyDown: (k) => input.isKeyDown(k),
