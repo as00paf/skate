@@ -127,13 +127,15 @@ class FrameRateProbe(private val label: String) {
 
     /**
      * The share of samples each engine method is on the frame thread's stack (inclusive) and on top of it (self, any
-     * package), and each top frame with the nearest engine frame under it (caller:line).
+     * package), each top frame with the nearest engine frame under it (caller:line), and the share each system has
+     * (the first engine class called from `SystemManager`, inclusive).
      */
     private fun sample(ms: Long): String {
         val thread = checkNotNull(frameThread)
         val inclusive = HashMap<String, Int>()
         val self = HashMap<String, Int>()
         val selfByCaller = HashMap<String, Int>()
+        val bySystem = HashMap<String, Int>()
         var samples = 0
         val end = System.nanoTime() + ms * 1_000_000L
         while (System.nanoTime() < end) {
@@ -148,13 +150,27 @@ class FrameRateProbe(private val label: String) {
                 stack.asSequence().filter { it.className.startsWith(ENGINE_PACKAGE) }
                     .map { "${it.className.removePrefix(ENGINE_PACKAGE)}.${it.methodName}" }.distinct()
                     .forEach { inclusive.merge(it, 1, Int::plus) }
+                systemOf(stack)?.let { bySystem.merge(it, 1, Int::plus) }
             }
             Thread.sleep(SAMPLE_MS)
         }
         fun top(counts: Map<String, Int>, n: Int) = counts.entries.sortedByDescending { it.value }.take(n)
             .joinToString { "${it.key} ${it.value * 100 / samples.coerceAtLeast(1)}%" }
         return "$samples samples; inclusive: ${top(inclusive, PROFILE_LINES)}\nself: ${top(self, PROFILE_LINES / 2)}\n" +
-            "self by engine caller: ${top(selfByCaller, PROFILE_LINES / 2)}"
+            "self by engine caller: ${top(selfByCaller, PROFILE_LINES / 2)}\nby system: ${top(bySystem, PROFILE_LINES / 2)}"
+    }
+
+    /** The first engine class the deepest `SystemManager` frame calls, without its nested or lambda suffix. */
+    private fun systemOf(stack: Array<StackTraceElement>): String? {
+        val manager = stack.indexOfFirst { it.className.endsWith(".SystemManager") }
+        if (manager <= 0) return null
+        for (i in manager - 1 downTo 0) {
+            val name = stack[i].className
+            if (name.startsWith(ENGINE_PACKAGE) && !name.contains(".SystemManager")) {
+                return name.substringAfterLast('.').substringBefore('$')
+            }
+        }
+        return null
     }
 
     private companion object {

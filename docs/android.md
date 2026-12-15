@@ -418,7 +418,7 @@ through binder calls to the media service, and on the frame thread these took ab
 records 15 s through `FrameRateProbe`: average fps, frame p50/p95, per-pass CPU times (GPU timers when the driver has
 them), then samples the frame thread for 10 s (after the record: stack sampling suspends the thread and costs frames),
 as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
-`Showcase profile` lines (inclusive, self, and self by engine caller with its line) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
+`Showcase profile` lines (inclusive, self, self by engine caller with its line, and by system: the first engine class `SystemManager` calls) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
