@@ -1,6 +1,6 @@
 id: ECS-58
 title: Shared particle-burst pool (DestructionDustSystem / SkateSurfaceParticles duplicate)
-status: doing
+status: done
 priority: P3
 assignee: skate-ecs
 deps: 
