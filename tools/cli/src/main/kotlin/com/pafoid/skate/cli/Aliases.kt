@@ -42,7 +42,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         track?.let { put("track", it) }
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
-    CliCommand.Help, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
+    CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 
 /** `project.create`'s arguments for [settings]. */

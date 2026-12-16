@@ -6,12 +6,15 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds.PICKING_IDS
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.SCENE_COLOR
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.SCENE_DEPTH
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.SHADOW_MAP
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
+import com.pafoid.skate.engine.render.renderer.passes.PickingShaders
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
@@ -19,10 +22,10 @@ import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.StagedRenderPass
-import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
-import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
+import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
+import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import io.mockk.mockk
@@ -33,8 +36,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.render.post.PostProcessConfig
-import com.pafoid.skate.engine.render.post.PostProcessProfile
 import java.util.Properties
 
 class RenderGraphInfoTest {
@@ -44,7 +45,10 @@ class RenderGraphInfoTest {
 
     private fun realPasses(shadow: RenderPass = ShadowPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), ShadowFrame())): List<RenderPass> = listOf(
         shadow,
-        PickingPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        PickingPass(
+            mockk(relaxed = true), PickingShaders(mockk(relaxed = true), mockk(relaxed = true)), mockk(relaxed = true),
+            mockk(relaxed = true), mockk(relaxed = true),
+        ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         WaterPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),

@@ -38,6 +38,10 @@ object ShadowSettings {
     @Volatile
     var localUpdatesPerFrame: Int = Int.MAX_VALUE
 
+    /** Caps over [quality]; unlimited by default, mobile players lower them (`MobileQualityTier`). */
+    @Volatile
+    var budget: ShadowBudget = ShadowBudget.UNLIMITED
+
     fun cycle(): ShadowQualityLevel {
         val all = ShadowQualityLevel.entries
         quality = all[(quality.ordinal + 1) % all.size]

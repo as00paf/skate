@@ -436,6 +436,14 @@ them), then samples the frame thread for 10 s (after the record: stack sampling 
 as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
 `Showcase profile` lines (inclusive, self, self by engine caller with its line, and by system: the first engine class `SystemManager` calls) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
+The fps check counts only a comparable run (AND-27, `FpsPreconditions`). Before it launches the player the test waits
+up to 3 min for thermal status 0 (a throttled Pixel 8 Pro halves the showcase's fps). During the 15 s record it
+samples the thermal status and battery saver every second, and the resumed activity (`dumpsys activity activities`)
+at both ends. A run that reached thermal status 1 or more, ran with battery saver on or had another app in front logs
+`Showcase fps run invalid: <reasons>` and skips the 30 fps assertion. The rest of the test (pause, stop, context
+loss) still runs. A comparable run logs `Showcase fps run valid`. Charging does not make a run invalid but changes the
+results, so both lines record it.
+
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
 | Run | fps | frame p50 | Main costs (share of the frame thread) |
