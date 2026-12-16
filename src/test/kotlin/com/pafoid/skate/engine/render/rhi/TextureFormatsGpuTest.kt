@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.testing.GpuTest
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test

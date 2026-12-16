@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
-import java.nio.file.Paths
 
 class EngineCoreLoggingGuardTest {
 

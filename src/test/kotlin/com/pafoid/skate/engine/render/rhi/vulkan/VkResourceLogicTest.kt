@@ -30,7 +30,6 @@ class VkResourceLogicTest {
         assertEquals(512, merged[0].descriptor.size, "a stage sizes the block up to the members it uses")
         assertEquals(STAGE_VERTEX, merged[1].stages)
         assertEquals(STAGE_FRAGMENT, merged[2].stages)
-        assertEquals(2 to 9, DescriptorLayouts.counts(merged))
     }
 
     @Test

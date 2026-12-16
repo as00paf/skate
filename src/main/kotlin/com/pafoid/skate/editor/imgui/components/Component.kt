@@ -52,6 +52,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.physics3d.LayerMask
 import imgui.ImGui
 import imgui.flag.ImGuiDataType
@@ -115,7 +116,13 @@ private fun Component.dispatchInspector(engine: Engine) {
         is InventoryComponent -> this.imgui(engine)
         is EquipmentComponent -> this.imgui(engine)
 
-        else -> if (this.isUiComponent()) this.uiImgui(engine) else reflectedImgui(engine)
+        is MissingComponent -> this.imgui(engine)
+
+        else -> when {
+            this.isUiComponent() -> this.uiImgui(engine)
+            ModuleComponents.isModule(javaClass) -> moduleImgui(engine)
+            else -> reflectedImgui(engine)
+        }
     }
 }
 
@@ -131,7 +138,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
-    NavigationComponent::class.java, AiComponent::class.java,
+    NavigationComponent::class.java, AiComponent::class.java, MissingComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */
@@ -153,7 +160,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val type = field.type
             val value = field.get(this)
             val name = field.name
-            val localizedName = engine.stringManager.getString("component.${this.javaClass.simpleName}.$name")
+            val localizedName = ModuleComponents.fieldLabel(engine.stringManager, this.javaClass, name)
             val isFinal = Modifier.isFinal(modifiers)
             val saved = field in FieldKind.savedFields(this.javaClass)
 

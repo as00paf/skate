@@ -95,6 +95,24 @@ class SceneSwitchDuringPlayTest {
     }
 
     @Test
+    fun SceneTabs_CloseAndCloseOthers_TargetTheSceneInTheEvent_AfterTheTabsReorder() {
+        val a = scene("A", 0f)
+        val b = scene("B", 0f)
+        val c = scene("C", 0f)
+        val d = scene("D", 0f)
+        listOf(a, b, c, d).forEach(sceneManager::openScene)
+        // Reordered tabs: an index-based handler would close the wrong scene
+        sceneManager.openScenes.apply { clear(); addAll(listOf(d, c, a, b)) }
+        sceneManager.switchScene(a)
+
+        events.publish(SceneAction.CloseRequested(c))
+        assertEquals(listOf("D", "A", "B"), sceneManager.openScenes.map { it.name })
+
+        events.publish(SceneAction.CloseOthersRequested(b))
+        assertEquals(listOf("B"), sceneManager.openScenes.map { it.name })
+    }
+
+    @Test
     fun SceneSwitch_TabDuringPlay_StopsRestoresThenSwitches() {
         val (_, showcase) = playOnMain()
 

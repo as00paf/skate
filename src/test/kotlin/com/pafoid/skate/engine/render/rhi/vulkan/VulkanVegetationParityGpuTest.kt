@@ -92,7 +92,7 @@ class VulkanVegetationParityGpuTest {
      */
     private fun Engine.settle() {
         var last = placementHash(); var stable = 0
-        for (frame in 0 until 240) {
+        repeat(240) {
             update(1f / 60f)
             val h = placementHash()
             if (h == last && placed() > 0) stable++ else stable = 0

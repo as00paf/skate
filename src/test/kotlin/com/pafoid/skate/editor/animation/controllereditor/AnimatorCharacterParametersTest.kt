@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.game.player.SkateCharacter
 import com.pafoid.skate.game.player.SkateStateComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

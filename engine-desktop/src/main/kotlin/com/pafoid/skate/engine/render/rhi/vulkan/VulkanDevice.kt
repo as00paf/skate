@@ -32,7 +32,7 @@ import org.lwjgl.vulkan.VkImageMemoryBarrier
 import java.nio.ByteBuffer
 
 /**
- * Opt-in only ([RhiBackend]): the editor always uses OpenGL. A window must be created with
+ * Opt-in only (the project's graphics backend; `SKATE_RHI` in the GPU tests): the editor always uses OpenGL. A window must be created with
  * `GLFW_CLIENT_API = GLFW_NO_API`; without one the device renders offscreen only.
  */
 class VulkanDevice private constructor(
@@ -55,7 +55,7 @@ class VulkanDevice private constructor(
 
     internal val resources = VkResourceFactory(core, framesInFlight)
 
-    private val commands = VkCommandList(core, this, framesInFlight)
+    private val commands = VkCommandList(core, this)
     private val frames = VkFrameLoop(
         core,
         if (window != NULL) VkSwapchain(core, window, vsync, framesInFlight) else null,
@@ -243,16 +243,5 @@ class VulkanDevice private constructor(
         }
 
         val validationErrors: Int get() = VkCore.validationErrors.get()
-
-        fun validationLayerInstalled(): Boolean = VkCore.validationLayerInstalled()
     }
-}
-
-/** Only the Vulkan tests honour it so far; the editor and game windows use OpenGL. */
-object RhiBackend {
-    const val OPENGL = "opengl"
-    const val VULKAN = "vulkan"
-
-    fun selected(property: String? = System.getProperty("skate.rhi"), env: String? = System.getenv("SKATE_RHI")): String =
-        (property ?: env)?.trim()?.lowercase()?.takeIf { it == VULKAN } ?: OPENGL
 }

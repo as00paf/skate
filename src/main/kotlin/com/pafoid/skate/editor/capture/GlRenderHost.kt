@@ -4,7 +4,7 @@ import com.pafoid.skate.editor.operations.CaptureOutcome
 import com.pafoid.skate.editor.operations.CaptureRequest
 import com.pafoid.skate.editor.operations.CaptureViewSpec
 import com.pafoid.skate.editor.operations.OpFailure
-import com.pafoid.skate.editor.operations.PlayWorld
+import com.pafoid.skate.editor.operations.EnginePlayWorld
 import com.pafoid.skate.editor.operations.RenderHost
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -16,8 +16,6 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.capture.CaptureView
@@ -124,16 +122,16 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         val before = logs.lastOrNull()
         val scriptErrors = ArrayList<String>().also { host.scriptErrors = it }
         try {
-            val copy = load(engine, request)
+            val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
-            val world = EngineWorld(engine, copy)
+            val world = EnginePlayWorld(engine, copy)
             val target = (request.view as? CaptureViewSpec.LookAt)?.let { find(copy, it.target) }
             val camera = (request.view as? CaptureViewSpec.Camera)?.let { find(copy, it.path) }
             fun aim() {
                 engine.renderer.capture = CaptureView(cameraFor(request.view, camera, target), request.ui)
             }
             // World matrices and GPU resources settle in one edit-mode frame before anything is aimed or shot.
-            world.renderLoadedState()
+            world.settle()
             world.waitForScripts()
             request.outDir.mkdirs()
             val shots = ArrayList<CaptureOutcome.Shot>()
@@ -141,7 +139,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             val shotSet = request.shots.toSet()
             aim()
             val run = ScenePlayer(request.dt, request.timeline).play(world, request.lastFrame) { frame ->
-                if (frame == 0) world.renderLoadedState()
+                if (frame == 0) world.settle()
                 if (frame in shotSet) {
                     val image = engine.renderer.readFrame()
                     val file = File(request.outDir, "frame-%04d.png".format(frame))
@@ -164,21 +162,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             host.scriptErrors = null
             engine.renderer.capture = null
         }
-    }
-
-    /** The session's scene state, swapped in for the host's copy of the scene (or opened, for a scene new since). */
-    private fun load(engine: Engine, request: CaptureRequest): Scene {
-        val manager = engine.sceneManager
-        val copy = request.snapshot.decode(engine.serializer)
-        copy.isDirty = false
-        val existing = manager.openScenes.firstOrNull { it.name == request.sceneName }
-        if (existing == null) {
-            manager.openScene(copy)
-        } else {
-            if (manager.currentScene !== existing) manager.switchScene(existing)
-            manager.replaceScene(existing, copy)
-        }
-        return copy
     }
 
     private fun find(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
@@ -204,41 +187,8 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         }
     }
 
-    /** The host engine playing the copy as the game does: systems, scripts, physics and rendering in [Engine.update]. */
-    private class EngineWorld(private val engine: Engine, private val copy: Scene) : PlayWorld {
-        override val input: InputSystem? = engine.systemManager.getSystem<InputSystem>()
-
-        /** Draws the copy without simulating it (edit mode, dt 0): frame 0, the loaded state. */
-        fun renderLoadedState() {
-            engine.runtimePlaying = false
-            engine.update(0f)
-        }
-
-        /** Source scripts compile on the engine's compiler thread: frame 1 must already run them, as `scene.run` does. */
-        fun waitForScripts() {
-            val scripting = engine.systemManager.getSystem<ScriptingSystem>() ?: return
-            val deadline = System.nanoTime() + SCRIPT_COMPILE_TIMEOUT_NANOS
-            while (scripting.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
-        }
-
-        override fun start() {
-            engine.random.restart()
-            // As the exported game: the engine runs the current scene once runtimePlaying is set (no Scene.start).
-            engine.runtimePlaying = true
-        }
-
-        override fun step(dt: Float) = engine.update(dt)
-
-        override fun stop() {
-            engine.runtimePlaying = false
-            copy.isRunning = false
-            input?.stopTimeline()
-        }
-    }
-
     companion object {
         private const val WINDOW_SIZE = 64
-        private const val SCRIPT_COMPILE_TIMEOUT_NANOS = 120_000_000_000L
 
         /** `frame 60  1.00 s`. */
         fun label(frame: Int, dt: Float): String = "frame $frame  %.2f s".format(Locale.ROOT, frame * dt)

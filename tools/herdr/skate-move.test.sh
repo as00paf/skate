@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Offline test of tools/herdr/skate-move.py (TLG-90) on a small fixture repo: plan, mv, rewrite, idempotent re-run.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+script="$here/skate-move.py"
+tmp=$(mktemp -d); [[ -n "${KEEP:-}" ]] && echo "fixture: $tmp"
+trap '[[ -n "${KEEP:-}" ]] || rm -rf "$tmp"' EXIT
+fail=0
+check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+
+mkdir "$tmp/repo" && cd "$tmp/repo"
+git init -q . && git config user.email t@t && git config user.name t
+M=engine-runtime/src/main/kotlin/com/pafoid/skate
+T=src/test/kotlin/com/pafoid/skate
+mkdir -p $M/game/player $M/game/prefabs $M/game/samples $M/engine/core $T/game/player $T/game/ui $T/architecture \
+  engine-runtime/src/main/resources/META-INF/services docs/design
+cat > $M/game/player/SkateStateComponent.kt <<'EOF'
+package com.pafoid.skate.game.player
+
+class SkateStateComponent(var state: SkateState = SkateState.IDLE)
+EOF
+cat > $M/game/player/SkateControllerConfig.kt <<'EOF'
+package com.pafoid.skate.game.player
+
+import com.pafoid.skate.engine.core.Engine
+
+enum class SkateState { IDLE, RIDE }
+
+private val HIDDEN = 1
+
+fun SkateControllerConfig.tuned(): Int = 2
+
+data class SkateControllerConfig(val speed: Float = Engine.SPEED)
+EOF
+cat > $M/game/player/SkateSystems.kt <<'EOF'
+package com.pafoid.skate.game.player
+
+import com.pafoid.skate.engine.core.Engine
+
+// SkateControllerConfig in a comment, "SkateCharacter" in a string
+class SkateStateSystem(val config: SkateControllerConfig) {
+    fun run(c: SkateStateComponent) = "${config.tuned()} ${Engine.SPEED}"
+}
+EOF
+cat > $M/game/prefabs/PrefabCatalog.kt <<'EOF'
+package com.pafoid.skate.game.prefabs
+
+object PrefabCatalog { const val FLOOR = "floor" }
+EOF
+cat > $M/game/prefabs/Skater.kt <<'EOF'
+package com.pafoid.skate.game.prefabs
+
+import com.pafoid.skate.game.player.SkateStateComponent
+
+class Skater(val id: String = PrefabCatalog.FLOOR, val state: SkateStateComponent = SkateStateComponent())
+EOF
+cat > $M/game/samples/FeatureShowcase.kt <<'EOF'
+package com.pafoid.skate.game.samples
+
+import com.pafoid.skate.game.player.*
+import com.pafoid.skate.game.prefabs.Skater
+
+val showcase = Skater(com.pafoid.skate.game.prefabs.PrefabCatalog.FLOOR).state.state == SkateState.IDLE
+EOF
+cat > $M/engine/core/Engine.kt <<'EOF'
+package com.pafoid.skate.engine.core
+
+import kotlin.math.max
+import com.pafoid.skate.game.player.SkateState
+
+object Engine { const val SPEED = 1f; val s = SkateState.IDLE; val m = max(1, 2) }
+EOF
+cat > $T/game/player/SkateSystemsTest.kt <<'EOF'
+package com.pafoid.skate.game.player
+
+class SkateSystemsTest { val s = SkateStateSystem(SkateControllerConfig()) }
+EOF
+cat > $T/game/player/SkaterRigs.kt <<'EOF2'
+package com.pafoid.skate.game.player
+
+internal val SkateStateComponent.skater: Int get() = 1
+EOF2
+cat > $M/game/player/SkateSurfaceSystem.kt <<'EOF2'
+package com.pafoid.skate.game.player
+
+class SkateSurfaceSystem { fun run() = listOf(1).map { skater -> skater + 1 } + SkateState.IDLE.ordinal }
+EOF2
+cat > $T/game/ui/PauseMenuParityTest.kt <<'EOF'
+package com.pafoid.skate.game.ui
+
+class PauseMenuParityTest
+EOF
+cat > $M/game/prefabs/Skater.kt <<'EOF'
+package com.pafoid.skate.game.prefabs
+
+import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.game.samples.showcase
+
+class Skater(val id: String = PrefabCatalog.FLOOR, val state: SkateStateComponent = SkateStateComponent(), val x: Boolean = showcase)
+EOF
+cat > $T/architecture/EngineGameBoundaryGuardTest.kt <<'EOF'
+package com.pafoid.skate.architecture
+
+val fixture = "import com.pafoid.skate.game.player.SkateState"
+val GAME_PACKAGE_ALLOWED = setOf(
+    "engine-runtime/src/main/kotlin/com/pafoid/skate/game/player/SkateSystems.kt",
+    "engine-runtime/src/main/kotlin/com/pafoid/skate/game/samples/FeatureShowcase.kt",
+)
+val ENGINE_TO_GAME_ALLOWED: Set<String> = setOf(
+    "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/assets/prefab/PrefabsGenerator.kt",
+)
+EOF
+echo "com.pafoid.skate.game.player.SkateStateSystem" > engine-runtime/src/main/resources/META-INF/services/x.Feature
+echo "See game/player/SkateSystems.kt and com.pafoid.skate.game.player.SkateState." > docs/notes.md
+echo "Old: com.pafoid.skate.game.player.SkateState" > docs/design/OLD.md
+cat > engine-runtime/detekt-baseline.xml <<'EOF'
+<SmellBaseline>
+    <ID>ImportOrdering:Engine.kt$import kotlin.math.max import com.pafoid.skate.game.player.SkateState</ID>
+    <ID>NoUnusedImports:SkateSystems.kt$com.pafoid.skate.game.player.SkateSystems.kt</ID>
+</SmellBaseline>
+EOF
+touch detekt-baseline.xml
+mkdir -p tools/herdr && cp "$script" tools/herdr/
+git add -A && git commit -qm fixture
+
+python3 tools/herdr/skate-move.py plan > $tmp/plan.txt
+check "plan lists 9 moves and no errors" 'grep -q "^9 moves, .* 0 errors" $tmp/plan.txt'
+check "plan writes nothing" '[[ -z "$(git status --porcelain -- engine-runtime src docs)" ]]'
+check "rewrite refuses before mv" '! python3 tools/herdr/skate-move.py rewrite >/dev/null'
+
+python3 tools/herdr/skate-move.py mv >/dev/null
+check "components go to engine/ecs/components" '[[ -f $M/engine/ecs/components/SkateStateComponent.kt ]]'
+check "systems go to engine/ecs/systems" '[[ -f $M/engine/ecs/systems/SkateSystems.kt ]]'
+check "the rest of player goes to gameplay/skate/player" '[[ -f $M/engine/gameplay/skate/player/SkateControllerConfig.kt ]]'
+check "the catalog goes to engine/assets/prefab" '[[ -f $M/engine/assets/prefab/PrefabCatalog.kt ]]'
+check "skate prefabs go to gameplay/skate/prefabs" '[[ -f $M/engine/gameplay/skate/prefabs/Skater.kt ]]'
+check "tests go to gameplay/skate" '[[ -f $T/engine/gameplay/skate/player/SkateSystemsTest.kt ]]'
+check "samples stay" '[[ -f $M/game/samples/FeatureShowcase.kt ]]'
+git commit -qam mv
+
+python3 tools/herdr/skate-move.py rewrite > $tmp/rewrite.txt
+sys=$M/engine/ecs/systems/SkateSystems.kt
+check "package line follows the file" 'grep -q "^package com.pafoid.skate.engine.ecs.systems$" $sys'
+check "split package: names seen without import get imports, ordered" \
+  '[[ "$(grep ^import $sys | tr "\n" " ")" == "import com.pafoid.skate.engine.core.Engine import com.pafoid.skate.engine.ecs.components.SkateStateComponent import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig import com.pafoid.skate.engine.gameplay.skate.player.tuned " ]]'
+check "names only in comments and strings are not imported" '! grep -q "SkateCharacter;\|import .*SkateCharacter" $sys'
+check "own package needs no import" '! grep -q "import com.pafoid.skate.engine.gameplay.skate.player" $M/engine/gameplay/skate/player/SkateControllerConfig.kt'
+check "private names are not imported" '! grep -rq "HIDDEN" $M/engine/ecs'
+check "explicit imports follow the name" 'grep -q "^import com.pafoid.skate.engine.ecs.components.SkateStateComponent$" $M/engine/gameplay/skate/prefabs/Skater.kt'
+check "the catalog is imported where the package split" 'grep -q "^import com.pafoid.skate.engine.assets.prefab.PrefabCatalog$" $M/engine/gameplay/skate/prefabs/Skater.kt'
+fs=$M/game/samples/FeatureShowcase.kt
+check "wildcard imports go to the packages of the used names" 'grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.\*$" $fs && ! grep -q "game.player" $fs'
+check "qualified names in code follow" 'grep -q "com.pafoid.skate.engine.assets.prefab.PrefabCatalog.FLOOR" $fs'
+check "main sources never import test-only names" '! grep -q "import .*\.skater$" $M/engine/ecs/systems/SkateSurfaceSystem.kt && grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.SkateState$" $M/engine/ecs/systems/SkateSurfaceSystem.kt'
+check "test sees main names through imports" 'grep -q "^import com.pafoid.skate.engine.ecs.systems.SkateStateSystem$" $T/engine/gameplay/skate/player/SkateSystemsTest.kt'
+check "unordered import block keeps its order, baseline ID follows" \
+  'grep -q "^import kotlin.math.max$" <(head -3 $M/engine/core/Engine.kt | tail -1) && grep -q "ImportOrdering:Engine.kt\$import kotlin.math.max import com.pafoid.skate.engine.gameplay.skate.player.SkateState<" engine-runtime/detekt-baseline.xml'
+check "file-level baseline IDs follow the package" 'grep -q "\$com.pafoid.skate.engine.ecs.systems.SkateSystems.kt<" engine-runtime/detekt-baseline.xml'
+check "services file follows" 'grep -q "^com.pafoid.skate.engine.ecs.systems.SkateStateSystem$" engine-runtime/src/main/resources/META-INF/services/x.Feature'
+check "living docs follow (path and name)" 'grep -q "engine/ecs/systems/SkateSystems.kt and com.pafoid.skate.engine.gameplay.skate.player.SkateState" docs/notes.md'
+check "design notes keep the old names" 'grep -q "game.player.SkateState" docs/design/OLD.md'
+g=$T/architecture/EngineGameBoundaryGuardTest.kt
+check "guard: moved files leave the allowlist, fixtures and samples stay" \
+  '! grep -q SkateSystems.kt $g && grep -q "game/samples/FeatureShowcase.kt" $g && grep -q "import com.pafoid.skate.game.player.SkateState" $g'
+check "the game/ui test moves and its package follows" 'grep -q "^package com.pafoid.skate.engine.gameplay.skate$" $T/engine/gameplay/skate/PauseMenuParityTest.kt'
+check "guard: moved engine files still using game join ENGINE_TO_GAME_ALLOWED" \
+  'grep -q "\"$M/engine/gameplay/skate/prefabs/Skater.kt\"," $g && grep -q "PrefabsGenerator.kt" $g'
+git add -A && git commit -qm rewrite
+
+python3 tools/herdr/skate-move.py mv > $tmp/again.txt
+python3 tools/herdr/skate-move.py rewrite >> $tmp/again.txt
+check "second run moves nothing and rewrites nothing" 'grep -q "^0 files moved" $tmp/again.txt && grep -q "^0 files rewritten" $tmp/again.txt && [[ -z "$(git status --porcelain)" ]]'
+
+exit $fail

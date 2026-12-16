@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
-import com.pafoid.skate.engine.ui.GameSettings
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

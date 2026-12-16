@@ -934,6 +934,15 @@ object FeatureShowcase {
     private const val KEY_P = 80
 
     const val VEHICLE_SCRIPT = "ShowcaseVehicle.kts"
+
+    /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
+    const val HUD_SCRIPT = "ShowcaseHud.kts"
+    const val HUD_CONTROLLER = "[UI] HudController"
+    const val HUD_GROUP = "Hud"
+    const val BREATH_LABEL = "BreathLabel"
+    const val PROMPT_LABEL = "PromptLabel"
+    /** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */
+    const val HUD_LABEL_WIDTH = 480f
     const val VEHICLE_CAR = "[Vehicle] Car"
     const val VEHICLE_BARRIER_FRONT = "[Vehicle] Barrier Front"
     const val VEHICLE_BARRIER_BACK = "[Vehicle] Barrier Back"
@@ -975,7 +984,7 @@ object FeatureShowcase {
 
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT).forEach { name ->
+        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -1100,6 +1109,7 @@ object FeatureShowcase {
             }
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
+            add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
             return scene
         }
 
@@ -1994,6 +2004,8 @@ object FeatureShowcase {
         private fun uiNode(name: String, anchorX: Float, anchorY: Float, x: Float, y: Float, w: Float, h: Float) =
             GameObject(name).addComponent(UIElementComponent().placed(anchorX, anchorY, x, y, w, h))
 
+        private fun GameObject.hidden() = apply { getComponent<UIElementComponent>()!!.visible = false }
+
         /** Groups UI items in the Hierarchy without moving them. */
         private fun uiGroup(name: String) = GameObject(name).addComponent(UIElementComponent().stretched())
 
@@ -2054,6 +2066,13 @@ object FeatureShowcase {
                     .addComponent(UIElementComponent().placed(0f, 1f, 20f, -20f, MINIMAP_SIZE, MINIMAP_SIZE)))
                 addChild(uiNode(MAP_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -20f, 220f, 60f)
                     .addComponent(UIButtonComponent("showcase.map.open", fontSize = 26f)))
+            })
+            // Hidden until their events arrive (HUD_SCRIPT); centred under the header and above the city notice.
+            canvas.addChild(uiGroup(HUD_GROUP).apply {
+                addChild(uiNode(PROMPT_LABEL, 0.5f, 1f, 0f, -120f, HUD_LABEL_WIDTH, 44f).hidden()
+                    .addComponent(UITextComponent("showcase.prompt.pickup", color = Vector4f(1f, 1f, 1f, 1f), fontSize = 34f, alignX = 0.5f)))
+                addChild(uiNode(BREATH_LABEL, 0.5f, 1f, 0f, -170f, HUD_LABEL_WIDTH, 40f).hidden()
+                    .addComponent(UITextComponent("showcase.breath", listOf("100"), Vector4f(0.8f, 0.95f, 1f, 1f), 30f, alignX = 0.5f)))
             })
             // ODbL: the licence notice shows whenever the city is in the scene
             city?.let { c ->

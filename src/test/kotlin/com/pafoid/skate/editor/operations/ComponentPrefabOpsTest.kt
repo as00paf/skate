@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -91,6 +93,20 @@ class ComponentPrefabOpsTest {
     }
 
     @Test
+    fun Add_Destructible_ByOperation() {
+        assertNull(box().getComponent<DestructibleComponent>())
+        assertTrue(changed(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "DestructibleComponent"))
+        val fields = Json.parseToJsonElement("""{"mode": "REMOVE", "integrity": 40}""")
+        assertTrue(changed(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "DestructibleComponent", "fields" to fields))
+        val destructible = box().getComponent<DestructibleComponent>()!!
+        assertEquals(DestructionMode.REMOVE, destructible.mode)
+        assertEquals(40f, destructible.integrity)
+        session.undo()
+        session.undo()
+        assertNull(box().getComponent<DestructibleComponent>())
+    }
+
+    @Test
     fun Add_RefusesUnknownTypesAndSceneComponentsOnEntities() {
         assertEquals(OpResult.Failed("Unknown component type 'Nope'"), call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "Nope"))
         val sceneOnly = call(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "EnvironmentComponent")
@@ -147,16 +163,10 @@ class ComponentPrefabOpsTest {
     }
 
     @Test
-    fun Spawn_AddsACatalogPrefabAtThePosition_AndUndoRemovesIt() {
+    fun Spawn_AddsACatalogPrefabAtThePosition_Headless_AndUndoRemovesIt() {
         val scene = session.scene(SCENE)
         val before = scene.children.toList()
-        val undoSteps = session.undoRedo.getUndoCount()
-        val headless = call(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail")
-        assertEquals(OpResult.Failed("The spawned RAIL did not reach scene '$SCENE': its object manager runs another scene"), headless)
-        assertEquals(before, scene.children.toList())
-        assertEquals(undoSteps, session.undoRedo.getUndoCount(), "the failed spawn was undone")
-
-        session.engine.gameObjectManager.init(scene)
+        // No scene is loaded in the headless session's object manager: the prefab still lands in the named scene.
         assertTrue(changed(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail", "position" to Json.parseToJsonElement("""{"x": 4, "y": 0, "z": -2}""")))
         val spawned = scene.children.single { it !in before }
         assertEquals(Vector3f(4f, 0f, -2f), spawned.getComponent<Transform>()!!.translation)

@@ -31,35 +31,6 @@ data class UiDragStart(
 object UiEditing {
     private const val MIN_SIZE = 1f
 
-    fun move(e: UIElementComponent, dx: Float, dy: Float) {
-        e.x += dx
-        e.y += dy
-    }
-
-    /**
-     * Works for point and stretched anchors: the rect is `anchorRect + x - pivot * size`, so moving one edge by d
-     * shifts x by d * (1 - pivot) (west/north) or d * pivot (east/south).
-     */
-    fun resize(e: UIElementComponent, handle: UiHandle, dx: Float, dy: Float) {
-        if (handle == UiHandle.MOVE) return move(e, dx, dy)
-        val w = e.rect.w
-        val h = e.rect.h
-        if (handle.west || handle.east) {
-            val d = if (handle.west) -dx else dx
-            if (w + d >= MIN_SIZE) {
-                e.width += d
-                e.x += if (handle.west) -d * (1f - e.pivotX) else d * e.pivotX
-            }
-        }
-        if (handle.north || handle.south) {
-            val d = if (handle.north) -dy else dy
-            if (h + d >= MIN_SIZE) {
-                e.height += d
-                e.y += if (handle.north) -d * (1f - e.pivotY) else d * e.pivotY
-            }
-        }
-    }
-
     /** [dx], [dy] are the totals since the drag began; [snap] is in canvas units (0 = off). Apply with [setRect]. */
     fun dragRect(start: UiRectF, handle: UiHandle, dx: Float, dy: Float, snap: Float = 0f): UiRectF {
         if (handle == UiHandle.MOVE) {
@@ -216,12 +187,6 @@ object UiEditing {
         }
         return null
     }
-
-    /** Topmost visible element of [canvas] containing the point; the canvas root counts only when it has a widget. */
-    fun pick(canvas: GameObject, x: Float, y: Float): GameObject? =
-        UiTree.elements(canvas)
-            .filter { it.go !== canvas || UiRequirements.hasWidget(canvas) }
-            .lastOrNull { it.element.rect.let { r -> x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h } }?.go
 }
 
 enum class UiKind { CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER }

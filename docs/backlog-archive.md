@@ -3599,6 +3599,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice S12 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): EngineGameBoundaryGuardTest rule 4: the module classpath excludes editor and backends; a fixture module importing editor fails to build.
   - Done when: the guard passes on master and fails on the fixture.
   - Deps: SCR-28
+- [x] **QA-57** `P1` [DUPLICATE of QA-58] Cleanup: delete src/test-quarantine
+  - Do: item 1 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): the 10 quarantined test files (2,118 lines) compile in no source set; rewrite the few behaviours that still lack tests in the live suites, then delete the folder and its docs/bugs.md entry.
+  - Done when: src/test-quarantine/ is gone; a note lists each file's live replacement or why none is needed.
+  - Duplicate created by a failed filing batch; QA-58 did this work.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

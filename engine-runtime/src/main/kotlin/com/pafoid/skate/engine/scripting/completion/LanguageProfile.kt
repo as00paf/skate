@@ -50,9 +50,28 @@ object LanguageProfiles {
         return if (nullable) "$mapped | null" else mapped
     }
 
+    /** Splits a parameter list at its top-level commas: a function type such as `(A, B) -> Unit` stays one parameter. */
+    private fun splitParams(params: String): List<String> {
+        val out = mutableListOf<String>()
+        var depth = 0
+        var start = 0
+        params.forEachIndexed { i, ch ->
+            when (ch) {
+                '(', '<' -> depth++
+                ')', '>' -> if (params.getOrNull(i - 1) != '-') depth--
+                ',' -> if (depth == 0) {
+                    out += params.substring(start, i).trim()
+                    start = i + 1
+                }
+            }
+        }
+        out += params.substring(start).trim()
+        return out
+    }
+
     private fun tsSignature(m: ApiMember): String {
         SIG.matchEntire(m.signature)?.let { s ->
-            val params = s.groupValues[2].takeIf { it.isNotBlank() }?.split(", ")?.joinToString(", ") { p ->
+            val params = s.groupValues[2].takeIf { it.isNotBlank() }?.let(::splitParams)?.joinToString(", ") { p ->
                 val (n, t) = p.split(": ", limit = 2)
                 "$n: ${tsType(t)}"
             }.orEmpty()
@@ -64,7 +83,7 @@ object LanguageProfiles {
 
     private fun luaSignature(m: ApiMember): String {
         SIG.matchEntire(m.signature)?.let { s ->
-            val names = s.groupValues[2].takeIf { it.isNotBlank() }?.split(", ")?.joinToString(", ") { it.substringBefore(":") }.orEmpty()
+            val names = s.groupValues[2].takeIf { it.isNotBlank() }?.let(::splitParams)?.joinToString(", ") { it.substringBefore(":") }.orEmpty()
             return "${s.groupValues[1]}($names)"
         }
         return PROP.matchEntire(m.signature)?.let { it.groupValues[1] } ?: m.signature

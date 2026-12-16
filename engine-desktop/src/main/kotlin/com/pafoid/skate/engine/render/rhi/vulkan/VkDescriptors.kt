@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.TextureType
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
@@ -56,11 +55,6 @@ object DescriptorLayouts {
 
     fun key(bindings: List<LayoutBinding>): List<Int> =
         bindings.flatMap { listOf(it.binding, it.kind.ordinal, it.count, it.stages) }
-
-    /** (uniform buffers, combined image samplers). */
-    fun counts(bindings: List<LayoutBinding>): Pair<Int, Int> =
-        bindings.filter { it.kind == SpirvReflection.DescriptorKind.UNIFORM_BUFFER }.sumOf { it.count } to
-            bindings.filter { it.kind == SpirvReflection.DescriptorKind.COMBINED_IMAGE_SAMPLER }.sumOf { it.count }
 }
 
 class RingAllocator(private val alignment: Long, private val chunkSize: Long) {
