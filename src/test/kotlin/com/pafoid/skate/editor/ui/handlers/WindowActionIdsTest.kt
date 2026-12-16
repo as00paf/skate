@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.architecture.MainSources
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 

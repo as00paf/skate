@@ -41,13 +41,9 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.game.prefabs.Floor
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabType
-import com.pafoid.skate.game.prefabs.Skateboard
-import com.pafoid.skate.game.prefabs.Skater
-import com.pafoid.skate.game.prefabs.SkateparkShapes
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkShapes
 import org.joml.Vector3f
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig

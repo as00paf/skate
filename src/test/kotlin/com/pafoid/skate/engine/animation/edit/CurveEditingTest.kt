@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.animation.edit.EditTestData.assertSameRotation
 import com.pafoid.skate.engine.animation.edit.EditTestData.rotTrack
 import com.pafoid.skate.engine.animation.edit.EditTestData.vecTrack
 import com.pafoid.skate.engine.animation.edit.EditTestData.yaw
-import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -103,11 +102,5 @@ class CurveEditingTest {
             CurveEditing.setHandle(rotTrack("Hips", 0f to yaw(0f), 1f to yaw(10f)), 0, 1, HandleSide.IN, 1f)
         }
         assertNull(CurveEditing.handles(ramp, 1), "linear tracks have no handles")
-    }
-
-    @Test
-    fun `DisplayValue_ShowsRotationsInDegrees`() {
-        assertEquals(30f, CurveEditing.displayValue(AnimationPath.ROTATION, QuatMath.toRow(yaw(30f)).toList()).y, 1e-3f)
-        assertEquals(2f, CurveEditing.displayValue(AnimationPath.TRANSLATION, listOf(1f, 2f, 3f)).y)
     }
 }

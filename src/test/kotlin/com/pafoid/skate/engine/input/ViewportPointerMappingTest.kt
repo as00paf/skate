@@ -55,11 +55,6 @@ class ViewportPointerMappingTest {
     }
 
     @Test
-    fun deltaToTarget_scalesByTargetOverView() {
-        assertEquals(20f to -10f, ViewportPointerMapping.deltaToTarget(10f, -5f, offset, 1600, 900))
-    }
-
-    @Test
     fun mouseListener_allViewQueriesUseThePointerSource() {
         val mouse = MouseListener()
         mouse.pointerSource = PointerSource { it[0] = 2500f; it[1] = 575f }

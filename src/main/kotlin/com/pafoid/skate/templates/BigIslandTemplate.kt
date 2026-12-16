@@ -47,8 +47,8 @@ import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
 import org.joml.Vector3f
@@ -145,6 +145,8 @@ object BigIslandTemplate : ProjectTemplate {
             InstructionLine("save", listOf(SAVE_ACTION), "save the game", "sauvegarder la partie"),
             InstructionLine("load", listOf(LOAD_ACTION), "load the save", "charger la sauvegarde"),
         ),
+        // Bottom right, below the aim status under the crosshair: at 21:9 the canvas is 935 tall, so full size reaches it
+        scale = 0.85f,
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
 

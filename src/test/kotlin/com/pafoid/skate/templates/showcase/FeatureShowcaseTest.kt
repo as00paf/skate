@@ -413,7 +413,7 @@ class FeatureShowcaseTest {
             FeatureShowcase.writeItems(dir)
             val file = File(dir, FeatureShowcase.ITEMS_HAT_FILE)
             val hat = com.pafoid.skate.engine.gameplay.items.ItemDatabase().load(file.path, file.readText())!!
-            assertEquals(com.pafoid.skate.game.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
+            assertEquals(com.pafoid.skate.engine.gameplay.skate.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
             file.writeText(file.readText().replace("cosmetic", "edited"))
             FeatureShowcase.writeItems(dir)
             assertTrue("edited" in file.readText())

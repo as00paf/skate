@@ -2,8 +2,6 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import java.nio.file.Files
-import java.nio.file.Paths
 import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

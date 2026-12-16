@@ -7,8 +7,8 @@ import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
 import com.pafoid.skate.editor.systems.PROJECT_SCAN_SKIP_NAMES
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabEntry
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

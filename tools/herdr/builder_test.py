@@ -9,6 +9,7 @@ import textwrap
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -49,7 +50,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
     def record():
         with open(state / "calls.jsonl", "a") as f:
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
-                                              "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS") if k in os.environ}
+                                              "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
+                                              "SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -690,6 +692,74 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("app window: 'Skate Editor' (320x200, pid 4242), 2.0 s, closed", r.stdout)
         self.assertEqual(2, r.stdout.count("screenshot: "))
         self.assertIn("video: ", r.stdout)
+        for args in (("run", "editor", "--play"), ("run", "editor", "--project", "nope"),
+                     ("run", "game", "--project", "x"), ("test", "--play")):
+            self.assertEqual(2, self.cli(*args).returncode, args)
+
+    def test_client_sends_the_editor_launch_options(self):
+        self.start_server()
+        wt = self.worktree("tooling", ["window"])
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        r = self.cli("run", "editor", "--project", "proj", "--scene", "MainScene", "--play", "--seconds", "1")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("screenshot: ", r.stdout)
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(("MainScene", "1"), (env["SKATE_EDITOR_SCENE"], env["SKATE_EDITOR_PLAY"]))
+
+    def test_run_editor_takes_a_project_folder_or_file_a_scene_and_play(self):
+        wt = self.worktree("tooling")
+        (wt / "templates" / "showcase").mkdir(parents=True)
+        proj = wt / "templates" / "showcase" / "FeatureShowcase.skateproject"
+        proj.write_text("{}")
+        req = builder.build_request("run", wt, run={"target": "editor", "project": "templates/showcase", "play": True})
+        self.assertEqual({"target": "editor", "bin": "", "seconds": 15, "shots": [15], "video": False,
+                          "project": str(proj.resolve()), "play": True}, req["run"])
+        by_file = builder.build_request("run", wt, run={"target": "editor", "project": str(proj), "scene": "MainScene"})
+        self.assertEqual((str(proj.resolve()), "MainScene"), (by_file["run"]["project"], by_file["run"]["scene"]))
+        self.assertNotIn("play", by_file["run"])
+        self.assertNotEqual(builder.request_key(req), builder.request_key(by_file))
+        plain = builder.build_request("run", wt, run={"target": "editor", "project": "", "scene": "", "play": False})
+        self.assertEqual(set(builder.RUN_BASE_KEYS), set(plain["run"]), "unset launch options add no keys")
+        (wt / "two").mkdir()
+        (wt / "two" / "a.skateproject").write_text("{}")
+        (wt / "two" / "b.skateproject").write_text("{}")
+        (wt / "builds").mkdir()
+        (wt / "builds" / "game.bin").write_bytes(b"SKATE")
+        bad = [{"play": True}, {"scene": "MainScene"}, {"project": "nope"}, {"project": "two"}, {"project": "tracked.txt"},
+               {"project": "templates/showcase", "scene": "a;b"},
+               {"target": "game", "bin": "builds/game.bin", "project": "templates/showcase"}]
+        for spec in bad:
+            with self.assertRaises(ValueError, msg=spec):
+                builder.build_request("run", wt, run={"target": "editor", **spec})
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, run={"play": True})
+
+    def test_run_editor_passes_the_launch_project_to_the_app_through_wslenv(self):
+        wt = self.worktree("tooling", ("window",))
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "project": "proj", "scene": "Main Scene", "play": True, "seconds": 2})))
+        self.assertEqual("passed", res["status"], res)
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual((str((wt / "proj" / "Demo.skateproject").resolve()), "Main Scene", "1"),
+                         (env["SKATE_EDITOR_PROJECT"], env["SKATE_EDITOR_SCENE"], env["SKATE_EDITOR_PLAY"]))
+        self.assertTrue({"SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY"}
+                        <= set(env["WSLENV"].split(":")), env["WSLENV"])
+        plain = builder.run_capture_env(Path("/x/job"), {"shots": [1]}, base={})
+        self.assertFalse(any(k.startswith("SKATE_EDITOR_") for k in plain), plain)
+
+    def test_a_builder_without_the_launch_fields_refuses_a_run_with_them_but_not_a_plain_run(self):
+        wt = self.worktree("tooling")
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        req = builder.build_request("run", wt, run={"target": "editor", "project": "proj", "play": True})
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+        tlg89 = sorted(builder.REQUEST_FIELDS - {"run.project", "run.scene", "run.play"})
+        self.assertIn("would drop run.play, run.project", builder.server_refusal({"fields": tlg89}, req))
+        self.assertEqual("", builder.server_refusal({"fields": tlg89},
+                                                   builder.build_request("run", wt, run={"target": "editor"})))
 
     def test_run_session_captures_screenshots_and_a_video_then_closes_the_window(self):
         res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3], video=True))
@@ -817,7 +887,7 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
-               self.submit("c", plan=["sleep 0.4"])]
+               self.submit("c", plan=["sleep 1.2"])]  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -1089,13 +1159,78 @@ class BuilderTest(unittest.TestCase):
             os.environ.pop("SKATE_BUILDER_TIMEOUT_UNIT")
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
 
+    def leave_running(self, job, attempts=1):
+        """[job] as a stopped builder leaves it: in running/, its interrupted run counted by launch()."""
+        src = next(p for p in (self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json") if p.exists())
+        data = json.loads(src.read_text())
+        data["attempts"] = attempts
+        (self.spool / "running" / f"{job}.json").write_text(json.dumps(data))
+        if src.parent.name == "queue":
+            src.unlink()
+
     def test_job_left_running_by_a_crashed_builder_is_requeued_once(self):
         job = self.submit("a", plan=["pass"])
-        os.replace(self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json")
+        self.leave_running(job)
         self.server.recover()
+        self.assertTrue((self.spool / "queue" / f"{job}.json").exists(), "one restart re-queues the running job")
         res, = self.run_all(job)
         self.assertEqual(("passed", ["builder_restarted"]), (res["status"], res["infra"]))
         self.assertIn(str(self.trees / "a"), self.kills.read_text())
+
+    def test_job_interrupted_by_two_builder_restarts_fails(self):
+        job = self.submit("a", plan=["pass"])
+        self.leave_running(job)
+        self.server.recover()
+        queued = self.spool / "queue" / f"{job}.json"
+        os.replace(queued, self.spool / "running" / f"{job}.json")
+        self.leave_running(job, attempts=2)  # re-launched after the first restart, interrupted again
+        self.server.recover()
+        res = self.result(job)
+        self.assertEqual(("infra_failed", ["builder_restarted", "builder_restarted"]), (res["status"], res["infra"]))
+        self.assertIn("restarted mid-run twice", res.get("note", ""))
+        self.assertFalse(queued.exists())
+
+    def test_job_phase_never_loses_a_job_that_moves_on_between_its_checks(self):
+        # TLG-98: the client said "unknown job" when the server moved a job between two of job_phase()'s checks.
+        job = self.submit("a", plan=["pass"])
+        stages = [self.spool / "queue" / f"{job}.json", self.spool / "running" / f"{job}.json",
+                  self.spool / "jobs" / job / "result.json"]
+        (self.spool / "jobs" / job).mkdir(parents=True, exist_ok=True)
+        real_exists = Path.exists
+        for stage in range(2):
+            for after in range(1, 4):
+                for i, f in enumerate(stages):  # the job at [stage]
+                    if i == stage:
+                        f.write_text("{}")
+                    else:
+                        f.unlink(missing_ok=True)
+                calls = {"n": 0}
+
+                def exists(path, *a, **kw):
+                    calls["n"] += 1
+                    if calls["n"] == after + 1:  # the server moves the job on, right after the check number [after]
+                        stages[stage + 1].write_text("{}")
+                        stages[stage].unlink(missing_ok=True)
+                    return real_exists(path, *a, **kw)
+                with unittest.mock.patch.object(Path, "exists", exists):
+                    phase = builder.job_phase(self.spool, job, looks=1)
+                self.assertNotEqual("unknown", phase, f"stage {stage}, moved after check {after}")
+
+    def test_job_phase_says_unknown_only_for_a_job_that_is_nowhere(self):
+        self.assertEqual("unknown", builder.job_phase(self.spool, "20990101-000000-nobody-0000", settle=0))
+
+    def test_refused_job_has_its_result_before_it_leaves_the_queue(self):
+        job = self.submit("a", plan=["pass"])
+        queued = self.spool / "queue" / f"{job}.json"
+        data = json.loads(queued.read_text())
+        data["v"] = -1
+        queued.write_text(json.dumps(data))
+        seen = []
+        real = self.server.finish_record
+        self.server.finish_record = lambda j, *a, **kw: (seen.append(queued.exists()), real(j, *a, **kw))
+        res, = self.run_all(job)
+        self.assertEqual(("refused", [True]), (res["status"], seen))
+        self.assertFalse(queued.exists())
 
     def test_request_from_another_protocol_version_is_refused(self):
         job = self.submit("a")

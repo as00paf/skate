@@ -1,8 +1,8 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
-import com.pafoid.skate.game.input.SkateControls
 
 /**
  * The pause menu a template's projects start with: the built-in [entries] ([PauseMenu.HIDEABLE_ENTRIES]) and the game

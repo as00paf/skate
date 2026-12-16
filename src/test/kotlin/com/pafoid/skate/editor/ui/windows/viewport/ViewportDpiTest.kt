@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
-import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

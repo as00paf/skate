@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * in the prose exists; this checks the prose is there.
  */
 class AiKitProseTest {
-    private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID) }
+    private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
 
     @Test
     fun AiKitProse_EveryFinishedSkillHasAWorkedExampleWithRealOperations() {

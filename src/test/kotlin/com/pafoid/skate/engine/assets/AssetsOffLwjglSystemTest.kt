@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.architecture.MainSources
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

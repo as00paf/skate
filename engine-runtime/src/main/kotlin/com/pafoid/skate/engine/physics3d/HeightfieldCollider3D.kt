@@ -50,8 +50,6 @@ class HeightfieldCollider3D(
     var lastRemoved = 0
         private set
 
-    fun hasCollider(index: Int): Boolean = index in bodies
-
     /**
      * With [waitForStableEdits], a version still changing (a brush stroke) applies only once it holds for one call, so
      * colliders are rebuilt at brush release.

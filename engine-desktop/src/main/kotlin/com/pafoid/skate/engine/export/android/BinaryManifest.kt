@@ -53,11 +53,6 @@ object BinaryManifest {
         return doc.elements().flatMap { e -> e.attributes.map { a -> doc.describe(e, a) } }
     }
 
-    /** The manifest's `package` value. */
-    fun packageId(manifest: ByteArray): String = attributes(manifest)
-        .firstOrNull { it.element == "manifest" && it.name == "package" && it.resourceId == 0 }?.string
-        ?: throw IOException("the manifest has no package attribute")
-
     fun patch(manifest: ByteArray, patch: ManifestPatch): ByteArray {
         val doc = Document.read(manifest)
         val elements = doc.elements()

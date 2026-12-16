@@ -2,6 +2,7 @@ package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OperationDocs
+import com.pafoid.skate.templates.AiKit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -14,6 +15,13 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 object McpDocs {
     const val PATH = "tools/mcp/README.md"
+
+    /** One-line client config, launched as the project kit's `.mcp.json` does ([AiKit.mcpLaunch]). */
+    private fun config(windows: Boolean): String {
+        val (command, args) = AiKit.mcpLaunch(windows)
+        val argsPart = if (args.isEmpty()) "" else """, "args": [${args.joinToString(", ") { "\"$it\"" }}]"""
+        return """{ "mcpServers": { "${AiKit.MCP_SERVER}": { "command": "$command"$argsPart } } }"""
+    }
 
     fun markdown(server: SkateMcpServer = SkateMcpServer()): String = buildString {
         val listed = Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
@@ -29,12 +37,21 @@ object McpDocs {
         appendLine("one hidden window the session opens on first use, on its own render thread, and return each image as MCP")
         appendLine("`image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).")
         appendLine()
-        appendLine("Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.")
+        appendLine("It comes with the editor: the install's `bin` folder holds `skate-mcp` beside the `skate` CLI. Run")
+        appendLine("`bin\\add-to-path.cmd` (Windows) or `bin/add-to-path.sh` (Linux, macOS) once, and AI tools start it by name.")
+        appendLine("A project created with its AI files already has the config (`.mcp.json` for Claude Code, `.vscode/mcp.json`")
+        appendLine("for VS Code). From an engine checkout, `gradlew.bat installDist` builds the same install in `build/install/skate`.")
         appendLine()
-        appendLine("Client config example:")
+        appendLine("Client config on Windows, where the launcher is a `.bat` file that clients start through `cmd`:")
         appendLine()
         appendLine("```json")
-        appendLine("""{ "mcpServers": { "skate": { "command": "C:/path/to/tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat" } } }""")
+        appendLine(config(windows = true))
+        appendLine("```")
+        appendLine()
+        appendLine("On Linux and macOS:")
+        appendLine()
+        appendLine("```json")
+        appendLine(config(windows = false))
         appendLine("```")
         appendLine()
         appendLine("One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo")

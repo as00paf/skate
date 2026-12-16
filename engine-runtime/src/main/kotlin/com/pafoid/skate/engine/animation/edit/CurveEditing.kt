@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
-import org.joml.Vector3f
 
 /** [STEP] is per track: the runtime sampler interpolates per track. */
 enum class CurveTangent(val mode: TangentMode?) {
@@ -134,10 +133,6 @@ object CurveEditing {
         val mode = modes.singleOrNull() ?: return null
         return CurveTangent.entries.first { it.mode == mode }
     }
-
-    fun displayValue(path: AnimationPath, value: List<Float>): Vector3f =
-        if (path == AnimationPath.ROTATION) quatToEulerDeg(QuatMath.toQuat(value.toFloatArray()))
-        else Vector3f(value[0], value[1], value[2])
 
     /**
      * A linear track gets LINEAR keys so it keeps its shape (rotations go from slerp to a normalized lerp, within a

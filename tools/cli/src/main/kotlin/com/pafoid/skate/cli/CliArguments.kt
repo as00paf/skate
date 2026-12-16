@@ -21,7 +21,7 @@ sealed interface CliCommand {
     data class Create(
         val name: String,
         val directory: String,
-        val settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID),
+        val settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID, includeAiFiles = true),
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
@@ -62,9 +62,11 @@ object CliArguments {
         Commands:
           create <name> [--dir <folder>] [--template <id>] [--physics bullet|simple|jolt]
                  [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
-                 [--splash <png/jpg>] [--ai-files] [--vcs]
+                 [--splash <png/jpg>] [--no-ai-files] [--vcs]
                                                     Create a new project (default folder: current directory,
-                                                    default template: empty). Templates: ${TemplateRegistry.ids().joinToString()}
+                                                    default template: empty), with its AI files (AGENTS.md,
+                                                    skills, agents, MCP config) unless --no-ai-files.
+                                                    Templates: ${TemplateRegistry.ids().joinToString()}
           validate <project>                        Validate a project file and the assets it references
           pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                                     pack index's size, entries and decode time (AST-32)
@@ -204,7 +206,8 @@ object CliArguments {
         val parsed = parseArgs(
             "create", rest,
             valueOptions = setOf("--dir", "--template", "--physics", "--graphics", "--fps", "--engine-defaults", "--splash"),
-            flags = setOf("--ai-files", "--vcs"),
+            // --ai-files: the default now, still accepted
+            flags = setOf("--ai-files", "--no-ai-files", "--vcs"),
         )
         val o = parsed.options
         val template = o["--template"] ?: EmptyTemplate.ID
@@ -216,7 +219,7 @@ object CliArguments {
             targetFps = o["--fps"]?.let(::parseFps) ?: 0,
             physicsBackend = o["--physics"]?.let { enumOption<PhysicsBackend>("--physics", it) } ?: PhysicsBackend.BULLET,
             graphicsBackend = o["--graphics"]?.let { enumOption<GraphicsBackend>("--graphics", it) } ?: GraphicsBackend.DEFAULT,
-            includeAiFiles = "--ai-files" in parsed.flags,
+            includeAiFiles = "--no-ai-files" !in parsed.flags,
             splashImage = o["--splash"]?.let { File(it) },
             copyEngineDefaults = when (val mode = o["--engine-defaults"] ?: "copy") {
                 "copy" -> true
