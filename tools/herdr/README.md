@@ -115,6 +115,7 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
 tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
 tools/herdr/build.sh run editor --project <dir> --play --seconds 30                         # a project in Play (TLG-100)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
+tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
 - Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
@@ -176,6 +177,22 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   the screen DC, with the window in front or not; checked 2026-12-15): the GL swap chain skips DWM's redirection
   surface, and the screen DC itself was black while the display was off. A terminal window does capture. Hence the
   in-app readback (REN-103) instead of a desktop grab; the helper no longer captures anything.
+- Dist (TLG-109): `build.sh dist` installs the engine from the worktree's tree into one stable folder outside every
+  worktree, `%LOCALAPPDATA%\skate-builder\dist\<worktree name>` (`SKATE_BUILDER_DIST` overrides it, a WSL path; with
+  no Windows side it falls back to `<spool>/dist`). It runs `:installDist :gameJar` on the unit lane through `builder.py
+  dist-install`, moves `build/install/skate` there (one rename on the same disk, a copy across disks; installDist
+  rebuilds it next time) and adds `build/libs/skate-game*.jar` to its `lib/`, where an installed CLI's export finds
+  them. The folder is replaced on each run: the new copy is complete before the old one goes, and a folder held open by
+  a running `skate` or `skate-mcp` stays as it was and fails the job (stop that process, run again). A failed build
+  keeps the last install. It then runs `skate --version` through `cmd.exe /c bin\skate.bat` (a CLI without
+  `--version` gets `skate help` and a warning; a `skate` that does not start fails the job) and lists the AI kit files
+  under `templates/ai/` in the install's `skate*.jar`. The result prints `dist:`, `skate:` and `skate-mcp:` (Windows
+  `.bat` paths, with the WSL launcher paths), `skate --version:` and `AI kit (N files)`; the same report is in
+  `<install>/dist.json` with the commit it was built from. Put the install's `bin` on a fresh agent's `PATH` to give
+  it only the installed engine (QA-53). The Android export template is in `lib/` only when the worktree has built it
+  (`build.sh android template`). A running builder older than this refuses the request (`would drop dist`, TLG-78).
+  Overrides: `SKATE_BUILDER_DIST_SHELL` (runs a launcher, given `bin/<name>`; tests use `bash`),
+  `SKATE_BUILDER_DIST_SMOKE_S` (default 120; a launcher that does not answer is stopped with its Windows JVM), and a `bin/skate` whose main class is not the CLI is never run (an older distribution's `bin/skate` opened the editor).
 
 - Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix: restart the builder with `tools/herdr/builder.sh serve` in the `builder` tab between jobs (lead only).
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,

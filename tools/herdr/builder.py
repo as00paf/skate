@@ -59,6 +59,17 @@ or device lanes. Environment:
   SKATE_BUILDER_RUN_POLL       seconds between window checks (default 2)
   SKATE_BUILDER_EDITOR_USER_DATA  the human's editor user-data folder, a WSL path (default: %APPDATA%\\Skate; empty:
                                copy nothing)
+
+Dist (TLG-109): `build.sh dist` runs :installDist and :gameJar on the unit lane through `builder.py dist-install`, then
+moves the worktree's build/install/skate into one stable folder outside every worktree, <dist root>/<worktree name>
+(replaced on each run; a folder that a running skate or skate-mcp holds open fails the job and stays as it was). The
+game jars (build/libs/skate-game*.jar) go into its lib/, beside the engine's jars, where an installed CLI's export
+finds them. It then runs `skate --version` (falling back to `skate help` on a CLI without it) and lists the AI kit the
+install's jars carry (templates/ai/). The result prints the bin paths of skate and skate-mcp. Environment:
+  SKATE_BUILDER_DIST         the dist root, a WSL path (default: %LOCALAPPDATA%\\skate-builder\\dist, on the Windows
+                             disk the engine runs from; else <spool>/dist)
+  SKATE_BUILDER_DIST_SHELL   command that runs an installed launcher, split on spaces, given bin/<name> (default:
+                             cmd.exe /c on bin\\<name>.bat); tests use a fake
 """
 from __future__ import annotations
 
@@ -77,6 +88,7 @@ import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -86,7 +98,7 @@ PROTOCOL = 1
 # A new request field goes here, in the same commit that teaches the server to apply it.
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority", "run", "run.project", "run.scene", "run.play"})
+                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
@@ -108,6 +120,14 @@ GPU_LANES = {"gpu", "device", "run"}
 RUN_TARGETS = {"editor": ":run", "game": ":runGame"}
 RUN_SECONDS, RUN_MAX_SECONDS, RUN_MAX_SHOTS, RUN_VIDEO_FPS = 15, 120, 10, 8
 RUN_TAG = "[run]"
+# build.sh dist (TLG-109): installDist's folder (distributionBaseName "skate"), the game jars an installed CLI exports
+# with, and where the AI kit sits in the engine's jars (AiKit.RESOURCES).
+DIST_TASKS = (":installDist", ":gameJar")
+DIST_INSTALL = "build/install/skate"
+DIST_GAME_JARS = "build/libs/skate-game*.jar"
+DIST_KIT = "templates/ai/"
+DIST_TAG = "[dist]"
+DIST_CLI_MAIN = "com.pafoid.skate.cli.SkateCliKt"  # bin/skate's main class; an older dist's bin/skate was the editor
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
@@ -233,6 +253,13 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         return run_request(worktree, run or {})
     if run:
         raise ValueError("--bin, --seconds, --shot, --video, --project, --scene and --play apply to run only")
+    if verb == "dist":
+        if module or tests or rerun or rhi or ci or profile or serial:
+            raise ValueError("dist installs the whole engine (installDist); it takes no options")
+        who = requester_for(worktree)
+        return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
+                "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
+                "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
     if serial:
         raise ValueError("--serial applies to android device only")
     if module not in MODULES:
@@ -374,7 +401,7 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
 def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
-            json.dumps(req.get("run") or {}, sort_keys=True))
+            json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")))
 
 
 def new_id(req: dict) -> str:
@@ -480,12 +507,18 @@ def android_sdk() -> str:
     forced = os.environ.get("SKATE_BUILDER_ANDROID_SDK", "").strip()
     if forced:
         return forced
+    local = local_app_data()
+    return local + "\\Android\\Sdk" if local else ""
+
+
+def local_app_data() -> str:
+    """The Windows user's %LOCALAPPDATA% (a Windows path); empty when cmd.exe cannot tell."""
     try:
         local = subprocess.run(["cmd.exe", "/c", "echo %LOCALAPPDATA%"], capture_output=True, text=True,
                                timeout=20).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return ""
-    return local + "\\Android\\Sdk" if local and "%" not in local else ""
+    return local if local and "%" not in local else ""
 
 
 def android_env(req: dict, sdk=android_sdk) -> dict:
@@ -805,6 +838,9 @@ class Server:
         elif job["lane"] == "run":
             cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
                    json.dumps(job["run"]), "--", *cmd]
+        elif job.get("dist"):
+            cmd = [sys.executable, str(Path(__file__).resolve()), "dist-install", str(self.job_dir(job["id"])), "--",
+                   *cmd]
         log_path = self.job_dir(job["id"]) / "log.txt"
         with open(log_path, "ab") as logf:
             logf.write(f"=== attempt {job['attempts']}: {shlex.join(cmd)}\n".encode())
@@ -957,6 +993,10 @@ class Server:
             result.update(android_outputs(job, self.job_dir(job["id"]), started if exists else None))
         if job.get("lane") == "run":
             result.update(run_outputs(self.job_dir(job["id"])))
+        if job.get("dist"):
+            dist = read_json(self.job_dir(job["id"]) / "dist.json")
+            if dist:
+                result["dist"] = dist
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -1187,12 +1227,36 @@ def format_result(res: dict) -> str:
                      "[run-capture] lines are in the log)" + ("; the job fails" if not res.get("screenshots") else ""))
     if res.get("video"):
         lines.append(f"video: {res['video']}")
+    if res.get("dist"):
+        lines += format_dist(res["dist"])
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
         lines.append("This is the build host, not your code: report BLOCKED <task>: build host failure (job id above).")
     lines.append(f"log: {res['log']}")
     return "\n".join(lines)
+
+
+def format_dist(dist: dict) -> list[str]:
+    """build.sh dist (TLG-109): where the install is, how to start it, its version and the AI kit it carries."""
+    if dist.get("error"):
+        return [f"dist: {dist['error']}"]
+    lines = [f"dist: {dist['dir']} (Windows {dist['dir_windows']}), replaced by this job",
+             f"skate: {dist['skate']}  (WSL: {dist['skate_wsl']})",
+             f"skate-mcp: {dist['skate_mcp']}  (WSL: {dist['skate_mcp_wsl']})"]
+    if dist.get("version"):
+        lines.append(f"skate --version: {dist['version']}")
+    elif dist.get("starts"):
+        lines.append("WARNING: this CLI has no 'skate --version' (it exits with an error); 'skate help' ran")
+    if not dist.get("starts"):
+        lines.append(f"WARNING: the installed skate did not start: {dist.get('start_error', '')}; the job fails")
+    kit = dist.get("kit") or []
+    if kit:
+        lines.append(f"AI kit ({len(kit)} files, rendered by skate create / skate ai update):")
+        lines += [f"  {f}" for f in kit]
+    else:
+        lines.append(f"WARNING: no AI kit in the install's jars ({DIST_KIT}): skate create writes no AI files")
+    return lines
 
 
 def android_outputs(job: dict, job_dir: Path, since: float | None) -> dict:
@@ -1819,6 +1883,157 @@ def collect_run_capture(job_dir: Path, spec: dict) -> dict:
     return {"shots": shots, "missing": missing, "frames": len(data), "width": w, "height": h}
 
 
+# ---------------------------------------------------------------------------------------------------------------- dist
+
+def dist_root() -> Path:
+    """Where `build.sh dist` installs (TLG-109): SKATE_BUILDER_DIST, else %LOCALAPPDATA%\\skate-builder\\dist (the
+    Windows disk the engine runs from), else <spool>/dist."""
+    forced = os.environ.get("SKATE_BUILDER_DIST", "").strip()
+    if forced:
+        return Path(forced)
+    local = local_app_data()
+    return Path(wsl_path(local + "\\skate-builder\\dist")) if local else spool() / "dist"
+
+
+def dist_dir(worktree: Path) -> Path:
+    """One folder per worktree, named after it: a run from another worktree never replaces this one's install."""
+    return dist_root() / (re.sub(r"[^A-Za-z0-9._-]", "_", worktree.name) or "worktree")
+
+
+def install_dist(worktree: Path, dest: Path) -> None:
+    """Replaces [dest] with the worktree's fresh installDist folder plus the game jars. The install is moved (one
+    rename on the same disk; installDist rebuilds it next time), copied only across disks. [dest] is swapped out only
+    once the new copy is complete, and stays as it was when it cannot be moved (a running launcher holds it open)."""
+    src = worktree / DIST_INSTALL
+    if not (src / "bin").is_dir() or not (src / "lib").is_dir():
+        raise OSError(f"installDist left no {DIST_INSTALL}/bin and lib")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    for leftover in dest.parent.glob(f".{dest.name}.*-*"):  # an earlier job stopped mid-swap
+        shutil.rmtree(leftover, ignore_errors=True)
+    staging = dest.with_name(f".{dest.name}.new-{os.getpid()}")
+    old = dest.with_name(f".{dest.name}.old-{os.getpid()}")
+    try:
+        os.rename(src, staging)
+    except OSError:
+        shutil.copytree(src, staging, symlinks=True)
+    for jar in sorted(worktree.glob(DIST_GAME_JARS)):
+        shutil.copy2(jar, staging / "lib" / jar.name)
+    if dest.exists():
+        try:
+            os.rename(dest, old)
+        except OSError as e:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise OSError(f"cannot replace {dest} ({e.strerror or e}): a skate or skate-mcp started from it may still "
+                          "run; stop it and run build.sh dist again") from e
+    os.rename(staging, dest)
+    shutil.rmtree(old, ignore_errors=True)
+
+
+def dist_kit(lib: Path) -> list[str]:
+    """The AI kit's files (paths under templates/ai/) in the install's engine jars."""
+    files: set[str] = set()
+    for jar in sorted(lib.glob("skate*.jar")):
+        try:
+            with zipfile.ZipFile(jar) as z:
+                files.update(n[len(DIST_KIT):] for n in z.namelist() if n.startswith(DIST_KIT) and not n.endswith("/"))
+        except (OSError, zipfile.BadZipFile):
+            continue
+    return sorted(files)
+
+
+def dist_launcher_file(dest: Path, name: str) -> Path:
+    """The launcher dist_launcher runs: bin/<name>.bat on Windows, bin/<name> with SKATE_BUILDER_DIST_SHELL."""
+    return dest / "bin" / (name if os.environ.get("SKATE_BUILDER_DIST_SHELL") else f"{name}.bat")
+
+
+def dist_launcher(dest: Path, name: str) -> list[str]:
+    """The command that runs an installed launcher: bin\\<name>.bat through cmd.exe (the engine is Windows-only)."""
+    shell = os.environ.get("SKATE_BUILDER_DIST_SHELL")
+    if shell:
+        return shlex.split(shell) + [str(dist_launcher_file(dest, name))]
+    return ["cmd.exe", "/c", windows_path(str(dist_launcher_file(dest, name)))]
+
+
+def kill_windows_java(path: str) -> None:
+    """Stops the Windows JVMs whose command line names [path]. Killing cmd.exe from WSL leaves its java.exe running,
+    and a JVM started from an install holds its jars open (the next dist could not replace it)."""
+    custom = os.environ.get("SKATE_BUILDER_KILL")
+    if custom:
+        subprocess.run([*shlex.split(custom), path], capture_output=True)
+        return
+    if os.environ.get("SKATE_BUILDER_GRADLE"):
+        return
+    like = windows_path(path).replace("'", "''")
+    ps = ("Get-CimInstance Win32_Process -Filter \"name='java.exe'\" | ? { $_.CommandLine -like '*" + like + "*' } |"
+          " % { Stop-Process -Id $_.ProcessId -Force }")
+    subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True)
+
+
+def run_launcher(cmd: list[str], dest: Path) -> tuple[int, str]:
+    try:
+        r = subprocess.run(cmd, cwd=dest, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL,
+                           timeout=env_float("SKATE_BUILDER_DIST_SMOKE_S", 120))
+    except subprocess.TimeoutExpired:
+        kill_windows_java(str(dest))
+        return EXIT_FAILED, f"no answer within {env_float('SKATE_BUILDER_DIST_SMOKE_S', 120):g} s (stopped)"
+    except (OSError, subprocess.SubprocessError) as e:
+        return EXIT_FAILED, str(e)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def dist_smoke(dest: Path) -> dict:
+    """Runs `skate --version`; a CLI without it exits with an error, so `skate help` then proves that it starts. A
+    bin/skate that does not start the CLI is never run: an older distribution's bin/skate opened the editor."""
+    try:
+        is_cli = DIST_CLI_MAIN in dist_launcher_file(dest, "skate").read_text(errors="replace")
+    except OSError:
+        is_cli = False
+    if not is_cli:
+        return {"starts": False, "version": "",
+                "start_error": f"bin/skate does not start the CLI ({DIST_CLI_MAIN}); it was not run"}
+    skate = dist_launcher(dest, "skate")
+    code, out = run_launcher(skate + ["--version"], dest)
+    lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    if code == 0 and lines:
+        return {"starts": True, "version": lines[0]}
+    code, out = run_launcher(skate + ["help"], dest)
+    if code == 0:
+        return {"starts": True, "version": ""}
+    tail = " | ".join(out.splitlines()[-3:])
+    return {"starts": False, "version": "", "start_error": f"skate help failed ({code}): {tail}"}
+
+
+def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None, say=None) -> int:
+    """The dist job's command (TLG-109): Gradle's installDist and gameJar, then the install into dist_dir, the smoke
+    run and the kit listing, reported in <job dir>/dist.json (and a copy in the install). 0 when skate starts."""
+    say = say or (lambda m: print(f"{DIST_TAG} {m}", flush=True))
+    wt = worktree or Path.cwd()
+    code = subprocess.run(gradle, stdin=subprocess.DEVNULL).returncode
+    if code != 0:
+        return code
+    dest = dist_dir(wt)
+    try:
+        install_dist(wt, dest)
+    except OSError as e:
+        say(f"install failed: {e}")
+        write_json(job_dir / "dist.json", {"error": f"install into {dest} failed: {e}"})
+        return EXIT_FAILED
+    say(f"installed into {dest}")
+    report = {"dir": str(dest), "dir_windows": windows_path(str(dest)),
+              "skate": windows_path(str(dest / "bin" / "skate.bat")), "skate_wsl": str(dest / "bin" / "skate"),
+              "skate_mcp": windows_path(str(dest / "bin" / "skate-mcp.bat")),
+              "skate_mcp_wsl": str(dest / "bin" / "skate-mcp"),
+              "head": head_of(str(wt)), "installed": time.strftime("%Y-%m-%d %H:%M:%S"),
+              "kit": dist_kit(dest / "lib")}
+    report.update(dist_smoke(dest))
+    say(f"skate --version: {report['version']}" if report["version"] else
+        ("skate starts (no --version)" if report["starts"] else f"skate does not start: {report['start_error']}"))
+    say(f"AI kit: {len(report['kit'])} files")
+    write_json(job_dir / "dist.json", report)
+    write_json(dest / "dist.json", report)
+    return EXIT_OK if report["starts"] else EXIT_FAILED
+
+
 def finish_gradle(proc: subprocess.Popen, code: int) -> int:
     """Waits for Gradle to end once the app is gone (it ends with the app), stopping it after 120 s."""
     try:
@@ -1852,6 +2067,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       with one .skateproject, or the file; relative to the worktree) instead of the editor's last one, make NAME
       the active scene, and enter Play, on the default layout; e.g. run editor --project build/sample/FeatureShowcase
       --play --seconds 30 after skate sample --dir build/sample
+  dist                                                                    (TLG-109) install the engine from this
+      worktree (installDist, gameJar) into one stable folder outside every worktree, replaced on each run
+      (%LOCALAPPDATA%\\skate-builder\\dist\\<worktree>); prints the paths of skate and skate-mcp, skate --version and
+      the AI kit the install carries
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -2002,6 +2221,12 @@ def main(argv: list[str]) -> int:
             print("usage: builder.py device-run <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
         return device_run(Path(argv[1]), argv[3:])
+    if argv and argv[0] == "dist-install":
+        # Internal: the dist job's command, `dist-install <job dir> -- <gradle command...>`, run in the worktree.
+        if len(argv) < 4 or argv[2] != "--":
+            print("usage: builder.py dist-install <job dir> -- <gradle command>", file=sys.stderr)
+            return EXIT_USAGE
+        return dist_install(Path(argv[1]), argv[3:])
     if argv and argv[0] == "run-session":
         # Internal: the run lane's job command, `run-session <job dir> <spec json> -- <gradle command...>`.
         if len(argv) < 5 or argv[3] != "--":
