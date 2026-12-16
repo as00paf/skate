@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.cooked
 
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.joml.Vector4f
 
 /** A model before any GPU upload: what Assimp reads in the editor and what a cooked `.skmodel` holds. */
@@ -32,6 +33,7 @@ class PartData(
 class MaterialData(
     val name: String = "",
     val baseColor: Vector4f = Vector4f(1f),
+    val emissive: Vector3f = Vector3f(0f),
     val doubleSided: Boolean = false,
     val alphaMode: AlphaMode = AlphaMode.OPAQUE,
     val alphaCutoff: Float = 0.5f,
