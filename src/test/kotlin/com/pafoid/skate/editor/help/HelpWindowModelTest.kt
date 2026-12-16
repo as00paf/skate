@@ -27,6 +27,16 @@ class HelpWindowModelTest {
     }
 
     @Test
+    fun TopicList_FeatureGuides_SortByTitleAmongTheOthers() {
+        val topics = listOf(
+            HelpTopic("profiler", "Profiler"), HelpTopic(HelpTopics.SKATING, "Skating"),
+            HelpTopic("console", "Console"), HelpTopic("shortcuts", "Keyboard shortcuts"),
+        )
+        val ids = HelpTopics.order(topics, "en").map { it.id }
+        assertEquals(listOf("shortcuts", "console", "profiler", "skating"), ids)
+    }
+
+    @Test
     fun TopicList_SortsAccentedTitlesLikeTheLanguage() {
         val topics = listOf(HelpTopic("b", "Éditeur"), HelpTopic("a", "Zone"), HelpTopic("c", "Console"))
         assertEquals(listOf("Console", "Éditeur", "Zone"), HelpTopics.order(topics, "fr").map { it.title })

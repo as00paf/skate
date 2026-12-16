@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.gameplay.skate.player.ManualType
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
+import com.pafoid.skate.engine.gameplay.skate.player.standalone
+import com.pafoid.skate.engine.gameplay.skate.player.update
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

@@ -1,9 +1,12 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.vcs.VcsAuthor
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputSchemeTracker
@@ -40,11 +43,20 @@ class TemplatePauseMenuTest {
         register(SkateControls.deviceOption(InputSchemeTracker()))
     }
 
+    /**
+     * A level with a skater, so the skate options' scene check passes and only the template's hidden rows decide what
+     * the menu shows.
+     */
+    private fun levelWithASkater() = Scene("Level").apply {
+        addChild(GameObject("Skater").addComponent(SkateStateComponent()))
+    }
+
     /** The rows of the pause menu a new [templateId] project shows, read back from its `game.settings.json`. */
     private fun menuOf(templateId: String): PauseMenuSystem {
         val projectDir = creator.prepare("P_${templateId.replace('-', '_')}", dir, NewProjectSettings(templateId, copyEngineDefaults = false)).getOrThrow()
         val store = GameSettingsStore(gameSettingsFileIn(projectDir), LoggerService())
-        return PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store }).also { it.init(Scene("Level")) }
+        return PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store })
+            .also { it.init(levelWithASkater()) }
     }
 
     private fun rows(menu: PauseMenuSystem) = PauseMenu.definition(menu.menu).map { it.name }

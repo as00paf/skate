@@ -383,7 +383,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             // Water bails and respawns, before the players move.
             respawnSystem,
             // Parkour moves start before on-foot movement and place the body while they play.
-            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
+            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries, debugLines),
             SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
                 outOfBreath = { respawnSystem.forceBail(it) },
                 splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),
@@ -416,15 +416,15 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             RagdollSystem(),
             destructionDust,
             ParticleSystem(),
-            *EngineWiring.itemSystems(
-                eventSystem, items,
-                loadModel = assetsManager::loadModel,
-                projectRoot = { assetsManager.paths.projectRoot },
-                interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
-                packedItems = { ItemSets.packedItems(assetsManager.paths) },
-                loadTexture = assetsManager::getTexture,
-                clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
-            ).toTypedArray(),
+        ) + EngineWiring.itemSystems(
+            eventSystem, items,
+            loadModel = assetsManager::loadModel,
+            projectRoot = { assetsManager.paths.projectRoot },
+            interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) },
+            packedItems = { ItemSets.packedItems(assetsManager.paths) },
+            loadTexture = assetsManager::getTexture,
+            clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
+        ) + listOfNotNull(
             LoopbackPredictionSystem(),
             // Look only while a right-button press that started in the game view is held.
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),

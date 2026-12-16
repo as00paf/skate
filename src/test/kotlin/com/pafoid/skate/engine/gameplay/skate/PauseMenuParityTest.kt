@@ -3,12 +3,16 @@ import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.EditorPauseActions
 import com.pafoid.skate.editor.systems.GameSettingsBinding
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
+import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.launcher.GameStartup
@@ -32,6 +36,7 @@ import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.ui.snapshot
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -55,7 +60,8 @@ class PauseMenuParityTest {
         return project
     }
 
-    private class Host(screen: UiScreenSize, configure: Host.() -> Unit) {
+    /** [skater]: the scene has a skater, so the skate options are in the menu. */
+    private class Host(screen: UiScreenSize, skater: Boolean = true, configure: Host.() -> Unit) {
         val engine = Engine().also { it.runtimePlaying = true }
         val hostActions = mutableListOf<String>()
         val pause = engine.createPauseMenu(defer = { it() })
@@ -67,6 +73,7 @@ class PauseMenuParityTest {
             engine.gameLocale.onStoreChanged { pause.settingsChanged() }
             BuiltInFeatures.install(engine)
             configure()
+            if (skater) scene.addChild(GameObject("Skater").addComponent(SkateStateComponent()))
             val input = UiInputSystem { frame }.also { it.onPause = pause::open }
             listOf(pause, UiLayoutSystem(screen = { screen }), input).forEach { engine.systemManager.addSystem(it) }
             engine.systemManager.start()
@@ -108,7 +115,7 @@ class PauseMenuParityTest {
         fun destroy() = engine.destroy()
     }
 
-    private fun editorPlay(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080)) = Host(screen) {
+    private fun editorPlay(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080), skater: Boolean = true) = Host(screen, skater) {
         engine.gameStrings.addStrings(Assets.Strings.GAME_STRINGS)
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
         engine.eventSystem.publish(ProjectEvent.Opened(project))
@@ -119,7 +126,7 @@ class PauseMenuParityTest {
     }
 
     /** As an export of [project] then GameMain. */
-    private fun exportedGame(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080)) = Host(screen) {
+    private fun exportedGame(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080), skater: Boolean = true) = Host(screen, skater) {
         val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), engine.logger).settings
         val out = File(project.getProjectDirectory(), "builds").apply { mkdirs() }
         val settings = GameSettingsStore(gameSettingsFileIn(out), engine.logger)
@@ -144,6 +151,7 @@ class PauseMenuParityTest {
     @AfterEach
     fun cleanup() {
         hosts.forEach { it.destroy() }
+        SkateControls.select(ControlSchemes.DEFAULT.id)
         runCatching { root.deleteRecursively() }
     }
 
@@ -169,6 +177,20 @@ class PauseMenuParityTest {
         )
         assertEquals(expected, PauseMenu.definition(editor.pause.menu))
         assertEquals(PauseMenu.definition(editor.pause.menu), PauseMenu.definition(game.pause.menu))
+    }
+
+    @Test
+    fun WithoutASkater_NeitherHostShowsTheSkateOptions_ButTheSavedSchemeStillApplies() {
+        val p = project(GameSettings(options = mapOf(SkateControls.OPTION_ID to "buttons")))
+        for (host in listOf(editorPlay(p, skater = false).tracked(), exportedGame(p, skater = false).tracked())) {
+            host.esc()
+            val names = PauseMenu.definition(host.pause.menu).map { it.name }
+            assertTrue(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID in names, "engine options stay: $names")
+            val skateRows = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
+                .map { PauseMenu.OPTION_PREFIX + it }
+            assertFalse(skateRows.any { it in names }, "no skater, no control scheme or input device: $names")
+            assertEquals("buttons", SkateControls.scheme.id, "a skater spawned later plays the saved scheme")
+        }
     }
 
     @Test

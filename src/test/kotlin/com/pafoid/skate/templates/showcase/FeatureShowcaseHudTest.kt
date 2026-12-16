@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -14,6 +13,7 @@ import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.InteractionFocusChanged
+import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -142,6 +142,39 @@ class FeatureShowcaseHudTest {
             keys.forEach { assertTrue(table.getProperty(it)?.isNotBlank() == true, "$file: $it") }
             assertTrue(table.getProperty("showcase." + FeatureShowcase.PICKUP_PROMPT).startsWith("{action:interact}"), file)
             assertEquals("73", String.format(table.getProperty("showcase.breath"), "73").filter { it.isDigit() }, file)
+        }
+    }
+
+    @Test
+    fun `a landed trick shows its name for a few seconds, then hides`() {
+        frame()
+        assertFalse(shown(FeatureShowcase.TRICK_LABEL))
+        assertEquals("[UI] Canvas", obj(FeatureShowcase.TRICK_LABEL).parent?.parent?.name)
+
+        runtime.post(TrickCompleted("trick.kickflip", 0, 1f))
+        frame()
+        assertTrue(shown(FeatureShowcase.TRICK_LABEL))
+        assertEquals("trick.kickflip", text(FeatureShowcase.TRICK_LABEL).key)
+
+        repeat(60) { frame() }
+        assertTrue(shown(FeatureShowcase.TRICK_LABEL), "still shown after 1 s")
+        runtime.post(TrickCompleted("trick.heelflip", 0, 1f))
+        frame()
+        assertEquals("trick.heelflip", text(FeatureShowcase.TRICK_LABEL).key)
+        repeat(140) { frame() }
+        assertTrue(shown(FeatureShowcase.TRICK_LABEL), "the second trick restarts the time")
+        repeat(20) { frame() }
+        assertFalse(shown(FeatureShowcase.TRICK_LABEL), "hidden 2.5 s after the last trick")
+        assertEquals(emptyList(), errors)
+    }
+
+    @Test
+    fun `the trick names the skater sends have English and French text`() {
+        listOf("hud.properties", "hud_fr.properties").forEach { file ->
+            val table = Properties().apply { File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) } }
+            listOf("trick.kickflip", "trick.heelflip", "trick.ollie").forEach {
+                assertTrue(table.getProperty(it)?.isNotBlank() == true, "$file: $it")
+            }
         }
     }
 }

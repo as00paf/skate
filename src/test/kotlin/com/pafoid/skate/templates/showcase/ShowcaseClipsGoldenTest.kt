@@ -3,6 +3,7 @@ package com.pafoid.skate.templates.showcase
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.clips.ParkourClipBuild
 import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
@@ -24,10 +25,11 @@ class ShowcaseClipsGoldenTest {
     private fun generated(): Map<String, SkClip> {
         val james = skeleton("assets/Models/james.glb")
         val walk = AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0]
-        val parkour = ParkourClips.build(AnimationLoader().loadAnimations(SOURCE_FILE), skeleton(SOURCE_FILE), james)
+        val parkourSource = AnimationLoader().loadAnimations(SOURCE_FILE)
+        val parkour = ParkourClipBuild.build(parkourSource, skeleton(SOURCE_FILE), james)
         return mapOf(
-            FeatureShowcase.WARP_CLIP_SOURCE to FeatureShowcase.warpClip(walk, james),
-            FeatureShowcase.IK_CURVE_CLIP_SOURCE to FeatureShowcase.ikCurveClip(walk),
+            FeatureShowcase.WARP_CLIP_SOURCE to ShowcaseClips.warpClip(walk, james),
+            FeatureShowcase.IK_CURVE_CLIP_SOURCE to ShowcaseClips.ikCurveClip(walk),
         ) + ParkourClips.SPECS.zip(parkour).associate { (spec, clip) -> ParkourClips.reference(spec) to clip }
     }
 

@@ -74,6 +74,7 @@ import kotlin.math.hypot
  * systems, with and without `arena.kts`.
  */
 class FpsArenaTemplateTest {
+    private fun playerOf(scene: Scene): GameObject = scene.children.single { it.name == FpsArenaTemplate.PLAYER }
 
     private val dt = 1f / 60f
     private var world: IPhysics3D? = null
@@ -121,7 +122,7 @@ class FpsArenaTemplateTest {
     @Test
     fun `the player is a first-person, locally driven character with health and a gun on fps-fire`() {
         val scene = FpsArenaTemplate.arena(prefabs())
-        val player = FpsArenaTemplate.playerOf(scene)
+        val player = playerOf(scene)
         assertEquals(InputSource.LOCAL, player.getComponent<InputStateComponent>()!!.source)
         assertNotNull(player.getComponent<CharacterBody3D>())
         assertNotNull(player.getComponent<PlayerController>())
@@ -201,7 +202,7 @@ class FpsArenaTemplateTest {
         val physics = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it })
         val navigation = NavigationSystem { physics.queries }
         val combat = CombatSystem(events) { physics.queries }
-        val player = FpsArenaTemplate.playerOf(scene)
+        val player = playerOf(scene)
         val health = player.getComponent<HealthComponent>()!!
 
         init {

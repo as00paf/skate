@@ -64,6 +64,8 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponentSerializer
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
@@ -79,6 +81,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
@@ -151,6 +154,9 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(LocomotionComponent::class)
             subclass(TraversalComponent::class)
             subclass(SwimComponent::class)
+            subclass(SkateStateComponent::class)
+            subclass(SkateComboComponent::class)
+            subclass(SkateTrickInputComponent::class)
             subclass(TrailWriterComponent::class)
             subclass(ClimbableComponent::class)
             subclass(TakeControlComponent::class)

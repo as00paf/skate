@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.templates.DiskSceneRig
+import com.pafoid.skate.templates.SkateGameTemplate
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.int
@@ -66,7 +67,7 @@ class MainScenePlayTest {
         rig.writeDefaultScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { rig.systems.addSystem(it) }
         rig.systems.start()
-        return File(rig.scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+        return File(rig.scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
     }
 
     private fun horizontal(go: GameObject): Vector3f = go.getComponent<RigidBody3D>()!!.getWorldPosition().mul(1f, 0f, 1f)

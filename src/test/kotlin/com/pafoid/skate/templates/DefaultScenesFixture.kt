@@ -96,18 +96,18 @@ class DiskSceneRig(
     }
 
     /** Reads [sceneName] back from [scenesDir]. */
-    fun read(sceneName: String = PrefabsGenerator.DEFAULT_SCENE): Scene =
+    fun read(sceneName: String = SkateGameTemplate.SCENE_NAME): Scene =
         serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText())!!
 
     /** Adds [running] to [systems] and starts them, then reads [sceneName] from disk and opens it. */
-    fun open(sceneName: String = PrefabsGenerator.DEFAULT_SCENE, running: List<System>): Scene {
+    fun open(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         running.forEach { systems.addSystem(it) }
         systems.start()
         return read(sceneName).also { sceneManager.openScenes(listOf(it)) }
     }
 
     /** [writeDefaultScenes], then [open]. */
-    fun load(sceneName: String = PrefabsGenerator.DEFAULT_SCENE, running: List<System>): Scene {
+    fun load(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         writeDefaultScenes()
         return open(sceneName, running)
     }

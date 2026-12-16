@@ -1,5 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.input
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
@@ -110,7 +114,7 @@ object ControlSchemes {
     }
 }
 
-/** Chosen and saved through the pause menu. */
+/** Chosen and saved through the pause menu, which shows both options only over a scene with a skater. */
 object SkateControls {
     @Volatile
     var scheme: ControlScheme = ControlSchemes.DEFAULT
@@ -125,7 +129,7 @@ object SkateControls {
         default = ControlSchemes.DEFAULT.id,
         labelKey = { id -> (ControlSchemes.byId(id) ?: ControlSchemes.DEFAULT).labelKey },
         apply = ::select,
-    )
+    ).also { it.shownIn = ::hasSkater }
 
     const val DEVICE_OPTION_ID = "skate.inputDevice"
 
@@ -140,7 +144,13 @@ object SkateControls {
             else if (tracker.active == InputScheme.GAMEPAD) "input.auto.gamepad" else "input.auto.keyboard"
         },
         apply = { tracker.mode = InputSchemeMode.byId(it) },
-    )
+    ).also { it.shownIn = ::hasSkater }
+
+    /** True when an object of [scene] has a [SkateStateComponent]: a game without skating gets no skate options. */
+    fun hasSkater(scene: Scene): Boolean = hasSkaterIn(scene)
+
+    private fun hasSkaterIn(node: GameObject): Boolean =
+        node.getComponent<SkateStateComponent>() != null || node.children.any(::hasSkaterIn)
 
     /** Unknown ids give the default; the skate actions are redefined on the next frame. */
     fun select(id: String?) {

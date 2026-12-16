@@ -24,7 +24,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.Keys
@@ -287,8 +286,4 @@ object RacingTemplate : ProjectTemplate {
         if (scriptPath != null) scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
-
-    fun carOf(scene: Scene): GameObject = scene.children.single { it.name == CAR }
-
-    fun vehicleOf(scene: Scene): VehicleComponent = carOf(scene).getComponent<VehicleComponent>()!!
 }

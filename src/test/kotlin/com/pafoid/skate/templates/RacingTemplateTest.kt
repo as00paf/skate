@@ -1,11 +1,13 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
@@ -26,6 +28,9 @@ import kotlin.math.abs
 import kotlin.math.atan2
 
 class RacingTemplateTest {
+    private fun carOf(scene: Scene): GameObject = scene.children.single { it.name == RacingTemplate.CAR }
+
+    private fun vehicleOf(scene: Scene): VehicleComponent = carOf(scene).getComponent<VehicleComponent>()!!
 
     private val scene: Scene = RacingTemplate.circuit()
 
@@ -60,14 +65,14 @@ class RacingTemplateTest {
 
     @Test
     fun `the car starts on the start straight before the line, with its vehicle, body and chase camera`() {
-        val car = RacingTemplate.carOf(scene)
+        val car = carOf(scene)
         val start = car.getComponent<Transform>()!!.translation
         val gate = RacingTemplate.GATES.first()
         assertEquals(gate.x, start.x, 1e-4f, "on the start line's centre")
         assertTrue(start.z < gate.z, "behind the start line")
         assertEquals(RacingTemplate.CAR_MASS, car.getComponent<RigidBody3D>()!!.mass)
         assertEquals(RacingTemplate.CAR_HALF_EXTENTS, car.getComponent<BoxCollider3D>()!!.halfExtents)
-        val vehicle = RacingTemplate.vehicleOf(scene)
+        val vehicle = vehicleOf(scene)
         assertEquals(4, vehicle.wheels.size)
         assertEquals(vehicle.wheels.indices.map { "Wheel_$it" }, car.children.filter { it.name.startsWith("Wheel_") }.map { it.name },
             "one wheel object per wheel, by index")
@@ -119,9 +124,9 @@ class RacingTemplateTest {
 
     /** Checks the gates with the script's rule: crossing a gate's line forward, within [GATE_HALF_WIDTH] of its centre. */
     private fun lap(backend: PhysicsBackend) {
-        val car = RacingTemplate.carOf(scene)
+        val car = carOf(scene)
         val body = car.getComponent<RigidBody3D>()!!
-        val vehicle = RacingTemplate.vehicleOf(scene)
+        val vehicle = vehicleOf(scene)
         val world = PhysicsBackends.create(backend)
         val system = PhysicsSystem(mockk(relaxed = true), null, world)
         SystemManager().apply {

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
@@ -32,7 +33,7 @@ class SceneSaveDeterminismTest {
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val serializer = Serializer()
 
-    private fun mainScene(): Scene = Scene(PrefabsGenerator.DEFAULT_SCENE).apply {
+    private fun mainScene(): Scene = Scene(SkateGameTemplate.SCENE_NAME).apply {
         addComponent(ScenePhysicsComponent())
         addComponent(GridLines())
         addComponent(EnvironmentComponent(skyTexture = Texture()))

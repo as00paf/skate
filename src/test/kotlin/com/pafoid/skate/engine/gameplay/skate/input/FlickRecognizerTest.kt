@@ -21,9 +21,14 @@ class FlickRecognizerTest {
         Vector2f(cos(a).toFloat(), sin(a).toFloat())
     }
 
-    private fun times(n: Int) = List(n) { it * dt }
-
-    private fun recognize(points: List<Vector2f>) = recognizer.recognize(times(points.size), points)
+    /** Samples [points] one frame apart into an [InputHistory], as the game does. */
+    private fun recognize(points: List<Vector2f>): Flick? {
+        val history = InputHistory(capacity = maxOf(2, points.size))
+        var i = 0
+        history.track("stick", { points[i].x }, { points[i].y })
+        points.indices.forEach { i = it; history.sample(it * dt) }
+        return recognizer.recognize(history, "stick")
+    }
 
     @Test
     fun fastStraightFlickUp_IsALineInSectorZero() {

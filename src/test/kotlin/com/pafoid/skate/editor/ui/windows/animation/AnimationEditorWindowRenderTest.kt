@@ -120,7 +120,7 @@ class AnimationEditorWindowRenderTest {
         val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
         val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
         val walk = AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0]
-        val clip = com.pafoid.skate.templates.showcase.FeatureShowcase.warpClip(walk, skeleton)
+        val clip = com.pafoid.skate.templates.showcase.ShowcaseClips.warpClip(walk, skeleton)
         val file = File(dir, "warp.skanim").apply { writeText(SkAnimFormat.encode(clip)) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val controller = AnimationEditorController(execute = { undo.executeCommand(it) }, rigFor = { skeleton })

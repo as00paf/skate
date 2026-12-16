@@ -1,9 +1,7 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
@@ -60,9 +58,6 @@ class SkateFeature : BuiltInFeature {
 
     override fun register() {
         ActionPresets.register(SkateActions.CATEGORY, SkateActions::register)
-        GameComponents.register { SkateStateComponent() }
-        GameComponents.register { SkateComboComponent() }
-        GameComponents.register { SkateTrickInputComponent() }
         // The engine's item systems load them on each scene init.
         ItemSets.register(SkateItems.SET_ID, SkateItems.BUNDLED)
         if (PredictionModels[SKATER_PREDICTION_MODEL_ID] == null) {

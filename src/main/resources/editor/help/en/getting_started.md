@@ -48,3 +48,4 @@ Open the [Console](console.md) and read the red **Error** lines first. The [Prof
 - [Scene Hierarchy](hierarchy.md)
 - [Game Viewport](game_viewport.md)
 - [Project](project.md)
+- [Skating](skating.md): add a skater to any project
