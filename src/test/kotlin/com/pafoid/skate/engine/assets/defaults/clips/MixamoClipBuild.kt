@@ -1,7 +1,13 @@
 package com.pafoid.skate.engine.assets.defaults.clips
 
+import com.pafoid.skate.engine.animation.edit.ClipEditing
+import com.pafoid.skate.engine.animation.edit.Reduction
+import com.pafoid.skate.engine.animation.edit.RootMotionBake
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
+import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
@@ -9,8 +15,12 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import java.io.File
 import java.util.Locale
+import kotlin.math.ceil
 
-/** Writes `summary.txt` (each source's length and root path) next to the FBX files, for placing windows and curves. */
+/**
+ * The generator of [MixamoParkourClips] and [MixamoSwimClips]: the engine ships the clips it built. Writes
+ * `summary.txt` (each source's length and root path) next to the FBX files, for placing windows and curves.
+ */
 object MixamoClipBuild {
     fun build(source: File, specs: List<MixamoParkourClips.Spec>): List<String> {
         val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
@@ -21,7 +31,7 @@ object MixamoClipBuild {
             check(fbx.isFile) { "missing download: ${fbx.path}" }
             val clip = AnimationLoader().loadAnimations(fbx.path).single()
             summary.append(describe(spec, clip))
-            val authored = MixamoParkourClips.author(spec, clip, james)
+            val authored = author(spec, clip, james)
             if (spec.fromApex) checkStartsAtTheApex(spec, clip, authored, james)
             val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
             val current = file.takeIf { it.isFile }?.let { runCatching { SkAnimFormat.decode(it.readText()) }.getOrNull() }
@@ -35,8 +45,41 @@ object MixamoClipBuild {
         return rewritten
     }
 
+    /** Seconds, sampled every 1/120 s; 0 without a path. */
+    fun apexTime(clip: Animation): Float {
+        val offsets = clip.rootOffsets ?: return 0f
+        val v = Vector3f()
+        var best = 0f
+        var bestY = Float.NEGATIVE_INFINITY
+        val steps = ceil(clip.duration * 120f).toInt().coerceAtLeast(1)
+        for (i in 0..steps) {
+            val t = clip.duration * i / steps
+            offsets.sampleVector3f(t, v)
+            if (v.y > bestY) { bestY = v.y; best = t }
+        }
+        return best
+    }
+
+    fun author(spec: MixamoParkourClips.Spec, clip: Animation, target: Skeleton): SkClip {
+        val editable = SkAnimFormat.fromAnimation(clip)
+        val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable
+        val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
+        val end = spec.keep.endInclusive * baked.duration
+        val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, end)
+        val base = Reduction.reduce(kept)
+        val d = base.duration
+        return base.copy(
+            name = MixamoParkourClips.clipName(spec),
+            loop = spec.loop,
+            warpWindows = spec.windows.map { it.copy(start = it.start * d, end = it.end * d) },
+            ikCurves = spec.curves.map { (chain, keys) ->
+                SkIkCurve(chain, smooth = true, keys = keys.map { it.copy(time = it.time * d) })
+            },
+        )
+    }
+
     private fun checkStartsAtTheApex(spec: MixamoParkourClips.Spec, source: Animation, authored: com.pafoid.skate.engine.animation.edit.SkClip, skeleton: com.pafoid.skate.engine.assets.data.models.animations.Skeleton) {
-        val apex = MixamoParkourClips.apexTime(source)
+        val apex = apexTime(source)
         val first = SkAnimFormat.toAnimation(authored, spec.file)
         fun pose(clip: Animation, t: Float) = run {
             clip.update(t, skeleton)
