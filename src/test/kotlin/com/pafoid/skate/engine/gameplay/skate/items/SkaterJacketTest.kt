@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.items
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -53,7 +54,7 @@ class SkaterJacketTest {
     @Test
     fun JacketItem_IsASkinnedTorsoItemThatHidesTheTorso() {
         val db = ItemDatabase()
-        SkateItems.load(db, null)
+        ItemSets.load(db, null)
         val equip = db[SkateItems.JACKET]!!.equip!!
         assertEquals("TORSO", equip.slot)
         assertTrue(equip.skinned)
@@ -66,7 +67,7 @@ class SkaterJacketTest {
     fun Skater_WearsTheJacketSkinnedByItsSkeleton_AndTakesItOff() {
         val events = EventSystem()
         val items = ItemDatabase()
-        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { SkateItems.load(it, null) })
+        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) })
         val appearance = AppearanceSystem(events, items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
         val scene = Scene("Skatepark")
         val skater = Skater("Skater", james).also(scene::addChild)

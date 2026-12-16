@@ -83,7 +83,18 @@ class LedgeHold(
 }
 
 /** Names of the `IkPreset.PARKOUR` chains, see [TraversalGoals]. */
-class TraversalGoal(val name: String, val position: Vector3f, val weight: Float)
+class TraversalGoal(val name: String, val position: Vector3f, val weight: Float) {
+    companion object {
+        /** On the wall a ray from [at] finds within [depth] against [normal], [gap] off it; at [at] with weight 0 without one. */
+        fun onWall(
+            name: String, at: Vector3f, normal: Vector3f, depth: Float, gap: Float, weight: Float,
+            queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
+        ): TraversalGoal {
+            val hit = queries.raycast(at, Vector3f(at).fma(-depth, normal), layerMask, exclude) ?: return TraversalGoal(name, at, 0f)
+            return TraversalGoal(name, Vector3f(hit.point).fma(gap, normal), weight)
+        }
+    }
+}
 
 object TraversalGoals {
     const val LEFT_HAND = "left hand"
@@ -193,12 +204,10 @@ object LedgePlanner {
             else -> return emptyList()
         }
         val feet = hold.feet(tuning)
-        fun onWall(name: String, side: Float, height: Float, gap: Float): TraversalGoal {
-            val at = Vector3f(feet).fma(side, hold.right).add(0f, height, 0f)
-            val hit = queries.raycast(at, Vector3f(at).fma(-(tuning.wallGap + WALL_PROBE), hold.normal), layerMask, exclude)
-                ?: return TraversalGoal(name, at, 0f)
-            return TraversalGoal(name, Vector3f(hit.point).fma(gap, hold.normal), wall)
-        }
+        fun onWall(name: String, side: Float, height: Float, gap: Float) = TraversalGoal.onWall(
+            name, Vector3f(feet).fma(side, hold.right).add(0f, height, 0f), hold.normal, tuning.wallGap + WALL_PROBE, gap, wall,
+            queries, layerMask, exclude,
+        )
         return listOf(
             TraversalGoal(TraversalGoals.LEFT_HAND, hold.leftHand(tuning), hands),
             TraversalGoal(TraversalGoals.RIGHT_HAND, hold.rightHand(tuning), hands),

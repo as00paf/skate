@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.input
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
@@ -144,7 +145,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         sceneManager.closeAllScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
         systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+        val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
         return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
     }
 

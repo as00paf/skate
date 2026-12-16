@@ -53,15 +53,6 @@ class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
         return recognizeBuffered()
     }
 
-    /** Samples oldest first. */
-    fun recognize(times: List<Float>, points: List<Vector2f>): Flick? {
-        require(times.size == points.size) { "one time per point" }
-        count = 0
-        val end = times.lastOrNull() ?: return null
-        times.indices.filter { end - times[it] <= settings.windowSec }.forEach { add(times[it], points[it].x, points[it].y) }
-        return recognizeBuffered()
-    }
-
     private fun add(time: Float, sx: Float, sy: Float) {
         if (count == t.size) {
             t = t.copyOf(count * 2); x = x.copyOf(count * 2); y = y.copyOf(count * 2)

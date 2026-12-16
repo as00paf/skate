@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance

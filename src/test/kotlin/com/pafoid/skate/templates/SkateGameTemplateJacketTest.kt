@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
@@ -73,7 +74,7 @@ class SkateGameTemplateJacketTest {
         val scene = Scene(SkateGameTemplate.SCENE_NAME)
         val skater = Skater(SkateGameTemplate.SKATER_NAME, loader.loadModel(Assets.Models.JAMES)).also(scene::addChild)
         skater.getComponent<EquipmentComponent>()!!.equipped.apply { clear(); putAll(saved) }
-        val items = ItemDatabase().also { SkateItems.load(it, null) }
+        val items = ItemDatabase().also { ItemSets.load(it, null) }
         val appearance = AppearanceSystem(EventSystem(), items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
 
         appearance.init(scene)

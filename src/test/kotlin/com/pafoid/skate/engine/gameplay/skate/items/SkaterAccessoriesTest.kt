@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.items
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.EventSystem
@@ -32,7 +33,7 @@ class SkaterAccessoriesTest {
     private inner class World {
         val events = EventSystem()
         val items = ItemDatabase()
-        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { SkateItems.load(it, null) })
+        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) })
         val appearance = AppearanceSystem(events, items) { `3dModel`(it) }
         val attachments = BoneAttachmentSystem()
         val transforms = TransformSystem()
@@ -60,7 +61,7 @@ class SkaterAccessoriesTest {
     @Test
     fun SkateItems_BundledHatAndGlassesLoad() {
         val db = ItemDatabase()
-        SkateItems.load(db, null)
+        ItemSets.load(db, null)
         assertEquals("HEAD", db[SkateItems.HAT]!!.equip!!.slot)
         assertEquals("EYES", db[SkateItems.GLASSES]!!.equip!!.slot)
         assertTrue(db.warnings.isEmpty(), db.warnings.toString())
@@ -71,7 +72,7 @@ class SkaterAccessoriesTest {
         File(project, "Assets/Items").mkdirs()
         File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "skate.hat", "equip": { "slot": "HEAD", "model": "Assets/Models/beanie.obj" } }""")
         val db = ItemDatabase()
-        SkateItems.load(db, project)
+        ItemSets.load(db, project)
         assertEquals("Assets/Models/beanie.obj", db[SkateItems.HAT]!!.equip!!.model)
     }
 

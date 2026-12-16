@@ -383,7 +383,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             // Water bails and respawns, before the players move.
             respawnSystem,
             // Parkour moves start before on-foot movement and place the body while they play.
-            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries),
+            TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries, debugLines),
             SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem,
                 outOfBreath = { respawnSystem.forceBail(it) },
                 splash = { point -> destructionDust.burst(point, SwimSystem.splashPreset()) }),

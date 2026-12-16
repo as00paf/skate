@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -156,7 +157,7 @@ class FollowCameraFromDiskTest {
             val follow = FollowCameraSystem({ from, to, r, exclude -> physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>()) }, events)
             listOf(GameObjectManager(), TransformSystem(), physics, follow).forEach { systems.addSystem(it) }
             systems.start()
-            val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+            val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
             val scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
             sceneManager.openScenes(listOf(scene))
 

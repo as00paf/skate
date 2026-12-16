@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
-import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IkProbes
@@ -217,7 +217,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
     }
 }
 
-/** A refused obstacle is drawn in grey. */
+/** What the sensor reads ahead, drawn while `TraversalComponent.debugDraw` is on. A refused obstacle is drawn in grey. */
 object TraversalDebugDraw {
     val STEP = Vector3f(0.3f, 0.8f, 1f)
     val VAULT = Vector3f(1f, 0.6f, 0.1f)
@@ -234,7 +234,7 @@ object TraversalDebugDraw {
         TraversalMove.NONE -> if (result.refusal != null) REFUSED else null
     }
 
-    fun collect(result: TraversalResult, origin: Vector3f, sink: IkDebugSink) {
+    fun collect(result: TraversalResult, origin: Vector3f, sink: DebugLines) {
         val color = colorOf(result) ?: return
         sink.line(Vector3f(origin), Vector3f(result.edge), color)
         cross(result.edge, color, sink)
@@ -245,7 +245,7 @@ object TraversalDebugDraw {
         }
     }
 
-    private fun cross(p: Vector3f, color: Vector3f, sink: IkDebugSink) {
+    private fun cross(p: Vector3f, color: Vector3f, sink: DebugLines) {
         val s = CROSS_SIZE
         sink.line(Vector3f(p).add(-s, 0f, 0f), Vector3f(p).add(s, 0f, 0f), color)
         sink.line(Vector3f(p).add(0f, -s, 0f), Vector3f(p).add(0f, s, 0f), color)

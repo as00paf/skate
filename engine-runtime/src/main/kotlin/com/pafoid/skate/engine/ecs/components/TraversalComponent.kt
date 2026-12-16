@@ -51,6 +51,8 @@ class TraversalComponent(
      * WALL_CLIMB_DOWN (climbing a wall down).
      */
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
+    /** Draws what the sensor reads ahead (step, vault or ledge, the landing, refusals in grey) while in Play. */
+    var debugDraw: Boolean = false,
 ) : Component() {
 
     @Transient var state: TraversalState = TraversalState.NONE

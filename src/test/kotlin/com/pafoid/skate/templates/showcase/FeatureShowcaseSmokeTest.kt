@@ -1,5 +1,6 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
@@ -233,7 +234,7 @@ open class FeatureShowcaseSmokeTest {
             // host's load.
             destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
-            AppearanceSystem(events, ItemDatabase().also { SkateItems.load(it, null) }) { assets.loadModel(it) },
+            AppearanceSystem(events, ItemDatabase().also { ItemSets.load(it, null) }) { assets.loadModel(it) },
             CameraControlSystem { FlyInput() },
             UiMapSystem(),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),

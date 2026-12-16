@@ -1,5 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.AnimParameters
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
@@ -35,3 +39,32 @@ internal fun SkateCharacter.animate(motion: CharacterMotion, animation: Characte
     writeAnimationParameters(animation::setFloat)
     CharacterAnimationDriver.apply(animation, animator)
 }
+
+/** A skater on its own components, outside any scene. */
+internal fun SkateCharacter.Companion.standalone(config: SkateControllerConfig = SkateControllerConfig()) = SkateCharacter(
+    SkateStateComponent.of(config), SkateComboComponent.of(config), SkateTrickInputComponent(),
+    config.mountRider(), locomotionOf(config.onFoot), FootIkComponent(),
+)
+
+internal fun SkateCharacter.Companion.components(config: SkateControllerConfig): List<Component> = standalone(config).let {
+    listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes))
+}
+
+/** Both systems' work for one frame, in engine order. */
+internal fun SkateCharacter.update(input: CharacterInput, dt: Float): CharacterMotion {
+    readIntent(input, dt)
+    return advance(input, dt)
+}
+
+internal fun SkateCharacter.writeAnimationParameters(parameters: AnimParameters) = writeAnimationParameters(parameters::setFloat)
+
+/** The riding values the components hold, back as a config; other sections and the blend times come from [base]. */
+internal fun SkateStateComponent.toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(
+    input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
+    manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
+    spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
+    animations = animations, surfaceResponse = surfaceResponse.copy(),
+)
+
+/** A copy: changing it changes nothing. */
+internal val SkateCharacter.config: SkateControllerConfig get() = skate.toConfig()

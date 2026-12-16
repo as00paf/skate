@@ -10,15 +10,6 @@ import org.junit.jupiter.api.Test
 class CameraTest {
 
     @Test
-    fun CameraInterpolator_ApplyPresetSetsFovAndResetsZoom() {
-        val camera = CameraComponent(fov = 30f, zoom = 2f)
-        CameraInterpolator(camera).applyPreset(CameraPreset(fov = 45f, zoom = 1.0f, offset = Vector3f(0f, 0.5f, 0f)))
-
-        assertEquals(45f, camera.fov)
-        assertEquals(1.0f, camera.zoom)
-    }
-
-    @Test
     fun CameraInterpolator_LerpToPresetReachesTarget() {
         val camera = CameraComponent(fov = 45f, zoom = 1.0f)
         val interpolator = CameraInterpolator(camera)

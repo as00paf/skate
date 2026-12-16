@@ -12,12 +12,6 @@ class CameraInterpolator(private val camera: CameraComponent) {
     private var startFov = 0f
     private var startDistance = 0f
 
-    fun applyPreset(preset: CameraPreset) {
-        targetPreset = null
-        camera.fov = preset.fov
-        camera.zoom = 1.0f
-    }
-
     fun lerpToPreset(preset: CameraPreset, duration: Float) {
         targetPreset = preset
         lerpDuration = duration

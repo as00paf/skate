@@ -18,6 +18,8 @@ import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.skate.player.standalone
+import com.pafoid.skate.engine.gameplay.skate.player.update
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals

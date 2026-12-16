@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -90,7 +91,7 @@ class SkateAnimationFromDiskTest {
         sceneManager.closeAllScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
         systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+        val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
         return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
     }
 

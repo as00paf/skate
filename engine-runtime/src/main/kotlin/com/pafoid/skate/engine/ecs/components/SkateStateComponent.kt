@@ -128,14 +128,6 @@ class SkateStateComponent(
 
     override val animationParameters: List<ParameterDef> get() = ANIMATION_PARAMETERS
 
-    /** Other sections and the blend times come from [base]. */
-    fun toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(
-        input = input.copy(), push = push.copy(), ride = ride.copy(), air = air.copy(), grind = grind.copy(),
-        manual = manual.copy(), bail = bail.copy(), tricks = tricks.deepCopy(), preferredStance = preferredStance,
-        spotCamera = spotCamera.copy(), prediction = prediction.copy(), skeletonConfig = skeletonConfig,
-        animations = animations, surfaceResponse = surfaceResponse.copy(),
-    )
-
     override fun reset() {
         state = SkateState.IDLE
         stateTime = 0f

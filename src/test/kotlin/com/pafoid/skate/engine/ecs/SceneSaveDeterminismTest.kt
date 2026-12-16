@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
@@ -40,7 +41,7 @@ class SceneSaveDeterminismTest {
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val serializer = Serializer()
 
-    private fun mainScene(): Scene = Scene(PrefabsGenerator.DEFAULT_SCENE).apply {
+    private fun mainScene(): Scene = Scene(SkateGameTemplate.SCENE_NAME).apply {
         addComponent(ScenePhysicsComponent())
         addComponent(GridLines())
         addComponent(EnvironmentComponent(skyTexture = Texture()))
