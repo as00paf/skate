@@ -1,6 +1,6 @@
 id: GPL-95
 title: Cleanup: GPL dead code and unmapped gameplay rows
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: TLG-90

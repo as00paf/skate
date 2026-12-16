@@ -1,8 +1,8 @@
 id: GPL-96
 title: Skate component registration through the Serializer module and the type registry (TLG-85 S1 remainder)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameplay
 deps: TLG-90
 note: 
 created: 2026-12-15
