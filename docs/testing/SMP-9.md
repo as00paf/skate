@@ -14,9 +14,15 @@ Checked headless by the agent: `FeatureShowcaseGameCodeTest` writes the real `Co
 real showcase scene, compiles and loads the code with the engine's module host, then plays its systems on an engine.
 It checks that the coins' Spinner is a missing type until the code compiles and is then restored, that the coins turn
 at 180 degrees/s and 4 times faster with **Spin: fast**, that the option and the system go away when Play stops, and
-that the Lua system collects a coin the skater reaches exactly once, leaving the others. `FeatureShowcaseHudTest`
-checks that a `trick.completed` event shows the trick's name and hides it 2.5 s after the last trick. Not run by the
-agent: the steps below in the running editor (what you see, the pause menu, riding the skater).
+that the Lua system removes a coin the skater reaches, leaving the others, and shows **Coins: 1 / 3** on
+`CoinLabel`, and that the count starts again with each Play. `FeatureShowcaseHudTest` checks that a
+`trick.completed` event shows the trick's name and hides it 2.5 s after the last trick.
+
+Checked by eye by the agent: the showcase sample exported (pack only, `game.bin` holds `skate/code/module.jar` and
+`Code/Coins.lua`) and run with `tools/herdr/build.sh run game --bin`. Screenshots at 20, 20.25 and 20.5 s show the
+three gold coins ahead of the Surfaces skater turning (face on, then edge on), with no script error in the log. Not
+run by the agent: the steps below in the running editor (the pause menu, riding the skater, the HUD labels), which
+need input.
 
 ## Steps (editor)
 
@@ -52,4 +58,5 @@ agent: the steps below in the running editor (what you see, the pause menu, ridi
 
 - The editor only reloads `Code/` when a `.kt` file changes: an edit to `Coins.lua` alone is picked up after a
   `.kt` save or when the project is reopened.
-- The exported game (desktop export with `Code/`) is AST-87's test; the steps above are in the editor.
+- The exported game: the agent only watched the coins spin (no input in the run lane); the steps above are in the
+  editor.
