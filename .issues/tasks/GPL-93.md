@@ -1,6 +1,6 @@
 id: GPL-93
 title: TLG-85 S6: skate as a documented engine feature
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: TLG-90
