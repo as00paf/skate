@@ -512,6 +512,15 @@ Sets an object's local position, rotation (Euler degrees) and scale
 
 ### environment
 
+#### `environment.applyPreset` (edit)
+
+Sets a scene's sky colour and fog from a weather preset
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--preset` | string | yes | CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
+
 #### `environment.set` (edit)
 
 Sets one scene lighting value: time of day, sun, shadows or ambient light

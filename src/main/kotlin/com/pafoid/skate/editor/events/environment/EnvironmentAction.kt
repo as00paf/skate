@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.events.Event
 import org.joml.Vector3f
 
@@ -80,4 +81,10 @@ sealed class EnvironmentAction(eventName: String) : Event(eventName) {
         val oldValue: Float,
         val newValue: Float,
     ) : EnvironmentAction("environment.action.set_ambient_intensity_requested")
+
+    /** The inspector's weather preset combo: sky colour and fog from [preset], as one undo step. */
+    data class ApplyPresetRequested(
+        val environment: EnvironmentComponent,
+        val preset: EnvironmentPreset,
+    ) : EnvironmentAction("environment.action.apply_preset_requested")
 }

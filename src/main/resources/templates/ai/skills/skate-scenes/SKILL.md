@@ -86,6 +86,7 @@ Headless, build the object from a primitive and components instead (worked examp
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
+- Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
 ## Terrain, water, navigation

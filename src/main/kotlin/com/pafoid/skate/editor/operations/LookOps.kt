@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeyedSetValueCommand
 import com.pafoid.skate.editor.commands.objects.EditWaterWavesCommand
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
+import com.pafoid.skate.editor.commands.render.ApplyEnvironmentPresetCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.RaiseFarPlaneCommand
 import com.pafoid.skate.editor.commands.render.SetPostProcessDefaultsCommand
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.environment.GerstnerWave
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
@@ -164,6 +166,27 @@ object LookOps {
         }
     }
 
+    /** A weather preset for a scene's environment; the editor passes the inspected [target], tools name the [scene]. */
+    data class WeatherPreset(val preset: EnvironmentPreset, val scene: String? = null, val target: EnvironmentComponent? = null)
+
+    val applyEnvironmentPreset = object : Operation<WeatherPreset>(
+        "environment.applyPreset", "Sets a scene's sky colour and fog from a weather preset", OpKind.EDIT,
+        listOf(SCENE, OpParam("preset", OpParamType.STRING, required = true, doc = EnvironmentPreset.entries.joinToString("|") { it.name })),
+    ) {
+        override fun parse(args: OpArgs) = WeatherPreset(args.enum("preset"), args.string("scene"))
+
+        override fun run(session: EditorSession, args: WeatherPreset): OpResult {
+            val scene = if (args.target == null) args.scene?.let(session::scene) else null
+            val environment = args.target ?: scene?.let { it.find<EnvironmentComponent>() ?: throw OpFailure("Scene '${it.name}' has no environment component") }
+                ?: throw OpFailure("No scene given")
+            val command = ApplyEnvironmentPresetCommand(environment, args.preset)
+            if (command.isNoOp) return edited(false)
+            session.execute(command)
+            scene?.isDirty = true
+            return edited(true)
+        }
+    }
+
     data class Defaults(val after: PostProcessProfile, val before: PostProcessProfile? = null, val config: PostProcessConfig = PostProcessConfig.shared)
 
     val setPostProcessDefaults = object : Operation<Defaults>(
@@ -279,5 +302,5 @@ object LookOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(setEnvironment, setPostProcessDefaults, setScenePostProcess, editWaterWaves, raiseFarPlane)
+    val all: List<Operation<*>> = listOf(setEnvironment, applyEnvironmentPreset, setPostProcessDefaults, setScenePostProcess, editWaterWaves, raiseFarPlane)
 }
