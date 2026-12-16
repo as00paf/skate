@@ -7,7 +7,8 @@ globalThis.__skateHandler = function (name) {
     return typeof fn === 'function' ? fn : null;
 };
 
-globalThis.__skateWrap = function (c) {
+// Helpers shared by the entity script wrapper (__skateWrap) and project scripts (__skateHooks).
+(function () {
     function rigidBody(b) {
         return {
             get mass() { return b.getMass(); },
@@ -143,22 +144,29 @@ globalThis.__skateWrap = function (c) {
                 }
             },
             hasComponent(type) { return e.component(type) !== null; },
+            // A script component's fields, live: data('Coin').value += 1.
+            data(type) {
+                const m = e.data(String(type));
+                if (m === null || m === undefined) return null;
+                return new Proxy({}, {
+                    get: (_, k) => (typeof k === 'string' ? m.get(k) : undefined),
+                    set: (_, k, v) => { m.put(String(k), v); return true; },
+                    has: (_, k) => m.get(String(k)) !== null,
+                });
+            },
         };
     }
 
-    const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
-    const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
-    const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
-
-    return {
-        entity: entity(c.getEntity()),
-        scene: {
+    function sceneOf(scene) {
+        return {
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
             restart: () => scene.restart(),
-        },
-        input: {
+        };
+    }
+    function inputOf(input) {
+        return {
             isKeyDown: (k) => input.isKeyDown(k),
             isKeyPressed: (k) => input.isKeyPressed(k),
             isKeyReleased: (k) => input.isKeyReleased(k),
@@ -171,63 +179,114 @@ globalThis.__skateWrap = function (c) {
                 ? input.pushContext(String(id))
                 : input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
             popContext: (h) => input.popContext(h),
-        },
-        physics: {
-            get gravity() { return physics.getGravity(); },
-            raycast: (from, to) => { const d = physics.raycast(from, to); return d === null ? null : d; },
-            raycastHit: (from, to) => {
-                const h = physics.raycastHit(from, to);
-                if (h === null || h === undefined) return null;
-                const e = h.getEntity();
-                return { entity: e ? entity(e) : null, point: h.getPoint(), normal: h.getNormal(), distance: h.getDistance() };
-            },
-            overlapBox: (center, halfExtents, yaw) =>
-                Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
-        },
-        events: {
+        };
+    }
+    function eventsOf(events) {
+        return {
             on: (name, handler) => events.on(name, (payload) => { handler(payloadOf(name, payload)); }),
             emit: (name, payload) => events.emit(name, payload === undefined ? null : payload),
             publishNoise: (position, loudness) => events.publishNoise(position, loudness),
-        },
-        navigation: {
-            findPath: (from, to) => {
-                const p = navigation.findPath(from, to);
-                return { points: Array.from(p.getPoints()), status: p.getStatus(), complete: p.getComplete(), length: p.getLength() };
-            },
-            nearestWalkable: (position, maxDistance) => {
-                const v = navigation.nearestWalkable(position, maxDistance === undefined ? 2 : maxDistance);
-                return v === null || v === undefined ? null : v;
-            },
-            isWalkable: (position) => navigation.isWalkable(position),
-        },
-        time: {
+        };
+    }
+    function timeOf(time) {
+        return {
             get deltaTime() { return time.getDeltaTime(); },
             get fixedDeltaTime() { return time.getFixedDeltaTime(); },
             get elapsed() { return time.getElapsed(); },
-        },
-        log: {
+        };
+    }
+    function logOf(log) {
+        return {
             info: (m) => log.info(String(m)),
             warn: (m) => log.warn(String(m)),
             error: (m) => log.error(String(m)),
-        },
-        properties: props,
-        state: {
-            get: (k) => state.get(k),
-            set: (k, v) => { state.put(k, v); },
-        },
-        random: {
-            ...randomStream(random),
-            get seed() { return Number(random.getSeed()); },
-            stream: (name) => randomStream(random.stream(name)),
-            reseed: (seed) => { random.reseed(seed); },
-        },
-        get reloadCount() { return c.getReloadCount(); },
-        saves: {
-            save: (slot) => saves.save(String(slot)),
-            load: (slot) => saves.load(String(slot)),
-            exists: (slot) => saves.exists(String(slot)),
-            slots: () => Array.from(saves.slots()),
-            delete: (slot) => saves.delete(String(slot)),
-        },
+        };
+    }
+
+    globalThis.__skateWrap = function (c) {
+        const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
+        const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
+        const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
+
+        return {
+            entity: entity(c.getEntity()),
+            scene: sceneOf(scene),
+            input: inputOf(input),
+            physics: {
+                get gravity() { return physics.getGravity(); },
+                raycast: (from, to) => { const d = physics.raycast(from, to); return d === null ? null : d; },
+                raycastHit: (from, to) => {
+                    const h = physics.raycastHit(from, to);
+                    if (h === null || h === undefined) return null;
+                    const e = h.getEntity();
+                    return { entity: e ? entity(e) : null, point: h.getPoint(), normal: h.getNormal(), distance: h.getDistance() };
+                },
+                overlapBox: (center, halfExtents, yaw) =>
+                    Array.from(physics.overlapBox(center, halfExtents, yaw === undefined ? 0 : yaw)).map(entity),
+            },
+            events: eventsOf(events),
+            navigation: {
+                findPath: (from, to) => {
+                    const p = navigation.findPath(from, to);
+                    return { points: Array.from(p.getPoints()), status: p.getStatus(), complete: p.getComplete(), length: p.getLength() };
+                },
+                nearestWalkable: (position, maxDistance) => {
+                    const v = navigation.nearestWalkable(position, maxDistance === undefined ? 2 : maxDistance);
+                    return v === null || v === undefined ? null : v;
+                },
+                isWalkable: (position) => navigation.isWalkable(position),
+            },
+            time: timeOf(time),
+            log: logOf(log),
+            properties: props,
+            state: {
+                get: (k) => state.get(k),
+                set: (k, v) => { state.put(k, v); },
+            },
+            random: {
+                ...randomStream(random),
+                get seed() { return Number(random.getSeed()); },
+                stream: (name) => randomStream(random.stream(name)),
+                reseed: (seed) => { random.reseed(seed); },
+            },
+            get reloadCount() { return c.getReloadCount(); },
+            saves: {
+                save: (slot) => saves.save(String(slot)),
+                load: (slot) => saves.load(String(slot)),
+                exists: (slot) => saves.exists(String(slot)),
+                slots: () => Array.from(saves.slots()),
+                delete: (slot) => saves.delete(String(slot)),
+            },
+        };
     };
-};
+
+    // Project scripts (Code/*.ts): the hooks of an exported register(hooks). Arrays and plain objects are passed as
+    // is; actions become ScriptAction through hooks.action.
+    function systemContext(c) {
+        return {
+            entities: Array.from(c.getEntities()).map(entity),
+            scene: sceneOf(c.getScene()),
+            input: inputOf(c.getInput()),
+            events: eventsOf(c.getEvents()),
+            time: timeOf(c.getTime()),
+            log: logOf(c.getLog()),
+        };
+    }
+
+    globalThis.__skateHooks = function (h) {
+        return {
+            component: (type, fields) => h.component(String(type), fields),
+            system: (name, requires, phase, update) => {
+                if (typeof phase === 'function') { update = phase; phase = 'update'; }
+                return h.system(String(name), Array.from(requires), String(phase === undefined ? 'update' : phase),
+                    (c, dt) => { update(systemContext(c), dt); });
+            },
+            actionPreset: (id, actions) => h.actionPreset(String(id), Array.from(actions).map((a) =>
+                h.action(String(a.id), Array.from(a.keys || []), Array.from(a.buttons || []), Array.from(a.axes || [])))),
+            itemSet: (id, paths) => h.itemSet(String(id), Array.from(paths).map(String)),
+            option: (id, values, def, labelKey, onChange) =>
+                h.option(String(id), Array.from(values).map(String), String(def), String(labelKey), (v) => { onChange(v); }),
+            on: (event, handler) => { h.on(String(event), (payload) => { handler(payloadOf(String(event), payload)); }); },
+        };
+    };
+})();
