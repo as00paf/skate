@@ -1,6 +1,6 @@
 id: CLI-17
 title: skate --version
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
