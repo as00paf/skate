@@ -13,12 +13,7 @@ work headless and exit non-zero on failure: `skate validate`, `skate run` (the `
 
 1. `skate validate .`: the project file, every scene and the assets folder. Errors must be zero. Read every warning:
    `Missing asset: ...` is a broken reference the game will hit.
-2. For scenes and gameplay: run the scene and read the log in the **same session**:
-
-   ```
-   skate batch . check.jsonl
-   ```
-   with `check.jsonl`:
+2. For scenes and gameplay: run the scene and read the log in the **same session**, with `skate batch . check.jsonl`:
    ```jsonl
    {"op": "scene.run", "args": {"scene": "MainScene", "frames": 300}}
    {"op": "logs.list", "args": {"limit": 200}}
@@ -69,8 +64,7 @@ and time) and, when `ffmpeg` is on the PATH, `video.mp4`. Without ffmpeg the fra
 
 ```
 skate op scene.record . --seconds 5
-skate op scene.record . --seconds 3 --fps 60 --input jump.jsonl --sheet 16
-skate op scene.record . --frames 120 --format frames --view 0,10,15 --lookAt Player
+skate op scene.record . --seconds 3 --fps 60 --input jump.jsonl --sheet 16 --view 0,10,15 --lookAt Player
 ```
 
 `--fps` is at most the simulation rate (1/`--dt`): at 30 fps and dt 1/60 every 2nd frame is rendered. The MCP tool
@@ -95,8 +89,8 @@ PATH, no audio). A crash, a timeout or a logged error fails the call. Its timeli
 
 ## Input timelines
 
-`--input` (on `scene.run`, `scene.capture` and `scene.record`; `project.play` takes `t` keys) presses the project's input actions by simulated frame, never raw
-keys. A JSONL file, or the same events inline as a JSON array:
+`--input` (on `scene.run`, `scene.capture`, `scene.record`) presses the project's input actions by simulated frame,
+never raw keys. A JSONL file, or the same events inline as a JSON array (`project.play` takes `t` in seconds):
 
 ```
 {"frame": 0,  "action": "Steer", "value": -0.5}
@@ -105,8 +99,7 @@ keys. A JSONL file, or the same events inline as a JSON array:
 {"frame": 90, "action": "Pause", "tap": true}
 ```
 
-Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails the run with its
-line number.
+Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails with its line number.
 
 ## Prove the check can fail
 
