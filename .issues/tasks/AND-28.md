@@ -1,6 +1,6 @@
 id: AND-28
 title: Android smoke fails on master (runs 49690062125, 49701275966, 49708759729)
-status: doing
+status: done
 priority: P1
 assignee: skate-android
 deps: 
