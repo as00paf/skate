@@ -3,6 +3,8 @@ package com.pafoid.skate.engine.physics3d
 import com.jme3.bullet.collision.shapes.CompoundCollisionShape
 import com.jme3.bullet.collision.shapes.MeshCollisionShape
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
@@ -20,8 +22,6 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabType
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f

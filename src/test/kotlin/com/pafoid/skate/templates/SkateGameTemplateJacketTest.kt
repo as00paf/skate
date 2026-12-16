@@ -17,11 +17,11 @@ import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.SkinSource
-import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

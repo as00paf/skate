@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

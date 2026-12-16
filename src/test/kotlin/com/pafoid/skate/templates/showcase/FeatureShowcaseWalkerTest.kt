@@ -81,7 +81,7 @@ class FeatureShowcaseWalkerTest {
             assertEquals(FeatureShowcase.WALKER_HEIGHT, body.standingHeight, 1e-4f, "as tall as the james model")
             assertEquals(FeatureShowcase.WALKER_MASS, body.mass)
         }
-        val game = walker.components.filter { it.javaClass.name.startsWith("com.pafoid.skate.game.") }
+        val game = walker.components.filter { it.javaClass.name.startsWith("com.pafoid.skate.engine.gameplay.skate.") || it.javaClass.simpleName.startsWith("Skate") }
         assertTrue(game.isEmpty(), "no game component on the walker: $game")
         assertEquals(InputSource.NONE, walker.getComponent<InputStateComponent>()!!.source, "stands still while the free-fly camera uses WASD")
         assertEquals("idle_0", walker.getComponent<LocomotionComponent>()!!.animations["IDLE"], "a bundled idle clip, no controller")
