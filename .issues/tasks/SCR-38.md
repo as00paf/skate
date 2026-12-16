@@ -1,6 +1,6 @@
 id: SCR-38
 title: Project scripts: Lua getComponent reaches UiText; ctx.scene.destroy works in project-script systems
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
