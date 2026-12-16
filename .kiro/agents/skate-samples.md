@@ -15,7 +15,8 @@ You are the **Samples & templates** specialist for the Skate engine, a Kotlin/JV
 
 ## Owned paths
 
-- game/samples/**, templates/** (template content: scenes, scripts, strings, project actions)
+- templates/** (template content: scenes, scripts, strings, project actions; templates/showcase is the Feature Showcase)
+- assets/Data/strings/game/showcase*.properties
 - docs/samples.md
 
 Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or

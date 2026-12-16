@@ -70,23 +70,23 @@ Engine stabilization comes before any new feature: no new P2/P3 feature work and
 
 | Prefix | Domain | Agent | Primary paths |
 |--------|--------|-------|---------------|
-| `REN` | Rendering (renderer, RHI, materials, lighting, shadows, post-fx, particles, fog, textures) | `skate-render` | `engine/render/**`, `assets/Shaders/**` |
+| `REN` | Rendering (renderer, RHI, materials, lighting, shadows, post-fx, particles, fog, textures) | `skate-render` | `engine/render/**`, `assets/Shaders/**`, `engine/environment/**`, `engine/terrain/**`, `engine/procedural/**`, `engine/utils/ShaderConst.kt`, `TextureSlots.kt`, `RenderConsts2D.kt` |
 | `VK` | Vulkan RHI backend for exported games (swapchain, frames in flight, descriptors, SPIR-V, pass parity) | `skate-vulkan` | `engine/render/rhi/vulkan/**` |
 | `AND` | Android export (GL ES 3.2 backend, Android player app, Android input/audio, APK assembly, Play Store) | `skate-android` | `engine/render/rhi/gles/**`, `engine/export/android/**`, `android/**` (repo root) |
 | `AST` | Asset management, serialization, export & packing | `skate-assets` | `engine/assets/**`, `engine/utils/Assets*.kt`, `engine/utils/ProjectExporter.kt` |
-| `ECS` | Entity-component-system core | `skate-ecs` | `engine/ecs/**` (except physics/animation/audio/input systems) |
+| `ECS` | Entity-component-system core | `skate-ecs` | `engine/ecs/**` (except physics/animation/audio/input systems), `engine/core/**`, `engine/events/**`, `engine/project/**`, `engine/settings/**`, `engine/utils/**` (except the AST and REN files), `engine/EngineExtensions.kt` |
 | `PHY` | Physics | `skate-physics` | `engine/physics3d/**`, `engine/ecs/systems/PhysicsSystem.kt`, `RagdollSystem.kt`, collider/rigid-body components |
 | `ANI` | Animation | `skate-animation` | `engine/ecs/systems/AnimationSystem.kt`, `Animator.kt`, `Skeleton*`, `BoneOverride.kt`, `engine/assets/loaders/AnimationLoader.kt`, `BoneNameMapper.kt` |
 | `AUD` | Audio | `skate-audio` | `engine/audio/**`, `AudioSystem.kt`, `AudioComponent.kt`, `SoundLoader.kt` |
 | `INP` | Input | `skate-input` | `engine/input/**`, `InputSystem.kt`, `InputStateComponent.kt` |
-| `GPL` | Gameplay: player/skate controllers, camera, prefabs | `skate-gameplay` | `game/**`, `PlayerController.kt`, `PlayerMotionSystem.kt`, `engine/assets/PrefabsGenerator.kt` |
+| `GPL` | Gameplay: player/skate controllers, camera, prefabs, skateboarding as an engine feature (TLG-85) | `skate-gameplay` | `engine/gameplay/**` (incl. `engine/gameplay/skate/**`, the skate components and systems), `PlayerController.kt`, `engine/assets/prefab/PrefabsGenerator.kt`, `assets/Data/strings/game/hud*.properties` |
 | `GUI` | In-game (runtime) UI | `skate-gameui` | new `engine/ui/**` |
 | `SCR` | Scripting (Kotlin Script, then TypeScript / Lua) | `skate-scripting` | `ScriptingSystem.kt`, `NativeScriptComponent.kt`, new `engine/scripting/**` (incl. `engine/scripting/modules/**`), `engine/modules/**` (TLG-93) |
-| `NET` | Multiplayer & Steam | `skate-online` | new `engine/net/**`, new `engine/platform/steam/**` |
+| `NET` | Multiplayer & Steam | `skate-online` | `engine/net/**`, `engine/platform/**` (platform services, Steam) |
 | `EDT` | Editor (ImGui, viewport, gizmos, UX, i18n, theming) | `skate-editor` | `editor/**`, `app/**`, `assets/strings/**` |
 | `CLI` | CLI, MCP and the editor operation framework (2026-12-13) | `skate-cli` | `tools/cli/**`, `tools/mcp/**`, `editor/operations` framework (Operation, EditorSession, EditorOperations; area operation files belong to the area owner), `CliMcpParityGuardTest` |
-| `SMP` | Sample projects and game templates (2026-12-13) | `skate-samples` | `game/samples/**`, `templates/**`, `docs/samples.md` |
-| `TLG` | Tooling: herd tools, build and module structure | `skate-tooling` | `tools/herdr/**`, new Gradle modules |
+| `SMP` | Sample projects and game templates (2026-12-13) | `skate-samples` | `templates/**` (incl. `templates/showcase/**`, the Feature Showcase), `assets/Data/strings/game/showcase*.properties`, `docs/samples.md` |
+| `TLG` | Tooling: herd tools, build and module structure | `skate-tooling` | `tools/herdr/**`, Gradle modules and build files, `engine/launcher/**` (game player entry point) |
 | `QA` | Cross-cutting quality: bug triage, unit tests, standards | `skate-qa` | `src/test/**`, any file for fixes it is assigned |
 | — | Planning, dispatch, integration, the task tracker | `skate-lead` | `GameEngine.md`, `.issues/**`, `docs/**` |
 
