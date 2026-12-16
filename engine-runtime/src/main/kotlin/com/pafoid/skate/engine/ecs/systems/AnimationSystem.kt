@@ -275,8 +275,7 @@ class AnimationSystem(
         if (sourceFresh && !editMode) applyCarry(ago, dt)
         applyIk(ago, sourceFresh)
 
-        // Even when not playing.
-        SkeletonMath.computeGlobalTransforms(skeleton.rootBone, pose.localTransforms, pose.globalTransforms)
+        // Even when not playing. Computes the global transforms too.
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
         ago.skeleton.markPaletteDirty()
     }

@@ -241,9 +241,9 @@ data class Animator(
         if (clip != null && isPlaying) {
             currentTime += dt
             clip.update(currentTime, skeleton)
-            for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
+            out.setBones(skeleton)
         } else {
-            for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.bindLocalTransform)
+            out.setBones(skeleton, bind = true)
         }
     }
 

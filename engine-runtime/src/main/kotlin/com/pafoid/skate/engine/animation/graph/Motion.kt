@@ -98,7 +98,7 @@ class ClipMotion(
     companion object {
         fun of(animation: Animation, skeleton: Skeleton) = ClipMotion(animation.name, animation.duration, animation.ikWeights, { RootTrack.of(animation, it) }, animation.warpWindows) { time, out ->
             animation.update(time, skeleton)
-            for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
+            out.setBones(skeleton)
         }
     }
 }
@@ -116,6 +116,7 @@ class BlendTree1D(
     internal fun select(value: Float): Triple<Int, Int, Float> = BlendWeights.select1D(thresholds, value)
 
     private val thresholds = this.children.map { it.first }
+    private val scratch = ScratchPose()
 
     override fun duration(params: AnimParameters): Float {
         val (lo, hi, w) = select(params.getFloat(parameter))
@@ -127,7 +128,7 @@ class BlendTree1D(
         val (lo, hi, w) = select(params.getFloat(parameter))
         children[lo].second.evaluate(params, normalizedTime, out)
         if (lo == hi || w <= 0f) return
-        val tmp = Pose(out.boneCount)
+        val tmp = scratch.of(out.boneCount)
         children[hi].second.evaluate(params, normalizedTime, tmp)
         blendPoses(out, tmp, w, out)
     }
@@ -157,6 +158,7 @@ class BlendTree2D(
 
     private val xs = FloatArray(children.size) { children[it].first }
     private val ys = FloatArray(children.size) { children[it].second }
+    private val scratch = ScratchPose()
 
     internal fun weights(x: Float, y: Float): FloatArray = BlendWeights.blend2D(xs, ys, x, y)
 
@@ -169,7 +171,7 @@ class BlendTree2D(
         val w = weights(params.getFloat(parameterX), params.getFloat(parameterY))
         var acc = 0f
         var first = true
-        val tmp = Pose(out.boneCount)
+        val tmp = scratch.of(out.boneCount)
         for ((i, c) in children.withIndex()) {
             if (w[i] <= 0f) continue
             if (first) {
@@ -195,6 +197,16 @@ class BlendTree2D(
         blendRootMotion(params, from, to, loop, root, settings, motions, weights(params.getFloat(parameterX), params.getFloat(parameterY)), out)
 }
 
+/**
+ * A blend tree's second pose, kept between evaluations instead of allocated each frame. A tree never evaluates itself
+ * (its children are other motions), so one pose per tree is enough.
+ */
+private class ScratchPose {
+    private var pose: Pose? = null
+
+    fun of(boneCount: Int): Pose = pose?.takeIf { it.boneCount == boneCount } ?: Pose(boneCount).also { pose = it }
+}
+
 /** A state without a clip plays the bind pose, so a new state runs before it has a clip. */
 class RestMotion(private val rest: Pose? = null) : Motion {
     override fun duration(params: AnimParameters) = DURATION
@@ -210,7 +222,7 @@ class RestMotion(private val rest: Pose? = null) : Motion {
 
         fun of(skeleton: Skeleton): RestMotion {
             val pose = Pose(skeleton.boneCount)
-            for (bone in skeleton.getAllBones()) if (bone.index < pose.boneCount) pose.setBone(bone.index, bone.bindLocalTransform)
+            pose.setBones(skeleton, bind = true)
             return RestMotion(pose)
         }
     }

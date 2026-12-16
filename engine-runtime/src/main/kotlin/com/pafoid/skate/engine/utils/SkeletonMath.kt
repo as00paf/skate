@@ -6,13 +6,13 @@ import org.joml.Matrix4f
 
 object SkeletonMath {
     fun computeGlobalTransforms(rootBone: Bone, localTransforms: Array<Matrix4f>, globalTransforms: Array<Matrix4f>) {
-        computeGlobalTransformsRecursive(rootBone, Matrix4f(), localTransforms, globalTransforms)
+        computeGlobalTransformsRecursive(rootBone, null, localTransforms, globalTransforms)
     }
 
-    /** Also writes [Bone.worldTransform]. */
+    /** Also writes [Bone.worldTransform]. A null [parentTransform] is the identity (the root). */
     private fun computeGlobalTransformsRecursive(
         bone: Bone,
-        parentTransform: Matrix4f,
+        parentTransform: Matrix4f?,
         localTransforms: Array<Matrix4f>,
         globalTransforms: Array<Matrix4f>
     ) {
@@ -22,13 +22,16 @@ object SkeletonMath {
             bone.localTransform
         }
 
-        parentTransform.mul(boneLocalTransform, bone.worldTransform)
+        if (parentTransform == null) bone.worldTransform.set(boneLocalTransform)
+        else parentTransform.mul(boneLocalTransform, bone.worldTransform)
 
         if (bone.index >= 0 && bone.index < globalTransforms.size) {
             globalTransforms[bone.index].set(bone.worldTransform)
         }
 
-        for (child in bone.children) {
+        val children = bone.children
+        for (i in children.indices) {
+            val child = children[i]
             computeGlobalTransformsRecursive(child, bone.worldTransform, localTransforms, globalTransforms)
         }
     }

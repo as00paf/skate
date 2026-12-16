@@ -41,6 +41,8 @@ class AnimationStateMachine(
         AnimationStateMachine(it.asController(), motions, boneCount, parameters, additive = it.blend == LayerBlend.ADDITIVE, offStates = it.offStates)
     }
     private val layerMasks: List<BoneMask?> = asset.layers.indices.map { layerMasks.getOrNull(it) }
+    // An OVERRIDE layer without a mask covers the whole body.
+    private val wholeBody: BoneMask by lazy { BoneMask.all(boneCount) }
     private val layerOff: List<Set<String>> = asset.layers.map { it.offStates }
 
     fun layerWeight(layer: Int): Float =
@@ -274,7 +276,7 @@ class AnimationStateMachine(
             val w = layerWeight(i)
             if (w <= 0f) continue
             if (asset.layers[i].blend == LayerBlend.ADDITIVE) addPoseMasked(pose, layer.pose, w, layerMasks[i], pose)
-            else blendPosesMasked(pose, layer.pose, w, layerMasks[i] ?: BoneMask.all(pose.boneCount), pose)
+            else blendPosesMasked(pose, layer.pose, w, layerMasks[i] ?: wholeBody, pose)
         }
     }
 
