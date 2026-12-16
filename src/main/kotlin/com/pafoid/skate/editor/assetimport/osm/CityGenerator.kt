@@ -163,12 +163,12 @@ class CityGenerator(
                 }
             } else {
                 chunk.collision?.let { mesh ->
-                val glb = File(folder, "${chunk.name}$COLLISION_SUFFIX")
-                GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
-                val guid = ensureMeta(glb); written += glb
-                node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
-                node.addComponent(meshColliderFromModel(guid.value))
-            }
+                    val glb = File(folder, "${chunk.name}$COLLISION_SUFFIX")
+                    GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
+                    val guid = ensureMeta(glb); written += glb
+                    node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
+                    node.addComponent(meshColliderFromModel(guid.value))
+                }
             }
             root.addChild(node)
         }
