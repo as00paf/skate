@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
-import com.pafoid.skate.engine.assets.data.CubeMap
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
@@ -67,20 +66,5 @@ class TextureLoaderRhiTest {
     fun UndecodableFile_Throws_SoGetTextureFallsBackToTheDefault() {
         assertThrows<IllegalStateException> { loader.loadFromFile(File("does/not/exist.png").absolutePath) }
         assertTrue(device.textures.isEmpty())
-    }
-
-    @Test
-    fun CubeMap_SixFacesClampedLinear() {
-        val cube = CubeMap { device }.init(Array(6) { png })
-        val rhi = device.textures.single()
-        assertEquals(TextureType.CUBE, rhi.desc.type)
-        assertEquals(6, rhi.desc.layers)
-        assertEquals((0 until 6).map { 0 to it }, rhi.uploads)
-        assertEquals(Wrap.CLAMP_TO_EDGE, rhi.sampler.wrap)
-        assertEquals(Filter.LINEAR, rhi.sampler.minFilter)
-        assertEquals(rhi.nativeHandle.toInt(), cube.getId())
-        cube.close()
-        assertTrue(rhi.closed)
-        assertEquals(-1, cube.getId())
     }
 }

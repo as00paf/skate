@@ -210,11 +210,13 @@ object EngineDefaults {
         const val TEXTURE_3D = "engine:Shaders/shader_3d_texture.glsl"
         const val BATCH_2D = "engine:Shaders/shader_2d_batch.glsl"
         const val SHADOW = "engine:Shaders/shadow.glsl"
-        const val SKYBOX = "engine:Shaders/skybox.glsl"
         const val SKY_DOME = "engine:Shaders/skydome.glsl"
         const val PARTICLES = "engine:Shaders/particles.glsl"
         const val FOG = "engine:Shaders/fog.glsl"
         const val LIGHTING = "engine:Shaders/lighting.glsl"
+        /** Include-only: the scene tone curve, and the sRGB transfer functions. */
+        const val TONE = "engine:Shaders/tone.glsl"
+        const val SRGB = "engine:Shaders/srgb.glsl"
         const val WIND = "engine:Shaders/wind.glsl"
         const val WATER_WAVES = "engine:Shaders/water_waves.glsl"
         const val WATER = "engine:Shaders/water.glsl"
@@ -243,7 +245,7 @@ object EngineDefaults {
         const val IMPOSTOR_BAKE = "engine:Shaders/impostor_bake.glsl"
 
         val BASIC = listOf(
-            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKYBOX, SKY_DOME, PARTICLES, FOG, LIGHTING, WIND, WATER_WAVES, WATER, TERRAIN,
+            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 

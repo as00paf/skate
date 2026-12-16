@@ -17,11 +17,9 @@ import com.pafoid.skate.engine.render.material.TextureCompositor
 import com.pafoid.skate.engine.render.renderer.GridRenderer
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
-import com.pafoid.skate.engine.render.renderer.PickingRenderer
 import com.pafoid.skate.engine.render.renderer.Renderer2D
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.renderer.SkyDomeRenderer
-import com.pafoid.skate.engine.render.renderer.SkyboxRenderer
 import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
@@ -75,7 +73,7 @@ class RenderResourcesFactory(
         val shaders = loadShaders()
 
         logger.log("Creating renderer instances...")
-        val renderers = createRenderers(shaders, assetsManager)
+        val renderers = createRenderers(shaders, assetsManager, frameBuffer)
 
         logger.log("Creating render passes...")
         val quality = ShadowSettings.quality
@@ -132,21 +130,19 @@ class RenderResourcesFactory(
             batch = assetsManager.getShader(Assets.Shaders.SHADER_2D_BATCH),
             picking = assetsManager.getShader(Assets.Shaders.PICKING),
             picking3D = assetsManager.getShader(Assets.Shaders.PICKING_3D),
-            skybox = assetsManager.getShader(Assets.Shaders.SKYBOX),
             skyDome = assetsManager.getShader(Assets.Shaders.SKY_DOME),
             shadow = assetsManager.getShader(Assets.Shaders.SHADOW),
             splash = assetsManager.getShader(Assets.Shaders.SPLASH),
-            texture3D = assetsManager.getShader(Assets.Shaders.SHADER_3D_TEXTURE),
         )
     }
 
     private fun createRenderers(
         shaders: Shaders,
-        assetsManager: AssetsManager
+        assetsManager: AssetsManager,
+        frameBuffer: FrameBuffer,
     ): Renderers {
         val vaoLoader = assetsManager.vaoLoader
 
-        val skyboxRenderer = SkyboxRenderer(shaders.skybox, vaoLoader)
         val skyDomeRenderer = SkyDomeRenderer(shaders.skyDome, vaoLoader)
         val shadowRenderer = ShadowRenderer(
             shaders.shadow,
@@ -154,13 +150,24 @@ class RenderResourcesFactory(
         )
         val debugRenderer = DebugRenderer(shaders.debug, cameraManager)
         val modelRenderer = ModelRenderer(debugRenderer, vaoLoader = vaoLoader)
-        val splashRenderer = SplashRenderer(vaoLoader)
+        // Over the post-processed frame, like the runtime UI
+        val splashViewport = PresentedViewport()
+        val splashRenderer = SplashRenderer(
+            vaoLoader = vaoLoader,
+            shader = { shaders.splash },
+            loadTexture = assetsManager::getTexture,
+            bindTarget = {
+                RhiContext.require().commandList()
+                    .beginPass(if (useFbo) frameBuffer.target else null, viewport = splashViewport.of(frameBuffer, useFbo))
+            },
+            endTarget = { RhiContext.require().commandList().endPass() },
+            targetSize = { frameBuffer.width to frameBuffer.height },
+        )
         splashRenderer.initialize()
 
         val thumbnailRenderer = ThumbnailRenderer(assetsManager, modelRenderer)
 
         return Renderers(
-            skybox = skyboxRenderer,
             skyDome = skyDomeRenderer,
             model = modelRenderer,
             shadow = shadowRenderer,
@@ -185,7 +192,6 @@ class RenderResourcesFactory(
         localShadowMap: ShadowMap? = null,
     ): RenderPasses {
         val renderer2D = Renderer2D()
-        val pickingRenderer = PickingRenderer(assetsManager, logger, cameraManager.camera)
         val lightingUniformsLoader = LightingUniformsLoader()
 
         renderer2D.bindShader(shaders.batch)
@@ -280,7 +286,6 @@ class RenderResourcesFactory(
         val pickingPass = PickingPass(
             pickingTexture = pickingTexture,
             pickingShader3D = shaders.picking3D,
-            pickingRenderer = pickingRenderer,
             renderer2D = renderer2D,
             pickingShader = shaders.picking,
             modelRenderer = renderers.model,

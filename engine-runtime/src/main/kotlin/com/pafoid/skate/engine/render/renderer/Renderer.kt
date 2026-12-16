@@ -51,7 +51,12 @@ class Renderer(
 
         try {
             val view = capture
-            if (view == null) renderResources.renderGraph.execute(scene) else renderCapture(scene, view)
+            if (view == null) {
+                renderResources.renderGraph.execute(scene)
+                renderResources.renderers.splash.drawFrame()
+            } else {
+                renderCapture(scene, view)
+            }
         } finally {
             // The underwater fog is per frame: previews and thumbnails drawn later never inherit it
             FogUniforms.underwater = null
@@ -90,6 +95,13 @@ class Renderer(
             cameraManager.transform = gameTransform
         }
     }
+
+    /**
+     * Shows the project's splash image over the next frames (an exported game at startup): [path] is the packed
+     * `Project.splashPath`, [seconds] its `splashSeconds`. A blank path or 0 s shows none.
+     * @return whether a splash is showing.
+     */
+    fun showSplash(path: String, seconds: Float): Boolean = renderResources.renderers.splash.show(path, seconds)
 
     /** Reads back the last rendered frame at the renderer's size. */
     fun readFrame(): CapturedFrame {
@@ -135,19 +147,18 @@ class Renderer(
 
         renderResources.shaders.default.destroy()
         renderResources.shaders.batch.destroy()
-        renderResources.shaders.skybox.destroy()
         renderResources.shaders.picking.destroy()
         renderResources.shaders.picking3D.destroy()
         renderResources.shaders.debug.destroy()
         renderResources.shaders.skyDome.destroy()
         renderResources.shaders.shadow.destroy()
+        renderResources.shaders.splash.destroy()
 
-        renderResources.renderers.skybox.destroy()
         renderResources.renderers.skyDome.destroy()
+        renderResources.renderers.splash.destroy()
         renderResources.renderers.shadow.destroy()
         renderResources.renderers.debug.destroy()
         renderResources.renderers.skinnedPreview.destroy()
-        renderResources.renderPasses.picking.destroy()
         renderResources.renderPasses.geometry.destroy()
         renderResources.renderPasses.water.destroy()
         renderResources.renderPasses.terrain.destroy()
