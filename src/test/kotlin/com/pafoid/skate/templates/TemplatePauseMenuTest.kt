@@ -55,7 +55,8 @@ class TemplatePauseMenuTest {
     private fun menuOf(templateId: String): PauseMenuSystem {
         val projectDir = creator.prepare("P_${templateId.replace('-', '_')}", dir, NewProjectSettings(templateId, copyEngineDefaults = false)).getOrThrow()
         val store = GameSettingsStore(gameSettingsFileIn(projectDir), LoggerService())
-        return PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store }).also { it.init(levelWithASkater()) }
+        return PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store })
+            .also { it.init(levelWithASkater()) }
     }
 
     private fun rows(menu: PauseMenuSystem) = PauseMenu.definition(menu.menu).map { it.name }
