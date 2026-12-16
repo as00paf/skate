@@ -142,9 +142,10 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    fun updateCompletionSettings(autoPopup: Boolean, delayMs: Int) {
+    fun updateCompletionSettings(autoPopup: Boolean, delayMs: Int, signatureHelp: Boolean = editorSettings.signatureHelp) {
         editorSettings.completionAutoPopup = autoPopup
         editorSettings.completionDelayMs = delayMs.coerceIn(0, 2000)
+        editorSettings.signatureHelp = signatureHelp
         saveSettings()
     }
 

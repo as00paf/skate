@@ -18,7 +18,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.scripting.BracketAutoClose
 import com.pafoid.skate.editor.scripting.CompletionSession
-import com.pafoid.skate.editor.scripting.ParameterHints
+import com.pafoid.skate.editor.scripting.SignatureHints
 import com.pafoid.skate.editor.scripting.TextEdit
 import com.pafoid.skate.editor.scripting.GoToLine
 import com.pafoid.skate.editor.scripting.ScriptTabs
@@ -101,9 +101,13 @@ class ScriptEditorWindow(
 
     private class ScriptEditorUpdate(val path: String, val source: DiagnosticSource, val errors: List<ScriptDiagnostic>)
 
-    private val completionService by lazy {
-        CompletionService(ScriptHostRegistry().also { it.register(host) })
+    private val hostRegistry by lazy { ScriptHostRegistry().also { it.register(host) } }
+    private val completionService by lazy { CompletionService(hostRegistry) }
+    private val signatureExecutor by lazy {
+        Executors.newSingleThreadExecutor { r -> Thread(r, "skate-signature-help").apply { isDaemon = true } }
     }
+    private val signatureHints by lazy { SignatureHints({ hostRegistry.completionProviderFor(it) }, signatureExecutor) }
+    private val signatureWidget by lazy { SignatureHintWidget(strings) }
     private var session: CompletionSession? = null
     private var pendingRequest: CompletionHandle? = null
     private var autoRequestAt = -1.0
@@ -171,6 +175,7 @@ class ScriptEditorWindow(
             } else if (lastTyped != 0.toChar() && text != lastText) {
                 val typed = lastTyped
                 BracketAutoClose.afterTyped(text, caret, typed)?.let { applyEdit(data, text, it) }
+                if (settingsManager.editorSettings.signatureHelp) signatureHints.typed(typed)
                 val now = data.buf
                 val nowCaret = charOffset(now, data.cursorPos)
                 if (settingsManager.editorSettings.completionAutoPopup && session == null &&
@@ -504,6 +509,8 @@ class ScriptEditorWindow(
             if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) moveRequested = -1
             else if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) moveRequested = 1
             if (ImGui.isKeyPressed(ImGuiKey.Escape)) session = null
+        } else if (focusedLast && signatureHints.isTracking && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
+            signatureHints.dismiss()
         }
         ImGui.pushStyleColor(ImGuiCol.Text, 0)
         ImGui.pushStyleColor(ImGuiCol.FrameBg, 0)
@@ -517,6 +524,7 @@ class ScriptEditorWindow(
         focusedLast = focused
         completionFrame(doc, focused)
         if (buffer.get() != doc.text) doc.edit(buffer.get())
+        signatureFrame(doc, focused)
 
         val textX = origin.x + gutter + pad
         val textY = origin.y + padY
@@ -573,7 +581,7 @@ class ScriptEditorWindow(
             val cy = textY + caretLine * lineHeight
             caretScreenX = cx - ImGui.getScrollX()
             caretScreenY = cy - scrollY + lineHeight
-            parameterHint(doc, dl, cx, cy)
+            signatureWidget.render(signatureHints.current?.takeIf { session == null }, cx, cy)
             if ((ImGui.getTime() * 2).toLong() % 2L == 0L) dl.addLine(cx, cy, cx, cy + lineHeight, colors.caret, 1.5f)
         }
 
@@ -592,11 +600,20 @@ class ScriptEditorWindow(
 
     private var focusedLast = false
 
+    /** Parameter hints: Ctrl+Shift+Space asks explicitly; `(` and `,` start tracking (see [SignatureHints]). */
+    private fun signatureFrame(doc: ScriptDocument, focused: Boolean) {
+        if (!settingsManager.editorSettings.signatureHelp || !doc.isCompiled) { signatureHints.dismiss(); return }
+        val io = ImGui.getIO()
+        if (focused && io.keyCtrl && io.keyShift && ImGui.isKeyPressed(ImGuiKey.Space, false)) signatureHints.invoke()
+        if (!focused) { signatureHints.dismiss(); return }
+        signatureHints.update(doc.file.path, doc.text, cursorPos.coerceIn(0, doc.text.length), signatures)
+    }
+
     /** Starts/polls completion requests (off the UI thread) and shows the popup. Never blocks the frame. */
     private fun completionFrame(doc: ScriptDocument, focused: Boolean) {
         if (!doc.isCompiled) { autoRequestAt = -1.0; return }
         if (!focused) { autoRequestAt = -1.0; if (pendingRequest == null) return }
-        val ctrlSpace = focused && ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.Space, false)
+        val ctrlSpace = focused && ImGui.getIO().keyCtrl && !ImGui.getIO().keyShift && ImGui.isKeyPressed(ImGuiKey.Space, false)
         val auto = autoRequestAt in 0.0..ImGui.getTime()
         if (ctrlSpace || auto) {
             autoRequestAt = -1.0
@@ -663,16 +680,6 @@ class ScriptEditorWindow(
         CompletionKind.VARIABLE -> "[V]"
         CompletionKind.KEYWORD -> "[K]"
         CompletionKind.SNIPPET -> "[S]"
-    }
-
-    private fun parameterHint(doc: ScriptDocument, dl: imgui.ImDrawList, x: Float, y: Float) {
-        if (session != null) return
-        val hint = ParameterHints.at(doc.text, cursorPos, signatures) ?: return
-        val text = hint.functionName + "(" + hint.parameters.mapIndexed { i, p -> if (i == hint.activeIndex) "[$p]" else p }.joinToString(", ") + ")"
-        val w = ImGui.calcTextSize(text).x
-        val h = ImGui.getTextLineHeight()
-        dl.addRectFilled(x - 2f, y - h - 4f, x + w + 4f, y - 2f, ImGui.colorConvertFloat4ToU32(0.12f, 0.12f, 0.16f, 0.95f))
-        dl.addText(x, y - h - 3f, SyntaxColors.plain, text)
     }
 
     private fun drawText(dl: imgui.ImDrawList, x: Float, y: Float, text: String, color: Int): Float {
