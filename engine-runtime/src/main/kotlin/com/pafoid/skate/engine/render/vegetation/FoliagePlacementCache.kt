@@ -101,18 +101,6 @@ interface FoliageCacheStore {
     fun write(guid: String, bytes: ByteArray)
 
     companion object {
-        /** [folder] is null while no scene file is known. */
-        fun directory(folder: () -> File?): FoliageCacheStore = object : FoliageCacheStore {
-            override fun read(guid: String): ByteArray? =
-                folder()?.let { File(File(it, guid), FoliagePlacementCache.FILE_NAME) }?.takeIf { it.isFile }?.readBytes()
-
-            override fun write(guid: String, bytes: ByteArray) {
-                val dir = File(folder() ?: return, guid)
-                dir.mkdirs()
-                File(dir, FoliagePlacementCache.FILE_NAME).writeBytes(bytes)
-            }
-        }
-
         /** Read through [paths] (project file or pack entry), written only in a project. */
         fun sidecar(paths: AssetPaths, scenePath: String): FoliageCacheStore = object : FoliageCacheStore {
             override fun read(guid: String): ByteArray? = paths.readBytes(FoliageMasks.placementPath(scenePath, guid))
@@ -127,7 +115,5 @@ interface FoliageCacheStore {
                 Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         }
-
-        fun folderFor(sceneFile: File): File = File(sceneFile.parentFile, sceneFile.name + ".foliage")
     }
 }

@@ -1,3 +1,4 @@
+// @skate-contract 1
 // sRGB transfer functions (IEC 61966-2-1, the piecewise curve GPUs use for sRGB textures), so a texture decoded here
 // matches one the hardware decodes. Mirrors com.pafoid.skate.engine.render.material.Srgb (SrgbTest).
 // Colour textures (albedo, emissive) and authored colours hold sRGB; lighting works on linear values.

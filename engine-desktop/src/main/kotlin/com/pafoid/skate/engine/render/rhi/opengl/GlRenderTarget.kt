@@ -92,10 +92,6 @@ internal class GlRenderTarget(
         else glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture.id, 0)
     }
 
-    fun resolve() {
-        // No MSAA renderbuffers exist
-    }
-
     private fun release() {
         if (fbo != 0) glDeleteFramebuffers(fbo)
         fbo = 0

@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.render.texture
 
 import com.pafoid.skate.engine.render.rhi.Filter
-import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.assets.data.Texture
 

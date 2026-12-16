@@ -18,22 +18,27 @@ out vec4 color;
 uniform sampler2D uTexture;
 uniform float uProgress;
 uniform float uAlpha;
+// The part of the screen the image covers, aspect kept; black around it
+uniform vec2 uImageScale;
+// The GPU decodes an sRGB-format image to linear: encode it back, the frame holds display values here
+uniform bool uImageSrgb;
+
+#include "srgb.glsl"
 
 void main() {
-    vec2 uv = vec2(fTexCoords.x, 1.0 - fTexCoords.y);
-    vec4 texColor = texture(uTexture, uv);
-    
-    // Simple progress bar effect at the bottom
-    float barHeight = 0.05;
-    vec4 finalColor;
-    if (uv.y < barHeight) {
-        if (uv.x < uProgress) {
-            finalColor = vec4(0.8, 0.2, 0.2, 1.0); // Red progress
-        } else {
-            finalColor = vec4(0.2, 0.2, 0.2, 1.0); // Grey background
-        }
-    } else {
-        finalColor = texColor;
+    // Screen coordinates, origin bottom-left; image rows are stored top first
+    vec2 imageUv = (fTexCoords - 0.5) / uImageScale + 0.5;
+    vec4 finalColor = vec4(0.0, 0.0, 0.0, 1.0);
+    if (all(greaterThanEqual(imageUv, vec2(0.0))) && all(lessThanEqual(imageUv, vec2(1.0)))) {
+        vec4 texColor = texture(uTexture, vec2(imageUv.x, 1.0 - imageUv.y));
+        if (uImageSrgb) texColor.rgb = linearToSrgb(texColor.rgb);
+        finalColor = vec4(mix(finalColor.rgb, texColor.rgb, texColor.a), 1.0);
     }
-    color = finalColor * uAlpha;
+
+    // Progress bar along the bottom of the screen
+    float barHeight = 0.01;
+    if (fTexCoords.y < barHeight) {
+        finalColor = fTexCoords.x < uProgress ? vec4(0.8, 0.2, 0.2, 1.0) : vec4(0.2, 0.2, 0.2, 1.0);
+    }
+    color = vec4(finalColor.rgb, finalColor.a * uAlpha);
 }
