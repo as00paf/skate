@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -11,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -51,7 +52,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 
 /**
  * Foot IK bone lengths in MainScene: a new project's MainScene, saved and decoded from disk, opened with the real James model, its

@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class AnimatorCharacterParametersTest {
     @TempDir lateinit var project: File
