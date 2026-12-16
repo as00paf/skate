@@ -1,18 +1,18 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.shell.ShellHistory
 import com.pafoid.skate.editor.shell.ShellLine
 import com.pafoid.skate.editor.shell.ShellOutputBuffer
 import com.pafoid.skate.editor.shell.ShellPresets
 import com.pafoid.skate.editor.shell.ShellSession
 import com.pafoid.skate.editor.shell.ShellStatus
+import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui

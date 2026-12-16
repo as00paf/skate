@@ -1,23 +1,24 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.data.PrefabData
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ThumbnailCache
-import com.pafoid.skate.engine.assets.loading.AssetState
-import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.assets.loading.AssetState
+import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.assets.prefab.PrefabEntry
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
@@ -25,7 +26,6 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
-import com.pafoid.skate.engine.assets.project.AssetFolder
 
 class PrefabsTab(
     private val engine: Engine,

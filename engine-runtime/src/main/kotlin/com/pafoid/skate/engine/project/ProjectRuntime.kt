@@ -29,8 +29,8 @@ import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.ui.ProjectStrings
+import com.pafoid.skate.engine.utils.Atlas
 
 /** The part of opening a project the editor and the exported game share, so the game needs no `ProjectManager`. */
 class ProjectRuntime(

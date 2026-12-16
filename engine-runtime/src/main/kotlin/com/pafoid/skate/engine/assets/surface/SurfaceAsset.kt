@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.assets.surface
 import com.pafoid.skate.engine.terrain.surface.SurfaceDeform
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** Every field left out comes from [base], so `"id": "sand", "friction": 0.4` makes sand grippier and keeps the rest. */

@@ -1,14 +1,13 @@
 package com.pafoid.skate.architecture
 
-import com.pafoid.skate.templates.createDefaultScenes
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json

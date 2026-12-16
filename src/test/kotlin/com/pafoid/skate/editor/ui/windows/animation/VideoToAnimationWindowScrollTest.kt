@@ -2,19 +2,16 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.mocap.MocapPhase
-import com.pafoid.skate.editor.animation.mocap.VideoMocapOptions
-import com.pafoid.skate.editor.animation.mocap.VideoToAnimationController
 import com.pafoid.skate.editor.animation.mocap.VideoInfo
+import com.pafoid.skate.editor.animation.mocap.VideoMocapOptions
 import com.pafoid.skate.editor.animation.mocap.VideoPlayer
-import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
-import com.pafoid.skate.engine.render.rhi.RhiTexture
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
+import com.pafoid.skate.editor.animation.mocap.VideoToAnimationController
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.render.rhi.RhiTexture
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -37,21 +34,12 @@ class VideoToAnimationWindowScrollTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
+        val io = ImGuiTestHarness.open(theme = "dark")
     }
 
     @AfterEach
     fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
+        ImGuiTestHarness.close()
     }
 
     private val frameFiles = (0..1).map { kotlin.io.path.createTempFile("mocap_frame$it", ".png").toFile().apply { deleteOnExit() } }
@@ -93,11 +81,11 @@ class VideoToAnimationWindowScrollTest {
         val io = ImGui.getIO()
         io.addMousePosEvent(winX + winW / 2, winY + winH - 30f)
         if (wheel != 0f) io.addMouseWheelEvent(0f, wheel)
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(winX, winY)
-        ImGui.setNextWindowSize(winW, winH)
-        window.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(winX, winY)
+            ImGui.setNextWindowSize(winW, winH)
+            window.imgui()
+        }
     }
 
     private fun assertScrollsToTheEnd(window: VideoToAnimationWindow, case: String) {

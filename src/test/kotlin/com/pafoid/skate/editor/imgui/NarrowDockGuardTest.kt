@@ -1,18 +1,27 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.components.imgui
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.editor.settings.AppearanceSettings
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
+import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
+import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
+import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
+import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
+import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.getCachedFields
+import com.pafoid.skate.engine.ecs.config.FogMode
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
@@ -23,19 +32,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 import java.lang.reflect.Modifier
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
-import com.pafoid.skate.editor.ui.windows.debug.CommandHistoryWindow
-import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
-import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
-import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
-import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
-import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.config.FogMode
 
 class NarrowDockGuardTest {
 
@@ -49,16 +47,12 @@ class NarrowDockGuardTest {
     }
     private val fields = ArrayList<InspectorLayout.Field>()
 
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1200f)
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1200f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
         MImGui.strings = strings
         InspectorLayout.probe = { fields += it }
     }
@@ -67,10 +61,6 @@ class NarrowDockGuardTest {
     fun teardown() {
         InspectorLayout.probe = null
         MImGui.strings = null
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
     }
 
     private fun narrowestRightDock(): Float =
@@ -84,14 +74,14 @@ class NarrowDockGuardTest {
         // Several frames: ImGui sizes the scroll range from the previous frame, before the scrollbar took its width.
         repeat(4) {
             fields.clear()
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(0f, 0f)
-            ImGui.setNextWindowSize(width, 1180f)
-            ImGui.begin("Properties###narrow_probe", ImGuiWindowFlags.NoSavedSettings)
-            component.imgui(engine)
-            scrollMaxX = ImGui.getScrollMaxX()
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.frame {
+                ImGui.setNextWindowPos(0f, 0f)
+                ImGui.setNextWindowSize(width, 1180f)
+                ImGui.begin("Properties###narrow_probe", ImGuiWindowFlags.NoSavedSettings)
+                component.imgui(engine)
+                scrollMaxX = ImGui.getScrollMaxX()
+                ImGui.end()
+            }
         }
         val name = component.javaClass.simpleName
         val minField = ImGui.getFontSize() * InspectorLayout.MIN_FIELD_EMS
@@ -202,11 +192,11 @@ class NarrowDockGuardTest {
                     window.isOpen.set(true)
                     overflow.clear()
                     repeat(5) {
-                        ImGui.newFrame()
-                        ImGui.setNextWindowPos(0f, 0f)
-                        ImGui.setNextWindowSize(width, 900f)
-                        window.imgui()
-                        ImGui.render()
+                        ImGuiTestHarness.frame {
+                            ImGui.setNextWindowPos(0f, 0f)
+                            ImGui.setNextWindowSize(width, 900f)
+                            window.imgui()
+                        }
                     }
                     val x = overflow[window.name]
                     if (x == null) failures += "@${(scale * 100).toInt()}% ${window.name}: never reported (no beginWindow?)"

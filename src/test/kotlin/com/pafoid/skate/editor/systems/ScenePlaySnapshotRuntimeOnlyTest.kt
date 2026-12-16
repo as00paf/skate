@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.systems
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 class ScenePlaySnapshotRuntimeOnlyTest {
     @Test

@@ -1,31 +1,25 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import io.mockk.every
-import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 class ProjectManagerCloseTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-close").toFile()
-    private val serializer = Serializer()
-    private val events = EventSystem()
-    private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
-    private val engine = mockk<Engine>(relaxed = true).also {
-        every { it.eventSystem } returns events
-        every { it.sceneManager } returns sceneManager
-        every { it.serializer } returns serializer
+    private val rig = EditorSceneRig()
+    private val serializer = rig.serializer
+    private val events = rig.events
+    private val sceneManager = rig.sceneManager
+    private val engine = rig.engine.also {
         every { it.prefabsGenerator.spawnDefaultsSync() } answers { listOf(GameObject("Player")) }
         every { it.prefabsGenerator.spawn(any(), any(), any()) } answers { GameObject("Prop") }
         every { it.prefabsGenerator.referencesOnly() } returns it.prefabsGenerator

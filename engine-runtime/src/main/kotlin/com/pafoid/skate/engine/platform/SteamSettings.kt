@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.platform
 
-import java.io.File
 import kotlinx.serialization.Serializable
+import java.io.File
 
 /** Why [SteamSettings] cannot start Steam, or which achievement entries are wrong. The editor translates each. */
 enum class SteamSettingsIssue { APP_ID_INVALID, ACHIEVEMENT_ID_INVALID, ACHIEVEMENT_ID_DUPLICATE }

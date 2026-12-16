@@ -9,14 +9,14 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollMotorTargets
-import java.util.IdentityHashMap
+import com.pafoid.skate.engine.utils.SkeletonMath
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.IdentityHashMap
 
 /**
  * Animated: bodies follow bones. Ragdolled: bones follow bodies, and bones without one ride with their parent, so the

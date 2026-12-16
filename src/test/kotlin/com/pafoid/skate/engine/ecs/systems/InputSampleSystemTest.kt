@@ -15,13 +15,13 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProjectContext
-import com.pafoid.skate.engine.input.RawInput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,30 +30,8 @@ import org.junit.jupiter.api.Test
 
 class InputSampleSystemTest {
 
-    private class FakeRaw : RawInput {
-        val keys = mutableSetOf<Int>()
-        val axes = FloatArray(6)
-        var captured = false
-        var dx = 0f
-        var dy = 0f
-        override fun isKeyDown(key: Int) = key in keys
-        override fun wasKeyPressed(key: Int) = key in keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = dx
-        override fun mouseDeltaY() = dy
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = true
-        override fun gamepadAxis(axis: Int, pad: Int) = axes[axis]
-        override fun isGamepadButtonDown(button: Int, pad: Int) = false
-        override fun wasGamepadButtonPressed(button: Int, pad: Int) = false
-        override fun isCursorCaptured() = captured
-    }
-
     private val dt = 1f / 60f
-    private val raw = FakeRaw()
+    private val raw = FakeRawInput()
     private val map = CharacterActions.register(ActionMap())
     private val reader = ActionInputReader(raw, map)
     private val project = ProjectActions(map, { null })
@@ -110,7 +88,7 @@ class InputSampleSystemTest {
         val s = spawn()
         start()
         raw.axes[2] = 1f
-        raw.dx = 4f; raw.dy = -2f
+        raw.mouseDx = 4f; raw.mouseDy = -2f
         frame()
         assertEquals(2f, s.cameraLook.x, 1e-4f)
         assertEquals(0f, s.cameraLook.y, 1e-4f)

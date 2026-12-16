@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.input.InputActionRef
-import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.jvm.Transient as JvmTransient
 
 @Serializable
 class CameraCycleComponent(

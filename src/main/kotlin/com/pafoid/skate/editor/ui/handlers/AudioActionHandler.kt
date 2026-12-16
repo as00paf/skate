@@ -5,8 +5,8 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentEdit
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 
 /** The Audio Source and Reverb Zone inspectors and the mixer: each edit runs its audio operation. */

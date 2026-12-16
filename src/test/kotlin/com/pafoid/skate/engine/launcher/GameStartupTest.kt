@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.launcher
 
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
@@ -10,18 +8,20 @@ import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformSystem
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 class GameStartupTest {
 

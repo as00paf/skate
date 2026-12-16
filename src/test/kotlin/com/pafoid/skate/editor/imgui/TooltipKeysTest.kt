@@ -3,10 +3,10 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class TooltipKeysTest {
     private val keys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()

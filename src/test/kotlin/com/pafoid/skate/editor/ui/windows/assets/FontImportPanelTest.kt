@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.ui.windows.assets
 import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.engine.ui.fontImportSettingsFrom
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,8 +25,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
-import com.pafoid.skate.engine.ui.fontImportSettingsFrom
-import com.pafoid.skate.engine.ui.readFontImportSettings
 
 class FontImportPanelTest {
 

@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.physics3d.native
 
 import com.github.stephengold.joltjni.Jolt
 import com.jme3.bullet.util.NativeLibrary
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.file.Files

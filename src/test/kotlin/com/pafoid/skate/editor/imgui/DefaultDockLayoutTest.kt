@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 
 class DefaultDockLayoutTest {
     @Test

@@ -11,8 +11,8 @@ import com.pafoid.skate.engine.input.RumblePattern
 import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.input.StickDeadZone
 import com.pafoid.skate.engine.input.TriggerDeadZone
-import kotlin.math.sqrt
 import org.joml.Vector2f
+import kotlin.math.sqrt
 
 object GamepadLayout {
     val buttonNames = listOf(

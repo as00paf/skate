@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.foliage
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.FoliageLayer
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.vegetation.FoliageKind
 import com.pafoid.skate.engine.render.vegetation.FoliageLod
 import com.pafoid.skate.engine.render.vegetation.FoliageType

@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals

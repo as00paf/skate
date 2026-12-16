@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.UnsavedAsset
@@ -8,39 +7,21 @@ import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
-import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class UnsavedAssetsModalRenderTest {
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     private fun frames(modal: UnsavedAssetsModal, n: Int = 2) = repeat(n) {
-        ImGui.newFrame()
-        modal.render()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            modal.render()
+        }
     }
 
     @Test

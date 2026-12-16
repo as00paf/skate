@@ -10,8 +10,8 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.asin
 import kotlin.math.abs
+import kotlin.math.asin
 
 class DayNightCycleSystemTest {
     private val eps = 1e-4f

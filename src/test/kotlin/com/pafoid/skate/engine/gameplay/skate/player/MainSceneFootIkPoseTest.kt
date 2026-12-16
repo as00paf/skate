@@ -9,15 +9,8 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -34,7 +27,6 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.MountFollowSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
@@ -42,8 +34,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.templates.SkateGameTemplate
-import com.pafoid.skate.templates.createDefaultScenes
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -65,7 +56,6 @@ class MainSceneFootIkPoseTest {
     private val dir: File = kotlin.io.path.createTempDirectory("ani59").toFile()
     private val debug = mockk<DebugRenderer>(relaxed = true)
     private val world = NativeLibraryLoader().loadNativeLibrary().let { BulletPhysics3D(debug) }
-    private val serializer = Serializer()
 
     @AfterEach
     fun cleanup() {
@@ -98,22 +88,7 @@ class MainSceneFootIkPoseTest {
     }
 
     private fun openMainScene(physics: PhysicsSystem): Scene {
-        val logger = LoggerService()
-        val systems = SystemManager()
-        val assets = assets()
-        val sceneManager = SceneManager(assets, EventSystem(), serializer, systems, logger)
-        val engine = mockk<Engine>(relaxed = true).also {
-            every { it.assetsManager } returns assets
-            every { it.sceneManager } returns sceneManager
-            every { it.logger } returns logger
-        }
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)
-        sceneManager.closeAllScenes()
-        listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
-        systems.start()
-        val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
-        return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
+        return DiskSceneRig(dir, assets()).load(running = listOf(GameObjectManager(), TransformSystem(), physics))
     }
 
     private val sides = listOf("Left", "Right")

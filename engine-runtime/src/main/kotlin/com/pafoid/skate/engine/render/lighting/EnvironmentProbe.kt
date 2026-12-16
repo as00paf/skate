@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
+import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
@@ -30,7 +31,6 @@ import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.max
-import com.pafoid.skate.engine.render.rhi.RhiBuffer
 
 /**
  * When the sky changes it is drawn into a small target, read back and baked on the CPU. The sky's rotation is a

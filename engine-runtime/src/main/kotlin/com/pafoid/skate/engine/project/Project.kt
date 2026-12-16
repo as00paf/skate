@@ -1,18 +1,18 @@
 package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
+import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
+import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
-import com.pafoid.skate.engine.ecs.random.resolveSeed
-import com.pafoid.skate.engine.physics3d.SolverIterations
-import com.pafoid.skate.engine.physics3d.CollisionLayerTable
-import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
-import com.pafoid.skate.engine.net.NetConfig
-import com.pafoid.skate.engine.platform.SteamSettings
-import com.pafoid.skate.engine.render.post.PostProcessProfile
-import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import org.joml.Vector2i

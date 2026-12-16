@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
+import com.pafoid.skate.editor.project.EngineAssetCopier
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -15,7 +17,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
-import com.pafoid.skate.engine.addComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -26,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.editor.project.EngineAssetCopier
 
 class AnimatorWindowWiringTest {
 

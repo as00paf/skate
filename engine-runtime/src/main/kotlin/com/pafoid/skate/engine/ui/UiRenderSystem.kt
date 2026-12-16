@@ -7,9 +7,9 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.render.ui.NineSliceInsets
 import com.pafoid.skate.engine.render.ui.UiDrawList
+import com.pafoid.skate.engine.render.ui.UiFont
 import org.joml.Vector4f
 import kotlin.math.roundToInt
 

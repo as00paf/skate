@@ -5,10 +5,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.BoneMirrorUtil
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import kotlin.math.abs
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.abs
 
 /**
  * Model X is the character's side axis. The mirror is computed in model space, so it does not assume the two sides

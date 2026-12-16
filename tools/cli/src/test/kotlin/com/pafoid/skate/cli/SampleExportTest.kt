@@ -1,26 +1,26 @@
 package com.pafoid.skate.cli
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.TestInstance
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.util.concurrent.Executors
 import kotlin.test.Test
-import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.TestInstance
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 

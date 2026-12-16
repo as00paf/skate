@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.gameplay.skate.prefabs
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.gameplay.skate.player.MountTuning
-import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import io.mockk.every
 import io.mockk.mockk

@@ -8,8 +8,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector4f
-import java.lang.System as JSystem
 import java.util.concurrent.CompletableFuture
+import java.lang.System as JSystem
 
 private const val SHOW_DELAY_NANOS = 150_000_000L
 private const val TIMEOUT_NANOS = 30_000_000_000L

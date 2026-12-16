@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn

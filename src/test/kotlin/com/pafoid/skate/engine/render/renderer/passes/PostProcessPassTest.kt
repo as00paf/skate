@@ -4,10 +4,10 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
-import com.pafoid.skate.engine.render.post.PostProcessConfig
-import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessComponent
+import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessParam
+import com.pafoid.skate.engine.render.post.PostProcessProfile
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

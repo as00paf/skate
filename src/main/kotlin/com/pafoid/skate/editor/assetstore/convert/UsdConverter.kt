@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.tools.external.BlenderInstall
 import com.pafoid.skate.editor.tools.external.BlenderLocator
+import com.pafoid.skate.editor.tools.external.ProcessResult
 import com.pafoid.skate.editor.tools.external.ProcessRunner
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -15,7 +16,6 @@ import java.nio.file.LinkOption
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
-import com.pafoid.skate.editor.tools.external.ProcessResult
 
 sealed interface ConversionResult {
     /** [outputs] are paths relative to the output folder, already checked to stay inside it; [main] is the `.gltf`. */

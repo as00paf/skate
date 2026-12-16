@@ -4,9 +4,9 @@ import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
 import com.pafoid.skate.editor.systems.UnsavedKind
-import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine

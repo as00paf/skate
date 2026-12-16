@@ -8,24 +8,7 @@ import org.junit.jupiter.api.Test
 /** [ActionInputReader] reads [ScriptedActions] as one more source of each action. */
 class ScriptedActionReaderTest {
 
-    private class NoDevices : RawInput {
-        val keys = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = key in keys
-        override fun wasKeyPressed(key: Int) = key in keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = 0f
-        override fun mouseDeltaY() = 0f
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = false
-        override fun gamepadAxis(axis: Int, pad: Int) = 0f
-        override fun isGamepadButtonDown(button: Int, pad: Int) = false
-        override fun wasGamepadButtonPressed(button: Int, pad: Int) = false
-    }
-
-    private val raw = NoDevices()
+    private val raw = FakeRawInput(connected = false)
     private val scripted = ScriptedActions()
     private val map = ActionMap()
         .define(ActionDefinition("Jump", InputContext.GAMEPLAY, "Test", defaults = listOf(ActionBinding.Key(Keys.SPACE))))

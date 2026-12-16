@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.net
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
-import java.lang.System as JSystem
 import kotlin.reflect.KClass
+import java.lang.System as JSystem
 
 private fun monotonicMs(): Long = JSystem.nanoTime() / 1_000_000
 

@@ -2,10 +2,10 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.FOOT_IK_RUNTIME_FIELDS
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
-import com.pafoid.skate.engine.core.StringManager
 
 private const val FOOT_IK = "component.FootIkComponent"
 

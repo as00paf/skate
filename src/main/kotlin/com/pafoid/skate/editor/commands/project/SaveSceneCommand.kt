@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
 import com.pafoid.skate.engine.ecs.Scene

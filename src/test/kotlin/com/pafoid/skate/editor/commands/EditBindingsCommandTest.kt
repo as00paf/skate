@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.commands
 
-import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingProfile
@@ -11,6 +10,7 @@ import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.RebindResult
+import com.pafoid.skate.engine.input.UiNavigationActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

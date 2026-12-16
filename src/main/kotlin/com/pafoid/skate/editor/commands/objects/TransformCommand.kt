@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.engine.ecs.GameObjectRef
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 

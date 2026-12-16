@@ -11,7 +11,6 @@ import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.editor.imgui.components.flushAudioDrafts
 import com.pafoid.skate.editor.imgui.components.trackAudioDraft
 import com.pafoid.skate.editor.project.ExportWizard
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.shell.ShellLine
 import com.pafoid.skate.editor.shell.ShellSession
 import com.pafoid.skate.engine.assets.Assets
@@ -24,6 +23,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.project.Project
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

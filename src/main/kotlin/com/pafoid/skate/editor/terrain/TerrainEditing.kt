@@ -8,8 +8,8 @@ import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder.Snapshot
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetStore
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import java.io.File
 

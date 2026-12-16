@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.editor.settings.EditorSettings
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportArt
 import com.pafoid.skate.engine.utils.ExportFailure
@@ -13,7 +14,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.project.Project
 
 class ExportWizardTest {
     @TempDir

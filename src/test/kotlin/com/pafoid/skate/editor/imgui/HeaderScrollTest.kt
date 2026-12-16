@@ -1,17 +1,13 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class HeaderScrollTest {
 
@@ -43,31 +39,16 @@ class HeaderScrollTest {
         }
     }
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest()
 
     private fun frames(probe: Probe, n: Int) = repeat(n) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(120.4f, 75.6f)
-        ImGui.setNextWindowSize(260f, 160f)
-        probe.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(120.4f, 75.6f)
+            ImGui.setNextWindowSize(260f, 160f)
+            probe.imgui()
+        }
     }
 
     @Test

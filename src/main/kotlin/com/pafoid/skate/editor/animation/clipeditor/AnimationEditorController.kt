@@ -22,14 +22,14 @@ import com.pafoid.skate.engine.animation.edit.LegChain
 import com.pafoid.skate.engine.animation.edit.LoopSeam
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
-import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
-import com.pafoid.skate.engine.animation.edit.SkWarpWindow
-import com.pafoid.skate.engine.animation.edit.WarpEditing
 import com.pafoid.skate.engine.animation.edit.SkEvent
 import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkTrack
+import com.pafoid.skate.engine.animation.edit.SkWarpWindow
+import com.pafoid.skate.engine.animation.edit.WarpEditing
+import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton

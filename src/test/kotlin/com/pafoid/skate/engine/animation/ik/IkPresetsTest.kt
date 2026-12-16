@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.animation.ik
 
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue

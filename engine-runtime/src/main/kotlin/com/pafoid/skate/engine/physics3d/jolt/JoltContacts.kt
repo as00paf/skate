@@ -4,13 +4,13 @@ import com.github.stephengold.joltjni.Body
 import com.github.stephengold.joltjni.CollideShapeResult
 import com.github.stephengold.joltjni.ContactManifold
 import com.github.stephengold.joltjni.ContactSettings
-import com.pafoid.skate.engine.physics3d.ContactSurface
-import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.github.stephengold.joltjni.CustomContactListener
 import com.github.stephengold.joltjni.enumerate.ValidateResult
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ContactImpulse
+import com.pafoid.skate.engine.physics3d.ContactSurface
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
 import com.pafoid.skate.engine.physics3d.LongSet
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import org.joml.Vector3f

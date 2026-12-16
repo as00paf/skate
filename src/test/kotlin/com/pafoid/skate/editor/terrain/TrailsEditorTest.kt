@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.terrain
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.terrain.ClearTrailsCommand
 import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.TerrainActionHandler
 import com.pafoid.skate.engine.core.EventSystem

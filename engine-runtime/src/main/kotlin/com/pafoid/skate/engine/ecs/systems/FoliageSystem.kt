@@ -30,8 +30,8 @@ import com.pafoid.skate.engine.render.vegetation.SurfaceProbe
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.util.logging.Logger
-import java.lang.System as JSystem
 import kotlin.math.atan2
+import java.lang.System as JSystem
 
 /**
  * Old cells keep drawing until the new set is complete, then swap in at once. Runs in edit mode and while paused, like

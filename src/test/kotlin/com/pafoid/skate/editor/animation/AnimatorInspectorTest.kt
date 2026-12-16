@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.animation
 
-import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.commands.objects.SetAnimatorControllerCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorMaskCommand
 import com.pafoid.skate.editor.commands.objects.SetAnimatorRootMotionCommand
 import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.AnimatorActionHandler
 import com.pafoid.skate.engine.addComponent

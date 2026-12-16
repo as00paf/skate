@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.ui.windows.project.ProjectSettingsChoices
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

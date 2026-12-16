@@ -1,13 +1,13 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.post.useSsrSteps
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.post.useSsrSteps
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
@@ -16,9 +16,7 @@ import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 @GpuTest
@@ -61,10 +59,7 @@ class VulkanWorldPhaseBParityGpuTest {
 
     @Test
     fun WaterWindAndTransparent_EveryView_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk08"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
@@ -72,7 +67,7 @@ class VulkanWorldPhaseBParityGpuTest {
             if (v.name.startsWith("main-pool") || v.name.contains("water")) WATER_TOLERANCE else VulkanGeometryParityGpuTest.TOLERANCE
         }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     companion object {
