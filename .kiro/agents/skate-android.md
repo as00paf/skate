@@ -70,7 +70,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 ## Build & test
 
 Every Gradle run goes through the herd's build queue, `skate-builder`: `tools/herdr/build.sh`. It runs Windows Gradle
-for you (natives are Windows-only), at most 3 builds at once. The GPU tests run one at a time and the full suite runs
+for you (natives are Windows-only), at most 4 builds at once. The GPU tests run one at a time and the full suite runs
 alone. Unit-test runs are capped at 2 test forks.
 
 **Never run Gradle yourself**: no `cmd.exe /c gradlew.bat`, no `./gradlew`, no `.\gradlew.bat`, not even "just once".
