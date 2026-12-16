@@ -186,17 +186,25 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 - The client waits up to `--wait-max` seconds (default 540) and then exits 75; the job keeps running, and
   `build.sh wait <id>` picks it up. Exit codes: 0 passed, 1 failed, 2 refused, 69 builder down, 70 build host failure
   after a retry, 75 still running.
-- Up to 4 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap, in-process Kotlin
-  and 2 test forks (`-Pskate.testForks=2`); the full suite runs alone without the fork cap.
+- Up to 4 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap and 2 test forks
+  (`-Pskate.testForks=2`); the full suite runs alone without the fork cap. Kotlin compiles in the one shared Kotlin
+  daemon (`kotlin.daemon.jvmargs=-Xmx8g`), which compiles incrementally; in-process Kotlin recompiled whole modules
+  (TLG-105: a one-line engine-runtime edit took 386 s, now 62 s). The local Gradle build cache
+  (`org.gradle.caching`) is shared by every worktree on the host; test results are never taken from it. Timings and
+  the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
-  unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix. A Smart App
+  unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
+  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon). A Smart App
   Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
   classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
   delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so
   `testGpu` still runs and reports when `:test` fails. A foreign `--stop` prints an `ALERT` line in the
   `builder` tab.
 - A result warns when the working tree changed during the run (HEAD, or a changed file's size or mtime). Edits
-  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build.
+  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build. The two snapshots (`git status`
+  on /mnt/c, 3-12 s each) are taken by worker threads (TLG-105): Gradle starts once the start snapshot is taken, and
+  the slot is free while the end snapshot and the result are written, so one job's snapshots never stall another's
+  start or result. The job's next run in the same worktree waits for that result.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
   (kept 24 h), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.
