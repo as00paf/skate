@@ -1,16 +1,7 @@
 package com.pafoid.skate.engine.assets.defaults.clips
 
-import com.pafoid.skate.engine.animation.edit.ClipEditing
-import com.pafoid.skate.engine.animation.edit.Reduction
-import com.pafoid.skate.engine.animation.edit.RootMotionBake
-import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.animation.edit.SkClip
-import com.pafoid.skate.engine.animation.edit.SkIkCurve
 import com.pafoid.skate.engine.animation.edit.SkWarpWindow
 import com.pafoid.skate.engine.animation.edit.SkWeightKey
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import kotlin.math.ceil
 
 /**
  * The raw FBX files are never committed (Mixamo terms): `tools/scripts/mixamo_parkour.sh` copies them from the
@@ -148,35 +139,5 @@ object MixamoParkourClips {
 
     val STATE_CLIPS: Map<String, String> = SPECS.filter { it.state != null }.associate { it.state!! to clipName(it) }
 
-    /** Seconds, sampled every 1/120 s; 0 without a path. */
-    fun apexTime(clip: Animation): Float {
-        val offsets = clip.rootOffsets ?: return 0f
-        val v = org.joml.Vector3f()
-        var best = 0f
-        var bestY = Float.NEGATIVE_INFINITY
-        val steps = ceil(clip.duration * 120f).toInt().coerceAtLeast(1)
-        for (i in 0..steps) {
-            val t = clip.duration * i / steps
-            offsets.sampleVector3f(t, v)
-            if (v.y > bestY) { bestY = v.y; best = t }
-        }
-        return best
-    }
-
     fun clipName(spec: Spec) = spec.name.ifBlank { spec.file.substringBeforeLast('.') }
-
-    fun author(spec: Spec, clip: Animation, target: Skeleton): SkClip {
-        val editable = SkAnimFormat.fromAnimation(clip)
-        val baked = if (spec.rootMotion) RootMotionBake.bake(editable, clip, target) else editable
-        val start = if (spec.fromApex) apexTime(clip) else spec.keep.start * baked.duration
-        val kept = if (start == 0f && spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, spec.keep.endInclusive * baked.duration)
-        val base = Reduction.reduce(kept)
-        val d = base.duration
-        return base.copy(
-            name = clipName(spec),
-            loop = spec.loop,
-            warpWindows = spec.windows.map { it.copy(start = it.start * d, end = it.end * d) },
-            ikCurves = spec.curves.map { (chain, keys) -> SkIkCurve(chain, smooth = true, keys = keys.map { it.copy(time = it.time * d) }) },
-        )
-    }
 }

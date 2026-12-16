@@ -53,8 +53,8 @@ class FeatureShowcaseGameCodeTest {
         every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
         every { it.getTexture(any()) } returns Texture()
     }
-    private val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager })
-        .apply { projectAssetsDir = "P\\Assets\\" }
+    private val prefabEngine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
+    private val prefabs = PrefabsGenerator(prefabEngine).apply { projectAssetsDir = "P\\Assets\\" }
     private val serializer = Serializer()
 
     /**
@@ -64,7 +64,10 @@ class FeatureShowcaseGameCodeTest {
     private val scene: Scene = ScenePlaySnapshot
         .capture(FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs), serializer)
         .decode(serializer)
-        .also { s -> s.linkChildren(); s.getAllChildren().forEach { go -> go.components.forEach { it.gameObject = go } } }
+        .also { s ->
+            s.linkChildren()
+            s.getAllChildren().forEach { go -> go.components.forEach { it.gameObject = go } }
+        }
 
     private val errors = mutableListOf<ScriptError>()
     private val host = ProjectModuleHost(project, serializer, { errors += it }, ledger = HookLedger())
@@ -81,9 +84,11 @@ class FeatureShowcaseGameCodeTest {
 
     private fun spinnerOf(i: Int) = coin(i).components.single { it.javaClass.name == FeatureShowcase.SPINNER_TYPE }
 
-    private fun moduleSystem(): System = engine.systemManager.systems.single { it.javaClass.name == "showcase.SpinnerSystem" }
+    private fun moduleSystem(): System =
+        engine.systemManager.systems.single { it.javaClass.name == "showcase.SpinnerSystem" }
 
-    private fun coinSystem(): System = engine.systemManager.systems.single { it.displayName == "Script: showcase.coins" }
+    private fun coinSystem(): System =
+        engine.systemManager.systems.single { it.displayName == "Script: showcase.coins" }
 
     private fun play(): List<System> {
         val loaded = host.load(listOf(scene))
@@ -104,12 +109,15 @@ class FeatureShowcaseGameCodeTest {
         repeat(FeatureShowcase.COIN_COUNT) { i ->
             val missing = coin(i).getComponent<MissingComponent>()
             assertEquals(FeatureShowcase.SPINNER_TYPE, missing?.typeName)
-            assertEquals(FeatureShowcase.COIN_TYPE, coin(i).getComponent<ScriptDataComponent>()?.let { ScriptDataTypes.nameOf(it.typeId) })
+            val type = coin(i).getComponent<ScriptDataComponent>()?.let { ScriptDataTypes.nameOf(it.typeId) }
+            assertEquals(FeatureShowcase.COIN_TYPE, type)
         }
 
         val loaded = host.load(listOf(scene))
 
-        assertEquals(ProjectModuleHost.LoadResult.Loaded("showcase.ShowcaseGame", host.key!!, FeatureShowcase.COIN_COUNT), loaded)
+        val expected =
+            ProjectModuleHost.LoadResult.Loaded("showcase.ShowcaseGame", host.key!!, FeatureShowcase.COIN_COUNT)
+        assertEquals(expected, loaded)
         assertEquals(emptyList<ScriptError>(), errors)
         assertTrue(ScriptDataTypes.isRegistered(FeatureShowcase.COIN_TYPE))
         repeat(FeatureShowcase.COIN_COUNT) { i ->
@@ -143,7 +151,7 @@ class FeatureShowcaseGameCodeTest {
     }
 
     @Test
-    fun `the coins lie on the skater's line, and the Lua system removes each one it reaches and counts it on the HUD`() {
+    fun `the coins lie on the skater's line, the Lua system removes each one it reaches and counts it`() {
         val (_, coins) = play()
         val skater = position(FeatureShowcase.SURFACES_SKATER)
         repeat(FeatureShowcase.COIN_COUNT) { i ->
@@ -188,7 +196,8 @@ class FeatureShowcaseGameCodeTest {
         assertEquals(emptyList<ScriptError>(), errors)
     }
 
-    private fun coinsLeft() = (0 until FeatureShowcase.COIN_COUNT).count { scene.findFirstByName(FeatureShowcase.coinName(it)) != null }
+    private fun coinsLeft() =
+        (0 until FeatureShowcase.COIN_COUNT).count { scene.findFirstByName(FeatureShowcase.coinName(it)) != null }
 
     private fun reach(i: Int) {
         val p = position(FeatureShowcase.coinName(i))
@@ -201,7 +210,9 @@ class FeatureShowcaseGameCodeTest {
     @Test
     fun `the coin count label exists in English and French`() {
         listOf("showcase.properties", "showcase_fr.properties").forEach { file ->
-            val table = Properties().apply { File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) } }
+            val table = Properties().apply {
+                File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) }
+            }
             val text = table.getProperty("showcase.coins")
             assertTrue(text?.contains("%1\$s") == true && text.contains("%2\$s"), "$file: $text")
         }
@@ -210,9 +221,12 @@ class FeatureShowcaseGameCodeTest {
     @Test
     fun `the spin option labels exist in English and French`() {
         listOf("showcase.properties", "showcase_fr.properties").forEach { file ->
-            val table = Properties().apply { File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) } }
+            val table = Properties().apply {
+                File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) }
+            }
             listOf("slow", "normal", "fast").forEach { value ->
-                assertTrue(table.getProperty("${FeatureShowcase.SPIN_OPTION}.$value")?.isNotBlank() == true, "$file: $value")
+                val text = table.getProperty("${FeatureShowcase.SPIN_OPTION}.$value")
+                assertTrue(text?.isNotBlank() == true, "$file: $value")
             }
         }
     }

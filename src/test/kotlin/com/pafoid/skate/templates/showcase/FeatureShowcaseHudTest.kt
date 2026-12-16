@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -181,7 +180,9 @@ class FeatureShowcaseHudTest {
     fun `the trick names the skater sends have English and French text`() {
         listOf("hud.properties", "hud_fr.properties").forEach { file ->
             val table = Properties().apply { File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) } }
-            listOf("trick.kickflip", "trick.heelflip", "trick.ollie").forEach { assertTrue(table.getProperty(it)?.isNotBlank() == true, "$file: $it") }
+            listOf("trick.kickflip", "trick.heelflip", "trick.ollie").forEach {
+                assertTrue(table.getProperty(it)?.isNotBlank() == true, "$file: $it")
+            }
         }
     }
 }

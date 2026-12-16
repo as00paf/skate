@@ -162,6 +162,4 @@ object AiKitManifest {
             listOf(AiCapability.READ, AiCapability.SHELL, AiCapability.MCP),
         ),
     )
-
-    fun skill(name: String): AiSkill? = skills.firstOrNull { it.name == name }
 }
