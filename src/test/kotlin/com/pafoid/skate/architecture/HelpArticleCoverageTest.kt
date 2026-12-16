@@ -64,6 +64,15 @@ class HelpArticleCoverageTest {
     }
 
     @Test
+    fun FeatureGuides_ExistInEveryLocale() {
+        assertTrue("skating" in FEATURE_TOPICS, "skate is a documented engine feature")
+        val missing = LOCALES.flatMap { locale ->
+            FEATURE_TOPICS.filter { it !in articles.getValue(locale) }.map { "$locale/$it.md" }
+        }
+        assertTrue(missing.isEmpty(), "Missing feature help topics: $missing")
+    }
+
+    @Test
     fun Locales_HaveTheSameTopics() {
         val en = articles.getValue("en").keys
         val diff = LOCALES.drop(1).associateWith { (en - articles.getValue(it).keys) + (articles.getValue(it).keys - en) }
@@ -73,7 +82,7 @@ class HelpArticleCoverageTest {
 
     @Test
     fun EveryArticle_IsAWindowOrGeneralTopic() {
-        val known = windowTopics.values.toSet() + GENERAL_TOPICS
+        val known = windowTopics.values.toSet() + GENERAL_TOPICS + FEATURE_TOPICS
         val orphans = articles.flatMap { (locale, byTopic) -> (byTopic.keys - known).map { "$locale/$it.md" } }
         assertTrue(orphans.isEmpty(), "Help articles no window or menu opens (typo, or a removed window?): $orphans")
     }
@@ -124,6 +133,8 @@ class HelpArticleCoverageTest {
         val LOCALES = listOf("en", "fr")
 
         val GENERAL_TOPICS = com.pafoid.skate.editor.help.HelpTopics.GENERAL.toSet()
+
+        val FEATURE_TOPICS = com.pafoid.skate.editor.help.HelpTopics.FEATURES.toSet()
 
         private const val REGISTRY = "src/main/kotlin/com/pafoid/skate/editor/imgui/WindowRegistry.kt"
 

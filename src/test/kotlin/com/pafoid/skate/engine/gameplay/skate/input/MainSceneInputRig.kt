@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -28,6 +28,8 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -36,12 +38,10 @@ import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.UiNavigationActions
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
-import com.pafoid.skate.engine.gameplay.skate.player.skater
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
@@ -49,6 +49,7 @@ import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
 import java.io.File
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 /** A new project's MainScene on real Bullet physics, driven through the engine's real input path. */
 class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCloseable {
@@ -144,7 +145,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         sceneManager.closeAllScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
         systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+        val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
         return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
     }
 

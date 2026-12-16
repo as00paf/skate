@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
@@ -110,7 +111,7 @@ class FeatureShowcaseItemsTest {
     @Test
     fun `walking up the lane, F picks the hat up, the glasses are taken on contact, and the equip screen puts the jacket on`() {
         val events = EventSystem()
-        val items = ItemDatabase().also { SkateItems.load(it, null) }
+        val items = ItemDatabase().also { ItemSets.load(it, null) }
         val focus = ArrayList<InteractionFocusChanged>()
         events.subscribe<InteractionFocusChanged> { if (it.interactor === player) focus += it }
         var pressF = false
@@ -197,7 +198,7 @@ class FeatureShowcaseItemsTest {
     @Test
     fun `at the chest F shows Open, opens the container screen, and a click takes the chest's glasses`() {
         val events = EventSystem()
-        val items = ItemDatabase().also { SkateItems.load(it, null) }
+        val items = ItemDatabase().also { ItemSets.load(it, null) }
         val focus = ArrayList<InteractionFocusChanged>()
         events.subscribe<InteractionFocusChanged> { if (it.interactor === player) focus += it }
         var pressF = false
