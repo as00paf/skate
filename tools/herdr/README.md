@@ -112,6 +112,7 @@ tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.rend
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
 tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
+tools/herdr/build.sh run editor --project <dir> --play --seconds 30                         # a project in Play (TLG-100)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 ```
 
@@ -148,6 +149,16 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
   device`. A cancelled or timed-out job stops the app it opened (`app.json`). Overrides: `SKATE_BUILDER_RUN_HOST`
   (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
+- Editor launch project (TLG-100): `build.sh run editor --project <dir> [--scene <name>] [--play]` opens that project
+  instead of the one the editor had last. `<dir>` is a project folder holding exactly one `.skateproject` file, or the
+  file itself, relative to the worktree or absolute; the client refuses a path without one (create a sample with
+  `skate sample --dir <folder>`). `--scene` makes that scene active, `--play` enters Play once it is open; both need
+  `--project`, and none of them apply to `run game`. The builder passes them to the editor as `SKATE_EDITOR_PROJECT`
+  (the `.skateproject` file as a Windows path), `SKATE_EDITOR_SCENE` and `SKATE_EDITOR_PLAY=1` through `WSLENV`
+  (environment, not `--args`: no quoting through `cmd.exe`). They travel in the request as `run.project`,
+  `run.scene` and `run.play`; a running builder that does not list them in its `fields` is refused before queueing
+  (TLG-78), so restart it after this lands. Give Play time: a first Play compiles the project's scripts for a few
+  seconds, so use `--seconds 30` (or a later `--shot`).
   All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
   black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
   A shot the app did not write is listed (`the app wrote no screenshot at ...`); with none at all the job fails.
