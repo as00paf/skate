@@ -3,6 +3,9 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -29,7 +32,10 @@ import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -58,15 +64,33 @@ class SkateFeatureTest {
     }
 
     @Test
+    fun SkateComponents_AreEngineTypesLikeSwim_SavedUnderTheirClassName() {
+        val expected = mapOf<Component, ComponentType>(
+            SkateStateComponent() to ComponentType.SKATE_STATE,
+            SkateComboComponent() to ComponentType.SKATE_COMBO,
+            SkateTrickInputComponent() to ComponentType.SKATE_TRICK_INPUT,
+        )
+        val serializer = Serializer()
+        for ((component, type) in expected) {
+            val name = component::class.qualifiedName
+            assertEquals(type, component.type, "$name")
+            assertEquals(component::class, type.instantiate()!!::class, "$name")
+            assertTrue(type.addable, "$name is offered in Add Component")
+            assertFalse(GameComponents.isRegistered(component::class), "$name goes through the Serializer module, not GameComponents")
+            // Scenes saved before the move name the class the same way: they load unchanged.
+            val text = serializer.encode<Component>(component)
+            assertEquals(name, serializer.json.parseToJsonElement(text).jsonObject["type"]!!.jsonPrimitive.content)
+            assertEquals(component::class, serializer.decode<Component>(text)::class, "$name")
+        }
+    }
+
+    @Test
     fun BuiltInFeatures_FindTheSkateFeature_AsAnEngineRuntimeService() {
         assertEquals(1, BuiltInFeatures.all.count { it is SkateFeature }, "${BuiltInFeatures.all}")
     }
 
     @Test
     fun Registries_HoldSkate_WithNoCallFromAnEntryPoint() {
-        listOf(SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class).forEach {
-            assertTrue(GameComponents.isRegistered(it), "$it")
-        }
         assertTrue(SkateActions.CATEGORY in ActionPresets.ids)
         assertTrue(SkateItems.SET_ID in ItemSets.ids)
         assertNotNull(PredictionModels[SKATER_PREDICTION_MODEL_ID])

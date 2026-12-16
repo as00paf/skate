@@ -70,6 +70,9 @@ import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
@@ -155,6 +158,9 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.CHARACTER_BODY_3D -> getComponent<CharacterBody3D>()
         ComponentType.REVERB_ZONE -> getComponent<ReverbZone>()
         ComponentType.SCENE_PHYSICS -> getComponent<ScenePhysicsComponent>()
+        ComponentType.SKATE_COMBO -> getComponent<SkateComboComponent>()
+        ComponentType.SKATE_STATE -> getComponent<SkateStateComponent>()
+        ComponentType.SKATE_TRICK_INPUT -> getComponent<SkateTrickInputComponent>()
         ComponentType.SKELETON -> getComponent<SkeletonComponent>()
         ComponentType.SPOT_LIGHT -> getComponent<SpotLightComponent>()
         ComponentType.SPRITE_RENDERER -> getComponent<SpriteRenderer>()

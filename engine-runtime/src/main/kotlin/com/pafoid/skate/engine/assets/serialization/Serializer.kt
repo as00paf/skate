@@ -46,6 +46,9 @@ import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
@@ -151,6 +154,9 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(LocomotionComponent::class)
             subclass(TraversalComponent::class)
             subclass(SwimComponent::class)
+            subclass(SkateStateComponent::class)
+            subclass(SkateComboComponent::class)
+            subclass(SkateTrickInputComponent::class)
             subclass(TrailWriterComponent::class)
             subclass(ClimbableComponent::class)
             subclass(TakeControlComponent::class)

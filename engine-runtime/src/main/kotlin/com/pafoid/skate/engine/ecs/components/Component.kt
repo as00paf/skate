@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.ecs.components.ComponentType.ANIMATOR
 import com.pafoid.skate.engine.ecs.components.ComponentType.AUDIO
 import com.pafoid.skate.engine.ecs.components.ComponentType.BOX_COLLIDER_3D
@@ -140,6 +141,9 @@ abstract class Component {
                 is OceanComponent -> ComponentType.OCEAN
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
+                is SkateComboComponent -> ComponentType.SKATE_COMBO
+                is SkateStateComponent -> ComponentType.SKATE_STATE
+                is SkateTrickInputComponent -> ComponentType.SKATE_TRICK_INPUT
                 is SkeletonComponent -> SKELETON
                 is SpriteRenderer -> SPRITE_RENDERER
                 is Transform -> TRANSFORM
