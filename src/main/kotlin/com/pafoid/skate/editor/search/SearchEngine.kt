@@ -39,9 +39,6 @@ class SearchEngine(
         providers.add(provider)
     }
 
-    fun unregisterProvider(provider: SearchProvider): Boolean {
-        return providers.remove(provider)
-    }
 
     suspend fun search(query: String): Map<SearchCategory, List<SearchResult>> = coroutineScope {
         if (query.isBlank()) {
@@ -86,7 +83,6 @@ class SearchEngine(
         } ?: false
     }
 
-    fun getProviders(): List<SearchProvider> = providers.toList()
 
     fun hasProvider(category: SearchCategory): Boolean {
         return providers.any { category in it.categories }

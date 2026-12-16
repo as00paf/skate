@@ -50,7 +50,7 @@ class BlenderInspectorEdt66Test {
 
     @Test
     fun Draft_KeepsEditsUntilApplyOrRevert_AndReloadsForAnotherFile() {
-        val draft = BlenderSettingsDraft()
+        val draft = ImportSettingsDraft(BlenderImportSettings())
         val stored = BlenderImportSettings()
         draft.show(blend, stored)
         draft.value = stored.copy(onlyVisible = true)
@@ -74,7 +74,7 @@ class BlenderInspectorEdt66Test {
 
     @Test
     fun Draft_PicksUpSidecarChanges_WhenNothingIsEdited() {
-        val draft = BlenderSettingsDraft()
+        val draft = ImportSettingsDraft(BlenderImportSettings())
         draft.show(blend, BlenderImportSettings())
         draft.show(blend, BlenderImportSettings(onlyVisible = true))
         assertTrue(draft.value.onlyVisible)

@@ -3,9 +3,6 @@ package com.pafoid.skate.editor.ui.windows.assets
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.audio.isSoundFile
@@ -16,55 +13,18 @@ import imgui.ImGui
 import imgui.type.ImInt
 import java.io.File
 
-class SoundSettingsDraft {
-    var file: File? = null
-        private set
-    var saved = SoundImportSettings()
-        private set
-    var value = SoundImportSettings()
-
-    val dirty: Boolean get() = value != saved
-
-    fun show(file: File, stored: SoundImportSettings) {
-        if (file != this.file || !dirty) {
-            this.file = file
-            saved = stored
-            value = stored
-        }
-    }
-
-    fun revert() {
-        value = saved
-    }
-
-    fun applied() {
-        saved = value
-    }
-}
-
 class SoundImportPanel(
-    private val strings: StringManager,
+    strings: StringManager,
     /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
-    private val save: (File, SoundImportSettings) -> Boolean,
-) : FileInspector {
-    private val draft = SoundSettingsDraft()
-    private var cachedFor: Pair<File, Long>? = null
-    private var cachedSettings = SoundImportSettings()
-
+    save: (File, SoundImportSettings) -> Boolean,
+) : ImportSettingsPanel<SoundImportSettings>(
+    strings, Icons.MUSIC, "btn.sound_import", SoundImportSettings(), ::readSoundImportSettings, save, SoundImportSettings::sanitized,
+) {
     override fun handles(file: File): Boolean = isSoundFile(file)
 
-    override fun render(file: File) {
-        draft.show(file, stored(file))
-        ImGui.text("${Icons.MUSIC} ${file.name}")
-        ImGui.separator()
-        ImGui.spacing()
-
-        var v = draft.value
-        val modes = EnumLabels.all(strings, StreamMode.entries)
-        val mode = ImInt(v.streamMode.ordinal)
-        MImGui.propertyRow(s("lbl.sound_import.stream_mode"), s("lbl.sound_import.stream_mode.desc")) {
-            if (ImGui.combo("##sound_stream_mode", mode, modes, modes.size)) v = v.copy(streamMode = StreamMode.entries[mode.get()])
-        }
+    override fun rows(file: File, value: SoundImportSettings): SoundImportSettings {
+        var v = value
+        v = enumRow("lbl.sound_import.stream_mode", StreamMode.entries, v.streamMode) { v.copy(streamMode = it) } ?: v
         if (file.extension.equals("wav", ignoreCase = true)) MImGui.textDisabled(s("lbl.sound_import.wav_never_streamed"))
 
         val buses = arrayOf(s("lbl.sound_import.default_bus.none")) + EnumLabels.all(strings, BusId.entries)
@@ -78,35 +38,7 @@ class SoundImportPanel(
         v = secondsRow("lbl.sound_import.loop_start", v.loopStart) { v.copy(loopStart = it) } ?: v
         v = secondsRow("lbl.sound_import.loop_end", v.loopEnd) { v.copy(loopEnd = it) } ?: v
         if (v.invalidLoopRegion) MImGui.warningText("${Icons.INFO} ${s("lbl.sound_import.loop_invalid")}")
-        draft.value = v
-
-        ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.sound_import.revert", "${Icons.UNDO} ")), "btn.sound_import.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.sound_import.apply", "${Icons.CHECK} ")), "btn.sound_import.apply")) apply(file)
-        ImGui.endDisabled()
-    }
-
-    fun apply(file: File): Boolean {
-        val value = draft.value.sanitized()
-        if (!save(file, value)) return false
-        draft.value = value
-        draft.applied()
-        cachedFor = null
-        return true
-    }
-
-    internal val editing: SoundSettingsDraft get() = draft
-
-    /** The sidecar's settings, read again only when the sidecar changes on disk. */
-    private fun stored(file: File): SoundImportSettings {
-        val key = file to AssetMeta.sidecarOf(file).lastModified()
-        if (key != cachedFor) {
-            cachedFor = key
-            cachedSettings = readSoundImportSettings(file)
-        }
-        return cachedSettings
+        return v
     }
 
     private fun secondsRow(key: String, value: Float, change: (Float) -> SoundImportSettings): SoundImportSettings? {
@@ -117,6 +49,4 @@ class SoundImportPanel(
         }
         return result
     }
-
-    private fun s(key: String) = strings.getString(key)
 }

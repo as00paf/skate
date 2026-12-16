@@ -10,38 +10,11 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.tools.external.BlenderAvailability
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImBoolean
 import imgui.type.ImInt
 import java.io.File
-
-class BlenderSettingsDraft {
-    var file: File? = null
-        private set
-    var saved = BlenderImportSettings()
-        private set
-    var value = BlenderImportSettings()
-
-    val dirty: Boolean get() = value != saved
-
-    fun show(file: File, stored: BlenderImportSettings) {
-        if (file != this.file || !dirty) {
-            this.file = file
-            saved = stored
-            value = stored
-        }
-    }
-
-    fun revert() {
-        value = saved
-    }
-
-    fun applied() {
-        saved = value
-    }
-}
 
 /**
  * The Properties window section for a selected `.blend`: the `blender.*` import settings with Revert and Apply (Apply
@@ -49,27 +22,22 @@ class BlenderSettingsDraft {
  * usable Blender is installed.
  */
 class BlenderImportPanel(
-    private val strings: StringManager,
+    strings: StringManager,
     private val sync: BlenderSync,
-) : FileInspector {
-    private val draft = BlenderSettingsDraft()
-    private var cachedFor: Pair<File, Long>? = null
-    private var cachedSettings = BlenderImportSettings()
-
+) : ImportSettingsPanel<BlenderImportSettings>(
+    strings, Icons.CUBE, "btn.blender", BlenderImportSettings(), sync::settingsOf, sync::saveSettings,
+) {
     override fun handles(file: File): Boolean = BlenderOutputs.isBlend(file) && !BlenderOutputs.isBlenderSideFile(file)
 
-    override fun render(file: File) {
-        draft.show(file, stored(file))
-
-        ImGui.text("${Icons.CUBE} ${file.name}")
+    override fun underTitle(file: File) {
         if (sync.availability == BlenderAvailability.Missing) {
             MImGui.warningText("${Icons.INFO} ${strings.getString("lbl.blender.needs_blender")}")
             Tooltips.show(strings, "lbl.blender.needs_blender.tooltip")
         }
-        ImGui.separator()
-        ImGui.spacing()
+    }
 
-        var v = draft.value
+    override fun rows(file: File, value: BlenderImportSettings): BlenderImportSettings {
+        var v = value
         v = boolRow("lbl.blender.apply_modifiers", v.applyModifiers) { v.copy(applyModifiers = it) } ?: v
         v = boolRow("lbl.blender.only_visible", v.onlyVisible) { v.copy(onlyVisible = it) } ?: v
         v = boolRow("lbl.blender.export_actions", v.exportActions) { v.copy(exportActions = it) } ?: v
@@ -81,7 +49,6 @@ class BlenderImportPanel(
             ImGui.endDisabled()
         }
         v = boolRow("lbl.blender.auto_reimport", v.autoReimport) { v.copy(autoReimport = it) } ?: v
-        draft.value = v
 
         ImGui.spacing()
         val record = sync.lastImport(file)
@@ -90,37 +57,20 @@ class BlenderImportPanel(
             record?.let { strings.getString("lbl.blender.last_import.value", it.importedAt, it.blenderVersion, it.outputs.size.toString()) }
                 ?: strings.getString("lbl.blender.never_imported"),
         )
+        return v
+    }
 
-        ImGui.spacing()
+    override fun afterButtons(file: File) {
         val importing = sync.isImporting(file)
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.blender.revert", "${Icons.UNDO} ")), "btn.blender.revert")) draft.revert()
         ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.blender.apply", "${Icons.CHECK} ")), "btn.blender.apply")) apply(file)
-        ImGui.endDisabled()
-        ImGui.sameLine()
-        ImGui.beginDisabled(importing || draft.dirty)
+        ImGui.beginDisabled(importing || editing.dirty)
         if (strings.tipped(ImGui.button(strings.label("btn.blender.reimport", "${Icons.ARROW_ROTATE} ")), "btn.blender.reimport")) sync.reimport(file)
         ImGui.endDisabled()
         if (importing) MImGui.textDisabled(strings.getString("lbl.blender.importing"))
     }
 
-    private fun apply(file: File) {
-        if (sync.saveSettings(file, draft.value)) {
-            draft.applied()
-            cachedFor = null
-            sync.reimport(file)
-        }
-    }
-
-    /** The sidecar's settings, read again only when the sidecar changes on disk. */
-    private fun stored(file: File): BlenderImportSettings {
-        val key = file to AssetMeta.sidecarOf(file).lastModified()
-        if (key != cachedFor) {
-            cachedFor = key
-            cachedSettings = sync.settingsOf(file)
-        }
-        return cachedSettings
+    override fun applied(file: File) {
+        sync.reimport(file)
     }
 
     private fun boolRow(key: String, value: Boolean, change: (Boolean) -> BlenderImportSettings): BlenderImportSettings? {

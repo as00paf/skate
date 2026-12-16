@@ -19,7 +19,6 @@ object Icons {
     const val UNLOCK = "\uf09c"
     const val LINK = "\uf0c1"
     const val SUN = "\uf185"
-    const val MOON = "\uf186"
     const val CLOUD = "\uf0c2"
     const val SEARCH = "\uf002"
     const val RULER = "\uf545"

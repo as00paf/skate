@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import imgui.ImGui
@@ -141,21 +140,14 @@ class ConfigFileInspector(
     private val applied: (File, ConfigFileKind?) -> Unit = { _, _ -> },
 ) : FileInspector {
     private val draft = ConfigFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
 
     override fun handles(file: File): Boolean = ConfigFileDraft.handles(file)
 
     override fun render(file: File) {
-        val key = file to file.lastModified()
-        if (key != loadedFor || file != draft.file) {
-            loadedFor = key
-            runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
-        }
+        loaded.refresh(file, draft.file) { draft.show(file, it) }
 
-        ImGui.text("${Icons.SLIDERS} ${file.name}")
-        MImGui.textDisabled(strings.getString(ConfigFileKind.of(file)?.hintKey ?: "lbl.config.applies_on_play"))
-        ImGui.separator()
-        ImGui.spacing()
+        FileInspectorRows.header(Icons.SLIDERS, file, strings.getString(ConfigFileKind.of(file)?.hintKey ?: "lbl.config.applies_on_play"))
         draft.error?.let {
             MImGui.warningText("${Icons.INFO} ${strings.getString("lbl.config.invalid", it)}")
             return
@@ -168,18 +160,14 @@ class ConfigFileInspector(
         }
 
         ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, revert = draft::revert) { apply(file) }
     }
 
     private fun apply(file: File) {
         val saved = save(file, draft.text())
         if (saved) {
             draft.applied()
-            loadedFor = file to file.lastModified()
+            loaded.saved(file)
             applied(file, ConfigFileKind.of(file))
         }
     }

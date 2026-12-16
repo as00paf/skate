@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.animation.graph.NodePos
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImDrawList
 import imgui.ImGui
 import imgui.flag.ImGuiButtonFlags

@@ -83,6 +83,8 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     /** File > Update AI files: runs project.updateAiFiles on the open project. */
     object UpdateAiFilesRequested : ProjectEvent("project.action.update_ai_files_requested")
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
+    /** Start-up with --project (EditorLaunch): opens [file] like the last project; answered by [LoadLastProjectFinished]. */
+    data class LaunchProjectRequested(val file: File) : ProjectEvent("project.action.launch_project_requested")
     data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
 
     /** [keystorePasswords]: typed in the Export window for a project keystore; null reads the environment. */

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.events.PostProcessAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.components.POST_PROCESS_KEY
 import com.pafoid.skate.editor.imgui.components.PostProcessGesture
 import com.pafoid.skate.editor.imgui.components.PostProcessRowSink
 import com.pafoid.skate.editor.imgui.components.postProcessRows
@@ -18,6 +17,7 @@ import com.pafoid.skate.engine.render.post.PostProcessOverrides
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import imgui.ImGui
+import com.pafoid.skate.editor.imgui.components.POST_PROCESS_KEY
 
 /**
  * The Post-Processing window: the project defaults and the current scene's per-field overrides of every post effect.

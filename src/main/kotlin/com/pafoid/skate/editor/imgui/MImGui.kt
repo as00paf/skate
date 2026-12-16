@@ -1,17 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.imgui.data.Color
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.editor.imgui.components.FieldRange
 import imgui.ImGui
 import imgui.flag.ImGuiCol
-import imgui.flag.ImGuiCond
-import imgui.flag.ImGuiKey
-import imgui.flag.ImGuiStyleVar
-import imgui.flag.ImGuiTableColumnFlags
-import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImInt
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -366,14 +360,6 @@ object MImGui {
         }
     }
 
-    fun toolbarGroup(content: () -> Unit) {
-        ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, 2f, 2f)
-        content()
-        ImGui.popStyleVar()
-        ImGui.sameLine()
-        ImGui.separator()
-        ImGui.sameLine()
-    }
 
     fun dragFloat3(label: String, values: FloatArray, speed: Float = 0.01f): Boolean {
         var changed = false

@@ -159,33 +159,25 @@ class ItemFileInspector(
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = ItemFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
 
     override fun handles(file: File): Boolean = ItemFileDraft.handles(file)
 
-    internal fun refresh(file: File) {
-        val key = file to file.lastModified()
-        if (key == loadedFor && file == draft.file) return
-        loadedFor = key
-        runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
-    }
+    internal fun refresh(file: File) = loaded.refresh(file, draft.file) { draft.show(file, it) }
 
     internal fun apply(file: File): Boolean {
         if (draft.problems().isNotEmpty()) return false
         val saved = save(file, draft.text(engine.assetsManager.paths::relativize))
         if (!saved) return false
         draft.applied()
-        loadedFor = file to file.lastModified()
+        loaded.saved(file)
         return true
     }
 
     override fun render(file: File) {
         refresh(file)
         val strings = engine.stringManager
-        ImGui.text("${Icons.SLIDERS} ${file.name}")
-        MImGui.textDisabled(strings.getString("$ITEM.hint"))
-        ImGui.separator()
-        ImGui.spacing()
+        FileInspectorRows.header(Icons.SLIDERS, file, strings.getString("$ITEM.hint"))
         draft.error?.let {
             MImGui.warningText("${Icons.INFO} ${strings.getString("$ITEM.invalid", it)}")
             return
@@ -211,13 +203,7 @@ class ItemFileInspector(
 
         draft.problems().forEach { MImGui.warningText("${Icons.INFO} ${strings.getString(it)}") }
         ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        ImGui.beginDisabled(draft.problems().isNotEmpty())
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, draft.problems().isEmpty(), draft::revert) { apply(file) }
     }
 
     private fun stats(strings: StringManager, item: ItemDef) {

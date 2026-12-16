@@ -5,14 +5,6 @@ import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
-import com.pafoid.skate.editor.ui.windows.input.GamepadLayout
-import com.pafoid.skate.editor.ui.windows.input.InputContextRows
-import com.pafoid.skate.editor.ui.windows.input.InputEventLog
-import com.pafoid.skate.editor.ui.windows.input.InputLogAction
-import com.pafoid.skate.editor.ui.windows.input.InputLogEntry
-import com.pafoid.skate.editor.ui.windows.input.InputTestingModel
-import com.pafoid.skate.editor.ui.windows.input.RumbleTestSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding

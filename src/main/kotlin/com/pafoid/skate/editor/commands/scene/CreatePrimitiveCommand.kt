@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.commands.scene
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material

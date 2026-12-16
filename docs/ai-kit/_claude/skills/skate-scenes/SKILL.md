@@ -87,6 +87,7 @@ stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in s
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
+- Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
 ## Terrain, water, navigation

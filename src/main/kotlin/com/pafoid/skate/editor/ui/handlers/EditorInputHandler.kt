@@ -15,7 +15,6 @@ import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.vcs.VcsWindows
-import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -30,7 +29,6 @@ import org.joml.Vector2f
 import org.lwjgl.glfw.GLFW
 
 class EditorInputHandler(
-    private val clipboardService: ClipboardService,
     private val undoRedoManager: UndoRedoManager,
     private val editorInputState: EditorInputState,
     private val engine: Engine,

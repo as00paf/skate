@@ -33,6 +33,18 @@ class EditorSettingsManager(
     fun lastProjectFile(): File? = recentProjectPaths().firstOrNull()?.let(::File)
 
     /**
+     * A project opened from the launch arguments (EditorLaunch): opening and closing it leave the recent and last
+     * project lists as they were, so a scripted run does not change what the next normal start opens. Cleared when it
+     * closes, so opening it again from the editor is recorded as usual.
+     */
+    var transientProjectFile: File? = null
+
+    private fun isTransient(projectPath: String): Boolean {
+        val transient = transientProjectFile ?: return false
+        return runCatching { File(projectPath).canonicalFile == transient.canonicalFile }.getOrDefault(false)
+    }
+
+    /**
      * The recent project files that still exist, newest first. Missing ones (folder or .skateproject deleted or moved)
      * are pruned from the editor settings, which are saved only when something was removed.
      */
@@ -46,9 +58,12 @@ class EditorSettingsManager(
     }
 
     init {
-        eventSystem.subscribe<ProjectEvent.Closed> { event -> setLastClosedProjectPath(event.project.projectPath) }
+        eventSystem.subscribe<ProjectEvent.Closed> { event ->
+            if (isTransient(event.project.projectPath)) transientProjectFile = null
+            else setLastClosedProjectPath(event.project.projectPath)
+        }
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
-            addToRecentProjects(event.project.projectPath)
+            if (!isTransient(event.project.projectPath)) addToRecentProjects(event.project.projectPath)
             // The viewport follows the project's graphics settings (post-processing quality too) from the moment it
             // opens, not only after one of them is changed.
             event.project.graphicsSettings().applyToEngine()
@@ -127,9 +142,10 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    fun updateCompletionSettings(autoPopup: Boolean, delayMs: Int) {
+    fun updateCompletionSettings(autoPopup: Boolean, delayMs: Int, signatureHelp: Boolean = editorSettings.signatureHelp) {
         editorSettings.completionAutoPopup = autoPopup
         editorSettings.completionDelayMs = delayMs.coerceIn(0, 2000)
+        editorSettings.signatureHelp = signatureHelp
         saveSettings()
     }
 
@@ -157,7 +173,6 @@ class EditorSettingsManager(
         saveSettings()
     }
 
-    fun setShowTooltips(show: Boolean) = update { it.copy(showTooltips = show) }
 
     fun updateGameJarPath(path: String?) {
         editorSettings = editorSettings.copy(gameJarPath = path?.trim()?.ifEmpty { null })
