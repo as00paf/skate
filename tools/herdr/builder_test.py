@@ -346,6 +346,11 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("unit", ["detekt"]), (lint["lane"], lint["tasks"]))
         self.assertEqual(["detektBaseline"], builder.build_request("lint", wt, baseline=True)["tasks"])
         self.assertEqual([":tools:cli:detekt"], builder.build_request("lint", wt, module="tools:cli")["tasks"])
+        # TLG-104: --module root lints the root project alone; for the other verbs root is the same as no module.
+        self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
+        self.assertEqual([":detektBaseline"], builder.build_request("lint", wt, module="root", baseline=True)["tasks"])
+        self.assertEqual(builder.build_request("test", wt), builder.build_request("test", wt, module="root"))
+        self.assertEqual([":testGpu"], builder.build_request("gpu", wt, module="root")["tasks"])
         self.assertEqual([":engine-runtime:detektBaseline"],
                          builder.build_request("lint", wt, module="engine-runtime", baseline=True)["tasks"])
         for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}):
