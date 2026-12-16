@@ -1,8 +1,8 @@
 id: SCR-35
 title: Cleanup: SCR dead and test-only code from the QA-50 report
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-15
