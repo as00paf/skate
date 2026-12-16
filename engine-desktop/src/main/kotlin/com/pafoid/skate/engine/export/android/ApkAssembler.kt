@@ -70,8 +70,8 @@ class AndroidApp(
  *
  * 1. the pack's scripts must all run on Android ([androidUnsupportedScripts]);
  * 2. the template's entries are copied, each compressed or stored as it was, without its old signature, pack or
- *    scripts or module; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher icons
- *    (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
+ *    scripts or module; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher
+ *    icons (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
  *    icon, at each one's size;
  * 3. `assets/game.bin` is added stored, so the player reads it in place, and each Kotlin script's dex (`dexScripts`,
  *    `ScriptDexer.dexPack`) as `assets/skate/scripts/<key>.dex`, and the game module's as

@@ -14,10 +14,10 @@ import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
 /**
- * Turns a pack's precompiled Kotlin scripts and its game module into dex for Android, which cannot load JVM class files. Each
- * `skate/scripts/<key>.jar` of the pack becomes `skate/scripts/<key>.dex` under the output folder: APK assets at the
- * same paths, which the player reads beside `game.bin`. The pack itself is unchanged, so one pack serves every
- * platform. [dex] converts one jar (`d8` by default).
+ * Turns a pack's precompiled Kotlin scripts and its game module into dex for Android, which cannot load JVM class
+ * files. Each `skate/scripts/<key>.jar` of the pack becomes `skate/scripts/<key>.dex` under the output folder: APK
+ * assets at the same paths, which the player reads beside `game.bin`. The pack itself is unchanged, so one pack serves
+ * every platform. [dex] converts one jar (`d8` by default).
  */
 class ScriptDexer(private val dex: (ByteArray) -> ByteArray) {
 
@@ -48,7 +48,9 @@ class ScriptDexer(private val dex: (ByteArray) -> ByteArray) {
     private fun dexModule(readBytes: (String) -> ByteArray?, outputDir: File): File? {
         if (readBytes(PackedGameModule.INFO_PATH) == null) return null
         val jar = readBytes(PackedGameModule.JAR_PATH)
-            ?: throw IOException("the pack names a game module but does not hold ${PackedGameModule.JAR_PATH}; export the game again")
+            ?: throw IOException(
+                "the pack names a game module but does not hold ${PackedGameModule.JAR_PATH}; export the game again",
+            )
         return write(outputDir, MODULE_DEX_PATH, dex(jar))
     }
 
