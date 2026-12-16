@@ -1,8 +1,8 @@
 id: AND-25
 title: Device check: ACES default shader links and draws on the GL ES 3.0 tier
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-android
 deps: REN-105
 note: 
 created: 2026-12-15
