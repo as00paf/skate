@@ -1,6 +1,6 @@
 id: AST-89
 title: glTF colour factors: linear in files, sRGB in Material; regenerate engine-written GLBs
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 
