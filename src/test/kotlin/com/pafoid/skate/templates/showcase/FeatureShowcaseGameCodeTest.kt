@@ -16,11 +16,14 @@ import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import io.mockk.every
 import io.mockk.mockk
@@ -54,10 +57,14 @@ class FeatureShowcaseGameCodeTest {
         .apply { projectAssetsDir = "P\\Assets\\" }
     private val serializer = Serializer()
 
-    /** As the editor opens it: saved by the template, then loaded before the code is compiled. */
+    /**
+     * As the editor opens it: saved by the template, then loaded before the code is compiled. Parent and owner links
+     * are not serialized; `SceneManager.prepareScene` sets them, as here.
+     */
     private val scene: Scene = ScenePlaySnapshot
         .capture(FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs), serializer)
         .decode(serializer)
+        .also { s -> s.linkChildren(); s.getAllChildren().forEach { go -> go.components.forEach { it.gameObject = go } } }
 
     private val errors = mutableListOf<ScriptError>()
     private val host = ProjectModuleHost(project, serializer, { errors += it }, ledger = HookLedger())
@@ -136,7 +143,7 @@ class FeatureShowcaseGameCodeTest {
     }
 
     @Test
-    fun `the coins lie on the skater's line, and the Lua system collects each one it reaches once`() {
+    fun `the coins lie on the skater's line, and the Lua system removes each one it reaches and counts it on the HUD`() {
         val (_, coins) = play()
         val skater = position(FeatureShowcase.SURFACES_SKATER)
         repeat(FeatureShowcase.COIN_COUNT) { i ->
@@ -146,17 +153,58 @@ class FeatureShowcaseGameCodeTest {
         }
 
         coins.update(DT)
-        repeat(FeatureShowcase.COIN_COUNT) { i -> assertEquals(FeatureShowcase.COIN_HEIGHT, position(FeatureShowcase.coinName(i)).y, 1e-3f) }
+        assertEquals(FeatureShowcase.COIN_COUNT, coinsLeft(), "none in reach at the start")
+        assertFalse(label().visible, "the count shows from the first coin")
 
-        val first = position(FeatureShowcase.coinName(0))
-        skater.set(first.x + 0.5f, skater.y, first.z)
+        reach(0)
         coins.update(DT)
         coins.update(DT)
 
-        assertEquals(FeatureShowcase.COIN_HEIGHT + FeatureShowcase.COIN_JUMP, first.y, 1e-3f, "jumped once, not twice")
-        assertEquals(true, coin(0).getComponent<ScriptDataComponent>()!!.values["collected"])
-        assertEquals(FeatureShowcase.COIN_HEIGHT, position(FeatureShowcase.coinName(1)).y, 1e-3f, "out of reach")
         assertEquals(emptyList<ScriptError>(), errors)
+        assertEquals(null, scene.findFirstByName(FeatureShowcase.coinName(0)), "collected, gone with its disc")
+        assertEquals(null, scene.findFirstByName(FeatureShowcase.coinName(0) + " disc"))
+        assertEquals(FeatureShowcase.COIN_COUNT - 1, coinsLeft())
+        assertTrue(label().visible)
+        assertEquals(listOf("1", "${FeatureShowcase.COIN_COUNT}"), labelText().args, "counted once")
+        assertEquals(emptyList<ScriptError>(), errors)
+    }
+
+    @Test
+    fun `the coin count starts again with each Play`() {
+        val (_, coins) = play()
+        coins.update(DT)
+        reach(0)
+        coins.update(DT)
+        host.stopPlay()
+
+        host.startPlay(engine)
+        val again = coinSystem().also { it.init(scene) }
+        again.update(DT)
+        reach(1)
+        again.update(DT)
+
+        assertEquals(emptyList<ScriptError>(), errors)
+        assertEquals(listOf("1", "${FeatureShowcase.COIN_COUNT - 1}"), labelText().args, "this Play's coins, from 0")
+        assertEquals(emptyList<ScriptError>(), errors)
+    }
+
+    private fun coinsLeft() = (0 until FeatureShowcase.COIN_COUNT).count { scene.findFirstByName(FeatureShowcase.coinName(it)) != null }
+
+    private fun reach(i: Int) {
+        val p = position(FeatureShowcase.coinName(i))
+        position(FeatureShowcase.SURFACES_SKATER).set(p.x + 0.5f, p.y, p.z)
+    }
+
+    private fun labelText() = scene.findFirstByName(FeatureShowcase.COIN_LABEL)!!.getComponent<UITextComponent>()!!
+    private fun label() = scene.findFirstByName(FeatureShowcase.COIN_LABEL)!!.getComponent<UIElementComponent>()!!
+
+    @Test
+    fun `the coin count label exists in English and French`() {
+        listOf("showcase.properties", "showcase_fr.properties").forEach { file ->
+            val table = Properties().apply { File("assets/Data/strings/game/$file").reader(Charsets.UTF_8).use { load(it) } }
+            val text = table.getProperty("showcase.coins")
+            assertTrue(text?.contains("%1\$s") == true && text.contains("%2\$s"), "$file: $text")
+        }
     }
 
     @Test

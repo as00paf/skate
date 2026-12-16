@@ -948,6 +948,8 @@ object FeatureShowcase {
     const val PROMPT_LABEL = "PromptLabel"
     /** Shows the trick the Surfaces skater just landed ([HUD_SCRIPT], from `trick.completed`). */
     const val TRICK_LABEL = "TrickLabel"
+    /** Counts the coins collected so far (`Code/Coins.lua`, through `getComponent("UiText")`). */
+    const val COIN_LABEL = "CoinLabel"
     /** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */
     const val HUD_LABEL_WIDTH = 480f
     const val VEHICLE_CAR = "[Vehicle] Car"
@@ -1014,8 +1016,6 @@ object FeatureShowcase {
     const val COIN_START_Z = 1.5f
     const val COIN_SPACING = 2.5f
     const val COIN_HEIGHT = 0.6f
-    /** `Code/Coins.lua` lifts a collected coin this far. */
-    const val COIN_JUMP = 2f
     const val SPIN_OPTION = "showcase.spin"
 
     fun writeCode(projectDir: File) {
@@ -1977,14 +1977,14 @@ object FeatureShowcase {
 
         /**
          * Game code: `Code/Spinner.kt` turns them ([SPINNER_TYPE], kept as a [MissingComponent] until the project's
-         * code compiles) and `Code/Coins.lua` collects each one the skater reaches ([COIN_TYPE]): it jumps [COIN_JUMP] m.
+         * code compiles) and `Code/Coins.lua` collects each one the skater reaches ([COIN_TYPE]): the coin disappears and [COIN_LABEL] counts it.
          */
         private fun coins(x: Float) {
             val gold = Material(baseColor = Vector4f(1f, 0.78f, 0.2f, 1f), metallicFactor = 0.9f, roughnessFactor = 0.3f)
             repeat(COIN_COUNT) { i ->
                 val coin = node(coinName(i), at("surfaces", x, COIN_HEIGHT, COIN_START_Z - i * COIN_SPACING))
                     .addComponent(MissingComponent(SPINNER_TYPE, JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(COIN_DEGREES_PER_SECOND)))))
-                    .addComponent(ScriptDataComponent(COIN_TYPE, mapOf("value" to 1.0, "radius" to COIN_RADIUS, "collected" to false)))
+                    .addComponent(ScriptDataComponent(COIN_TYPE, mapOf("value" to 1.0, "radius" to COIN_RADIUS)))
                 // Stood on its edge; the parent's yaw spins it.
                 coin.addChild(mesh(coinName(i) + " disc", EngineDefaults.Models.CYLINDER, Vector3f(), Vector3f(0.3f, 0.03f, 0.3f), gold,
                     rotation = Vector3f(90f, 0f, 0f)))
@@ -2131,6 +2131,8 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.breath", listOf("100"), Vector4f(0.8f, 0.95f, 1f, 1f), 30f, alignX = 0.5f)))
                 addChild(uiNode(TRICK_LABEL, 0.5f, 1f, 0f, -215f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("trick.ollie", color = Vector4f(1f, 0.85f, 0.3f, 1f), fontSize = 32f, alignX = 0.5f)))
+                addChild(uiNode(COIN_LABEL, 0.5f, 1f, 0f, -260f, HUD_LABEL_WIDTH, 40f).hidden()
+                    .addComponent(UITextComponent("showcase.coins", listOf("0", COIN_COUNT.toString()), Vector4f(1f, 0.78f, 0.2f, 1f), 30f, alignX = 0.5f)))
             })
             // ODbL: the licence notice shows whenever the city is in the scene
             city?.let { c ->

@@ -81,13 +81,19 @@ A project script defines `register(hooks)` (Lua: a global function; TypeScript: 
 
 ```lua
 function register(hooks)
-  hooks.component("Coin", { value = 1, radius = 0.9, collected = false })
+  hooks.component("Coin", { value = 1, radius = 0.9 })
 
   local total = 0
   hooks.system("showcase.coins", { "Coin" }, function(ctx, dt)
     for _, coin in ipairs(ctx.entities) do
       local data = coin.data("Coin")
-      -- … when the skater reaches it: data.collected = true, lift the coin, add data.value to total
+      -- … when the skater reaches it:
+      if ctx.scene.destroy(coin) then
+        total = total + data.value
+        local text = ctx.scene.find("CoinLabel").getComponent("UiText")
+        text.args = { tostring(total), "3" }
+        text.visible = true
+      end
     end
   end)
 end
@@ -139,6 +145,4 @@ project scripts with their state. Both are also MCP tools.
   the first compile after starting the editor takes about 5 seconds).
 - The editor reloads `Code/` when a `.kt` file changes. A change to a project script alone is picked up at the next
   `.kt` save or when the project is reopened.
-- From a Lua script, `getComponent("UiText")` is not available yet (drive UI text from a Kotlin script), and
-  `ctx.scene.destroy` does nothing in a project script system.
 - Code that loops forever freezes the game, as it would in any engine.

@@ -33,13 +33,14 @@ agent: the steps below in the running editor (what you see, the pause menu, ridi
 5. Open the pause menu (**Esc**, gamepad **Start**): it has a **Spin: normal** button. Click it: **Spin: fast**, and the coins spin 4
    times faster; click again: **Spin: slow**. Close the menu. Stop Play and press Play again: the choice is kept.
 6. Take control of `[Surfaces] Skater` (**T**), then press **C** twice to reach `[Surfaces] Camera`. Get on the board
-   and ride straight ahead (towards the coins). Each coin you pass through jumps 2 m up and stays there, and the
-   Console logs **coin collected: 1**, **2**, **3**. A coin you already took is not counted again. Walking
-   through a coin collects it too.
+   and ride straight ahead (towards the coins). Each coin you pass through disappears; under the trick label, in
+   gold, **Coins: 1 / 3**, then **2 / 3**, **3 / 3** appears (French: **Pièces : 1 / 3**), and the Console logs
+   **coin collected: 1**, **2**, **3**. Walking through a coin collects it too.
 7. Ollie and do a flip trick in the air (see the Controls panel for your control scheme). When you land it, bottom
    centre of the screen, under where the breath meter shows, reads the trick's name in yellow (**Kickflip**,
    **Heelflip**, …) for about 2.5 seconds.
-8. Stop Play: the coins are back in their places.
+8. Stop Play: the coins are back in their places and the count is hidden. Press Play again and take a coin: the
+   count starts again at **Coins: 1 / 3**.
 9. Hot reload: open `Code/Spinner.kt` (double-click it: Script Editor). In `SpinnerSystem.update`, change
    `rotation.y + spinner.degreesPerSecond` to `rotation.y - spinner.degreesPerSecond` and save (Ctrl+S). The status
    bar shows **Compiling Code/…**, then **Code/ ready**. Press Play: the coins spin the other way. Put the `+` back
