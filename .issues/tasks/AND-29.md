@@ -1,6 +1,6 @@
 id: AND-29
 title: docs/android.md: mobile shadows and REN-109 fps row; confirmation ShowcasePlayerTest
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: AND-27
