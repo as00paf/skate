@@ -33,6 +33,11 @@ for f in "$src"/*.agent.md; do
   while IFS= read -r line; do
     missing+=("$(basename "$f"): runs Gradle directly instead of tools/herdr/build.sh: ${line:0:120}")
   done < <(grep -i 'gradlew' <<<"$build" | grep -iv 'never' || true)
+  # TLG-104: a domain agent (one that reports DONE with its tests) runs build.sh lint before DONE and reports it there.
+  if grep -q '`DONE <TASK-ID>:.*(tests:' "$f"; then
+    grep -q 'build.sh lint' <<<"$build" || missing+=("$(basename "$f"): '## Build & test' does not run build.sh lint before DONE")
+    grep -q '`DONE <TASK-ID>:.*lint:' "$f" || missing+=("$(basename "$f"): the DONE line does not report lint")
+  fi
 done
 if ((${#missing[@]})); then
   printf 'sync-agents: %s\n' "${missing[@]}" >&2

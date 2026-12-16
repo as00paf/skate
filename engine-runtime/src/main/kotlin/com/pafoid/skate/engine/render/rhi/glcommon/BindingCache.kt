@@ -44,11 +44,6 @@ internal class BindingCache(
         activeUnit = UNKNOWN
         textures.forEach { it.fill(UNKNOWN) }
     }
-
-    fun reset() {
-        if (vao > 0) glBindVao(0)
-        invalidate()
-    }
 }
 
 private const val UNKNOWN = -1

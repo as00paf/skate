@@ -7,11 +7,9 @@ object Assets {
     object Shaders {
         const val SPLASH = EngineDefaults.Shaders.SPLASH
         const val SHADER_3D_DEFAULT = EngineDefaults.Shaders.DEFAULT_3D
-        const val SHADER_3D_TEXTURE = EngineDefaults.Shaders.TEXTURE_3D
         const val SHADER_2D_BATCH = EngineDefaults.Shaders.BATCH_2D
         const val PICKING = EngineDefaults.Shaders.PICKING
         const val PICKING_3D = EngineDefaults.Shaders.PICKING_3D
-        const val SKYBOX = EngineDefaults.Shaders.SKYBOX
         const val DEBUG = EngineDefaults.Shaders.DEBUG_LINES_2D
         const val SKY_DOME = EngineDefaults.Shaders.SKY_DOME
         const val SHADOW = EngineDefaults.Shaders.SHADOW

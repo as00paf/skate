@@ -1,3 +1,4 @@
+// @skate-contract 1
 // Scene tone curve, shared by every shader that writes lit scene colour (meshes, terrain, water) and by the IBL
 // decode, which inverts it. Mirrors com.pafoid.skate.engine.render.post.ToneCurve; keep the two in sync (ToneCurveTest).
 //

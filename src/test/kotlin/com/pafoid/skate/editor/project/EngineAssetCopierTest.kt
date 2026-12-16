@@ -138,16 +138,16 @@ class EngineAssetCopierTest {
         File(engine, "assets/Fonts").apply { mkdirs() }.let { fonts -> EngineDefaults.Fonts.ALL.forEach { File(fonts, it.substringAfterLast('/')).writeText("font") } }
         val copier = EngineAssetCopier(engine)
         copier.copyEngineDefaults(project, copyAll = false).getOrThrow()
-        val skybox = File(assets, "Shaders/skybox.glsl")
+        val skydome = File(assets, "Shaders/skydome.glsl")
         val bloom = File(assets, "Shaders/post_bloom.glsl").apply { writeText("// my bloom") }
 
-        File(engineShaders, "skybox.glsl").writeText("// v2 skybox")
+        File(engineShaders, "skydome.glsl").writeText("// v2 skydome")
         File(engineShaders, "post_bloom.glsl").writeText("// v2 bloom")
         val refreshed = copier.refreshUnchangedShaders(project)
 
-        assertEquals(listOf(skybox.absoluteFile), refreshed.map { it.absoluteFile })
-        assertEquals("// v2 skybox", skybox.readText())
-        assertEquals(Hashing.sha256(skybox), AssetMeta.read(skybox)!!.settings[EngineDefaults.META_SHA256])
+        assertEquals(listOf(skydome.absoluteFile), refreshed.map { it.absoluteFile })
+        assertEquals("// v2 skydome", skydome.readText())
+        assertEquals(Hashing.sha256(skydome), AssetMeta.read(skydome)!!.settings[EngineDefaults.META_SHA256])
         assertEquals("// my bloom", bloom.readText())
     }
 

@@ -7,6 +7,8 @@ object ShaderConst {
     object Uniforms {
         const val PROGRESS = "uProgress"
         const val ALPHA = "uAlpha"
+        const val IMAGE_SCALE = "uImageScale"
+        const val IMAGE_SRGB = "uImageSrgb"
         const val TEXTURE = "uTexture"
         const val USE_BATCH = "uUseBatchId"
 

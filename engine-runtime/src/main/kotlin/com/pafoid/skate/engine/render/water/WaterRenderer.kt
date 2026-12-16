@@ -114,9 +114,6 @@ class WaterRenderer(
     fun material(reference: String): WaterMaterial =
         materials.getOrPut(reference) { WaterMaterial.resolve(reference, readText, resolveTexture) }
 
-    /** E.g. after a `.skmat` changed on disk. */
-    fun invalidateMaterials() = materials.clear()
-
     /** Wind-driven waves follow [env]. */
     fun configureWaves(water: WaterComponent, env: EnvironmentComponent?): WaterWaves =
         waves.configure(water.waves, water.windDrivenWaves, env?.windSpeed ?: 0f, env?.windDirection ?: 0f)

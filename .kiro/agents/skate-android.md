@@ -103,6 +103,12 @@ when your task changes the player app, its lifecycle or the APK, and say so in y
 the lead runs it once per integration round and CI runs it on every PR; run it only when the lead asks or you touch
 shared build files.
 
+Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --module <M>` for each module whose
+Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
+`engine-desktop`, `tools:cli`, `tools:mcp`). CI fails the PR on any finding the module's `detekt-baseline.xml` does not
+hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
+decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
+
 - `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
   Their own tests run with `build.sh test --module tools:cli` / `--module tools:mcp`.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
@@ -153,7 +159,7 @@ You run as the herdr agent `skate-android` (pane env `HERDR_ENV=1`). The lead (`
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
 3. If you are in a git worktree (branch `agents/android`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
-   - `DONE <TASK-ID>: <one-line summary> (tests: <command run>)`
+   - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`
    - `NEEDS <PREFIX>: <cross-domain request>` (optional, placed before DONE/BLOCKED)
 5. Optional: `herdr notification show "skate-android" --body "DONE <TASK-ID>" --sound done` when you finish.

@@ -214,6 +214,11 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
+    # `--module root` (TLG-104) is the root project: the same as no module, except that lint runs `:detekt` in the root
+    # project only instead of `detekt` in every project.
+    root_only = module == "root"
+    if root_only:
+        module = ""
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
@@ -241,7 +246,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     elif verb == "lint":
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
-        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
+        lane, tasks = "unit", [f"{prefix}:{task}" if module or root_only else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
@@ -1735,7 +1740,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      project, or in one with --module (root: the root project alone); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
@@ -1792,7 +1797,7 @@ def client(argv: list[str], out=print) -> int:
             elif a == "--rhi":
                 rhi = v
             elif a == "--module":
-                module = "" if v in ("root", ":") else v.lstrip(":")
+                module = "root" if v in ("root", ":") else v.lstrip(":")
             elif a == "--tests":
                 tests.append(v)
             else:

@@ -23,9 +23,10 @@ abstraction check and not build the full backend now.
 
 ## 2. How to run it (opt-in)
 
-The Vulkan backend is never used unless asked for: `-Dskate.rhi=vulkan` or the `SKATE_RHI=vulkan` environment
-variable (`RhiBackend.selected()`), and only the comparison test and tools honour it. The editor and the exported game
-always create an `OpenGlDevice`; OpenGL is unchanged.
+At the time of the spike the Vulkan backend was never used unless asked for: `-Dskate.rhi=vulkan` or the
+`SKATE_RHI=vulkan` environment variable. That switch is now test-only (`RhiBackend.selected()` in
+`src/test/.../rhi/vulkan/RhiBackend.kt`, read by the opt-in Vulkan GPU tests); exported games pick their backend from
+the project and `game.settings.json` (`GraphicsBackend.resolve`, `GameGraphics`).
 
 ```
 set SKATE_RHI=vulkan
@@ -55,8 +56,8 @@ milliseconds per shader on first use. Offline SPIR-V would make sense for a ship
 | Piece | File | Notes |
 |---|---|---|
 | GLSL 330 → Vulkan GLSL 450 | `GlslToVulkan.kt` | Loose uniforms of both stages → one std140 `Params` block (set 0, binding 0), declared identically in both stages; `#define`s hoisted so array sizes resolve; std140 blocks and samplers get shared bindings; varyings get locations matched by name (matrices take one per column); `gl_VertexID`/`gl_InstanceID` renamed. |
-| Depth range fix-up | `GlslToVulkan.kt`, `ClipSpace` | The vertex stage's `main` is wrapped and ends with `gl_Position.z = (z + w) / 2`: GL's [-1, 1] depth maps to Vulkan's [0, 1], so GL projection matrices, clears and depth tests stay as they are. |
-| Y flip | `ClipSpace`, `VkCommands.kt` | Negative viewport height (core in Vulkan 1.1): images land in memory top row first. Front faces stay counter-clockwise. `readPixels` returns rows bottom-first, the RHI's GL order, so readback is backend-neutral. Scissors convert from bottom-left to top-left. |
+| Depth range fix-up | `GlslToVulkan.kt` | The vertex stage's `main` is wrapped and ends with `gl_Position.z = (z + w) / 2`: GL's [-1, 1] depth maps to Vulkan's [0, 1], so GL projection matrices, clears and depth tests stay as they are. |
+| Y flip | `VkOrientation.kt`, `VkCommands.kt` | Negative viewport height (core in Vulkan 1.1): images land in memory top row first. Front faces stay counter-clockwise. `readPixels` returns rows bottom-first, the RHI's GL order, so readback is backend-neutral. Scissors convert from bottom-left to top-left. |
 | SPIR-V reflection | `SpirvReflection.kt` | Own parser (no SPIRV-Cross): block member offsets, array and matrix strides, block sizes, sampler bindings with dimension, array count and depth-compare flag, vertex inputs. |
 | Named parameters | `ParamsBlock.kt`, `VkShaderParams` | `ShaderParams.set("uName"/"uName[i]")` writes the reflected offset in the member's scalar type. A sampler's value is its texture unit, like GL (`SamplerUnits`). |
 | Descriptors | `VkCommands.kt` | One descriptor set per draw. `Params` and every std140 block are copied into a per-pass uniform ring, which gives GL's "value at draw time" semantics. Samplers read the texture bound to their unit; an unusable unit gets a dummy (opaque black, or far depth for shadow samplers). |

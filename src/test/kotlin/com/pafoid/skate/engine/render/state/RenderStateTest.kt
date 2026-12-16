@@ -71,17 +71,13 @@ class RenderStateTest {
     }
 
     @Test
-    fun BindingCache_InvalidateForcesRebindAndResetUnbindsKnownVao() {
+    fun BindingCache_InvalidateForcesRebind() {
         val calls = mutableListOf<String>()
         val c = BindingCache({ calls += "vao$it" }, { calls += "unit$it" }, { kind, id -> calls += if (kind == 0) "tex$id" else "tex$kind:$id" })
         c.bindVao(4)
+        assertFalse(c.bindVao(4))
         c.invalidate()
         assertTrue(c.bindVao(4))
-        calls.clear()
-        c.reset()
-        assertEquals(listOf("vao0"), calls)
-        calls.clear()
-        c.reset()
-        assertTrue(calls.isEmpty())
+        assertEquals(listOf("vao4", "vao4"), calls)
     }
 }

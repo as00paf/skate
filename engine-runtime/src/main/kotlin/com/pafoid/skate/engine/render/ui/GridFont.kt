@@ -16,8 +16,6 @@ class GridFont(
     override fun draw(list: UiDrawList, text: String, x: Float, y: Float, size: Float, r: Float, g: Float, b: Float, a: Float): Float =
         list.drawText(this, text, x, y, size * cellAspect, size, r, g, b, a)
 
-    fun hasGlyph(c: Char): Boolean = c.code - firstChar in 0 until columns * rows
-
     /** Null when the font does not contain it. */
     fun uv(c: Char): FloatArray? {
         val i = c.code - firstChar

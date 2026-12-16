@@ -122,7 +122,7 @@ private fun runGame(automation: GameAutomation?) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        host.run(GameLoop(host, gameLoopTarget(host, automation)))
+        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation))) }
     }
 }
 
