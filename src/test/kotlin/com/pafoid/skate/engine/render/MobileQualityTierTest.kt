@@ -80,6 +80,19 @@ class MobileQualityTierTest {
     }
 
     @Test
+    fun ssrSteps_FollowTheCappedPostQuality_UnlessTheTierCapsThem() {
+        assertEquals(PostProcessQualityCap.ssrSteps(PostProcessQuality.MEDIUM), tier.resolve(PostProcessQuality.ULTRA, ShadowQualityLevel.HIGH, 0).ssrSteps)
+        assertEquals(0, tier.resolve(PostProcessQuality.LOW, ShadowQualityLevel.HIGH, 0).ssrSteps)
+        assertEquals(4, MobileQualityTier(maxSsrSteps = 4).resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, 0).ssrSteps)
+
+        val config = PostProcessConfig(quality = PostProcessQuality.HIGH)
+        MobileQualityTier.apply(MobileQualityTier(maxSsrSteps = 0).resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, 0), config)
+        assertEquals(0, config.ssrSteps, "the config's ceiling holds whatever its quality")
+        config.maxSsrSteps = Int.MAX_VALUE
+        assertEquals(PostProcessQualityCap.ssrSteps(PostProcessQuality.MEDIUM), config.ssrSteps)
+    }
+
+    @Test
     fun apply_WritesTheEngineSettings() {
         val config = PostProcessConfig()
         MobileQualityTier.apply(tier.resolve(PostProcessQuality.HIGH, ShadowQualityLevel.HIGH, projectMsaaSamples = 4, projectLodBias = 1), config)
