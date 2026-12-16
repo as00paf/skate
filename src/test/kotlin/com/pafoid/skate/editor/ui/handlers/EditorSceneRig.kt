@@ -1,0 +1,67 @@
+package com.pafoid.skate.editor.ui.handlers
+
+import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.loading.StepExecutor
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import io.mockk.every
+import io.mockk.mockk
+import java.io.File
+
+/** Runs loading steps on the calling thread, at once. */
+object InlineSteps : StepExecutor {
+    override fun background(block: () -> Unit) = block()
+    override fun main(block: () -> Unit) = block()
+}
+
+/** A relaxed [ProjectManager] whose project directory is [dir]. */
+fun projectIn(dir: File?): ProjectManager = mockk<ProjectManager>(relaxed = true).also {
+    every { it.getProjectDirectory() } returns dir
+}
+
+/**
+ * What the editor's scene handlers run on in a test: a real [SceneManager], [EventSystem], [Serializer] and
+ * [UndoRedoManager] behind a relaxed [engine]. [isPlaying] answers `Engine.runtimePlaying`.
+ */
+class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
+    val events = EventSystem()
+    val serializer = Serializer()
+    val sceneManager =
+        SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+    val engine: Engine = mockk<Engine>(relaxed = true).also {
+        every { it.eventSystem } returns events
+        every { it.sceneManager } returns sceneManager
+        every { it.serializer } returns serializer
+        every { it.runtimePlaying } answers { isPlaying() }
+        every { it.logger } returns LoggerService()
+    }
+    val undo = UndoRedoManager(events, LoggerService())
+
+    /**
+     * A [SceneActionHandler] on [projects] as the editor wires it, with loading steps run inline. [pick] answers Save
+     * As; null keeps the handler's own file dialog.
+     */
+    fun sceneActions(projects: ProjectManager, pick: ((Scene) -> String?)? = null): SceneActionHandler {
+        val editorCamera = mockk<EditorCamera>(relaxed = true).also {
+            every { it.camera } returns CameraComponent()
+            every { it.transform } returns Transform()
+        }
+        val loading = LoadingRunner(events, InlineSteps)
+        val session = EditorSession(engine, projects, undo)
+        return if (pick == null) {
+            SceneActionHandler(engine, projects, undo, editorCamera, loading, session)
+        } else {
+            SceneActionHandler(engine, projects, undo, editorCamera, loading, session, pick)
+        }
+    }
+}

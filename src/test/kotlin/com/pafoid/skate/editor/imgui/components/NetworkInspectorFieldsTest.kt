@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Readout
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.GameObject
 
 class NetworkInspectorFieldsTest {
 

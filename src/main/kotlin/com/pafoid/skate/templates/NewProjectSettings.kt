@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import java.io.File
 

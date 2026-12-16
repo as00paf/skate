@@ -1,35 +1,35 @@
 package com.pafoid.skate.engine.core
 
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
-import com.pafoid.skate.engine.ecs.systems.ClothingMeshes
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
-import com.pafoid.skate.engine.ecs.systems.DebrisSystem
+import com.pafoid.skate.engine.ecs.systems.ClothingMeshes
 import com.pafoid.skate.engine.ecs.systems.CombatSystem
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
-import com.pafoid.skate.engine.assets.fracture.FractureAssets
-import com.pafoid.skate.engine.physics3d.destruction.FractureData
-import org.joml.Vector3f
-import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
+import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import java.io.File
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
+import org.joml.Vector3f
+import java.io.File
 
 /** Kept out of [Engine] so it can be tested without a GL context. */
 object EngineWiring {

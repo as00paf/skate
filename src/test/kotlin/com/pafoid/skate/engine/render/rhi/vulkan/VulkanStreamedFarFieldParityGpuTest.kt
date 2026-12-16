@@ -13,9 +13,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /** The camera moves 600 m, so chunks are evicted and re-streamed into reused slots and atlas layers. */
@@ -72,10 +70,7 @@ class VulkanStreamedFarFieldParityGpuTest {
 
     @Test
     fun StreamedFarField_EveryView_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk11"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
@@ -84,7 +79,7 @@ class VulkanStreamedFarFieldParityGpuTest {
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(counts.size == 4 && counts.all { it.first > 0 && it.second > 0 }, "detail chunks and far tiles drew: $counts")
         assertTrue(counts[0] == counts[2] && counts[1] == counts[3], "same chunks and tiles on both backends: $counts")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     private companion object {

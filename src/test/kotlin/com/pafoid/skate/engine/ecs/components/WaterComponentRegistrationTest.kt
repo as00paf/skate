@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.environment.GerstnerWave

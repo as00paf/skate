@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.ecs.GameObject
-import java.util.concurrent.ConcurrentHashMap
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A game's predicted player: the deterministic [step] that server and clients both run, and a scripted input source

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
-import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.gameplay.CharacterConfigs

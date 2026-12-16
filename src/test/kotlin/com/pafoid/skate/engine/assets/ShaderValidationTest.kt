@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
+import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,9 +17,7 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import org.lwjgl.glfw.GLFW.glfwMakeContextCurrent
 import org.lwjgl.glfw.GLFW.glfwTerminate
 import org.lwjgl.glfw.GLFW.glfwWindowHint
-import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import org.lwjgl.system.MemoryUtil.NULL
-import com.pafoid.skate.testing.GpuTest
 import java.io.File
 
 /** Compiles every engine shader on a real GL context (developer machines only, see [GpuTest]). */

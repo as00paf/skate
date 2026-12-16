@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.project
 
-import com.pafoid.skate.engine.settings.AudioSettings
 import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.settings.AudioSettings
 import kotlinx.serialization.Serializable
 
 @Serializable

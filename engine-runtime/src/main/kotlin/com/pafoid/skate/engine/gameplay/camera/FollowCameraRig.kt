@@ -6,9 +6,9 @@ import com.pafoid.skate.engine.ecs.components.deltaDegrees
 import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.engine.utils.CameraMotion
-import kotlin.math.abs
 import org.joml.Vector2f
 import org.joml.Vector3f
+import kotlin.math.abs
 
 data class FollowTarget(
     /** Feet. */

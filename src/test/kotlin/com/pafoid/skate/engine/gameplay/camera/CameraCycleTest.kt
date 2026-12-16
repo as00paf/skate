@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.gameplay.camera
 
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
-import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

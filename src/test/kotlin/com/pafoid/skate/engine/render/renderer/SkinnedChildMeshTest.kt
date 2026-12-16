@@ -3,9 +3,9 @@ package com.pafoid.skate.engine.render.renderer
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
@@ -22,8 +22,8 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
-import com.pafoid.skate.engine.render.shadow.CascadeFit
 import com.pafoid.skate.engine.render.shader.ShaderUploads
+import com.pafoid.skate.engine.render.shadow.CascadeFit
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.every
 import io.mockk.mockk

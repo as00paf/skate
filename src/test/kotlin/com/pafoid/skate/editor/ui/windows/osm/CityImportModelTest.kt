@@ -1,19 +1,18 @@
 package com.pafoid.skate.editor.ui.windows.osm
 
-import com.pafoid.skate.editor.operations.EditorSession
-import io.mockk.mockk
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityResult
 import com.pafoid.skate.editor.assetimport.osm.GeoBox
 import com.pafoid.skate.editor.assetimport.osm.GeoPoint
 import com.pafoid.skate.editor.assetimport.osm.OsmDataTest
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
 import com.pafoid.skate.editor.assetstore.StoreHttpException
 import com.pafoid.skate.editor.events.CityImportAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.CityImportActionHandler
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -25,6 +24,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull

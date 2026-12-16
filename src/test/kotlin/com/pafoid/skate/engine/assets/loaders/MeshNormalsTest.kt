@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.assets.loaders
 
 import org.junit.jupiter.api.Test
+import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.Assimp.aiGetErrorString
 import org.lwjgl.assimp.Assimp.aiImportFileFromMemory
 import org.lwjgl.assimp.Assimp.aiProcess_GenSmoothNormals
 import org.lwjgl.assimp.Assimp.aiReleaseImport
-import org.lwjgl.assimp.AIMesh
 import org.lwjgl.system.MemoryUtil
 import kotlin.math.abs
 import kotlin.math.sqrt

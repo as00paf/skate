@@ -16,9 +16,7 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /** The driving state is compared before the pixels, so a state mismatch fails as such and not as a pixel diff. */
@@ -112,10 +110,7 @@ class VulkanSurfaceTrailParityGpuTest {
 
     @Test
     fun SurfaceTrails_EveryView_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk13"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views + last).also { TerrainDebug.trailGeometry = true }
         uploaded = 0
@@ -129,7 +124,7 @@ class VulkanSurfaceTrailParityGpuTest {
         assertTrue(glStates[1][2] > glStates[0][2], "real depth adds the trail patch's triangles: $glStates")
         val (report, failures) = harness.compare("VK-13 surface trails parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     private val last = ParityView("record", SHOWCASE, colour) { e -> e.record() }

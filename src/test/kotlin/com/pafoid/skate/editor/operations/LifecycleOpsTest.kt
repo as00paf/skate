@@ -7,6 +7,9 @@ import com.pafoid.skate.editor.project.AndroidPackaging
 import com.pafoid.skate.editor.project.ApkBuilder
 import com.pafoid.skate.editor.project.BundleBuilder
 import com.pafoid.skate.editor.project.KeystorePasswords
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.export.android.ApkSigning
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.utils.AssetsPacker
@@ -16,11 +19,6 @@ import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameJarSearch
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.assertThrows
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -33,8 +31,10 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 import java.io.File
 import kotlin.io.path.createTempDirectory
 

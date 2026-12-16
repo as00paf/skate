@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTROLS_OVERLAY_BUTTON_SIZE
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager

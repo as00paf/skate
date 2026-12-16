@@ -1,20 +1,21 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UiAnchorPreset
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiProblem
 import com.pafoid.skate.engine.ui.UiRequirements
-import com.pafoid.skate.editor.events.ViewportAction
 import imgui.ImGui
 import imgui.type.ImInt
 import imgui.type.ImString
@@ -22,7 +23,6 @@ import org.joml.Vector4f
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
-import com.pafoid.skate.engine.ui.UICanvasComponent
 
 internal val UI_COMPONENT_PACKAGE = UICanvasComponent::class.java.packageName + "."
 

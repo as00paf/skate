@@ -1,9 +1,11 @@
 package com.pafoid.skate.engine.ecs
 
-import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -13,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
-import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
@@ -24,7 +25,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabStage
 import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.SceneAction
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import java.io.File
 

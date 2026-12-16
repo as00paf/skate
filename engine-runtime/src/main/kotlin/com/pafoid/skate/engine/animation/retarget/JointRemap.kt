@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.animation.retarget
 
 import com.pafoid.skate.engine.assets.cooked.BoneData
 import com.pafoid.skate.engine.assets.cooked.ModelData
-import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 
 sealed interface JointRemapResult {
     /** One array per mesh part, in input order. */

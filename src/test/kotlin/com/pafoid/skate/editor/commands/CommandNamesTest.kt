@@ -1,17 +1,17 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
+import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
-import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 
 private fun named(name: String): Command = mockk(relaxed = true) { every { getDisplayName() } returns name }
 

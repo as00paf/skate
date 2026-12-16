@@ -6,8 +6,9 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.environment.OceanRuntime
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -21,16 +22,15 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
-import com.pafoid.skate.engine.environment.OceanRuntime
 import com.pafoid.skate.engine.render.water.OceanRenderer
 import com.pafoid.skate.engine.render.water.WaterRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import kotlin.math.sqrt
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
+import kotlin.math.sqrt
 
 /**
  * Copies the scene colour and depth first, so water can refract and reflect without sampling its own target. Without

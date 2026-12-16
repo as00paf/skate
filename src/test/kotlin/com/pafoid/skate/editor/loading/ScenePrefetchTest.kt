@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.loading
 
-import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.addComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

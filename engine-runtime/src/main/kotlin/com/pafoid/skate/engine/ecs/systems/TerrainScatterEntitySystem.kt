@@ -17,12 +17,12 @@ import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toDegreesF
+import kotlinx.serialization.json.Json
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
-import kotlinx.serialization.json.Json
 
 /** Null when the prefab cannot be resolved. */
 fun interface ScatterPrefabResolver {

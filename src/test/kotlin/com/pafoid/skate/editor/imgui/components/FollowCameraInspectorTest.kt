@@ -1,12 +1,10 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
@@ -15,8 +13,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
-import imgui.ImGui
-import imgui.assertion.ImAssertCallback
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector2f
@@ -33,11 +29,7 @@ import java.util.Properties
 class FollowCameraInspectorTest {
 
     private val requested = mutableSetOf<String>()
-    private val strings = mockk<StringManager>(relaxed = true) {
-        every { getString(any()) } answers { firstArg<String>().also { requested += it } }
-        every { getString(any(), *anyVararg()) } answers { firstArg<String>().also { requested += it } }
-        every { hasString(any()) } returns true
-    }
+    private val strings = keyStrings(requested)
     private val scene = Scene("S")
     private val engine = mockk<Engine>(relaxed = true) {
         every { stringManager } returns strings
@@ -132,27 +124,12 @@ class FollowCameraInspectorTest {
         scene.isRunning = true
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
-        ImGui.createContext()
-        ImGui.setAssertCallback(object : ImAssertCallback() {
-            override fun imAssertCallback(assertion: String, line: Int, file: String) { asserts += "$assertion ($file:$line)" }
-        })
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1200f, 1600f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(1200f, 1600f, themes = false, theme = "dark", asserts = asserts) {
             repeat(2) {
-                ImGui.newFrame()
-                ImGui.begin("Inspector##follow")
-                cam.imgui(engine)
-                ImGui.end()
-                ImGui.render()
+                ImGuiTestHarness.windowFrame("Inspector##follow") {
+                    cam.imgui(engine)
+                }
             }
-        } finally {
-            ImGui.destroyContext()
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
         val expected = FollowCameraSections.ALL.map { "component.FollowCameraComponent.section.${it.key}" } +

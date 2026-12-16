@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.project.Project
 
 class CloseProjectCommand(
     private val projectManager: ProjectManager

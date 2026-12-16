@@ -1,9 +1,9 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.project.Project
 import java.io.File
 
 /** Every asset reference is written relative to the project folder, so the project can be moved or exported. */

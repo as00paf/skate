@@ -2,8 +2,8 @@ package com.pafoid.skate.editor.assets
 
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.render.shader.ShaderTemplates

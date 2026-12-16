@@ -11,10 +11,10 @@ import com.pafoid.skate.editor.vcs.BranchNames
 import com.pafoid.skate.editor.vcs.MergeConfirmModel
 import com.pafoid.skate.editor.vcs.MergePreviewSlot
 import com.pafoid.skate.editor.vcs.VcsSession
+import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
-import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString

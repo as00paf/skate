@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.settings.EditorCameraSettings
 import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.settings.EditorCameraSettings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent

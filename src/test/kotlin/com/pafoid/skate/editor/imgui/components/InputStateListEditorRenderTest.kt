@@ -1,10 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.ActionValue
@@ -17,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class InputStateListEditorRenderTest {
     private val input = InputStateComponent()
@@ -28,15 +24,7 @@ class InputStateListEditorRenderTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
+        val io = ImGuiTestHarness.open(theme = "dark")
         val strings = mockk<StringManager>(relaxed = true)
         every { strings.getString(any()) } answers { firstArg<String>().substringAfterLast('.') }
         every { strings.getString(any(), *anyVararg()) } answers { firstArg<String>().substringAfterLast('.') }
@@ -50,19 +38,15 @@ class InputStateListEditorRenderTest {
 
     @AfterEach
     fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
+        ImGuiTestHarness.close()
     }
 
     private fun frames(n: Int = 3) = repeat(n) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(500f, 700f)
-        ImGui.begin("Inspector")
-        tracker.track(input) { input.imgui(engine) }
-        val active = ImGui.isAnyItemActive()
-        ImGui.end()
-        ImGui.render()
+        var active = false
+        ImGuiTestHarness.windowFrame("Inspector", 20f, 20f, width = 500f, height = 700f) {
+            tracker.track(input) { input.imgui(engine) }
+            active = ImGui.isAnyItemActive()
+        }
         edits += tracker.settle(active)
     }
 

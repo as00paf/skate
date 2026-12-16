@@ -2,9 +2,9 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.acceptsName
 import java.io.File

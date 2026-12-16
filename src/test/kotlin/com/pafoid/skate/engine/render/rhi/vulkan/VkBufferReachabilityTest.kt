@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.architecture.MainSources
-import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.io.path.readText
 
 /**
  * Once only the raw address of a caller's buffer is left, a GC can free a GC-managed direct buffer mid-copy, so every

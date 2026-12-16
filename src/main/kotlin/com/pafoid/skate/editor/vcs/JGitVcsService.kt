@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.vcs.auth.GitCredential
 import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 import org.eclipse.jgit.api.CheckoutCommand
+import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.MergeCommand
 import org.eclipse.jgit.api.MergeResult
 import org.eclipse.jgit.api.ResetCommand
 import org.eclipse.jgit.api.TransportCommand
-import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.api.errors.CheckoutConflictException
 import org.eclipse.jgit.api.errors.GitAPIException
 import org.eclipse.jgit.api.errors.NotMergedException

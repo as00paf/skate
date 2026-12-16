@@ -1,17 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.engine.assets.loading.AssetState
-import com.pafoid.skate.engine.assets.loading.AssetTicket
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.loading.AssetState
+import com.pafoid.skate.engine.assets.loading.AssetTicket
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.FakeAudioBackend
-import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
@@ -52,7 +50,7 @@ class AssetBrowserSelectGuardTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
+        ImGuiTestHarness.open(themes = false, theme = "dark")
         ImGui.setAssertCallback(object : ImAssertCallback() {
             override fun imAssertCallback(assertion: String, line: Int, file: String) {
                 asserts += "$case: $assertion ($file:$line)"
@@ -60,18 +58,11 @@ class AssetBrowserSelectGuardTest {
                 System.err.println("EDT-98 guard: ImGui assert in $case: $assertion ($file:$line)")
             }
         })
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.sync("dark")
     }
 
     @AfterEach
     fun teardown() {
-        ImGui.destroyContext()
+        ImGuiTestHarness.close()
         audio.close()
         project.deleteRecursively()
     }
@@ -101,13 +92,13 @@ class AssetBrowserSelectGuardTest {
     }
 
     private fun frame(tab: AssetBrowserTab, search: ImString) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(0f, 0f)
-        ImGui.setNextWindowSize(WIDTH, HEIGHT)
-        ImGui.begin("Asset Browser##guard", imgui.flag.ImGuiWindowFlags.NoMove or imgui.flag.ImGuiWindowFlags.NoTitleBar)
-        tab.imgui("guard", search)
-        ImGui.end()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(0f, 0f)
+            ImGui.setNextWindowSize(WIDTH, HEIGHT)
+            ImGui.begin("Asset Browser##guard", imgui.flag.ImGuiWindowFlags.NoMove or imgui.flag.ImGuiWindowFlags.NoTitleBar)
+            tab.imgui("guard", search)
+            ImGui.end()
+        }
     }
 
     @Test

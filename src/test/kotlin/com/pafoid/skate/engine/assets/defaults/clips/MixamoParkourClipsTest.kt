@@ -7,19 +7,19 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.sampleWeight
+import com.pafoid.skate.engine.animation.graph.ClipMotion
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import com.pafoid.skate.engine.animation.graph.ClipMotion
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import io.mockk.mockk
+import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.joml.Vector2f
 import org.junit.jupiter.api.Test
 import java.io.File
 

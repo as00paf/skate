@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.editor.data.EditorInputMappings
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.ui.UiActions
-import org.lwjgl.glfw.GLFW
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.lwjgl.glfw.GLFW
 
 class PlayModeGuardsTest {
     private val actions = CharacterActions.register(UiNavigationActions.register(ActionMap()))

@@ -1,14 +1,8 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.systems.DebrisSystem
-import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_BUDGET_LOW
-import com.pafoid.skate.engine.physics3d.destruction.FractureData
-import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
-import org.junit.jupiter.api.AfterEach
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
@@ -16,10 +10,12 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.PrefabFileResolver
@@ -27,9 +23,13 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.DestructibleDamaged
 import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_BUDGET_LOW
+import com.pafoid.skate.engine.physics3d.destruction.FractureData
+import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull

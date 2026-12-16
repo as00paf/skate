@@ -2,25 +2,21 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.events.WaterAction
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.loadFonts
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.WaterActionHandler
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.environment.WindField
-import imgui.ImGui
-import imgui.assertion.ImAssertCallback
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -111,11 +107,7 @@ class WaterInspectorTest {
 
     private val asked = mutableListOf<String>()
     private val asserts = mutableListOf<String>()
-    private val strings = mockk<StringManager>(relaxed = true) {
-        every { getString(any()) } answers { firstArg<String>().also { asked += it } }
-        every { getString(any(), *anyVararg()) } answers { firstArg<String>().also { asked += it } }
-        every { hasString(any()) } returns false
-    }
+    private val strings = keyStrings(asked, known = false)
 
     @AfterEach
     fun teardown() {
@@ -130,29 +122,12 @@ class WaterInspectorTest {
             every { sceneManager.currentScene } returns scene
         }
         MImGui.strings = strings
-        ImGui.createContext()
-        ImGui.setAssertCallback(object : ImAssertCallback() {
-            override fun imAssertCallback(assertion: String, line: Int, file: String) {
-                asserts += assertion
-            }
-        })
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1280f, 900f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(1280f, 900f, themes = false, theme = "dark", asserts = asserts) {
             repeat(2) {
-                ImGui.newFrame()
-                ImGui.begin("Properties##water_probe")
-                draw(engine)
-                ImGui.end()
-                ImGui.render()
+                ImGuiTestHarness.windowFrame("Properties##water_probe") {
+                    draw(engine)
+                }
             }
-        } finally {
-            ImGui.destroyContext()
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
     }

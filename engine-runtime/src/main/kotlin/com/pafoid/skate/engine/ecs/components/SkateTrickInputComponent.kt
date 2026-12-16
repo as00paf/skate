@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.ecs.components
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.gameplay.skate.input.ControlScheme
 import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.ControlTuning
-import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 

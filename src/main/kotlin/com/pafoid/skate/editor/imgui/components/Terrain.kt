@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EnumLabels
+import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.EditorModal
-import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.terrain.TerrainInspectorEdits
 import com.pafoid.skate.editor.terrain.TerrainPins
 import com.pafoid.skate.editor.terrain.TerrainRanges
@@ -21,13 +21,13 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.estimateChunkBytes
-import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import com.pafoid.skate.engine.render.terrain.SurfaceDebugView
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt

@@ -1,22 +1,22 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.RenderGraphAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.settings.ShadowQuality
 import imgui.ImDrawList
 import imgui.ImGui
 import imgui.flag.ImGuiButtonFlags

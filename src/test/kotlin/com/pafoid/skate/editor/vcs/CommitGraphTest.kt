@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.vcs
 
+import com.pafoid.skate.editor.imgui.data.Theme
 import com.pafoid.skate.editor.vcs.CommitGraph.Row
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.editor.imgui.data.Theme
 
 class CommitGraphTest {
     private fun c(id: String, vararg parents: String, msg: String = id, author: String = "T") =

@@ -1,14 +1,13 @@
 package com.pafoid.skate.engine.assets.terrain
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.pack.PackedGuids
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -18,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp

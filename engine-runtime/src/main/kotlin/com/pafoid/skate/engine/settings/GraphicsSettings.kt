@@ -1,17 +1,17 @@
 package com.pafoid.skate.engine.settings
 
+import com.pafoid.skate.engine.core.DebrisSettings
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.lod.LodSettings
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
-import com.pafoid.skate.engine.core.DebrisSettings
 import kotlinx.serialization.Serializable
-import com.pafoid.skate.engine.project.Project
 
 @Serializable
 data class GraphicsSettings(

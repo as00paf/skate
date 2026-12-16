@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.events.EditorError
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService

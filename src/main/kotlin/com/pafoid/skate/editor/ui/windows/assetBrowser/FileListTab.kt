@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.events.FractureAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -9,9 +8,10 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui

@@ -1,19 +1,19 @@
 package com.pafoid.skate.engine.assets
 
-import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetDiscovery
-import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkKey
 import com.pafoid.skate.engine.animation.edit.SkTrack
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.FileType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
-import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
 import com.pafoid.skate.engine.render.rhi.RhiShader
 import com.pafoid.skate.engine.render.rhi.ShaderCompileError
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.ShaderStage
+import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL20.GL_COMPILE_STATUS
 import org.lwjgl.opengl.GL20.GL_FALSE

@@ -27,6 +27,8 @@ import org.lwjgl.vulkan.VK10.VK_CULL_MODE_FRONT_BIT
 import org.lwjgl.vulkan.VK10.VK_CULL_MODE_NONE
 import org.lwjgl.vulkan.VK10.VK_FILTER_LINEAR
 import org.lwjgl.vulkan.VK10.VK_FILTER_NEAREST
+import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_SRGB_BLOCK
+import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_UNORM_BLOCK
 import org.lwjgl.vulkan.VK10.VK_FORMAT_D32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R16G16B16A16_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32A32_SFLOAT
@@ -35,8 +37,6 @@ import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32B32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32G32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SFLOAT
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R32_SINT
-import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_SRGB_BLOCK
-import org.lwjgl.vulkan.VK10.VK_FORMAT_BC3_UNORM_BLOCK
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_SRGB
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8G8B8A8_UNORM
 import org.lwjgl.vulkan.VK10.VK_FORMAT_R8_UNORM

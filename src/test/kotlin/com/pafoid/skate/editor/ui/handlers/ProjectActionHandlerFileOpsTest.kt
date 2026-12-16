@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent.CreateFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.DeleteFileRequested
 import com.pafoid.skate.editor.events.ProjectEvent.RenameFileRequested
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem

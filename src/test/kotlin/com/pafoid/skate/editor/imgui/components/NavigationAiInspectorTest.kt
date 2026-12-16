@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.navigation.NavBakeJob
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.ui.windows.assets.AiProfileFileInspector
@@ -38,6 +36,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.lang.reflect.Modifier
@@ -58,17 +57,12 @@ class NavigationAiInspectorTest {
         setLocale(locale)
     }
 
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1600f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
         engine = engine("en")
         InspectorEditTracker.shared.settle(anyItemActive = false) // nothing left over from another test
     }
@@ -87,19 +81,14 @@ class NavigationAiInspectorTest {
         AiProfileRows.probe = null
         NavBakes.shared = null
         AiProfiles.clear()
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
     }
 
     private fun frame(width: Float = 520f, body: () -> Unit): Float {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(0f, 0f)
-        ImGui.setNextWindowSize(width, 1500f)
-        ImGui.begin("Inspector")
-        body()
-        val scroll = ImGui.getScrollMaxX()
-        ImGui.end()
-        ImGui.render()
+        var scroll = 0f
+        ImGuiTestHarness.windowFrame("Inspector", 0f, 0f, width = width, height = 1500f) {
+            body()
+            scroll = ImGui.getScrollMaxX()
+        }
         return scroll
     }
 

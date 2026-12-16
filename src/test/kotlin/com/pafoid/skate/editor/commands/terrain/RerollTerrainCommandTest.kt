@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.terrain
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder

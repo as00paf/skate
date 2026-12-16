@@ -1,12 +1,10 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.settings.Spacing
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import imgui.ImGui
@@ -18,12 +16,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class TrailingButtonsTest {
-
 
     @Test
     fun Layout_FieldGetsWhatTheButtonsLeave() {
@@ -57,7 +53,6 @@ class TrailingButtonsTest {
         assertFalse(TrailingButtons.fitsOnLine(lineEndX = 100f, buttonWidth = 40f, itemSpacingX = 8f, rightX = 147f))
     }
 
-
     private val assets = mockk<AssetsManager>(relaxed = true) {
         every { getTextures() } returns listOf(
             Texture(filePath = "Assets/Textures/concrete_ground_with_a_very_long_name_albedo.png"),
@@ -67,25 +62,13 @@ class TrailingButtonsTest {
     private val listText = ImString("ui.default.text.with.a.long.key", 256)
     private val combo = ImInt(0)
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest()
 
     @AfterEach
     fun teardown() {
         TrailingButtons.placed = null
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
     }
 
     private fun inspector(actual: MutableList<Pair<Float, Float>>) {
@@ -110,13 +93,9 @@ class TrailingButtonsTest {
     private fun render(width: Float, placed: MutableList<TrailingButtons.Placed>, actual: MutableList<Pair<Float, Float>>) {
         repeat(2) {
             placed.clear(); actual.clear()
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(100.4f, 60.6f)
-            ImGui.setNextWindowSize(width, 700f)
-            ImGui.begin("Properties##probe")
-            inspector(actual)
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.windowFrame("Properties##probe", 100.4f, 60.6f, width = width, height = 700f) {
+                inspector(actual)
+            }
         }
     }
 

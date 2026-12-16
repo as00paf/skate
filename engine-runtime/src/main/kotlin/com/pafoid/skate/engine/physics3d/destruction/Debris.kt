@@ -1,15 +1,15 @@
 package com.pafoid.skate.engine.physics3d.destruction
 
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
-import kotlin.math.abs
-import kotlin.math.sqrt
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 /** Collision layer bits of debris pieces: they skip each other, and characters skip them. */
 const val DEBRIS_LAYER = 1 shl 30

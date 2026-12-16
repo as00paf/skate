@@ -1,6 +1,10 @@
 package com.pafoid.skate.engine.gameplay.skate.prefabs
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabCategory
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.strings.StringTables
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -9,10 +13,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.assets.prefab.MaterialType
-import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
-import com.pafoid.skate.engine.assets.prefab.PrefabCategory
-import com.pafoid.skate.engine.assets.prefab.PrefabType
 
 class SkateparkShapesTest {
 

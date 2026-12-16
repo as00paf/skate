@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
+import com.pafoid.skate.editor.animation.clipeditor.RootPathPreview
 import com.pafoid.skate.editor.animation.clipeditor.SkeletonPreview
 import com.pafoid.skate.editor.animation.clipeditor.SkinnedPosePreview
 import com.pafoid.skate.editor.animation.mocap.TargetRig
@@ -8,6 +9,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.Engine
@@ -16,10 +18,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiMouseButton
-import kotlin.math.abs
 import org.joml.Vector3f
-import com.pafoid.skate.editor.animation.clipeditor.RootPathPreview
-import com.pafoid.skate.engine.animation.WarpPoint
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 

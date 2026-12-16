@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.windows.project.NetSettingRow
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -9,6 +8,7 @@ import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.withMaxPlayers
 import com.pafoid.skate.engine.net.withTickRate
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
