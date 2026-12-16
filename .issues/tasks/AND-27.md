@@ -1,6 +1,6 @@
 id: AND-27
 title: Device fps tests: require thermal 0, power-save off and our app in front
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 
