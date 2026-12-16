@@ -1,6 +1,6 @@
 id: AND-25
 title: Device check: ACES default shader links and draws on the GL ES 3.0 tier
-status: blocked
+status: doing
 priority: P2
 assignee: skate-android
 deps: REN-105
