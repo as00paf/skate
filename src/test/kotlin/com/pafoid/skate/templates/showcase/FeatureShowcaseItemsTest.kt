@@ -1,6 +1,5 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -30,6 +29,7 @@ import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.ContainerScreenSystem

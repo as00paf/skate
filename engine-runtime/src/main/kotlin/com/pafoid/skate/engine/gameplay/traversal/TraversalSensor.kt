@@ -217,7 +217,9 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
     }
 }
 
-/** What the sensor reads ahead, drawn while `TraversalComponent.debugDraw` is on. A refused obstacle is drawn in grey. */
+/**
+ * What the sensor reads ahead, drawn while `TraversalComponent.debugDraw` is on. A refused obstacle is drawn in grey.
+ */
 object TraversalDebugDraw {
     val STEP = Vector3f(0.3f, 0.8f, 1f)
     val VAULT = Vector3f(1f, 0.6f, 0.1f)

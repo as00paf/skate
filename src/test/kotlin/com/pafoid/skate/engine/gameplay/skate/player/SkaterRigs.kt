@@ -1,22 +1,22 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.graph.AnimParameters
-import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.FootIkComponent
-import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.locomotionOf
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
-import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
+import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.getComponent
 
 internal fun skaterPreset(): SkateControllerConfig = CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }
 
@@ -47,7 +47,9 @@ internal fun SkateCharacter.Companion.standalone(config: SkateControllerConfig =
 )
 
 internal fun SkateCharacter.Companion.components(config: SkateControllerConfig): List<Component> = standalone(config).let {
-    listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes))
+    listOf(
+        it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes),
+    )
 }
 
 /** Both systems' work for one frame, in engine order. */
@@ -56,7 +58,8 @@ internal fun SkateCharacter.update(input: CharacterInput, dt: Float): CharacterM
     return advance(input, dt)
 }
 
-internal fun SkateCharacter.writeAnimationParameters(parameters: AnimParameters) = writeAnimationParameters(parameters::setFloat)
+internal fun SkateCharacter.writeAnimationParameters(parameters: AnimParameters) =
+    writeAnimationParameters(parameters::setFloat)
 
 /** The riding values the components hold, back as a config; other sections and the blend times come from [base]. */
 internal fun SkateStateComponent.toConfig(base: SkateControllerConfig = SkateControllerConfig()): SkateControllerConfig = base.copy(

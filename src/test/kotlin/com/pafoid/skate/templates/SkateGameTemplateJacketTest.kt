@@ -1,6 +1,5 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
@@ -17,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater

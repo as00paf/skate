@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.GameComponents
@@ -31,9 +31,9 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -76,7 +76,10 @@ class SkateFeatureTest {
             assertEquals(type, component.type, "$name")
             assertEquals(component::class, type.instantiate()!!::class, "$name")
             assertTrue(type.addable, "$name is offered in Add Component")
-            assertFalse(GameComponents.isRegistered(component::class), "$name goes through the Serializer module, not GameComponents")
+            assertFalse(
+                GameComponents.isRegistered(component::class),
+                "$name goes through the Serializer module, not GameComponents",
+            )
             // Scenes saved before the move name the class the same way: they load unchanged.
             val text = serializer.encode<Component>(component)
             assertEquals(name, serializer.json.parseToJsonElement(text).jsonObject["type"]!!.jsonPrimitive.content)

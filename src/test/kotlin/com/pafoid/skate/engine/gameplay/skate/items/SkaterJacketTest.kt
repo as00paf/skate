@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.items
-import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.events.InventoryRequest
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
@@ -67,7 +67,9 @@ class SkaterJacketTest {
     fun Skater_WearsTheJacketSkinnedByItsSkeleton_AndTakesItOff() {
         val events = EventSystem()
         val items = ItemDatabase()
-        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) })
+        val inventory = InventorySystem(
+            events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) },
+        )
         val appearance = AppearanceSystem(events, items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
         val scene = Scene("Skatepark")
         val skater = Skater("Skater", james).also(scene::addChild)

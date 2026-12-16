@@ -26,8 +26,12 @@ class ComponentRegistrationGuardTest {
 
     @Test
     fun Serialization_EngineRegistersNoComponentThroughGameComponents() {
-        val offenders = MainSources.paths("engine").filter { factoryRegistrations(it.readText()) > 0 }.map { MainSources.relative(it.toFile()) }
-        assertTrue(offenders.isEmpty(), "engine components belong in the Serializer module and ComponentType, not GameComponents: $offenders")
+        val offenders = MainSources.paths("engine").filter { factoryRegistrations(it.readText()) > 0 }
+            .map { MainSources.relative(it.toFile()) }
+        assertTrue(
+            offenders.isEmpty(),
+            "engine components belong in the Serializer module and ComponentType, not GameComponents: $offenders",
+        )
     }
 
     @Test

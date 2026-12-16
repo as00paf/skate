@@ -19,7 +19,8 @@ class TraversalDebugDrawSystemTest {
     private val colors = ArrayList<Vector3f>()
     private val lines = DebugLines { _, _, color -> colors += color }
 
-    private fun readingAhead(debugDraw: Boolean) = TraversalComponent(debugDraw = debugDraw).apply {
+    private fun readingAhead(debugDraw: Boolean) = TraversalComponent().apply {
+        this.debugDraw = debugDraw
         lastReading = TraversalSensor(IkProbes(world)).classify(feet, Vector3f(0f, 0f, 1f))
     }
 

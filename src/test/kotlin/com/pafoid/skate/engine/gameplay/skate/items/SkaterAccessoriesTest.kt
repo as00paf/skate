@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.items
-import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.EventSystem
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.InventoryRequest
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import io.mockk.mockk
@@ -33,7 +33,9 @@ class SkaterAccessoriesTest {
     private inner class World {
         val events = EventSystem()
         val items = ItemDatabase()
-        val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) })
+        val inventory = InventorySystem(
+            events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, null) },
+        )
         val appearance = AppearanceSystem(events, items) { `3dModel`(it) }
         val attachments = BoneAttachmentSystem()
         val transforms = TransformSystem()
