@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 
@@ -25,14 +25,6 @@ data class ReverbZoneSettings(
     }
 }
 
-class EditReverbZoneCommand(private val zone: ReverbZone, settings: ReverbZoneSettings) : Command {
-    private val before = ReverbZoneSettings.of(zone)
-    private val after = settings.validated()
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = after.applyTo(zone)
-    override fun undo() = before.applyTo(zone)
-    override fun getDisplayName(): String = "Edit Reverb Zone"
-    override fun getTargetName(): String = zone.name
-}
+class EditReverbZoneCommand(zone: ReverbZone, settings: ReverbZoneSettings) : SetValueCommand<ReverbZoneSettings>(
+    ReverbZoneSettings.of(zone), settings.validated(), { zone.name }, { it.applyTo(zone) },
+)

@@ -42,10 +42,11 @@ class CaptureOpsTest {
         override fun capture(request: CaptureRequest): CaptureOutcome {
             requests += request
             val frame = CapturedFrame(4, 2, ByteArray(4 * 2 * 4) { 0x7F })
-            val shots = request.shots.map { f ->
-                CaptureOutcome.Shot(f, File(request.outDir, "frame-%04d.png".format(f)).also { CaptureImages.writePng(frame, it) })
+            val shots = request.shots.mapIndexed { i, f ->
+                CaptureOutcome.Shot(f, request.shotFile(i, f).also { CaptureImages.writePng(frame, it) })
             }
-            val sheet = if (request.sheet) File(request.outDir, "sheet.png").also { CaptureImages.writeSheet(shots.map { CaptureImages.Cell(frame, "f") }, it) } else null
+            val onSheet = shots.filter { request.onSheet(it.frame) }
+            val sheet = if (request.sheet) File(request.outDir, "sheet.png").also { CaptureImages.writeSheet(onSheet.map { CaptureImages.Cell(frame, "f") }, it) } else null
             return CaptureOutcome(shots, sheet, ScenePlayer.Run(request.lastFrame, 1.0, emptyList()), errors, listOf("a warning"))
         }
 
@@ -54,8 +55,25 @@ class CaptureOpsTest {
         }
     }
 
+    /** Writes a one-byte video; [missing] plays an ffmpeg that is not on the PATH, [failure] one that fails. */
+    private class FakeEncoder : VideoEncoder {
+        var missing = false
+        var failure: String? = null
+        val calls = ArrayList<List<Any>>()
+
+        override fun unavailable(): String? = if (missing) FfmpegEncoder.NO_FFMPEG else null
+
+        override fun encode(framesDir: File, pattern: String, fps: Int, video: File) {
+            calls += listOf(framesDir, pattern, fps, video)
+            failure?.let { throw OpFailure(it) }
+            assertTrue(File(framesDir, pattern.format(0)).isFile, "the sequence starts at 0")
+            video.writeBytes(byteArrayOf(1))
+        }
+    }
+
     private val host = FakeHost()
-    private val session = emptyHeadlessEditorSession({ host.opened++; host }) { _, _ -> }
+    private val encoder = FakeEncoder()
+    private val session = emptyHeadlessEditorSession({ host.opened++; host }) { _, _ -> }.also { it.videoEncoder = encoder }
 
     init {
         val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
@@ -169,6 +187,137 @@ class CaptureOpsTest {
         assertTrue("not found" in failure(buildJsonObject { put("camera", "Nobody") }))
         assertTrue("Input timeline" in failure(buildJsonObject { put("input", "[{\"frame\": 0}]") }))
         assertEquals(before, host.requests.size)
+    }
+
+    private fun record(args: JsonObject): OpResult.Ok =
+        CaptureOps.record.invoke(session, args).let { assertTrue(it is OpResult.Ok, "$it"); it as OpResult.Ok }
+
+    private fun projectFile(data: JsonObject, key: String) = File(session.projectFile.parentFile, data[key]!!.jsonPrimitive.content)
+
+    @Test
+    fun Record_IsAFileOperationThatNeedsADisplay() {
+        assertTrue(CaptureOps.record.needsDisplay)
+        assertEquals(OpKind.FILE, CaptureOps.record.kind)
+        assertTrue(EditorOperations.find("scene.record") === CaptureOps.record)
+    }
+
+    @Test
+    fun Record_Defaults_TenSecondsAt30Fps_EncodesTheMp4_AndDropsTheFrames() {
+        val before = encoder.calls.size
+        val result = record(JsonObject(emptyMap()))
+        val request = host.requests.last()
+        assertEquals((0..600 step 2).toList(), request.shots, "10 s at dt 1/60, every 2nd frame rendered")
+        assertTrue(request.sequence)
+        assertEquals(File(request.outDir, "frames"), request.framesDir)
+        assertEquals(12, request.sheetShots!!.size)
+        assertEquals(listOf(0, 600), listOf(request.sheetShots!!.first(), request.sheetShots!!.last()), "spread over the whole clip")
+        assertEquals(1280 to 720, request.width to request.height)
+        assertTrue(request.outDir.path.replace('\\', '/').contains("/Captures/record/"), request.outDir.path)
+
+        val call = encoder.calls.drop(before).single()
+        assertEquals(listOf(request.framesDir, CaptureRequest.SEQUENCE_PATTERN, 30), call.take(3))
+        val data = result.data.jsonObject
+        assertTrue(projectFile(data, "video").isFile)
+        assertTrue(data["video"]!!.jsonPrimitive.content.endsWith("video.mp4"))
+        assertEquals(JsonNull, data["frames"], "the sequence is dropped once the mp4 is there")
+        assertFalse(request.framesDir.exists())
+        assertFalse("videoNote" in data)
+        assertTrue(projectFile(data, "sheet").isFile)
+        assertEquals(listOf("sheet.png"), result.attachments.map { it.file.name }, "the MCP tool returns the sheet")
+        assertEquals(600, data["stats"]!!.jsonObject["frames"]!!.jsonPrimitive.int)
+        assertFalse(result.hasErrors)
+    }
+
+    @Test
+    fun Record_WithoutFfmpeg_KeepsTheFramesAndTheSheet_AndSaysTheMp4NeedsFfmpeg() {
+        encoder.missing = true
+        try {
+            val before = encoder.calls.size
+            val result = record(buildJsonObject { put("seconds", 1); put("fps", 10) })
+            assertEquals(before, encoder.calls.size, "no encoder to call")
+            val request = host.requests.last()
+            assertEquals((0..60 step 6).toList(), request.shots)
+            val data = result.data.jsonObject
+            assertEquals(JsonNull, data["video"])
+            val note = data["videoNote"]!!.jsonPrimitive.content
+            assertTrue("mp4 needs ffmpeg" in note && "frames were kept" in note, note)
+            val frames = data["frames"]!!.jsonObject
+            assertEquals(11, frames["count"]!!.jsonPrimitive.int)
+            val folder = File(session.projectFile.parentFile, frames["folder"]!!.jsonPrimitive.content)
+            assertEquals((0..10).map { "frame-%05d.png".format(it) }, folder.list()!!.sorted())
+            assertTrue(projectFile(data, "sheet").isFile)
+            assertEquals(1, result.attachments.size)
+            assertFalse(result.hasErrors, "a missing ffmpeg is not a failure")
+        } finally {
+            encoder.missing = false
+        }
+    }
+
+    @Test
+    fun Record_FfmpegFailure_KeepsTheFrames_AndReportsWhy() {
+        encoder.failure = "ffmpeg failed (exit 1): Unknown encoder 'libx264'"
+        try {
+            val data = record(buildJsonObject { put("frames", 4); put("fps", 60) }).data.jsonObject
+            assertEquals(listOf(0, 1, 2, 3, 4), host.requests.last().shots)
+            assertEquals(JsonNull, data["video"])
+            assertTrue("libx264" in data["videoNote"]!!.jsonPrimitive.content)
+            assertEquals(5, data["frames"]!!.jsonObject["count"]!!.jsonPrimitive.int)
+        } finally {
+            encoder.failure = null
+        }
+    }
+
+    @Test
+    fun Record_FramesFormat_KeepFrames_AndNoSheet() {
+        val before = encoder.calls.size
+        val frames = record(buildJsonObject { put("frames", 10); put("format", "frames"); put("sheet", 0) })
+        assertEquals(before, encoder.calls.size, "format frames encodes nothing")
+        assertFalse(host.requests.last().sheet)
+        assertEquals(JsonNull, frames.data.jsonObject["video"])
+        assertFalse("videoNote" in frames.data.jsonObject)
+        assertEquals(JsonNull, frames.data.jsonObject["sheet"])
+        assertTrue(frames.attachments.isEmpty())
+
+        val kept = record(buildJsonObject { put("frames", 10); put("keepFrames", true); put("camera", "Cam") })
+        assertEquals(CaptureViewSpec.Camera("Cam"), host.requests.last().view)
+        val data = kept.data.jsonObject
+        assertTrue(projectFile(data, "video").isFile)
+        assertEquals(6, data["frames"]!!.jsonObject["count"]!!.jsonPrimitive.int, "frames 0..10 at 30 fps: every 2nd")
+        assertTrue(host.requests.last().framesDir.isDirectory, "keepFrames keeps the sequence next to the mp4")
+    }
+
+    @Test
+    fun Record_RefusesBadOptions_BeforeOpeningAWindow() {
+        val before = host.requests.size
+        fun failure(args: JsonObject) = (CaptureOps.record.invoke(session, args) as? OpResult.Failed)?.message ?: error("$args should fail")
+        assertTrue("not both" in failure(buildJsonObject { put("seconds", 2); put("frames", 10) }))
+        assertTrue("simulation rate" in failure(buildJsonObject { put("fps", 120) }))
+        assertTrue("format" in failure(buildJsonObject { put("format", "gif") }))
+        assertTrue("'sheet'" in failure(buildJsonObject { put("sheet", 99) }))
+        assertTrue("'frames'" in failure(buildJsonObject { put("frames", 0) }))
+        assertTrue("'seconds'" in failure(buildJsonObject { put("seconds", -1) }))
+        assertTrue("At most" in failure(buildJsonObject { put("seconds", 3600) }))
+        assertTrue("needs 'view'" in failure(buildJsonObject { put("lookAt", "Cam") }))
+        assertTrue("not found" in failure(buildJsonObject { put("camera", "Nobody") }))
+        assertEquals(before, host.requests.size)
+    }
+
+    @Test
+    fun VideoFrames_RenderTheSimulatedFrameClosestToEachVideoFrame() {
+        assertEquals(listOf(0, 2, 4, 6), CaptureOps.videoFrames(6, 1f / 60, 30))
+        assertEquals((0..6).toList(), CaptureOps.videoFrames(6, 1f / 60, 60), "fps equal to the simulation rate: every frame")
+        assertEquals(listOf(0, 2, 3, 5, 7, 8, 10), CaptureOps.videoFrames(10, 1f / 50, 30), "a step that is not whole rounds")
+        assertEquals(listOf(0), CaptureOps.videoFrames(1, 1f / 60, 1))
+    }
+
+    @Test
+    fun SheetFrames_SpreadOverTheClip() {
+        val shots = (0..100 step 10).toList()
+        assertEquals(listOf(0, 50, 100), CaptureOps.sheetFrames(shots, 3))
+        assertEquals(shots, CaptureOps.sheetFrames(shots, 40), "fewer shots than cells: all of them")
+        assertEquals(listOf(50), CaptureOps.sheetFrames(shots, 1))
+        assertEquals(emptyList<Int>(), CaptureOps.sheetFrames(shots, 0))
+        assertEquals(12, CaptureOps.sheetFrames((0..300).toList(), 12).distinct().size)
     }
 
     @Test

@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.events
 
 import com.pafoid.skate.engine.events.Event
-import com.pafoid.skate.editor.systems.PlayModeController
 
 sealed class PlayModeAction(eventName: String) : Event(eventName) {
     object Play : PlayModeAction("play_mode.play")

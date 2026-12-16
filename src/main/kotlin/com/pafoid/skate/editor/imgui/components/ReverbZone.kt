@@ -1,10 +1,9 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
 import com.pafoid.skate.editor.events.AudioAction
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ReverbZone

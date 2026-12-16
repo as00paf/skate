@@ -27,12 +27,14 @@ import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 
 /**
  * The exported game: the engine runtime on the host's GL ES context, playing the pack's default scene, as the
- * desktop's `GameMain` does with a window. No Steam (the platform runtime finds no provider and runs without). Input
+ * desktop's `GameMain` does with a window. The project's game module ([PlayerModule], from its dex) registers before
+ * the scene opens and installs once the engine runs. No Steam (the platform runtime finds no provider and runs without). Input
  * and audio are the Android backends' services: `AndroidInputBackend` (gamepads, touch as the UI pointer) and
  * `AndroidAudioDevice` (OpenAL Soft).
  *
@@ -41,7 +43,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
  */
 class EngineGame(
     private val openPack: (PlayerFiles) -> PackSource? = { it.openPack() },
-    /** The precompiled scripts' dex files, APK assets beside the pack. */
+    /** The precompiled scripts' and the game module's dex files, APK assets beside the pack. */
     private val readScriptAsset: (PlayerFiles, String) -> ByteArray? = { files, path -> files.readAsset(path) },
     private val onFrame: ((Frame) -> Unit)? = null,
     /** Caps the project's graphics settings; tests pass their own to measure another tier. */
@@ -89,9 +91,14 @@ class EngineGame(
         )
         MobileTiming.apply(project, engine.systemManager)
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
+        // The game module registers before the first scene, so the scenes' module components load
+        val module = PlayerModule.register(project.name, game::readBytes, { path -> readScriptAsset(files, path) }, engine.serializer, engine.logger)
+        session.module = module
         if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {
             error("the pack's default scene '${project.defaultScene}' did not load")
         }
+        // Its systems, options and event handlers, once the engine runs
+        module?.startPlay(engine)
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         engine.runtimePlaying = true
         engine.openGameSaves(project.name, files.saves(project.name))
@@ -116,12 +123,15 @@ class EngineGame(
     private class Session(val engine: Engine) {
         var device: GlesDevice? = null
         var platform: PlatformRuntime? = null
+        var module: ProjectModuleHost? = null
         private var closed = false
 
         fun close() {
             if (closed) return
             closed = true
             release("platform services") { platform?.shutdown() }
+            // The hook ledger is the process's: the next launch registers the module again
+            release("game module") { module?.close() }
             // Project statics (asset sources, physics and net settings, save slots) hold the pack's readers and caches
             release("project") { ProjectRuntime(engine).reset() }
             // Also detaches the input backend: the activity's input state outlives the engine

@@ -122,6 +122,11 @@ abstract class Component {
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER
                 is PointLightComponent -> POINT_LIGHT
+                is SpotLightComponent -> ComponentType.SPOT_LIGHT
+                is IkSetup -> ComponentType.IK_SETUP
+                is IkTarget -> ComponentType.IK_TARGET
+                is WarpTarget -> ComponentType.WARP_TARGET
+                is NativeScriptComponent -> ComponentType.NATIVE_SCRIPT
                 is NonPickable -> NON_PICKABLE
                 is NetworkIdentity -> ComponentType.NETWORK_IDENTITY
                 is NetState -> ComponentType.NET_STATE
@@ -164,12 +169,6 @@ abstract class SceneComponent : Component()
 
 /** Atomic: components are initialised on loader threads while the main thread creates others. */
 private val COMPONENT_ID_COUNTER = AtomicInteger(0)
-
-fun initComponentIdCounter(maxId: Int) {
-    COMPONENT_ID_COUNTER.set(maxId)
-}
-
-fun componentIdCounter(): Int = COMPONENT_ID_COUNTER.get()
 
 /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
 private val fieldCache = mutableMapOf<Class<*>, Array<Field>>()

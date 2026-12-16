@@ -40,7 +40,7 @@ class WaterComponentRegistrationTest {
         val water = WaterComponent()
         go.addComponent(water)
 
-        assertSame(water, go.getComponent(ComponentType.WATER))
+        assertSame(water, go.components.single { it.type == ComponentType.WATER })
     }
 
     @Test
@@ -72,7 +72,8 @@ class WaterComponentRegistrationTest {
             val go = GameObject("Holder")
             go.attachComponent(component)
 
-            assertSame(component, go.getComponent(type), "getComponent($type) does not find ${component.javaClass.simpleName}")
+            assertEquals(type, component.type, "${component.javaClass.simpleName}.type")
+            assertSame(component, go.components.single { it.type == type }, "no component of type $type found for ${component.javaClass.simpleName}")
             val decoded = serializer.decode<Component>(serializer.encode<Component>(component))
             assertEquals(component.javaClass, decoded.javaClass, "$type does not round-trip as a Component")
         }

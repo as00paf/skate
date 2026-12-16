@@ -93,10 +93,15 @@ class UiDrawListTest {
     }
 
     @Test
-    fun UiPanelSample_ClipsTextToPanelInterior() {
+    fun NineSliceWithScissoredText_ClipsTextToPanelInterior() {
         val l = UiDrawList()
         val font = GridFont(tex(), 16, 16, 0)
-        l.drawClippedPanelWithText(tex(), NineSliceInsets(4, 4, 4, 4), font, "HELLO WORLD", 0, 0, 40, 20, 8f, 8f)
+        val insets = NineSliceInsets(4, 4, 4, 4)
+        // Text clipped to the panel interior
+        l.drawNineSlice(0f, 0f, 40f, 20f, tex(), insets)
+        l.pushScissor(4, 4, 32, 12)
+        l.drawText(font, "HELLO WORLD", 4f, 4f, 8f, 8f)
+        l.popScissor()
         assertEquals(0, l.scissorDepth)
         val textBatches = l.batches.filter { it.scissor != null }
         assertEquals(UiRect(4, 4, 32, 12), textBatches.single().scissor)

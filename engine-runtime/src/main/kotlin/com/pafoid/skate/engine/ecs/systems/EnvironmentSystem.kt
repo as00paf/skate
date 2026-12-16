@@ -1,25 +1,16 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.config.FogCycle
-import com.pafoid.skate.engine.environment.WindCycle
-import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.environment.WindCycle
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.UIButtonComponent
 
 class EnvironmentSystem : System(priority = ExecutionPriority.EARLY) {
 
     fun getEnvironmentComponent(): EnvironmentComponent? {
         return scene.getComponent<EnvironmentComponent>()
-    }
-
-    fun applyPreset(preset: EnvironmentPreset) {
-        getEnvironmentComponent()?.applyPreset(preset)
-    }
-
-    fun reset() {
-        getEnvironmentComponent()?.reset()
     }
 
     private val buttons = query(UIButtonComponent::class)

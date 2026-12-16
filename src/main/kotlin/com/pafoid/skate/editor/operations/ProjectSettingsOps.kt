@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.operations
 
-import kotlinx.serialization.json.JsonObject
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
@@ -22,7 +22,6 @@ import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
-import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
 import com.pafoid.skate.editor.project.ProjectImages
 import com.pafoid.skate.engine.ecs.random.resolveSeed
@@ -38,15 +37,15 @@ import com.pafoid.skate.engine.settings.TextureQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
-import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 
 /** An edit's result: `changed` is false when the value was already set (nothing on the undo history). */
 internal fun edited(changed: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", changed) })

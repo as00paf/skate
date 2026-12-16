@@ -10,6 +10,7 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
 
     @Transient
     var hoveredGameObject: GameObject? = null
+
     @Transient
     private val selection = LinkedHashSet<GameObject>()
 
@@ -38,10 +39,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         selection.remove(go)
     }
 
-    fun toggleSelection(go: GameObject) {
-        if (!selection.remove(go)) selection.add(go)
-    }
-
     fun setSelection(objects: Collection<GameObject>) {
         selection.clear()
         objects.forEach { addToSelection(it) }
@@ -62,8 +59,6 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         return walk(this)
     }
 
-    fun findByLayer(layerMask: Int): List<GameObject> = collectWhere { (layerMask and layerBit(it.layer)) != 0 }
-
     private fun collectWhere(predicate: (GameObject) -> Boolean): List<GameObject> {
         val out = ArrayList<GameObject>()
         fun walk(node: GameObject) {
@@ -76,16 +71,13 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         return out
     }
 
-    fun clearSelection() {
-        selection.clear()
-    }
-
     /** Runtime state: never saved to scene files or snapshots. */
     @Transient
     var isRunning: Boolean = false
 
     @Transient
     var isPaused: Boolean = false
+
     /**
      * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread. Nothing
      * else sees the scene then, so mutating it off the main thread is allowed.

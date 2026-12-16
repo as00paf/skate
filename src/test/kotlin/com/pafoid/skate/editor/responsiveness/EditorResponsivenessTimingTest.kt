@@ -1,13 +1,8 @@
 package com.pafoid.skate.editor.responsiveness
 
-import com.pafoid.skate.templates.editorEngine
-import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -16,16 +11,20 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
-import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
+import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.createDefaultScenes
+import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -159,7 +158,6 @@ class EditorResponsivenessTimingTest {
     @Order(4)
     fun RealAssetDecode_OfTheAssetsANewProjectLoads() {
         val textureLoader = TextureLoader()
-        val assimp = AssimpLoader(textureLoader, VAOLoader())
         var textureTotal = 0.0
         val textureFiles = textures.mapNotNull(::resolve).distinctBy { it.name to it.length() }
         textureFiles.forEach { f ->
@@ -171,8 +169,7 @@ class EditorResponsivenessTimingTest {
         var modelTotal = 0.0
         val modelFiles = models.mapNotNull(::resolve).distinctBy { it.name to it.length() }
         modelFiles.forEach { f ->
-            val (scene, ms) = timed { assimp.importScene(f.path) }
-            assimp.releaseScene(scene)
+            val (_, ms) = timed { AssimpLoader.readFile(f.path) }
             modelTotal += ms
             record("import model ${f.name} (${f.length() / 1024} KB)", ms)
         }

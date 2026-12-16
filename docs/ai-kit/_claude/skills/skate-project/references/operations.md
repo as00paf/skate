@@ -220,6 +220,27 @@ Packs the project's assets into Builds/game.bin, as an export does
 |--------|------|----------|-------------|
 | `--stats` | bool | no | Also measure the pack index's size and decode time |
 
+### `project.play` (file, needs display)
+
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Start scene name (default: the project's default scene) |
+| `--seconds` | float | no | Play time in seconds, at most 600 (default 30) |
+| `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
+| `--width` | int | no | Window width in pixels (default: the project's resolution) |
+| `--height` | int | no | Window height in pixels (default: the project's resolution) |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids |
+| `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
+| `--shotEvery` | float | no | A screenshot every N seconds until the end |
+| `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |
+| `--fps` | int | no | With record: video frames per second, at most 30 (default 30) |
+| `--sheet` | int | no | Contact sheet: every screenshot, or with record and no screenshots this many frames spread over the session; 0 for none (default 12) |
+| `--keepFrames` | bool | no | With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4) |
+| `--build` | path | no | Play this exported build (a folder, a .jar or an .exe) instead of exporting the project |
+| `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
+
 ### `project.save` (file)
 
 Writes the project file (settings, scene list); scenes are saved with scene.save

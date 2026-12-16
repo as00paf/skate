@@ -22,7 +22,8 @@ import java.util.zip.ZipOutputStream
  *    gets the app's identity ([ProtoManifest]), its launcher icons (from `base/resources.pb`) the app's icon, and
  *    `BundleConfig.pb` keeps `assets/game.bin` uncompressed in the APKs Google Play makes, so the player reads it in
  *    place;
- * 3. `base/assets/game.bin` and each Kotlin script's dex (`base/assets/skate/scripts/<key>.dex`) are added;
+ * 3. `base/assets/game.bin` and each Kotlin script's dex (`base/assets/skate/scripts/<key>.dex`) and the game module's
+ *    (`base/assets/skate/code/module.dex`) are added;
  * 4. [sign] signs the bundle (a JAR signature, `jarsigner`, as Google Play requires) with the upload key.
  *
  * There is no zipalign: bundletool aligns the APKs it generates.
@@ -89,6 +90,7 @@ class AabAssembler(
 
     private fun isReplaced(name: String): Boolean =
         name == "$BASE_ASSETS/${ApkAssembler.PACK}" || name.startsWith("$BASE_ASSETS/${ApkAssembler.SCRIPTS}/") ||
+            name.startsWith("$BASE_ASSETS/${ApkAssembler.CODE}/") ||
             ExportZip.isOldSignature(name)
 
     companion object {

@@ -6,12 +6,10 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.materialValueRows
 import com.pafoid.skate.editor.imgui.components.textureRefRow
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.runInEditor
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -87,24 +85,19 @@ class MaterialFileInspector(
     private val session: EditorSession,
 ) : FileInspector {
     internal val draft = MaterialFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
     private val nameBuffer = ImString(128)
 
     override fun handles(file: File): Boolean = isMaterialFile(file)
 
-    internal fun refresh(file: File) {
-        val key = file to file.lastModified()
-        if (key == loadedFor && file == draft.file) return
-        loadedFor = key
-        runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it, engine.assetsManager::getTexture) }
-    }
+    internal fun refresh(file: File) = loaded.refresh(file, draft.file) { draft.show(file, it, engine.assetsManager::getTexture) }
 
     internal fun apply(file: File): Boolean {
         val paths = engine.assetsManager.paths
         val result = MaterialOps.saveFile.runInEditor(session, MaterialOps.MaterialFile(file, draft.text(paths::relativize)))
         if (result !is OpResult.Ok) return false
         draft.applied()
-        loadedFor = file to file.lastModified()
+        loaded.saved(file)
         return true
     }
 
@@ -114,10 +107,7 @@ class MaterialFileInspector(
         val strings = engine.stringManager
         fun s(key: String) = strings.getString("material.$key")
 
-        ImGui.text("${Icons.SLIDERS} ${file.name}")
-        MImGui.textDisabled(strings.getString("material.file.hint"))
-        ImGui.separator()
-        ImGui.spacing()
+        FileInspectorRows.header(Icons.SLIDERS, file, strings.getString("material.file.hint"))
         draft.error?.let {
             MImGui.warningText("${Icons.INFO} ${strings.getString("material.file.invalid", it)}")
             return
@@ -141,11 +131,7 @@ class MaterialFileInspector(
         texture("emissiveTexture", state.emissiveTexture) { draft.state.copy(emissiveTexture = it) }
 
         ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, revert = draft::revert) { apply(file) }
     }
 }
 

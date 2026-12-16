@@ -15,7 +15,10 @@ enum class FileKind(val currentSchema: Int) {
     GAME_MODULE(1),
 
     PREFAB(2),
-    PROJECT(1)
+    PROJECT(1),
+
+    /** The binary `.skmodel` (CookedModelFormat.VERSION), checked by its own header, not a JSON `schema` field. */
+    COOKED_MODEL(2)
 }
 
 class UnsupportedSchemaException(kind: FileKind, found: Int) :

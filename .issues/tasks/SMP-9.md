@@ -1,6 +1,6 @@
 id: SMP-9
 title: TLG-93 S13: Feature Showcase game code demo and user doc
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: EDT-197, SCR-32, SCR-30, SCR-36

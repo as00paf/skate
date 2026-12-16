@@ -75,9 +75,9 @@ class SceneVisualsGizmoTest {
     fun SceneVisuals_DrawCameraIconOnlyWhenNotSelected() {
         val scene = Scene("MainScene")
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f))
-        scene.clearSelection()
+        scene.setSelection(emptyList())
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         // Camera icon only (7 segments): not selected and not the default camera, so no frustum.
         verify(exactly = 7) { debugRenderer.addLine3D(any(), any(), any()) }
@@ -89,7 +89,7 @@ class SceneVisualsGizmoTest {
         val camGo = cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f))
         scene.selectedGameObject = camGo
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         // Camera icon (7) + frustum wireframe (12).
         verify(exactly = 19) { debugRenderer.addLine3D(any(), any(), any()) }
@@ -99,9 +99,9 @@ class SceneVisualsGizmoTest {
     fun SceneVisuals_DrawCameraFrustumForDefaultCameraWithoutSelection() {
         val scene = Scene("MainScene")
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f), isDefault = true)
-        scene.clearSelection()
+        scene.setSelection(emptyList())
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         verify(exactly = 19) { debugRenderer.addLine3D(any(), any(), any()) }
     }
@@ -111,12 +111,12 @@ class SceneVisualsGizmoTest {
         val scene = Scene("MainScene")
         val lightGo = lightGo(scene, "Point", Vector3f(0f, 5f, 0f), PointLightComponent())
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         // Light bulb icon: circle (16) + rays (8) = 24 segments, no range while unselected.
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), any()) }
 
         scene.selectedGameObject = lightGo
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         // Selected point light adds a selection ring (24) and its attenuation range sphere: 3 circles x 32 = 96.
         verify(exactly = 168) { debugRenderer.addLine3D(any(), any(), any()) }
     }
@@ -126,12 +126,12 @@ class SceneVisualsGizmoTest {
         val scene = Scene("MainScene")
         val lightGo = lightGo(scene, "Spot", Vector3f(0f, 5f, 0f), SpotLightComponent())
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         // Light bulb icon (24) + direction arrow (1 + 4 head segments = 5) = 29 while unselected.
         verify(exactly = 29) { debugRenderer.addLine3D(any(), any(), any()) }
 
         scene.selectedGameObject = lightGo
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         // Selected spot light adds a selection ring (24) and the cone: circle (24) + rim (4) = 28.
         verify(exactly = 110) { debugRenderer.addLine3D(any(), any(), any()) }
     }
@@ -143,7 +143,7 @@ class SceneVisualsGizmoTest {
         val starts = mutableListOf<Vector3f>()
         io.mockk.every { debugRenderer.addLine3D(capture(starts), any(), any(), any()) } returns Unit
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 1f })
+        gizmo.draw(scene, camera, { _ -> 1f })
 
         // Bulb icon (24) + direction arrow (5) = 29, all around the sun at (0, 10, 0)
         assertEquals(29, starts.size)
@@ -161,7 +161,7 @@ class SceneVisualsGizmoTest {
         val starts = mutableListOf<Vector3f>()
         io.mockk.every { debugRenderer.addLine3D(capture(starts), any(), any(), any()) } returns Unit
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 1f })
+        gizmo.draw(scene, camera, { _ -> 1f })
 
         assertTrue(starts.isNotEmpty())
         assertTrue(starts.none { it.length() < 1f }, "nothing drawn at 0,0,0")
@@ -172,7 +172,7 @@ class SceneVisualsGizmoTest {
         val scene = Scene("MainScene")
         plainGo(scene, "Plain", Vector3f(0f, 2f, 0f))
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         verify(exactly = 0) { debugRenderer.addLine3D(any(), any(), any()) }
     }
@@ -203,7 +203,7 @@ class SceneVisualsGizmoTest {
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f))
 
         gizmo.visible = false
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         verify(exactly = 0) { debugRenderer.addLine3D(any(), any(), any()) }
         assertNull(gizmo.pick(scene, Ray(Vector3f(0f, 5f, 21f), Vector3f(0f, 0f, -1f)), { _ -> 10f }))
     }
@@ -215,11 +215,11 @@ class SceneVisualsGizmoTest {
         light.color.set(0.2f, 0.4f, 1f)
         lightGo(scene, "Point", Vector3f(0f, 5f, 0f), light)
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), Vector3f(0.2f, 0.4f, 1f)) }
 
         light.color.set(1f, 0f, 0f)
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), Vector3f(1f, 0f, 0f)) }
     }
 
@@ -230,7 +230,7 @@ class SceneVisualsGizmoTest {
         light.color.set(0f, 1f, 0f)
         scene.selectedGameObject = lightGo(scene, "Spot", Vector3f(0f, 5f, 0f), light)
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         verify(exactly = 29) { debugRenderer.addLine3D(any(), any(), Vector3f(0f, 1f, 0f)) }
     }
@@ -240,7 +240,7 @@ class SceneVisualsGizmoTest {
         val scene = Scene("MainScene")
         scene.addChild(SceneSun.create(DirectionalLightComponent().apply { color.set(2f, 1f, 0f) }))
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 10f })
+        gizmo.draw(scene, camera, { _ -> 10f })
 
         verify(exactly = 29) { debugRenderer.addLine3D(any(), any(), Vector3f(1f, 0.5f, 0f)) }
     }
@@ -254,7 +254,7 @@ class SceneVisualsGizmoTest {
         val ends = mutableListOf<Vector3f>()
         io.mockk.every { debugRenderer.addLine3D(capture(starts), capture(ends), any(), any()) } returns Unit
 
-        gizmo.draw(scene, camera, Vector3f(), { _ -> 1f }, basis)
+        gizmo.draw(scene, camera, { _ -> 1f }, basis)
 
         (starts + ends).forEach { p ->
             assertEquals(0f, Vector3f(p).sub(0f, 5f, 0f).dot(basis.forward), 1e-5f)

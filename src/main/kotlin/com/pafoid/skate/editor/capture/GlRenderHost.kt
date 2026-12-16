@@ -134,18 +134,20 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             world.settle()
             world.waitForScripts()
             request.outDir.mkdirs()
+            request.framesDir.mkdirs()
             val shots = ArrayList<CaptureOutcome.Shot>()
+            // Only the sheet's frames stay in memory: a long recording streams the rest to disk.
             val frames = ArrayList<Pair<Int, CapturedFrame>>()
-            val shotSet = request.shots.toSet()
+            val shotIndex = request.shots.withIndex().associate { (i, f) -> f to i }
             aim()
             val run = ScenePlayer(request.dt, request.timeline).play(world, request.lastFrame) { frame ->
                 if (frame == 0) world.settle()
-                if (frame in shotSet) {
+                shotIndex[frame]?.let { index ->
                     val image = engine.renderer.readFrame()
-                    val file = File(request.outDir, "frame-%04d.png".format(frame))
+                    val file = request.shotFile(index, frame)
                     CaptureImages.writePng(image, file)
                     shots += CaptureOutcome.Shot(frame, file)
-                    if (request.sheet) frames += frame to image
+                    if (request.onSheet(frame)) frames += frame to image
                 }
                 aim()
             }

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.export.android
 
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
+import com.pafoid.skate.engine.assets.pack.PackedGameModule
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
@@ -47,6 +48,45 @@ class ScriptDexerTest {
         assertEquals(listOf(keyA, keyB).sorted().map { File(dir, "skate/scripts/$it.dex") }, written)
         assertContentEquals(fakeDex("jar-$keyA".toByteArray()), File(dir, "skate/scripts/$keyA.dex").readBytes())
     }
+
+    @Test
+    fun DexScripts_PackWithModule_DexesItLast() {
+        val pack = scripts(keyA) + module()
+
+        val written = ScriptDexer(fakeDex).dexScripts(pack::get, dir)
+
+        assertEquals(listOf(File(dir, "skate/scripts/$keyA.dex"), File(dir, "skate/code/module.dex")), written)
+        assertEquals(ScriptDexer.MODULE_DEX_PATH, "skate/code/module.dex")
+        assertContentEquals(fakeDex("module-jar".toByteArray()), File(dir, ScriptDexer.MODULE_DEX_PATH).readBytes())
+    }
+
+    @Test
+    fun DexScripts_ModuleWithoutScripts_DexesTheModule() {
+        val written = ScriptDexer(fakeDex).dexScripts(module()::get, dir)
+
+        assertEquals(listOf(File(dir, ScriptDexer.MODULE_DEX_PATH)), written)
+    }
+
+    @Test
+    fun DexScripts_ModuleInfoWithoutJar_Fails() {
+        val pack = module() - PackedGameModule.JAR_PATH
+
+        val error = assertFailsWith<IOException> { ScriptDexer(fakeDex).dexScripts(pack::get, dir) }
+
+        assertTrue(error.message!!.contains(PackedGameModule.JAR_PATH), error.message)
+    }
+
+    @Test
+    fun DexScripts_JarWithoutModuleInfo_IsNoModule() {
+        val pack = mapOf(PackedGameModule.JAR_PATH to "stray".toByteArray())
+
+        assertEquals(emptyList(), ScriptDexer(fakeDex).dexScripts(pack::get, dir))
+    }
+
+    private fun module(): Map<String, ByteArray> = mapOf(
+        PackedGameModule.JAR_PATH to "module-jar".toByteArray(),
+        PackedGameModule.INFO_PATH to PackedGameModule.encode(PackedGameModule.Info("game.Module", "k1")),
+    )
 
     @Test
     fun DexScripts_PackWithoutIndex_WritesNothing() {

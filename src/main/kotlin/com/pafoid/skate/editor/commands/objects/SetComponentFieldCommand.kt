@@ -1,38 +1,23 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-class SetComponentFieldCommand(
-    component: Component,
-    private val field: Field,
-    private val newValue: Any?,
-) : Command {
-    private val componentRef = ComponentRef(component)
-    /** Found again by guid after a prefab instance rebuild. */
-    private val component: Component get() = componentRef.get()
-    private val oldValue: Any? = read()
-
-    val isNoOp: Boolean get() = oldValue == newValue
-
-    private fun read(): Any? = field.also { it.isAccessible = true }.get(component)
-    private fun write(value: Any?) = field.also { it.isAccessible = true }.set(component, value)
-
-    private fun scene(): Scene? = generateSequence<GameObject>(component.gameObject) { it.parent }.filterIsInstance<Scene>().firstOrNull()
-
-    override fun execute() {
-        write(newValue)
-        scene()?.isDirty = true
-    }
-
-    override fun undo() {
-        write(oldValue)
-        scene()?.isDirty = true
-    }
-    override fun getDisplayName(): String = "Edit ${component.javaClass.simpleName}.${field.name}"
-    override fun getTargetName(): String? = component.gameObject?.name ?: component.name
+/**
+ * Sets one field of a component by reflection and marks its scene unsaved (on undo too). The component is found again
+ * by guid after a prefab instance rebuild.
+ */
+class SetComponentFieldCommand private constructor(ref: ComponentRef<Component>, field: Field, newValue: Any?) :
+    SetValueCommand<Any?>(field.accessible().get(ref.get()), newValue, { ref.get().let { it.gameObject?.name ?: it.name } }, { value ->
+        val component = ref.get()
+        field.accessible().set(component, value)
+        generateSequence<GameObject>(component.gameObject) { it.parent }.filterIsInstance<Scene>().firstOrNull()?.isDirty = true
+    }) {
+    constructor(component: Component, field: Field, newValue: Any?) : this(ComponentRef(component), field, newValue)
 }
+
+private fun Field.accessible(): Field = apply { isAccessible = true }

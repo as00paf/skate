@@ -2,8 +2,10 @@ package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.CaptureOutcome
 import com.pafoid.skate.editor.operations.CaptureRequest
+import com.pafoid.skate.editor.operations.FfmpegEncoder
 import com.pafoid.skate.editor.operations.RenderHost
 import com.pafoid.skate.editor.operations.ScenePlayer
+import com.pafoid.skate.editor.operations.VideoEncoder
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -27,14 +29,27 @@ class SceneCaptureCliTest {
     private val host = object : RenderHost {
         override fun capture(request: CaptureRequest): CaptureOutcome {
             requests += request
-            val shots = request.shots.map { CaptureOutcome.Shot(it, File(request.outDir, "frame-$it.png").apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }) }
+            val shots = request.shots.mapIndexed { i, f -> CaptureOutcome.Shot(f, request.shotFile(i, f).apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }) }
             return CaptureOutcome(shots, null, ScenePlayer.Run(request.lastFrame, 1.0, emptyList()), errors, emptyList())
         }
 
         override fun close() = Unit
     }
 
-    private val runner = OperationRunner(out = { out += it }, err = { err += it }, log = {}, openSession = { headlessEditorSession(it, { host }) { _, _ -> } })
+    /** An ffmpeg that writes a one-byte mp4; null: not on the PATH. */
+    private var ffmpeg: File? = File("ffmpeg")
+    private val encoder = object : VideoEncoder {
+        override fun unavailable(): String? = if (ffmpeg == null) FfmpegEncoder.NO_FFMPEG else null
+
+        override fun encode(framesDir: File, pattern: String, fps: Int, video: File) = video.writeBytes(byteArrayOf(1))
+    }
+
+    private val runner = OperationRunner(
+        out = { out += it },
+        err = { err += it },
+        log = {},
+        openSession = { headlessEditorSession(it, { host }) { _, _ -> }.also { s -> s.videoEncoder = encoder } },
+    )
 
     @AfterTest
     fun cleanup() {
@@ -60,9 +75,27 @@ class SceneCaptureCliTest {
     }
 
     @Test
+    fun Record_PrintsTheVideo_OrWhyThereIsNone() {
+        val project = TestProjects.create("Clip", dir).path
+        val args = CliArguments.parse(listOf("op", "scene.record", project, "--frames", "6", "--fps", "30", "--sheet", "0")) as CliCommand.Op
+        assertEquals(0, runner.run(args.id, args.project, args.args, args.dryRun), err.joinToString())
+        val encoded = Json.parseToJsonElement(out.first()).jsonObject
+        assertTrue(encoded["video"]!!.jsonPrimitive.content.startsWith("Captures/record/"), "$encoded")
+        assertEquals(listOf(0, 2, 4, 6), requests.last().shots)
+
+        ffmpeg = null
+        out.clear()
+        assertEquals(0, runner.run(args.id, args.project, args.args, args.dryRun), "no ffmpeg is not a failure: ${err.joinToString()}")
+        val frames = Json.parseToJsonElement(out.first()).jsonObject
+        assertTrue("mp4 needs ffmpeg" in frames["videoNote"]!!.jsonPrimitive.content, "$frames")
+        assertEquals("4", frames["frames"]!!.jsonObject["count"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun Ops_MarksPixelOperations() {
         assertEquals(0, runner.list("scene"))
         assertTrue(out.any { it.startsWith("scene.capture  [file, needs display]") }, out.joinToString("\n"))
+        assertTrue(out.any { it.startsWith("scene.record  [file, needs display]") }, out.joinToString("\n"))
         assertTrue(out.any { it.startsWith("scene.run  [query]") })
     }
 

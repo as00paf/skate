@@ -39,9 +39,10 @@ sealed interface CaptureViewSpec {
 }
 
 /**
- * One `scene.capture` run. [snapshot] is the session's scene as it is now (unsaved edits included); [shots] are
- * sorted, distinct frame numbers (0 is the loaded state). Files go to [outDir]: `frame-<n>.png` and, with [sheet],
- * `sheet.png`.
+ * One `scene.capture` or `scene.record` run. [snapshot] is the session's scene as it is now (unsaved edits included);
+ * [shots] are sorted, distinct frame numbers (0 is the loaded state). Shots go to [framesDir]: `frame-<frame>.png`
+ * (4 digits), or with [sequence] `frame-<index>.png` (5 digits, the shot's index from 0, the numbered sequence a
+ * video encoder reads). With [sheet], `sheet.png` in [outDir] shows [sheetShots] (null: every shot).
  */
 data class CaptureRequest(
     val projectFile: File,
@@ -56,12 +57,28 @@ data class CaptureRequest(
     val timeline: InputTimeline?,
     val outDir: File,
     val sheet: Boolean,
+    val framesDir: File = outDir,
+    val sequence: Boolean = false,
+    val sheetShots: List<Int>? = null,
 ) {
     init {
         require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }
+        require(sheetShots == null || (sheetShots.isNotEmpty() && shots.containsAll(sheetShots))) { "sheet shots must be shots: $sheetShots" }
     }
 
     val lastFrame: Int get() = shots.last()
+
+    /** Where the shot of [frame], the [index]th shot, is written. */
+    fun shotFile(index: Int, frame: Int): File =
+        File(framesDir, if (sequence) SEQUENCE_PATTERN.format(index) else "frame-%04d.png".format(frame))
+
+    /** True when [frame]'s shot is on the sheet. */
+    fun onSheet(frame: Int): Boolean = sheet && (sheetShots == null || frame in sheetShots)
+
+    companion object {
+        /** The numbered file names of a [sequence] (a printf pattern, as ffmpeg reads it). */
+        const val SEQUENCE_PATTERN = "frame-%05d.png"
+    }
 }
 
 /** [errors] and [warnings]: logged while the copy played, script errors included. */

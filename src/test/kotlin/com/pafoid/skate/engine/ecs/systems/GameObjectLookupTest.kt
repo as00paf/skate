@@ -27,12 +27,6 @@ class GameObjectLookupTest {
     }
 
     @Test
-    fun GameObjectLookup_FindsByNameAtAnyDepth() {
-        assertSame(grandChild, manager.getGameObject("grandChild"))
-        assertNull(manager.getGameObject("missing"))
-    }
-
-    @Test
     fun GameObjectLookup_IndexReusedUntilStructureChanges() {
         manager.getGameObject(child.uId)
         manager.getGameObject(grandChild.uId)

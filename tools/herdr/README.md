@@ -122,6 +122,9 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
   module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
   the baselines: a QA decision, never a way to make a change pass.
+  Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
+  alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
+  it (TLG-104).
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and

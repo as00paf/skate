@@ -169,10 +169,10 @@ reload or Play, and reports a `ScriptError` whose file and line come from the fi
 module's loader (the class files keep `SourceFile` and line tables). Exported games behave the same: log, disable,
 carry on.
 
-As built (S4): `SystemManager` has no error hook, so `ProjectModuleHost` adds each module system wrapped in a
-`GuardedSystem` (phase, order and pause flags forwarded) and records it with `HookLedger.track`, which also calls
-`destroy()` on release. Two limits follow: `getSystem<ModuleSystem>()` does not find it, and `runsAfter`/`runsBefore`
-naming a module system type match nothing. A guard hook in `SystemManager` (ECS) would lift both. The host uses two
+As built (S4, SCR-37): `ProjectModuleHost` adds each module system unwrapped with `SystemManager.addSystem(system,
+onError)` (ECS-56), whose handler reports the error and disables the system, and records it with `HookLedger.track`,
+which removes it and calls `destroy()` on release. So `getSystem<ModuleSystem>()` finds it and `runsAfter`/
+`runsBefore` can name module system types. The host uses two
 ledger owners, `<project>/Code` (register) and `<project>/Code (Play)` (install), on the process-wide
 `HookLedger.process`.
 
