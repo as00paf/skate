@@ -37,12 +37,30 @@ import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import com.pafoid.skate.engine.core.DebrisSettings
 import java.nio.ByteBuffer
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import kotlin.system.exitProcess
 
 private val engine = Engine()
 
 private val frameLimiter = FrameLimiter()
 
 fun main(args: Array<String>) {
+    val automation = startAutomation()
+    GameAutomation.guard(automation) { runGame(automation) }
+}
+
+/** `project.play`'s automation file ([GameAutomationConfig.ENV]); one that cannot be read stops the game (exit 2). */
+private fun startAutomation(): GameAutomation? {
+    val config = try {
+        GameAutomationConfig.fromEnvironment()
+    } catch (e: Exception) {
+        engine.logger.logError("Could not read the automation file", e, source = "game")
+        exitProcess(2)
+    } ?: return null
+    return GameAutomation(config, engine.logger).also { it.start() }
+}
+
+private fun runGame(automation: GameAutomation?) {
     val pack = GameBin.read(engine.logger) ?: return
     // A jar cannot carry -Dskate.debug, so a Debug export with the pack inside the jar records it in the pack index.
     if (pack.debug && System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")
@@ -52,6 +70,7 @@ fun main(args: Array<String>) {
 
     val (project, icon) = loadProjectAndIcon(binFile, header, headerSize)
     if (project == null) return
+    automation?.config?.scene?.let { name -> project.defaultScene = automationScene(name, header) }
 
     val projectRuntime = ProjectRuntime(engine)
     val settings = GameSettingsStore(gameSettingsFileIn(pack.dir), engine.logger, pack.settingsDefaults)
@@ -59,19 +78,22 @@ fun main(args: Array<String>) {
     GameStartup.applyLanguage(project, settings)
 
     val requested = GameGraphics.requested(project.graphicsBackend, settings)
+    val (width, height) = automation?.config?.windowSize(project.resolution.x, project.resolution.y) ?: (project.resolution.x to project.resolution.y)
+    val fullscreen = automation?.config?.fullscreen(project.fullscreen) ?: project.fullscreen
     val window = GameGraphics.start(requested, engine.logger, settings) { backend ->
         Window(
-            initialWidth = project.resolution.x,
-            initialHeight = project.resolution.y,
+            initialWidth = width,
+            initialHeight = height,
             title = project.name,
             icon = icon,
             backend = backend,
-            fullscreen = project.fullscreen,
+            fullscreen = fullscreen,
             vsync = project.vsync,
+            visible = automation?.config?.hidden != true,
         )
     }.window
 
-    window.windowController.setFullscreen(project.fullscreen)
+    window.windowController.setFullscreen(fullscreen)
     engine.start(window.glfwWindow, window.device)
 
     if (project.physicsFPS > 0) {
@@ -96,11 +118,19 @@ fun main(args: Array<String>) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        host.run(GameLoop(host, gameLoopTarget()))
+        host.run(GameLoop(host, gameLoopTarget(host, automation)))
     }
 }
 
-private fun gameLoopTarget() = object : GameLoop.Target {
+/** The packed scene the automation names; an unknown name stops the game with the pack's scenes in the message. */
+private fun automationScene(name: String, header: Atlas): String {
+    val scenes = FileType.SCENE.extensions.flatMap { header[it].orEmpty() }.map { it.path }
+    return GameAutomationConfig.scenePath(name, scenes) ?: throw IllegalArgumentException(
+        "Scene '$name' is not in the game's pack (scenes: ${scenes.joinToString(transform = GameAutomationConfig::sceneName).ifEmpty { "none" }})",
+    )
+}
+
+private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = object : GameLoop.Target {
     override fun setPointerArea(width: Int, height: Int) =
         engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
 
@@ -108,7 +138,15 @@ private fun gameLoopTarget() = object : GameLoop.Target {
 
     override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
 
-    override fun update(dt: Float) = engine.update(dt)
+    override fun update(dt: Float) {
+        automation?.frame(
+            dt,
+            playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it).orEmpty() },
+            // As the pause menu's Quit (engine.pauseActions.quit is host::requestClose).
+            requestClose = host::requestClose,
+        )
+        engine.update(dt)
+    }
 
     override fun present() = presentFrame()
 

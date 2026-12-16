@@ -1,0 +1,234 @@
+package com.pafoid.skate.engine.launcher
+
+import com.pafoid.skate.editor.operations.PlayAutomation
+import com.pafoid.skate.editor.operations.PlayLogs
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionKind
+import com.pafoid.skate.engine.input.InputMappings
+import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.NoInputBackend
+import com.pafoid.skate.engine.input.ProjectAction
+import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.ProjectContext
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+/** The game reads `project.play`'s automation file and reports back through its log and frame-time files. */
+class GameAutomationTest {
+
+    private fun config(dir: File, seconds: Double = 1.0, input: InputTimeline? = null) =
+        GameAutomationConfig(seconds, null, false, null, null, input, File(dir, "out/log.jsonl"), File(dir, "out/frames.txt"))
+
+    @Test
+    fun Parse_ReadsTheFileTheEditorWrites(@TempDir dir: File) {
+        val timeline = InputTimeline.parse("""[{"t": 0.5, "action": "steer", "value": -0.5}, {"t": 1, "action": "jump", "tap": true}]""")
+        val written = PlayAutomation(12.0, "Level1", true, 800, 600, timeline, File(dir, "log.jsonl"), File(dir, "frames.txt")).toJson()
+
+        val config = GameAutomationConfig.parse(written)
+
+        assertEquals(12.0, config.seconds)
+        assertEquals("Level1", config.scene)
+        assertTrue(config.hidden)
+        assertEquals(800 to 600, config.width to config.height)
+        assertEquals(timeline, config.input)
+        assertEquals(File(dir, "log.jsonl").absolutePath, config.logFile.path)
+        assertEquals(File(dir, "frames.txt").absolutePath, config.frameTimesFile.path)
+    }
+
+    @Test
+    fun Parse_DefaultsKeepTheProjectsWindowAndScene(@TempDir dir: File) {
+        val config = GameAutomationConfig.parse(PlayAutomation(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson())
+
+        assertNull(config.scene)
+        assertFalse(config.hidden)
+        assertNull(config.input, "an empty input array plays nothing")
+        assertEquals(1920 to 1080, config.windowSize(1920, 1080))
+        assertTrue(config.fullscreen(project = true), "without a size the project's fullscreen stays")
+    }
+
+    @Test
+    fun WindowSize_ASizeOrHiddenWindowIsAlwaysWindowed() {
+        val base = GameAutomationConfig(1.0, null, false, 800, null, null, File("a"), File("b"))
+        assertEquals(800 to 1080, base.windowSize(1920, 1080), "a null height keeps the project's")
+        assertFalse(base.fullscreen(project = true))
+        assertFalse(base.copy(width = null, hidden = true).fullscreen(project = true))
+        assertFalse(base.copy(width = null).fullscreen(project = false))
+    }
+
+    @Test
+    fun Parse_RejectsWhatTheGameCannotRun() {
+        fun fails(json: String, fragment: String) {
+            val e = assertThrows(IllegalArgumentException::class.java) { GameAutomationConfig.parse(json) }
+            assertTrue(e.message!!.contains(fragment), "'${e.message}' should name $fragment")
+        }
+        val ok = """"logFile": "l", "frameTimesFile": "f""""
+        fails("""{"version": 2, "seconds": 1, $ok}""", "version")
+        fails("""{"seconds": 1, $ok}""", "version")
+        fails("""{"version": 1, $ok}""", "seconds")
+        fails("""{"version": 1, "seconds": 0, $ok}""", "seconds")
+        fails("""{"version": 1, "seconds": 1, "window": "minimized", $ok}""", "window")
+        fails("""{"version": 1, "seconds": 1, "width": 0, $ok}""", "width")
+        fails("""{"version": 1, "seconds": 1, "input": {"t": 1}, $ok}""", "input")
+        fails("""{"version": 1, "seconds": 1, "input": [{"t": 1, "action": "a", "oops": 1, "tap": true}], $ok}""", "oops")
+        fails("""{"version": 1, "seconds": 1, "frameTimesFile": "f"}""", "logFile")
+        fails("""[1]""", "JSON object")
+        fails("""{nope""", "JSON")
+    }
+
+    @Test
+    fun FromEnvironment_NullWithoutTheVariable() {
+        assertNull(GameAutomationConfig.fromEnvironment(emptyMap()))
+        assertNull(GameAutomationConfig.fromEnvironment(mapOf(GameAutomationConfig.ENV to " ")))
+        assertEquals("SKATE_PLAY_AUTOMATION", PlayAutomation.ENV, "the editor and the game share the variable")
+        assertEquals(PlayAutomation.ENV, GameAutomationConfig.ENV)
+    }
+
+    @Test
+    fun ScenePath_MatchesThePackedSceneFileName() {
+        val scenes = listOf("Assets/Scenes/Main.scene", "Assets\\Scenes\\Level1.scene")
+        assertEquals("Assets\\Scenes\\Level1.scene", GameAutomationConfig.scenePath("level1", scenes))
+        assertEquals("Assets/Scenes/Main.scene", GameAutomationConfig.scenePath("Main", scenes))
+        assertNull(GameAutomationConfig.scenePath("Missing", scenes))
+    }
+
+    @Test
+    fun HeadlessRun_AcknowledgesPlaysTheTimelineWritesFrameTimesAndQuits(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        logger.logGame("before the automation started")
+        val input = inputSystem(logger)
+        val timeline = InputTimeline.parse("""[{"t": 0, "action": "steer", "value": -0.5}, {"t": 0, "action": "nope", "tap": true}]""")
+        var now = 100.0
+        val automation = GameAutomation(config(dir, seconds = 0.05, input = timeline), logger, clock = { now })
+
+        automation.start()
+        assertTrue(automation.config.logFile.isFile, "the log file is the acknowledgement")
+        assertTrue(automation.config.frameTimesFile.isFile)
+
+        var closes = 0
+        val steer = ArrayList<Float>()
+        val dts = listOf(0f, 1f / 60, 1f / 60, 1f / 60, 1f / 60, 1f / 60)
+        for (dt in dts) {
+            now += dt
+            automation.frame(dt, input::playTimeline) { closes++ }
+            input.update(dt)
+            steer += input.reader.actionValue("steer")
+        }
+        logger.logGame("a game error", LoggerService.LogLevel.ERROR)
+        automation.finish()
+
+        assertEquals(List(dts.size) { -0.5f }, steer, "the timeline plays from the first frame")
+        assertEquals(listOf("nope"), automation.unknownActions)
+        assertEquals(1, closes, "the close is requested once, ${0.05} s after the first frame")
+        assertTrue(automation.closing)
+
+        val frames = automation.config.frameTimesFile.readLines()
+        assertEquals(dts.size, frames.size)
+        assertEquals("0.000", frames.first())
+        assertEquals(dts.size - 1, PlayLogs.frameTimes(frames.joinToString("\n")).size, "the editor reads every frame after the first")
+        assertEquals(16.667, frames[1].toDouble(), 1e-9)
+
+        val entries = PlayLogs.parse(automation.config.logFile.readText())
+        val messages = entries.map { it.message }
+        assertTrue("before the automation started" in messages, "entries logged before start are copied")
+        assertTrue(messages.any { it.contains("nope") }, "unknown timeline actions are warned")
+        assertTrue(messages.any { it.contains("quitting") })
+        assertEquals("ERROR", entries.single { it.message == "a game error" }.level)
+        assertEquals("game", entries.single { it.message == "a game error" }.source)
+        assertEquals(messages.size, messages.distinct().size, "each entry is written once")
+        assertTrue(entries.none { it.isCrash })
+    }
+
+    @Test
+    fun Guard_LogsAnUncaughtExceptionAsTheCrash_AndExitsNonZero(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val automation = GameAutomation(config(dir), logger).also { it.start() }
+        val handler = Thread.getDefaultUncaughtExceptionHandler()
+        var exitCode: Int? = null
+
+        GameAutomation.guard(automation, exit = { exitCode = it }) {
+            logger.logGame("loading")
+            throw IllegalStateException("boom")
+        }
+
+        assertEquals(GameAutomation.CRASH_EXIT_CODE, exitCode)
+        assertNotEquals(0, exitCode)
+        assertEquals(handler, Thread.getDefaultUncaughtExceptionHandler(), "the handler is restored")
+        val entries = PlayLogs.parse(automation.config.logFile.readText())
+        assertEquals("loading", entries.first().message)
+        val crash = entries.single { it.isCrash }
+        assertEquals("ERROR", crash.level)
+        assertTrue(crash.message.contains("boom"))
+        assertTrue(crash.stack!!.contains("GameAutomationTest"))
+        assertTrue(PlayLogs.crashReport(exitCode, entries, "", null).contains("boom"))
+    }
+
+    @Test
+    fun Guard_WithoutAutomationRunsTheGameAsItIs() {
+        var ran = false
+        GameAutomation.guard(null, exit = { error("no exit without automation") }) { ran = true }
+        assertTrue(ran)
+        assertThrows(IllegalStateException::class.java) { GameAutomation.guard(null) { throw IllegalStateException("as before") } }
+    }
+
+    /** The real exit path: a child JVM that crashes under the guard ends with a non-zero code and a crash entry. */
+    @Test
+    fun ChildProcess_CrashExitsNonZero_WithTheCrashInTheLog(@TempDir dir: File) {
+        val auto = File(dir, "automation.json").apply {
+            writeText(PlayAutomation(5.0, null, true, null, null, null, File(dir, "log.jsonl"), File(dir, "frames.txt")).toJson())
+        }
+        val java = File(System.getProperty("java.home"), "bin/" + if (File.separatorChar == '\\') "java.exe" else "java")
+        val process = ProcessBuilder(java.path, "-cp", System.getProperty("java.class.path"), GameAutomationCrashProbe::class.java.name)
+            .redirectErrorStream(true)
+            .apply { environment()[GameAutomationConfig.ENV] = auto.absolutePath }
+            .start()
+        val output = process.inputStream.bufferedReader().readText()
+        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "the probe ends")
+
+        assertEquals(GameAutomation.CRASH_EXIT_CODE, process.exitValue(), output)
+        val entries = PlayLogs.parse(File(dir, "log.jsonl").readText())
+        assertEquals("probe started", entries.first().message)
+        assertTrue(entries.single { it.isCrash }.message.contains("probe crash"), output)
+        assertEquals(listOf("0.000"), File(dir, "frames.txt").readLines())
+    }
+
+    private fun inputSystem(logger: LoggerService): InputSystem {
+        val path = "Assets/Data/input.actions.json"
+        val set = ProjectActionSet(
+            contexts = listOf(ProjectContext("vehicle", activeAtStart = true)),
+            actions = listOf(
+                ProjectAction("steer", context = "vehicle", kind = ActionKind.AXIS,
+                    defaults = listOf(ActionBinding.Key(Keys.A, -1f), ActionBinding.Key(Keys.D, 1f))),
+            ),
+        )
+        return InputSystem(InputProvider(logger, NoInputBackend), EventSystem(), readText = { if (it == path) set.toJson() else null })
+            .also { it.init(Scene("Test").also { s -> s.isRunning = true }); it.mappings = InputMappings(actionsPath = path) }
+    }
+}
+
+/** Run by [GameAutomationTest] in a child JVM: the game's guard around a game that crashes on its first frame. */
+object GameAutomationCrashProbe {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val automation = GameAutomation(GameAutomationConfig.fromEnvironment()!!, logger).also { it.start() }
+        GameAutomation.guard(automation) {
+            logger.logGame("probe started")
+            automation.frame(0f, { emptyList() }) {}
+            throw IllegalStateException("probe crash")
+        }
+    }
+}
