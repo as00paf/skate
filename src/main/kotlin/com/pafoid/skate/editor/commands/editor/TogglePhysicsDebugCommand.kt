@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.commands.editor
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.editor.commands.CommandNames
 
 class TogglePhysicsDebugCommand(private val systemManager: SystemManager) : ExecuteOnlyCommand {
 

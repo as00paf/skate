@@ -118,7 +118,7 @@ internal class RuntimeBreaker(
             }
             val pieceSeed = seed ?: RuntimeBreakMath.packSeed(RuntimeBreakMath.refractureSeed(destructible.fractureSeed, piece.index, 0), count)
             val mesh = recentred(piece.mesh, piece.center)
-            val support = supportOf(target, parent, body, frame, rebuild = false, extent = { dir -> extentOf(mesh.positions, dir, frame) })
+            val support = supportOf(parent, body, frame, rebuild = false, extent = { dir -> extentOf(mesh.positions, dir, frame) })
             submit(target, parent, destructible, point, impulse, "${piece.source}#${piece.index}", { mesh }, null, piece, depth, pieceSeed, maxIntegrity,
                 frame, support, body, rebuild = false)
             return
@@ -131,7 +131,7 @@ internal class RuntimeBreaker(
         }
         val count = RuntimeBreakMath.pieceCount(excess, maxIntegrity, destructible.maxRuntimePieces)
         val propSeed = seed ?: RuntimeBreakMath.packSeed(host.seed(RuntimeBreakMath.seedStream(target.guid, 0)), count)
-        val support = supportOf(target, parent, body, frame, rebuild = false, extent = { dir -> extentOfModel(target, dir, frame) })
+        val support = supportOf(parent, body, frame, rebuild = false, extent = { dir -> extentOfModel(target, dir, frame) })
         submit(target, parent, destructible, point, impulse, "model:$ref", { cpuMeshes(ref)?.let(::toFractureMesh) }, ref, null, depth, propSeed,
             maxIntegrity, frame, support, body, rebuild = false)
     }
@@ -273,7 +273,7 @@ internal class RuntimeBreaker(
         val ref = modelRefOf(target)
         val body = target.getComponent<RigidBody3D>()
         val frame = frameOf(target, parent)
-        val support = supportOf(target, parent, body, frame, rebuild = true) { null }
+        val support = supportOf(parent, body, frame, rebuild = true) { null }
         val kinematic = body?.bodyType == BodyType.Kinematic
         if (host.debris == null || d.fractureSeed == 0L || ref.isBlank() || support == null) {
             host.remove(target)
@@ -303,7 +303,7 @@ internal class RuntimeBreaker(
      * [rebuild]) a ray finds support just below.
      */
     private fun supportOf(
-        target: GameObject, parent: GameObject, body: RigidBody3D?, frame: Frame, rebuild: Boolean,
+        parent: GameObject, body: RigidBody3D?, frame: Frame, rebuild: Boolean,
         extent: (Vector3f) -> Pair<Float, Float>?,
     ): Vector3f? {
         val gravity = host.scene.getComponent<ScenePhysicsComponent>()?.gravity

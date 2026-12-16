@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.scripting
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.modules.HookLedger
@@ -196,6 +197,59 @@ class ProjectScriptsTest {
         assertEquals(ProjectScripts.State.FAILED, bad.state)
         assertEquals(3, errors.single().line)
     }
+
+    /** A system's ctx.scene.destroy returns true and the entity (with its children) is gone after the step. */
+    private fun destroys(path: String, text: String, type: String) {
+        sources[path] = text
+        scripts.load(listOf(path))
+        scripts.install(targets)
+        val gem = GameObject("gem").apply { addComponent(Transform()); addComponent(ScriptDataComponent.create(type)!!) }
+        gem.addChild(GameObject("sparkle").apply { addComponent(Transform()) })
+        val scene = Scene("S").apply {
+            addChild(gem)
+            addChild(GameObject("rock").apply { addComponent(Transform()) })
+        }
+        systems.loadScene(scene)
+        systems.update(1f / 60f)
+
+        assertEquals(emptyList(), errors, logs.joinToString("\n"))
+        assertTrue(logs.any { it.endsWith("destroyed true") }, logs.joinToString("\n"))
+        assertEquals(listOf("rock"), scene.getAllChildren().map { it.name })
+        assertNull(gem.parent)
+        val before = logs.size
+        systems.update(1f / 60f)
+        assertEquals(before, logs.size, "nothing left to collect")
+    }
+
+    @Test
+    fun LuaProjectSystem_DestroysEntities() = destroys(
+        "Code/collect.lua",
+        """
+        function register(hooks)
+          hooks.component("LuaGem", { n = 1 })
+          hooks.system("lua.collect", { "LuaGem" }, function(ctx, dt)
+            for _, e in ipairs(ctx.entities) do
+              ctx.log.info("destroyed " .. tostring(ctx.scene.destroy(e)))
+            end
+          end)
+        end
+        """.trimIndent(),
+        "LuaGem",
+    )
+
+    @Test
+    fun TypeScriptProjectSystem_DestroysEntities() = destroys(
+        "Code/collect.ts",
+        """
+        export function register(hooks: any): void {
+            hooks.component("TsGem", { n: 1 });
+            hooks.system("ts.collect", ["TsGem"], (ctx: any, dt: number) => {
+                for (const e of ctx.entities) ctx.log.info("destroyed " + ctx.scene.destroy(e));
+            });
+        }
+        """.trimIndent(),
+        "TsGem",
+    )
 
     @Test
     fun SystemThatThrows_DisablesItsScript_AndReportsTheLine() {

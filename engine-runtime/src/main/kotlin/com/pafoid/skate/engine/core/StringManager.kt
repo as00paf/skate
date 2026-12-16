@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.IllegalFormatException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -38,13 +37,8 @@ class StringManager(
     private var base: StringSource? = null
     private val extras = mutableListOf<StringSource>()
     private val sources: List<StringSource> get() = listOfNotNull(base) + extras
-    private val localeListeners = CopyOnWriteArrayList<(String) -> Unit>()
 
     val locale: String get() = current.get().locale
-
-    fun addLocaleListener(listener: (String) -> Unit) {
-        localeListeners.add(listener)
-    }
 
     /**
      * Reads files on the calling thread (the editor calls it from the IO thread); lookups meanwhile keep the old table.
@@ -76,14 +70,11 @@ class StringManager(
     }
 
     /** Regional forms such as `fr-CA` or `fr_CA` use the `fr` tables. */
+    @Synchronized
     fun setLocale(locale: String): Boolean {
-        val translated = synchronized(this) {
-            if (targetLocale == locale) return false
-            targetLocale = locale
-            publish(layer()).translated
-        }
-        localeListeners.forEach { it(locale) } // outside the lock: listeners may read strings or switch again
-        return translated
+        if (targetLocale == locale) return false
+        targetLocale = locale
+        return publish(layer()).translated
     }
 
     /** Caller holds the monitor. */

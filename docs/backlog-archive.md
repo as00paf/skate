@@ -409,6 +409,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-105 finding) the remaining washed-out look comes from input-side colour handling: sRGB base colours and albedo textures used as linear. Sample albedo/emissive textures as sRGB (GL_SRGB8_ALPHA8 or shader decode), convert material base colours from sRGB to linear once, keep data textures (normal, roughness, masks) linear; GL, GL ES and Vulkan.
   - Done when: a GPU test checks a known sRGB swatch renders to the expected linear-then-tonemapped value, the contrast test spread rises further on MainScene and the showcase, and before/after screenshots are in docs/testing.
   - Deps: REN-105
+- [x] **REN-106** `P1` Cleanup: REN dead code, RenderBatch3D pair, skybox; draw the project splash (BUG-033)
+  - Do: items 7, 8 and the REN rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged), plus the unmapped engine/environment, terrain and procedural rows: delete RenderBatch3D + TextureRenderer3D and the RenderBatch2D clone; confirm the sky pass replaced SkyboxRenderer and delete it with its shader and VAO; delete dead and test-only code. BUG-033: exported games never draw the splash image projects set: draw it at startup per AST-15 section 5 (launcher call site: NEEDS TLG if outside REN). Keep vendored FastNoiseLite as is (lead decision). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: the rows are gone or kept with a reason, a test shows an exported game draws the splash, render tests green.
+  - VK-21 NEEDS REN: docs/design/REN-13.md lines 27 and 58-59 still name ClipSpace (deleted; flips in VkOrientation, depth remap in GlslToVulkan) and RhiBackend (now test-only); update the references.
+  - AST-88 NEEDS REN: delete CubeMap with SkyboxRenderer; ShaderLibrary.reloadAll() and programs() have no callers since AST-88 removed AssetsManager.reloadShaders/getShaders.
+- [x] **REN-109** `P1` Feature Showcase fps on Android dropped to 17-25 (was 33-34 in AND-20)
+  - Do: (AND-23 NEEDS REN) ShowcasePlayerTest's 30 fps check fails on the Pixel 8 Pro (17-25 fps; AND-20 measured 33.9 and 32.8). Bisect the GLES render changes since AND-20 (suspects: the ACES default tonemap REN-105, sRGB linearisation REN-108, new passes), profile on device via skate-android (build.sh android device), and fix the cost.
+  - Done when: ShowcasePlayerTest passes its 30 fps check on the Pixel 8 Pro (run by skate-android); the cause is named in the commit.
+  - AND-25 (2026-12-15): REN-105 and REN-108 were not in the build that dropped; look at AND-20..AND-23 changes and device state first (13.5 fps measured at 33% battery, not charging: check thermal/battery throttling and rerun charged before bisecting).
+  - AND-25 (21:45): ACES vs Reinhard under 1 fps apart (19.7/19.0, 17.7/17.5); fps falls during every run at thermal status 1, even charging. Biggest costs at 13.5 fps: shadows 12.7 ms CPU / 9.8 ms GPU, geometry 11.2 / 9.4, water 10.3 ms GPU. Look at throttling and these passes.
+  - Lead 2026-12-16: human says the Pixel 8 Pro is free for testing; unblocked.
+  - Human 2026-12-16: lower mobile-tier shadow quality regardless of the baseline (shadows are a main bottleneck); desktop unchanged.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -746,6 +758,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-88** `P2` Cleanup: AST dead and test-only code from the QA-50 report
   - Do: AssetsManager leftovers (item 9) and the AST rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each AST row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **AST-89** `P1` glTF colour factors: linear in files, sRGB in Material; regenerate engine-written GLBs
+  - Do: (REN-108 NEEDS AST; Material base/emissive colours now mean sRGB) AssimpModelReader converts glTF baseColorFactor/emissiveFactor from linear to sRGB into Material; GlbWriter converts sRGB to linear when writing; regenerate the engine-written GLBs (skate_jacket.glb, Foliage/bush.glb, tree_pine_*, tree_round_*) with it.
+  - Done when: a round-trip test (read, write, read) keeps the sRGB value; the Quaternius M_Main 0.80/0.40/0.04 reads as sRGB ~0.91/0.67/0.22; the regenerated GLBs are committed.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -948,6 +963,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-57** `P2` Cleanup: ECS dead code, EngineExtensions getComponent(ComponentType), engine/utils and core rows
   - Do: item 10 and the ECS rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged), plus the unmapped engine/utils, skate/engine, engine/core and engine/events rows. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each row is deleted or kept with a reason; ecs, core and architecture tests green.
+- [x] **ECS-58** `P3` Shared particle-burst pool (DestructionDustSystem / SkateSurfaceParticles duplicate)
+  - Do: (GPL-95 NEEDS ECS) DestructionDustSystem and SkateSurfaceParticles share 34 lines of burst pooling (expire, drop all, destroy). Add one burst pool in ECS code and have both use it (the gameplay call site may be done by skate-gameplay as a follow-up NEEDS GPL).
+  - Done when: a unit test for the pool; neither system keeps its own copy; CPD no longer reports the clone.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2001,6 +2019,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-94** `P1` Delete the dead SkateboardController
   - Do: (TLG-90 NEEDS GPL) SkateboardController is @Serializable but nothing registers or uses it; delete it and its tests/strings before the TLG-90 package move (rule 8: no compatibility shims).
   - Done when: no reference to SkateboardController remains and ComponentRegistrationGuardTest passes.
+- [x] **GPL-93** `P2` TLG-85 S6: skate as a documented engine feature
+  - Do: slice S6 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) (user doc page, help articles, Add Component and prefab library check, control-scheme option only with a skater).
+  - Done when: docs and help articles exist and their coverage tests pass.
+  - Deps: TLG-90
+- [x] **GPL-95** `P2` Cleanup: GPL dead code and unmapped gameplay rows
+  - Do: the GPL rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged) plus the unmapped gameplay/traversal, items, camera and engine/gameplay rows, after the TLG-90 package move. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each row is deleted or kept with a reason; game and architecture tests green.
+  - Deps: TLG-90
+- [x] **GPL-96** `P2` Skate component registration through the Serializer module and the type registry (TLG-85 S1 remainder)
+  - Do: (TLG-90 NEEDS GPL) per TLG-85 slice S1, move the skate components' registration from GameComponents.register in SkateFeature to the Serializer module and the Component.kt type registry, like other engine features; then drop the boundary guard's GameComponents check for them (QA review).
+  - Done when: skate components register like swim's, saved scenes load unchanged, and the guard exception is gone.
+  - Cross-domain edits awaiting owner review at next integration: QA's boundary guard, EDT's ComponentCategory/AddableComponents, CLI's GameComponentsCliTest.
+  - Deps: TLG-90
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3482,6 +3513,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-101** `P1` Hook: refuse pgrep -f wait loops (they match their own shell)
   - Do: twice today an agent waited with until ! pgrep -f "<text>"; do sleep N; done (skate-qa on git merge, skate-integrator on build.sh gpu): the pattern is in the loop's own bash -c command line, so the wait never ends. Add a PreToolUse Bash hook to the herd hooks (installed for every agent by herd.sh/sync) that refuses a command combining an until/while loop with pgrep -f or pgrep -af whose pattern is not bracket-escaped, and says to wait on state instead (build.sh wait <id>, git status / MERGE_HEAD, a background task's notification).
   - Done when: hook tests refuse both recorded commands and allow pgrep -f '[g]it merge', a one-off pgrep without a loop, and build.sh wait; the agents' sessions load the hook.
+- [x] **TLG-90** `P1` TLG-85 S3: package move of skate into engine packages
+  - Do: slice S3 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md) §6: scripted git mv, import rewrites, between rounds after a branch check.
+  - Done when: the com.pafoid.skate.game package is gone, build.sh full passes, guard allowlist shrinks.
+  - SMP-5 NEEDS TLG: tools/herdr/comment-scan.sh still names game/samples (under("game/samples", ...)); the paths are gone since SMP-5 (module-split.py already deleted by TLG-97).
+  - Phase 1 done 2:41 PM: move script ready (tools/herdr/skate-move.test.sh); collisions: agents/cli 2 files, agents/qa 1, agents/samples 5; blocked on GPL-94 (dead SkateboardController) and on round 60b-34 merging; then rerun the branch check and move.
+  - Move committed 08404c876 on agents/tooling (6:01 PM). Absorb: git merge master, keep both sides of import conflicts, python3 -I -B tools/herdr/skate-move.py rewrite, skate-move.py plan shows 0 moves/0 edits, compile, test. Integrate alone as round 60b-36 after 60b-35.
+  - Deps: GPL-94
+- [x] **TLG-92** `P2` TLG-85 S7: ownership map and agent files after the split
+  - Do: slice S7 of docs/design/TLG-85.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/tooling/docs/design/TLG-85.md): GameEngine.md ownership rows, copilot-instructions architecture, agent files (lead does this).
+  - Done when: the map names engine/gameplay/skate and templates/showcase owners; sync-agents passes.
+  - QA-50 found unmapped paths (owner LEAD?): engine/utils, skate/engine (EngineExtensions), engine/core, engine/events, engine/environment, terrain/**, engine/procedural, gameplay/traversal, gameplay/items, gameplay/camera, engine/gameplay, engine/platform. For the QA-50 cleanup they went to ECS (utils/core/events), REN (environment/terrain/procedural) and GPL (gameplay/*); put them in the ownership map.
+  - Deps: TLG-90, SMP-5
+- [x] **TLG-102** `P1` GameMain play-automation hook (SKATE_PLAY_AUTOMATION) for project.play
+  - Do: (CLI-11 NEEDS TLG) in engine/launcher GameMain, when env SKATE_PLAY_AUTOMATION names a file, read its JSON (version 1, written by editor/operations/PlayAutomation.kt): seconds, scene (name|null), window (visible|hidden), width/height (null keeps project size), input (InputTimeline JSON array, t keys), logFile, frameTimesFile. Create logFile at start (the acknowledgement) and append every LoggerService entry as {t,level,source,message,stack?}; uncaught exceptions as source crash, then exit non-zero. engine.inputSystem.playTimeline(InputTimeline.parse(input)) on the first frame; open scene if given; windowed width x height, hidden when asked; write each frame's dt (ms) per line to frameTimesFile; request a clean close (as the pause menu's Quit) seconds after the first frame.
+  - Done when: tests for parsing and for a headless run (log acknowledged, timeline played, frame times written, crash reported non-zero); CLI-11's project.play test with an input file passes.
+- [x] **TLG-103** `P1` Exported games draw the project splash (BUG-033 launcher call)
+  - Do: (REN-106 NEEDS TLG) in GameMain.main, after projectRuntime.openPacked(...) succeeds and before host.run(...), call engine.renderer.showSplash(project.splashPath, project.splashSeconds); file NEEDS AND for the same call in the Android player.
+  - Done when: a launcher test shows showSplash called with the project's splash before run; build.sh run game --bin of a project with a splash shows it in the first screenshot.
+- [x] **TLG-104** `P1` Domain agents run build.sh lint before DONE
+  - Do: QA-49 put a lint gate in CI, but only skate-integrator.agent.md mentions build.sh lint, so round 60b-37 hit 522 findings at integration. Make lint part of every domain agent's DONE path: the shared Build & test block of the agent files (via tools/herdr/sync-agents.sh) and, if cheap, a structural check (e.g. the DONE line format or a lint-on-changed-modules lane).
+  - Done when: every domain agent file tells the agent to run build.sh lint (scoped to its modules) before DONE and to report it in the DONE line; tooling tests green.
+- [x] **TLG-105** `P1` Builder: cut the fixed cost of every job (Gradle build cache, configuration cache)
+  - Do: builder history (353 jobs, 2026-12-15..16): a unit job filtered to 1-3 test classes still takes 3.9 min median; agents spent 29.7 h queued vs 24.2 h running. gradle.properties sets no org.gradle.caching, no configuration cache, no parallel. Turn on the local build cache (shared by all worktrees on the Windows host, so a worktree that merged master reuses other worktrees' compile outputs) and try the configuration cache and org.gradle.parallel; keep tests that must rerun (--rerun) honest. Measure before/after on the same jobs (a narrow unit job on an up-to-date worktree, the same job right after merging master, a lint job).
+  - Done when: before/after timings in the commit message and docs/testing/<task>.md; the settings that help are on; builder and tooling tests green; nothing that worked before now fails (gpu, device, android lanes each run once).
+  - Human 2026-12-16: builder slots 3 -> 4. Change the SKATE_BUILDER_SLOTS default in builder.py and the README; measure with 4.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3678,6 +3734,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-58** `P1` Cleanup: delete src/test-quarantine after re-covering live behaviours
   - Do: item 1 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): the 10 quarantined test files (2,118 lines) compile in no source set; rewrite the few behaviours that still lack tests in the live suites, then delete the folder and its docs/bugs.md entry.
   - Done when: src/test-quarantine/ is gone; a note lists each file's live replacement or why none is needed.
+- [x] **QA-59** `P1` Cleanup: shared test fixtures for the most-copied setup blocks
+  - Do: item 2 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged) (1,500 to 2,500 lines): one fixture each for template load-and-play, the ImGui render-test harness, the physics/locomotion rig and the Vulkan parity views; replace the copies (CPD groups). After the TLG-90 package move.
+  - Done when: CPD duplicated test lines drop by at least 1,500 and every touched test passes.
+  - Deps: TLG-90
+- [x] **QA-61** `P0` Lint green for round 60b-37 (grandfather pre-gate code)
+  - Do: round 60b-37 (local integration/60b-37 at 15017eecb, 8 domains) fails build.sh lint with 522 findings (368 MaxLineLength, 89 import order; 107 blame to master lines: baseline entries keyed on whole import blocks break when imports change). The code predates the QA-49 gate (8cc446f8b), so grandfather it: on a branch cut from integration/60b-37 (git switch -c fix/60b-37-lint integration/60b-37, in a temporary worktree, not agents/qa, which holds QA-59 for a later round), run the formatting autocorrect (ktlint/detekt-formatting) for the mechanical rules, then build.sh lint --baseline for the rest. If baseline entries for import order are inherently fragile, say so and propose a fix (separate task).
+  - Done when: build.sh lint on the fix branch reports 0 findings; compile and architecture tests still pass; the branch sha is reported for the integrator to merge.
+  - Lead 2026-12-16: TLG-104 (agents/tooling 515ff5075) found the same findings on agents/tooling (CLI-11, REN-106/108, TLG-102/103 tests); they are this round's code, covered here. The integrator also merges agents/tooling at 515ff5075 into 60b-37.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -3875,6 +3939,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-24** `P2` Cleanup: AND dead and test-only code from the QA-50 report
   - Do: the AND rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each AND row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **AND-25** `P2` Device check: ACES default shader links and draws on the GL ES 3.0 tier
+  - Do: (REN-105 NEEDS AND) run build.sh android device (emulator, or the Pixel 8 Pro at 10.0.0.249:34159) to confirm the default 3D shader with ACES links and draws on GL ES.
+  - Done when: the device lane passes and a screenshot shows the new curve.
+  - Deps: REN-105
+- [x] **AND-28** `P1` Android smoke fails on master (runs 49690062125, 49701275966, 49708759729)
+  - Do: the android-smoke workflow on master has failed at 'Instrumented tests' since 2026-12-16 01:08 UTC (3 runs). Find which test fails and why (gh run view --log-failed / the uploaded reports), fix it if it is yours, or report NEEDS <PREFIX> with the cause.
+  - Done when: the cause is named with evidence; the fix (or the owner's task) exists; the emulator instrumented tests pass locally (build.sh android smoke or equivalent).
+- [x] **AND-27** `P2` Device fps tests: require thermal 0, power-save off and our app in front
+  - Do: (REN-109 NEEDS AND) ShowcasePlayerTest's fps check (and ToneCurveFpsTest) waits for thermal status 0 and power-save off, or records the run as invalid; the device lane checks no other app is in the foreground before a run.
+  - Done when: tests for the precondition logic; an invalid run reports why instead of failing the fps check.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -3931,6 +4005,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-37 NEEDS CLI, agents/scripting dfd73e931) code.status reports ProjectModuleHost.status() (module errors, run errors, failed systems, scripts with state, errors and registrations) instead of listing Code/ files; scene.run fails on ProjectModuleHost.loadErrors too.
   - Done when: CLI and MCP tests show a failing Lua project script in code.status and failing scene.run.
   - Deps: SCR-37
+- [x] **CLI-11** `P1` CLI-5e: project.play with automation, screenshots, recording, crash and log capture
+  - Do: slice CLI-5e of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md), with the owner of the game player entry point (TLG-85 S5 launcher).
+  - Done when: project.play runs a built game with an input file, captures screenshots and logs, and reports crashes; tests.
+  - Deps: CLI-9, CLI-10, TLG-91
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -3965,3 +4043,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CLI-12 NEEDS SMP, agents/cli 29324c5c3) remove the workarounds in AGENTS.md, skate-scenes, skate-physics, skate-game-ui, skate-ship and skate-testing now that scene.run plays every system, prefab.spawn works headless, createPrimitive adds collider and body, DestructibleComponent is addable and project.setLanguages exists; the worked examples use the direct operations.
   - Done when: AiKitProseTest and AiKitWorkedExamplesTest pass without the workarounds; golden docs/ai-kit regenerated.
   - Deps: CLI-12
+- [x] **SMP-9** `P1` TLG-93 S13: Feature Showcase game code demo and user doc
+  - Do: slice S13 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): Code/ Spinner component and system plus a project option, a Lua project script with a Coin data component, a HUD text driven by TrickCompleted from a script; docs/user/game-code.md; docs/testing steps (rules 9 and 12).
+  - Done when: the showcase demo works in Play and its test passes.
+  - SCR-38 (agents/scripting, done 2026-12-15): Lua/TS getComponent returns UiText and ctx.scene.destroy works in project-script systems; when resuming, make collected coins disappear and consider the HUD in Lua.
+  - Deps: EDT-197, SCR-32, SCR-30, SCR-36
+- [x] **SMP-11** `P2` Cleanup: SMP dead code rows
+  - Do: the SMP rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged), after the TLG-90 package move. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each row is deleted or kept with a reason; templates tests green.
+  - Deps: TLG-90

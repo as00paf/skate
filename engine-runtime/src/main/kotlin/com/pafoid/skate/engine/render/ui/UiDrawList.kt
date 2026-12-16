@@ -6,14 +6,6 @@ import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
 /** Origin top-left, y down. */
 data class UiRect(val x: Int, val y: Int, val w: Int, val h: Int) {
     val isEmpty: Boolean get() = w <= 0 || h <= 0
-
-    fun intersect(o: UiRect): UiRect {
-        val x0 = maxOf(x, o.x)
-        val y0 = maxOf(y, o.y)
-        val x1 = minOf(x + w, o.x + o.w)
-        val y1 = minOf(y + h, o.y + o.h)
-        return UiRect(x0, y0, maxOf(0, x1 - x0), maxOf(0, y1 - y0))
-    }
 }
 
 /** Texels. */

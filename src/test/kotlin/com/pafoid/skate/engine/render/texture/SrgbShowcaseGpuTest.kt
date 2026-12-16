@@ -26,8 +26,8 @@ import kotlin.math.abs
 
 /**
  * The Feature Showcase's chart cubes carry one colour chart imported as linear, sRGB and compressed sRGB: they load in
- * those formats, the sRGB cube is darker than the linear one, the compressed one matches the sRGB one, and OpenGL and
- * Vulkan (`SKATE_RHI=vulkan`) agree. Writes `build/ren56/chart-<label>-{gl,vulkan,diff}.png`.
+ * those formats and all three look the same, because a base colour texture is sRGB whatever its format (the GPU
+ * decodes the sRGB ones, the shader the linear one), and OpenGL and Vulkan (`SKATE_RHI=vulkan`) agree. Writes `build/ren56/chart-<label>-{gl,vulkan,diff}.png`.
  */
 @GpuTest
 class SrgbShowcaseGpuTest {
@@ -54,7 +54,7 @@ class SrgbShowcaseGpuTest {
     }
 
     @Test
-    fun ShowcaseCharts_SrgbIsDecoded_CompressedMatches_BackendsAgree() {
+    fun ShowcaseCharts_EveryImportIsDecoded_FormatsAsImported_BackendsAgree() {
         assumeTrue(glfwInit(), "no GLFW")
         val harness = BackendParityHarness(File("build/ren56"), W, H)
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
@@ -87,7 +87,7 @@ class SrgbShowcaseGpuTest {
         val linear = means.getValue("Linear")
         val srgb = means.getValue("sRGB")
         val compressed = means.getValue("Compressed")
-        if (linear - srgb < 15) failures += "$backend: sRGB chart (%.1f) is not darker than the linear one (%.1f)".format(srgb, linear)
+        if (abs(linear - srgb) > 6) failures += "$backend: linear-imported chart (%.1f) is not decoded like the sRGB one (%.1f)".format(linear, srgb)
         if (abs(compressed - srgb) > 6) failures += "$backend: compressed chart (%.1f) differs from the sRGB one (%.1f)".format(compressed, srgb)
     }
 

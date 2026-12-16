@@ -4,9 +4,6 @@ import com.pafoid.skate.editor.animation.clipeditor.ClipDocument
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /** Writes the edited clip back to its `.skanim` file. Execute-only: undo never rewrites files. */
 class SaveAnimationClipCommand(private val document: ClipDocument) : ExecuteOnlyCommand, ReportsFailure {
@@ -16,12 +13,7 @@ class SaveAnimationClipCommand(private val document: ClipDocument) : ExecuteOnly
         failure = null
         val clip = document.clip
         try {
-            val text = SkAnimFormat.encode(clip)
-            document.file.parentFile?.mkdirs()
-            // Write next to the file, then replace it, so a failed write never leaves half a clip.
-            val tmp = File(document.file.parentFile, document.file.name + ".tmp")
-            tmp.writeText(text)
-            Files.move(tmp.toPath(), document.file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            SaveControllerCommand.write(document.file, SkAnimFormat.encode(clip))
             document.markSaved(clip)
         } catch (e: Exception) {
             failure = e.message ?: e.javaClass.simpleName

@@ -6,7 +6,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiFocusedFlags
-import imgui.flag.ImGuiHoveredFlags
 import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean

@@ -72,7 +72,7 @@ class RootMotionRealAssetsTest {
     /** A `.skanim` copy of the walk with its root movement baked back into the hips. */
     @Test
     fun BakedSkanimCopy_MovesItsHipsLikeTheWalk_AndWarpsOntoATarget() {
-        val clip = com.pafoid.skate.templates.showcase.FeatureShowcase.warpClip(walk, skeleton)
+        val clip = com.pafoid.skate.templates.showcase.ShowcaseClips.warpClip(walk, skeleton)
         val baked = com.pafoid.skate.engine.animation.edit.SkAnimFormat.toAnimation(clip, "w.skanim")
         val r = root!!
         val settings = RootMotionSettings(enabled = true)

@@ -50,7 +50,7 @@ class VertexLayoutShaderTest {
     /** Location 9 of picking is a per-draw constant. */
     @TestFactory
     fun meshAttributes_CoverEveryMeshShaderInput() = listOf(
-        "shader_3d_default.glsl", "shadow.glsl", "shader_3d_picking.glsl", "skydome.glsl", "skybox.glsl", "splash.glsl",
+        "shader_3d_default.glsl", "shadow.glsl", "shader_3d_picking.glsl", "skydome.glsl", "splash.glsl",
         "post_bloom.glsl", "post_fxaa.glsl", "post_gamma.glsl", "post_ssao.glsl", "post_tonemap.glsl",
     ).map { file ->
         DynamicTest.dynamicTest(file) {

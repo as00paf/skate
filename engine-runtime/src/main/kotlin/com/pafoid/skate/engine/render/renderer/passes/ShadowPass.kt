@@ -1,12 +1,11 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.graph.RenderResourceIds
-import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ShadowMap
+import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.lighting.LightData
 import com.pafoid.skate.engine.render.lighting.LightType
 import com.pafoid.skate.engine.render.lighting.SceneLights
@@ -17,8 +16,8 @@ import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.render.shadow.CascadeFitter
 import com.pafoid.skate.engine.render.shadow.CascadeSplits
 import com.pafoid.skate.engine.render.shadow.LocalShadows
-import com.pafoid.skate.engine.render.shadow.ShadowLayerCache
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
+import com.pafoid.skate.engine.render.shadow.ShadowLayerCache
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
@@ -56,16 +55,19 @@ class ShadowPass(
         private set
     var layersSkipped = 0
         private set
+
     /** Local layers out of date this frame but left for a later one ([ShadowSettings.localUpdatesPerFrame]). */
     var layersDeferred = 0
         private set
 
     /** Per local layer: the light view its depth was drawn from, so a deferred layer keeps a matching matrix. */
     private val localViews = LongArray(LocalShadows.MAX_LAYERS) { NO_VIEW }
+
     /** Out-of-date layers whose view did not change: layer, signature, light index. */
     private val staleLayers = IntArray(LocalShadows.MAX_LAYERS)
     private val staleSignatures = LongArray(LocalShadows.MAX_LAYERS)
     private val staleLights = IntArray(LocalShadows.MAX_LAYERS)
+
     /** The first layer the next frame's budget goes to, so every deferred layer gets its turn. */
     private var localCursor = 0
     private val sceneLights = ArrayList<LightData>()

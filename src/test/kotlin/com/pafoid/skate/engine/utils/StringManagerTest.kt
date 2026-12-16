@@ -79,13 +79,11 @@ class StringManagerLocaleTest {
     private fun write(name: String, text: String) = java.io.File(dir, name).also { it.writeText(text) }.path
 
     @Test
-    fun StringManager_LocaleFallsBackToDefaultAndNotifiesListeners() {
+    fun StringManager_LocaleFallsBackToDefault() {
         val base = write("s.properties", "a=A\nb=B\nn.one=%d item\nn.other=%d items\n")
         write("s_fr.properties", "a=Aa\nn.one=%d objet\nn.other=%d objets\n")
         val sm = StringManager(mockk(relaxed = true), "en")
         sm.loadStrings(base)
-        val seen = mutableListOf<String>()
-        sm.addLocaleListener { seen += it }
 
         sm.setLocale("fr")
         assertEquals("Aa", sm.getString("a"))
@@ -94,7 +92,6 @@ class StringManagerLocaleTest {
         assertEquals("2 objets", sm.getQuantityString("n", 2))
         sm.setLocale("de")
         assertEquals("A", sm.getString("a"), "missing locale file keeps defaults")
-        assertEquals(listOf("fr", "de"), seen)
         assertEquals("de", sm.locale)
     }
 

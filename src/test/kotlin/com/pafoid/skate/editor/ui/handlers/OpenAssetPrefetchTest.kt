@@ -9,12 +9,12 @@ import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -29,6 +29,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -146,7 +148,12 @@ class OpenAssetPrefetchTest {
 
         assertTrue(sceneManager.openScenes.isEmpty())
         // The failed decode was dropped with the rest: asking again decodes again instead of replaying the failure.
-        assets.loadTextureResult("Assets/Textures/broken.png")
+        RhiContext.device = FakeRhiDevice() // the failed load falls back to the bundled default texture
+        try {
+            assets.getTexture("Assets/Textures/broken.png")
+        } finally {
+            RhiContext.device = null
+        }
         assertEquals(2, codec.ops("decodeTexture").count { it.first.endsWith("broken.png") })
         assertEquals(0, assets.prefetchedCount)
     }

@@ -24,6 +24,13 @@ PINE = (0.13, 0.33, 0.17, 1.0)
 BUSH = (0.27, 0.45, 0.18, 1.0)
 
 
+def srgb_to_linear(color):
+    """glTF colour factors are linear; the colours above are authored in sRGB, as Material holds them."""
+    def lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return [round(lin(c), 4) for c in color[:3]] + [color[3]]
+
+
 class Part:
     """Flat-shaded triangles of one material."""
 
@@ -177,7 +184,7 @@ def glb(name, parts):
         "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": name, "mesh": 0}],
         "meshes": [{"name": name, "primitives": primitives}],
         "materials": [{"name": p.name, "doubleSided": False,
-                       "pbrMetallicRoughness": {"baseColorFactor": list(p.color), "metallicFactor": 0.0, "roughnessFactor": 0.9}}
+                       "pbrMetallicRoughness": {"baseColorFactor": srgb_to_linear(p.color), "metallicFactor": 0.0, "roughnessFactor": 0.9}}
                       for p in parts],
         "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(bin_data)}],
     }

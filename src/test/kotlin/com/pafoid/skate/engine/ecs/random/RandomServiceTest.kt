@@ -87,7 +87,6 @@ class RandomServiceTest {
         }
         assertTrue((1..1000).none { s.chance(0f) })
         assertTrue((1..1000).all { s.chance(1f) })
-        assertTrue(s.pick(listOf("x", "y")) in listOf("x", "y"))
         assertEquals(0, s.nextBits(0))
     }
 

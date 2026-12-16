@@ -32,8 +32,6 @@ class AssetRegistry(val root: File) {
         return normalized.takeIf { idByPath.containsKey(it) }
     }
 
-    fun toReference(path: String): String? = idOf(path)?.value
-
     /** Rescans [root]: creates missing sidecars, regenerates duplicated GUIDs, drops stale entries. */
     fun scan() {
         pathById.clear()
@@ -117,10 +115,4 @@ class AssetRegistry(val root: File) {
     }
 
     private fun normalize(path: String): String = path.replace('\\', '/').removePrefix("./").trimStart('/')
-}
-
-@kotlinx.serialization.Serializable
-@JvmInline
-value class AssetHandle(val id: AssetId) {
-    fun path(registry: AssetRegistry): String? = registry.pathOf(id)
 }

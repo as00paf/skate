@@ -126,10 +126,6 @@ class PrefabService(private val serializer: Serializer) {
         instance.marker().overrides.apply { clear(); putAll(overrides) }
     }
 
-    fun setOverride(instance: GameObject, key: String, value: JsonElement) {
-        instance.marker().overrides[key] = value
-    }
-
     fun revertOverride(instance: GameObject, key: String) {
         instance.marker().overrides.remove(key)
     }

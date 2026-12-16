@@ -6,6 +6,16 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 `.` as `_`. Kinds: `query` reads only; `edit` is undoable; `file` writes files and cannot be undone;
 `async` waits for work that completes later.
 
+## code
+
+### `code.build` (file)
+
+Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load
+
+### `code.status` (query)
+
+The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations. Project scripts changed on disk load again first
+
 ## script
 
 ### `script.editProperties` (edit)

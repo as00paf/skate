@@ -22,12 +22,14 @@ import kotlin.test.assertTrue
  * in the prose exists; this checks the prose is there.
  */
 class AiKitProseTest {
+    private fun skill(name: String): AiSkill? = AiKitManifest.skills.firstOrNull { it.name == name }
+
     private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
 
     @Test
     fun AiKitProse_EveryFinishedSkillHasAWorkedExampleWithRealOperations() {
         WRITTEN.forEach { name ->
-            val skill = AiKitManifest.skill(name) ?: error("no skill $name")
+            val skill = skill(name) ?: error("no skill $name")
             val text = rendered.getValue("${skill.folder}/SKILL.md")
             val example = text.substringAfter("\n## Worked example", missingDelimiterValue = "")
                 .substringBefore("\n## ")
@@ -86,7 +88,7 @@ class AiKitProseTest {
             })
             assertTrue(created is OpResult.Ok, "$created")
             val lines = WRITTEN.flatMap { name ->
-                rendered.getValue("${AiKitManifest.skill(name)!!.folder}/SKILL.md").lines()
+                rendered.getValue("${skill(name)!!.folder}/SKILL.md").lines()
                     .map { it.trim() }.filter { it.startsWith("{\"op\"") }.map { name to it }
             }
             assertTrue(lines.size >= 10, "the worked examples hold ${lines.size} batch lines")

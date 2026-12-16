@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import kotlinx.serialization.json.JsonObject
@@ -66,6 +67,31 @@ object MyGame : GameModule {
 const val EXPLODE = false
 """
 
+// First runs after Second although it is installed first: runsAfter names a module system type.
+private const val ORDERED_GAME = """package game
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.System
+import com.pafoid.skate.engine.modules.EngineHooks
+import com.pafoid.skate.engine.modules.GameHooks
+import com.pafoid.skate.engine.modules.GameModule
+import com.pafoid.skate.engine.modules.component
+
+class First : System() {
+    override val runsAfter = listOf(Second::class)
+}
+
+class Second : System()
+
+object MyGame : GameModule {
+    override fun register(hooks: GameHooks) = hooks.component { Spinner() }
+    override fun install(engine: Engine, hooks: EngineHooks) {
+        hooks.system(First())
+        hooks.system(Second())
+    }
+}
+"""
+
 class ProjectModuleHostTest {
 
     @TempDir
@@ -98,6 +124,8 @@ class ProjectModuleHostTest {
         assertTrue(result is ProjectModuleHost.LoadResult.Loaded, "loaded: $result, errors: $errors")
         return result as ProjectModuleHost.LoadResult.Loaded
     }
+
+    private fun spinnerSystem(engine: Engine): System = engine.systemManager.systems.single { it.javaClass.name == "game.SpinnerSystem" }
 
     private fun spinnerOf(go: GameObject): Component = go.components.single { it.javaClass.name == "game.Spinner" }
 
@@ -175,17 +203,38 @@ class ProjectModuleHostTest {
         loaded(emptyList())
         val engine = Engine()
         host.startPlay(engine)
-        val guarded = engine.systemManager.systems.filterIsInstance<GuardedSystem>().single()
+        val system = spinnerSystem(engine)
 
         engine.systemManager.update(1f / 60f)
         engine.systemManager.update(1f / 60f)
 
-        assertTrue(guarded.failed)
-        assertFalse(guarded.enabled)
+        assertFalse(system.enabled)
+        assertTrue(engine.systemManager.isFailed(system))
         val error = errors.single()
         assertEquals("Code/Game.kt", error.path)
         assertEquals(13, error.line)
         assertTrue(error.message.contains("boom"), error.message)
+    }
+
+    @Test
+    fun Status_ThrowingSystem_IsARunError_ClearedByTheNextPlay() {
+        writeModule(explode = true)
+        loaded(emptyList())
+        val engine = Engine()
+        host.startPlay(engine)
+        engine.systemManager.update(1f / 60f)
+
+        val status = host.status()
+        assertEquals(listOf("game.SpinnerSystem"), status.failedSystems)
+        assertEquals(listOf("Code/Game.kt"), status.runErrors.map { it.path })
+        assertTrue(status.loadErrors.isEmpty(), "a run error does not stop the next Play")
+        assertFalse(status.ok)
+
+        host.stopPlay()
+        assertEquals(listOf("game.SpinnerSystem"), host.status().failedSystems, "kept after Play for code.status")
+        host.startPlay(Engine())
+        assertTrue(host.status().failedSystems.isEmpty())
+        assertTrue(host.status().ok)
     }
 
     @Test
@@ -194,12 +243,57 @@ class ProjectModuleHostTest {
         loaded(emptyList())
         val engine = Engine()
         host.startPlay(engine)
-        val guarded = engine.systemManager.systems.filterIsInstance<GuardedSystem>().single()
+        val system = spinnerSystem(engine)
 
         host.stopPlay()
 
-        assertTrue(engine.systemManager.systems.none { it is GuardedSystem })
-        assertEquals(true, guarded.inner.javaClass.getMethod("getDestroyed").invoke(guarded.inner))
+        assertTrue(engine.systemManager.systems.none { it === system })
+        assertEquals(true, system.javaClass.getMethod("getDestroyed").invoke(system))
+    }
+
+    @Test
+    fun Play_ModuleSystems_OrderByRunsAfter() {
+        write("Code/Spinner.kt", SPINNER)
+        write("Code/Game.kt", ORDERED_GAME)
+        loaded(emptyList())
+        val engine = Engine()
+        host.startPlay(engine)
+
+        engine.systemManager.update(1f / 60f)
+
+        val names = engine.systemManager.systems.map { it.javaClass.name }.filter { it.startsWith("game.") }
+        assertEquals(listOf("game.Second", "game.First"), names)
+        assertTrue(errors.isEmpty(), "$errors")
+    }
+
+    @Test
+    fun Play_SameSystemTypeTwice_IsAConflictWithTheModule() {
+        write("Code/Spinner.kt", SPINNER)
+        write("Code/Game.kt", ORDERED_GAME.replace("hooks.system(Second())", "hooks.system(First())"))
+        loaded(emptyList())
+        val engine = Engine()
+        host.startPlay(engine)
+
+        // install is all or nothing: the first First is removed again.
+        assertTrue(engine.systemManager.systems.none { it.javaClass.name == "game.First" })
+        val message = errors.single().message
+        assertTrue(message.contains("game.First") && message.contains("${project.name}/Code (Play)"), message)
+    }
+
+    @Test
+    fun Reload_BackToTheLoadedSources_ClearsTheFailedBuildErrors() {
+        writeModule()
+        loaded(emptyList())
+        write("Code/Spinner.kt", SPINNER.replace("90f", "\"ninety\""))
+        assertTrue(host.load(emptyList()) is ProjectModuleHost.LoadResult.Failed)
+        assertTrue(host.lastErrors.isNotEmpty())
+        assertTrue(host.loadErrors.isNotEmpty())
+
+        writeModule()
+        assertEquals(ProjectModuleHost.LoadResult.Unchanged, host.load(emptyList()))
+
+        assertTrue(host.lastErrors.isEmpty(), "${host.lastErrors}")
+        assertTrue(host.status().ok)
     }
 
     @Test
@@ -219,7 +313,7 @@ class ProjectModuleHostTest {
         assertSame(newLoader, spinnerOf(go).javaClass.classLoader)
         assertTrue(go.components.none { it.javaClass.classLoader === oldLoader })
         assertTrue(GameComponents.all.none { it.type.java.classLoader === oldLoader })
-        val systems = engine.systemManager.systems.map { (it as? GuardedSystem)?.inner ?: it }
+        val systems = engine.systemManager.systems
         assertTrue(systems.none { it.javaClass.classLoader === oldLoader })
         assertEquals(1, systems.count { it.javaClass.classLoader === newLoader })
         assertEquals(listOf("system:game.SpinnerSystem"), ledger.entries("${project.name}/Code (Play)"))

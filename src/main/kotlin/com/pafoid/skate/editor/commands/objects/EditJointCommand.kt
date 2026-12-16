@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import org.joml.Vector3f
@@ -48,14 +48,5 @@ data class JointSettings(
 }
 
 /** Replaces all joint settings at once so one inspector edit is one undo step. */
-class EditJointCommand(private val joint: JointComponent, settings: JointSettings) : Command {
-    private val before = JointSettings.of(joint)
-    private val after = settings.deepCopy()
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = after.applyTo(joint)
-    override fun undo() = before.applyTo(joint)
-    override fun getDisplayName(): String = "Edit Joint"
-    override fun getTargetName(): String = joint.name
-}
+class EditJointCommand(joint: JointComponent, settings: JointSettings) :
+    SetValueCommand<JointSettings>(JointSettings.of(joint), settings.deepCopy(), { joint.name }, { it.applyTo(joint) })

@@ -67,6 +67,7 @@ class EditorSettingsWindow(
     private var tempAutoSaveInterval = 5
     private var tempCompletionAuto = true
     private var tempCompletionDelay = 200
+    private var tempSignatureHelp = true
     private var tempShowTooltips = true
     private var tempMaximizeMode = MaximizeMode.FULL_EDITOR
     private var tempUiScale = 1f
@@ -101,7 +102,7 @@ class EditorSettingsWindow(
             SettingsCategory("interface", "settings.editor.interface", listOf("interface", "theme", "tooltip", "scale", "font", "size", "text", "appearance", "density", "padding", "spacing", "rounding", "compact", "spacious", "menu", "maximize")) { renderInterface() },
             SettingsCategory("scene_view", "settings.editor.scene_view", listOf("scene", "view", "snap", "gizmo", "grid", "camera", "speed", "sensitivity", "mouse")) { renderSceneView() },
             SettingsCategory("autosave", "settings.editor.autosave", listOf("auto", "save", "autosave", "interval")) { renderAutoSave() },
-            SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete")) { renderScriptEditor() },
+            SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete", "signature", "parameter", "hint")) { renderScriptEditor() },
             SettingsCategory("blender", "settings.editor.blender", listOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
             SettingsCategory("map", "settings.editor.map", listOf("map", "tile", "osm", "openstreetmap", "city", "overpass", "cache", "attribution")) { renderMap() },
             SettingsCategory("version_control", "settings.editor.vcs", listOf("version", "control", "git", "vcs", "author", "name", "email", "identity", "branch", "main", "fetch", "remote", "line", "endings", "lf", "crlf")) { renderVersionControl() },
@@ -150,6 +151,7 @@ class EditorSettingsWindow(
             tempAutoSaveInterval = editor.autorSaveIntervalMinutes
             tempCompletionAuto = editor.completionAutoPopup
             tempCompletionDelay = editor.completionDelayMs
+            tempSignatureHelp = editor.signatureHelp
             tempShowTooltips = editor.showTooltips
             tempMaximizeMode = editor.maximizeMode
             tempUiScale = editor.fontSize
@@ -497,6 +499,17 @@ class EditorSettingsWindow(
             }
             ImGui.endDisabled()
         }
+        MImGui.propertyRow(
+            label = stringManager.getString("settings.editor.signature_help"),
+            helpTooltip = stringManager.getString("settings.editor.signature_help.desc"),
+            onReset = { tempSignatureHelp = true; hasPendingChanges = true }
+        ) {
+            val flag = ImBoolean(tempSignatureHelp)
+            if (checkbox("##signature_help", flag)) {
+                tempSignatureHelp = flag.get()
+                hasPendingChanges = true
+            }
+        }
     }
 
     private fun renderBlender() {
@@ -649,7 +662,7 @@ class EditorSettingsWindow(
             gamepadOverlaySize = tempOverlaySize
         )
         settingsManager.updateAutoSaveSettings(tempAutoSaveEnabled, tempAutoSaveInterval)
-        settingsManager.updateCompletionSettings(tempCompletionAuto, tempCompletionDelay)
+        settingsManager.updateCompletionSettings(tempCompletionAuto, tempCompletionDelay, tempSignatureHelp)
         settingsManager.update {
             it.copy(
                 showTooltips = tempShowTooltips,

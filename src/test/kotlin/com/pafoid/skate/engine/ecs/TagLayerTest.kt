@@ -25,12 +25,6 @@ class TagLayerTest {
     }
 
     @Test
-    fun TagLayer_FindByLayerUsesMask() {
-        assertEquals(listOf(b, c), scene.findByLayer(layerBit(2)))
-        assertEquals(listOf(a, b, c), scene.findByLayer(layerBit(1) or layerBit(2)))
-    }
-
-    @Test
     fun TagLayer_InvalidLayerRejected() {
         assertFailsWith<IllegalArgumentException> { GameObject("x").layer = 32 }
         assertFailsWith<IllegalArgumentException> { GameObject("x").layer = -1 }

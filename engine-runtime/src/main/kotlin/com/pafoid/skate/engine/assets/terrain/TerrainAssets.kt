@@ -207,12 +207,6 @@ object TerrainAssets {
         return changed
     }
 
-    /** For tests and the editor regaining focus. */
-    fun pollNow(): List<String> {
-        lastPoll = Long.MIN_VALUE
-        return poll()
-    }
-
     private fun watch(reference: String) {
         if (watched.containsKey(reference)) return
         val folder = source.folder(reference) ?: return

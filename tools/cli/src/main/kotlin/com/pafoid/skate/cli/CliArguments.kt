@@ -82,8 +82,9 @@ object CliArguments {
                  [--track <path,...>]
                                                     Play a copy of a scene headless as the game does (physics,
                                                     systems, scripts) and print engine stats (scene.run); fails when
-                                                    a script does not compile or throws; --input presses project
-                                                    input actions by frame; --track prints entities' end positions
+                                                    the game's Code/ or a script does not compile or throws;
+                                                    --input presses project input actions by frame; --track
+                                                    prints entities' end positions
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists

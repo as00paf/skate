@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f

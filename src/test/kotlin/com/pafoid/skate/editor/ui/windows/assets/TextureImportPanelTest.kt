@@ -129,7 +129,7 @@ class TextureImportPanelTest {
 
     @Test
     fun Draft_KeepsAnEditUntilApplyOrRevert() {
-        val draft = TextureSettingsDraft()
+        val draft = ImportSettingsDraft(TextureImportSettings())
         val png = File(dir, "a.png")
         draft.show(png, TextureImportSettings())
         draft.value = pixelArt

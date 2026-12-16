@@ -21,7 +21,6 @@ import com.pafoid.skate.engine.animation.graph.MotionDef
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import java.io.File

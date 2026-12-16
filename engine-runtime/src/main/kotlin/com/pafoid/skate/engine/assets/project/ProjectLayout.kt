@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 
 enum class AssetFolder(val dirName: String) {

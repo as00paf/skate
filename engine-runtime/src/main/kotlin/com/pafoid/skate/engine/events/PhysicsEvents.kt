@@ -8,8 +8,7 @@ import org.joml.Vector3f
 sealed class PhysicsEvent(eventName: String) : Event(eventName)
 
 data class Landing(val velocity: Vector3f, val impactForce: Float) : PhysicsEvent("physics.landing")
-data class Takeoff(val velocity: Vector3f) : PhysicsEvent("physics.takeoff")
-data class GroundedStateChanged(val isGrounded: Boolean) : PhysicsEvent("physics.grounded_changed")
+
 /** Published once per object when it starts touching [other]; [normal] points away from [other]. */
 data class Collision(
     val self: GameObject,

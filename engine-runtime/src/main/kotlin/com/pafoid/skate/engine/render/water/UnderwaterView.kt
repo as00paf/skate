@@ -6,12 +6,12 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.environment.OceanRuntime
 import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.render.fog.FogUniforms
-import java.util.IdentityHashMap
+import com.pafoid.skate.engine.render.post.ToneUniforms
 import org.joml.Vector3f
+import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.pow
 import kotlin.math.sin
 
 /**
@@ -94,7 +94,7 @@ class UnderwaterView(private val renderer: WaterRenderer) {
             return out
         }
 
-        /** Reinhard, then gamma 2.2: fog mixes in display space. */
-        fun display(v: Float): Float = (v / (v + 1f)).pow(1f / 2.2f)
+        /** The scene's tone curve and gamma: fog mixes in display space. */
+        fun display(v: Float): Float = ToneUniforms.curve.map(v, ToneUniforms.exposure)
     }
 }

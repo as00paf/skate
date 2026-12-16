@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 import imgui.flag.ImGuiSelectableFlags
 import imgui.type.ImString

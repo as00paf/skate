@@ -30,6 +30,9 @@ class EnvironmentActionHandler(
             subscribe<EnvironmentAction.SetSlopeScaledBiasRequested> { set(EnvironmentProperty.SLOPE_SCALED_BIAS, it.lightConfig, it.oldValue, it.newValue) }
             subscribe<EnvironmentAction.SetAmbientLightRequested> { set(EnvironmentProperty.AMBIENT_LIGHT, it.environment, it.oldValue, it.newValue) }
             subscribe<EnvironmentAction.SetAmbientIntensityRequested> { set(EnvironmentProperty.AMBIENT_INTENSITY, it.environment, it.oldValue, it.newValue) }
+            subscribe<EnvironmentAction.ApplyPresetRequested> {
+                LookOps.applyEnvironmentPreset.runInEditor(session, LookOps.WeatherPreset(it.preset, target = it.environment))
+            }
         }
     }
 }

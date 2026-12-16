@@ -3,11 +3,8 @@ package com.pafoid.skate.editor.ui.windows.input
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.editor.events.InputSettingsAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.ui.windows.input.GamepadLayout
-import com.pafoid.skate.editor.ui.windows.input.InputTestingModel
-import com.pafoid.skate.editor.ui.windows.input.StickReadout
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.DeadZoneMode
@@ -114,8 +111,11 @@ class DeadZonePanel(
         ImGui.beginGroup()
         ImGui.text(s("lbl.input_testing.raw_values").format(r.rawX, r.rawY))
         ImGui.text(s("lbl.input_testing.processed_values").format(r.processed.x, r.processed.y))
-        if (r.rawMagnitude < zone.inner) MImGui.textDisabled(s("lbl.input_testing.within_deadzone"))
-        else MImGui.successText(s("lbl.input_testing.active"))
+        if (r.rawMagnitude < zone.inner) {
+            MImGui.textDisabled(s("lbl.input_testing.within_deadzone"))
+        } else {
+            MImGui.successText(s("lbl.input_testing.active"))
+        }
         ImGui.endGroup()
 
         val modes = arrayOf(s("lbl.deadzone.mode.axial"), s("lbl.deadzone.mode.radial"))
@@ -183,11 +183,17 @@ class DeadZonePanel(
         dl.addRectFilled(pos.x, pos.y, pos.x + size, pos.y + size, ImGui.getColorU32(ImGuiCol.FrameBg))
         val grey = ImGui.getColorU32(0.5f, 0.5f, 0.5f, 1f)
         val inner = zone.inner * c
-        if (zone.mode == DeadZoneMode.AXIAL) dl.addRect(cx - inner, cy - inner, cx + inner, cy + inner, grey)
-        else dl.addCircle(cx, cy, inner, grey, 24)
+        if (zone.mode == DeadZoneMode.AXIAL) {
+            dl.addRect(cx - inner, cy - inner, cx + inner, cy + inner, grey)
+        } else {
+            dl.addCircle(cx, cy, inner, grey, 24)
+        }
         val outer = (1f - zone.outer) * c
-        if (zone.mode == DeadZoneMode.AXIAL) dl.addRect(cx - outer, cy - outer, cx + outer, cy + outer, grey)
-        else dl.addCircle(cx, cy, outer, grey, 24)
+        if (zone.mode == DeadZoneMode.AXIAL) {
+            dl.addRect(cx - outer, cy - outer, cx + outer, cy + outer, grey)
+        } else {
+            dl.addCircle(cx, cy, outer, grey, 24)
+        }
         // raw (orange) and processed (green); screen Y grows downward, raw Y up is negative already
         dl.addCircleFilled(cx + r.rawX * c, cy + r.rawY * c, 4f, ImGui.getColorU32(1f, 0.5f, 0f, 1f))
         dl.addCircleFilled(cx + r.processed.x * c, cy - r.processed.y * c, 3f, ImGui.getColorU32(0.3f, 1f, 0.3f, 1f))

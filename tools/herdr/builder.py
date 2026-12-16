@@ -7,7 +7,7 @@ failures caused by the shared build host, and writes a result file the client pr
 
 Stdlib only. Environment:
   SKATE_BUILDER_HOME      spool directory (default ~/.skate-builder)
-  SKATE_BUILDER_SLOTS     concurrent unit/gpu jobs (default 3)
+  SKATE_BUILDER_SLOTS     concurrent unit/gpu jobs (default 4)
   SKATE_BUILDER_GRADLE    Gradle command, split on spaces (default "cmd.exe /c gradlew.bat"); tests use a fake
   SKATE_BUILDER_KILL      command run with the worktree path to kill its Windows Gradle processes (default: PowerShell
                           when the default Gradle command is used, nothing otherwise)
@@ -70,6 +70,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -214,6 +215,11 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
+    # `--module root` (TLG-104) is the root project: the same as no module, except that lint runs `:detekt` in the root
+    # project only instead of `detekt` in every project.
+    root_only = module == "root"
+    if root_only:
+        module = ""
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
@@ -241,7 +247,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     elif verb == "lint":
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
-        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
+        lane, tasks = "unit", [f"{prefix}:{task}" if module or root_only else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
@@ -373,8 +379,11 @@ def new_id(req: dict) -> str:
 
 def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
     heap = attempt_flags.get("heap", "4g")
-    args = [f"-Dorg.gradle.jvmargs=-Xmx{heap} -Dfile.encoding=UTF-8",
-            "-Pkotlin.compiler.execution.strategy=in-process"]
+    args = [f"-Dorg.gradle.jvmargs=-Xmx{heap} -Dfile.encoding=UTF-8"]
+    if attempt_flags.get("in_process"):
+        # TLG-105: Kotlin compiles in the shared Kotlin daemon (gradle.properties), which is incremental; in-process
+        # Kotlin recompiles whole modules. A compile OOM or a broken compiler is retried in-process, away from it.
+        args.append("-Pkotlin.compiler.execution.strategy=in-process")
     if req["lane"] != "full":
         args.append("-Pskate.testForks=2")
     else:
@@ -607,6 +616,7 @@ class Running:
     not_before: float = 0.0
     flags: dict = field(default_factory=dict)
     tree_start: str = ""
+    tree_future: Future | None = None  # the start snapshot, taken off the scheduling loop (TLG-105)
 
     @property
     def id(self) -> str:
@@ -616,7 +626,7 @@ class Running:
 class Server:
     def __init__(self, root: Path, log=None):
         self.root = root
-        self.slots = max(1, int(env_float("SKATE_BUILDER_SLOTS", 3)))
+        self.slots = max(1, int(env_float("SKATE_BUILDER_SLOTS", 4)))
         self.running: dict[str, Running] = {}
         self.log = log or (lambda msg: print(time.strftime("%H:%M:%S"), msg, flush=True))
         self.lock_fd = None
@@ -628,6 +638,10 @@ class Server:
         # TLG-78: the code this server runs, read once at start; the client compares it with master's builder.py.
         self.code_sha = code_sha256()
         self.started = time.time()
+        # TLG-105: tree_state() (git status on /mnt/c) takes 3-12 s. Run in the loop, each job's two snapshots stalled
+        # every other job's start and result; workers take them, and [finishing] holds the results being written.
+        self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
+        self.finishing: dict[str, tuple[str, Future]] = {}
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -680,6 +694,7 @@ class Server:
     # ---- one scheduling step
     def tick(self) -> None:
         now = time.time()
+        self.reap_finished()
         self.handle_cancels()
         for r in list(self.running.values()):
             self.step_running(r, now)
@@ -708,6 +723,8 @@ class Server:
             return False
         if any(r.job["requester"] == job["requester"] or r.job["worktree"] == job["worktree"] for r in running):
             return False
+        if any(wt == job["worktree"] for wt, _ in self.finishing.values()):
+            return False  # the last job's end snapshot of this worktree is still being taken
         lanes = {r.job["lane"] for r in running}
         # The GPU tests, the emulator and a window session share the host GPU and screen: one of them at a time
         # (AND-1, TLG-89).
@@ -749,7 +766,7 @@ class Server:
         job["queued_s"] = round(now - job.get("submitted", now), 1)
         r = Running(job=job, started=now, flags=dict(job.get("flags", {})))
         self.running[job["id"]] = r
-        self.launch(r, now)
+        self.step_running(r, now)
 
     def job_dir(self, job_id: str) -> Path:
         d = self.root / "jobs" / job_id
@@ -777,7 +794,6 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        r.tree_start = r.tree_start or tree_state(job["worktree"], job_outputs(job))
         cmd = gradle_cmd() + gradle_args(job, r.flags)
         if job["lane"] == "device":
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
@@ -798,7 +814,7 @@ class Server:
 
     def step_running(self, r: Running, now: float) -> None:
         if r.proc is None:
-            if now >= r.not_before:
+            if now >= r.not_before and self.tree_snapshot_ready(r):
                 self.launch(r, now)
             return
         limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}", LANE_TIMEOUTS[r.job["lane"]])
@@ -832,8 +848,10 @@ class Server:
             return
         if infra == "compile_oom":
             r.flags["heap"] = "6g"
+            r.flags["in_process"] = True
         elif infra == "compiler_broken":
             r.flags["no_daemon"] = True
+            r.flags["in_process"] = True
         elif infra == "stale_classes":
             r.flags["clean_first"] = True
         elif infra == "locked_results":
@@ -845,6 +863,22 @@ class Server:
         self.log(f"retry  {r.id}: {infra}")
         if r.not_before <= now:
             self.launch(r, now)
+
+    def tree_snapshot_ready(self, r: Running) -> bool:
+        """Whether the job's start snapshot is taken; the first call starts it on a worker. Gradle starts only after
+        it, so an edit made once the job started is still flagged (tree_changed)."""
+        if r.tree_start:
+            return True
+        if r.tree_future is None:
+            r.tree_future = self.workers.submit(tree_state, r.job["worktree"], job_outputs(r.job))
+        if not r.tree_future.done():
+            return False
+        try:
+            r.tree_start = r.tree_future.result()
+        except Exception as e:  # noqa: BLE001 - a failed snapshot must not stop the job
+            self.log(f"tree   {r.id}: start snapshot failed ({e}); tree changes go unchecked")
+            r.tree_start = "unchecked"
+        return True
 
     def read_log(self, job_id: str, since_attempt: bool = False) -> str:
         try:
@@ -874,9 +908,24 @@ class Server:
             stop_run_app(self.job_dir(r.id))
 
     def complete(self, r: Running, status: str, note: str = "") -> None:
+        """Frees the slot now; the result (with the end snapshot) is written by a worker. The running/ file goes only
+        after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.running.pop(r.id, None)
-        self.finish_record(r.job, status, started=r.started, note=note, tree_start=r.tree_start)
-        (self.root / "running" / f"{r.id}.json").unlink(missing_ok=True)
+        tree_start = "" if r.tree_start == "unchecked" else r.tree_start
+
+        def finish() -> None:
+            try:
+                self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start)
+            finally:
+                (self.root / "running" / f"{r.id}.json").unlink(missing_ok=True)
+        self.finishing[r.id] = (r.job["worktree"], self.workers.submit(finish))
+
+    def reap_finished(self) -> None:
+        for job_id, (_, fut) in list(self.finishing.items()):
+            if fut.done():
+                del self.finishing[job_id]
+                if fut.exception():
+                    self.log(f"ALERT  {job_id}: writing the result failed: {fut.exception()!r}")
 
     def finish_record(self, job: dict, status: str, started: float, note: str = "", tree_start: str = "") -> None:
         wt = job.get("worktree", "")
@@ -1735,7 +1784,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      project, or in one with --module (root: the root project alone); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
@@ -1792,7 +1841,7 @@ def client(argv: list[str], out=print) -> int:
             elif a == "--rhi":
                 rhi = v
             elif a == "--module":
-                module = "" if v in ("root", ":") else v.lstrip(":")
+                module = "root" if v in ("root", ":") else v.lstrip(":")
             elif a == "--tests":
                 tests.append(v)
             else:

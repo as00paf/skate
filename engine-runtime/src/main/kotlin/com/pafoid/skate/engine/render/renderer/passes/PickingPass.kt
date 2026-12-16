@@ -1,22 +1,21 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.PickingTexture
 import com.pafoid.skate.engine.render.data.Renderable2D
+import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
-import com.pafoid.skate.engine.render.renderer.PickingRenderer
-import com.pafoid.skate.engine.render.renderer.Renderer2D
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
+import com.pafoid.skate.engine.render.renderer.Renderer2D
+import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.EntityIdEncoder
@@ -29,7 +28,6 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 class PickingPass(
     private val pickingTexture: PickingTexture,
     private val pickingShader3D: Shader,
-    private val pickingRenderer: PickingRenderer,
     private val renderer2D: Renderer2D,
     private val pickingShader: Shader,
     private val modelRenderer: ModelRenderer,
@@ -43,8 +41,6 @@ class PickingPass(
 
     override val onDemand: Boolean = true
     override val description: String = "Renders object IDs for mouse picking and selection"
-
-    fun destroy() = pickingRenderer.destroy()
 
     fun resize(width: Int, height: Int) {
         pickingTexture.resize(width, height)
@@ -80,7 +76,6 @@ class PickingPass(
         render2D(scene, pickingShader)
         render3DPicking(scene)
         extraPicking(scene)
-        pickingRenderer.draw()
 
         cmd.endPass()
     }

@@ -1,29 +1,14 @@
 package com.pafoid.skate.engine.utils
 
 object ShaderConst {
-    const val SPLITTER_REGEX = "(#type)( )+([a-zA-Z]+)"
-    const val TYPE_DELIMITER = "#type"
-    const val EOL_DELIMITER = "\r\n"
-    const val TYPE_DELIMITER_COUNT = 6
     const val FRAGMENT = "fragment"
     const val VERTEX = "vertex"
-
-    enum class Attribs(name: String) {
-        POSITION("aPos"),           //0
-        TEX_COORDS("aTexCoords"),   //1
-        NORMAL("aNormal"),          //2
-        TANGENT("aTangent"),        //3
-        COLOR("aColor"),            //4
-        TEX_COORDS_1("aTexCoords1"),//5
-        JOINTS("aJoints"),          //6
-        WEIGHTS("aWeights"),        //7
-        TEX_ID("aTexId"),           //8
-        ENTITY_ID("aEntityId"),     //9
-    }
 
     object Uniforms {
         const val PROGRESS = "uProgress"
         const val ALPHA = "uAlpha"
+        const val IMAGE_SCALE = "uImageScale"
+        const val IMAGE_SRGB = "uImageSrgb"
         const val TEXTURE = "uTexture"
         const val USE_BATCH = "uUseBatchId"
 
@@ -44,6 +29,9 @@ object ShaderConst {
 
         const val SUN_DIRECTION = "uSunDirection"
         const val SUN_COLOR = "uSunColor"
+
+        const val TONE_CURVE = "uToneCurve"
+        const val EXPOSURE_EV = "uExposureEv"
 
         const val FOG_COLOR = "uFogColor"
         const val FOG_DENSITY = "uFogDensity"
@@ -67,13 +55,14 @@ object ShaderConst {
 
         const val EMISSIVE_TEXTURE = "u_EmissiveTexture"
         const val HAS_EMISSIVE_TEXTURE = "u_HasEmissiveTexture"
+        const val BASE_COLOR_TEXTURE_SRGB = "u_BaseColorTextureSrgb"
+        const val EMISSIVE_TEXTURE_SRGB = "u_EmissiveTextureSrgb"
         const val EMISSIVE_FACTOR = "u_EmissiveFactor"
 
         const val AO_TEXTURE = "u_AOTexture"
         const val HAS_AO_TEXTURE = "u_HasAOTexture"
 
         const val HAS_SKIN = "u_HasSkin"
-        const val JOINT_MATRICES = "u_JointMatrices"
 
         const val VIEW = "uView"
         const val ENTITY_ID = "uEntityId"
