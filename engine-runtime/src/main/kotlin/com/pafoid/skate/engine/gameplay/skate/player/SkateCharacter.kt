@@ -1,15 +1,11 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
-import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.Flick
@@ -39,9 +35,6 @@ class SkateCharacter(
 ) {
     /** Tricks, grinds and manuals between two flat-ground landings. */
     val combo = ComboTracker(comboState)
-
-    /** A copy: changing it changes nothing. */
-    val config: SkateControllerConfig get() = skate.toConfig()
 
     /** Getting on puts the board in IDLE. */
     var mounted: Boolean
@@ -160,12 +153,6 @@ class SkateCharacter(
         return motion.copy(mount = request)
     }
 
-    /** Both systems' work for one frame, in engine order (tests and tools). */
-    fun update(input: CharacterInput, dt: Float): CharacterMotion {
-        readIntent(input, dt)
-        return advance(input, dt)
-    }
-
     /** Riding: falls off the board and may respawn after [BailTuning.recoverySec]. On foot: at once. */
     fun bail(): Float {
         if (!mounted) return 0f
@@ -204,9 +191,6 @@ class SkateCharacter(
         setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
     }
 
-    /** Tests and tools. */
-    fun writeAnimationParameters(parameters: AnimParameters) = writeAnimationParameters(parameters::setFloat)
-
     companion object {
         /** The rules hold no state between calls; one per thread. */
         private val steps = ThreadLocal.withInitial { SkateStep() }
@@ -222,16 +206,6 @@ class SkateCharacter(
                 go.getComponent<LocomotionComponent>() ?: return null,
                 go.getComponent<FootIkComponent>(),
             )
-        }
-
-        /** Tests and tools. */
-        fun standalone(config: SkateControllerConfig = SkateControllerConfig()) = SkateCharacter(
-            SkateStateComponent.of(config), SkateComboComponent.of(config), SkateTrickInputComponent(),
-            config.mountRider(), locomotionOf(config.onFoot), FootIkComponent(),
-        )
-
-        fun components(config: SkateControllerConfig): List<Component> = standalone(config).let {
-            listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes))
         }
     }
 }

@@ -22,12 +22,10 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.SCENE_PHYSICS
 import com.pafoid.skate.engine.ecs.components.ComponentType.SKELETON
 import com.pafoid.skate.engine.ecs.components.ComponentType.SPRITE_RENDERER
 import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
-import kotlinx.serialization.Polymorphic
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -38,6 +36,9 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import kotlinx.serialization.Polymorphic
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -145,6 +146,9 @@ abstract class Component {
                 is OceanComponent -> ComponentType.OCEAN
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
+                is SkateComboComponent -> ComponentType.SKATE_COMBO
+                is SkateStateComponent -> ComponentType.SKATE_STATE
+                is SkateTrickInputComponent -> ComponentType.SKATE_TRICK_INPUT
                 is SkeletonComponent -> SKELETON
                 is SpriteRenderer -> SPRITE_RENDERER
                 is Transform -> TRANSFORM

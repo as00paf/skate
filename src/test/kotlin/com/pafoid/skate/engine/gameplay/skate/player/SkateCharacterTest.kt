@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.ecs.components.GameComponents
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
@@ -48,9 +46,9 @@ class SkateCharacterTest {
     fun Skate_ComponentsAreFilledFromTheConfigAndRegisteredForScenes() {
         val skater = SkateCharacter.standalone(cfg)
         assertEquals(cfg, skater.config, "the components hold every riding value of the preset")
-        assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
-        assertTrue(GameComponents.isRegistered(SkateComboComponent::class))
-        assertTrue(GameComponents.isRegistered(SkateTrickInputComponent::class))
+        assertEquals(ComponentType.SKATE_STATE, skater.skate.type)
+        assertEquals(ComponentType.SKATE_COMBO, skater.comboState.type)
+        assertEquals(ComponentType.SKATE_TRICK_INPUT, skater.trickInput.type)
     }
 
     @Test

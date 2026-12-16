@@ -465,7 +465,11 @@ class FeatureShowcaseTest {
         assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))
         assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
-        assertEquals(listOf(FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL), group(FeatureShowcase.HUD_GROUP))
+        val labels = listOf(
+            FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL,
+            FeatureShowcase.TRICK_LABEL, FeatureShowcase.COIN_LABEL,
+        )
+        assertEquals(labels, group(FeatureShowcase.HUD_GROUP))
         val map = withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.MAP_CANVAS }
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
     }

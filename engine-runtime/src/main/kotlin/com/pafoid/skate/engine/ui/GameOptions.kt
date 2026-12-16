@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.engine.ecs.Scene
+
 /**
  * A game-defined setting shown in the pause menu as a button that cycles through [values] (e.g. a control
  * scheme). The choice is saved in [GameSettings.options] under [id], so it survives restarts in the editor (project
@@ -15,6 +17,12 @@ class GameOption(
     val labelKey: (String) -> String,
     val apply: (String) -> Unit,
 ) {
+    /**
+     * Whether the pause menu shows the option over a scene (e.g. the skate controls only with a skater); an option
+     * not shown is still applied. Set after construction, so `apply` stays the trailing lambda.
+     */
+    var shownIn: (Scene) -> Boolean = { true }
+
     init {
         require(default in values) { "default '$default' of option '$id' is not one of its values" }
     }
@@ -50,6 +58,10 @@ class GameOptions {
 
     val all: List<GameOption> get() = options.values.toList()
 
-    /** The options the pause menu shows: [all] but those whose id is in [hidden], in registration order. */
-    fun shown(hidden: Set<String>): List<GameOption> = options.values.filter { it.id !in hidden }
+    /**
+     * The options the pause menu shows: [all] but those whose id is in [hidden] and, with a [scene], those not
+     * [GameOption.shownIn] it; in registration order.
+     */
+    fun shown(hidden: Set<String>, scene: Scene? = null): List<GameOption> =
+        options.values.filter { it.id !in hidden && (scene == null || it.shownIn(scene)) }
 }
