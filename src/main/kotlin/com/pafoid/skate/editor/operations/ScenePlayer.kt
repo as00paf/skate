@@ -124,7 +124,6 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
             return copy
         }
     }
-
 }
 
 /**

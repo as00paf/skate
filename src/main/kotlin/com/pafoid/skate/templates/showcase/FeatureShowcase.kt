@@ -132,6 +132,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
@@ -186,7 +188,10 @@ import com.pafoid.skate.game.items.SkateItems
 import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.game.prefabs.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.game.prefabs.Skater
 import com.pafoid.skate.game.prefabs.PrefabCatalog
@@ -941,6 +946,8 @@ object FeatureShowcase {
     const val HUD_GROUP = "Hud"
     const val BREATH_LABEL = "BreathLabel"
     const val PROMPT_LABEL = "PromptLabel"
+    /** Shows the trick the Surfaces skater just landed ([HUD_SCRIPT], from `trick.completed`). */
+    const val TRICK_LABEL = "TrickLabel"
     /** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */
     const val HUD_LABEL_WIDTH = 480f
     const val VEHICLE_CAR = "[Vehicle] Car"
@@ -990,6 +997,37 @@ object FeatureShowcase {
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
         }
     }
+
+    /** The project's `Code/` files: game code ([CODE_MODULE_FILES]) and a Lua project script ([COINS_SCRIPT]). */
+    val CODE_MODULE_FILES = listOf("Spinner.kt", "ShowcaseGame.kt")
+    const val COINS_SCRIPT = "Coins.lua"
+    val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT
+
+    /** The component `Code/Spinner.kt` declares; the scene saves it by this name before the code is compiled. */
+    const val SPINNER_TYPE = "showcase.Spinner"
+    const val COIN_TYPE = "Coin"
+    const val COIN_PREFIX = "[Surfaces] Coin "
+    const val COIN_COUNT = 3
+    const val COIN_DEGREES_PER_SECOND = 180f
+    const val COIN_RADIUS = 0.9
+    /** Area-local z of the first coin; the others follow every [COIN_SPACING] m towards -Z, on the skater's line. */
+    const val COIN_START_Z = 1.5f
+    const val COIN_SPACING = 2.5f
+    const val COIN_HEIGHT = 0.6f
+    /** `Code/Coins.lua` lifts a collected coin this far. */
+    const val COIN_JUMP = 2f
+    const val SPIN_OPTION = "showcase.spin"
+
+    fun writeCode(projectDir: File) {
+        val dir = File(projectDir, CODE_DIR).also { it.mkdirs() }
+        CODE_FILES.forEach { name ->
+            val resource = "/templates/showcase/code/$name"
+            val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
+            source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
+        }
+    }
+
+    fun coinName(index: Int) = COIN_PREFIX + (index + 1)
 
     fun writeInputActions(projectDir: File) {
         File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(inputActions().toJson())
@@ -1934,6 +1972,24 @@ object FeatureShowcase {
                 .addComponent(CameraComponent())
                 .addComponent(Transform(at("surfaces", startX, 2.2f, SURFACE_START_Z + 3.9f)))
                 .addComponent(FollowCameraComponent(targetName = SURFACES_SKATER)))
+            coins(startX)
+        }
+
+        /**
+         * Game code: `Code/Spinner.kt` turns them ([SPINNER_TYPE], kept as a [MissingComponent] until the project's
+         * code compiles) and `Code/Coins.lua` collects each one the skater reaches ([COIN_TYPE]): it jumps [COIN_JUMP] m.
+         */
+        private fun coins(x: Float) {
+            val gold = Material(baseColor = Vector4f(1f, 0.78f, 0.2f, 1f), metallicFactor = 0.9f, roughnessFactor = 0.3f)
+            repeat(COIN_COUNT) { i ->
+                val coin = node(coinName(i), at("surfaces", x, COIN_HEIGHT, COIN_START_Z - i * COIN_SPACING))
+                    .addComponent(MissingComponent(SPINNER_TYPE, JsonObject(mapOf("degreesPerSecond" to JsonPrimitive(COIN_DEGREES_PER_SECOND)))))
+                    .addComponent(ScriptDataComponent(COIN_TYPE, mapOf("value" to 1.0, "radius" to COIN_RADIUS, "collected" to false)))
+                // Stood on its edge; the parent's yaw spins it.
+                coin.addChild(mesh(coinName(i) + " disc", EngineDefaults.Models.CYLINDER, Vector3f(), Vector3f(0.3f, 0.03f, 0.3f), gold,
+                    rotation = Vector3f(90f, 0f, 0f)))
+                add(coin)
+            }
         }
 
         private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
@@ -2073,6 +2129,8 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.prompt.pickup", color = Vector4f(1f, 1f, 1f, 1f), fontSize = 34f, alignX = 0.5f)))
                 addChild(uiNode(BREATH_LABEL, 0.5f, 1f, 0f, -170f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("showcase.breath", listOf("100"), Vector4f(0.8f, 0.95f, 1f, 1f), 30f, alignX = 0.5f)))
+                addChild(uiNode(TRICK_LABEL, 0.5f, 1f, 0f, -215f, HUD_LABEL_WIDTH, 40f).hidden()
+                    .addComponent(UITextComponent("trick.ollie", color = Vector4f(1f, 0.85f, 0.3f, 1f), fontSize = 32f, alignX = 0.5f)))
             })
             // ODbL: the licence notice shows whenever the city is in the scene
             city?.let { c ->
