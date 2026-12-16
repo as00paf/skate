@@ -119,6 +119,7 @@ uniform float uSelected; // 1 selected, 2 hovered (SelectionHighlight)
 uniform float uTerrainBase; // world height of the terrain's origin
 
 #include "lighting.glsl"
+#include "srgb.glsl"
 
 // Materials
 uniform int uSplatLayer;          // chunk's SplatAtlas layer, -1: no weights (height/slope fallback)
@@ -335,6 +336,8 @@ void main()
         ao = mix(ao, 1.0, snow);
         if (snow >= 0.5 && snowLayer >= 0) dominant = snowLayer;
     }
+    // Layer maps, the macro map and the albedo constants all hold sRGB; light in linear
+    albedo = srgbToLinear(albedo);
     if (trail > 0.0 || dot(trailGrad, trailGrad) > 0.0) {
         // Height is -depth: the walls of a track face into it; compacted, damp ground darkens inside
         vec2 g = clamp(trailGrad, vec2(-3.0), vec2(3.0));
@@ -344,8 +347,8 @@ void main()
         roughness = clamp(roughness * mix(1.0, 0.8, t), 0.04, 1.0);
         ao *= 1.0 - 0.35 * smoothstep(0.0, 0.08, trail);
     }
-    if (uBiomeDebug == 1) albedo = mix(albedo, biomeColor(int(fBiome + 0.5)), 0.75);
-    if (uSurfaceDebug == 1 && dominant >= 0) albedo = mix(albedo, surfaceColor(dominant), 0.75);
+    if (uBiomeDebug == 1) albedo = mix(albedo, srgbToLinear(biomeColor(int(fBiome + 0.5))), 0.75);
+    if (uSurfaceDebug == 1 && dominant >= 0) albedo = mix(albedo, srgbToLinear(surfaceColor(dominant)), 0.75);
 
     vec3 F0 = mix(vec3(0.04), albedo, metallic);
     vec3 lit = sunLighting(fWorldPos, fViewDepth, N, V, geomN, F0, albedo, roughness, metallic)

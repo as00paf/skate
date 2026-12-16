@@ -59,6 +59,7 @@ object ShaderTemplates {
         |uniform int u_AlphaMode;
         |uniform float u_AlphaCutoff;
         |uniform bool uHasBaseColorTexture;
+        |uniform bool u_BaseColorTextureSrgb;  // true when the GPU already decodes the texture (an sRGB format)
         |uniform bool u_HasNormalMap;
         |uniform bool u_HasMetallicRoughnessTexture;
         |uniform bool u_HasAOTexture;
@@ -66,13 +67,18 @@ object ShaderTemplates {
         |
         |// Sun, lights, shadows, image-based lighting and fog: the same as the default mesh shader
         |#include "lighting.glsl"
+        |#include "srgb.glsl"
         |
         |out vec4 color;
         |
         |void main()
         |{
         |    vec4 albedo = uBaseColor * u_BaseColorFactor * fColor;
-        |    if (uHasBaseColorTexture) albedo *= texture(u_BaseColorTexture, fTexCoords);
+        |    // uBaseColor arrives linear; colour textures hold sRGB
+        |    if (uHasBaseColorTexture) {
+        |        vec4 s = texture(u_BaseColorTexture, fTexCoords);
+        |        albedo *= vec4(u_BaseColorTextureSrgb ? s.rgb : srgbToLinear(s.rgb), s.a);
+        |    }
         |    if (u_AlphaMode == 1 && albedo.a < u_AlphaCutoff) discard;
         |
         |    vec3 N = normalize(fNormal);

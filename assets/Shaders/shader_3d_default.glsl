@@ -201,6 +201,7 @@ in vec3 fImpostorZ;
 // --- Scene lighting: sun, lights, shadows, IBL, fog (lighting.glsl includes fog.glsl) ---
 #include "fog.glsl"
 #include "lighting.glsl"
+#include "srgb.glsl"
 
 // --- Feature Toggles ---
 uniform bool uHasBaseColorTexture;
@@ -208,6 +209,9 @@ uniform bool u_HasNormalMap;
 uniform bool u_HasMetallicRoughnessTexture;
 uniform bool u_HasAOTexture;
 uniform bool u_HasEmissiveTexture;
+// Colour textures hold sRGB: decoded here unless their format is sRGB, which the GPU already decodes (MaterialBinder)
+uniform bool u_BaseColorTextureSrgb;
+uniform bool u_EmissiveTextureSrgb;
 
 
 out vec4 color;
@@ -226,6 +230,8 @@ void main()
 #ifdef IMPOSTOR
     baseColorSample = mix(baseColorSample, texture(u_BaseColorTexture, fTexCoords1), fImpostorBlend);
 #endif
+    if (!u_BaseColorTextureSrgb) baseColorSample.rgb = srgbToLinear(baseColorSample.rgb);
+    // uBaseColor arrives linear (MaterialBinder); vertex colours are linear, as in glTF
     vec4 albedo = uBaseColor * u_BaseColorFactor * fColor;
     if (uHasBaseColorTexture) {
         albedo *= baseColorSample;
@@ -236,7 +242,7 @@ void main()
     albedo.rgb *= 1.0 + 0.5 * tint;
     albedo.rgb = mix(albedo.rgb, albedo.rgb * vec3(1.1, 1.05, 0.75), max(tint, 0.0));
 #endif
-    albedo.rgb = mix(albedo.rgb, uSurfaceTint.rgb, uSurfaceTint.a);
+    albedo.rgb = mix(albedo.rgb, srgbToLinear(uSurfaceTint.rgb), uSurfaceTint.a);
 
     float alpha = albedo.a;
     if (u_AlphaMode == 0) { // OPAQUE
@@ -280,7 +286,8 @@ void main()
 
     vec3 emissive = u_EmissiveFactor;
     if (u_HasEmissiveTexture) {
-        emissive *= texture(u_EmissiveTexture, fTexCoords).rgb;
+        vec3 emissiveSample = texture(u_EmissiveTexture, fTexCoords).rgb;
+        emissive *= u_EmissiveTextureSrgb ? emissiveSample : srgbToLinear(emissiveSample);
     }
 
     // 4. Cook-Torrance BRDF calculation

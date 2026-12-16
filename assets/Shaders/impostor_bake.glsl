@@ -40,10 +40,13 @@ uniform sampler2D u_BaseColorTexture;
 uniform vec4 uBaseColor;
 uniform float u_BaseColorFactor;
 uniform bool uHasBaseColorTexture;
+uniform bool u_BaseColorTextureSrgb;
 uniform int u_AlphaMode; // 0: OPAQUE, 1: MASK, 2: BLEND
 uniform float u_AlphaCutoff;
 uniform int uBakeMode;
 uniform bool uVertexColorTint; // false for TREE wind models: their vertex colours are wind weights
+
+#include "srgb.glsl"
 
 out vec4 color;
 
@@ -51,8 +54,13 @@ void main()
 {
     vec4 albedo = uBaseColor * u_BaseColorFactor;
     if (uVertexColorTint) albedo *= fColor;
-    if (uHasBaseColorTexture) albedo *= texture(u_BaseColorTexture, fTexCoords);
+    // Linear like the mesh shader's albedo (uBaseColor arrives linear), written back as sRGB: the atlas is an image,
+    // decoded again where the impostor is drawn
+    if (uHasBaseColorTexture) {
+        vec4 s = texture(u_BaseColorTexture, fTexCoords);
+        albedo *= vec4(u_BaseColorTextureSrgb ? s.rgb : srgbToLinear(s.rgb), s.a);
+    }
     if (u_AlphaMode != 0 && albedo.a < max(u_AlphaCutoff, 0.05)) discard;
     vec3 n = normalize(gl_FrontFacing ? fNormal : -fNormal);
-    color = uBakeMode == 0 ? vec4(albedo.rgb, 1.0) : vec4(n * 0.5 + 0.5, 1.0);
+    color = uBakeMode == 0 ? vec4(linearToSrgb(albedo.rgb), 1.0) : vec4(n * 0.5 + 0.5, 1.0);
 }
