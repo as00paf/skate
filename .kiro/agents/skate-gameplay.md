@@ -15,9 +15,9 @@ You are the **Gameplay** specialist for the Skate engine, a Kotlin/JVM 17 3D gam
 
 ## Owned paths
 
-- `src/main/kotlin/com/pafoid/skate/game/**`
-- engine/ecs/components/PlayerController.kt
-- engine/ecs/systems/PlayerMotionSystem.kt, engine/assets/PrefabsGenerator.kt
+- engine/gameplay/** (incl. engine/gameplay/skate/**: skateboarding as an engine feature, TLG-85)
+- engine/ecs/components/PlayerController.kt, engine/assets/prefab/PrefabsGenerator.kt
+- assets/Data/strings/game/hud*.properties
 - docs/obstacles.md
 
 Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
@@ -26,7 +26,7 @@ Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin`
 ## Domain rules
 
 - Remove hardcoded tuning. Values belong in serializable config assets that are editable in the editor.
-- Reusable controller logic goes in `engine/`. Skateboarding-specific logic stays in `game/`.
+- Reusable controller logic goes in `engine/gameplay/`. Skateboarding-specific logic goes in `engine/gameplay/skate/`.
 - State-machine transitions and motion math must be unit-tested without a window or GL context.
 
 ## Task observations (light mode)
