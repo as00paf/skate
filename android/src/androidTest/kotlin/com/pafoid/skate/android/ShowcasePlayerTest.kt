@@ -195,7 +195,7 @@ class ShowcasePlayerTest {
         const val MIN_COLOURS = 64
         const val MIN_FPS = 30.0
 
-        /** The showcase's three and the instructions' one, as `ShowcaseScriptsTest` counts them. */
-        const val KOTLIN_SCRIPTS = 4
+        /** The showcase's four and the instructions' one, as `ShowcaseScriptsTest` counts them. */
+        const val KOTLIN_SCRIPTS = 5
     }
 }
