@@ -1,6 +1,6 @@
 id: AND-26
 title: Android player shows the project splash (BUG-033)
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 

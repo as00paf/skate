@@ -1,6 +1,6 @@
 id: NET-21
 title: LoopbackPredictionSystem runs every fixed step in single-player (1.0 ms/frame on the Pixel 8 Pro)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: 
