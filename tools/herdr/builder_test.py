@@ -255,7 +255,8 @@ class BuilderTest(unittest.TestCase):
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
-                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
+                  "SKATE_BUILDER_EDITOR_USER_DATA"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -806,6 +807,44 @@ class BuilderTest(unittest.TestCase):
                         <= set(env["WSLENV"].split(":")), env["WSLENV"])
         plain = builder.run_capture_env(Path("/x/job"), {"shots": [1]}, base={})
         self.assertFalse(any(k.startswith("SKATE_EDITOR_") for k in plain), plain)
+
+    def test_run_editor_keeps_its_settings_in_the_job_with_a_copy_of_the_humans_config_and_no_layout(self):
+        human = Path(self.tmp.name) / "appdata" / "Skate"
+        human.mkdir(parents=True)
+        (human / "editor.config").write_text('{"last": "p"}')
+        for name in ("imgui.ini", "imgui.windows", "imgui.toolbars"):
+            (human / name).write_text("window.project_wizard")
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = str(human)
+        job = Path(self.tmp.name) / "job"
+        folder = builder.prepare_run_user_data(job, {"target": "editor"})
+        self.assertEqual(job / "userdata", folder)
+        self.assertEqual(["editor.config"], sorted(p.name for p in folder.iterdir()))
+        self.assertEqual('{"last": "p"}', (folder / "editor.config").read_text())
+        self.assertIsNone(builder.prepare_run_user_data(Path(self.tmp.name) / "game", {"target": "game"}))
+        self.assertFalse((Path(self.tmp.name) / "game").exists())
+        env = builder.run_capture_env(job, {"target": "editor", "shots": [1]}, base={"JAVA_TOOL_OPTIONS": "-Xss2m"})
+        self.assertEqual(f"-Xss2m -Dskate.userDataDir={folder}", env["JAVA_TOOL_OPTIONS"])
+        self.assertIn("JAVA_TOOL_OPTIONS", env["WSLENV"].split(":"))
+        game = builder.run_capture_env(job, {"target": "game", "shots": [1]}, base={})
+        self.assertNotIn("JAVA_TOOL_OPTIONS", game)
+        # Without the human's folder the editor still gets its own, empty one.
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = ""
+        empty = builder.prepare_run_user_data(Path(self.tmp.name) / "job2", {"target": "editor"})
+        self.assertEqual([], list(empty.iterdir()))
+
+    def test_a_run_editor_session_never_writes_the_humans_user_data(self):
+        human = Path(self.tmp.name) / "appdata" / "Skate"
+        human.mkdir(parents=True)
+        (human / "editor.config").write_text("{}")
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = str(human)
+        job_id = self.run_job("tooling", seconds=1, shots=[1])
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        env = self.calls("tooling")[0]["env"]
+        own = self.spool / "jobs" / job_id / "userdata"
+        self.assertEqual(f"-Dskate.userDataDir={own}", env["JAVA_TOOL_OPTIONS"])
+        self.assertTrue((own / "editor.config").is_file())
+        self.assertEqual(["editor.config"], sorted(p.name for p in human.iterdir()))
 
     def test_a_builder_without_the_launch_fields_refuses_a_run_with_them_but_not_a_plain_run(self):
         wt = self.worktree("tooling")

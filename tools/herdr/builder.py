@@ -49,12 +49,16 @@ window, then closes it after --seconds (WM_CLOSE, killed after 15 s). The app ca
 sets SKATE_RUN_CAPTURE_DIR (the job directory), _SHOTS (--shot) and _FPS (--video), and packs its JPEG frames into an
 MJPEG video.avi. `run editor --project P [--scene S] [--play]` (TLG-100) also sets SKATE_EDITOR_PROJECT (the
 .skateproject file, a Windows path), SKATE_EDITOR_SCENE and SKATE_EDITOR_PLAY=1: the editor opens that project instead
-of the last one, makes the scene active and enters Play. One window session at a time, never beside the GPU or device
-lanes. Environment:
+of the last one, makes the scene active and enters Play. The editor keeps its settings and layout in <job>/userdata
+(JAVA_TOOL_OPTIONS=-Dskate.userDataDir), which starts with a copy of the human's editor.config and no layout: a run never
+rewrites the human's layout, and always starts on the default one. One window session at a time, never beside the GPU
+or device lanes. Environment:
   SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
   SKATE_BUILDER_RUN_POLL       seconds between window checks (default 2)
+  SKATE_BUILDER_EDITOR_USER_DATA  the human's editor user-data folder, a WSL path (default: %APPDATA%\\Skate; empty:
+                               copy nothing)
 """
 from __future__ import annotations
 
@@ -65,6 +69,7 @@ import os
 import re
 import secrets
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -1641,6 +1646,7 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     except (RuntimeError, ValueError, KeyError) as e:
         say(f"window helper failed: {e}")
         return EXIT_FAILED
+    prepare_run_user_data(job_dir, spec)
     proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
     deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
     poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
@@ -1689,6 +1695,46 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     return EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED
 
 
+RUN_USER_DATA = "userdata"
+# What a run editor session takes from the human's user-data folder: the settings (last project, preferences), never
+# the layout (imgui.*): a layout saved while only the project wizard was open hides every panel (TLG-100).
+RUN_USER_DATA_COPY = ("editor.config",)
+
+
+def editor_user_data() -> Path | None:
+    """The human's editor user-data folder (EditorPaths: %APPDATA%\\Skate), a WSL path: SKATE_BUILDER_EDITOR_USER_DATA,
+    else asked from Windows; None when unknown, and under a test's fake window helper."""
+    forced = os.environ.get("SKATE_BUILDER_EDITOR_USER_DATA")
+    if forced is not None:
+        return Path(forced) if forced.strip() else None
+    if os.environ.get("SKATE_BUILDER_RUN_HOST"):
+        return None
+    try:
+        appdata = subprocess.run(["cmd.exe", "/c", "echo %APPDATA%"], capture_output=True, text=True,
+                                 timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return Path(wsl_path(appdata + "\\Skate")) if appdata and "%" not in appdata else None
+
+
+def prepare_run_user_data(job_dir: Path, spec: dict, source=editor_user_data) -> Path | None:
+    """A run editor session's own user-data folder, <job>/userdata, holding a copy of the human's settings: the editor
+    rewrites its settings and layout as it closes, and an agent's run must not change the human's (TLG-100). Without
+    the human's folder the editor starts with defaults (no last project: use --project)."""
+    if spec.get("target") != "editor":
+        return None
+    folder = job_dir / RUN_USER_DATA
+    folder.mkdir(parents=True, exist_ok=True)
+    src = source()
+    for name in RUN_USER_DATA_COPY if src else ():
+        try:
+            if (src / name).is_file():
+                shutil.copy2(src / name, folder / name)
+        except OSError:
+            pass
+    return folder
+
+
 def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict:
     """The app's environment for a run session: REN-103's RunCapture writes shot-<t>s.png at each --shot (seconds after
     its window shows) and, with --video, frames/frame-<ms>.jpg into the job directory, read from the back buffer
@@ -1706,6 +1752,12 @@ def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict
         extra["SKATE_EDITOR_SCENE"] = spec["scene"]
     if spec.get("play"):
         extra["SKATE_EDITOR_PLAY"] = "1"
+    # TLG-100: the editor keeps its settings and layout in a folder of the job, not the human's (EditorPaths reads the
+    # skate.userDataDir property; Gradle passes the variable on to the :run JVM).
+    user_data = job_dir / RUN_USER_DATA
+    if spec.get("target") == "editor" and user_data.is_dir():
+        prop = f"-Dskate.userDataDir={user_data if fake else windows_path(str(user_data))}"
+        extra["JAVA_TOOL_OPTIONS"] = " ".join(o for o in (env.get("JAVA_TOOL_OPTIONS", "").strip(), prop) if o)
     env.update(extra)
     shared = [e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] not in extra]
     env["WSLENV"] = ":".join(shared + sorted(extra))
@@ -1798,7 +1850,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       N s after the window opens (default 15, max 120); one at a time, never beside gpu or android device
   run editor --project DIR [--scene NAME] [--play]                        (TLG-100) open that project (a folder
       with one .skateproject, or the file; relative to the worktree) instead of the editor's last one, make NAME
-      the active scene, and enter Play; e.g. run editor --project templates/showcase --play --seconds 30
+      the active scene, and enter Play, on the default layout; e.g. run editor --project build/sample/FeatureShowcase
+      --play --seconds 30 after skate sample --dir build/sample
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)

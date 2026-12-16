@@ -163,6 +163,12 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   `run.scene` and `run.play`; a running builder that does not list them in its `fields` is refused before queueing
   (TLG-78), so restart it after this lands. Give Play time: a first Play compiles the project's scripts for a few
   seconds, so use `--seconds 30` (or a later `--shot`).
+- Editor user data in run jobs (TLG-100): `run editor` gives the editor its own settings folder, `<job>/userdata`
+  (`JAVA_TOOL_OPTIONS=-Dskate.userDataDir=...`), holding a copy of the human's `editor.config` (last project,
+  preferences) and no layout. The editor saves its settings and layout there as it closes, so a run never rewrites the
+  human's `%APPDATA%\Skate` layout, and every run starts on the default layout (a saved layout with only the project
+  wizard open hid every panel). `SKATE_BUILDER_EDITOR_USER_DATA` names the human's folder (a WSL path; default
+  `%APPDATA%\Skate`, empty: copy nothing).
   All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
   black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
   A shot the app did not write is listed (`the app wrote no screenshot at ...`); with none at all the job fails.
