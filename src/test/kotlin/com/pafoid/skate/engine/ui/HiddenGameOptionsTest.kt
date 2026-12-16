@@ -1,12 +1,14 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -71,6 +73,39 @@ class HiddenGameOptionsTest {
         system.update(1f / 60f)
         assertNotNull(row(system, hints))
         assertEquals(PauseMenu.PANEL_HEIGHT + 2 * PauseMenu.OPTION_ROW_HEIGHT, panelHeight(system))
+    }
+
+    @Test
+    fun shown_WithAScene_LeavesOutOptionsNotShownInIt() {
+        val marked = GameOption("demo.marked", listOf("a"), "a", { it }, {})
+            .also { o -> o.shownIn = { scene -> scene.children.any { it.name == "Marker" } } }
+        options.register(marked)
+        val scene = Scene("Level")
+
+        assertEquals(listOf(mode, hints), options.shown(emptySet(), scene))
+        assertEquals(listOf(mode, hints, marked), options.shown(emptySet()), "no scene: every option")
+        scene.addChild(GameObject("Marker"))
+        assertEquals(listOf(mode, hints, marked), options.shown(emptySet(), scene))
+    }
+
+    @Test
+    fun optionNotShownInTheScene_HasNoRow_IsStillApplied_AndAppearsWhenTheMenuOpensOverIt() {
+        val marked = GameOption("demo.marked", listOf("x", "y"), "x", { "marked.$it" }, { applied += "marked=$it" })
+            .also { o -> o.shownIn = { scene -> scene.children.any { it.name == "Marker" } } }
+        options.register(marked)
+        store.update { it.copy(options = mapOf(marked.id to "y")) }
+
+        val system = menu()
+        system.update(1f / 60f)
+        assertNull(row(system, marked))
+        assertEquals(PauseMenu.PANEL_HEIGHT + 2 * PauseMenu.OPTION_ROW_HEIGHT, panelHeight(system))
+        assertTrue("marked=y" in applied, "a hidden option still takes its saved value")
+
+        system.scene.addChild(GameObject("Marker"))
+        system.scene.isRunning = true
+        system.open()
+        assertNotNull(row(system, marked))
+        assertEquals(PauseMenu.PANEL_HEIGHT + 3 * PauseMenu.OPTION_ROW_HEIGHT, panelHeight(system))
     }
 
     @Test
