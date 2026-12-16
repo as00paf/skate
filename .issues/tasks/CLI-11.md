@@ -1,6 +1,6 @@
 id: CLI-11
 title: CLI-5e: project.play with automation, screenshots, recording, crash and log capture
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: CLI-9, CLI-10, TLG-91
