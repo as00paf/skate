@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.help
 
 import java.text.Collator
-import java.util.Locale
 import java.text.Normalizer
+import java.util.Locale
 
 data class HelpTopic(val id: String, val title: String)
 

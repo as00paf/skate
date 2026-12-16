@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.ui.handlers.environment
 
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.render.ApplyEnvironmentPresetCommand
 import com.pafoid.skate.editor.commands.render.WeatherLook
-import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.editor.events.environment.EnvironmentAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

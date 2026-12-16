@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.events.ComponentFieldAction
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
+import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.imgui.components.VehicleWheels
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform

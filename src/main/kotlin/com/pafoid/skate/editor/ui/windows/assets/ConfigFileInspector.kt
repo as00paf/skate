@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import imgui.ImGui
@@ -119,6 +119,7 @@ class ConfigFileDraft {
 enum class ConfigFileKind(val suffix: String, val hintKey: String) {
     CHARACTER(".character.json", "lbl.config.applies_on_play"),
     CONTROLLER(".controller.json", "lbl.config.applies_on_play"),
+
     /** Sockets and equip slots of a rig family (`SkeletonConfig`), reloaded at Play. */
     SKELETON(".skeleton.json", "lbl.config.applies_on_play"),
     ACTIONS(".actions.json", "lbl.config.actions_reload");

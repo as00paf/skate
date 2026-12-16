@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.editor.commands.SetValueCommand
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.components.Component
 
 class RenameComponentCommand private constructor(ref: ComponentRef<Component>, newName: String, oldName: String) :

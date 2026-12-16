@@ -49,7 +49,6 @@ class ShaderLoader(
     /** The fallback when an override or its includes fail. */
     fun loadEngine(reference: String, defines: Set<String> = emptySet()): LoadedShader = load(reference, defines, sources.engineOnly())
 
-
     private fun load(reference: String, defines: Set<String>, resolver: ShaderSourceResolver): LoadedShader {
         val id = ShaderSourceResolver.canonical(reference)
         val source = resolver.resolve(id) ?: throw ShaderLoadException("Shader '$reference' not found", setOf(id))

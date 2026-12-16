@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
-import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 
 enum class ControllerAction(val key: String) {

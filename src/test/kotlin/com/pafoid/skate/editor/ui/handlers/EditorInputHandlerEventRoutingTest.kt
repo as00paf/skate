@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager

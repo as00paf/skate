@@ -1,18 +1,18 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeDef
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
+import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import imgui.ImGui
 import imgui.type.ImString
 import java.io.File
-import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 
 private const val DAMAGE = "damage.file"
 

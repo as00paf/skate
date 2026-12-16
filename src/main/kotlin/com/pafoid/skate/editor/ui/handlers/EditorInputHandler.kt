@@ -9,15 +9,15 @@ import com.pafoid.skate.editor.data.ToolWindowBinding
 import com.pafoid.skate.editor.data.ViewportCameraGate
 import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.PlayModeAction
+import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.gizmos.GizmoTool
-import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -123,7 +123,9 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.FULLSCREEN)) eventSystem.publish(ViewportAction.ToggleFullScreen)
         if (ViewportCameraGate.maximizeShortcutAllowed(viewportFocused, textInputActive()) &&
             pressed(EditorShortcuts.MAXIMIZE_WINDOW)
-        ) eventSystem.publish(WindowAction.ToggleMaximizeFocused)
+        ) {
+            eventSystem.publish(WindowAction.ToggleMaximizeFocused)
+        }
         // F1 opens the focused window's help; not while typing (a text field may use the key).
         if (!textInputActive() && pressed(EditorShortcuts.HELP)) eventSystem.publish(WindowAction.HelpForFocused)
         // Alt+<key> opens, focuses or closes a tool window, like its side-bar button; not while typing.

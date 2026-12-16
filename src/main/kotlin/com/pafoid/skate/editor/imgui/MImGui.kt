@@ -1,9 +1,10 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.imgui.components.FieldRange
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.editor.imgui.components.FieldRange
+import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.type.ImInt
@@ -12,13 +13,11 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 import kotlin.math.max
-import com.pafoid.skate.engine.core.StringManager
 
 object MImGui {
     var strings: StringManager? = null
 
     private fun tr(key: String, fallback: String): String = strings?.getString(key) ?: fallback
-
 
     /** Kept for callers outside the inspectors; rows now size their label column with [InspectorLayout]. */
     const val SENSIBILITY_SCALE = 0.005f
@@ -172,7 +171,9 @@ object MImGui {
                     if (uniform()) {
                         val diff = v - values[i]
                         for (a in 0..2) values.setComponent(a, if (a == i) v else values[a] + diff)
-                    } else values.setComponent(i, v)
+                    } else {
+                        values.setComponent(i, v)
+                    }
                 },
                 reset = { i -> if (uniform()) values.set(resetValue) else values.setComponent(i, resetValue) },
                 sens = sens,
@@ -360,7 +361,6 @@ object MImGui {
         }
     }
 
-
     fun dragFloat3(label: String, values: FloatArray, speed: Float = 0.01f): Boolean {
         var changed = false
         row(label) { changed = ImGui.dragFloat3("##dragFloat3", values, speed) }
@@ -372,8 +372,6 @@ object MImGui {
         row(label) { changed = ImGui.colorEdit3("##colorEdit3", color) }
         return changed
     }
-
-
 
     private fun pushAxisColors(axis: Int) {
         when (axis) {
@@ -422,5 +420,4 @@ object MImGui {
             ImGui.popTextWrapPos()
         }
     }
-
 }

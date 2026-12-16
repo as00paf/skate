@@ -3,8 +3,6 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.capture.GlRenderHost
 import com.pafoid.skate.editor.capture.ProcessGamePlayer
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
-import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.project.FileType
@@ -12,14 +10,16 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
 
 /**

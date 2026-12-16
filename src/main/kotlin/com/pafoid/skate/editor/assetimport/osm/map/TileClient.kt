@@ -3,12 +3,12 @@ package com.pafoid.skate.editor.assetimport.osm.map
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
-import java.time.Instant
-import java.util.concurrent.Semaphore
 import java.io.IOException
 import java.time.Duration
+import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
 data class TileData(val key: TileKey, val bytes: ByteArray, val fromCache: Boolean, val offline: Boolean = false)

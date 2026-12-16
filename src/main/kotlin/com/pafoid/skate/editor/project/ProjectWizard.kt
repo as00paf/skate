@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
-import com.pafoid.skate.engine.project.Project
 
 class ProjectWizard {
 
@@ -110,7 +110,6 @@ class ProjectWizard {
         return folder.exists() && folder.isDirectory && folder.canWrite()
     }
 
-
     fun getProjectDirectory(): File {
         return File(projectPath, projectName)
     }
@@ -129,7 +128,6 @@ class ProjectWizard {
         includeAiFiles = true
         versionControl = false
     }
-
 
     companion object {
         /** Each template's suggested project name, a folder name (so not translated). */

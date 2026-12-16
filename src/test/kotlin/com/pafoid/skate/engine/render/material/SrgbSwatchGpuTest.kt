@@ -113,18 +113,22 @@ class SrgbSwatchGpuTest {
         val unorm = swatchTexture(e, PixelFormat.RGBA8)
         val srgb = swatchTexture(e, PixelFormat.SRGBA8)
         val grey = SWATCH / 255f
-        val materials = if (!sunOn) listOf(
+        val materials = if (!sunOn) {
+            listOf(
             Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
             Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(grey)),
             Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = unorm),
             Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = srgb),
-        ) else listOf(
+        )
+        } else {
+            listOf(
             Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
             Material(baseColor = Vector4f(1f), roughnessFactor = 1f),
             Material(baseColor = Vector4f(grey, grey, grey, 1f), roughnessFactor = 1f),
             Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = unorm),
             Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = srgb),
         )
+        }
         for ((i, m) in materials.withIndex()) {
             val part = RuntimeMeshPool.shared.upload(QUAD_POS, QUAD_NORMAL, QUAD_UV, QUAD_INDEX, m)
             val go = GameObject("Swatch$i").addComponent(Transform(Vector3f(x(i), ROW.y, ROW.z)))

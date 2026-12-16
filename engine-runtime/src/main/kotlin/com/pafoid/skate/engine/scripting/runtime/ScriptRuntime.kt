@@ -9,12 +9,12 @@ import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
-import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
 import com.pafoid.skate.engine.scripting.api.ScriptParameters
+import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
@@ -53,13 +53,16 @@ class ScriptRuntime(
         var context: ScriptContext? = null
         var failed = false
         var sourceHash = 0
+
         /** Parameters the source declares; their defaults fill `ctx.properties`. */
         var parameters: List<ScriptParameter> = emptyList()
         var reloads = 0
         var compiling = false
+
         /** [clock] time the first compile started; a slow one is announced in the console. */
         var compileStarted = 0L
         var announced = false
+
         /** Bumped per compile request; a result from an older request is dropped. */
         var generation = 0
         var input: ScriptInputScope? = null
@@ -79,8 +82,10 @@ class ScriptRuntime(
     private var sinceReloadCheck = 0f
     private val compiled = ConcurrentLinkedQueue<Compiled>()
     private val precompiling = AtomicInteger()
+
     /** Entities scripts asked to destroy this frame; removed once every script has run. */
     private val pendingDestroy = EntityDestroyQueue(sceneRoot) { logSink(LogLevel.ERROR, it) }
+
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
     private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any>>()
 

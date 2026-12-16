@@ -116,4 +116,3 @@ class AssetRegistry(val root: File) {
 
     private fun normalize(path: String): String = path.replace('\\', '/').removePrefix("./").trimStart('/')
 }
-

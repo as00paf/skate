@@ -3,14 +3,14 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.render.ApplyEnvironmentPresetCommand
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
-import com.pafoid.skate.engine.core.StringManager
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
-import io.mockk.mockk
 import org.junit.jupiter.api.Test
 
 class WeatherPresetRowTest {

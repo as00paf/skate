@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -43,8 +42,11 @@ class AnimatorCharacterParametersTest {
                 else -> null
             }
         }
-        return if (written == null) AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve)
-        else AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve, writtenParameters = written)
+        return if (written == null) {
+            AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve)
+        } else {
+            AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve, writtenParameters = written)
+        }
     }
 
     private fun opened(w: AnimatorWindowController, a: AnimationControllerAsset = asset) = w.also {

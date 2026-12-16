@@ -1,40 +1,40 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
 import com.pafoid.skate.editor.events.ViewportAction.RenameComponent
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
 import com.pafoid.skate.editor.events.ViewportAction.SetComponentEnabled
 import com.pafoid.skate.editor.events.ViewportAction.SetGameObjectEnabled
-import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EditorModal
+import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.systems.ComponentClipboard
+import com.pafoid.skate.editor.ui.windows.assets.FileInspector
+import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.editor.systems.ComponentClipboard
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiPopupFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
-import com.pafoid.skate.editor.ui.windows.assets.FileInspector
-import com.pafoid.skate.editor.ui.windows.assets.InspectedFile
 import java.io.File
 
 class PropertiesWindow(
@@ -81,8 +81,11 @@ class PropertiesWindow(
     init {
         eventSystem.subscribe<FileSystemEvent.FileSelected> { event ->
             val file = File(event.path)
-            if (fileInspectors.any { it.handles(file) }) inspectedFile.select(file, sceneManager.currentScene?.selectedGameObject)
-            else inspectedFile.clear()
+            if (fileInspectors.any { it.handles(file) }) {
+                inspectedFile.select(file, sceneManager.currentScene?.selectedGameObject)
+            } else {
+                inspectedFile.clear()
+            }
         }
     }
 
@@ -167,7 +170,7 @@ class PropertiesWindow(
 
     private fun renderComponentWithContextMenu(component: Component) {
         val headerLabel = component.name
-        
+
         if (ImGui.collapsingHeader(headerLabel)) {
             enabledCheckbox(component)
             ImGui.spacing()
@@ -201,7 +204,7 @@ class PropertiesWindow(
             ImGui.endPopup()
         }
     }
-    
+
     private fun enabledCheckbox(go: GameObject) {
         val isEnabled = ImBoolean(go.isEnabled)
         if (ImGui.checkbox("##enabled_checkbox" + go.uId, isEnabled)) {
@@ -233,10 +236,10 @@ class PropertiesWindow(
         val spacing = ImGui.getStyle().itemSpacingX
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - buttonSize - spacing)
         val flags = ImGuiInputTextFlags.AutoSelectAll
-        ImGui.inputTextWithHint("##search_input","${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchString, flags)
+        ImGui.inputTextWithHint("##search_input", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchString, flags)
         ImGui.popItemWidth()
         ImGui.sameLine()
-        if(ImGui.button(Icons.PLUS, buttonSize, buttonSize)) {
+        if (ImGui.button(Icons.PLUS, buttonSize, buttonSize)) {
             ImGui.openPopup("add_component_popup")
         }
         Tooltips.text(stringManager.getString("tooltip.properties.add_component"))

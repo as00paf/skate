@@ -2,8 +2,8 @@ package com.pafoid.skate.editor.ui.windows.input
 
 import com.pafoid.skate.editor.events.ConsoleAction
 import com.pafoid.skate.editor.imgui.ImGuiIds
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -12,9 +12,9 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.RUMBLE_MAX_DURATION
 import com.pafoid.skate.engine.input.RUMBLE_MIN_DURATION
+import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.RumblePattern
 import com.pafoid.skate.engine.input.RumbleProfile
 import com.pafoid.skate.engine.input.RumbleProfileProblem

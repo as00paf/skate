@@ -4,19 +4,19 @@ import com.pafoid.skate.editor.assets.ProjectShaders
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.WindowHeader
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.windows.assets.NewGameplayAsset
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.editor.ui.windows.assets.NewGameplayAsset
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import imgui.ImGui
 import imgui.type.ImString
@@ -43,6 +43,7 @@ class AssetBrowserWindow(
     private val events = engine.eventSystem
 
     private var updatable: List<File> = emptyList()
+
     /** The set the user dismissed; the banner comes back when the set changes or a project opens. */
     private var dismissed: Set<File>? = null
 

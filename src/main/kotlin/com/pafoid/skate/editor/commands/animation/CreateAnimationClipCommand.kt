@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import java.io.File
-import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 
 /** Writes a new `.skanim` clip (video to animation, mocap import). Execute-only: undo never deletes files. */
 class CreateAnimationClipCommand(private val clip: SkClip, val file: File) : ExecuteOnlyCommand {

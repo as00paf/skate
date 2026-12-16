@@ -1,38 +1,38 @@
 package com.pafoid.skate.engine.scripting.host
 
+import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.SkateScript
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
-import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.SkateScript
 import com.pafoid.skate.engine.utils.Hashing
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.script.experimental.api.CompiledScript
 import kotlin.script.experimental.api.ResultValue
 import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.api.ScriptDiagnostic
-import kotlin.script.experimental.api.SourceCode
-import kotlin.script.experimental.jvm.CompiledJvmScriptsCache
 import kotlin.script.experimental.api.ScriptEvaluationConfiguration
+import kotlin.script.experimental.api.SourceCode
 import kotlin.script.experimental.api.baseClass
 import kotlin.script.experimental.api.compilerOptions
 import kotlin.script.experimental.api.defaultImports
 import kotlin.script.experimental.api.valueOrNull
 import kotlin.script.experimental.api.with
+import kotlin.script.experimental.host.ScriptingHostConfiguration
 import kotlin.script.experimental.host.toScriptSource
 import kotlin.script.experimental.jvm.BasicJvmScriptEvaluator
+import kotlin.script.experimental.jvm.CompiledJvmScriptsCache
 import kotlin.script.experimental.jvm.baseClassLoader
+import kotlin.script.experimental.jvm.compilationCache
 import kotlin.script.experimental.jvm.dependenciesFromClassContext
+import kotlin.script.experimental.jvm.jvm
 import kotlin.script.experimental.jvm.loadDependencies
 import kotlin.script.experimental.jvm.updateClasspath
-import kotlin.script.experimental.jvm.jvm
 import kotlin.script.experimental.jvmhost.BasicJvmScriptingHost
 import kotlin.script.experimental.jvmhost.CompiledScriptJarsCache
 import kotlin.script.experimental.jvmhost.JvmScriptCompiler
-import kotlin.script.experimental.host.ScriptingHostConfiguration
-import kotlin.script.experimental.jvm.compilationCache
-import kotlinx.coroutines.runBlocking
 
 /**
  * Compiles `.kts` files whose body registers lifecycle callbacks on [SkateScript].
@@ -173,10 +173,14 @@ class KotlinScriptHost(
      * dependencies are not loaded again (a loader over the classpath would hold the module jar open on Windows).
      */
     private fun evaluationFor(module: ScriptModule?): ScriptEvaluationConfiguration =
-        if (module == null) ScriptEvaluationConfiguration {} else ScriptEvaluationConfiguration {
-            jvm {
-                baseClassLoader(module.classLoader)
-                loadDependencies(false)
+        if (module == null) {
+            ScriptEvaluationConfiguration {}
+        } else {
+            ScriptEvaluationConfiguration {
+                jvm {
+                    baseClassLoader(module.classLoader)
+                    loadDependencies(false)
+                }
             }
         }
 

@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.events.TransformAction
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.input.InputProvider
 
 open class Gizmo(

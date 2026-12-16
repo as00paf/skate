@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.environment.OceanRuntime
 import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.post.ToneUniforms
-import java.util.IdentityHashMap
 import org.joml.Vector3f
+import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
