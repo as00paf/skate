@@ -1,6 +1,6 @@
 id: SMP-11
 title: Cleanup: SMP dead code rows
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: TLG-90
