@@ -1,6 +1,6 @@
 id: CLI-16
 title: code.status uses ProjectModuleHost.status(); scene.run fails on project-script load errors
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: SCR-37
