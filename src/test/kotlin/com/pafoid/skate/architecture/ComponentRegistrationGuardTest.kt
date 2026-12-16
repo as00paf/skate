@@ -7,22 +7,42 @@ import kotlin.io.path.readText
 
 /**
  * Every concrete `@Serializable` subclass of `Component` or `SceneComponent` under `engine/` is registered in the
- * Serializer's polymorphic `Component` module, or through `GameComponents.register { X() }` in the engine sources (the
- * skate components); an unregistered one fails to save or load with the scene.
+ * Serializer's polymorphic `Component` module; an unregistered one fails to save or load with the scene. Engine
+ * components never go through `GameComponents` (a game's own components only).
  */
 class ComponentRegistrationGuardTest {
 
     @Test
     fun Serialization_EveryConcreteSerializableComponentIsRegistered() {
         val engine = MainSources.paths("engine").map { it.readText() }
-        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText()) +
-            engine.flatMap { gameComponentNames(it) }
+        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText())
         val declared = engine.flatMap { serializableComponents(it) }
 
         // A parser regression would otherwise pass vacuously.
         assertTrue("DayNightCycleComponent" in declared && "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")
         val missing = declared.filter { it !in registered }
         assertTrue(missing.isEmpty(), "Components missing from Serializer polymorphic module: $missing")
+    }
+
+    @Test
+    fun Serialization_EngineRegistersNoComponentThroughGameComponents() {
+        val offenders = MainSources.paths("engine").filter { factoryRegistrations(it.readText()) > 0 }
+            .map { MainSources.relative(it.toFile()) }
+        assertTrue(
+            offenders.isEmpty(),
+            "engine components belong in the Serializer module and ComponentType, not GameComponents: $offenders",
+        )
+    }
+
+    @Test
+    fun Scan_CountsFactoryRegistrations_NotTheModuleHookCall() {
+        val source = """
+            GameComponents.register { SkateStateComponent() }
+            GameComponents.register<SkateComboComponent>  { SkateComboComponent() }
+            GameComponents.register(type, serializer, create)
+        """.trimIndent()
+
+        assertEquals(2, factoryRegistrations(source))
     }
 
     @Test
@@ -72,19 +92,8 @@ class ComponentRegistrationGuardTest {
         assertEquals(setOf("Transform", "DestructibleComponent"), registeredNames(registry))
     }
 
-    @Test
-    fun GameComponents_RegisteredByFactoryCount() {
-        val source = """
-            GameComponents.register { SkateStateComponent() }
-            GameComponents.register  {  com.pafoid.skate.engine.ecs.components.SkateComboComponent()  }
-            GameComponents.register(type, serializer, create)
-        """.trimIndent()
-
-        assertEquals(setOf("SkateStateComponent", "SkateComboComponent"), gameComponentNames(source))
-    }
-
     companion object {
-        private val GAME_COMPONENT = Regex("""GameComponents\.register\s*\{\s*([\w.]+)\(\s*\)\s*}""")
+        private val FACTORY_REGISTRATION = Regex("""GameComponents\.register\s*(<[^>]*>\s*)?\{""")
         private val SUBCLASS = Regex("""subclass\(\s*([\w.]+)::class\s*\)""")
         private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*<[^>{(]*>)?""")
         private val SUPERTYPE = Regex("""^\s*:\s*(?:Scene)?Component\(\)""")
@@ -92,8 +101,7 @@ class ComponentRegistrationGuardTest {
         fun registeredNames(registry: String): Set<String> =
             SUBCLASS.findAll(registry).map { it.groupValues[1].substringAfterLast('.') }.toSet()
 
-        fun gameComponentNames(source: String): Set<String> =
-            GAME_COMPONENT.findAll(source).map { it.groupValues[1].substringAfterLast('.') }.toSet()
+        fun factoryRegistrations(source: String): Int = FACTORY_REGISTRATION.findAll(source).count()
 
         fun serializableComponents(source: String): List<String> = CLASS_HEADER.findAll(source).mapNotNull { m ->
             val modifiers = m.groupValues[2].split(Regex("\\s+"))

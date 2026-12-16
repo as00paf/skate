@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -16,6 +15,8 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import java.io.File
 
@@ -57,11 +58,12 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
-    )
+    ) + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
 
     override fun writeFiles(ctx: TemplateContext) {
         FeatureShowcase.writeScripts(ctx.assetsDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
+        FeatureShowcase.writeCode(ctx.projectDir)
         musicCopy(ctx.projectDir)?.let(FeatureShowcase::writeMusicSettings)
     }
 

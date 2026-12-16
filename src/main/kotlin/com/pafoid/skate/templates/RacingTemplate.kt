@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -24,7 +24,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.Keys
@@ -287,8 +286,4 @@ object RacingTemplate : ProjectTemplate {
         if (scriptPath != null) scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
-
-    fun carOf(scene: Scene): GameObject = scene.children.single { it.name == CAR }
-
-    fun vehicleOf(scene: Scene): VehicleComponent = carOf(scene).getComponent<VehicleComponent>()!!
 }

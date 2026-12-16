@@ -48,3 +48,4 @@ Ouvrez la [Console](console.md) et lisez d'abord les lignes rouges **Erreur**. L
 - [Hiérarchie de la scène](hierarchy.md)
 - [Vue du jeu](game_viewport.md)
 - [Projet](project.md)
+- [Skate](skating.md) : ajouter un skateur à n'importe quel projet

@@ -209,9 +209,20 @@ class PauseMenuSystem(
     }
 
     private val chosen = HashMap<String, String>()
-    private var builtOptions = -1
-    private var builtHidden: Set<String>? = null
-    private var builtHiddenEntries: Set<String>? = null
+
+    /** What the option rows were last built from; rows are rebuilt when it changes. */
+    private data class BuiltRows(
+        val revision: Int,
+        val hidden: Set<String>,
+        val hiddenEntries: Set<String>,
+        val shown: List<String>,
+    )
+
+    private var built: BuiltRows? = null
+
+    /** Ids of the options [GameOption.shownIn] the scene at the last scan (scene load, menu open, a registration). */
+    private var shownInScene: Set<String> = emptySet()
+    private var scannedOptions = -1
 
     private fun hidden(): Set<String> = settings()?.settings?.hiddenOptions.orEmpty()
 
@@ -238,17 +249,26 @@ class PauseMenuSystem(
         relabelOptions()
     }
 
-    /** Returns true when the rows were rebuilt. */
-    private fun syncOptions(): Boolean {
+    /**
+     * Returns true when the rows were rebuilt. [scan] asks every option whether the scene shows it (its content may
+     * have changed, e.g. a skater added); the per-frame call reuses the last answer, so it never walks the scene.
+     */
+    private fun syncOptions(scan: Boolean = false): Boolean {
         val hidden = hidden()
         val hiddenEntries = hiddenEntries()
-        if (builtOptions == options.revision && builtHidden == hidden && builtHiddenEntries == hiddenEntries) return false
-        builtOptions = options.revision
-        builtHidden = hidden
-        builtHiddenEntries = hiddenEntries
-        val panel = PauseMenu.find(menu, PauseMenu.PANEL) ?: return false
+        if (scan || scannedOptions != options.revision) {
+            shownInScene = options.shown(emptySet(), scene).mapTo(HashSet()) { it.id }
+            scannedOptions = options.revision
+        }
+        val shown = options.shown(hidden).filter { it.id in shownInScene }
+        val rows = BuiltRows(options.revision, hidden, hiddenEntries, shown.map { it.id })
+        if (rows == built) return false
+        built = rows
+        return PauseMenu.find(menu, PauseMenu.PANEL)?.also { rebuildRows(it, shown, hiddenEntries) } != null
+    }
+
+    private fun rebuildRows(panel: GameObject, shown: List<GameOption>, hiddenEntries: Set<String>) {
         panel.children.toList().forEach(panel::removeChild)
-        val shown = options.shown(hidden)
         var height = PauseMenu.PANEL_HEIGHT + shown.size * PauseMenu.OPTION_ROW_HEIGHT
         baseRows.forEach { row ->
             if (PauseMenu.entryOf(row.name) in hiddenEntries) {
@@ -265,7 +285,6 @@ class PauseMenuSystem(
         }
         panel.getComponent<UIElementComponent>()?.height = height
         applyOptions()
-        return true
     }
 
     private fun applyOptions() = options.all.forEach { it.apply(valueOf(it)) }
@@ -277,7 +296,7 @@ class PauseMenuSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         // Each scene load (Play, Restart, game start) applies the saved option values, once.
-        if (!syncOptions()) applyOptions()
+        if (!syncOptions(scan = true)) applyOptions()
         // SystemManager.loadScene clears the pause, so the menu must not stay open over the new scene.
         close()
         // Another scene (Restart reloads it): the menu moves there on the next playing frame.
@@ -287,7 +306,7 @@ class PauseMenuSystem(
     fun open() {
         if (isOpen || !scene.isRunning) return
         attach()
-        syncOptions()
+        syncOptions(scan = true)
         relabelOptions()
         syncSaveRow()
         slider.value = volume().coerceIn(slider.min, slider.max)

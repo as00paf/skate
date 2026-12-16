@@ -1,7 +1,8 @@
 # Skateboarding controls
 
 Two pause menu entries (open the menu with **Esc** or gamepad **B**) pick how you play, and both are saved in `game.settings.json` (the
-project folder in the editor, next to `game.bin` in the exported game):
+project folder in the editor, next to `game.bin` in the exported game). Both appear only when the scene has a skater
+(see [skating.md](skating.md)):
 
 - **Input: …** picks the device. The game reads the keyboard **or** the gamepad, never both. **Auto**
   (default) follows the device you used last and names it in the label (`Input: Auto (gamepad)`); **Keyboard** and

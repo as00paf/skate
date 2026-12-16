@@ -1,22 +1,28 @@
 package com.pafoid.skate.engine.gameplay.skate.input
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
 import com.pafoid.skate.engine.input.ActionBinding.Key
-import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.removeComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 class ControlSchemesTest {
 
@@ -152,5 +158,19 @@ class ControlSchemesTest {
 
         option.apply("unknown")
         assertEquals(ControlSchemes.DEFAULT, SkateControls.scheme)
+    }
+
+    @Test
+    fun skateOptions_AreShownOnlyOverASceneWithASkater() {
+        val options = listOf(SkateControls.option(), SkateControls.deviceOption(InputSchemeTracker()))
+        val scene = Scene("Level").apply { addChild(GameObject("Ramp")) }
+        assertTrue(options.none { it.shownIn(scene) }, "no skater: no skate options")
+
+        val rider = GameObject("Rider").apply { addComponent(SkateStateComponent()) }
+        scene.children.first().addChild(rider)
+        assertTrue(options.all { it.shownIn(scene) }, "a skater anywhere in the tree shows them")
+
+        rider.removeComponent<SkateStateComponent>()
+        assertFalse(SkateControls.hasSkater(scene))
     }
 }
