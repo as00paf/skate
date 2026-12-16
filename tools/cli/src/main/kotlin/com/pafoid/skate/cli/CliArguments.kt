@@ -19,7 +19,10 @@ import java.io.File
 sealed interface CliCommand {
     data object Help : CliCommand
 
-    /** `skate --version`: prints [com.pafoid.skate.engine.BuildConfig.ENGINE_VERSION] alone, so install scripts can read it. */
+    /**
+     * `skate --version`: prints [com.pafoid.skate.engine.BuildConfig.ENGINE_VERSION] alone,
+     * so install scripts can read it.
+     */
     data object Version : CliCommand
     data class Create(
         val name: String,
