@@ -84,7 +84,7 @@ class ParkourClipsTest {
     @Test
     fun ShippedClips_AreTheBuildOfTheSource_OnTheCurrentJames() {
         val source = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(SOURCE_FILE).skeleton!!
-        val built = ParkourClips.build(AnimationLoader().loadAnimations(SOURCE_FILE), source, james)
+        val built = ParkourClipBuild.build(AnimationLoader().loadAnimations(SOURCE_FILE), source, james)
         for ((spec, clip) in ParkourClips.SPECS.zip(built)) {
             assertEquals(SkAnimFormat.decode(SkAnimFormat.encode(clip)), shipped(spec), "${spec.file} is stale: rebuild it")
         }

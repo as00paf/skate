@@ -16,6 +16,10 @@ object HelpTopics {
 
     val GENERAL = listOf(GETTING_STARTED, SHORTCUTS)
 
+    /** Engine feature guides (no window opens them): listed by title among the window topics, not pinned first. */
+    const val SKATING = "skating"
+    val FEATURES = listOf(SKATING)
+
     fun list(
         loader: HelpArticleLoader,
         locale: String,

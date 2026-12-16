@@ -198,12 +198,9 @@ object ClimbPlanner {
     /** Probed square to the wall; off where the wall is not there. */
     fun goals(hold: ClimbHold, tuning: ClimbTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?): List<TraversalGoal> {
         val right = hold.right
-        fun onWall(name: String, side: Float, height: Float): TraversalGoal {
-            val at = Vector3f(hold.feet).fma(side, right).add(0f, height, 0f)
-            val hit = queries.raycast(at, Vector3f(at).fma(-(tuning.wallGap + WALL_PROBE), hold.normal), layerMask, exclude)
-                ?: return TraversalGoal(name, at, 0f)
-            return TraversalGoal(name, Vector3f(hit.point).fma(CONTACT_GAP, hold.normal), 1f)
-        }
+        val probe = WallProbe(hold.normal, tuning.wallGap + WALL_PROBE, queries, layerMask, exclude)
+        fun onWall(name: String, side: Float, height: Float) =
+            probe.goal(name, Vector3f(hold.feet).fma(side, right).add(0f, height, 0f), CONTACT_GAP, 1f)
         return listOf(
             onWall(TraversalGoals.LEFT_HAND, -tuning.handSpread, tuning.handHeight),
             onWall(TraversalGoals.RIGHT_HAND, tuning.handSpread, tuning.handHeight),

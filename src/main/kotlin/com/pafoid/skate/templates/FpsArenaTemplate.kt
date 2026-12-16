@@ -338,6 +338,4 @@ object FpsArenaTemplate : ProjectTemplate {
         if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
-
-    fun playerOf(scene: Scene): GameObject = scene.children.single { it.name == PLAYER }
 }
