@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
@@ -7,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.ParticleBurstPool
 import com.pafoid.skate.engine.ecs.systems.SkateBailCrater
 import com.pafoid.skate.engine.ecs.systems.SkateStateSystem
 import com.pafoid.skate.engine.ecs.systems.System
@@ -65,7 +65,7 @@ object SkateSurfaceParticles {
 class SkateSurfaceParticlesSystem(
     private val ground: GroundQueries,
     private val surfaceOf: (PhysicsHit) -> SurfaceType,
-    private val maxLive: Int = MAX_LIVE,
+    maxLive: Int = MAX_LIVE,
 ) : System() {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
@@ -74,18 +74,15 @@ class SkateSurfaceParticlesSystem(
     data class Burst(val kind: SkateSurfaceParticles.Kind, val surface: String, val point: Vector3f, val scale: Float, val emitter: ParticleEmitter)
 
     private class Track(var state: SkateState?, val position: Vector3f = Vector3f(), val velocity: Vector3f = Vector3f(), var moved: Int = 0, var cooldown: Float = 0f)
-    private class Live(val go: GameObject, val emitter: ParticleEmitter, var age: Float = 0f)
 
     private val skaters = query(SkateStateComponent::class, RigidBody3D::class, Transform::class, topLevelOnly = true)
     private val tracks = IdentityHashMap<GameObject, Track>()
-    private val live = ArrayList<Live>()
-    private val pool = ArrayList<Live>()
-    private var owner: Scene? = null
+    private val bursts = ParticleBurstPool("SurfaceParticles", maxLive)
     private var seed = 0
 
     val started = ArrayList<Burst>()
 
-    val liveCount: Int get() = live.size
+    val liveCount: Int get() = bursts.liveCount
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -94,9 +91,7 @@ class SkateSurfaceParticlesSystem(
 
     override fun update(dt: Float) {
         started.clear()
-        if (owner !== scene) { dropAll(); owner = scene }
-        if (!scene.isRunning) { dropAll(); tracks.clear(); return }
-        expire(dt)
+        if (!bursts.update(scene, dt)) { tracks.clear(); return }
         skaters.forEach { go ->
             val skater = SkateCharacter.of(go)?.takeIf { it.skate.enabled } ?: return@forEach
             val position = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
@@ -129,59 +124,26 @@ class SkateSurfaceParticlesSystem(
 
     /** False when nothing is under it or it raises nothing. */
     private fun burst(go: GameObject, skater: SkateCharacter, kind: SkateSurfaceParticles.Kind, scale: Float): Boolean {
-        if (live.size >= maxLive) return false
+        if (bursts.isFull) return false
         val anchor = (if (skater.mounted && kind != SkateSurfaceParticles.Kind.BAIL) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go
         val origin = anchor.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return false
         val body = go.getComponent<RigidBody3D>()
         val hit = ground.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body?.collisionMask ?: -1, body)
             ?: return false
         val surface = surfaceOf(hit)
-        val l = pool.removeLastOrNull() ?: run {
-            val emitter = ParticleEmitter()
-            Live(GameObject("SurfaceParticles").addComponent(Transform()).addComponent(emitter).also { it.isRuntimeOnly = true }, emitter)
-        }
+        val l = bursts.acquire() ?: return false
         val color = SkateSurfaceParticles.groundColor(hit, Vector3f())
         if (!SurfaceParticles.emit(l.emitter, surface, scale, seed++, color)) {
-            pool += l
+            bursts.release(l)
             return false
         }
-        l.go.name = "SurfaceParticles:${surface.id}"
-        val t = l.go.getComponent<Transform>()!!
-        t.translation.set(hit.point)
-        t.worldMatrix.translation(hit.point)
-        l.age = 0f
-        scene.addChild(l.go)
-        live += l
+        bursts.start(scene, l, surface.id, hit.point)
         started += Burst(kind, surface.id, Vector3f(hit.point), scale, l.emitter)
         return true
     }
 
-    private fun expire(dt: Float) {
-        val it = live.iterator()
-        while (it.hasNext()) {
-            val l = it.next()
-            l.age += dt
-            val done = l.go.parent == null || (l.age > MIN_AGE && l.emitter.runtime.isFinished) || l.age > l.emitter.lifetimeMax + GRACE
-            if (!done) continue
-            it.remove()
-            l.go.parent?.removeChild(l.go)
-            l.emitter.clear()
-            pool += l
-        }
-    }
-
-    private fun dropAll() {
-        for (l in live) {
-            l.go.parent?.removeChild(l.go)
-            l.emitter.clear()
-            pool += l
-        }
-        live.clear()
-    }
-
     override fun destroy() {
-        dropAll()
-        pool.clear()
+        bursts.destroy()
         super.destroy()
     }
 
@@ -191,7 +153,5 @@ class SkateSurfaceParticlesSystem(
         /** Metres above and below the board or body. */
         private const val PROBE_UP = 0.3f
         private const val PROBE_DOWN = 1.2f
-        private const val MIN_AGE = 0.1f
-        private const val GRACE = 0.5f
     }
 }
