@@ -104,6 +104,10 @@ class AiKitProseTest {
             assertEquals(setOf("BoxCollider3D", "RigidBody3D"), components(find("Level/Ramp")) intersect setOf("BoxCollider3D", "RigidBody3D"))
             assertTrue("CapsuleCollider3D" in components(find("Ball")) && "RigidBody3D" in components(find("Ball")))
             assertTrue("RigidBody3D" in components(find("Crate")), "the skate-operations crate")
+            // CLI-12: primitives come solid, prefabs spawn headless and the Destructible is added by operation.
+            assertTrue("BoxCollider3D" in components(find("Crate")), "createPrimitive gives the crate its collider")
+            assertTrue("DestructibleComponent" in components(find("Crate")), "the skate-physics destructible crate")
+            assertTrue(scene.children.any { "rail" in it.name.lowercase() }, "the skate-scenes rail prefab: ${scene.children.map { it.name }}")
             listOf("RampLight", "PlayerStart", "GoalPad").forEach { find(it) }
         } finally {
             session.close()

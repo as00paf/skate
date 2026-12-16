@@ -17,6 +17,8 @@ moves). Every physics component and field is in `references/components.md`.
 | `Dynamic` (default) | forces, gravity and collisions | crates, balls, debris, a rolling player |
 | `Kinematic` | a script setting its transform | moving platforms, doors driven by code |
 
+- `entity.createPrimitive` (skate-scenes) already makes a primitive solid: a collider that fits its mesh and a
+  `Static` Rigid Body (`--body DYNAMIC`, `KINEMATIC` or `NONE` for collider only). Tune those; do not add more.
 - Colliders: `BoxCollider3D`, `CapsuleCollider3D`, `CylinderCollider3D` for simple shapes (fast, stable);
   `MeshCollider3D` for static level meshes; `CompoundHullCollider3D` or `CustomCollider3D` for convex props.
   A collider's size is in the entity's local space and **scales with the Transform**.
@@ -50,15 +52,14 @@ Get the body with `e.getComponent(ScriptRigidBody::class)`. Set `linearVelocity`
 
 ## Worked example: a goal pad and a ball that must reach it
 
-There is no sphere collider in `references/components.md` (look a type up, never guess it): a ball is a
-`CapsuleCollider3D` with almost no straight part, as in the `marble-run` template. `ball.jsonl`:
+A sphere primitive with `--body DYNAMIC` is a ball that falls and rolls. There is no sphere collider in
+`references/components.md` (look a type up, never guess it): the primitive gets a `CapsuleCollider3D` with almost
+no straight part (radius 0.7, the engine sphere mesh's radius, scaled with the Transform like the mesh: 0.21 m at
+scale 0.3), as in the `marble-run` template. `ball.jsonl`:
 
 ```
-{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "SPHERE", "name": "Ball", "halfExtents": "0.3,0.3,0.3"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "SPHERE", "name": "Ball", "halfExtents": "0.3,0.3,0.3", "body": "DYNAMIC"}}
 {"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Ball", "position": "0,3,0"}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Ball", "type": "CapsuleCollider3D"}}
-{"op": "component.set", "args": {"scene": "MainScene", "entity": "Ball", "component": "CapsuleCollider3D", "fields": {"radius": 0.7, "height": 0.01}}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Ball", "type": "RigidBody3D"}}
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Ball", "component": "RigidBody3D", "fields": {"mass": 2, "restitution": 0.4, "useCCD": true}}}
 {"op": "entity.create", "args": {"scene": "MainScene", "name": "GoalPad", "position": "0,0,12"}}
 ```
@@ -67,11 +68,10 @@ There is no sphere collider in `references/components.md` (look a type up, never
 skate batch . ball.jsonl --dry-run
 skate batch . ball.jsonl
 skate op entity.get . --scene MainScene --path Ball
+skate run . --scene MainScene --frames 120 --track Ball   # where the ball ends up after 2 s
 ```
 
-The engine's sphere mesh has a radius of 0.7, and the collider scales with the Transform like the mesh, so a
-radius of 0.7 matches the visible ball (0.21 m at scale 0.3). The goal
-check, in a script on any entity:
+The goal check, in a script on any entity:
 
 ```kotlin
 onFixedUpdate { ctx, dt ->
@@ -104,8 +104,16 @@ and each wheel's state. Start from the `racing` template when the game has cars.
 
 `fracture.generate` cuts a closed model into pieces (`<model>_fractured.obj` and its `.skfracture`);
 `fracture.create` does the same for a model already split into parts. The `.skfracture` file is what a
-Destructible uses to shatter; the Destructible itself is set up in the editor's inspector (it is not in the
-component catalog, so operations cannot add it yet).
+`DestructibleComponent` uses to shatter. Add one to a solid prop (here the crate of `skate-operations`) and set
+its fields like any component, in a batch file:
+
+```
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Crate", "type": "DestructibleComponent"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Crate", "component": "DestructibleComponent", "fields": {"mode": "SHATTER", "integrity": 40, "surface": "wood"}}}
+```
+
+`mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at
+runtime. Every field is in `references/components.md`.
 
 ## Common mistakes
 

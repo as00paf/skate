@@ -45,8 +45,9 @@ top of the game camera's view, in the exported game and in editor Play. There is
 - New projects already have `Assets/strings.properties`. It is a plain text file the editor does not rewrite: add
   your keys to it with your file tools (`file.create` only makes new files, such as `strings_fr.properties`).
   A missing key draws the key itself, which is easy to spot in a check.
-- The languages a game offers are `supportedLanguages` in the `.skateproject` file (edit it with the editor closed).
-  `project.setGameLanguage --locale fr` sets the language the game starts in.
+- `project.setLanguages --languages en,fr --startup en` sets the languages the game offers and the one it starts
+  in. Offer a language only once its `strings_<lang>.properties` exists. `project.setGameLanguage --locale fr`
+  switches the game's current language in `game.settings.json`, to preview a translation.
 - `fontPath` takes a font asset (`Assets/Fonts/...` or `engine:Fonts/...`); `asset.setFontImport` (skate-project)
   sets its import settings.
 
@@ -107,16 +108,19 @@ and Quit always show). Do not build a second pause menu unless the game needs a 
 
 ## Worked example
 
-A score in the top-right corner and a centred title. First add the strings to `Assets/strings.properties`:
+A score in the top-right corner and a centred title, in English and French. First add the strings to
+`Assets/strings.properties`:
 
 ```properties
 hud.score=Score  %s
 menu.title=My Game
 ```
 
-Then build the UI in one batch (`skate batch . hud.jsonl`):
+Then add the French strings, offer both languages and build the UI in one batch (`skate batch . hud.jsonl`):
 
 ```jsonl
+{"op": "file.create", "args": {"path": "Assets/strings_fr.properties", "content": "hud.score=Score  %s\nmenu.title=Mon jeu\n"}}
+{"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "en"}}
 {"op": "entity.createUi", "args": {"scene": "MainScene", "kind": "TEXT"}}
 {"op": "entity.rename", "args": {"scene": "MainScene", "entity": "Canvas/Text", "name": "ScoreText"}}
 {"op": "entity.setUiRect", "args": {"scene": "MainScene", "entity": "Canvas/ScoreText", "anchorMinX": 1, "anchorMinY": 0, "anchorMaxX": 1, "anchorMaxY": 0, "pivotX": 1, "pivotY": 0, "x": -40, "y": 30, "width": 360, "height": 56}}
