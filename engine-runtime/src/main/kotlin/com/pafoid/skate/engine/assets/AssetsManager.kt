@@ -1,5 +1,11 @@
 package com.pafoid.skate.engine.assets
 
+import com.pafoid.skate.engine.assets.ai.AiProfiles
+import com.pafoid.skate.engine.assets.cooked.CookedModel
+import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
+import com.pafoid.skate.engine.assets.cooked.CookedModels
+import com.pafoid.skate.engine.assets.cooked.ModelBuilder
+import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.data.Texture
@@ -8,12 +14,13 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
-import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
-import com.pafoid.skate.engine.assets.loaders.TextureData
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
+import com.pafoid.skate.engine.assets.loaders.SoundLoader
+import com.pafoid.skate.engine.assets.loaders.TextureData
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.loading.AssetCodec
 import com.pafoid.skate.engine.assets.loading.AssetLoadService
 import com.pafoid.skate.engine.assets.loading.AssetReloader
@@ -21,29 +28,15 @@ import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
-import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
-import com.pafoid.skate.engine.assets.cooked.ModelBuilder
-import com.pafoid.skate.engine.assets.cooked.CookedModels
-import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
-import com.pafoid.skate.engine.assets.cooked.CookedModel
-import com.pafoid.skate.engine.assets.cooked.TextureCooker
-import com.pafoid.skate.engine.render.rhi.BlockFormat
 import com.pafoid.skate.engine.assets.navigation.NavAssets
+import com.pafoid.skate.engine.assets.pack.PackSource
+import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.render.shader.ShaderFeature
-import com.pafoid.skate.engine.render.shader.ShaderHotReloader
-import com.pafoid.skate.engine.render.material.MaterialSchema
-import com.pafoid.skate.engine.render.material.MaterialShaders
-import com.pafoid.skate.engine.render.shader.ShaderLibrary
-import com.pafoid.skate.engine.render.shader.ShaderLoadException
-import com.pafoid.skate.engine.render.shader.ShaderSourceResolver
-import com.pafoid.skate.engine.assets.loaders.SoundLoader
-import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -51,7 +44,14 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.AssetEvent
 import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
-import com.pafoid.skate.engine.assets.pack.PackSource
+import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.engine.render.material.MaterialShaders
+import com.pafoid.skate.engine.render.rhi.BlockFormat
+import com.pafoid.skate.engine.render.shader.ShaderFeature
+import com.pafoid.skate.engine.render.shader.ShaderHotReloader
+import com.pafoid.skate.engine.render.shader.ShaderLibrary
+import com.pafoid.skate.engine.render.shader.ShaderLoadException
+import com.pafoid.skate.engine.render.shader.ShaderSourceResolver
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
 import java.io.File
@@ -203,7 +203,9 @@ class AssetsManager(
             }
             jobs.runOnMain {
                 val texture = textures[key]
-                if (texture == null) codec.discardTexture(data) else {
+                if (texture == null) {
+                    codec.discardTexture(data)
+                } else {
                     textureLoader.replace(texture, data)
                     eventSystem?.publish(AssetEvent.Reloaded(key))
                 }
@@ -604,11 +606,13 @@ class AssetsManager(
         val absolutePath = file.absolutePath
 
         models[absolutePath]?.let { return it }
-        if (referenceOnly) return try {
-            referenceModel(requested, absolutePath) ?: `3dModel`(path = absolutePath)
-        } catch (e: Exception) {
-            logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
-            `3dModel`(path = absolutePath)
+        if (referenceOnly) {
+            return try {
+                referenceModel(requested, absolutePath) ?: `3dModel`(path = absolutePath)
+            } catch (e: Exception) {
+                logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
+                `3dModel`(path = absolutePath)
+            }
         }
 
         return try {

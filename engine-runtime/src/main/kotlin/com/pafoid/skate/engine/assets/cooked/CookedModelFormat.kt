@@ -29,6 +29,7 @@ class CookedModel(val model: ModelData?, val clips: List<Animation>)
  */
 object CookedModelFormat {
     const val EXTENSION = "skmodel"
+
     /** 2: material colours are sRGB, as Material holds them, and the emissive factor is stored. */
     const val VERSION = 2
     private const val MAGIC = 0x534B4D44 // "SKMD"

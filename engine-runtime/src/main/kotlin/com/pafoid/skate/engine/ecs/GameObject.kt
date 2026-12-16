@@ -5,15 +5,15 @@ import com.pafoid.skate.engine.core.MainThread
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.Transient
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 @Serializable
 open class GameObject(
@@ -175,7 +175,6 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
 
 /** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects. */
 private val ID_COUNTER = AtomicInteger(0)
-
 
 const val LAYER_COUNT = 32
 const val ALL_LAYERS_MASK = -1

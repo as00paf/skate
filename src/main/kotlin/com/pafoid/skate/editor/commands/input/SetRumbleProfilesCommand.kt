@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.input
 
-import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RumbleProfile
 

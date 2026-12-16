@@ -30,12 +30,12 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImFloat
 import imgui.type.ImInt
 import imgui.type.ImString
-import java.io.File
-import kotlin.math.abs
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.lwjgl.system.MemoryStack
 import org.lwjgl.util.tinyfd.TinyFileDialogs
+import java.io.File
+import kotlin.math.abs
 
 /**
  * Animation editor: opens a `.skanim` clip; timeline with scrubbing and playback, dope sheet (select, box-select, drag,
@@ -122,7 +122,6 @@ class AnimationEditorWindow(
         ImGui.end()
     }
 
-
     private fun toolbar() {
         val clip = controller.clip
         val doc = controller.document
@@ -197,7 +196,6 @@ class AnimationEditorWindow(
         ImGui.dummy(0f, 0f)
     }
 
-
     private data class Row(val bone: String, val path: AnimationPath, val firstOfBone: Boolean)
 
     private fun rows(clip: SkClip): List<Row> {
@@ -250,8 +248,9 @@ class AnimationEditorWindow(
             if (hitEvent >= 0) { controller.beginEventDrag(hitEvent); eventDragging = true } else controller.selectEvent(null)
         }
         if (eventDragging) {
-            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) controller.dragEventTo(clipTimeline.timeline.xToTime(mouseX, keysX))
-            else { controller.endDrag(); eventDragging = false }
+            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {
+                controller.dragEventTo(clipTimeline.timeline.xToTime(mouseX, keysX))
+            } else { controller.endDrag(); eventDragging = false }
         }
 
         warpRow(clip, x0, evY + ROW_H, width, keysX, keysW, mouseX)
@@ -310,7 +309,6 @@ class AnimationEditorWindow(
         }
     }
 
-
     private fun warpRow(clip: SkClip, x0: Float, y: Float, width: Float, keysX: Float, keysW: Float, mouseX: Float) {
         val draw = ImGui.getWindowDrawList()
         val timeline = clipTimeline.timeline
@@ -350,8 +348,9 @@ class AnimationEditorWindow(
             warpPressX = mouseX
         }
         if (warpDragging) {
-            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) controller.dragWarpTo(timeline.xToTime(mouseX, keysX))
-            else {
+            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {
+                controller.dragWarpTo(timeline.xToTime(mouseX, keysX))
+            } else {
                 val click = abs(mouseX - warpPressX) < 3f
                 val created = controller.selectedWarp
                 controller.endDrag()
@@ -369,8 +368,9 @@ class AnimationEditorWindow(
         if (ImGui.isItemActivated()) {
             when {
                 hitKey != null -> {
-                    if (ctrl || shift) controller.selectKey(hitKey, additive = true)
-                    else if (hitKey !in controller.selection) controller.selectKey(hitKey)
+                    if (ctrl || shift) {
+                        controller.selectKey(hitKey, additive = true)
+                    } else if (hitKey !in controller.selection) controller.selectKey(hitKey)
                     controller.beginKeyDrag()
                     keyDragStartX = mouseX
                 }
@@ -379,8 +379,11 @@ class AnimationEditorWindow(
             }
         }
         if (controller.dragging && !eventDragging && !warpDragging) {
-            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) controller.dragKeys((mouseX - keyDragStartX) / clipTimeline.timeline.pxPerSecond)
-            else controller.endDrag()
+            if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {
+                controller.dragKeys((mouseX - keyDragStartX) / clipTimeline.timeline.pxPerSecond)
+            } else {
+                controller.endDrag()
+            }
         }
         val box = boxStart
         if (box != null && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
@@ -422,11 +425,11 @@ class AnimationEditorWindow(
         }
     }
 
-
     private fun inspector(clip: SkClip) {
         val key = controller.singleKey
-        if (key != null) keyInspector(clip, key)
-        else if (controller.selection.size > 1) {
+        if (key != null) {
+            keyInspector(clip, key)
+        } else if (controller.selection.size > 1) {
             ImGui.text(strings.getString("lbl.animation_editor.keys_selected", controller.selection.size))
             ImGui.setNextItemWidth(100f)
             ImGui.inputFloat(strings.label("lbl.animation_editor.scale_factor"), scaleFactor, 0.1f, 0.5f, "%.2f")
@@ -461,7 +464,9 @@ class AnimationEditorWindow(
             if (ref.path == AnimationPath.ROTATION) {
                 val e = quatToEulerDeg(Quaternionf(k.value[0], k.value[1], k.value[2], k.value[3]))
                 valueField[0] = e.x; valueField[1] = e.y; valueField[2] = e.z
-            } else for (i in 0 until 3) valueField[i] = k.value[i]
+            } else {
+                for (i in 0 until 3) valueField[i] = k.value[i]
+            }
         }
         ImGui.text("${ref.bone} ${PATH_LETTER.getValue(ref.path)}")
         ImGui.setNextItemWidth(120f)
@@ -476,7 +481,9 @@ class AnimationEditorWindow(
             val v = if (ref.path == AnimationPath.ROTATION) {
                 val q = eulerDegToQuat(Vector3f(valueField[0], valueField[1], valueField[2]))
                 floatArrayOf(q.x, q.y, q.z, q.w)
-            } else valueField.copyOf()
+            } else {
+                valueField.copyOf()
+            }
             controller.setKeyValue(ref, v)
         }
     }
@@ -559,7 +566,6 @@ class AnimationEditorWindow(
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setFps(fpsField.get())
     }
 
-
     private fun projectClips(): List<File> {
         val dir = projectManager.getProjectDirectory()?.let { File(it, "Assets") } ?: return emptyList()
         return dir.walkTopDown().filter { it.isFile && it.extension.equals(SKANIM_EXTENSION, ignoreCase = true) }.sortedBy { it.name.lowercase() }.take(500).toList()
@@ -582,6 +588,7 @@ class AnimationEditorWindow(
 
     private companion object {
         const val ROW_H = 20f
+
         /** Grab distance of a warp window's edge, in pixels. */
         const val EDGE = 5f
     }

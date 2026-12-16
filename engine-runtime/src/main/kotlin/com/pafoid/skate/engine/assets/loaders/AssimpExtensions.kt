@@ -10,4 +10,3 @@ fun AIMatrix4x4.toJomlMatrix(): Matrix4f {
         this.a4(), this.b4(), this.c4(), this.d4()
     )
 }
-

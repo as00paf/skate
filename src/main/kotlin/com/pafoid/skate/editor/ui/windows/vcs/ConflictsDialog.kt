@@ -6,10 +6,10 @@ import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.FooterButton
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.vcs.BranchButtonModel
 import com.pafoid.skate.editor.vcs.DiffSlot
 import com.pafoid.skate.editor.vcs.Resolution

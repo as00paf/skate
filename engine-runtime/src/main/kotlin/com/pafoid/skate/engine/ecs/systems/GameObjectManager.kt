@@ -80,7 +80,6 @@ class GameObjectManager : System(priority = ExecutionPriority.EARLY) {
         return idIndex[id]
     }
 
-    
     override fun destroy() {
         scene.children.forEach { it.destroy() }
         scene.children.clear()

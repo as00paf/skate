@@ -1,41 +1,41 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
-import com.pafoid.skate.editor.imgui.ModalPopup
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.ModalPopup
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.scripting.BracketAutoClose
+import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
+import com.pafoid.skate.editor.scripting.GoToLine
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptSyntax
+import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.ScriptTemplates
-import com.pafoid.skate.editor.scripting.TokenKind
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.editor.scripting.BracketAutoClose
-import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.SignatureHints
 import com.pafoid.skate.editor.scripting.TextEdit
-import com.pafoid.skate.editor.scripting.GoToLine
-import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.TextSearch
+import com.pafoid.skate.editor.scripting.TokenKind
 import com.pafoid.skate.editor.scripting.gutterMarkers
-import com.pafoid.skate.editor.data.KeyCombo
+import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
 import com.pafoid.skate.engine.scripting.completion.CompletionRequest
 import com.pafoid.skate.engine.scripting.completion.CompletionService
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.editor.imgui.EditorWindow
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -93,6 +93,7 @@ class ScriptEditorWindow(
     /** The project module's errors (`Code/**/*.kt`): its compiler checks those files, not the script host. */
     @Volatile
     private var codeErrors: List<ScriptError> = emptyList()
+
     @Volatile
     private var codeErrorsChanged = false
     private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
@@ -401,8 +402,11 @@ class ScriptEditorWindow(
         ImGui.checkbox(strings.label("lbl.script_editor.match_case"), matchCase)
         ImGui.sameLine()
         val index = matches.indexOf(currentMatch)
-        val count = if (index >= 0) strings.getString("lbl.script_editor.match_index", index + 1, matches.size)
-        else strings.getString("lbl.script_editor.match_count", matches.size)
+        val count = if (index >= 0) {
+            strings.getString("lbl.script_editor.match_index", index + 1, matches.size)
+        } else {
+            strings.getString("lbl.script_editor.match_count", matches.size)
+        }
         if (query.isNotEmpty()) ImGui.textDisabled(count)
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.close_find")), "btn.script_editor.close_find")) findOpen = false
@@ -506,8 +510,9 @@ class ScriptEditorWindow(
 
         if (refocus) { ImGui.setKeyboardFocusHere(); refocus = false }
         if (session != null && focusedLast) {
-            if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) moveRequested = -1
-            else if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) moveRequested = 1
+            if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) {
+                moveRequested = -1
+            } else if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) moveRequested = 1
             if (ImGui.isKeyPressed(ImGuiKey.Escape)) session = null
         } else if (focusedLast && signatureHints.isTracking && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
             signatureHints.dismiss()

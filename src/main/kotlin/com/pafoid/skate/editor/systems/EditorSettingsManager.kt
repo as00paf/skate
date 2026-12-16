@@ -2,19 +2,19 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.settings.EditorSettings
-import com.pafoid.skate.engine.settings.GraphicsSettings
-import com.pafoid.skate.engine.settings.graphicsSettings
+import com.pafoid.skate.editor.settings.MocapSettings
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 import com.pafoid.skate.engine.utils.UnitSystem
 import java.io.File
-import com.pafoid.skate.editor.settings.MocapSettings
 
 class EditorSettingsManager(
     private val serializer: Serializer,
@@ -59,8 +59,11 @@ class EditorSettingsManager(
 
     init {
         eventSystem.subscribe<ProjectEvent.Closed> { event ->
-            if (isTransient(event.project.projectPath)) transientProjectFile = null
-            else setLastClosedProjectPath(event.project.projectPath)
+            if (isTransient(event.project.projectPath)) {
+                transientProjectFile = null
+            } else {
+                setLastClosedProjectPath(event.project.projectPath)
+            }
         }
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
             if (!isTransient(event.project.projectPath)) addToRecentProjects(event.project.projectPath)
@@ -172,7 +175,6 @@ class EditorSettingsManager(
         )
         saveSettings()
     }
-
 
     fun updateGameJarPath(path: String?) {
         editorSettings = editorSettings.copy(gameJarPath = path?.trim()?.ifEmpty { null })

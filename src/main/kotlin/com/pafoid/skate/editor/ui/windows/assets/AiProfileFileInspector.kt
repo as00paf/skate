@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.components.AiProfileRows
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui

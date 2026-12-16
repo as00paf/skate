@@ -1,26 +1,27 @@
 package com.pafoid.skate.editor.events
 
-import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.engine.render.rhi.GraphicsBackend
-import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.editor.project.AndroidFormat
+import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.engine.events.Event
-import com.pafoid.skate.engine.utils.ExportOptions
-import com.pafoid.skate.engine.utils.ExportProgress
-import com.pafoid.skate.engine.utils.ExportResult
+import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
-import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.physics3d.CollisionLayerTable
-import com.pafoid.skate.engine.net.NetConfig
-import com.pafoid.skate.engine.platform.SteamSettings
-import com.pafoid.skate.engine.project.AndroidSettings
-import com.pafoid.skate.editor.project.AndroidFormat
-import com.pafoid.skate.editor.project.KeystorePasswords
+import com.pafoid.skate.engine.utils.ExportOptions
+import com.pafoid.skate.engine.utils.ExportProgress
+import com.pafoid.skate.engine.utils.ExportResult
+import com.pafoid.skate.templates.NewProjectSettings
 import java.io.File
 
 sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class Opened(val project: Project) : ProjectEvent("editor.project_opened")
+
     /** Published (synchronously) before a project's scenes are saved and closed: Play stops here. */
     data class Closing(val project: Project) : ProjectEvent("editor.project_closing")
     data class Closed(val project: Project) : ProjectEvent("editor.project_closed")
@@ -33,6 +34,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class OpenProjectSucceeded(val projectPath: String?) : ProjectEvent("project.action.open_project_succeeded")
     data class OpenProjectFailed(val projectPath: String?, val reason: String) :
         ProjectEvent("project.action.open_project_failed")
+
     /** The wizard's request: [settings] are the template and the project settings (creation-time ones are never stored). */
     data class CreateProjectRequested(
         val name: String,
@@ -53,6 +55,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     data class SetSteamSettingsRequested(val settings: SteamSettings) : ProjectEvent("project.action.set_steam_settings")
     data class SetAndroidSettingsRequested(val settings: AndroidSettings) : ProjectEvent("project.action.set_android_settings")
     data class SetGameLanguageRequested(val locale: String) : ProjectEvent("project.action.set_game_language")
+
     /** Shows or hides a built-in pause menu row ([com.pafoid.skate.engine.ui.PauseMenu.HIDEABLE_ENTRIES]). */
     data class SetPauseMenuEntryShownRequested(val entry: String, val shown: Boolean) :
         ProjectEvent("project.action.set_pause_menu_entry_shown")
@@ -80,9 +83,11 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
     object CloseProjectRequested : ProjectEvent("project.action.close_project_requested")
     object SaveRequested : ProjectEvent("project.action.save_project_requested")
     object SaveAsRequested : ProjectEvent("project.action.save_project_as_requested")
+
     /** File > Update AI files: runs project.updateAiFiles on the open project. */
     object UpdateAiFilesRequested : ProjectEvent("project.action.update_ai_files_requested")
     object LoadLastProjectRequested : ProjectEvent("project.action.load_last_project_requested")
+
     /** Start-up with --project (EditorLaunch): opens [file] like the last project; answered by [LoadLastProjectFinished]. */
     data class LaunchProjectRequested(val file: File) : ProjectEvent("project.action.launch_project_requested")
     data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
@@ -93,10 +98,12 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
         val keystorePasswords: KeystorePasswords? = null,
         val androidFormat: AndroidFormat = AndroidFormat.APK,
     ) : ProjectEvent("project.action.export_project_requested")
+
     /** Published on the main thread for every export step while an export runs. */
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
     data class ExportFinished(val result: ExportResult) : ProjectEvent("project.action.export_finished")
     data class InstallAndroidRequested(val apk: File) : ProjectEvent("project.action.install_android_requested")
+
     /** [message]: adb's output, or why the install failed. */
     data class InstallAndroidFinished(val success: Boolean, val message: String) : ProjectEvent("project.action.install_android_finished")
 }

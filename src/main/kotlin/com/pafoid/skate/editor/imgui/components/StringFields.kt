@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject

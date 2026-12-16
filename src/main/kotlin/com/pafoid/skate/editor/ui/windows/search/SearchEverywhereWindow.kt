@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.search
 
 import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.SearchEngine
 import com.pafoid.skate.editor.search.data.SearchCategory

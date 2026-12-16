@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.ui.windows.assets
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.meta.ModelCollision
-import com.pafoid.skate.engine.assets.meta.ModelUpAxis
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.assets.meta.ModelUpAxis
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImFloat

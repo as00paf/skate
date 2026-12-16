@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.assets.loading
 
+import com.pafoid.skate.engine.assets.cooked.CookedModels
+import com.pafoid.skate.engine.assets.cooked.DecodedModelData
+import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
-import com.pafoid.skate.engine.assets.cooked.CookedModels
-import com.pafoid.skate.engine.assets.cooked.DecodedModelData
-import com.pafoid.skate.engine.assets.cooked.ModelBuilder
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData

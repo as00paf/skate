@@ -5,10 +5,10 @@ import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.environment.EnvironmentClock
 import com.pafoid.skate.engine.environment.WindField
-import kotlinx.serialization.Transient
-import kotlinx.serialization.Contextual
 import com.pafoid.skate.engine.terrain.surface.TrailDecay
+import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.joml.Vector3f
 
 @Serializable

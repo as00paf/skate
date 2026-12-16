@@ -5,34 +5,34 @@ import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyNames
 import com.pafoid.skate.editor.data.ShortcutGroup
-import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.tippedWith
-import imgui.flag.ImGuiTableColumnFlags
-import imgui.flag.ImGuiTableFlags
-import imgui.internal.ImGui.beginTable
-import imgui.internal.ImGui.endTable
-import imgui.internal.ImGui.tableHeadersRow
-import imgui.internal.ImGui.tableNextRow
-import imgui.internal.ImGui.tableSetColumnIndex
-import imgui.internal.ImGui.tableSetupColumn
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.FooterButton
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.input.BindingProfileStore
+import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.ProviderRawInput
-import java.io.File
+import imgui.flag.ImGuiTableColumnFlags
+import imgui.flag.ImGuiTableFlags
+import imgui.internal.ImGui.beginTable
+import imgui.internal.ImGui.button
 import imgui.internal.ImGui.combo
+import imgui.internal.ImGui.endTable
 import imgui.internal.ImGui.isKeyPressed
 import imgui.internal.ImGui.separator
+import imgui.internal.ImGui.tableHeadersRow
+import imgui.internal.ImGui.tableNextRow
+import imgui.internal.ImGui.tableSetColumnIndex
+import imgui.internal.ImGui.tableSetupColumn
 import imgui.internal.ImGui.text
-import imgui.internal.ImGui.button
 import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
+import java.io.File
 
 class KeyBindingsWindow(
     engine: Engine,
@@ -44,7 +44,7 @@ class KeyBindingsWindow(
     override val icon: String = Icons.KEYBOARD
     override val relatedWindows = listOf("window.editor_settings", "window.project_settings")
 
-    private var keyBindingTab = TAB_ACTIONS  // 0=Game actions, 1=Editor, 2=Camera, 3=Hierarchy, 4=Tool windows, 5=Fixed, 6=Gamepad, 7=Test
+    private var keyBindingTab = TAB_ACTIONS // 0=Game actions, 1=Editor, 2=Camera, 3=Hierarchy, 4=Tool windows, 5=Fixed, 6=Gamepad, 7=Test
 
     /** Esc pressed this frame to cancel a key capture: it must not also close the dialog through the footer. */
     private var escapeUsedByCapture = false

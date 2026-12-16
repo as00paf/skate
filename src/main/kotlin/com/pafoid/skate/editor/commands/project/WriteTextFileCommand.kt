@@ -3,9 +3,9 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.audio.SoundImportSettings
 import com.pafoid.skate.engine.ui.FontImportSettings
 import java.io.File
 

@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.assets.loaders
 
 import com.pafoid.skate.engine.animation.CombatClips
-import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.gltf.GlbMesh

@@ -22,6 +22,7 @@ enum class PostProcessParam(
     BLOOM_THRESHOLD(PostEffect.BLOOM, isToggle = false, min = 0f, max = 10f),
     TONEMAPPING_ENABLED(PostEffect.TONEMAPPING, isToggle = true),
     TONEMAPPING_EXPOSURE(PostEffect.TONEMAPPING, isToggle = false, min = 0.01f, max = 16f),
+
     // The scene shaders' own curve (ToneCurve), not a post stage: on = ACES fitted, off = Reinhard
     SCENE_FILMIC_CURVE(PostEffect.TONEMAPPING, isToggle = true, isStageToggle = false),
     SCENE_EXPOSURE(PostEffect.TONEMAPPING, isToggle = false, min = 0.125f, max = 8f),

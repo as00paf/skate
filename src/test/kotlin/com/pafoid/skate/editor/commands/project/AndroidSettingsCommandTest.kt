@@ -5,8 +5,8 @@ import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.Project
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

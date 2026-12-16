@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.data.Color
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.EDITOR_MENU_BAR_HEIGHT
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.menus.AboutModal
 import com.pafoid.skate.editor.ui.menus.EditMenuBuilder
@@ -13,7 +14,6 @@ import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel
 import com.pafoid.skate.editor.ui.menus.HelpMenuBuilder
 import com.pafoid.skate.editor.ui.menus.PlayMenuBuilder
 import com.pafoid.skate.editor.ui.menus.RecentProjectsMenu
-import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.menus.SettingsMenuBuilder
 import com.pafoid.skate.editor.ui.menus.ToolsMenuBuilder
 import com.pafoid.skate.editor.ui.menus.ViewMenuBuilder

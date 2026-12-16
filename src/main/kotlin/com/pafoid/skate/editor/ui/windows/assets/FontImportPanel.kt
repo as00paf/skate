@@ -2,13 +2,18 @@ package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailPixels
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailScaler
-import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
+import com.pafoid.skate.engine.ui.FONT_ATLAS_WIDTHS
+import com.pafoid.skate.engine.ui.FONT_BASE_PX_RANGE
+import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.engine.ui.isFontFile
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import imgui.ImGui
 import imgui.type.ImInt
 import org.lwjgl.system.MemoryUtil
@@ -17,11 +22,6 @@ import java.awt.Font
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
-import com.pafoid.skate.engine.ui.FONT_ATLAS_WIDTHS
-import com.pafoid.skate.engine.ui.FONT_BASE_PX_RANGE
-import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
-import com.pafoid.skate.engine.ui.isFontFile
-import com.pafoid.skate.engine.ui.readFontImportSettings
 
 data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
     /** One byte per texel of the distance field (the GPU copy is RGBA, four times this). */
@@ -58,8 +58,11 @@ class FontImportPanel(
 
     override fun rows(file: File, value: FontImportSettings): FontImportSettings {
         val thumb = previewTexture(file)
-        if (thumb != null) ImGui.image(thumb.texId, thumb.width.toFloat(), thumb.height.toFloat(), 0f, 0f, 1f, 1f)
-        else MImGui.warningText("${Icons.INFO} ${s("lbl.font_import.unreadable")}")
+        if (thumb != null) {
+            ImGui.image(thumb.texId, thumb.width.toFloat(), thumb.height.toFloat(), 0f, 0f, 1f, 1f)
+        } else {
+            MImGui.warningText("${Icons.INFO} ${s("lbl.font_import.unreadable")}")
+        }
         ImGui.spacing()
 
         var v = value

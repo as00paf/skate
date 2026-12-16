@@ -1,19 +1,19 @@
 package com.pafoid.skate.editor.assetimport.osm
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerAuthor
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.assets.meta.AssetId
-import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.assets.prefab.PrefabStore
-import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.gltf.GlbWriter
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -161,12 +161,14 @@ class CityGenerator(
                     }
                     node.addChild(colliders)
                 }
-            } else chunk.collision?.let { mesh ->
-                val glb = File(folder, "${chunk.name}$COLLISION_SUFFIX")
-                GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
-                val guid = ensureMeta(glb); written += glb
-                node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
-                node.addComponent(meshColliderFromModel(guid.value))
+            } else {
+                chunk.collision?.let { mesh ->
+                    val glb = File(folder, "${chunk.name}$COLLISION_SUFFIX")
+                    GlbWriter.write(glb, "${chunk.name}_collision", listOf(mesh))
+                    val guid = ensureMeta(glb); written += glb
+                    node.addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
+                    node.addComponent(meshColliderFromModel(guid.value))
+                }
             }
             root.addChild(node)
         }

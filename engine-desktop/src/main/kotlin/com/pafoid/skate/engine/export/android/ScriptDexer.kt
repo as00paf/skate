@@ -5,8 +5,8 @@ import com.pafoid.skate.engine.assets.pack.PackedGameModule
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer

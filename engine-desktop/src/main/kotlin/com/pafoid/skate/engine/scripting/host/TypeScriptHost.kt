@@ -1,42 +1,46 @@
 package com.pafoid.skate.engine.scripting.host
 
-import com.pafoid.skate.engine.scripting.api.ScriptAction
-import com.pafoid.skate.engine.scripting.api.ScriptHooks
-import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
-import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
-import com.pafoid.skate.engine.scripting.completion.CompletionProvider
-import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptContext
-import com.pafoid.skate.engine.scripting.api.ScriptEntity
-import com.pafoid.skate.engine.scripting.api.ScriptEvents
-import com.pafoid.skate.engine.scripting.api.ScriptInput
-import com.pafoid.skate.engine.scripting.api.ScriptLog
-import com.pafoid.skate.engine.scripting.api.ScriptRandom
-import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
-import com.pafoid.skate.engine.scripting.api.ScriptPhysics
-import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
-import com.pafoid.skate.engine.scripting.api.ScriptSaves
-import com.pafoid.skate.engine.scripting.api.ScriptVehicle
-import com.pafoid.skate.engine.scripting.api.ScriptWheel
-import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptAi
-import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
-import com.pafoid.skate.engine.scripting.api.ScriptUiClick
-import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
-import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRandom
+import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
+import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
+import com.pafoid.skate.engine.scripting.completion.CompletionProvider
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.utils.Hashing
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.Engine
 import org.graalvm.polyglot.EnvironmentAccess
@@ -47,10 +51,6 @@ import org.graalvm.polyglot.Value
 import org.graalvm.polyglot.io.IOAccess
 import org.joml.Vector3f
 import org.joml.Vector4f
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -305,7 +305,9 @@ class TypeScriptTranspiler(engine: Engine, hostAccess: HostAccess) : AutoCloseab
         }
         return if (errors.isEmpty()) {
             TranspileResult.Success((root["js"] as JsonPrimitive).content, (root["map"] as JsonPrimitive).content)
-        } else TranspileResult.Failure(errors)
+        } else {
+            TranspileResult.Failure(errors)
+        }
     }
 
     @Synchronized

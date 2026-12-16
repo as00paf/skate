@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
-
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
@@ -23,7 +22,6 @@ class CameraManager(
 
     var camera = CameraComponent()
     var transform = Transform()
-
 
     init {
         eventSystem.subscribe<CameraAction.SetCamera> { event ->

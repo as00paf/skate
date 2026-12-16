@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -17,7 +18,6 @@ import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import java.io.File
 import java.util.WeakHashMap
-import com.pafoid.skate.engine.core.LoggerService
 
 private const val PLAYER = "component.PlayerController"
 private const val LOCOMOTION = "component.LocomotionComponent"
