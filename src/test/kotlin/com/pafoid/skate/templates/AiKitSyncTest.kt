@@ -14,6 +14,8 @@ import kotlin.test.fail
 
 /** The AI kit must not drift from the engine: every hand-written name resolves, every generated table is current. */
 class AiKitSyncTest {
+    private fun skill(name: String): AiSkill? = AiKitManifest.skills.firstOrNull { it.name == name }
+
     private val rendered by lazy { AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
     private val areas = EditorOperations.all.map { it.area }.toSet()
 
@@ -68,7 +70,7 @@ class AiKitSyncTest {
         val hub = rendered.getValue("AGENTS.md")
         assertTrue(hub.lines().size <= 120, "AGENTS.md has ${hub.lines().size} lines (max 120)")
         AiKitManifest.agents.forEach { agent ->
-            agent.skills.forEach { assertTrue(AiKitManifest.skill(it) != null, "${agent.name}: no skill '$it'") }
+            agent.skills.forEach { assertTrue(skill(it) != null, "${agent.name}: no skill '$it'") }
             val body = AiKit.resource("agents/${agent.name}.md")
             assertTrue("{{skillsToRead}}" in body && "{{agentRules}}" in body, "${agent.name}: body must name its skills and the rules")
             AiTool.entries.forEach { tool ->

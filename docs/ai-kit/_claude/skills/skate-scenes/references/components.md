@@ -587,6 +587,44 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"PlayerController"` |  |
 
+### `SkateComboComponent` (Skate Combo)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `linkWindowSec` | Float | `0.3` | Seconds after a flat landing to start a manual and keep the combo going. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkateComboComponent"` |  |
+
+### `SkateStateComponent` (Skate State)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `input` | InputTuning |  | Stick dead zone and the stick push threshold while riding. |
+| `push` | PushTuning |  | How fast pushing accelerates and the speed it reaches. |
+| `ride` | RideTuning |  | Idle speed, rolling drag, braking and turn rates while rolling. |
+| `air` | AirTuning |  | Ollie impulse, air control and the landing rules that decide a bail. |
+| `grind` | GrindTuning |  | Speeds to lock onto and stay on a grindable edge, and the longest grind. |
+| `manual` | ManualTuning |  | Speed to start a manual and how the balance drifts and is corrected. |
+| `bail` | BailTuning |  | Time on the ground after a fall and the drag while falling. |
+| `tricks` | TrickTuning |  | Air time of each board trick, body spins and named grinds. |
+| `preferredStance` | PreferredStance | `REGULAR` | Foot forward on the board; decides which way a spin is frontside. |
+| `spotCamera` | SpotCameraTuning |  | The camera that films this skater from the nearest spot of each park zone. |
+| `prediction` | PredictionTuning |  | Mass, gravity and ground height of the skater stepped without physics in network play. |
+| `surfaceResponse` | SurfaceResponseTuning |  | How sand, snow, ice and other surfaces slow, steer, soften and sink the skater. |
+| `skeletonConfig` | String | `""` | Skeleton file with the skater's sockets and equip slots. Empty uses the built-in humanoid. |
+| `animations` | Map<String, String> |  | Animation controller state requested for each riding state. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkateStateComponent"` |  |
+
+### `SkateTrickInputComponent` (Skate Trick Input)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `schemeId` | String | `""` | Control scheme id for this skater's tricks (flick_it, feet, buttons). Empty uses the scheme picked in the pause menu. |
+| `controlsPath` | String | `"engine:Data/skater.character.json"` | Character config whose controls section sets each control scheme's trick and flick thresholds. By default the skater config: edit the project's copy (Assets/Data/skater.character.json) in the Properties window. Read when the game starts. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkateTrickInputComponent"` |  |
+
 ### `SwimComponent` (Swim)
 
 | Field | Type | Default | Description |
@@ -681,6 +719,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `climbTuning` | ClimbTuning |  | How step-ups, wall runs and climbing move the body: heights, speeds, reach, the gap to the wall and how far a clip may bend. |
 | `climbOut` | Boolean | `true` | A swimmer (Swim component) climbs out of the water onto an edge with a jump at the surface. Works with Ledges off. |
 | `animations` | Map<String, String> |  | Animation clip per move state (VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN) and per variant (SHIMMY_LEFT, WALL_CLIMB_DOWN). |
+| `debugDraw` | Boolean | `false` | In Play, draws what the sensor reads ahead: a line to the edge (blue a step, orange a vault, green a ledge, grey refused), its wall normal and the vault landing in yellow. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TraversalComponent"` |  |
 

@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
@@ -111,7 +112,7 @@ class MainSceneFootIkPoseTest {
         sceneManager.closeAllScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
         systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+        val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
         return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
     }
 

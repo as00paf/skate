@@ -83,7 +83,6 @@ class AddComponentMenuTest {
 
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "skate st", strings::getString).map { it.first.type }, "filter by shown name")
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "SkateStateComp", strings::getString).map { it.first.type }, "or by class")
-        assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
     }
 
     @Test

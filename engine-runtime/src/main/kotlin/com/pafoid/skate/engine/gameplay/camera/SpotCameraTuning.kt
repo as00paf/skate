@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.gameplay.camera
 
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Range
 import kotlinx.serialization.Serializable
