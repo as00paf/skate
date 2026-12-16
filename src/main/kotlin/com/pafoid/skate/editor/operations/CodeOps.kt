@@ -22,9 +22,6 @@ import java.io.File
  * editor's watcher does.
  */
 object CodeOps {
-    /** Project scripts in `Code/`: they run at project load, beside the module. */
-    val PROJECT_SCRIPT_EXTENSIONS = setOf("kts", "lua", "ts")
-
     val build = object : Operation<Unit>(
         "code.build",
         "Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load",
@@ -71,7 +68,7 @@ object CodeOps {
 
     val status = object : Operation<Unit>(
         "code.status",
-        "The loaded game module (key, entry, last errors), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts in Code/ with their state and last errors",
+        "The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations. Project scripts changed on disk load again first",
         OpKind.QUERY,
     ) {
         override fun parse(args: OpArgs) = Unit
@@ -79,27 +76,47 @@ object CodeOps {
         override fun run(session: EditorSession, args: Unit): OpResult {
             val host = session.moduleHost
             val root = host?.projectDir ?: session.projectFile.parentFile
+            // The files now, as the editor's watcher keeps them: a script edited since the last call loads again.
+            host?.refreshScripts()
+            val status = host?.status()
+            val moduleErrors = (session.codeErrors + status?.moduleErrors.orEmpty()).distinct()
+            val scriptErrors = status?.scripts.orEmpty().flatMap { it.errors }
             return OpResult.Ok(buildJsonObject {
+                put("ok", moduleErrors.isEmpty() && scriptErrors.isEmpty() && status?.runErrors.isNullOrEmpty())
                 putJsonObject("module") {
                     put("loaded", host?.entry != null)
                     put("key", host?.key)
                     put("entry", host?.entry)
                     put("playing", host?.isPlaying == true)
-                    put("lastErrors", errorsJson(session.codeErrors, root))
+                    put("lastErrors", errorsJson(moduleErrors, root))
+                    put("runErrors", errorsJson(status?.runErrors.orEmpty(), root))
+                    put("failedSystems", strings(status?.failedSystems.orEmpty()))
                 }
                 putJsonObject("registered") { registered(host?.let { moduleEntries(it) }.orEmpty()) }
                 putJsonArray("projectScripts") {
-                    projectScripts(root).forEach { path ->
+                    status?.scripts.orEmpty().sortedBy { it.path }.forEach { script ->
                         add(buildJsonObject {
-                            put("path", path)
-                            // No project script host yet: the files are listed, none runs.
-                            put("state", "notLoaded")
-                            put("errors", JsonArray(emptyList()))
+                            put("path", QueryOps.projectPath(script.path, root))
+                            put("state", script.state.name.lowercase())
+                            put("errors", errorsJson(script.errors, root))
+                            put("registrations", strings(script.registrations))
                         })
                     }
                 }
             })
         }
+    }
+
+    private fun strings(values: List<String>): JsonArray = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
+
+    /**
+     * Errors that stop `scene.run`: the module's build ([EditorSession.codeErrors], the host's last errors) and the
+     * project scripts that fail to load, after reloading those changed on disk.
+     */
+    fun loadErrors(session: EditorSession): List<ScriptError> {
+        val host = session.moduleHost ?: return session.codeErrors
+        host.refreshScripts()
+        return (session.codeErrors + host.loadErrors).distinct()
     }
 
     /** `kind:key` entries the module's ledger owners hold (`<project>/Code` and, while playing, `<project>/Code (Play)`). */
@@ -123,11 +140,6 @@ object CodeOps {
         val byKind = entries.groupBy({ it.substringBefore(':') }, { it.substringAfter(':') })
         KINDS.forEach { (kind, key) -> put(key, buildJsonArray { byKind[kind].orEmpty().forEach { add(JsonPrimitive(it)) } }) }
     }
-
-    /** Project-relative paths of the project scripts in `Code/`, sorted. */
-    fun projectScripts(projectDir: File): List<String> =
-        File(projectDir, CODE_DIR).walkTopDown().filter { it.isFile && it.extension in PROJECT_SCRIPT_EXTENSIONS }
-            .map { it.relativeTo(projectDir).invariantSeparatorsPath }.sorted().toList()
 
     /** `[{path, line, column, message}]`, paths relative to [root]. */
     fun errorsJson(errors: List<ScriptError>, root: File): JsonArray = buildJsonArray {

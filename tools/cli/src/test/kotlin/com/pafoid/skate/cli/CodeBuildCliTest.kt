@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `skate op code.build` and `code.status`: game CI with no Gradle, failing with path:line. */
+/** `skate op code.build`, `code.status` and `scene.run` on Code/: game CI with no Gradle, failing with path:line. */
 class CodeBuildCliTest {
     private val dir: File = Files.createTempDirectory("skate-cli-code").toFile()
     private val out = mutableListOf<String>()
@@ -60,5 +60,23 @@ class CodeBuildCliTest {
         val status = Json.parseToJsonElement(out.single()).jsonObject
         assertEquals("clicodegame.CliGame", status["module"]!!.jsonObject["entry"]!!.jsonPrimitive.content, "loaded at open")
         assertEquals(0, status["module"]!!.jsonObject["lastErrors"]!!.jsonArray.size)
+    }
+
+    @Test
+    fun AFailingLuaProjectScript_ShowsInCodeStatus_AndFailsSceneRun() {
+        val project = TestProjects.create("LuaCli", dir)
+        File(project.parentFile, "Code/broken.lua").apply { parentFile.mkdirs() }
+            .writeText("function register(hooks)\n  error('cli nope')\nend\n")
+
+        assertEquals(0, op("code.status", project), err.joinToString("\n"))
+        val status = Json.parseToJsonElement(out.single()).jsonObject
+        assertEquals(false, status["ok"]!!.jsonPrimitive.boolean)
+        val script = status["projectScripts"]!!.jsonArray.single().jsonObject
+        assertEquals("Code/broken.lua", script["path"]!!.jsonPrimitive.content)
+        assertEquals("failed", script["state"]!!.jsonPrimitive.content)
+        assertTrue("cli nope" in script["errors"]!!.jsonArray.single().jsonObject["message"]!!.jsonPrimitive.content, "$script")
+
+        assertEquals(1, op("scene.run", project), out.joinToString())
+        assertTrue(err.any { "Code/broken.lua" in it && "cli nope" in it }, err.joinToString("\n"))
     }
 }

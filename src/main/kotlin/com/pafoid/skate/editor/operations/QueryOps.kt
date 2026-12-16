@@ -162,10 +162,10 @@ object QueryOps {
             args.track.forEach { session.entity(source, it) }
             val paths = session.engine.serializer.assetPaths
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
-            // The game module (Code/) must load: the scene's module components and systems depend on it.
+            // Code/ must load (the module and the project scripts): the scene's components and systems depend on it.
             val module = session.moduleHost
-            session.codeErrors.takeIf { it.isNotEmpty() }?.let { errors ->
-                throw OpFailure("Code errors (fix Code/, then code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
+            CodeOps.loadErrors(session).takeIf { it.isNotEmpty() }?.let { errors ->
+                throw OpFailure("Code errors (fix Code/: project scripts load again at the next run, the module at code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
             val (played, moduleErrors) = session.collectModuleErrors {

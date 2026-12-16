@@ -107,6 +107,22 @@ class KitGapsToolsTest {
     }
 
     @Test
+    fun CodeStatus_ShowsAFailingLuaProjectScript_AndSceneRunFails() {
+        open("LuaCode")
+        File(projectDir, "Code/broken.lua").apply { parentFile.mkdirs() }
+            .writeText("function register(hooks)\n  error('mcp nope')\nend\n")
+        val status = Json.parseToJsonElement(ok("code.status", "{}")).jsonObject
+        assertEquals("false", status["ok"]!!.jsonPrimitive.content)
+        val script = status["projectScripts"]!!.jsonArray.single().jsonObject
+        assertEquals("Code/broken.lua", script["path"]!!.jsonPrimitive.content)
+        assertEquals("failed", script["state"]!!.jsonPrimitive.content)
+        assertTrue("mcp nope" in script["errors"].toString(), "$script")
+
+        val (runError, runText) = call(toolName(EditorOperations.find("scene.run")!!), """{"frames":2}""")
+        assertTrue(runError && "Code/broken.lua" in runText && "mcp nope" in runText, runText)
+    }
+
+    @Test
     fun SceneRun_Fails_WhenAScriptThrows() {
         val scene = open("Throws")
         File(projectDir, "Assets/Scripts/Boom.lua").apply { parentFile.mkdirs() }.writeText("function onUpdate(ctx, dt)\n  error('kaboom')\nend")

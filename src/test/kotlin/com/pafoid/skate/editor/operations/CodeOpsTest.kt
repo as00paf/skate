@@ -56,7 +56,7 @@ object CoinGame : GameModule {
 }
 """
 
-/** `code.build`, `code.status`, the module loaded at project open and `scene.run` failing on module errors. */
+/** `code.build`, `code.status`, the module loaded at project open and `scene.run` failing on module and project-script errors. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class CodeOpsTest {
@@ -123,6 +123,8 @@ class CodeOpsTest {
         assertEquals(0, status["registered"]!!.jsonObject["systems"]!!.jsonArray.size, "systems are installed in Play only")
         val scripts = status["projectScripts"]!!.jsonArray.map { it.jsonObject["path"]!!.jsonPrimitive.content }
         assertEquals(listOf("Code/hud.lua"), scripts)
+        assertEquals("loaded", status["projectScripts"]!!.jsonArray.single().jsonObject["state"]!!.jsonPrimitive.content)
+        assertTrue(status["ok"]!!.jsonPrimitive.boolean)
 
         assertTrue(run() is OpResult.Ok, "a module system that does not throw")
         assertFalse(session.moduleHost!!.isPlaying, "install is released after the run")
@@ -165,6 +167,28 @@ class CodeOpsTest {
 
     @Test
     @Order(5)
+    fun AFailingLuaProjectScript_ShowsInStatus_AndFailsSceneRun_UntilFixed() {
+        write("Code/broken.lua", "function register(hooks)\n  error('lua nope')\nend\n")
+        val status = status()
+        assertFalse(status["ok"]!!.jsonPrimitive.boolean, "$status")
+        val broken = status["projectScripts"]!!.jsonArray.map { it.jsonObject }.single { it["path"]!!.jsonPrimitive.content == "Code/broken.lua" }
+        assertEquals("failed", broken["state"]!!.jsonPrimitive.content)
+        val error = broken["errors"]!!.jsonArray.single().jsonObject
+        assertEquals("Code/broken.lua", error["path"]!!.jsonPrimitive.content)
+        assertTrue("lua nope" in error["message"]!!.jsonPrimitive.content, "$error")
+        assertEquals(0, status["module"]!!.jsonObject["lastErrors"]!!.jsonArray.size, "the module still builds")
+
+        val run = run()
+        assertTrue(run is OpResult.Failed && "Code/broken.lua" in run.message && "lua nope" in run.message, "$run")
+
+        write("Code/broken.lua", "-- fixed\n")
+        assertTrue(run() is OpResult.Ok, "the script loads again at the next run, with no code.build")
+        assertTrue(status()["ok"]!!.jsonPrimitive.boolean)
+        File(projectDir, "Code/broken.lua").delete()
+    }
+
+    @Test
+    @Order(6)
     fun ASessionOpenedOnTheProject_LoadsTheModuleAtOpen_AndClosingReleasesIt() {
         // The module's types register process-wide: the project is open in one session at a time.
         session.close()
