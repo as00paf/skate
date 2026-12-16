@@ -113,7 +113,7 @@ class EngineGame(
 
         // An exported game's install test waits for this line (ExportedApkTest)
         Log.i(PlayerActivity.TAG, "$PLAYING_LOG '${engine.sceneManager.currentScene?.name}'")
-        host.run(GameLoop(host, Target(session, device)))
+        PlayerSplash.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, Target(session, device))) }
     }
 
     /**
