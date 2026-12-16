@@ -344,6 +344,9 @@ internal class ProjectScriptSystem(
     private val typeIds = requires.map { ScriptDataTypes.typeIdOf(it) }
     private val time = ScriptTimeImpl(fixedDeltaTime = FIXED_DT)
 
+    /** `ctx.scene.destroy` queues here; the entities go once the body has run, so its entity list stays valid. */
+    private val destroyQueue = EntityDestroyQueue({ scene }, log::error)
+
     override val displayName: String get() = "Script: $scriptName"
 
     override val randomStreamName: String get() = "script.system.$scriptName"
@@ -357,13 +360,14 @@ internal class ProjectScriptSystem(
         time.elapsed += dt
         val env = services.facadeEnv
         val matching = scene.getAllChildren().filter(::matches).map { ScriptEntityImpl(it, env) }
-        val context = Context(matching, ScriptSceneImpl({ scene }, services.scenes, env = env), time, services.input, log, events)
+        val context = Context(matching, ScriptSceneImpl({ scene }, services.scenes, destroyQueue::request, env), time, services.input, log, events)
         try {
             body(context, dt)
         } catch (t: Throwable) {
             enabled = false
             onFailure(t)
         }
+        destroyQueue.flush()
     }
 
     /** Every requirement is a script component of that type, or a facade of that name (`RigidBody`, `Health`). */

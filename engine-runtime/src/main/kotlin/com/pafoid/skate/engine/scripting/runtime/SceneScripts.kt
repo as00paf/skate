@@ -30,11 +30,8 @@ class SceneScripts(
     /** Compile errors and exceptions, in the order they happened. */
     val errors: List<ScriptError> get() = found
 
-    private val system = if (hosts == null) {
-        ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes)
-    } else {
+    private val system =
         ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes, hosts = hosts)
-    }
 
     init {
         events.subscribe<ScriptErrorEvent> { found += it.error }

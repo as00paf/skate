@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Vector3f
+import org.joml.Vector4f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
 import org.luaj.vm2.LuaBoolean
@@ -37,6 +38,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
@@ -383,8 +385,55 @@ internal object LuaContextWrapper {
                 is ScriptAi -> ai(comp)
                 is ScriptHealth -> health(comp)
                 is ScriptAnimator -> animator(comp)
+                is ScriptUiText -> uiText(comp)
                 else -> LuaValue.NIL
             }
+        }
+    }
+
+    /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
+    private fun uiText(t: ScriptUiText): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "key" -> LuaValue.valueOf(t.key)
+            "args" -> list(t.args.map { LuaValue.valueOf(it) })
+            "color" -> colorProxy(t.color) { t.color = it }
+            "visible" -> bool(t.visible)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "key" -> t.key = value.checkjstring()
+                "args" -> t.args = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                "color" -> t.color = Vector4f(
+                    value.get("x").checkdouble().toFloat(), value.get("y").checkdouble().toFloat(),
+                    value.get("z").checkdouble().toFloat(), value.get("w").optdouble(1.0).toFloat(),
+                )
+                "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** Like [vectorProxy] for an RGBA color: x/y/z/w read and write it, and [commit] stores it after each write. */
+    private fun colorProxy(c: Vector4f, commit: (Vector4f) -> Unit): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "x" -> num(c.x.toDouble())
+            "y" -> num(c.y.toDouble())
+            "z" -> num(c.z.toDouble())
+            "w" -> num(c.w.toDouble())
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "x" -> c.x = value.checkdouble().toFloat()
+                "y" -> c.y = value.checkdouble().toFloat()
+                "z" -> c.z = value.checkdouble().toFloat()
+                "w" -> c.w = value.checkdouble().toFloat()
+                else -> return super.set(key, value)
+            }
+            commit(c)
         }
     }
 

@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -45,6 +46,7 @@ import org.graalvm.polyglot.Source
 import org.graalvm.polyglot.Value
 import org.graalvm.polyglot.io.IOAccess
 import org.joml.Vector3f
+import org.joml.Vector4f
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -213,16 +215,26 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+        ScriptUiFocusChange::class, ScriptUiText::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
+    Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
     // A plain `{ x, y, z }` object is accepted wherever the API takes a Vector3f (teleport targets, raycasts).
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
         { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
+    )
+    // A plain `{ x, y, z, w }` object is accepted as a color (UiText.color); w defaults to 1.
+    builder.targetTypeMapping(
+        Value::class.java, Vector4f::class.java,
+        { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
+        { v ->
+            val w = v.getMember("w")?.takeIf { it.isNumber }?.asDouble() ?: 1.0
+            Vector4f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat(), w.toFloat())
+        },
     )
     // JS numbers are doubles: 0.3 has no exact float, and Graal refuses lossy conversions unless mapped.
     builder.targetTypeMapping(
