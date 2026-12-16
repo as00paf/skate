@@ -160,8 +160,10 @@ class ImGuiLayer(
         eventSystem.subscribe<EditorEvent.ToggleMaximize> { windowController.toggleMaximize() }
     }
 
+    /** Reopens the saved windows after a project opens; false when the editor should show the default windows. */
     fun restoreWindowState(): Boolean {
-        val open = layoutStore.loadOpenWindows() ?: return false
+        val restorable = windowRegistry.dockableWindows.map { it.name }
+        val open = EditorLayoutStore.windowsToRestore(layoutStore.loadOpenWindows(), restorable) ?: return false
         windowRegistry.windows.forEach { it.isOpen.set(it !is EditorDialog && it.name in open) }
         return true
     }
