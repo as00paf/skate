@@ -48,7 +48,7 @@ skate op entity.get . --scene MainScene --path Player
 skate op entity.transform . --scene MainScene --entity Player --position 0,1,0 --dry-run
 skate batch . build-level.jsonl             # many operations in one session, saved at the end
 skate validate .                            # project file, every scene, the assets folder
-skate run . --scene MainScene --frames 300  # run a scene headless and print engine stats
+skate run . --scene MainScene --frames 300  # play a scene headless (physics, systems, scripts)
 skate ai update .                           # update these AI files to the installed engine's
 ```
 
@@ -69,8 +69,10 @@ to merge.
    ```
 
    Save these lines as `check.jsonl`, run `skate batch . check.jsonl`, and fix every `ERROR` entry.
-3. A headless run does not yet play scripts or physics: it proves the scene loads, not that the game works. Say
-   which gameplay you could not check, so a person tries it in the editor's Play.
+3. A headless run plays the scene as the game does (physics, gameplay systems and scripts; a script that throws
+   fails it), with no window and no sound. `--track Ball` reports where an entity ends up and `--input` plays the
+   project's input actions (`skate-testing`). It proves the scene loads and plays, not that the game feels right:
+   say which gameplay you could not check, so a person tries it in the editor's Play.
 4. Write what you learned about the game in `GAME.md`.
 
 A new game: read `skate-project` first (its "New game" section), then `skate-scenes` and `skate-scripting`.
@@ -90,7 +92,7 @@ Read the skill for your task before you start. Tools without skill support read 
 | [`skate-animation`](.claude/skills/skate-animation/SKILL.md) | Animation clips, controllers, masks, root motion and IK |
 | [`skate-audio`](.claude/skills/skate-audio/SKILL.md) | Sound sources, music, the mixer buses, reverb zones and sound imports |
 | [`skate-ship`](.claude/skills/skate-ship/SKILL.md) | Exports, packing, Android builds, Steam and multiplayer settings |
-| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, game tests and reading the logs |
+| [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs |
 
 ## Agents
 

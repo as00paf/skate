@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -277,6 +279,12 @@ class ScriptEntityImpl(val gameObject: GameObject, private val env: ScriptFacade
     override fun hasComponent(type: KClass<*>): Boolean = ScriptFacades.create(type, gameObject, env) != null
 
     override fun component(name: String): Any? = ScriptFacades.create(name, gameObject, env)
+
+    override fun data(type: String): MutableMap<String, Any?>? {
+        val typeId = ScriptDataTypes.typeIdOf(type)
+        return gameObject.components.firstOrNull { it is ScriptDataComponent && it.typeId == typeId }
+            ?.let { (it as ScriptDataComponent).values }
+    }
 }
 
 /** [destroyer] queues an entity of the running scene for removal; false when it cannot be removed. */

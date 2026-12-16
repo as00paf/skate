@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.animation.mocap
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
-import org.joml.Vector3f
 
 /** Metres, medians over the clip. */
 data class BodyProportions(
@@ -92,16 +91,5 @@ object MocapSkeleton {
                 bone(SPINE2, 0f, q, 0f, bone(NECK, 0f, q, 0f, bone(HEAD, 0f, p.neck, 0f)), arm(true), arm(false)))),
             leg(true), leg(false))
         return Skeleton(root, next)
-    }
-
-    fun restPositions(skeleton: Skeleton): Map<String, Vector3f> {
-        val out = HashMap<String, Vector3f>()
-        fun walk(b: Bone, parent: Matrix4f) {
-            val g = Matrix4f(parent).mul(b.bindLocalTransform)
-            out[b.name] = g.getTranslation(Vector3f())
-            b.children.forEach { walk(it, g) }
-        }
-        walk(skeleton.rootBone, Matrix4f())
-        return out
     }
 }

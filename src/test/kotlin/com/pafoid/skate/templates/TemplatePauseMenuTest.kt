@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.game.input.SkateControls
 import java.io.File

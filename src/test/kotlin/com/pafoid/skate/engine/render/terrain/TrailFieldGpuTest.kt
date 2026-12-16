@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.focus
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
-import kotlin.math.abs
 
 /**
  * Trails pressed into the Showcase Hills (all sand) darken the ground; after the camera leaves (the field scrolls away)

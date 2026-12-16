@@ -65,7 +65,6 @@ import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.JomlVector3f
-import com.pafoid.skate.engine.utils.toRadiansF
 import java.util.IdentityHashMap
 import org.joml.Quaternionf
 

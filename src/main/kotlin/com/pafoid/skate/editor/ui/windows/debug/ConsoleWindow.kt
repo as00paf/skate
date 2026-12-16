@@ -6,7 +6,12 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.ConsoleAction
+import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.scripting.code.CodeErrorRow
+import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -15,6 +20,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import imgui.ImGui
 import imgui.flag.ImGuiCol
+import imgui.flag.ImGuiTabItemFlags
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
@@ -36,6 +42,18 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     private val autoScrollCheckbox = ImBoolean(true)
 
     override val icon = Icons.LIST
+
+    /** The project module's errors (Code tab); set on the main thread by [CodeEvent.StateChanged]. */
+    private var codeRows: List<CodeErrorRow> = emptyList()
+    private var selectCodeTab = false
+
+    init {
+        eventSystem.subscribe<CodeEvent.StateChanged> { codeRows = CodeErrorRow.of(it.state.errors) }
+        eventSystem.subscribe<CodeEvent.ShowErrors> {
+            selectCodeTab = true
+            isOpen.set(true)
+        }
+    }
     override val relatedWindows = listOf("window.shell", "window.profiler")
 
     override fun imgui() {
@@ -56,6 +74,14 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 renderLogList(logger.logs.filter { it.source == "editor" }.toList(), "Editor")
                 ImGui.endTabItem()
             }
+            val codeFlags = if (selectCodeTab) ImGuiTabItemFlags.SetSelected else ImGuiTabItemFlags.None
+            selectCodeTab = false
+            val codeLabel = stringManager.getString("tab.console.code", codeRows.size)
+            if (ImGui.beginTabItem("${Icons.FILE_CODE} $codeLabel###console_code", codeFlags)) {
+                renderCodeErrors()
+                ImGui.endTabItem()
+            }
+            Tooltips.showIfPresent(stringManager, "tab.console.code.tooltip")
             ImGui.endTabBar()
         }
 
@@ -150,6 +176,26 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.popStyleColor(2)
         }
         Tooltips.text(tooltip)
+    }
+
+    /** The Code tab: the module's compile and runtime errors; a click opens the file at the line. */
+    private fun renderCodeErrors() {
+        ImGui.beginChild("CodeErrors", 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)
+        if (codeRows.isEmpty()) {
+            EmptyState.nothingYet(stringManager, Icons.FILE_CODE, "lbl.console.code.empty", "lbl.console.code.empty.hint")
+        } else {
+            codeRows.forEachIndexed { index, row ->
+                ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.35f, 0.35f, 1f)
+                val clicked = ImGui.selectable("${Icons.WINDOW_CLOSE} ${row.text}##code_error_$index", false)
+                ImGui.popStyleColor()
+                if (row.file != null) Tooltips.showIfPresent(stringManager, "lbl.console.code.open.tooltip")
+                if (clicked && row.file != null) {
+                    eventSystem.publish(ScriptEditorAction.Open(row.file, row.line))
+                    eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
+                }
+            }
+        }
+        ImGui.endChild()
     }
 
     private fun renderLogList(logs: List<LogEntry>, label: String) {

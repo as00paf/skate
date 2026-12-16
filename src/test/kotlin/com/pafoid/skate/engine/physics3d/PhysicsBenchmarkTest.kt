@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -97,7 +98,7 @@ class PhysicsBenchmarkTest {
         repeat(50) { r ->
             val root = Bone(0, "mixamorig:${names[0]}")
             names.drop(1).forEachIndexed { i, name -> root.children += Bone(i + 1, "mixamorig:$name") }
-            val ragdoll = RagdollBuilder.buildMixamoRagdoll(w, Skeleton(root, names.size))
+            val ragdoll = RagdollComponent().also { RagdollBuilder.buildInto(w, Skeleton(root, names.size), it) }
             val base = Vector3f((r % 10) * 3f, 2f, (r / 10) * 3f)
             ragdoll.boneBodies.values.forEachIndexed { i, bone -> bone.setLocation(Vector3f(base).add(0f, i * 0.35f, 0f)) }
             ragdoll.joints.forEach { w.addConstraint(it) }

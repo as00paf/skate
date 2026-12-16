@@ -82,17 +82,6 @@ sealed class ActionBinding {
         is GamepadButton -> copy(scale = newScale)
         is GamepadAxis -> copy(scale = newScale)
     }
-
-    fun description(): String = when (this) {
-        is Key -> Keys.nameOf(key)
-        is MouseButton -> "Mouse ${listOf("Left", "Right", "Middle").getOrElse(button) { "Button ${button + 1}" }}"
-        is GamepadButton -> "Gamepad Button $button"
-        is GamepadAxis -> {
-            val name = listOf("Left Stick X", "Left Stick Y", "Right Stick X", "Right Stick Y", "Left Trigger", "Right Trigger")
-                .getOrElse(axis) { "Axis $axis" }
-            if (scale < 0f) "$name (-)" else name
-        }
-    }
 }
 
 @Serializable

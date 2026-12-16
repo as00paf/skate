@@ -1,8 +1,8 @@
 id: SCR-33
 title: TLG-93 S9: .kts scripts compile against the game module
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: SCR-31
 note: 
 created: 2026-12-15

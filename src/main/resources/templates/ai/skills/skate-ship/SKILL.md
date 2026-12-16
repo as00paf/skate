@@ -50,7 +50,7 @@ The export validates first and stops on errors, so a failed export usually means
 | Splash at start | `project.setSplash --path Assets/Textures/splash.png --seconds 2` (empty path: none) |
 | First scene | `project.setDefaultScene --scene Scenes/Menu.scene` (skate-project) |
 | Frame cap, graphics defaults | `project.setTargetFps`, `project.setGraphicsQuality`, `project.setGraphicsBackend` (skate-project) |
-| Languages offered | `supportedLanguages` in the `.skateproject` file; `project.setGameLanguage` for the start language |
+| Languages offered and the start language | `project.setLanguages --languages en,fr --startup en` (skate-game-ui) |
 
 ## Android
 
@@ -84,11 +84,12 @@ entities carry a `NetworkIdentity` (its `prefabId` names the prefab clients spaw
 ## Worked example
 
 Gives the game its identity and Android and Steam settings in one batch (`skate batch . ship.jsonl`); the two images
-must exist first.
+and `Assets/strings_fr.properties` (skate-game-ui) must exist first.
 
 ```jsonl
 {"op": "project.setIcon", "args": {"path": "Assets/Textures/icon.png"}}
 {"op": "project.setSplash", "args": {"path": "Assets/Textures/splash.png", "seconds": 1.5}}
+{"op": "project.setLanguages", "args": {"languages": "en,fr", "startup": "en"}}
 {"op": "project.setAndroidSettings", "args": {"settings": {"packageId": "com.example.mygame", "keystorePath": "", "keyAlias": ""}}}
 {"op": "project.setSteamSettings", "args": {"settings": {"enabled": false, "appId": 0, "achievements": [{"id": "FIRST_WIN", "note": "Win the first level"}]}}}
 {"op": "project.validate", "args": {}}

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.launcher
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.data.SoundBuffer
@@ -28,7 +29,7 @@ import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -94,8 +95,8 @@ class ExportedGameModelsTest {
         projects.closeProject()
 
         val bin = File(out, "game.bin").readBytes()
-        val (atlas, headerSize) = readFileHeader(bin)
-        val (packed, _) = loadProjectAndIcon(bin, atlas!!, headerSize)
+        val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
         val resolver = AssetsResolver(serializer, logger).apply { initialize(atlas, bin, headerSize) }
         val scene = resolver.resolve<Scene>(packed!!.defaultScene)
         assertNotNull(scene, "default scene in the pack")

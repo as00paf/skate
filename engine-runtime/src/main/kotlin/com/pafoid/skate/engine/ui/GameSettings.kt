@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
-import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File

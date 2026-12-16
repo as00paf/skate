@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
-import com.pafoid.skate.engine.utils.toRadiansF
 import java.util.IdentityHashMap
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -131,9 +130,6 @@ class SimplePhysics3D : IPhysics3D {
         bodies.add(body)
         layoutDirty = true
     }
-
-    private fun rotationOf(t: Transform) =
-        Quaternionf().rotationXYZ(t.rotation.x.toRadiansF(), t.rotation.y.toRadiansF(), t.rotation.z.toRadiansF())
 
     override fun teleport(go: GameObject) {
         val rb = go.getComponent<RigidBody3D>() ?: return

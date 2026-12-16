@@ -7,7 +7,11 @@ import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.editor.events.CodeEvent
+import com.pafoid.skate.editor.events.WindowAction
+import com.pafoid.skate.editor.scripting.code.CodeStatusText
 import imgui.ImGui
+import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
@@ -31,6 +35,13 @@ class EditorStatusBar(
         },
         label = stringManager::getString,
     )
+
+    private val eventSystem = engine.eventSystem
+    private var codeStatus: CodeStatusText? = null
+
+    init {
+        eventSystem.subscribe<CodeEvent.StateChanged> { codeStatus = CodeStatusText.of(it.state) }
+    }
 
     fun render() {
         branchButton?.update()
@@ -76,6 +87,8 @@ class EditorStatusBar(
                 ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, compiling)
             }
 
+            codeStatus?.let { codeStatus(it) }
+
             // Latest notice, e.g. where a screenshot was saved.
             EditorToast.current()?.let { notice ->
                 ImGui.sameLine()
@@ -104,6 +117,30 @@ class EditorStatusBar(
         vcsModals?.render()
     }
 
+    /** `Code/` compile state; the error count opens the console's Code tab. */
+    private fun codeStatus(status: CodeStatusText) {
+        ImGui.sameLine()
+        ImGui.textDisabled(" | ")
+        ImGui.sameLine()
+        val text = "${Icons.FILE_CODE} " + stringManager.getString(status.key, status.count)
+        when {
+            status.error -> {
+                ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.4f, 0.4f, 1f)
+                val clicked = ImGui.smallButton("$text###status_code")
+                ImGui.popStyleColor()
+                if (stringManager.tippedWith(clicked, "lbl.status_bar.code.errors.tooltip")) {
+                    eventSystem.publish(WindowAction.Show(CONSOLE_WINDOW))
+                    eventSystem.publish(CodeEvent.ShowErrors)
+                }
+            }
+            status.key == CodeStatusText.COMPILING -> ImGui.textColored(0.95f, 0.8f, 0.35f, 1f, text)
+            else -> {
+                ImGui.textDisabled(text)
+                Tooltips.showIfPresent(stringManager, "lbl.status_bar.code.ready.tooltip")
+            }
+        }
+    }
+
     /**
      * "<window> maximized" and a Restore button, always reachable even when the window's own header has scrolled away.
      */
@@ -120,3 +157,5 @@ class EditorStatusBar(
         }
     }
 }
+
+private const val CONSOLE_WINDOW = "window.console"

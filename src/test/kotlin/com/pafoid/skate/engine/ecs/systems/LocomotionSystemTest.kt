@@ -21,7 +21,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.game.player.skater
 import com.pafoid.skate.game.player.withSkateComponents
-import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf

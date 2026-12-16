@@ -22,7 +22,8 @@ class SpawnPrefabCommand(
     override fun execute() {
         val result = prefabsGenerator.spawn(prefabType, position, material)
         createdObject = result
-        gameObjectManager.addGameObject(result)
+        // Into [scene] itself: the object manager's own scene is another one in a headless session (none loaded).
+        gameObjectManager.addGameObject(result, scene)
         scene.isDirty = true
     }
 

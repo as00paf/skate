@@ -87,6 +87,8 @@ class TemplateInstructions(
     private val anchorY: Float = 1f,
     private val offsetX: Float = -30f,
     private val offsetY: Float = -30f,
+    /** Scales the panel, its rows and its text, for a scene whose own UI leaves little room (offsets are not scaled). */
+    private val scale: Float = 1f,
 ) {
     val allLines: List<InstructionLine> get() = lines + Instructions.COMMON
 
@@ -112,17 +114,20 @@ class TemplateInstructions(
         if (set.actions.any { it.id == Instructions.TOGGLE_ACTION }) set else set.copy(actions = set.actions + Instructions.TOGGLE)
 
     fun canvas(): GameObject {
-        val height = PADDING * 2 + TITLE_HEIGHT + ROW_HEIGHT * (allLines.size + 1)
+        val pad = PADDING * scale
+        val title = TITLE_HEIGHT * scale
+        val rowHeight = ROW_HEIGHT * scale
+        val height = pad * 2 + title + rowHeight * (allLines.size + 1)
         val panel = GameObject(Instructions.PANEL)
-            .addComponent(UIElementComponent().placed(anchorX, anchorY, offsetX, offsetY, WIDTH, height))
+            .addComponent(UIElementComponent().placed(anchorX, anchorY, offsetX, offsetY, WIDTH * scale, height))
             .addComponent(UIImageComponent(tint = Vector4f(0.04f, 0.06f, 0.12f, 0.78f)))
             // Empty key: draws nothing, but gives the script a handle to hide the whole panel
             .addComponent(UITextComponent(""))
-        panel.addChild(row(Instructions.TITLE, Instructions.TITLE_KEY, PADDING, TITLE_HEIGHT, 34f, Vector4f(1f, 0.88f, 0.3f, 1f)))
-        panel.addChild(row(Instructions.GOAL, Instructions.GOAL_KEY, PADDING + TITLE_HEIGHT, ROW_HEIGHT, 26f, Vector4f(0.9f, 0.95f, 1f, 1f)))
+        panel.addChild(row(Instructions.TITLE, Instructions.TITLE_KEY, pad, title, 34f, Vector4f(1f, 0.88f, 0.3f, 1f)))
+        panel.addChild(row(Instructions.GOAL, Instructions.GOAL_KEY, pad + title, rowHeight, 26f, Vector4f(0.9f, 0.95f, 1f, 1f)))
         allLines.forEachIndexed { i, line ->
-            val top = PADDING + TITLE_HEIGHT + ROW_HEIGHT * (i + 1)
-            panel.addChild(row(Instructions.lineName(line.id), Instructions.lineKey(line.id), top, ROW_HEIGHT, 24f, Vector4f(0.8f, 0.86f, 1f, 1f)))
+            val top = pad + title + rowHeight * (i + 1)
+            panel.addChild(row(Instructions.lineName(line.id), Instructions.lineKey(line.id), top, rowHeight, 24f, Vector4f(0.8f, 0.86f, 1f, 1f)))
         }
         return GameObject(Instructions.CANVAS).addComponent(UICanvasComponent(sortOrder = 5)).also { it.addChild(panel) }
     }
@@ -130,6 +135,6 @@ class TemplateInstructions(
     fun controller(scriptPath: String): GameObject = GameObject(Instructions.CONTROLLER).addComponent(ScriptComponent(scriptPath))
 
     private fun row(name: String, key: String, top: Float, height: Float, size: Float, color: Vector4f) = GameObject(name)
-        .addComponent(UIElementComponent().placed(0f, 0f, PADDING, top, WIDTH - PADDING * 2, height))
-        .addComponent(UITextComponent(key, color = color, fontSize = size))
+        .addComponent(UIElementComponent().placed(0f, 0f, PADDING * scale, top, (WIDTH - PADDING * 2) * scale, height))
+        .addComponent(UITextComponent(key, color = color, fontSize = size * scale))
 }

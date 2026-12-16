@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GridLines
@@ -94,6 +95,7 @@ fun GameObject.getComponent(type: ComponentType) =
         ComponentType.CUSTOM_COLLIDER -> getComponent<CustomCollider3D>()
         ComponentType.CYLINDER_COLLIDER -> getComponent<CylinderCollider3D>()
         ComponentType.DAY_NIGHT_CYCLE -> getComponent<DayNightCycleComponent>()
+        ComponentType.DESTRUCTIBLE -> getComponent<DestructibleComponent>()
         ComponentType.DIRECTIONAL_LIGHT -> getComponent<DirectionalLightComponent>()
         ComponentType.ENVIRONMENT -> getComponent<EnvironmentComponent>()
         ComponentType.FOLLOW_CAMERA -> getComponent<FollowCameraComponent>()

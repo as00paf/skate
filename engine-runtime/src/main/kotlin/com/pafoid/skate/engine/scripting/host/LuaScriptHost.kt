@@ -39,6 +39,13 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import java.io.File
 
 /**
@@ -110,6 +117,11 @@ class LuaScriptHost : ScriptHost {
         override fun onUpdate(ctx: ScriptContext, dt: Float) = invoke("onUpdate", ctx, dt)
         override fun onFixedUpdate(ctx: ScriptContext, dt: Float) = invoke("onFixedUpdate", ctx, dt)
         override fun onDestroy(ctx: ScriptContext) = invoke("onDestroy", ctx)
+
+        override fun onRegister(hooks: ScriptHooks) {
+            val fn = globals.get("register")
+            if (fn.isfunction()) guard(path) { fn.call(LuaContextWrapper.hooks(hooks) { guard(path, it) }) }
+        }
     }
 }
 
@@ -150,27 +162,8 @@ internal object LuaContextWrapper {
     fun wrap(c: ScriptContext): LuaTable {
         val ctx = LuaTable()
         ctx.set("entity", entity(c.entity))
-        ctx.set("scene", LuaTable().apply {
-            fn("find") { a -> c.scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
-            fn("findAll") { a -> list(c.scene.findAll(a.checkjstring(1)).map { entity(it) }) }
-            fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { c.scene.destroy(it.entity) } ?: false) }
-            fn("restart") { bool(c.scene.restart()) }
-        })
-        ctx.set("input", LuaTable().apply {
-            fn("isKeyDown") { a -> bool(c.input.isKeyDown(a.checkint(1))) }
-            fn("isKeyPressed") { a -> bool(c.input.isKeyPressed(a.checkint(1))) }
-            fn("isKeyReleased") { a -> bool(c.input.isKeyReleased(a.checkint(1))) }
-            fn("isMouseButtonDown") { a -> bool(c.input.isMouseButtonDown(a.checkint(1))) }
-            fn("action") { a -> num(c.input.action(a.checkjstring(1)).toDouble()) }
-            fn("isActionDown") { a -> bool(c.input.isActionDown(a.checkjstring(1))) }
-            fn("wasActionPressed") { a -> bool(c.input.wasActionPressed(a.checkjstring(1))) }
-            fn("pushContext") { a ->
-                val handle = if (a.isnil(2) && a.isnil(3)) c.input.pushContext(a.checkjstring(1))
-                else c.input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
-                LuaValue.valueOf(handle)
-            }
-            fn("popContext") { a -> bool(c.input.popContext(a.checkint(1))) }
-        })
+        ctx.set("scene", sceneTable(c.scene))
+        ctx.set("input", inputTable(c.input))
         ctx.set("physics", LuaTable().apply {
             set("gravity", vectorProxy(c.physics.gravity))
             fn("raycast") { a ->
@@ -191,16 +184,7 @@ internal object LuaContextWrapper {
                 list(c.physics.overlapBox(toVector(a.arg(1)), toVector(a.arg(2)), yaw).map { entity(it) })
             }
         })
-        ctx.set("events", LuaTable().apply {
-            fn("on") { a ->
-                val name = a.checkjstring(1)
-                val handler = a.checkfunction(2)
-                c.events.on(name) { payload -> handler.call(toLua(payload)) }
-                LuaValue.NIL
-            }
-            fn("emit") { a -> c.events.emit(a.checkjstring(1), fromLua(a.arg(2))); LuaValue.NIL }
-            fn("publishNoise") { a -> c.events.publishNoise(toVector(a.arg(1)), a.checkdouble(2).toFloat()); LuaValue.NIL }
-        })
+        ctx.set("events", eventsTable(c.events))
         ctx.set("navigation", LuaTable().apply {
             fn("findPath") { a -> navPath(c.navigation.findPath(toVector(a.arg(1)), toVector(a.arg(2)))) }
             fn("nearestWalkable") { a ->
@@ -209,19 +193,8 @@ internal object LuaContextWrapper {
             }
             fn("isWalkable") { a -> bool(c.navigation.isWalkable(toVector(a.arg(1)))) }
         })
-        ctx.set("time", object : LuaTable() {
-            override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
-                "deltaTime" -> num(c.time.deltaTime.toDouble())
-                "fixedDeltaTime" -> num(c.time.fixedDeltaTime.toDouble())
-                "elapsed" -> num(c.time.elapsed.toDouble())
-                else -> super.get(key)
-            }
-        })
-        ctx.set("log", LuaTable().apply {
-            fn("info") { a -> c.log.info(a.tojstring(1)); LuaValue.NIL }
-            fn("warn") { a -> c.log.warn(a.tojstring(1)); LuaValue.NIL }
-            fn("error") { a -> c.log.error(a.tojstring(1)); LuaValue.NIL }
-        })
+        ctx.set("time", timeTable(c.time))
+        ctx.set("log", logTable(c.log))
         ctx.set("properties", LuaTable().apply { c.properties.forEach { (k, v) -> set(k, LuaValue.valueOf(v)) } })
         ctx.set("state", LuaTable().apply {
             fn("get") { a -> toLua(c.state[a.checkjstring(1)]) }
@@ -246,6 +219,137 @@ internal object LuaContextWrapper {
         return ctx
     }
 
+    /**
+     * The `hooks` table of a project script's `register(hooks)`. Callbacks it stores (systems, options, handlers) run
+     * later, outside `register`, so each call goes through [guard] to report the script's file and line.
+     */
+    fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
+        fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
+        fn("system") { a ->
+            val name = a.checkjstring(1)
+            val requires = strings(a.checktable(2))
+            val (phase, fn) = if (a.arg(3).isfunction()) "update" to a.checkfunction(3) else a.checkjstring(3) to a.checkfunction(4)
+            bool(h.system(name, requires, phase) { c, dt -> guard { fn.call(systemContext(c), num(dt.toDouble())) } })
+        }
+        fn("actionPreset") { a ->
+            val t = a.checktable(2)
+            val actions = (1..t.length()).map { i ->
+                val action = t.get(i).checktable()
+                h.action(action.get("id").checkjstring(), ints(action.get("keys")), ints(action.get("buttons")), ints(action.get("axes")))
+            }
+            bool(h.actionPreset(a.checkjstring(1), actions))
+        }
+        fn("itemSet") { a -> bool(h.itemSet(a.checkjstring(1), strings(a.checktable(2)))) }
+        fn("option") { a ->
+            val fn = a.checkfunction(5)
+            bool(h.option(a.checkjstring(1), strings(a.checktable(2)), a.checkjstring(3), a.checkjstring(4)) { v ->
+                guard { fn.call(LuaValue.valueOf(v)) }
+            })
+        }
+        fn("on") { a ->
+            val fn = a.checkfunction(2)
+            h.on(a.checkjstring(1)) { payload -> guard { fn.call(toLua(payload)) } }
+            LuaValue.NIL
+        }
+    }
+
+    /** What a project script system gets: `ctx.entities`, `scene`, `time`, `input`, `log` and `events`. */
+    private fun systemContext(c: ScriptSystemContext): LuaTable = LuaTable().apply {
+        set("entities", list(c.entities.map { entity(it) }))
+        set("scene", sceneTable(c.scene))
+        set("time", timeTable(c.time))
+        set("input", inputTable(c.input))
+        set("log", logTable(c.log))
+        set("events", eventsTable(c.events))
+    }
+
+    private fun strings(t: LuaTable): List<String> = (1..t.length()).map { t.get(it).checkjstring() }
+
+    private fun ints(v: LuaValue): List<Int> = if (v.isnil()) emptyList() else v.checktable().let { t -> (1..t.length()).map { t.get(it).checkint() } }
+
+    private fun fields(t: LuaTable): Map<String, Any?> {
+        val out = LinkedHashMap<String, Any?>()
+        var k = LuaValue.NIL
+        while (true) {
+            val next = t.next(k)
+            k = next.arg1()
+            if (k.isnil()) break
+            out[k.tojstring()] = fieldValue(next.arg(2))
+        }
+        return out
+    }
+
+    /** A script component field's value: number, bool, string, or a vector table (`{x=, y=, z=}`). */
+    private fun fieldValue(v: LuaValue): Any? = when {
+        v.isnil() -> null
+        v.isboolean() -> v.toboolean()
+        v.isnumber() -> v.todouble()
+        v.isstring() -> v.tojstring()
+        v.istable() -> mapOf("x" to v.get("x").optdouble(Double.NaN), "y" to v.get("y").optdouble(Double.NaN), "z" to v.get("z").optdouble(Double.NaN))
+        else -> v.tojstring()
+    }
+
+    /** `entity.data("Coin")`: reads and writes the live component; vectors are live proxies. */
+    private fun dataTable(values: MutableMap<String, Any?>): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (val v = values[key.tojstring()]) {
+            is Vector3f -> vectorProxy(v)
+            else -> toLua(v)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            values[key.tojstring()] = fieldValue(value)
+        }
+    }
+
+    private fun sceneTable(scene: ScriptScene): LuaTable = LuaTable().apply {
+        fn("find") { a -> scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
+        fn("findAll") { a -> list(scene.findAll(a.checkjstring(1)).map { entity(it) }) }
+        fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
+        fn("restart") { bool(scene.restart()) }
+    }
+
+    private fun inputTable(input: ScriptInput): LuaTable = LuaTable().apply {
+        fn("isKeyDown") { a -> bool(input.isKeyDown(a.checkint(1))) }
+        fn("isKeyPressed") { a -> bool(input.isKeyPressed(a.checkint(1))) }
+        fn("isKeyReleased") { a -> bool(input.isKeyReleased(a.checkint(1))) }
+        fn("isMouseButtonDown") { a -> bool(input.isMouseButtonDown(a.checkint(1))) }
+        fn("action") { a -> num(input.action(a.checkjstring(1)).toDouble()) }
+        fn("isActionDown") { a -> bool(input.isActionDown(a.checkjstring(1))) }
+        fn("wasActionPressed") { a -> bool(input.wasActionPressed(a.checkjstring(1))) }
+        fn("pushContext") { a ->
+            val handle = if (a.isnil(2) && a.isnil(3)) input.pushContext(a.checkjstring(1))
+            else input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
+            LuaValue.valueOf(handle)
+        }
+        fn("popContext") { a -> bool(input.popContext(a.checkint(1))) }
+    }
+
+    private fun eventsTable(events: ScriptEvents): LuaTable = LuaTable().apply {
+        fn("on") { a ->
+            val name = a.checkjstring(1)
+            val handler = a.checkfunction(2)
+            events.on(name) { payload -> handler.call(toLua(payload)) }
+            LuaValue.NIL
+        }
+        fn("emit") { a -> events.emit(a.checkjstring(1), fromLua(a.arg(2))); LuaValue.NIL }
+        fn("publishNoise") { a -> events.publishNoise(toVector(a.arg(1)), a.checkdouble(2).toFloat()); LuaValue.NIL }
+    }
+
+    private fun timeTable(time: ScriptTime): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "deltaTime" -> num(time.deltaTime.toDouble())
+            "fixedDeltaTime" -> num(time.fixedDeltaTime.toDouble())
+            "elapsed" -> num(time.elapsed.toDouble())
+            else -> super.get(key)
+        }
+    }
+
+    private fun logTable(log: ScriptLog): LuaTable = LuaTable().apply {
+        fn("info") { a -> log.info(a.tojstring(1)); LuaValue.NIL }
+        fn("warn") { a -> log.warn(a.tojstring(1)); LuaValue.NIL }
+        fn("error") { a -> log.error(a.tojstring(1)); LuaValue.NIL }
+    }
+
     private fun randomTable(r: ScriptRandomStream, into: LuaTable = LuaTable()): LuaTable = into.apply {
         fn("nextInt") { a -> LuaValue.valueOf(if (a.narg() >= 2) r.nextInt(a.checkint(1), a.checkint(2)) else r.nextInt(a.checkint(1))) }
         fn("nextFloat") { num(r.nextFloat().toDouble()) }
@@ -267,6 +371,7 @@ internal object LuaContextWrapper {
         fn("getName") { LuaValue.valueOf(e.name) }
         fn("setName") { a -> e.name = a.checkjstring(1); LuaValue.NIL }
         fn("hasComponent") { a -> bool(e.component(a.checkjstring(1)) != null) }
+        fn("data") { a -> e.data(a.checkjstring(1))?.let { dataTable(it) } ?: LuaValue.NIL }
         fn("getComponent") { a ->
             val name = a.checkjstring(1)
             val comp = e.component(name)
@@ -504,6 +609,11 @@ internal object LuaContextWrapper {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
         }
+        // Engine event payloads (GameplayEventBindings): maps of script types.
+        is ScriptEntity -> entity(v)
+        is Vector3f -> vectorProxy(Vector3f(v))
+        is Map<*, *> -> LuaTable().apply { v.forEach { (key, value) -> set(key.toString(), toLua(value)) } }
+        is List<*> -> list(v.map { toLua(it) })
         else -> LuaValue.valueOf(v.toString())
     }
 

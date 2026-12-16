@@ -8,11 +8,9 @@ import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
-import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import io.mockk.every

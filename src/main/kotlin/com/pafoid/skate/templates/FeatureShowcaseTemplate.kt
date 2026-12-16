@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {
@@ -32,7 +32,11 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val sceneNames = listOf(SCENE_NAME)
     override val pauseMenu = TemplatePauseMenu.SKATE
 
-    /** Top centre, right of the area list: the corners hold the toolbar, the widgets and the minimap. */
+    /**
+     * Top centre, between the area list (right edge at 580) and the toolbar's labels (540 from the right): the corners
+     * hold the toolbar, the widgets and the minimap. The gap is centred 20 right of the middle and is only 542 wide at
+     * 4:3, so the panel is drawn at 0.62 scale (521 wide).
+     */
     override val instructions = TemplateInstructions(
         "Visit the labelled areas, one per engine feature",
         "Visitez les zones, une par fonctionnalité du moteur",
@@ -42,13 +46,14 @@ object FeatureShowcaseTemplate : ProjectTemplate {
             InstructionLine("drive", listOf(FeatureShowcase.DRIVE_ACTION, FeatureShowcase.STEER_ACTION), "drive the car", "conduire la voiture"),
             InstructionLine("brake", listOf(FeatureShowcase.BRAKE_ACTION), "brake the car", "freiner la voiture"),
         ),
-        anchorX = 0.5f, anchorY = 0f, offsetX = 60f, offsetY = 140f,
+        anchorX = 0.5f, anchorY = 0f, offsetX = 20f, offsetY = 140f, scale = 0.62f,
     )
     override val ownFiles = listOf(
         "Assets/Scripts/${FeatureShowcase.SEED_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.INPUT_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.VEHICLE_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.PICKER_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.HUD_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

@@ -79,6 +79,9 @@ enum class ExportFailure {
     /** `jpackage` could not build the `.exe`. */
     LAUNCHER_FAILED,
 
+    /** `Code/` does not compile; the detail lists each error as `path:line:column: message`. */
+    MODULE_FAILED,
+
     /** No Android SDK or template APK, or the APK could not be assembled, signed or installed. */
     ANDROID_FAILED,
 }
@@ -101,6 +104,9 @@ enum class ExportDetail(val key: String) {
 
     /** Args: the end of jpackage's output. */
     LAUNCHER_FAILED("lbl.export.detail.launcher_failed"),
+
+    /** Args: the module's compile errors, `path:line:column: message`, `; `-separated. */
+    MODULE_ERRORS("lbl.export.detail.module_errors"),
 
     /** Args: the folders searched, `; `-separated. */
     ANDROID_SDK_MISSING("lbl.export.detail.android_sdk_missing"),
@@ -235,6 +241,8 @@ class ProjectExporter(
             val manifest = assetsPacker.lastManifest
             onProgress(ExportProgress(ExportStep.DONE, 1f))
             ExportResult(outputDir, assetCount = manifest?.entries?.size ?: 0, packedBytes = manifest?.binSize?.toLong() ?: 0, warnings = notices, launcher = launcherFile)
+        } catch (e: ModuleCompileException) {
+            fail(ExportFailure.MODULE_FAILED, ExportDetail.MODULE_ERRORS, listOf(e.errors.joinToString("; ") { ModuleCompileException.describe(it) }))
         } catch (e: Exception) {
             fail(ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(e.message ?: e.javaClass.simpleName))
         } finally {

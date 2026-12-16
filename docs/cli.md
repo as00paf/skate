@@ -4,8 +4,11 @@
      run `tools/herdr/build.sh test --module tools:cli` and commit the file CliDocsTest rewrites. -->
 
 `skate` works on Skate projects with no window: everything the editor does to project data, through the
-editor's own operations (GameEngine.md rule 15). Build it with `gradlew.bat :tools:cli:installDist`, then run
-`tools/cli/build/install/skate/bin/skate.bat`, from the repository root (engine assets resolve from there).
+editor's own operations (GameEngine.md rule 15). It comes with the editor: the install's `bin` folder holds
+`skate` (the editor itself is `skate-editor`). Run `bin\add-to-path.cmd` (Windows) or `bin/add-to-path.sh`
+(Linux, macOS) once, open a new terminal, and `skate` runs from any folder, such as the game's own: the engine
+assets are found from the install, not from the working directory. From an engine checkout, `gradlew.bat
+installDist` builds the same install in `build/install/skate`.
 
 ## Commands
 
@@ -15,9 +18,11 @@ Usage: skate <command> [options]
 Commands:
   create <name> [--dir <folder>] [--template <id>] [--physics bullet|simple|jolt]
          [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
-         [--splash <png/jpg>] [--ai-files] [--vcs]
+         [--splash <png/jpg>] [--no-ai-files] [--vcs]
                                             Create a new project (default folder: current directory,
-                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
+                                            default template: empty), with its AI files (AGENTS.md,
+                                            skills, agents, MCP config) unless --no-ai-files.
+                                            Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
@@ -29,8 +34,12 @@ Commands:
                                             template, see docs/android.md); android --bundle writes the App
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
-  run <project> [--scene <name>] [--frames <n>] [--dt <seconds>]
-                                            Run a copy of a scene headless and print engine stats (scene.run)
+  run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
+         [--track <path,...>]
+                                            Play a copy of a scene headless as the game does (physics,
+                                            systems, scripts) and print engine stats (scene.run); fails when
+                                            a script does not compile or throws; --input presses project
+                                            input actions by frame; --track prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -57,7 +66,10 @@ printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"o
 per line in one session.
 
 Kinds: `query` reads only; `edit` is an undoable editor command; `file` writes files and cannot be undone;
-`async` waits for a command that completes later.
+`async` waits for a command that completes later. `needs display` marks a pixel operation (`scene.capture`): it
+renders in a hidden window, so it needs a GPU and a desktop session, and fails fast with that message
+otherwise; every other operation runs with no display. It prints the paths of the PNGs it wrote and exits
+non-zero when errors were logged during the run.
 
 ## Operations
 
@@ -379,14 +391,15 @@ Creates a light object in a scene
 
 #### `entity.createPrimitive` (edit)
 
-Creates a primitive (mesh, collider and body) in a scene
+Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--type` | string | yes | PLANE, CUBE, CYLINDER, SPHERE |
 | `--name` | string | no | Object name; default the type |
-| `--halfExtents` | string | no | x,y,z; default 0.5,0.5,0.5 |
+| `--halfExtents` | string | no | x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5 |
+| `--body` | string | no | Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 
 #### `entity.createUi` (edit)
 
@@ -791,7 +804,7 @@ Creates a project from a template and opens it in this session
 | `--physicsBackend` | string | no | BULLET\|SIMPLE\|JOLT |
 | `--graphicsBackend` | string | no | OPENGL\|VULKAN |
 | `--copyEngineDefaults` | bool | no | Copy the engine defaults into the project (default true) |
-| `--includeAiFiles` | bool | no | Add AI assistant instruction files |
+| `--includeAiFiles` | bool | no | Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard) |
 | `--versionControl` | bool | no | Start a git repository |
 | `--splashImage` | path | no | PNG or JPG splash image |
 
@@ -901,6 +914,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
+
+#### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 #### `project.setLod` (edit)
 
@@ -1046,6 +1068,29 @@ Adds an instance of a generated OpenStreetMap city prefab to a scene
 | `--scene` | string | yes | Scene name |
 | `--prefab` | path | yes | The city's .prefab file, relative to the project |
 
+#### `scene.capture` (file, needs display)
+
+Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots). Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--frames` | int | no | Frames simulated before the shot (default 1; 0 is the loaded state) |
+| `--at` | string | no | Several shots in one run: comma-separated frame numbers, such as 0,60,120; overrides frames |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Image width in pixels (default 1280) |
+| `--height` | int | no | Image height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
+| `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
+
 #### `scene.create` (edit)
 
 Creates a scene file in the project's scenes folder and opens it
@@ -1085,13 +1130,15 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | no | Scene name (default: the project's default scene) |
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 
 #### `scene.save` (file)
 

@@ -1,8 +1,8 @@
 id: AST-87
 title: TLG-93 S10: desktop export packs the game module and project scripts
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-assets
 deps: SCR-31
 note: 
 created: 2026-12-15

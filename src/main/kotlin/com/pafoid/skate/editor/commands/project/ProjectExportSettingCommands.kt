@@ -71,3 +71,24 @@ object TargetFpsChoices {
 
     fun isPreset(fps: Int): Boolean = fps in PRESETS
 }
+
+/**
+ * Sets the languages the exported game offers and the one it starts in ([startup] must be one of [languages], which
+ * must not be empty).
+ */
+class SetProjectLanguagesCommand(private val project: Project, private val languages: List<String>, private val startup: String) : Command {
+    init {
+        require(languages.isNotEmpty()) { "at least one language is required" }
+        require(startup in languages) { "the startup language must be one of $languages" }
+    }
+
+    private val beforeLanguages = project.supportedLanguages
+    private val beforeStartup = project.startupLanguage
+
+    val isNoOp: Boolean get() = beforeLanguages == languages && beforeStartup == startup
+
+    override fun execute() { project.supportedLanguages = languages; project.startupLanguage = startup }
+    override fun undo() { project.supportedLanguages = beforeLanguages; project.startupLanguage = beforeStartup }
+    override fun getDisplayName(): String = "Set Game Languages"
+    override fun getTargetName(): String = project.name
+}

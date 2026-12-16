@@ -1,0 +1,205 @@
+package com.pafoid.skate.editor.operations
+
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.input.InputTimelineException
+import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import java.io.File
+
+/** A scene copy a [ScenePlayer] steps: [EnginePlayWorld] on a headless engine for `scene.run`, on the render host's engine for captures. */
+interface PlayWorld {
+    /** The input system an input timeline plays on; null when this world has none. */
+    val input: InputSystem?
+
+    /** Before frame 1: the copy starts running. */
+    fun start()
+
+    /** One simulated frame of [dt] seconds: input first (an input timeline steps there), then the scene. */
+    fun step(dt: Float)
+
+    /** After the last frame, also when a frame threw: lets go of the timeline and anything [start] began. */
+    fun stop()
+}
+
+/**
+ * The fixed-step loop `scene.run`, `scene.capture` (and `scene.record`) share: same copy, same step, same timeline,
+ * so a capture shows the frame `scene.run` simulated. Frame 0 is the loaded state; frame n comes after n steps.
+ */
+class ScenePlayer(val dt: Float, val timeline: InputTimeline? = null) {
+    init {
+        require(dt > 0f) { "dt must be positive, was $dt" }
+    }
+
+    /** [wallMillis] counts the steps only, not what [play]'s `onFrame` did (a readback, a PNG). */
+    data class Run(val frames: Int, val wallMillis: Double, val unknownActions: List<String>)
+
+    /**
+     * Steps [world] [frames] times, calling [onFrame] with 0 before the first step and with each frame number after
+     * its step. The timeline starts on frame 1 (its frame 0 is the first step). Unknown actions in the timeline are
+     * returned, not thrown: their events change nothing.
+     */
+    fun play(world: PlayWorld, frames: Int, onFrame: (Int) -> Unit = {}): Run {
+        require(frames >= 0) { "frames must be 0 or more, was $frames" }
+        var stepNanos = 0L
+        try {
+            onFrame(0)
+            val unknown = timeline?.let { t ->
+                val input = world.input ?: throw OpFailure("This scene copy has no input system to play the input timeline on")
+                input.playTimeline(t)
+            }.orEmpty()
+            world.start()
+            for (frame in 1..frames) {
+                val start = System.nanoTime()
+                world.step(dt)
+                stepNanos += System.nanoTime() - start
+                onFrame(frame)
+            }
+            return Run(frames, stepNanos / 1_000_000.0, unknown)
+        } finally {
+            world.stop()
+        }
+    }
+}
+
+/**
+ * An engine playing a scene copy as the game does: [Engine.update] runs every system (physics, gameplay, animation,
+ * AI, scripts) and the scene. `scene.run` plays on a [HeadlessPlayEngine], `scene.capture` on the render host's
+ * engine, which also draws; both step the same way, so a capture shows the frame `scene.run` simulated.
+ */
+class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
+    override val input: InputSystem? = engine.systemManager.getSystem<InputSystem>()
+
+    /** One edit-mode frame (dt 0) that simulates nothing: world matrices, bodies and resources settle. Frame 0. */
+    fun settle() {
+        engine.runtimePlaying = false
+        engine.update(0f)
+    }
+
+    /** Source scripts compile on the engine's compiler thread (a headless engine compiles at once): frame 1 runs them. */
+    fun waitForScripts() {
+        val scripting = engine.systemManager.getSystem<ScriptingSystem>() ?: return
+        val deadline = System.nanoTime() + SCRIPT_COMPILE_TIMEOUT_NANOS
+        while (scripting.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
+    }
+
+    override fun start() {
+        engine.random.restart()
+        // As the exported game: the engine runs the current scene once runtimePlaying is set (no Scene.start).
+        engine.runtimePlaying = true
+    }
+
+    override fun step(dt: Float) = engine.update(dt)
+
+    override fun stop() {
+        engine.runtimePlaying = false
+        copy.isRunning = false
+        input?.stopTimeline()
+    }
+
+    companion object {
+        private const val SCRIPT_COMPILE_TIMEOUT_NANOS = 120_000_000_000L
+
+        /**
+         * [snapshot] (the session's scene as it is now, unsaved edits included) decoded into [engine] as its current
+         * scene: swapped in for the engine's copy of [sceneName], or opened when the scene is new since.
+         */
+        fun load(engine: Engine, sceneName: String, snapshot: ScenePlaySnapshot): Scene {
+            val manager = engine.sceneManager
+            val copy = snapshot.decode(engine.serializer)
+            copy.isDirty = false
+            val existing = manager.openScenes.firstOrNull { it.name == sceneName }
+            if (existing == null) {
+                manager.openScene(copy)
+            } else {
+                if (manager.currentScene !== existing) manager.switchScene(existing)
+                manager.replaceScene(existing, copy)
+            }
+            return copy
+        }
+    }
+}
+
+/**
+ * The engine `scene.run` plays on: [Engine.startHeadless] (every simulation system, no window, GL or audio) with the
+ * session's project opened by the editor's own [ProjectManager]. One per session, opened on first use
+ * ([EditorSession.playEngine]); it never saves: its project is never closed, only destroyed with its engine. What a
+ * run logs is copied to [logTo] (the session's log, so `logs.list` shows it); the engine itself prints nothing.
+ */
+class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService? = null) : AutoCloseable {
+    val engine = Engine(referenceOnlyAssets = true)
+
+    /** Script errors of the run in progress; null between runs. */
+    private var scriptErrors: MutableList<ScriptError>? = null
+
+    init {
+        try {
+            engine.logger.consoleSink = { _, _ -> }
+            engine.startHeadless()
+            val projects = ProjectManager(engine)
+            if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to run it")
+            engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
+        } catch (e: Exception) {
+            runCatching { engine.destroy() }
+            throw e
+        }
+    }
+
+    /** What [play] did: [copy] stays loaded (stopped) until the next run, so its end state can be read. */
+    class Played(val run: ScenePlayer.Run, val copy: Scene, val scriptErrors: List<ScriptError>)
+
+    /** Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. */
+    fun play(sceneName: String, snapshot: ScenePlaySnapshot, player: ScenePlayer, frames: Int): Played {
+        val errors = ArrayList<ScriptError>().also { scriptErrors = it }
+        val logged = engine.logger.logs.lastOrNull()
+        try {
+            val world = EnginePlayWorld(engine, EnginePlayWorld.load(engine, sceneName, snapshot))
+            world.settle()
+            world.waitForScripts()
+            val run = player.play(world, frames)
+            return Played(run, world.copy, errors.toList())
+        } finally {
+            scriptErrors = null
+            logTo?.let { copyLogsSince(logged, it) }
+        }
+    }
+
+    private fun copyLogsSince(before: LoggerService.LogEntry?, to: LoggerService) {
+        val entries = engine.logger.logs.toList()
+        val start = before?.let { b -> entries.indexOfFirst { it === b } + 1 } ?: 0
+        entries.drop(start).forEach { to.log(it.message, it.level, it.source, throwable = it.throwable) }
+    }
+
+    override fun close() = engine.destroy()
+}
+
+/** The `input` option of the scene operations: a timeline file, or the timeline itself (JSONL or a JSON array). */
+object InputTimelines {
+    const val DOC = "Input timeline: a JSONL file (one {\"frame\", \"action\", \"value\"|\"press\"|\"tap\"} per line) or the events inline as a JSON array; actions are project input action ids"
+
+    /**
+     * Inline when [value] starts with `[` or `{`; otherwise a file, relative to the working directory or, when not
+     * found there, to [projectDir].
+     */
+    fun load(value: String, projectDir: File?): InputTimeline {
+        val trimmed = value.trim()
+        val text = if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+            value
+        } else {
+            val file = File(trimmed).takeIf { it.isAbsolute || it.isFile } ?: projectDir?.let { File(it, trimmed) } ?: File(trimmed)
+            if (!file.isFile) throw OpFailure("Input timeline not found: $trimmed")
+            file.readText()
+        }
+        return try {
+            InputTimeline.parse(text)
+        } catch (e: InputTimelineException) {
+            throw OpFailure("Input timeline: ${e.message}")
+        }
+    }
+}
