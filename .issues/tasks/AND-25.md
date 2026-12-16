@@ -1,10 +1,10 @@
 id: AND-25
 title: Device check: ACES default shader links and draws on the GL ES 3.0 tier
-status: doing
+status: blocked
 priority: P2
 assignee: skate-android
 deps: REN-105
-note: 
+note: device check waits until 21:15 (human using the phone); left: ToneCurveFpsTest on the Pixel 8 Pro; emulator GL ES 3.0 check passed
 created: 2026-12-15
 updated: 2026-12-15
 ---
