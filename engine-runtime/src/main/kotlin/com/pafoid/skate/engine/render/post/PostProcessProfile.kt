@@ -125,6 +125,13 @@ data class PostProcessProfile(
             BLOOM_ENABLED -> out.bloomEnabled = bloomEnabled
             BLOOM_INTENSITY -> out.bloomIntensity = bloomIntensity
             BLOOM_THRESHOLD -> out.bloomThreshold = bloomThreshold
+            else -> writeLateParam(param, out)
+        }
+    }
+
+    /** Tone mapping, gamma and FXAA: the stages after bloom. */
+    private fun writeLateParam(param: PostProcessParam, out: PostProcessSettings) {
+        when (param) {
             TONEMAPPING_ENABLED -> out.tonemappingEnabled = tonemappingEnabled
             TONEMAPPING_EXPOSURE -> out.acesExposure = tonemappingExposure
             SCENE_FILMIC_CURVE -> out.sceneFilmicCurve = sceneFilmicCurve
@@ -133,6 +140,7 @@ data class PostProcessProfile(
             GAMMA_VALUE -> out.gammaValue = gammaValue
             FXAA_ENABLED -> out.fxaaEnabled = fxaaEnabled
             FXAA_STRENGTH -> out.fxaaStrength = fxaaStrength
+            else -> Unit
         }
     }
 

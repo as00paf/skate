@@ -214,6 +214,7 @@ object EngineDefaults {
         const val PARTICLES = "engine:Shaders/particles.glsl"
         const val FOG = "engine:Shaders/fog.glsl"
         const val LIGHTING = "engine:Shaders/lighting.glsl"
+
         /** Include-only: the scene tone curve, and the sRGB transfer functions. */
         const val TONE = "engine:Shaders/tone.glsl"
         const val SRGB = "engine:Shaders/srgb.glsl"

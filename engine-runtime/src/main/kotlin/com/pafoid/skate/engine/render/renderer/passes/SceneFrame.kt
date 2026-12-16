@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
+import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.lighting.LightBuffer
 import com.pafoid.skate.engine.render.lighting.LightCulling
@@ -22,14 +23,13 @@ import com.pafoid.skate.engine.render.lighting.SceneLights
 import com.pafoid.skate.engine.render.lighting.ShadowMatrixUbo
 import com.pafoid.skate.engine.render.material.FramePrograms
 import com.pafoid.skate.engine.render.material.TextureCompositor
+import com.pafoid.skate.engine.render.post.ToneUniforms
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
+import com.pafoid.skate.engine.render.water.UnderwaterView
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
-import com.pafoid.skate.engine.render.fog.FogUniforms
-import com.pafoid.skate.engine.render.post.ToneUniforms
-import com.pafoid.skate.engine.render.water.UnderwaterView
 
 /**
  * Shared by the geometry, transparent and water passes: the geometry pass [begin]s the frame, later passes only

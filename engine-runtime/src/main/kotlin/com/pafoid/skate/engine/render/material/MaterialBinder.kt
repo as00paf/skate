@@ -28,7 +28,8 @@ class MaterialBinder(
         val textureSrgb = BooleanArray(schema.textures.size)
 
         fun sameAs(o: Snapshot) =
-            values.contentEquals(o.values) && textureIds.contentEquals(o.textureIds) && textureSrgb.contentEquals(o.textureSrgb)
+            values.contentEquals(o.values) && textureIds.contentEquals(o.textureIds) &&
+                textureSrgb.contentEquals(o.textureSrgb)
     }
 
     /**

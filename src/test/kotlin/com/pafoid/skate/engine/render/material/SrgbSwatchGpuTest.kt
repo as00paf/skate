@@ -62,7 +62,8 @@ class SrgbSwatchGpuTest {
             ParityView("albedo", MAIN, geometryOnly) { e -> stage(e, sunOn = true) },
         )
         val harness = BackendParityHarness(out, W, H)
-        val frames = harness.renderAll({ if (vulkan) VulkanDevice.create() else OpenGlDevice.create() }, gl = !vulkan, views)
+        val frames = harness.renderAll({ if (vulkan) VulkanDevice.create() else OpenGlDevice.create() }, gl = !vulkan,
+            views)
         frames.forEach { (name, rgba) -> harness.png("$name-$backend", rgba) }
 
         val failures = ArrayList<String>()
@@ -73,7 +74,9 @@ class SrgbSwatchGpuTest {
         val param = radiance(emissive, 1) - black
         println("ren108 $backend emissive: black %.4f, param %.4f, rgba8 %.4f, srgba8 %.4f (expected %.4f)".format(
             black, param, radiance(emissive, 2) - black, radiance(emissive, 3) - black, expected))
-        if (abs(param - expected) > EMISSIVE_TOLERANCE) failures += "emissive colour emits %.4f, expected %.4f".format(param, expected)
+        if (abs(param - expected) > EMISSIVE_TOLERANCE) {
+            failures += "emissive colour emits %.4f, expected %.4f".format(param, expected)
+        }
         for (q in 2..3) if (level(emissive, q) - level(emissive, 1) !in -2..2) {
             failures += "emissive ${QUADS[q]} draws ${level(emissive, q)}, the colour param ${level(emissive, 1)}"
         }
@@ -85,7 +88,9 @@ class SrgbSwatchGpuTest {
         println("ren108 $backend albedo: black %.4f, white %.4f, swatch/white %.4f (expected %.4f); levels %s".format(
             dark, white, ratio, expected, (0 until 5).map { level(albedo, it) }))
         if (white < MIN_WHITE) failures += "the sun barely lights white: %.4f".format(white)
-        if (abs(ratio - expected) > RATIO_TOLERANCE) failures += "swatch reflects %.4f of white, expected %.4f".format(ratio, expected)
+        if (abs(ratio - expected) > RATIO_TOLERANCE) {
+            failures += "swatch reflects %.4f of white, expected %.4f".format(ratio, expected)
+        }
         for (q in 3..4) if (level(albedo, q) - level(albedo, 2) !in -2..2) {
             failures += "base colour ${ALBEDO_QUADS[q]} draws ${level(albedo, q)}, the colour param ${level(albedo, 2)}"
         }
@@ -113,22 +118,29 @@ class SrgbSwatchGpuTest {
         val unorm = swatchTexture(e, PixelFormat.RGBA8)
         val srgb = swatchTexture(e, PixelFormat.SRGBA8)
         val grey = SWATCH / 255f
-        val materials = if (!sunOn) listOf(
-            Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
-            Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(grey)),
-            Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = unorm),
-            Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = srgb),
-        ) else listOf(
-            Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
-            Material(baseColor = Vector4f(1f), roughnessFactor = 1f),
-            Material(baseColor = Vector4f(grey, grey, grey, 1f), roughnessFactor = 1f),
-            Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = unorm),
-            Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = srgb),
-        )
+        val materials = if (!sunOn) {
+            listOf(
+                Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
+                Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(grey)),
+                Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f),
+                    emissiveTexture = unorm),
+                Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f),
+                    emissiveTexture = srgb),
+            )
+        } else {
+            listOf(
+                Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f),
+                Material(baseColor = Vector4f(1f), roughnessFactor = 1f),
+                Material(baseColor = Vector4f(grey, grey, grey, 1f), roughnessFactor = 1f),
+                Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = unorm),
+                Material(baseColor = Vector4f(1f), roughnessFactor = 1f, baseColorTexture = srgb),
+            )
+        }
         for ((i, m) in materials.withIndex()) {
             val part = RuntimeMeshPool.shared.upload(QUAD_POS, QUAD_NORMAL, QUAD_UV, QUAD_INDEX, m)
             val go = GameObject("Swatch$i").addComponent(Transform(Vector3f(x(i), ROW.y, ROW.z)))
-                .addComponent(RenderComponent(RuntimeMeshPool.shared.model(listOf(part)), castShadow = false, receiveShadow = false))
+                .addComponent(RenderComponent(RuntimeMeshPool.shared.model(listOf(part)), castShadow = false,
+                    receiveShadow = false))
             scene.addChild(go)
             added += go
         }
@@ -136,11 +148,8 @@ class SrgbSwatchGpuTest {
         viewWidth = 2f * DISTANCE * Math.tan(Math.toRadians(e.cameraManager.camera.fov / 2.0)).toFloat() * W / H
     }
 
-    private fun findSun(root: GameObject): DirectionalLightComponent? {
-        root.getComponent<DirectionalLightComponent>()?.let { return it }
-        for (child in root.children) findSun(child)?.let { return it }
-        return null
-    }
+    private fun findSun(root: GameObject): DirectionalLightComponent? =
+        root.getComponent<DirectionalLightComponent>() ?: root.children.firstNotNullOfOrNull { findSun(it) }
 
     private fun swatchTexture(e: Engine, format: PixelFormat): Texture {
         val rhi = e.device.createTexture(TextureDesc(TextureType.TEXTURE_2D, format, 4, 4))

@@ -1,21 +1,21 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.PickingTexture
 import com.pafoid.skate.engine.render.data.Renderable2D
+import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
-import com.pafoid.skate.engine.render.renderer.Renderer2D
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
+import com.pafoid.skate.engine.render.renderer.Renderer2D
+import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.utils.EntityIdEncoder
@@ -27,9 +27,8 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
  */
 class PickingPass(
     private val pickingTexture: PickingTexture,
-    private val pickingShader3D: Shader,
+    private val shaders: PickingShaders,
     private val renderer2D: Renderer2D,
-    private val pickingShader: Shader,
     private val modelRenderer: ModelRenderer,
     private val cameraManager: CameraManager,
     /** Extra id draws after the meshes (water surfaces). */
@@ -73,7 +72,7 @@ class PickingPass(
         cmd.setScissor(null)
 
         renderer2D.bindCamera(cameraManager.camera)
-        render2D(scene, pickingShader)
+        render2D(scene, shaders.sprite)
         render3DPicking(scene)
         extraPicking(scene)
 
@@ -83,9 +82,9 @@ class PickingPass(
     private fun render3DPicking(scene: Scene) {
         val camera = cameraManager.camera
 
-        pickingShader3D.start()
-        pickingShader3D.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
-        pickingShader3D.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
+        shaders.model.start()
+        shaders.model.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
+        shaders.model.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
 
         forEachPickable(scene) { go ->
             // Same components the geometry pass draws: a disabled render component is not a click target
@@ -94,19 +93,19 @@ class PickingPass(
             if (renderComponent != null && transform != null) {
                 val skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model)
 
-                pickingShader3D.uploadFloat(Uniforms.ENTITY_ID, EntityIdEncoder.encode(go.uId))
-                pickingShader3D.uploadBoolean(Uniforms.USE_BATCH, false)
+                shaders.model.uploadFloat(Uniforms.ENTITY_ID, EntityIdEncoder.encode(go.uId))
+                shaders.model.uploadBoolean(Uniforms.USE_BATCH, false)
 
                 modelRenderer.render(
                     transform = SkinSource.transformOf(go, renderComponent.model, transform),
                     renderComponent = renderComponent,
-                    shader = pickingShader3D,
+                    shader = shaders.model,
                     skeletonComponent = skeletonComponent,
                     simple = true
                 )
             }
         }
-        pickingShader3D.stop()
+        shaders.model.stop()
     }
 
     private fun render2D(scene: Scene, shader: Shader) {
@@ -161,3 +160,6 @@ class PickingSchedule {
         fresh = true
     }
 }
+
+/** [model]: meshes; [sprite]: 2D sprites through the batch renderer. */
+class PickingShaders(val model: Shader, val sprite: Shader)

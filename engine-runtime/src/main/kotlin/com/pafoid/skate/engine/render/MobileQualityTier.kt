@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessQualityCap
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
@@ -14,9 +15,10 @@ import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
  *
  * The defaults: one shadow cascade ([ShadowQualityLevel.LOW]), no SSAO (post-processing capped at
  * [PostProcessQuality.MEDIUM], which keeps bloom and FXAA), no MSAA on the HDR scene target, a doubled LOD pixel
- * error and the Low terrain streaming rings. Bloom is one full-resolution tap with no blur chain, so a half-resolution
- * pass would cost more (extract plus composite) than it saves; the tier keeps it as it is. Water SSR steps follow the
- * post quality unless [maxSsrSteps] caps them (0: IBL reflections only).
+ * error, the Low terrain streaming rings and [MOBILE_SHADOWS] (sun shadows only, over a shorter distance). Bloom is
+ * one full-resolution tap with no blur chain, so a half-resolution pass would cost more (extract plus composite) than
+ * it saves; the tier keeps it as it is. Water SSR steps follow the post quality unless [maxSsrSteps] caps them (0: IBL
+ * reflections only).
  *
  * The fields are tunables: the Android player may pass its own instance after measuring on device.
  */
@@ -29,6 +31,8 @@ data class MobileQualityTier(
     val maxTerrainQuality: PostProcessQuality = PostProcessQuality.LOW,
     /** Water SSR ray-march steps; 0: IBL reflections only. */
     val maxSsrSteps: Int = Int.MAX_VALUE,
+    /** Caps below the lowest shadow level; desktop players keep [ShadowBudget.UNLIMITED]. */
+    val shadowBudget: ShadowBudget = MOBILE_SHADOWS,
 ) {
     /** What the engine ends up with. [lodErrorScale] is never null so the tier does not follow the post quality. */
     data class Resolved(
@@ -39,6 +43,7 @@ data class MobileQualityTier(
         val lodBias: Int?,
         val terrainQuality: PostProcessQuality,
         val ssrSteps: Int,
+        val shadowBudget: ShadowBudget = ShadowBudget.UNLIMITED,
     )
 
     /**
@@ -61,11 +66,22 @@ data class MobileQualityTier(
             lodErrorScale = maxOf(projectScale, minLodErrorScale).coerceIn(LodSettings.MIN_SCALE, LodSettings.MAX_SCALE),
             lodBias = projectLodBias,
             terrainQuality = minOf(projectQuality, maxTerrainQuality),
-            ssrSteps = PostProcessQualityCap.ssrSteps(minOf(projectQuality, maxPostProcess)).coerceIn(0, maxSsrSteps.coerceAtLeast(0)),
+            ssrSteps = PostProcessQualityCap.ssrSteps(minOf(projectQuality, maxPostProcess))
+                .coerceIn(0, maxSsrSteps.coerceAtLeast(0)),
+            shadowBudget = shadowBudget,
         )
     }
 
     companion object {
+        /**
+         * Sun shadows only, out to [MOBILE_SHADOW_DISTANCE] m. On a Pixel 8 Pro the Showcase is CPU-bound and
+         * local light faces were most of the shadow pass's cost (sun-only 15.0 fps against 13.2, no
+         * shadows 16.3, throttled); a smaller map saved almost nothing, so the level's resolution stays.
+         */
+        val MOBILE_SHADOWS = ShadowBudget(maxLocalLayers = 0, maxDistance = MOBILE_SHADOW_DISTANCE)
+
+        const val MOBILE_SHADOW_DISTANCE = 30f
+
         val DEFAULT = MobileQualityTier()
 
         /**
@@ -74,6 +90,7 @@ data class MobileQualityTier(
          */
         fun apply(resolved: Resolved, postConfig: PostProcessConfig = PostProcessConfig.shared) {
             ShadowSettings.quality = resolved.shadow
+            ShadowSettings.budget = resolved.shadowBudget
             postConfig.quality = resolved.postProcess
             postConfig.maxSsrSteps = resolved.ssrSteps
             MsaaSettings.samples = resolved.msaaSamples

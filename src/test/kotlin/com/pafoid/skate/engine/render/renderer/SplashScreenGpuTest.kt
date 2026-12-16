@@ -66,28 +66,34 @@ class SplashScreenGpuTest {
             assertTrue(engine.renderer.showSplash(image.absolutePath, 5f))
             val splash = frame(engine, "splash")
             // Image area: y 40..360 of 400 (80 % of the height, centred)
-            expect(failures, splash, "top-left", 0.25f, 0.3f, RED)
-            expect(failures, splash, "top-right", 0.75f, 0.3f, GREEN)
-            expect(failures, splash, "bottom-left", 0.25f, 0.7f, BLUE)
-            expect(failures, splash, "bottom-right", 0.75f, 0.7f, WHITE)
-            expect(failures, splash, "top band", 0.5f, 0.05f, BLACK)
-            expect(failures, splash, "bottom band", 0.5f, 0.93f, BLACK)
+            failures.expect(splash, "top-left", 0.25f, 0.3f, RED)
+            failures.expect(splash, "top-right", 0.75f, 0.3f, GREEN)
+            failures.expect(splash, "bottom-left", 0.25f, 0.7f, BLUE)
+            failures.expect(splash, "bottom-right", 0.75f, 0.7f, WHITE)
+            failures.expect(splash, "top band", 0.5f, 0.05f, BLACK)
+            failures.expect(splash, "bottom band", 0.5f, 0.93f, BLACK)
             // The bar along the bottom has barely started: grey on the right
-            expect(failures, splash, "progress bar", 0.9f, (H - 2f) / H, GREY)
-            if (rgb(game, 0.5f, 0.05f).sum() < 60) failures += "the scene's top band is black too: the band test proves nothing"
+            failures.expect(splash, "progress bar", 0.9f, (H - 2f) / H, GREY)
+            if (rgb(game, 0.5f, 0.05f).sum() < 60) {
+                failures += "the scene's top band is black too: the band test proves nothing"
+            }
 
             // Its time over, the game shows again
             engine.renderer.showSplash(image.absolutePath, 0.2f)
             frame(engine, "short")
             Thread.sleep(300)
             val after = frame(engine, "after")
-            if (engine.renderer.renderResources.renderers.splash.isShowing) failures += "the splash is still up after its time"
+            if (engine.renderer.renderResources.renderers.splash.isShowing) {
+                failures += "the splash is still up after its time"
+            }
             if (rgb(after, 0.5f, 0.05f).sum() < 60) failures += "after the splash the top band is still black"
 
             // The engine default splash (blank splashPath in the editor) loads and covers the frame
             assertTrue(engine.renderer.showSplash(EngineDefaults.Textures.SPLASH_SCREEN, 2f))
             val default = frame(engine, "engine-default")
-            val differing = (0 until W * H).count { p -> (0..2).any { abs(byte(default, p, it) - byte(game, p, it)) > 8 } }
+            val differing = (0 until W * H).count { p ->
+                (0..2).any { abs(byte(default, p, it) - byte(game, p, it)) > 8 }
+            }
             if (differing < W * H / 2) failures += "the engine splash changed only $differing of ${W * H} pixels"
 
             assertTrue(failures.isEmpty(), failures.joinToString("\n"))
@@ -104,14 +110,17 @@ class SplashScreenGpuTest {
         return engine.renderer.readFrame().also { png(name, it) }
     }
 
-    private fun expect(failures: MutableList<String>, f: CapturedFrame, what: String, x: Float, y: Float, want: IntArray) {
+    private fun MutableList<String>.expect(f: CapturedFrame, what: String, x: Float, y: Float, want: IntArray) {
         val got = rgb(f, x, y)
-        if ((0..2).any { abs(got[it] - want[it]) > TOLERANCE }) failures += "$what at ($x, $y): ${got.toList()}, expected ${want.toList()}"
+        if ((0..2).any { abs(got[it] - want[it]) > TOLERANCE }) {
+            this += "$what at ($x, $y): ${got.toList()}, expected ${want.toList()}"
+        }
     }
 
     /** Top-down coordinates, 0..1. */
     private fun rgb(f: CapturedFrame, x: Float, y: Float): IntArray {
-        val p = (y * f.height).toInt().coerceIn(0, f.height - 1) * f.width + (x * f.width).toInt().coerceIn(0, f.width - 1)
+        val p = (y * f.height).toInt().coerceIn(0, f.height - 1) * f.width +
+            (x * f.width).toInt().coerceIn(0, f.width - 1)
         return IntArray(3) { byte(f, p, it) }
     }
 
@@ -149,6 +158,7 @@ class SplashScreenGpuTest {
         val BLUE = intArrayOf(0, 0, 255)
         val WHITE = intArrayOf(255, 255, 255)
         val BLACK = intArrayOf(0, 0, 0)
+
         /** `vec4(0.2)` in an RGBA8 target. */
         val GREY = intArrayOf(51, 51, 51)
     }

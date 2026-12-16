@@ -7,15 +7,16 @@ import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.lighting.ShadowMatrixUbo
 import com.pafoid.skate.engine.render.post.ToneUniforms
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.render.shadow.LocalShadows
 import com.pafoid.skate.engine.render.shadow.ShadowBias
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
+import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * Sun, ambient, shadow, fog and tone curve; point and spot lights go through [com.pafoid.skate.engine.render.lighting.LightBuffer].
+ * Sun, ambient, shadow, fog and tone curve; point and spot lights go through
+ * [com.pafoid.skate.engine.render.lighting.LightBuffer].
  */
 class LightingUniformsLoader {
 

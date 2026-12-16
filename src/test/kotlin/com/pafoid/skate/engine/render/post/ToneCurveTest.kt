@@ -19,14 +19,16 @@ class ToneCurveTest {
         for (curve in ToneCurve.entries) for (exposure in floatArrayOf(0.5f, 1f, 2f)) {
             for (radiance in floatArrayOf(0f, 0.01f, 0.18f, 0.5f, 1f, 3f)) {
                 val display = curve.map(radiance, exposure)
-                assertEquals(radiance, curve.unmap(display, exposure), 1e-3f + radiance * 2e-3f, "$curve x$exposure at $radiance")
+                assertEquals(radiance, curve.unmap(display, exposure), 1e-3f + radiance * 2e-3f,
+                    "$curve x$exposure at $radiance")
             }
         }
     }
 
     @Test
     fun Reinhard_IsTheFormerTransform() {
-        for (x in floatArrayOf(0.1f, 1f, 4f)) assertEquals((x / (1f + x)).pow(1f / 2.2f), ToneCurve.REINHARD.map(x), 1e-6f)
+        for (x in floatArrayOf(0.1f, 1f, 4f)) assertEquals((x / (1f + x)).pow(1f / 2.2f), ToneCurve.REINHARD.map(x),
+            1e-6f)
     }
 
     @Test
@@ -72,7 +74,8 @@ class ToneCurveTest {
         assertEquals(ToneCurve.REINHARD, ToneUniforms.curve)
         assertEquals(1.5f, ToneUniforms.exposure)
 
-        scene.addComponent(PostProcessComponent(setOf(PostProcessParam.SCENE_FILMIC_CURVE), PostProcessProfile(sceneFilmicCurve = true, sceneExposure = 4f)))
+        scene.addComponent(PostProcessComponent(setOf(PostProcessParam.SCENE_FILMIC_CURVE),
+            PostProcessProfile(sceneFilmicCurve = true, sceneExposure = 4f)))
         ToneUniforms.resolve(scene, config)
         assertEquals(ToneCurve.ACES_FITTED, ToneUniforms.curve)
         assertEquals(1.5f, ToneUniforms.exposure, "exposure is not overridden")

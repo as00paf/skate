@@ -20,7 +20,8 @@ object ToneUniforms {
     fun resolve(scene: Scene?, config: PostProcessConfig = PostProcessConfig.shared) {
         val overrides = scene?.components?.firstOrNull { it is PostProcessComponent } as PostProcessComponent?
         set(
-            ToneCurve.of(PostProcessResolver.authoredBoolean(config.projectDefaults, overrides, PostProcessParam.SCENE_FILMIC_CURVE)),
+            ToneCurve.of(PostProcessResolver.authoredBoolean(config.projectDefaults, overrides,
+                PostProcessParam.SCENE_FILMIC_CURVE)),
             PostProcessResolver.authoredFloat(config.projectDefaults, overrides, PostProcessParam.SCENE_EXPOSURE),
         )
     }
