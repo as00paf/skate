@@ -58,7 +58,7 @@ operations: it is faster (one project load), atomic, and the file documents what
 
 ```
 skate ops --grep primitive                                 # how to make a box: entity.createPrimitive
-skate ops --area entity                                    # its options: --scene, --type, --name, --halfExtents
+skate ops --area entity                                    # its options: --scene, --type, --name, --halfExtents, --body
 skate op scene.entities . --scene MainScene                # is there a Level/Ramp? where is it?
 skate op entity.get . --scene MainScene --path Level/Ramp  # its Transform, to pick a position
 ```
@@ -67,10 +67,8 @@ skate op entity.get . --scene MainScene --path Level/Ramp  # its Transform, to p
 
 ```
 # A 0.8 m crate above the ramp, falling onto it
-{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Crate", "halfExtents": "0.4,0.4,0.4"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Crate", "halfExtents": "0.4,0.4,0.4", "body": "DYNAMIC"}}
 {"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Crate", "position": "0,2,6"}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Crate", "type": "BoxCollider3D"}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Crate", "type": "RigidBody3D"}}
 {"op": "scene.entities", "args": {"scene": "MainScene"}}
 ```
 

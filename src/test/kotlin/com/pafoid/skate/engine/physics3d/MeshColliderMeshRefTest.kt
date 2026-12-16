@@ -53,8 +53,11 @@ class MeshColliderMeshRefTest {
         }
         registry = AssetRegistry(project).also { it.scan() }
         guidValue = registry.idOf("Assets/Models/city/chunk_0_0.collision.gltf")!!.value
-        CollisionMeshes.source = ModelCollisionMeshSource.forRegistry(registry)
+        CollisionMeshes.source = registrySource()
     }
+
+    /** GUIDs (and paths) through [registry], files from the project folder. */
+    private fun registrySource() = ModelCollisionMeshSource(resolve = registry::resolve, localPath = { File(registry.root, it).path })
 
     @AfterEach
     fun tearDown() {
@@ -138,7 +141,7 @@ class MeshColliderMeshRefTest {
     @Test
     fun MeshRef_ModelIsReadOnceAndShared() {
         var loads = 0
-        val real = ModelCollisionMeshSource.forRegistry(registry)
+        val real = registrySource()
         CollisionMeshes.source = CollisionMeshSource { loads++; real.load(it) }
 
         val a = meshColliderFromModel(guidValue).toShapeOrNull()

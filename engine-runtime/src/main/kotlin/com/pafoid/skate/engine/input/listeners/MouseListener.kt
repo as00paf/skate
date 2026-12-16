@@ -134,10 +134,6 @@ class MouseListener {
         }
     }
 
-    /** Pointer in [pointerSource] units (the space of [viewRect]). */
-    fun pointerX(): Float = readPointer()[0]
-    fun pointerY(): Float = readPointer()[1]
-
     fun isInsideView(): Boolean = readPointer().let { ViewportPointerMapping.contains(it[0], it[1], viewRect) }
 
     /** Offset from the view's top-left in pointer units, clamped to the view. */
@@ -170,9 +166,6 @@ class MouseListener {
         }
         return viewPress[button] == PRESS_IN_VIEW
     }
-
-    /** This frame's motion in render-target pixels. */
-    fun deltaTarget(): Pair<Float, Float> = ViewportPointerMapping.deltaToTarget(dx, dy, viewRect, targetWidth, targetHeight)
 
     private fun readPointer(): FloatArray = pointer.also { pointerSource.read(it) }
 

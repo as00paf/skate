@@ -3,6 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ImportOrdering:SkateMcp.kt$import com.pafoid.skate.editor.capture.CaptureImages import com.pafoid.skate.editor.operations.EditorOperations import com.pafoid.skate.editor.operations.OpAttachment import com.pafoid.skate.editor.operations.OperationDocs import com.pafoid.skate.editor.operations.EditorSession import com.pafoid.skate.editor.operations.OpFailure import com.pafoid.skate.editor.operations.OpResult import com.pafoid.skate.editor.operations.Operation import com.pafoid.skate.editor.operations.QueryOps import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession import com.pafoid.skate.editor.operations.findProjectFile import com.pafoid.skate.editor.operations.headlessEditorSession import kotlinx.serialization.json.Json import kotlinx.serialization.json.JsonElement import kotlinx.serialization.json.JsonNull import kotlinx.serialization.json.JsonObject import kotlinx.serialization.json.JsonObjectBuilder import kotlinx.serialization.json.JsonPrimitive import kotlinx.serialization.json.buildJsonArray import kotlinx.serialization.json.buildJsonObject import kotlinx.serialization.json.booleanOrNull import kotlinx.serialization.json.contentOrNull import kotlinx.serialization.json.jsonObject import kotlinx.serialization.json.jsonPrimitive import kotlinx.serialization.json.put import kotlinx.serialization.json.putJsonArray import kotlinx.serialization.json.putJsonObject import java.io.File import java.util.Base64</ID>
+    <ID>LongMethod:McpDocs.kt$McpDocs$fun markdown(server: SkateMcpServer = SkateMcpServer()): String</ID>
     <ID>MaxLineLength:AiKitToolsTest.kt$AiKitToolsTest$assertTrue(SESSION_TOOLS.containsAll(AiKitManifest.readOnlySessionTools), "${AiKitManifest.readOnlySessionTools} not in $SESSION_TOOLS")</ID>
     <ID>MaxLineLength:CaptureToolTest.kt$CaptureToolTest$Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")!!)</ID>
     <ID>MaxLineLength:CaptureToolTest.kt$CaptureToolTest$assertEquals("false", call(1, "project_create", """{"name":"Shots","folder":"$folder","copyEngineDefaults":false}""")["isError"]!!.jsonPrimitive.content)</ID>
@@ -12,13 +13,21 @@
     <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$call(4, tool("input.editProjectActions"), """{"actions":${set.toJson()}}""").let { (e, text) -&gt; assertTrue(!e, text) }</ID>
     <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$return (res["isError"]!!.jsonPrimitive.content == "true") to res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content</ID>
     <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$val rebind = """{"kind":"rebind","action":"${CharacterActions.JUMP}","index":0,"binding":{"type":"key","key":$F9}}"""</ID>
-    <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("""{ "mcpServers": { "skate": { "command": "C:/path/to/tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat" } } }""")</ID>
-    <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.")</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$File(projectDir, "Assets/Scripts/Boom.lua").apply { parentFile.mkdirs() }.writeText("function onUpdate(ctx, dt)\n error('kaboom')\nend")</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$assertTrue(mcp.isFile &amp;&amp; File(projectDir, "AGENTS.md").isFile, "AI files on by default, as in the editor's wizard")</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$ok("component.set", """{"scene":"$scene","entity":"Bomb","component":"ScriptComponent","fields":{"path":"Assets/Scripts/Boom.lua"}}""")</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$ok("entity.createPrimitive", """{"scene":"$scene","type":"SPHERE","name":"Ball","halfExtents":"0.5,0.5,0.5","body":"DYNAMIC"}""")</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$return (res["isError"]!!.jsonPrimitive.content == "true") to res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$val created = Json.parseToJsonElement(ok("project.create", """{"name":"$name","folder":"$folder","copyEngineDefaults":false}""")).jsonObject</ID>
+    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$val line = """{"jsonrpc":"2.0","id":${++id},"method":"tools/call","params":{"name":"$tool","arguments":$args}}"""</ID>
+    <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("A project created with its AI files already has the config (`.mcp.json` for Claude Code, `.vscode/mcp.json`")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("Model Context Protocol server (stdio, newline-delimited JSON-RPC 2.0) over the Skate editor's operations. It")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("One tool per editor operation (`EditorOperations.all`), named after its id with `.` as `_`, with a JSON")</ID>
+    <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("`bin\\add-to-path.cmd` (Windows) or `bin/add-to-path.sh` (Linux, macOS) once, and AI tools start it by name.")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("`image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("folder), opened first when it is not the open project. Required arguments are marked `*`. Kinds: `query`")</ID>
+    <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("for VS Code). From an engine checkout, `gradlew.bat installDist` builds the same install in `build/install/skate`.")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("history, assets kept as path references). Edits stay in memory until `save`, as in the editor. With no")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("is headless, except for the pixel operations (kind `needs display`, such as `scene_capture`): they render in")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("one hidden window the session opens on first use, on its own render thread, and return each image as MCP")</ID>
@@ -43,7 +52,6 @@
     <ID>MaxLineLength:SkateMcpServerTest.kt$SkateMcpServerTest$val (e1, created) = call(2, "project_create", """{"name":"Fresh","folder":"$folder","copyEngineDefaults":false}""")</ID>
     <ID>MaxLineLength:SkateMcpServerTest.kt$SkateMcpServerTest$val (e6, export) = call(20, "project_export", """{"project":"$project","outputDir":"$out","target":"PACK_ONLY"}""")</ID>
     <ID>MaxLineLength:SkateMcpServerTest.kt$SkateMcpServerTest$val tools = rpc("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }</ID>
-    <ID>NoUnusedImports:InputToolsTest.kt$com.pafoid.skate.mcp.InputToolsTest.kt</ID>
     <ID>ReturnCount:SkateMcp.kt$SkateMcpServer$fun handle(line: String): String?</ID>
     <ID>SwallowedException:SkateMcp.kt$SkateMcpServer$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SkateMcp.kt$SkateMcpServer$e: Exception</ID>

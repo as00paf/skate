@@ -75,9 +75,6 @@ class InputProvider(
     fun isLeftMouseButtonDown(ignoreImGui: Boolean = false) =
         mouseListener.isMouseButtonDown(MouseButtons.LEFT, ignoreImGui)
 
-    fun isRightMouseButtonDown(ignoreImGui: Boolean = false) =
-        mouseListener.isMouseButtonDown(MouseButtons.RIGHT, ignoreImGui)
-
     fun isMiddleMouseButtonDown(ignoreImGui: Boolean = false) =
         mouseListener.isMouseButtonDown(MouseButtons.MIDDLE, ignoreImGui)
 
@@ -86,7 +83,6 @@ class InputProvider(
 
     fun mouseButtonBeginPress(button: Int) = mouseListener.mouseButtonBeginPress(button)
     fun leftMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.LEFT)
-    fun rightMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.RIGHT)
     fun middleMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.MIDDLE)
 
     fun isInsideViewport(): Boolean {
@@ -102,7 +98,6 @@ class InputProvider(
     fun getAxis(jid: Int, axis: Int): Float = gamepadListener.getAxis(jid, axis)
     fun getButtons(jid: Int): BooleanArray? = gamepadListener.getButtons(jid)
     fun buttonPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonPressed(jid, button)
-    fun buttonWasPressed(jid: Int, button: Int): Boolean = gamepadListener.buttonWasPressed(jid, button)
     fun buttonBeginPress(jid: Int, button: Int): Boolean = gamepadListener.buttonBeginPress(jid, button)
     fun getCursorMode(): CursorMode = backend.cursorMode()
 

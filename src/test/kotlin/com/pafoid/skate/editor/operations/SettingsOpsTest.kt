@@ -82,6 +82,23 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Languages_SetSupportedAndStartup_UndoRestores() {
+        val before = project.supportedLanguages to project.startupLanguage
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"en, fr ,en"}"""))
+        assertEquals(listOf("en", "fr"), project.supportedLanguages)
+        assertEquals("en", project.startupLanguage, "the current start language when still offered")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr"}"""))
+        assertEquals("de", project.startupLanguage, "else the first")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr","startup":"fr"}"""))
+        assertEquals("fr", project.startupLanguage)
+        assertFalse(ok(ProjectSettingsOps.setLanguages, """{"languages":"de,fr","startup":"fr"}"""), "already set")
+        assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":"de","startup":"it"}""").contains("'startup' must be one of"))
+        assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":" , "}""").contains("at least one"))
+        repeat(3) { session.undo() }
+        assertEquals(before, project.supportedLanguages to project.startupLanguage)
+    }
+
+    @Test
     fun BadArguments_AreReportedNotThrown() {
         assertTrue(failed(ProjectSettingsOps.setShadowQuality, """{"quality":"extreme"}""").contains("must be one of"))
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))

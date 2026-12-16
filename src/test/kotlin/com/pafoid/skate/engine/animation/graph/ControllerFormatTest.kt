@@ -48,7 +48,6 @@ class ControllerFormatTest {
         assertTrue(inferred.isNotEmpty())
         assertEquals(setOf("swimSpeed", "swimPitch"), inferred.filter { it.type == ParameterType.FLOAT }.map { it.name }.toSet())
         assertTrue(inferred.filter { it.type != ParameterType.FLOAT }.all { it.type == ParameterType.BOOL }, "every skater condition is '<state> TRUE'")
-        assertEquals(ControllerParameters.usedNames(skater), inferred.map { it.name })
         assertTrue(skater.warnings().isEmpty(), "nothing declared, every state has a clip: no warnings")
     }
 

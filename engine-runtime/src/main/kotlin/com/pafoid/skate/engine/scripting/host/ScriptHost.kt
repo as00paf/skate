@@ -34,6 +34,11 @@ data class ScriptError(
     }
 }
 
+/** A script instance holding resources (a JavaScript context) that a project script releases without `onDestroy`. */
+interface DisposableScript {
+    fun dispose()
+}
+
 interface ScriptFactory {
     fun instantiate(): Script
 }

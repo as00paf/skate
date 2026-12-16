@@ -104,9 +104,27 @@ class EditorSession(
         factory().also { renderHost = it }
     }
 
+    private var playEngine: HeadlessPlayEngine? = null
+
+    /**
+     * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
+     * [close] (reopened when another project is open). Its project is the file on disk; scenes come from the session.
+     */
+    fun playEngine(): HeadlessPlayEngine {
+        val file = projectFile
+        playEngine?.let { if (it.projectFile == file) return it else closePlayEngine() }
+        return HeadlessPlayEngine(file, engine.logger).also { playEngine = it }
+    }
+
+    private fun closePlayEngine() {
+        playEngine?.let { runCatching { it.close() } }
+        playEngine = null
+    }
+
     fun close() {
         renderHost?.let { host -> runCatching { host.close() } }
         renderHost = null
+        closePlayEngine()
         if (projects.hasProject()) projects.closeProject()
         headlessPhysics?.destroy()
         headlessPhysics = null

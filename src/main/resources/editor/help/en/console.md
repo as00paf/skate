@@ -24,6 +24,10 @@ The **Engine** and **Editor** tabs separate the messages of the game engine from
 
 Script errors that happen while the game is playing also appear here, with the script name and line.
 
+## Code tab
+
+The **Code** tab lists the errors of the project's game code (`Code/`): compile errors, and errors its systems raise during Play (a system that fails stops until the next reload or Play). Click an error to open its file at the line in the [Script Editor](script_editor.md). While the code has errors, the last version that compiled keeps running.
+
 ## Related windows
 
 - [Command History](command_history.md): the editor actions behind the Action lines.

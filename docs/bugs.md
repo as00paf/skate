@@ -115,6 +115,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Measured: adding `lwjgl` and `lwjgl-assimp` `3.3.6:natives-linux` to the CLI classpath makes `skate sample feature-showcase` and `skate pack` pass on Linux. Bullet, Jolt and imgui Linux natives are not needed for either step.
 - Fix (proposed, TLG): give `:tools:cli`'s runtime classpath the LWJGL natives of the host OS when it is not Windows (`tools/cli/build.gradle.kts`: `runtimeOnly("org.lwjgl:<module>:$lwjgl:natives-linux")` for the same module list as the root, chosen by `OperatingSystem.current()`; macOS gets `natives-macos`/`natives-macos-arm64`). `:android`'s `skateCli` configuration resolves that runtime classpath, so `showcasePack` picks it up with no change to the workflow. Leave the root and game jars alone: the per-platform game jars (`gameLibsJar*`) assume Windows natives on the root runtime classpath. Verify with `gh workflow run android-smoke.yml`.
 
+### BUG-033 — Exported games never show the splash screen: `SplashRenderer` is built but never drawn (P2, owner: TLG, REN reviews) — OPEN (QA-50)
+- Found by QA-50: ProGuard `-printusage` reports `SplashRenderer.render` unreachable from every entry point; `RenderResources.splash` is never read.
+- Repro (headless reading, not run): set Project Settings > Game > Splash to an image and `splashSeconds` > 0, export the game, launch it. The editor and `AssetsPacker.exportArt` pack the image and the seconds (`ExportArt`), but nothing in `engine-desktop/.../launcher` (`GameMain`, `GameStartup`, `GameView`) or `android/` reads them or calls `SplashRenderer.render`, so the game opens on its first scene with no splash.
+- Cause: AST-15 §5 planned "`GameMain` draws `splashPath` … for `splashSeconds` with `SplashRenderer`" (owner `GameMain`: TLG/GPL, REN reviews); that step was never wired. `RenderResourcesFactory` still builds the renderer (and a quad) at startup.
+- Fix: wire the splash in the game launcher as AST-15 §5 describes, or drop the splash settings and `SplashRenderer` together. Cleanup report: docs/audit/cleanup-report.md (REN).
+
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
 ## Suspected (from source markers, to verify at runtime)
@@ -137,12 +143,6 @@ Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos valid
 ## QA-07 — test source set compiles; remaining state
 
 `cmd.exe /c gradlew.bat test` is fully green as of QA-08 (no test-failure entries remain).
-
-### Quarantined tests (moved to `src/test-quarantine/`, not in any source set; need rewrite, owner QA)
-`PhysicsComponentTest`, `PlayerStateManagerTest`, `PointLightComponentsTest` (`useAmbient` gone), `GridLinesTest` (`GridConfig` gone),
-`GameObjectManagerTest` (physics registration moved to `PhysicsSystem`), `RenderPipelineTest` (`createProjectionMatrix`/`projectionSize` gone),
-`SceneActionHandlerTest`, `SceneActionHandlerTargetingTest`, `ViewportActionHandlerDuplicateFlowTest` (`EditorMutationGate`/`ProjectMetadata` gone),
-`ProjectActionHandlerTest` (replaced by `ProjectActionHandlerFileOpsTest`, 4 tests).
 
 ### Production bugs revealed
 - BUG-015/016/017: fixed by QA-08 (ProjectSettingsWindow now publishes `ProjectEvent.SaveRequested`; TexturesTab publishes `ViewportAction.DropTexture`; `StringManager.setLocale` uses the originally loaded base path).

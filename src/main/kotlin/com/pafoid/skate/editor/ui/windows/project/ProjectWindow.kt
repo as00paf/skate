@@ -8,6 +8,10 @@ import com.pafoid.skate.editor.events.PrefabAction
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.scripting.ScriptTemplates
+import com.pafoid.skate.editor.scripting.code.CodeFileKind
+import com.pafoid.skate.editor.scripting.code.CodeTemplates
+import com.pafoid.skate.editor.events.CodeEvent
+import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.animation.clipeditor.OpenAnimationClip
@@ -116,6 +120,7 @@ class ProjectWindow(
 
     private var creatingInPath: String? = null
     private var creatingIsDir = false
+    private var creatingCode: CodeFileKind? = null
     private val createInput = ImString("", 128)
 
     override val icon: String = Icons.FOLDER
@@ -165,7 +170,7 @@ class ProjectWindow(
                         ImGui.openPopup(ITEM_MENU)
                     }
                     renderContextMenu()
-                    EmptySpaceMenu.render(stringManager, "##project_empty_space", EmptySpaceItem.PROJECT, ::onEmptySpace)
+                    EmptySpaceMenu.render(stringManager, "##project_empty_space", EmptySpaceItem.PROJECT, { newCodeFileMenu(null) }, ::onEmptySpace)
                     handleInlineInput()
                 }
                 ImGui.endChild()
@@ -238,7 +243,8 @@ class ProjectWindow(
         }
 
         val starIcon = if (item.isFavorite) "${Icons.STAR} " else ""
-        val headerLabel = "${starIcon}${Icons.FOLDER} ${item.name}"
+        val folderIcon = if (CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())) Icons.FILE_CODE else Icons.FOLDER
+        val headerLabel = "${starIcon}$folderIcon ${item.name}"
 
         if (reveal.shouldOpen(item.path)) ImGui.setNextItemOpen(true)
         val opened = treeNodeEx(item.path, 0, headerLabel)
@@ -335,7 +341,9 @@ class ProjectWindow(
                 eventSystem.publish(PrefabAction.OpenEditScene(item.file))
             }
             FileType.SCRIPT_KOTLIN -> {
-                if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true)) {
+                if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true) ||
+                    CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
+                ) {
                     eventSystem.publish(ScriptEditorAction.Open(item.file))
                     eventSystem.publish(WindowAction.Show(ScriptEditorActionHandler.WINDOW))
                 } else {
@@ -384,6 +392,7 @@ class ProjectWindow(
                         if (stringManager.tipped(menuItem("${Icons.PLUS} ${stringManager.getString("context.project.new_file")}"), "context.project.new_file")) {
                             showCreateDialog(isDirectory = false, target)
                         }
+                        if (CodeTemplates.isCodeFile(target.file, projectManager.getProjectDirectory())) newCodeFileMenu(target)
                         separator()
                         if (stringManager.tippedWith(menuItem("${Icons.STAR} ${if (target.isFavorite)
                             stringManager.getString("context.project.remove_favorite")
@@ -476,6 +485,7 @@ class ProjectWindow(
         val targetDir = parent?.file ?: projectManager.getProjectDirectory() ?: return
         creatingInPath = targetDir.absolutePath
         creatingIsDir = isDirectory
+        creatingCode = null
         createInput.set(
             if (isDirectory) {
                 stringManager.getString("context.project.default_new_folder")
@@ -483,6 +493,24 @@ class ProjectWindow(
                 stringManager.getString("context.project.default_new_file")
             }
         )
+    }
+
+    /**
+     * *New Code file*: a module, component or system from its template, in [folder] (inside `Code/`) or in `Code/`
+     * itself (created when missing). The name is typed inline, like a new file.
+     */
+    private fun newCodeFileMenu(folder: FileSystemItem?) {
+        val root = projectManager.getProjectDirectory() ?: return
+        if (!stringManager.tipped(ImGui.beginMenu("${Icons.FILE_CODE} ${stringManager.getString("context.project.new_code")}###new_code_file"), "context.project.new_code")) return
+        CodeFileKind.entries.forEach { kind ->
+            if (stringManager.tipped(menuItem(stringManager.getString(kind.labelKey)), kind.labelKey)) {
+                creatingInPath = (folder?.file ?: File(root, CODE_DIR)).absolutePath
+                creatingIsDir = false
+                creatingCode = kind
+                createInput.set(stringManager.getString("${kind.labelKey}.default_name"))
+            }
+        }
+        ImGui.endMenu()
     }
 
     private fun startRename(item: FileSystemItem) {
@@ -531,10 +559,10 @@ class ProjectWindow(
         creatingInPath?.let { path ->
             pushID("inline_create")
             text(
-                if (creatingIsDir) {
-                    stringManager.getString("lbl.project.inline_new_folder")
-                } else {
-                    stringManager.getString("lbl.project.inline_new_file")
+                when {
+                    creatingCode != null -> stringManager.getString("lbl.project.inline_new_code", stringManager.getString(creatingCode!!.labelKey))
+                    creatingIsDir -> stringManager.getString("lbl.project.inline_new_folder")
+                    else -> stringManager.getString("lbl.project.inline_new_file")
                 }
             )
             sameLine()
@@ -542,7 +570,11 @@ class ProjectWindow(
             val enterPressed = inputText("##create_input", createInput)
             if (isKeyPressed(GLFW.GLFW_KEY_ENTER) || enterPressed) {
                 val name = createInput.get().trim()
-                if (name.isNotEmpty()) {
+                val code = creatingCode
+                if (name.isNotEmpty() && code != null) {
+                    eventSystem.publish(CodeEvent.NewFile(File(path), code, name))
+                    needsRefresh = true
+                } else if (name.isNotEmpty()) {
                     val newFile = File(path, name)
                     eventSystem.publish(CreateFileRequested(newFile.absolutePath, creatingIsDir))
                     needsRefresh = true

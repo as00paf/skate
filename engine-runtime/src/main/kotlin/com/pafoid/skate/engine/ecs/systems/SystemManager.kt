@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.reflect.KClass
 
 class SystemManager {
@@ -34,7 +36,7 @@ class SystemManager {
 
     fun start() {
         sortSystemsIfNeeded()
-        systems.forEach { it.start() }
+        systems.forEach { call(it, SystemStage.START) { it.start() } }
         hasStarted = true
     }
 
@@ -45,7 +47,7 @@ class SystemManager {
         loadedScene = scene
         paused = false
         systems.forEach {
-            it.init(scene)
+            call(it, SystemStage.INIT) { it.init(scene) }
         }
     }
 
@@ -58,20 +60,20 @@ class SystemManager {
         // Snapshot: systems may be added/removed (deferred) while updating
         updating = true
         try {
-            runPhase(SystemPhase.PRE_UPDATE) { it.update(dt) }
+            runPhase(SystemPhase.PRE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
 
             if (!paused) accumulator += dt
             var steps = 0
             while (!paused && accumulator >= fixedTimeStep && steps < maxFixedSteps) {
-                runPhase(SystemPhase.FIXED_UPDATE) { it.fixedUpdate(fixedTimeStep) }
+                runPhase(SystemPhase.FIXED_UPDATE, SystemStage.FIXED_UPDATE) { it.fixedUpdate(fixedTimeStep) }
                 accumulator -= fixedTimeStep
                 steps++
             }
             if (steps == maxFixedSteps) accumulator = accumulator.coerceAtMost(fixedTimeStep)
 
             updateFixedStepAlpha()
-            runPhase(SystemPhase.UPDATE) { it.update(dt) }
-            runPhase(SystemPhase.LATE_UPDATE) { it.update(dt) }
+            runPhase(SystemPhase.UPDATE, SystemStage.UPDATE) { it.update(dt) }
+            runPhase(SystemPhase.LATE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
         } finally {
             updating = false
         }
@@ -88,7 +90,7 @@ class SystemManager {
     fun render() {
         sortSystemsIfNeeded()
         val alpha = if (fixedTimeStep > 0f) (accumulator / fixedTimeStep).coerceIn(0f, 1f) else 0f
-        runPhase(SystemPhase.RENDER) { it.render(alpha) }
+        runPhase(SystemPhase.RENDER, SystemStage.RENDER) { it.render(alpha) }
     }
 
     /** Systems in execution order (phase, then dependency order, then registration order). */
@@ -100,11 +102,36 @@ class SystemManager {
     private var updating = false
     private val pendingRemovals = mutableListOf<System>()
 
-    private inline fun runPhase(phase: SystemPhase, action: (System) -> Unit) {
+    private inline fun runPhase(phase: SystemPhase, stage: SystemStage, action: (System) -> Unit) {
         for (system in _systems.toTypedArray()) {
             if (!system.enabled || system.phase != phase || system in pendingRemovals) continue
             if (paused && phase != SystemPhase.RENDER && !system.runsWhilePaused) continue
-            action(system)
+            call(system, stage) { action(system) }
+        }
+    }
+
+    private val errorHandlers = IdentityHashMap<System, SystemErrorHandler>()
+    private val failedSystems: MutableSet<System> = Collections.newSetFromMap(IdentityHashMap())
+
+    /** True once the [SystemErrorHandler] of [system] disabled it; cleared when the system is removed. */
+    fun isFailed(system: System): Boolean = system in failedSystems
+
+    /**
+     * Runs one lifecycle call of [system]. Without a handler the exception propagates; with one it goes to the
+     * handler, and a failed system gets no call but [SystemStage.DESTROY]. JVM errors (out of memory) always propagate.
+     */
+    private inline fun call(system: System, stage: SystemStage, block: () -> Unit) {
+        val handler = errorHandlers[system] ?: return block()
+        if (stage != SystemStage.DESTROY && system in failedSystems) return
+        try {
+            block()
+        } catch (e: VirtualMachineError) {
+            throw e
+        } catch (e: Throwable) {
+            if (handler.onError(system, stage, e) == SystemErrorAction.DISABLE) {
+                failedSystems.add(system)
+                system.enabled = false
+            }
         }
     }
 
@@ -113,15 +140,20 @@ class SystemManager {
         pendingRemovals.clear()
     }
 
-    fun addSystem(system: System, isRunning: Boolean = false) {
+    /**
+     * Registers [system]. With [onError], every exception of its lifecycle calls goes to that handler instead of
+     * the caller (see [SystemErrorHandler]); the system stays itself, so [getSystem] and ordering see its type.
+     */
+    fun addSystem(system: System, isRunning: Boolean = false, onError: SystemErrorHandler? = null) {
         system.randomService = random
+        if (onError != null) errorHandlers[system] = onError
         if (!isRunning) {
             _systems.add(system)
             systemsNeedSort = true
             loadedScene?.let { scene ->
-                system.init(scene)
+                call(system, SystemStage.INIT) { system.init(scene) }
                 if (hasStarted) {
-                    system.start()
+                    call(system, SystemStage.START) { system.start() }
                 }
             }
         } else {
@@ -136,6 +168,8 @@ class SystemManager {
         }
         _systems.remove(system)
         pendingSystems.remove(system)
+        errorHandlers.remove(system)
+        failedSystems.remove(system)
         systemsNeedSort = true
     }
 
@@ -157,10 +191,10 @@ class SystemManager {
         pendingSystems.forEach { system ->
             _systems.add(system)
             if (scene != null) {
-                system.init(scene)
+                call(system, SystemStage.INIT) { system.init(scene) }
             }
             if (hasStarted) {
-                system.start()
+                call(system, SystemStage.START) { system.start() }
             }
             systemsNeedSort = true
         }
@@ -170,18 +204,20 @@ class SystemManager {
 
     fun resetSystemCaches() {
         _systems.forEach { system ->
-            system.invalidateCache()
+            call(system, SystemStage.INVALIDATE_CACHE) { system.invalidateCache() }
         }
         pendingSystems.forEach { system ->
-            system.invalidateCache()
+            call(system, SystemStage.INVALIDATE_CACHE) { system.invalidateCache() }
         }
     }
 
     fun destroy() {
-        _systems.forEach { it.destroy() }
+        _systems.forEach { call(it, SystemStage.DESTROY) { it.destroy() } }
         _systems.clear()
         pendingSystems.clear()
         pendingRemovals.clear()
+        errorHandlers.clear()
+        failedSystems.clear()
         accumulator = 0f
         loadedScene = null
         hasStarted = false

@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowControll
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip

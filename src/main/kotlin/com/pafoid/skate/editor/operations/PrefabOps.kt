@@ -64,10 +64,9 @@ object PrefabOps {
             val engine = session.engine
             val before = scene.children.toSet()
             session.execute(SpawnPrefabCommand(args.prefab, args.position, args.material, engine.prefabsGenerator, engine.gameObjectManager, scene))
-            // The command adds to the object manager's scene, which a headless session has not started.
             val spawned = scene.children.firstOrNull { it !in before } ?: run {
                 session.undo()
-                throw OpFailure("The spawned ${args.prefab.name} did not reach scene '${scene.name}': its object manager runs another scene")
+                throw OpFailure("The spawned ${args.prefab.name} did not reach scene '${scene.name}'")
             }
             scene.isDirty = true
             return OpResult.Ok(buildJsonObject { put("changed", true); put("entity", spawned.name) })

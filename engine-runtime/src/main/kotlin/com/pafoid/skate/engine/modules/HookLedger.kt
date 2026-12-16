@@ -118,6 +118,22 @@ class HookLedger(
         entries += Entry(owner, kind, key, scope, undo)
     }
 
+    /**
+     * A registration of [kind] under [key] that these hooks do not know (script data components, script systems):
+     * refused like the others when another owner holds it, or when [heldByRegistry]; otherwise [apply] runs and
+     * [release] runs [undo]. [scope] separates registries (one per engine); null for process-wide ones.
+     */
+    @Synchronized
+    internal fun claimExternal(kind: String, key: String, scope: Any?, heldByRegistry: Boolean, apply: () -> Unit, undo: () -> Unit) =
+        claim(kind, key, scope, heldByRegistry, undo, apply)
+
+    /** [system] under [key] instead of its class (several script systems share one class). Needs [EngineTargets]. */
+    @Synchronized
+    internal fun system(system: System, key: String) {
+        val systems = targets().systems
+        claim("system", key, systems, false, { systems.removeSystem(system); system.destroy() }) { systems.addSystem(system) }
+    }
+
     /** Records a registration made outside these hooks, so [release] and rollbacks undo it with the others. */
     @Synchronized
     internal fun track(kind: String, key: String, undo: () -> Unit) {
@@ -152,7 +168,7 @@ class HookLedger(
     override fun system(system: System) {
         val systems = targets().systems
         val type = system::class
-        claim("system", type.java.name, systems, systems.systems.any { it::class == type }, { systems.removeSystem(system) }) {
+        claim("system", type.java.name, systems, systems.systems.any { it::class == type }, { systems.removeSystem(system); system.destroy() }) {
             systems.addSystem(system)
         }
     }

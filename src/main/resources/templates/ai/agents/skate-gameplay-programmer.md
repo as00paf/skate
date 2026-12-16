@@ -29,8 +29,8 @@ opponents, saves and input actions. Take one behaviour at a time: build it, chec
 - One `skate batch` with `scene.run` (enough frames for the behaviour) and `logs.list`: zero `ERROR` entries and
   a `PASS` line for every test. No `PASS` line is a failure, not a pass.
 - Break the behaviour once on purpose and see its test fail, then restore it.
-- Player input cannot be scripted in a headless run yet: test the logic behind the input, and list the controls a
-  person must try.
+- Drive player input with an `--input` timeline of the project's actions (skate-testing), check the result with
+  `--track` or a test script, and list the controls a person must still try for feel.
 
 ## Report
 

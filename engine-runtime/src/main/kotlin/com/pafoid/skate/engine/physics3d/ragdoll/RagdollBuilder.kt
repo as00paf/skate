@@ -45,9 +45,6 @@ object RagdollBuilder {
     /** A bone name without its rig prefix (`mixamorig:Hips` -> `Hips`). */
     fun baseName(name: String): String = name.substringAfterLast(':')
 
-    fun buildMixamoRagdoll(physics: IPhysics3D, skeleton: Skeleton, totalMass: Float = DEFAULT_RAGDOLL_MASS): RagdollComponent =
-        RagdollComponent().also { buildInto(physics, skeleton, it, totalMass) }
-
     /**
      * Bodies are added to [physics]; joints are not (the physics system adds them with the component). False for a
      * skeleton without bones.

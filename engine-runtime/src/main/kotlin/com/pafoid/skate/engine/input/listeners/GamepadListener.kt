@@ -88,8 +88,6 @@ class GamepadListener(private val logger: LoggerService, private val backend: In
 
     fun buttonBeginPress(jid: Int, button: Int): Boolean = isGamepadPresent(jid) && buttonStates.beginPress(jid, button)
 
-    fun buttonWasPressed(jid: Int, button: Int): Boolean = isGamepadPresent(jid) && buttonStates.changed(jid, button)
-
     fun refreshConnectedGamepads() {
         for (i in 0 until slots) {
             registry.setPresent(i, backend.isJoystickPresent(i)) { backend.joystickName(i) }

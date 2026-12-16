@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.scripting.DiagnosticSource
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
@@ -34,6 +35,7 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -87,7 +89,13 @@ class ScriptEditorWindow(
     private var cursorPos = 0
     private var jumpToLine = -1
 
-    private val pendingOpen = ConcurrentLinkedQueue<File>()
+    private val pendingOpen = ConcurrentLinkedQueue<ScriptEditorAction.Open>()
+
+    /** The project module's errors (`Code/**/*.kt`): its compiler checks those files, not the script host. */
+    @Volatile
+    private var codeErrors: List<ScriptError> = emptyList()
+    @Volatile
+    private var codeErrorsChanged = false
     private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
     private val compiler = Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-diagnostics").apply { isDaemon = true } }
     private val host by lazy { KotlinScriptHost() }
@@ -185,7 +193,11 @@ class ScriptEditorWindow(
     }
 
     init {
-        events.subscribe<ScriptEditorAction.Open> { pendingOpen.add(it.file) }
+        events.subscribe<ScriptEditorAction.Open> { pendingOpen.add(it) }
+        events.subscribe<CodeEvent.StateChanged> {
+            codeErrors = it.state.errors
+            codeErrorsChanged = true
+        }
         // Marked saved only once the write succeeded; a failure opens the error dialog instead.
         events.subscribe<ScriptEditorAction.Saved> { saved ->
             tabs.documents.filter { it.file.absoluteFile == saved.file.absoluteFile && it.text == saved.text }.forEach { it.markSaved() }
@@ -224,8 +236,13 @@ class ScriptEditorWindow(
 
     private fun drainPending() {
         while (true) {
-            val file = pendingOpen.poll() ?: break
-            open(file)
+            val request = pendingOpen.poll() ?: break
+            open(request.file)
+            request.line?.let { jumpToLine = it }
+        }
+        if (codeErrorsChanged) {
+            codeErrorsChanged = false
+            tabs.documents.filter { it.isModuleSource }.forEach(::showCodeErrors)
         }
         while (true) {
             val update = pendingRuntime.poll() ?: break
@@ -443,6 +460,7 @@ class ScriptEditorWindow(
     /** Compiles off the UI thread; results arrive through [pendingRuntime]. */
     private fun check(doc: ScriptDocument?) {
         doc ?: return
+        if (doc.isModuleSource) return showCodeErrors(doc)
         if (!doc.isCompiled) {
             doc.clearDiagnostics(DiagnosticSource.COMPILE)
             return
@@ -455,6 +473,10 @@ class ScriptEditorWindow(
             }
             pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, errors))
         }
+    }
+
+    private fun showCodeErrors(doc: ScriptDocument) {
+        doc.setDiagnostics(DiagnosticSource.COMPILE, codeErrors.filter { doc.matchesPath(it.path) }.map { ScriptDiagnostic.from(it, DiagnosticSource.COMPILE) })
     }
 
     private fun editor(doc: ScriptDocument) {
