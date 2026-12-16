@@ -110,6 +110,9 @@ class EditorSession(
     /** Encodes `scene.record`'s mp4: ffmpeg from the PATH; tests set a fake. */
     var videoEncoder: VideoEncoder = FfmpegEncoder()
 
+    /** Runs the game for `project.play` (a child process); null in a session that cannot play it (the editor's own). */
+    var gamePlayer: GamePlayer? = null
+
     /**
      * The project's game module (`Code/`): a headless session loads it at project open
      * ([attachCodeModule]); null while no project is open or in a session that does not host one.

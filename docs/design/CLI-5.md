@@ -451,6 +451,38 @@ slices.
   "stats", "errors", "warnings" }`; `frames` is null once the mp4 exists and `--keepFrames` is off. Output in
   `Captures/record/<scene>-<time>/` (`video.mp4`, `sheet.png`, `frames/`). The MCP tool attaches the sheet only.
 
+## Notes from CLI-5e
+
+- **Child process.** `project.play` runs the game through the session's `GamePlayer` (interface in
+  `editor/operations`; `ProcessGamePlayer` in `editor/capture`, which also draws the contact sheet with Java2D).
+  Headless sessions get one; the editor's own session has none and the operation says so. The game's stdout and
+  stderr go to files; on a timeout the game and every process it started are killed.
+- **What it plays.** With `--build`, a folder (on Windows its one top-level `.exe`, else `skate-game.jar`, else its
+  only `.jar`), a `.jar` (run with the tool's own Java) or an `.exe`. Without it, `project.export` with the host's
+  desktop target, the jar launcher and no compression, into `.skate/play/build`, **not saved first**: the game plays
+  the project as saved on disk, and the result warns when the session has unsaved changes.
+- **Automation file** (`PlayAutomation`, path in the environment variable `SKATE_PLAY_AUTOMATION`): version, seconds,
+  start scene by name, window visible/hidden, width/height, the input timeline as a JSON array (`t` keys only; a
+  `frame` key fails the call), `logFile` (JSONL `{"t","level","source","message","stack"?}`, source `crash` for the
+  uncaught exception) and `frameTimesFile` (one dt in ms per line). The player creating `logFile` is the
+  acknowledgement: such a game is killed only after seconds + 30 s (then `exit: timeout`); a build that never
+  creates it does not read the file and is stopped after seconds + 5 s (`exit: ok`, with a warning listing the
+  options it ignored). Without the log, stderr stands in for it (`WARNING:` lines are warnings, stack lines are
+  dropped).
+- **Screenshots and video** need no player change: the player's `RunCapture` (REN-103) reads
+  `SKATE_RUN_CAPTURE_DIR/_SHOTS/_FPS` and writes `shot-<t>s.png` and `frames/frame-<ms>.jpg` (at most 30 fps). The
+  JPEG frames are resampled to a constant rate (`seq-%05d.jpg`, each frame held until the next) and encoded by the
+  session's `VideoEncoder` (ffmpeg). Shots not taken are listed in `missedShots`.
+- **Crash:** a non-zero exit (not killed) or a `crash` log entry. The report is the crash entry, else stderr from
+  `Exception in thread`, else the new `hs_err_pid*.log` in the build folder, else the exit code with stderr's tail.
+- **Result:** `{ "exit", "exitCode", "crash", "errors", "warnings", "fps": {"avg","low1"} | null, "frames",
+  "seconds", "shots": [{"t","path"}], "missedShots"?, "sheet", "video"?, "videoNote"?, "videoFrames"?, "logs":
+  {"log","stdout","stderr"}, "build", "automationRead", "unknownActions"? }` in `Captures/play/<scene>-<time>/`.
+  The MCP tool attaches the sheet, or the only shot. A crash, a timeout or a logged error fails the call.
+- **Player side (TLG, `engine/launcher`):** reading the automation file is the launcher owner's slice; until it
+  lands, `project.play` works with the current player (shots, video, crash and stderr capture) and reports the rest
+  as not applied.
+
 ## Questions for the human (answered)
 
 A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.

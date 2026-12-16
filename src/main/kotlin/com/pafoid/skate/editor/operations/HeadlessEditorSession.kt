@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.GlRenderHost
+import com.pafoid.skate.editor.capture.ProcessGamePlayer
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
@@ -43,7 +44,8 @@ fun headlessEditorSession(
 /**
  * A headless session with no project open yet, for the operations that open one (`project.create`, `project.load`),
  * as the editor starts before a project is chosen. Pixel operations open [renderHost] on first use (by default a
- * [GlRenderHost] whose engine logs to [console] too; tests pass a fake).
+ * [GlRenderHost] whose engine logs to [console] too; tests pass a fake); `project.play` runs the game through a
+ * [ProcessGamePlayer].
  */
 fun emptyHeadlessEditorSession(
     renderHost: (() -> RenderHost)? = null,
@@ -55,7 +57,10 @@ fun emptyHeadlessEditorSession(
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))
-    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) }).also(::attachCodeModule)
+    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) }).also {
+        it.gamePlayer = ProcessGamePlayer()
+        attachCodeModule(it)
+    }
 }
 
 /** One compiler per process: its warm-up (seconds) and classpath fingerprint are paid once by a long-lived MCP server. */
