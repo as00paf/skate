@@ -49,7 +49,6 @@ class ShaderLoader(
     /** The fallback when an override or its includes fail. */
     fun loadEngine(reference: String, defines: Set<String> = emptySet()): LoadedShader = load(reference, defines, sources.engineOnly())
 
-    fun readSource(reference: String): String? = sources.resolve(reference)?.text
 
     private fun load(reference: String, defines: Set<String>, resolver: ShaderSourceResolver): LoadedShader {
         val id = ShaderSourceResolver.canonical(reference)
@@ -135,8 +134,6 @@ class ShaderLoader(
 
     companion object {
         const val CLASSPATH_DIR = "shaders/"
-
-        const val REPO_DIR = "assets/Shaders"
 
         private const val VERTEX = "vertex"
         private const val FRAGMENT = "fragment"
