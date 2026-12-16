@@ -101,9 +101,11 @@ class EngineDefaultsResolutionTest {
     @Test
     fun UnchangedShaderCopy_FollowsTheEngine_ModifiedCopyOverrides() {
         val source = engineFile("Shaders/skydome.glsl", "// engine")
-        val copy = override("Shaders/skydome.glsl", text = "// engine", copiedSha = Hashing.sha256("// engine".toByteArray()))
+        val copy = override("Shaders/skydome.glsl", text = "// engine",
+            copiedSha = Hashing.sha256("// engine".toByteArray()))
         val paths = paths()
-        assertEquals(source.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"), "unchanged copy is not an override")
+        assertEquals(source.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"),
+            "unchanged copy is not an override")
 
         copy.writeText("// mine")
         assertEquals(copy.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"))

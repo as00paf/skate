@@ -12,18 +12,21 @@ data class LuminanceStats(val low: Int, val median: Int, val high: Int) {
 
     /** Every percentile within [tolerance] levels of [other]'s. */
     fun matches(other: LuminanceStats, tolerance: Int): Boolean =
-        abs(low - other.low) <= tolerance && abs(median - other.median) <= tolerance && abs(high - other.high) <= tolerance
+        abs(low - other.low) <= tolerance && abs(median - other.median) <= tolerance &&
+            abs(high - other.high) <= tolerance
 
     companion object {
         /** Of the pixels in columns [x0] until [x1], rows [y0] until [y1] (top-left origin) of [frame]. */
-        fun of(frame: CapturedFrame, x0: Int = 0, y0: Int = 0, x1: Int = frame.width, y1: Int = frame.height): LuminanceStats {
+        fun of(frame: CapturedFrame, x0: Int = 0, y0: Int = 0, x1: Int = frame.width,
+            y1: Int = frame.height): LuminanceStats {
             require(x0 in 0 until x1 && x1 <= frame.width && y0 in 0 until y1 && y1 <= frame.height) {
                 "region [$x0, $x1) x [$y0, $y1) outside the ${frame.width} x ${frame.height} frame"
             }
             val histogram = IntArray(LEVELS)
             for (y in y0 until y1) for (x in x0 until x1) histogram[luma(frame.pixel(x, y))]++
             val count = (x1 - x0) * (y1 - y0)
-            return LuminanceStats(percentile(histogram, count, 0.02), percentile(histogram, count, 0.5), percentile(histogram, count, 0.98))
+            return LuminanceStats(percentile(histogram, count, 0.02), percentile(histogram, count, 0.5),
+                percentile(histogram, count, 0.98))
         }
 
         /** Rec.709 luma of a packed 0xRRGGBBAA pixel, rounded, 0..255. */

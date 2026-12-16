@@ -21,11 +21,13 @@ class MaterialColorSpaceTest {
         val floats = HashMap<String, FloatArray>()
         val bools = HashMap<String, Boolean>()
         override fun setFloat(name: String, value: Float) { floats[name] = floatArrayOf(value) }
-        override fun setInt(name: String, value: Int) {}
+        override fun setInt(name: String, value: Int) = Unit
         override fun setBool(name: String, value: Boolean) { bools[name] = value }
         override fun setVec2(name: String, x: Float, y: Float) { floats[name] = floatArrayOf(x, y) }
         override fun setVec3(name: String, x: Float, y: Float, z: Float) { floats[name] = floatArrayOf(x, y, z) }
-        override fun setVec4(name: String, x: Float, y: Float, z: Float, w: Float) { floats[name] = floatArrayOf(x, y, z, w) }
+        override fun setVec4(name: String, x: Float, y: Float, z: Float, w: Float) {
+            floats[name] = floatArrayOf(x, y, z, w)
+        }
     }
 
     private fun binder() = MaterialBinder { _, _ -> }
@@ -41,13 +43,15 @@ class MaterialColorSpaceTest {
         assertEquals(0.0331f, Srgb.toLinear(0.2f), 1e-4f)
         // Linear segment near black
         assertEquals(0.02f / 12.92f, Srgb.toLinear(0.02f), 1e-7f)
-        for (c in floatArrayOf(0f, 0.001f, 0.04f, 0.2f, 0.5f, 0.9f, 1f)) assertEquals(c, Srgb.toSrgb(Srgb.toLinear(c)), 1e-5f)
+        for (c in floatArrayOf(0f, 0.001f, 0.04f, 0.2f, 0.5f, 0.9f, 1f)) assertEquals(c, Srgb.toSrgb(Srgb.toLinear(c)),
+            1e-5f)
     }
 
     @Test
     fun Binder_UploadsColourParamsLinear_AndKeepsAlphaAndDataParams() {
         val sink = Sink()
-        val m = Material(baseColor = Vector4f(0.5f, 0.2f, 1f, 0.5f), emissiveFactor = Vector3f(0.5f, 0f, 2f), roughnessFactor = 0.5f)
+        val m = Material(baseColor = Vector4f(0.5f, 0.2f, 1f, 0.5f), emissiveFactor = Vector3f(0.5f, 0f, 2f),
+            roughnessFactor = 0.5f)
         binder().bind(m, sink)
         val base = sink.floats.getValue(Uniforms.BASE_COLOR)
         assertEquals(Srgb.toLinear(0.5f), base[0], 1e-6f)
@@ -64,7 +68,8 @@ class MaterialColorSpaceTest {
     @Test
     fun Binder_TellsTheShaderWhichColourTexturesTheGpuDecodes() {
         val unorm = Sink()
-        binder().bind(Material(baseColorTexture = gpuTexture(PixelFormat.RGBA8), emissiveTexture = gpuTexture(PixelFormat.SRGBA8)), unorm)
+        binder().bind(Material(baseColorTexture = gpuTexture(PixelFormat.RGBA8),
+            emissiveTexture = gpuTexture(PixelFormat.SRGBA8)), unorm)
         assertEquals(false, unorm.bools[Uniforms.BASE_COLOR_TEXTURE_SRGB], "UNORM: the shader decodes")
         assertEquals(true, unorm.bools[Uniforms.EMISSIVE_TEXTURE_SRGB], "sRGB format: the GPU decodes")
 
@@ -90,14 +95,18 @@ class MaterialColorSpaceTest {
     fun Schema_ColourSlotsAndParams_DataSlotsStayLinear() {
         val pbr = MaterialSchema.PBR
         val colourParams = pbr.params.filter { it.srgbColor }.map { it.name }
-        assertEquals(listOf(MaterialSchema.Companion.Param.BASE_COLOR, MaterialSchema.Companion.Param.EMISSIVE_FACTOR), colourParams)
+        assertEquals(listOf(MaterialSchema.Companion.Param.BASE_COLOR, MaterialSchema.Companion.Param.EMISSIVE_FACTOR),
+            colourParams)
         val bySlot = pbr.textures.associate { it.name to it.srgbUniform }
         assertEquals(Uniforms.BASE_COLOR_TEXTURE_SRGB, bySlot[MaterialSchema.Companion.Tex.BASE_COLOR])
         assertEquals(Uniforms.EMISSIVE_TEXTURE_SRGB, bySlot[MaterialSchema.Companion.Tex.EMISSIVE])
-        for (data in listOf(MaterialSchema.Companion.Tex.NORMAL, MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS, MaterialSchema.Companion.Tex.AO)) {
+        for (data in listOf(MaterialSchema.Companion.Tex.NORMAL, MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS,
+            MaterialSchema.Companion.Tex.AO)) {
             assertNull(bySlot[data], "$data is data, sampled linear")
         }
-        assertThrows(IllegalArgumentException::class.java) { MaterialParamDef("x", ParamType.FLOAT, "u", listOf(0f), srgbColor = true) }
+        assertThrows(IllegalArgumentException::class.java) {
+            MaterialParamDef("x", ParamType.FLOAT, "u", listOf(0f), srgbColor = true)
+        }
     }
 
     @Test

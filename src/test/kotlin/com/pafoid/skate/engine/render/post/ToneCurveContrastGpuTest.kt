@@ -66,7 +66,8 @@ class ToneCurveContrastGpuTest {
             val failures = ArrayList<String>()
             for ((name, scene, camera) in listOf(
                 Triple("main", main, behindSkater(main)),
-                Triple("showcase", showcase, CaptureCamera.Free.lookingAt(Vector3f(0f, 40f, 72f), Vector3f(0f, 0f, 0f), fov = 45f)),
+                Triple("showcase", showcase, CaptureCamera.Free.lookingAt(Vector3f(0f, 40f, 72f), Vector3f(0f, 0f, 0f),
+                    fov = 45f)),
             )) {
                 if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
                 val reinhard = frame(engine, camera, filmic = false).also { png("$name-reinhard", it) }
@@ -75,8 +76,13 @@ class ToneCurveContrastGpuTest {
                 val a = LuminanceStats.of(aces)
                 val clipR = clipped(reinhard)
                 val clipA = clipped(aces)
-                println("ren105 $name: reinhard $r spread ${r.spread} clipped $clipR, aces $a spread ${a.spread} clipped $clipA")
-                if (a.spread < r.spread * MIN_GAIN) failures += "$name: ACES spread ${a.spread} is not ${MIN_GAIN}x Reinhard's ${r.spread}"
+                println(
+                    "ren105 $name: reinhard $r spread ${r.spread} clipped $clipR, " +
+                        "aces $a spread ${a.spread} clipped $clipA",
+                )
+                if (a.spread < r.spread * MIN_GAIN) {
+                    failures += "$name: ACES spread ${a.spread} is not ${MIN_GAIN}x Reinhard's ${r.spread}"
+                }
                 if (a.high >= MAX_HIGH) failures += "$name: ACES 98th percentile ${a.high} is clipped (>= $MAX_HIGH)"
                 if (clipA > clipR + W * H / 200) failures += "$name: ACES clips $clipA pixels, Reinhard $clipR"
             }
@@ -91,8 +97,10 @@ class ToneCurveContrastGpuTest {
     }
 
     private fun behindSkater(scene: Scene): CaptureCamera {
-        val skater = checkNotNull(scene.findFirstByName("Skater")?.getComponent<Transform>()) { "no skater" }.translation
-        return CaptureCamera.Free.lookingAt(Vector3f(skater).add(0f, 2.2f, 4f), Vector3f(skater).add(0f, 1.2f, 0f), fov = 45f)
+        val skater =
+            checkNotNull(scene.findFirstByName("Skater")?.getComponent<Transform>()) { "no skater" }.translation
+        return CaptureCamera.Free.lookingAt(Vector3f(skater).add(0f, 2.2f, 4f), Vector3f(skater).add(0f, 1.2f, 0f),
+            fov = 45f)
     }
 
     private fun frame(engine: Engine, camera: CaptureCamera, filmic: Boolean): CapturedFrame {

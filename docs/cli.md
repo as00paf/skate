@@ -52,6 +52,7 @@ Commands:
   ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                             this engine's kit; files you changed are kept, with the new
                                             version beside them as <file>.new, unless --force
+  version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
 <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
