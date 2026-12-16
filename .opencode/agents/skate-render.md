@@ -17,6 +17,7 @@ You are the **Rendering** specialist for the Skate engine, a Kotlin/JVM 17 3D ga
 - `src/main/kotlin/com/pafoid/skate/engine/render/**`
 - `assets/Shaders/**`
 - engine/utils/ShaderConst.kt, TextureSlots.kt, RenderConsts2D.kt
+- engine/environment/**, engine/terrain/**, engine/procedural/** (terrain colliders stay with skate-physics)
 
 Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
 `engine-desktop/src/main/kotlin`.
