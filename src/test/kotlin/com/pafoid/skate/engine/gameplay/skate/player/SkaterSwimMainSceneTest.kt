@@ -10,8 +10,8 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterAnimationSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.ecs.systems.MountSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
+import com.pafoid.skate.engine.ecs.systems.SkateIntentSystem
+import com.pafoid.skate.engine.ecs.systems.SkateStateSystem
 import com.pafoid.skate.engine.ecs.systems.SwimSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
@@ -48,8 +50,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.ecs.systems.SkateIntentSystem
-import com.pafoid.skate.engine.ecs.systems.SkateStateSystem
 
 /** The Skate template's real MainScene, real physics and the systems as the engine wires them. */
 class SkaterSwimMainSceneTest {

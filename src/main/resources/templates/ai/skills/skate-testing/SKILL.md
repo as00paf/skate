@@ -31,14 +31,17 @@ work headless and exit non-zero on failure: `skate validate`, `skate run` (the `
 
 ## What `scene.run` does
 
-`scene.run` copies a scene, starts the copy, updates it `--frames` times with a fixed `--dt` (default 1/60 s), then
-throws the copy away: the project is never changed, so it is safe to run at any time. It reports `frames`,
-`simulatedSeconds`, `wallMillis`, `gameObjects` and `components`. A scene that fails to load, or a component that
-throws while starting or updating, fails the run.
+`scene.run` copies a scene (unsaved edits of the session included) and plays the copy as the game does: physics,
+the gameplay systems (characters, vehicles, animation, AI, game UI logic) and scripts, `--frames` times with a fixed
+`--dt` (default 1/60 s). Then it throws the copy away: the project is never changed, so it is safe to run at any
+time. It reports `frames`, `simulatedSeconds`, `wallMillis`, `gameObjects` and `components`. A scene that fails to
+load, a component that throws, or a script that does not compile or throws fails the run (non-zero exit), with the
+script's path and line. What the run logs goes to the session's log (`logs.list`).
 
-How much of the game a headless run simulates depends on the engine version: check it before you trust it (next
-section). There is no window, no rendering and no sound in a headless run. `--input` plays an input timeline (see
-below); the result lists the actions it names that the project does not define under `unknownActions`.
+There is no window, no rendering and no sound in a headless run. `--track Ball,Level/Door` reports each entity's
+world position after the last frame under `tracked` (`null` when it was destroyed): the quickest check that
+something fell, moved or broke. `--input` plays an input timeline (see below); the result lists the actions it
+names that the project does not define under `unknownActions`.
 
 ## Seeing the game: `scene.capture`
 
@@ -139,7 +142,7 @@ Rules:
 
 - Every test logs `started` in `onCreate` and ends with exactly one `PASS` or `FAIL`. **No `PASS` line in the log
   is a failure**, even with zero errors: it means the test never ran or never finished (too few frames, or a
-  headless run that does not run scripts in your engine version). Report that instead of a pass.
+  test entity left out of the scene). Report that instead of a pass.
 - Put tests in their own scenes (`Scenes/Test_*.scene`), never in a shipped scene, and leave them out of exports
   with `project.export --excludedScenes`.
 - Give each test enough frames: `--frames` = seconds x 60 plus a margin.
@@ -166,27 +169,31 @@ ran or failed, and the errors.
   even when the JSON looks fine.
 - `logs.list` entries have `level` (`INFO`, `ACTION`, `WARN`, `ERROR`), `source` (`engine`, `editor`, `game`) and
   `message`. Script log lines start with the script's path in brackets.
-- A script that throws is disabled and logged as an `ERROR` with the script path and line; the rest of the scene
-  keeps running, so the run itself may still report success. Always read the log.
+- A script that throws fails the run, but a test's `FAIL` and an engine `ERROR` are only log lines: the run can
+  report success with them. Always read the log.
 - `entity.get` and `scene.entities` show the saved state, not the state at the end of a run: a run never writes
-  back. Log the values you want to check from a test script instead.
+  back. Use `--track` for end positions, and log other values from a test script.
 
 ## Worked example
 
-Adds the test above to the default scene and runs it in one session (`skate batch . test.jsonl`). In a real game,
-put it in a test scene with the entities it checks.
+Adds a smoke test and a falling ball to the default scene, then plays it in one session
+(`skate batch . test.jsonl`): the log must hold `TEST Smoke: PASS` and the tracked ball must end below its start of
+y = 6. In a real game, put tests in a test scene with the entities they check.
 
 ```jsonl
 {"op": "script.save", "args": {"path": "Assets/Scripts/Tests/SmokeTest.kts", "text": "onCreate { ctx -> ctx.log.info(\"TEST Smoke: started\") }\nonUpdate { ctx, dt -> if (ctx.time.elapsed > 0.5f) ctx.log.info(\"TEST Smoke: PASS\") }\n"}}
 {"op": "entity.create", "args": {"scene": "MainScene", "name": "SmokeTest"}}
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "SmokeTest", "type": "ScriptComponent"}}
 {"op": "script.setPath", "args": {"scene": "MainScene", "entity": "SmokeTest", "path": "Assets/Scripts/Tests/SmokeTest.kts"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "SPHERE", "name": "Ball", "halfExtents": "0.5,0.5,0.5", "body": "DYNAMIC"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Ball", "position": "0,6,0"}}
 {"op": "project.validate", "args": {}}
-{"op": "scene.run", "args": {"scene": "MainScene", "frames": 60}}
+{"op": "scene.run", "args": {"scene": "MainScene", "frames": 60, "track": "Ball"}}
 {"op": "logs.list", "args": {"limit": 100}}
 ```
 
-Then look for `TEST Smoke: PASS` and no `ERROR` in the last result. `skate batch` saves the scene at the end; use
+Then look for `TEST Smoke: PASS` and no `ERROR` in the last result, and a `tracked` `Ball` y below 6 in the
+`scene.run` result. `skate batch` saves the scene at the end; use
 `--dry-run` to try the same lines without keeping the test entity.
 
 ## Hand-off report

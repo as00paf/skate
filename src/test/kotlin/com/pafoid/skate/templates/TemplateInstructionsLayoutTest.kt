@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputScheme
@@ -32,7 +33,6 @@ import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiScreenSize
-import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk

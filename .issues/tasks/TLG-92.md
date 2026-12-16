@@ -1,6 +1,6 @@
 id: TLG-92
 title: TLG-85 S7: ownership map and agent files after the split
-status: doing
+status: done
 priority: P2
 assignee: skate-lead
 deps: TLG-90, SMP-5

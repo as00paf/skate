@@ -1,18 +1,18 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.engine.ecs.components.GameComponents
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.getComponent
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 
 class SkateCharacterTest {
     private val cfg = SkateControllerConfig()
