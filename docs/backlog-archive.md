@@ -421,6 +421,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - AND-25 (21:45): ACES vs Reinhard under 1 fps apart (19.7/19.0, 17.7/17.5); fps falls during every run at thermal status 1, even charging. Biggest costs at 13.5 fps: shadows 12.7 ms CPU / 9.8 ms GPU, geometry 11.2 / 9.4, water 10.3 ms GPU. Look at throttling and these passes.
   - Lead 2026-12-16: human says the Pixel 8 Pro is free for testing; unblocked.
   - Human 2026-12-16: lower mobile-tier shadow quality regardless of the baseline (shadows are a main bottleneck); desktop unchanged.
+- [x] **REN-110** `P2` Android: the Showcase frame is CPU-bound (update 43.7 of 44.6 ms); profile and cut
+  - Do: (REN-109) on the Pixel 8 Pro, game systems plus render submission take 43.7 ms of a 44.6 ms frame while GPU passes sum to ~24 ms. Profile the CPU side on device (per-system and per-pass CPU times), name the top costs, fix what is render's and file NEEDS for other owners' systems.
+  - Done when: a CPU cost table per system/pass is in docs/testing/<ID>.md; render's top CPU cost is reduced with an A/B in one session; other owners' costs are filed.
+  - AND-27 (2026-12-16): valid runs without the shadow cut gave 30.4 and 28.6 fps; 30 fps has no margin.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -3742,6 +3746,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: round 60b-37 (local integration/60b-37 at 15017eecb, 8 domains) fails build.sh lint with 522 findings (368 MaxLineLength, 89 import order; 107 blame to master lines: baseline entries keyed on whole import blocks break when imports change). The code predates the QA-49 gate (8cc446f8b), so grandfather it: on a branch cut from integration/60b-37 (git switch -c fix/60b-37-lint integration/60b-37, in a temporary worktree, not agents/qa, which holds QA-59 for a later round), run the formatting autocorrect (ktlint/detekt-formatting) for the mechanical rules, then build.sh lint --baseline for the rest. If baseline entries for import order are inherently fragile, say so and propose a fix (separate task).
   - Done when: build.sh lint on the fix branch reports 0 findings; compile and architecture tests still pass; the branch sha is reported for the integrator to merge.
   - Lead 2026-12-16: TLG-104 (agents/tooling 515ff5075) found the same findings on agents/tooling (CLI-11, REN-106/108, TLG-102/103 tests); they are this round's code, covered here. The integrator also merges agents/tooling at 515ff5075 into 60b-37.
+- [x] **QA-63** `P2` No ImportOrdering entries in detekt baselines
+  - Do: (QA-61) detekt keys an ImportOrdering baseline entry on the whole import block, so any import change revives it as a new finding (107 false findings in round 60b-37). Autocorrect the 4 files still baselined for it (MarbleRunHudTextTest, SkateAnimationFromDiskTest, SkateSurfaceResponseTest, SkateparkShapesTest) and add a guard that fails when a baseline holds an ImportOrdering entry.
+  - Done when: no ImportOrdering entry in any baseline; the guard test fails on a planted entry; lint green.
+  - Lead 2026-12-16: QA-63 touches ~600 import blocks. Merge order: other domains' rounds first; QA then merges master and reruns its import-sort script on top, so owners don't resolve import conflicts by hand.
+  - Deps: QA-61
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4009,6 +4018,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice CLI-5e of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md), with the owner of the game player entry point (TLG-85 S5 launcher).
   - Done when: project.play runs a built game with an input file, captures screenshots and logs, and reports crashes; tests.
   - Deps: CLI-9, CLI-10, TLG-91
+- [x] **CLI-17** `P1` skate --version
+  - Do: (TLG-109 NEEDS CLI) skate --version prints the engine version (the existing build version constant) and exits 0; build.sh dist and QA-53 read it.
+  - Done when: a CLI test covers --version; skate help lists it.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
