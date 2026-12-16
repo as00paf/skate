@@ -7,7 +7,7 @@ failures caused by the shared build host, and writes a result file the client pr
 
 Stdlib only. Environment:
   SKATE_BUILDER_HOME      spool directory (default ~/.skate-builder)
-  SKATE_BUILDER_SLOTS     concurrent unit/gpu jobs (default 3)
+  SKATE_BUILDER_SLOTS     concurrent unit/gpu jobs (default 4)
   SKATE_BUILDER_GRADLE    Gradle command, split on spaces (default "cmd.exe /c gradlew.bat"); tests use a fake
   SKATE_BUILDER_KILL      command run with the worktree path to kill its Windows Gradle processes (default: PowerShell
                           when the default Gradle command is used, nothing otherwise)
@@ -621,7 +621,7 @@ class Running:
 class Server:
     def __init__(self, root: Path, log=None):
         self.root = root
-        self.slots = max(1, int(env_float("SKATE_BUILDER_SLOTS", 3)))
+        self.slots = max(1, int(env_float("SKATE_BUILDER_SLOTS", 4)))
         self.running: dict[str, Running] = {}
         self.log = log or (lambda msg: print(time.strftime("%H:%M:%S"), msg, flush=True))
         self.lock_fd = None

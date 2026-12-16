@@ -186,7 +186,7 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 - The client waits up to `--wait-max` seconds (default 540) and then exits 75; the job keeps running, and
   `build.sh wait <id>` picks it up. Exit codes: 0 passed, 1 failed, 2 refused, 69 builder down, 70 build host failure
   after a retry, 75 still running.
-- Up to 3 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap, in-process Kotlin
+- Up to 4 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap, in-process Kotlin
   and 2 test forks (`-Pskate.testForks=2`); the full suite runs alone without the fork cap.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix. A Smart App
