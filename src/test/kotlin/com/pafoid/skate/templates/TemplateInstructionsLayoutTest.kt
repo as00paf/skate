@@ -33,7 +33,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.game.input.SkateActions
-import com.pafoid.skate.game.samples.FeatureShowcase
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
