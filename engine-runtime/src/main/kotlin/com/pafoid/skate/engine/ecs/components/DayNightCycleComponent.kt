@@ -30,12 +30,6 @@ data class DayNightCycleComponent(
     @Transient
     var playTimeScale: Float = 1.0f
 
-    fun getFormattedTime(): String {
-        val hours = timeOfDay.toInt()
-        val minutes = ((timeOfDay - hours) * 60).toInt()
-        return String.format("%02d:%02d", hours, minutes)
-    }
-
     fun resetComputedValues() {
         shadowIntensity = 1f
         isDaytime = true

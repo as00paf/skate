@@ -56,16 +56,19 @@ class ShadowPass(
         private set
     var layersSkipped = 0
         private set
+
     /** Local layers out of date this frame but left for a later one ([ShadowSettings.localUpdatesPerFrame]). */
     var layersDeferred = 0
         private set
 
     /** Per local layer: the light view its depth was drawn from, so a deferred layer keeps a matching matrix. */
     private val localViews = LongArray(LocalShadows.MAX_LAYERS) { NO_VIEW }
+
     /** Out-of-date layers whose view did not change: layer, signature, light index. */
     private val staleLayers = IntArray(LocalShadows.MAX_LAYERS)
     private val staleSignatures = LongArray(LocalShadows.MAX_LAYERS)
     private val staleLights = IntArray(LocalShadows.MAX_LAYERS)
+
     /** The first layer the next frame's budget goes to, so every deferred layer gets its turn. */
     private var localCursor = 0
     private val sceneLights = ArrayList<LightData>()

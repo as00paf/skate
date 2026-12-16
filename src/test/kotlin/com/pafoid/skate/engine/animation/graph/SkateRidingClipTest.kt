@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.game.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f

@@ -17,7 +17,6 @@ import imgui.ImGui
 import imgui.type.ImString
 import java.awt.Desktop
 import java.net.URI
-import com.pafoid.skate.editor.help.HelpRouter
 
 /**
  * The Help window: a dockable window with the topic list on the left and the selected Markdown article on the right,

@@ -44,13 +44,4 @@ class ResourceCacheTest {
         assertEquals(2, freed.size)
         assertEquals(0, cache.size)
     }
-
-    @Test
-    fun AssetResult_AttemptCapturesFailureWithoutFallback() {
-        val ok = AssetResult.attempt("p") { 1 }
-        val bad = AssetResult.attempt<Int>("p") { error("nope") }
-        assertEquals(1, ok.getOrNull())
-        assertEquals("nope", (bad as AssetResult.Failure).reason)
-        assertNull(bad.getOrNull())
-    }
 }

@@ -62,6 +62,25 @@ class CommandNamesTest {
         assertTrue(missing.isEmpty(), "Add these keys to src/main/resources/editor/strings/core.properties (+ _fr): $missing")
     }
 
+    /** The one-value and write-file commands carry no English name of their own: their history line is the key. */
+    @Test
+    fun EverySetValueAndWriteFileCommand_HasAKey() {
+        val bases = Regex(
+            """\)\s*:\s*(SetValueCommand|ProjectSettingCommand|ProjectGraphicsCommand|AnimatorSettingCommand|GameObjectFlagCommand|""" +
+                """WriteTextFileCommand|SaveImportSettingsCommand)\b""",
+        )
+        val classes = File("src/main/kotlin/com/pafoid/skate/editor").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { it.readText().split(Regex("""(?m)^(?=[A-Za-z@/])""")).asSequence() }
+            .filter { it.startsWith("class ") && bases.containsMatchIn(it) && "KeyedCommand" !in it }
+            .map { Regex("""^class\s+(\w+)""").find(it)!!.groupValues[1] }
+            .toList()
+        assertTrue(classes.size >= 40, "found only $classes")
+        val fr = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS), "fr").stringPropertyNames()
+        val missing = classes.map { "command.$it" }.filter { it !in editorKeys || it !in fr }
+        assertTrue(missing.isEmpty(), "Add these keys to src/main/resources/editor/strings/core.properties (+ _fr): $missing")
+    }
+
     @Test
     fun KeyedCommand_EveryAssignMaterialKindIsTranslated() {
         val fr = strings("fr")

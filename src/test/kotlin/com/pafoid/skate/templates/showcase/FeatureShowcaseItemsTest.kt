@@ -29,12 +29,12 @@ import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.ContainerSide
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.InventoryTarget
-import com.pafoid.skate.game.items.SkateItems
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector2f

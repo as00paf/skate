@@ -10,9 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.lwjgl.BufferUtils
 import org.lwjgl.stb.STBImageWrite.stbi_write_png
-import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
-import java.nio.ByteBuffer
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicInteger
@@ -26,12 +24,12 @@ object ScreenshotUtils {
     /** Relative to the working directory. */
     const val DEFAULT_DIRECTORY = "screenshots"
 
-    /** Read now, written on a background thread; [onResult] runs on that thread. By default a native message box reports it. */
+    /** Read now, written on a background thread; [onResult] runs on that thread. */
     fun takeScreenshot(
         target: RhiRenderTarget,
         device: RhiDevice = RhiContext.require(),
         directory: File = File(DEFAULT_DIRECTORY),
-        onResult: (Result<File>) -> Unit = ::showResultPopup,
+        onResult: (Result<File>) -> Unit,
     ) {
         val width = target.width
         val height = target.height
@@ -56,14 +54,6 @@ object ScreenshotUtils {
 
             val written = runCatching { stbi_write_png(filePath, width, height, 4, flippedPixels, width * 4) }.getOrDefault(false)
             onResult(if (written) Result.success(file) else Result.failure(IllegalStateException("Could not write $filePath")))
-        }
-    }
-
-    private fun showResultPopup(result: Result<File>) {
-        result.onSuccess {
-            TinyFileDialogs.tinyfd_messageBox("Screenshot Saved", "Screenshot saved to:\n${it.path}", "ok", "info", true)
-        }.onFailure {
-            TinyFileDialogs.tinyfd_messageBox("Screenshot Failed", "Failed to save screenshot.", "ok", "error", true)
         }
     }
 

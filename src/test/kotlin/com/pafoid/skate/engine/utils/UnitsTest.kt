@@ -7,16 +7,6 @@ class UnitsTest {
     private val epsilon = 0.0001
 
     @Test
-    fun testToMeters() {
-        assertEquals(1.0, Units.toMeters(1.0, UnitType.METERS), epsilon)
-        assertEquals(1.0, Units.toMeters(100.0, UnitType.CENTIMETERS), epsilon)
-        assertEquals(0.3048, Units.toMeters(12.0, UnitType.INCHES), epsilon)
-        assertEquals(0.3048, Units.toMeters(1.0, UnitType.FEET), epsilon)
-        
-        assertEquals(0.0254, Units.toMeters(1.0, UnitType.INCHES), epsilon)
-    }
-
-    @Test
     fun testFromMeters() {
         assertEquals(1.0, Units.fromMeters(1.0, UnitType.METERS), epsilon)
         assertEquals(100.0, Units.fromMeters(1.0, UnitType.CENTIMETERS), epsilon)

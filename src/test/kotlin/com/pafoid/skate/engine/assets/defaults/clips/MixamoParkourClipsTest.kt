@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.animation.graph.ClipMotion
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.game.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

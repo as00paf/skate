@@ -47,7 +47,10 @@ Run lane (TLG-89): `build.sh run editor|game` starts the editor (Gradle :run) or
 game.bin) from the worktree's build in a real window, through `builder.py run-session`. It waits for the app's GLFW
 window, then closes it after --seconds (WM_CLOSE, killed after 15 s). The app captures itself (REN-103): run-session
 sets SKATE_RUN_CAPTURE_DIR (the job directory), _SHOTS (--shot) and _FPS (--video), and packs its JPEG frames into an
-MJPEG video.avi. One window session at a time, never beside the GPU or device lanes. Environment:
+MJPEG video.avi. `run editor --project P [--scene S] [--play]` (TLG-100) also sets SKATE_EDITOR_PROJECT (the
+.skateproject file, a Windows path), SKATE_EDITOR_SCENE and SKATE_EDITOR_PLAY=1: the editor opens that project instead
+of the last one, makes the scene active and enters Play. One window session at a time, never beside the GPU or device
+lanes. Environment:
   SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
@@ -75,8 +78,10 @@ PROTOCOL = 1
 # TLG-78: every request field this builder reads (the server adds the rest). A request that sets a field outside this
 # set comes from newer code: the server would drop it without a word, so the client and the server refuse it instead.
 # A new request field goes here, in the same commit that teaches the server to apply it.
+# Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority", "run"})
+                            "profile", "priority", "run", "run.project", "run.scene", "run.play"})
+RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
 ANDROID_LANES = ("android", "apk", "device")
@@ -153,8 +158,13 @@ def code_sha256(data: bytes | None = None) -> str:
 
 def unknown_fields(req: dict, known) -> list[str]:
     """Fields the request sets (a non-empty value) that a builder reading only `known` would silently drop."""
-    return sorted(k for k, v in req.items() if v not in (None, False, "", [], {}) and k not in known
-                  and k not in SERVER_FIELDS)
+    def set_(v) -> bool:
+        return v not in (None, False, "", [], {})
+    top = [k for k, v in req.items() if set_(v) and k not in known and k not in SERVER_FIELDS]
+    run = req.get("run") if "run" in known else None
+    nested = [f"run.{k}" for k, v in (run if isinstance(run, dict) else {}).items()
+              if set_(v) and k not in RUN_BASE_KEYS and f"run.{k}" not in known]
+    return sorted(top + nested)
 
 
 def spool() -> Path:
@@ -204,14 +214,19 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
+    # `--module root` (TLG-104) is the root project: the same as no module, except that lint runs `:detekt` in the root
+    # project only instead of `detekt` in every project.
+    root_only = module == "root"
+    if root_only:
+        module = ""
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
         if module or tests or rerun or rhi or ci or profile or serial:
-            raise ValueError("run takes only a target and --bin, --seconds, --shot, --video")
+            raise ValueError("run takes only a target and --bin, --seconds, --shot, --video, --project, --scene, --play")
         return run_request(worktree, run or {})
     if run:
-        raise ValueError("--bin, --seconds, --shot and --video apply to run only")
+        raise ValueError("--bin, --seconds, --shot, --video, --project, --scene and --play apply to run only")
     if serial:
         raise ValueError("--serial applies to android device only")
     if module not in MODULES:
@@ -231,7 +246,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     elif verb == "lint":
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
-        lane, tasks = "unit", [f"{prefix}:{task}" if module else task]
+        lane, tasks = "unit", [f"{prefix}:{task}" if module or root_only else task]
     elif verb == "full":
         if module or tests:
             raise ValueError("full runs the whole suite (test testGpu); it takes no module or filters")
@@ -310,12 +325,44 @@ def run_request(worktree: Path, spec: dict) -> dict:
         bin_path = str(pack.resolve())
     elif bin_path:
         raise ValueError("--bin applies to run game only")
+    run = {"target": target, "bin": bin_path, "seconds": seconds, "shots": sorted(set(shots)),
+           "video": bool(spec.get("video"))}
+    run.update(editor_launch(worktree, target, spec))
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "run", "tasks": [RUN_TARGETS[target]],
-            "tests": [], "rerun": False, "env": {}, "profile": False,
-            "run": {"target": target, "bin": bin_path, "seconds": seconds, "shots": sorted(set(shots)),
-                    "video": bool(spec.get("video"))},
+            "tests": [], "rerun": False, "env": {}, "profile": False, "run": run,
             "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+
+
+def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
+    """TLG-100: the project the editor opens (--project: a .skateproject file, or a folder holding exactly one), the
+    scene it makes active (--scene) and whether it enters Play (--play). Only the keys that are set: a plain
+    `run editor` request stays what every run-lane builder reads."""
+    project, scene, play = spec.get("project", ""), spec.get("scene", ""), bool(spec.get("play"))
+    if not (project or scene or play):
+        return {}
+    if target != "editor":
+        raise ValueError("--project, --scene and --play apply to run editor only (a game.bin opens its own scenes)")
+    if not project:
+        raise ValueError("--scene and --play need --project <dir> (without it the editor reopens its last project)")
+    if scene and not re.fullmatch(r"[A-Za-z0-9_. -]+", scene):
+        raise ValueError(f"bad --scene '{scene}' (a scene name, as the Hierarchy shows it)")
+    path = Path(project) if Path(project).is_absolute() else worktree / project
+    if path.is_dir():
+        found = sorted(path.glob("*.skateproject"))
+        if len(found) != 1:
+            raise ValueError(f"{path} holds {len(found)} .skateproject files: give the folder of one project or its "
+                             ".skateproject file (create a sample with: skate sample --dir <folder>)")
+        path = found[0]
+    elif not (path.is_file() and path.suffix == ".skateproject"):
+        raise ValueError(f"no project at {path}: give a project folder or its .skateproject file (create a sample "
+                         "with: skate sample --dir <folder>)")
+    out: dict = {"project": str(path.resolve())}
+    if scene:
+        out["scene"] = scene
+    if play:
+        out["play"] = True
+    return out
 
 
 def request_key(req: dict) -> tuple:
@@ -1604,9 +1651,17 @@ def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict
     before present. A capture from outside the app (PrintWindow, the screen) sees a black GL window on this host."""
     env = dict(os.environ if base is None else base)
     # A Windows path for the Windows app, except under a test's fake helper (the fake app runs here).
-    extra = {"SKATE_RUN_CAPTURE_DIR": str(job_dir) if os.environ.get("SKATE_BUILDER_RUN_HOST") else windows_path(str(job_dir)),
+    fake = bool(os.environ.get("SKATE_BUILDER_RUN_HOST"))
+    extra = {"SKATE_RUN_CAPTURE_DIR": str(job_dir) if fake else windows_path(str(job_dir)),
              "SKATE_RUN_CAPTURE_SHOTS": ",".join(f"{t:g}" for t in spec.get("shots", [])),
              "SKATE_RUN_CAPTURE_FPS": str(RUN_VIDEO_FPS if spec.get("video") else 0)}
+    # TLG-100: the editor's launch project, scene and Play (EDT reads them; set only when the request has them).
+    if spec.get("project"):
+        extra["SKATE_EDITOR_PROJECT"] = spec["project"] if fake else windows_path(spec["project"])
+    if spec.get("scene"):
+        extra["SKATE_EDITOR_SCENE"] = spec["scene"]
+    if spec.get("play"):
+        extra["SKATE_EDITOR_PLAY"] = "1"
     env.update(extra)
     shared = [e for e in env.get("WSLENV", "").split(":") if e and e.split("/")[0] not in extra]
     env["WSLENV"] = ":".join(shared + sorted(extra))
@@ -1685,7 +1740,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project, or in one with --module; fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      project, or in one with --module (root: the root project alone); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
@@ -1697,6 +1752,9 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       builds and opens the editor (:run) or an exported game (:runGame, --bin required), keeps PNG screenshots at
       T s (default: one at the end) and with --video an MJPEG video in the job directory, then closes the window;
       N s after the window opens (default 15, max 120); one at a time, never beside gpu or android device
+  run editor --project DIR [--scene NAME] [--play]                        (TLG-100) open that project (a folder
+      with one .skateproject, or the file; relative to the worktree) instead of the editor's last one, make NAME
+      the active scene, and enter Play; e.g. run editor --project templates/showcase --play --seconds 30
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -1717,11 +1775,13 @@ def client(argv: list[str], out=print) -> int:
     i = 0
     while i < len(rest):
         a = rest[i]
-        if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot") \
-                and i + 1 < len(rest):
+        if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot", "--project",
+                 "--scene") and i + 1 < len(rest):
             v = rest[i + 1]
             if a == "--bin":
                 run["bin"] = v
+            elif a in ("--project", "--scene"):
+                run[a[2:]] = v
             elif a in ("--seconds", "--shot"):
                 try:
                     t = float(v)
@@ -1737,7 +1797,7 @@ def client(argv: list[str], out=print) -> int:
             elif a == "--rhi":
                 rhi = v
             elif a == "--module":
-                module = "" if v in ("root", ":") else v.lstrip(":")
+                module = "root" if v in ("root", ":") else v.lstrip(":")
             elif a == "--tests":
                 tests.append(v)
             else:
@@ -1758,6 +1818,8 @@ def client(argv: list[str], out=print) -> int:
             profile = True
         elif a == "--video":
             run["video"] = True
+        elif a == "--play":
+            run["play"] = True
         elif a == "--baseline":
             baseline = True
         elif a.startswith("-"):

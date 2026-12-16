@@ -45,7 +45,6 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
     fun draw(
         scene: Scene,
         camera: CameraComponent,
-        cameraPosition: Vector3f,
         iconSizeAt: (Vector3f) -> Float,
         basis: EditorVisuals.ViewBasis = EditorVisuals.viewBasis(camera.view),
     ) {

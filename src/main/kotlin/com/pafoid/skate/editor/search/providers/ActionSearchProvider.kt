@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.events.WindowAction

@@ -11,8 +11,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.skateboard.PreferredStance
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate

@@ -38,8 +38,9 @@ Commands:
          [--track <path,...>]
                                             Play a copy of a scene headless as the game does (physics,
                                             systems, scripts) and print engine stats (scene.run); fails when
-                                            a script does not compile or throws; --input presses project
-                                            input actions by frame; --track prints entities' end positions
+                                            the game's Code/ or a script does not compile or throws;
+                                            --input presses project input actions by frame; --track
+                                            prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -301,6 +302,16 @@ A Reverb Zone's preset, radius, priority and levels
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
 
+### code
+
+#### `code.build` (file)
+
+Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load
+
+#### `code.status` (query)
+
+The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations. Project scripts changed on disk load again first
+
 ### component
 
 #### `component.add` (edit)
@@ -520,6 +531,15 @@ Sets an object's local position, rotation (Euler degrees) and scale
 | `--scale` | string | no | x,y,z |
 
 ### environment
+
+#### `environment.applyPreset` (edit)
+
+Sets a scene's sky colour and fog from a weather preset
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--preset` | string | yes | CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
 
 #### `environment.set` (edit)
 
@@ -855,6 +875,27 @@ Packs the project's assets into Builds/game.bin, as an export does
 |--------|------|----------|-------------|
 | `--stats` | bool | no | Also measure the pack index's size and decode time |
 
+#### `project.play` (file, needs display)
+
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Start scene name (default: the project's default scene) |
+| `--seconds` | float | no | Play time in seconds, at most 600 (default 30) |
+| `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
+| `--width` | int | no | Window width in pixels (default: the project's resolution) |
+| `--height` | int | no | Window height in pixels (default: the project's resolution) |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids |
+| `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
+| `--shotEvery` | float | no | A screenshot every N seconds until the end |
+| `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |
+| `--fps` | int | no | With record: video frames per second, at most 30 (default 30) |
+| `--sheet` | int | no | Contact sheet: every screenshot, or with record and no screenshots this many frames spread over the session; 0 for none (default 12) |
+| `--keepFrames` | bool | no | With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4) |
+| `--build` | path | no | Play this exported build (a folder, a .jar or an .exe) instead of exporting the project |
+| `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
+
 #### `project.save` (file)
 
 Writes the project file (settings, scene list); scenes are saved with scene.save
@@ -1119,6 +1160,32 @@ A scene's entity tree with each entity's path and component types
 
 The project's scenes with their root entity counts
 
+#### `scene.record` (file, needs display)
+
+Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4. Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--seconds` | float | no | Length in simulated seconds (default 10) |
+| `--frames` | int | no | Length in simulated frames, instead of seconds |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--fps` | int | no | Video frames per second, at most 1/dt: with dt 1/60 and fps 30 every 2nd simulated frame is rendered (default 30) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Video width in pixels (default 1280) |
+| `--height` | int | no | Video height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
+| `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
+| `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
+| `--out` | path | no | Output folder (default Captures/record/<scene>-<time> in the project) |
+
 #### `scene.rename` (edit)
 
 Renames an open scene and its file
@@ -1130,7 +1197,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

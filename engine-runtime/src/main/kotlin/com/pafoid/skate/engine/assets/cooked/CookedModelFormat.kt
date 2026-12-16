@@ -6,7 +6,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -26,7 +29,9 @@ class CookedModel(val model: ModelData?, val clips: List<Animation>)
  */
 object CookedModelFormat {
     const val EXTENSION = "skmodel"
-    const val VERSION = 1
+
+    /** 2: material colours are sRGB, as Material holds them, and the emissive factor is stored. */
+    const val VERSION = 2
     private const val MAGIC = 0x534B4D44 // "SKMD"
 
     /** `.skanim` clips are already engine data. */
@@ -49,7 +54,10 @@ object CookedModelFormat {
         return out.toByteArray()
     }
 
-    /** The cooked file in [bytes]; its clips get [path] as theirs. An [IOException] for a foreign, short or newer file. */
+    /**
+     * The cooked file in [bytes]; its clips get [path] as theirs. An [IOException] for a foreign, short or newer file,
+     * an [OutdatedSchemaException] for an older one (no upgrade on load, GameEngine.md rule 8: pack the game again).
+     */
     fun decode(bytes: ByteArray, path: String): CookedModel {
         val header = DataInputStream(ByteArrayInputStream(bytes))
         try {
@@ -57,6 +65,7 @@ object CookedModelFormat {
             val version = header.readInt()
             if (version > VERSION) throw IOException(".$EXTENSION version $version is newer than this engine reads ($VERSION)")
             if (version < 1) throw IOException("bad .$EXTENSION version $version")
+            if (version < VERSION) throw OutdatedSchemaException(FileKind.COOKED_MODEL, version)
             DataInputStream(InflaterInputStream(ByteArrayInputStream(bytes, 8, bytes.size - 8))).use { d ->
                 val model = if (d.readBoolean()) readModel(d) else null
                 val clips = List(count(d)) { readClip(d, path) }
@@ -76,6 +85,7 @@ object CookedModelFormat {
             val m = p.material
             d.writeUTF(m.name)
             d.writeFloat(m.baseColor.x); d.writeFloat(m.baseColor.y); d.writeFloat(m.baseColor.z); d.writeFloat(m.baseColor.w)
+            d.writeFloat(m.emissive.x); d.writeFloat(m.emissive.y); d.writeFloat(m.emissive.z)
             d.writeBoolean(m.doubleSided)
             d.writeUTF(m.alphaMode.name)
             d.writeFloat(m.alphaCutoff)
@@ -100,6 +110,7 @@ object CookedModelFormat {
             val material = MaterialData(
                 name = d.readUTF(),
                 baseColor = Vector4f(d.readFloat(), d.readFloat(), d.readFloat(), d.readFloat()),
+                emissive = Vector3f(d.readFloat(), d.readFloat(), d.readFloat()),
                 doubleSided = d.readBoolean(),
                 alphaMode = enumValue<AlphaMode>(d.readUTF()),
                 alphaCutoff = d.readFloat(),

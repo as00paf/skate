@@ -12,5 +12,5 @@ Source: docs/plans/owner-goals-2026-12-14.txt (the owner's goals). The order bel
    user gets (New Project, the AI kit, editor, CLI, MCP, docs). It never edits engine source; gaps come back to the
    lead as engine tasks.
 4. Editor UX pass driven by what the game work hit, then grow the game, the remaining goal-2 features (achievements,
-   skills and stats, quests, currency, guns and ammo with the FPS template, cutscenes, multiplayer server export and
+   a stats system and a separate skills system (GPL-87, GPL-97; human 2026-12-15), quests, currency, guns and ammo with the FPS template, cutscenes, multiplayer server export and
    join codes, aspect ratio), the samples overhaul, and the full autonomous QA pass last.

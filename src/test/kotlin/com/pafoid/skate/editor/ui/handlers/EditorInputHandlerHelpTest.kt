@@ -40,7 +40,7 @@ class EditorInputHandlerHelpTest {
         every { input.isControlKeyDown() } returns false
         every { input.keyBeginPress(any()) } answers { firstArg<Int>() == key }
         events.subscribe<WindowAction.HelpForFocused> { asked++ }
-        EditorInputHandler(mockk(relaxed = true), mockk(relaxed = true), EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
+        EditorInputHandler(mockk(relaxed = true), EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
     }
 
     @Test

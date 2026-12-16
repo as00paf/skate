@@ -77,6 +77,41 @@ class SceneCaptureOpGpuTest {
         }
     }
 
+    /** `scene.record` to frames on the real host: a 10-frame numbered sequence at the video size, and its sheet. */
+    @Test
+    fun SceneRecord_WritesTheFrameSequenceAndTheSheet() {
+        val dir = createTempDirectory("skate-cli10").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Cli10")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            session.scenes.single().addChild(uiPanel())
+            val result = CaptureOps.record.invoke(session, buildJsonObject {
+                put("frames", 10); put("fps", 60); put("format", "frames"); put("sheet", 4); put("width", 320); put("height", 180)
+            })
+            assertTrue(result is OpResult.Ok, "$result")
+            val data = (result as OpResult.Ok).data.jsonObject
+            val folder = File(session.projectFile.parentFile, data["frames"]!!.jsonObject["folder"]!!.jsonPrimitive.content)
+            val files = folder.listFiles()!!.sortedBy { it.name }
+            assertEquals((0..10).map { "frame-%05d.png".format(it) }, files.map { it.name })
+            val last = ImageIO.read(files.last())
+            assertEquals(320 to 180, last.width to last.height)
+            assertTrue(magentaShare(last) > 0.95, "the frames show the scene")
+            val sheet = result.attachments.single().file
+            assertEquals("sheet.png", sheet.name)
+            sheet.copyTo(File(keep, "record-sheet.png"), overwrite = true)
+            assertTrue(!result.hasErrors, "${data["errors"]}")
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
     /** A real sample: its scene, assets, scripts and game camera draw a varied frame, with no errors logged. */
     @Test
     fun SceneCapture_DrawsTheFeatureShowcase() {

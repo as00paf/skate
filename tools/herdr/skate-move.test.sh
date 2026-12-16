@@ -171,4 +171,22 @@ python3 tools/herdr/skate-move.py mv > $tmp/again.txt
 python3 tools/herdr/skate-move.py rewrite >> $tmp/again.txt
 check "second run moves nothing and rewrites nothing" 'grep -q "^0 files moved" $tmp/again.txt && grep -q "^0 files rewritten" $tmp/again.txt && [[ -z "$(git status --porcelain)" ]]'
 
+# After the move merged, the allowlist is `emptySet()`; a later rewrite (a branch adding old names) leaves it alone.
+cat > $g <<'EOF2'
+package com.pafoid.skate.architecture
+
+val fixture = "import com.pafoid.skate.game.player.SkateState"
+val ENGINE_TO_GAME_ALLOWED: Set<String> = emptySet()
+fun f() = listOf(
+    "kept",
+)
+EOF2
+cp $g $tmp/guard.kt
+mkdir -p $M/engine/x
+printf 'package com.pafoid.skate.engine.x\n\nimport com.pafoid.skate.game.player.SkateState\n' > $M/engine/x/Late.kt
+git add -A && git commit -qm late
+python3 tools/herdr/skate-move.py rewrite > $tmp/late.txt
+check "late rewrite fixes the branch's old names" 'grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.SkateState$" $M/engine/x/Late.kt'
+check "late rewrite leaves an emptySet() allowlist and the code after it alone" 'cmp -s $g $tmp/guard.kt'
+
 exit $fail

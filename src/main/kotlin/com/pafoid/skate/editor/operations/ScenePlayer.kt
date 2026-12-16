@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import java.io.File
 
@@ -154,15 +155,23 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
     /** What [play] did: [copy] stays loaded (stopped) until the next run, so its end state can be read. */
     class Played(val run: ScenePlayer.Run, val copy: Scene, val scriptErrors: List<ScriptError>)
 
-    /** Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. */
-    fun play(sceneName: String, snapshot: ScenePlaySnapshot, player: ScenePlayer, frames: Int): Played {
+    /**
+     * Plays [snapshot] for [frames] frames with [player]; script errors are collected, not thrown. [module]'s `install`
+     * (systems, options, handlers) runs on this engine for the run, as Play does, and is released after it.
+     */
+    fun play(sceneName: String, snapshot: ScenePlaySnapshot, player: ScenePlayer, frames: Int, module: ProjectModuleHost? = null): Played {
         val errors = ArrayList<ScriptError>().also { scriptErrors = it }
         val logged = engine.logger.logs.lastOrNull()
         try {
             val world = EnginePlayWorld(engine, EnginePlayWorld.load(engine, sceneName, snapshot))
             world.settle()
             world.waitForScripts()
-            val run = player.play(world, frames)
+            module?.startPlay(engine)
+            val run = try {
+                player.play(world, frames)
+            } finally {
+                module?.stopPlay()
+            }
             return Played(run, world.copy, errors.toList())
         } finally {
             scriptErrors = null

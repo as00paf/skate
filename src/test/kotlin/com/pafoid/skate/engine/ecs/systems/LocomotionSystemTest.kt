@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -13,24 +12,25 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.gameplay.skate.player.skater
+import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.game.player.skater
-import com.pafoid.skate.game.player.withSkateComponents
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import kotlin.math.sqrt
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.sqrt
 
 class LocomotionSystemTest {
 
@@ -218,7 +218,7 @@ class LocomotionSystemTest {
         go.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 1f)
         repeat(5) { chain.update(dt) }
 
-        assertEquals(com.pafoid.skate.game.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
+        assertEquals(com.pafoid.skate.engine.gameplay.skate.player.SkateState.PUSH, go.skater.skate.state, "the riding state is on the component")
         assertTrue(body.linearVelocity.z > 0f, "rolls along the board's heading (+Z): ${body.linearVelocity}")
         assertEquals(LocomotionState.IDLE, go.getComponent<LocomotionComponent>()!!.state, "locomotion did not step it")
     }

@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
-import kotlin.math.abs
-import org.locationtech.jts.algorithm.Orientation
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
@@ -17,6 +15,7 @@ import org.locationtech.jts.operation.overlayng.OverlayNGRobust
 import org.locationtech.jts.operation.union.UnaryUnionOp
 import org.locationtech.jts.simplify.TopologyPreservingSimplifier
 import org.locationtech.jts.triangulate.polygon.ConstrainedDelaunayTriangulator
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 enum class SimplifyLevel(val tolerance: Double, val minBuildingArea: Double, val minPathLength: Double, val minBuildingHeight: Double, val dropMinorRoads: Boolean) {
@@ -192,6 +191,4 @@ object CityGeometry {
             }
         }
     }
-
-    fun isClockwise(polygon: Polygon): Boolean = !Orientation.isCCW(polygon.exteriorRing.coordinateSequence)
 }

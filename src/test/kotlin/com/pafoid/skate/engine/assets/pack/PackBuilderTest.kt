@@ -49,7 +49,7 @@ class PackBuilderTest {
         File(dir, "models/stray.png").writeText("png") // not named by the model: not packed (AST-26 §3.1)
         File(dir, "models/m.bin").writeText("b")
         val registry = AssetRegistry(dir).also { it.scan() }
-        val guid = registry.toReference("tex/used.png")!!
+        val guid = registry.idOf("tex/used.png")!!.value
         prefab.writeText("""{"texture":"$guid","model":"models/m.gltf"}""")
         val scene = File(dir, "a.scene").also {
             it.writeText("""{"prefab":${"\""}${prefab.absolutePath.replace("\\", "\\\\")}${"\""}}""")

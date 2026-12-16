@@ -76,7 +76,13 @@ class ApkAssemblerTest {
 
     @Test
     fun Assemble_ReplacesAnOldPackAndOldScripts() {
-        val template = template(extra = mapOf("assets/game.bin" to "old".toByteArray(), "assets/skate/scripts/old.dex" to "old".toByteArray()))
+        val template = template(
+            extra = mapOf(
+                "assets/game.bin" to "old".toByteArray(),
+                "assets/skate/scripts/old.dex" to "old".toByteArray(),
+                "assets/skate/code/module.dex" to "old".toByteArray(),
+            ),
+        )
         val out = File(dir, "a.apk")
 
         assembler.assemble(template, pack(emptyMap()), app, ApkSigning.debug(File(dir, "k")), out)
@@ -141,6 +147,18 @@ class ApkAssemblerTest {
 
         assertTrue(error.message!!.startsWith("Android games cannot run TypeScript or JavaScript scripts"), error.message)
         assertTrue(error.message!!.endsWith("Assets/Scripts/a.js, Assets/Scripts/b.ts"), error.message)
+        assertTrue(calls.isEmpty())
+        assertFalse(out.exists())
+    }
+
+    @Test
+    fun Assemble_TypeScriptProjectScript_FailsBeforeWriting() {
+        val pack = pack(mapOf("Code/Hud.ts" to ByteArray(1), "Code/Coins.lua" to ByteArray(1)))
+        val out = File(dir, "a.apk")
+
+        val error = assertFailsWith<IOException> { assembler.assemble(template(), pack, app, ApkSigning.debug(File(dir, "k")), out) }
+
+        assertTrue(error.message!!.endsWith(": Code/Hud.ts"), error.message)
         assertTrue(calls.isEmpty())
         assertFalse(out.exists())
     }

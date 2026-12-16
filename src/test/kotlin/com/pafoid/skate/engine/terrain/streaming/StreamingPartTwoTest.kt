@@ -6,12 +6,12 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.bigIslandTerrain
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.terrain.TerrainKey
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
+import com.pafoid.skate.engine.terrain.TerrainStamp
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -85,7 +85,16 @@ class StreamingPartTwoTest {
 
     @Test
     fun BigIsland_IsAStreamed4kmIslandWithAPlateau() {
-        val t = bigIslandTerrain(plateauX = 0f, plateauZ = 400f, plateauHeight = 12f)
+        val t = TerrainComponent(
+            sizeMetres = 4096f,
+            sampleSpacing = 2f,
+            heightScaleMetres = 140f,
+            chunkQuads = 64,
+            recipe = TerrainPreset.ISLAND.recipe(),
+            stamps = mutableListOf(TerrainStamp(x = 0f, y = 12f, z = 400f, width = 160f, depth = 120f, falloff = 40f, priority = 10)),
+            streaming = TerrainStreaming.ON,
+            seedName = "terrain/big-island",
+        )
         assertTrue(t.isStreamed())
         val rt = t.runtime
         rt.ensureBuilt(t.key(1L), parallel = true)

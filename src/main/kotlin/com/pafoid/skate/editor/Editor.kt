@@ -100,7 +100,7 @@ class Editor(
 
     val editorInputHandler =
         EditorInputHandler(
-            clipboardService, undoRedoManager, editorInputState, engine, settingsManager, viewportFocus,
+            undoRedoManager, editorInputState, engine, settingsManager, viewportFocus,
             textInputActive = { imgui.ImGui.getIO().wantTextInput },
         )
     val editorCamera = EditorCamera(engine, editorInputState) { settingsManager.editorSettings.camera }

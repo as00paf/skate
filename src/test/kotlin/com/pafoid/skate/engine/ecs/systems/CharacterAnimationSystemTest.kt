@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.player.SkateStateSystem
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

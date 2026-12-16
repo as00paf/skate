@@ -449,8 +449,8 @@ def guard_allowlists(text, moves, fileset, changed):
     still = sorted(m.new for m in moves if m.new.startswith(MAIN + "engine/") and GAME_IN_CODE.search(
         code_only(changed.get(m.current(fileset)) or read_file(m.current(fileset)))))
     start = next((i for i, l in enumerate(lines) if "val ENGINE_TO_GAME_ALLOWED" in l), None)
-    if start is None:
-        return "".join(lines)
+    if start is None or not lines[start].rstrip().endswith("setOf("):
+        return "".join(lines)  # gone, or `emptySet()` once the move merged
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == ")")
     entries = {l.strip().rstrip(",").strip('"') for l in lines[start + 1:end]}
     eol = "\r\n" if lines[start].endswith("\r\n") else "\n"

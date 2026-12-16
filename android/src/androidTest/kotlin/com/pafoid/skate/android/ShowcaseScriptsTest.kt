@@ -25,7 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The FeatureShowcase's scripts run on ART as an exported game runs them: its four Kotlin scripts from the dex files
+ * The FeatureShowcase's scripts run on ART as an exported game runs them: its five Kotlin scripts (four .kts and the instructions') from the dex files
  * the build made of the pack's jars (`ScriptDexer`, test assets beside `showcase.bin`), loaded in memory with no
  * compiler; its Lua script through LuaJ's interpreter. The desktop's `FeatureShowcaseExportedScriptsTest` checks the
  * same scripts from the jars.
@@ -43,7 +43,7 @@ class ShowcaseScriptsTest {
                 pack = AssetsResolver(Serializer(), LoggerService()).also { r -> r.initialize(game.atlas, source, game.headerSize) }
             }
             val index = PrecompiledScripts.decodeIndex(checkNotNull(paths.readBytes(PrecompiledScripts.INDEX_PATH)))
-            assertEquals("the showcase's three .kts scripts and the instructions' one: $index", 4, index.size)
+            assertEquals("the showcase's four .kts scripts and the instructions' one: $index", 5, index.size)
             index.keys.forEach { key ->
                 val dex = PrecompiledScripts.artifactPath(key, DexScriptLoader.extension)
                 assertTrue("$dex is a test asset", testApk.readAsset(dex) != null)
@@ -52,7 +52,7 @@ class ShowcaseScriptsTest {
             val serializer = Serializer(paths)
             val scene = serializer.decodeFile<Scene>(FileKind.SCENE, checkNotNull(paths.readText(game.project.defaultScene)))
             val components = scripted(scene)
-            assertEquals(5, components.size)
+            assertEquals(SCRIPTS, components.map { it.path.substringAfterLast('/') }.toSet())
 
             val kotlin = DexScriptLoader.host(paths::readBytes, testApk::readAsset)
             val lua = LuaScriptHost()
@@ -67,7 +67,7 @@ class ShowcaseScriptsTest {
             runtime.stop()
 
             assertEquals(emptyList<ScriptError>(), errors)
-            assertEquals("Kotlin scripts loaded from dex", 4, kotlin.precompiledLoads)
+            assertEquals("Kotlin scripts loaded from dex", 5, kotlin.precompiledLoads)
             assertEquals("Lua scripts compiled by LuaJ", 1, lua.compilations)
             assertFalse(runtime.isCompiling)
         }
@@ -78,5 +78,11 @@ class ShowcaseScriptsTest {
 
     private companion object {
         const val PACK = "showcase.bin"
+
+        /** The default scene's scripts, as the desktop's `FeatureShowcaseExportedScriptsTest` lists them. */
+        val SCRIPTS = setOf(
+            "ShowcaseSeed.kts", "ShowcaseInput.kts", "ShowcaseVehicle.kts", "ShowcaseHud.kts", "ShowcasePicker.lua",
+            "instructions.kts",
+        )
     }
 }

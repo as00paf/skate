@@ -16,7 +16,6 @@ object Ktx2 {
     private val FORMATS = setOf(ETC2_RGB8_UNORM, ETC2_RGB8_SRGB, ETC2_RGBA8_UNORM, ETC2_RGBA8_SRGB, ASTC_4x4_UNORM, ASTC_4x4_SRGB)
 
     fun isAstc(vkFormat: Int): Boolean = vkFormat == ASTC_4x4_UNORM || vkFormat == ASTC_4x4_SRGB
-    fun isEtc2(vkFormat: Int): Boolean = vkFormat in FORMATS && !isAstc(vkFormat)
     fun isSrgb(vkFormat: Int): Boolean = vkFormat == ASTC_4x4_SRGB || vkFormat == ETC2_RGB8_SRGB || vkFormat == ETC2_RGBA8_SRGB
     fun hasEtc2Alpha(vkFormat: Int): Boolean = vkFormat == ETC2_RGBA8_UNORM || vkFormat == ETC2_RGBA8_SRGB
 

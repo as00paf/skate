@@ -117,7 +117,9 @@ class SceneFrame(
     }
 
     fun selectObjectLights(program: Shader, model: `3dModel`?, transform: Transform) {
-        val count = if (model == null || sceneLights.isEmpty()) 0 else {
+        val count = if (model == null || sceneLights.isEmpty()) {
+            0
+        } else {
             val radius = ModelBounds.of(model).toWorld(transform.worldMatrix, boundsCenter)
             LightCulling.select(sceneLights, boundsCenter, radius, objectLights, lightScores)
         }

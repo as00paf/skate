@@ -1,11 +1,10 @@
 package com.pafoid.skate.editor.assetimport.osm.map
 
+import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreHttpException
-import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -144,8 +143,11 @@ class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYT
         root.listFiles().orEmpty().forEach { it.deleteRecursively() }
     }
 
-    private fun tiles(): List<File> = if (!root.isDirectory) emptyList()
-    else root.walkTopDown().filter { it.isFile && !it.name.endsWith(".json") }.toList()
+    private fun tiles(): List<File> = if (!root.isDirectory) {
+        emptyList()
+    } else {
+        root.walkTopDown().filter { it.isFile && !it.name.endsWith(".json") }.toList()
+    }
 
     private fun evict() {
         val all = tiles()

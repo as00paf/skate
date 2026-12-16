@@ -35,7 +35,7 @@ class SceneCheckSystemTest {
         assertEquals(ComponentType.OCEAN, ocean!!.type)
 
         val go = GameObject("Sea").addComponent(ocean)
-        assertSame(ocean, go.getComponent(ComponentType.OCEAN))
+        assertSame(ocean, go.components.single { it.type == ComponentType.OCEAN })
         val serializer = Serializer()
         assertEquals(ocean, serializer.decode<Component>(serializer.encode<Component>(ocean)))
     }

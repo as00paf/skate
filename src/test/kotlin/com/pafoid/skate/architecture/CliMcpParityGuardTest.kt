@@ -78,6 +78,21 @@ class CliMcpParityGuardTest {
         assertEquals(emptySet<String>(), exempt.keys.intersect(pending.keys), "Both exempt and pending")
     }
 
+    /**
+     * Editor features with no editor command of their own (the `Code/` module compiles on a watcher), whose
+     * design names the operations that give the CLI and MCP the same reach: the design note.
+     */
+    private val designedOperations: Map<String, String> = mapOf(
+        "code.build" to "TLG-93",
+        "code.status" to "TLG-93",
+    )
+
+    @Test
+    fun DesignedOperations_Exist() {
+        assertEquals(emptySet<String>(), designedOperations.keys.filter { EditorOperations.find(it) == null }.toSet(), "Operations a design promises the CLI and MCP")
+        assertTrue(designedOperations.values.all { Regex("""^[A-Z]{2,4}-\d+$""").matches(it) })
+    }
+
     @Test
     fun PendingEntries_NameTheirSliceTask() {
         val task = Regex("""^[A-Z]{2,4}-\d+$""")

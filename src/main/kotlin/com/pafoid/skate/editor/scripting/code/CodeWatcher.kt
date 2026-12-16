@@ -1,16 +1,23 @@
 package com.pafoid.skate.editor.scripting.code
 
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
-/** `Code/**/*.kt` as relative path to (last modified, length): any save, add, delete or rename changes it. */
+/**
+ * `Code/` sources (module `.kt` files and the project scripts, [ScriptLanguage.ALL_EXTENSIONS]) as relative path to
+ * (last modified, length): any save, add, delete or rename changes it.
+ */
 object CodeFingerprint {
+    /** Lower-case extensions the watcher follows. */
+    val EXTENSIONS: Set<String> = setOf(CodeTemplates.EXTENSION) + ScriptLanguage.ALL_EXTENSIONS
+
     fun of(codeDir: File): Map<String, Pair<Long, Long>> {
         if (!codeDir.isDirectory) return emptyMap()
         return codeDir.walkTopDown()
-            .filter { it.isFile && it.extension == CodeTemplates.EXTENSION }
+            .filter { it.isFile && it.extension.lowercase() in EXTENSIONS }
             .associate { it.relativeTo(codeDir).invariantSeparatorsPath to (it.lastModified() to it.length()) }
     }
 }

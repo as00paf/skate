@@ -12,8 +12,12 @@ import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.scripting.code.CodeModuleService
 import com.pafoid.skate.editor.scripting.code.CodeTemplates
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.modules.HookLedger
+import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
@@ -31,7 +35,7 @@ class CodeActionHandler(private val session: EditorSession) {
         onState = { eventSystem.publish(CodeEvent.StateChanged(it)) },
         onReplaced = { session.undoRedo.clear() },
         log = { message, isError -> engine.logger.logEditor(message, if (isError) LogLevel.ERROR else LogLevel.INFO) },
-        hostFactory = { dir, onError -> ProjectModuleHost(dir, engine.serializer, onError) },
+        hostFactory = { dir, onError -> moduleHost(dir, engine.serializer, engine.logger, onError) },
     )
 
     init {
@@ -67,5 +71,16 @@ class CodeActionHandler(private val session: EditorSession) {
                 service.requestCompile()
             }
         }
+    }
+
+    companion object {
+        /** The project's module host; its scripts' log (warnings such as a refused id) goes to the editor console. */
+        fun moduleHost(
+            dir: File,
+            serializer: Serializer,
+            logger: LoggerService,
+            onError: (ScriptError) -> Unit,
+            ledger: HookLedger = HookLedger.process,
+        ) = ProjectModuleHost(dir, serializer, onError, ledger = ledger, scriptLog = { level, message -> logger.logEditor(message, level) })
     }
 }

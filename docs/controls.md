@@ -87,7 +87,7 @@ their keys and buttons (`ui` sits above the riding context). Custom bindings (Ke
 of every scheme. A rider driven without the skate actions (an AI, a script) steers, pushes (forward) and brakes (back)
 with the character's own move.
 
-Code: `game/input/ControlSchemes.kt` (bindings per scheme), `SkateTrickInput.kt` (gestures, ollie release, half-stick
+Code: `engine/gameplay/skate/input/ControlSchemes.kt` (bindings per scheme), `SkateTrickInput.kt` (gestures, ollie release, half-stick
 manual), `SkateIntent.kt`, `FlickRecognizer.kt`.
 Tests: `MainSceneControlSchemesTest` (every action of every scheme on both devices, on MainScene through the real input
 path), `ControlSchemesTest` (the bindings of each scheme), `SkateTricksTest`.
