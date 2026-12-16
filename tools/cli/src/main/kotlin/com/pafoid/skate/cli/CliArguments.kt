@@ -21,7 +21,7 @@ sealed interface CliCommand {
     data class Create(
         val name: String,
         val directory: String,
-        val settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID),
+        val settings: NewProjectSettings = NewProjectSettings(EmptyTemplate.ID, includeAiFiles = true),
     ) : CliCommand
     data class Validate(val project: String) : CliCommand
     data class Pack(val project: String, val stats: Boolean = false) : CliCommand
@@ -38,7 +38,7 @@ sealed interface CliCommand {
         val bundle: Boolean = false,
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
-    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null) : CliCommand
+    data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
     /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
@@ -62,9 +62,11 @@ object CliArguments {
         Commands:
           create <name> [--dir <folder>] [--template <id>] [--physics bullet|simple|jolt]
                  [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
-                 [--splash <png/jpg>] [--ai-files] [--vcs]
+                 [--splash <png/jpg>] [--no-ai-files] [--vcs]
                                                     Create a new project (default folder: current directory,
-                                                    default template: empty). Templates: ${TemplateRegistry.ids().joinToString()}
+                                                    default template: empty), with its AI files (AGENTS.md,
+                                                    skills, agents, MCP config) unless --no-ai-files.
+                                                    Templates: ${TemplateRegistry.ids().joinToString()}
           validate <project>                        Validate a project file and the assets it references
           pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                                     pack index's size, entries and decode time (AST-32)
@@ -77,8 +79,11 @@ object CliArguments {
                                                     Bundle <name>.aab for Google Play instead, signed with the
                                                     project's upload key (password in SKATE_APK_STORE_PASSWORD)
           run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                                                    Run a copy of a scene headless and print engine stats (scene.run);
-                                                    --input presses project input actions by frame
+                 [--track <path,...>]
+                                                    Play a copy of a scene headless as the game does (physics,
+                                                    systems, scripts) and print engine stats (scene.run); fails when
+                                                    a script does not compile or throws; --input presses project
+                                                    input actions by frame; --track prints entities' end positions
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -201,7 +206,8 @@ object CliArguments {
         val parsed = parseArgs(
             "create", rest,
             valueOptions = setOf("--dir", "--template", "--physics", "--graphics", "--fps", "--engine-defaults", "--splash"),
-            flags = setOf("--ai-files", "--vcs"),
+            // --ai-files: the default now, still accepted
+            flags = setOf("--ai-files", "--no-ai-files", "--vcs"),
         )
         val o = parsed.options
         val template = o["--template"] ?: EmptyTemplate.ID
@@ -213,7 +219,7 @@ object CliArguments {
             targetFps = o["--fps"]?.let(::parseFps) ?: 0,
             physicsBackend = o["--physics"]?.let { enumOption<PhysicsBackend>("--physics", it) } ?: PhysicsBackend.BULLET,
             graphicsBackend = o["--graphics"]?.let { enumOption<GraphicsBackend>("--graphics", it) } ?: GraphicsBackend.DEFAULT,
-            includeAiFiles = "--ai-files" in parsed.flags,
+            includeAiFiles = "--no-ai-files" !in parsed.flags,
             splashImage = o["--splash"]?.let { File(it) },
             copyEngineDefaults = when (val mode = o["--engine-defaults"] ?: "copy") {
                 "copy" -> true
@@ -239,14 +245,14 @@ object CliArguments {
             ?: throw CliParseException("$option must be one of ${enumValues<E>().joinToString("|") { it.name.lowercase() }}, not '$value'")
 
     private fun parseRun(rest: List<String>): CliCommand.Run {
-        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input"))
+        val parsed = parseArgs("run", rest, setOf("--scene", "--frames", "--dt", "--input", "--track"))
         val frames = parsed.options["--frames"]?.let {
             it.toIntOrNull()?.takeIf { n -> n > 0 } ?: throw CliParseException("--frames must be a positive integer")
         } ?: DEFAULT_FRAMES
         val dt = parsed.options["--dt"]?.let {
             it.toFloatOrNull()?.takeIf { v -> v > 0f } ?: throw CliParseException("--dt must be a positive number")
         } ?: DEFAULT_DT
-        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"])
+        return CliCommand.Run(parsed.positional(), parsed.options["--scene"], frames, dt, parsed.options["--input"], parsed.options["--track"])
     }
 
     private class Parsed(

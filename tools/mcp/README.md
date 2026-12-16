@@ -8,12 +8,21 @@ is headless, except for the pixel operations (kind `needs display`, such as `sce
 one hidden window the session opens on first use, on its own render thread, and return each image as MCP
 `image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).
 
-Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.
+It comes with the editor: the install's `bin` folder holds `skate-mcp` beside the `skate` CLI. Run
+`bin\add-to-path.cmd` (Windows) or `bin/add-to-path.sh` (Linux, macOS) once, and AI tools start it by name.
+A project created with its AI files already has the config (`.mcp.json` for Claude Code, `.vscode/mcp.json`
+for VS Code). From an engine checkout, `gradlew.bat installDist` builds the same install in `build/install/skate`.
 
-Client config example:
+Client config on Windows, where the launcher is a `.bat` file that clients start through `cmd`:
 
 ```json
-{ "mcpServers": { "skate": { "command": "C:/path/to/tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat" } } }
+{ "mcpServers": { "skate": { "command": "cmd", "args": ["/c", "skate-mcp"] } } }
+```
+
+On Linux and macOS:
+
+```json
+{ "mcpServers": { "skate": { "command": "skate-mcp" } } }
 ```
 
 One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo
@@ -94,7 +103,7 @@ completes later.
 |------|------|-------------|-----------|
 | `entity_create` | edit | Creates an empty object (with a Transform) in a scene | `scene`* (string): Scene name<br>`name` (string): Object name; default GameObject<br>`parent` (string): Parent object path; default the scene root<br>`position` (string): x,y,z |
 | `entity_createLight` | edit | Creates a light object in a scene | `scene`* (string): Scene name<br>`type`* (string): DIRECTIONAL, POINT, SPOT<br>`name` (string): Object name; default <Type> Light |
-| `entity_createPrimitive` | edit | Creates a primitive (mesh, collider and body) in a scene | `scene`* (string): Scene name<br>`type`* (string): PLANE, CUBE, CYLINDER, SPHERE<br>`name` (string): Object name; default the type<br>`halfExtents` (string): x,y,z; default 0.5,0.5,0.5 |
+| `entity_createPrimitive` | edit | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) | `scene`* (string): Scene name<br>`type`* (string): PLANE, CUBE, CYLINDER, SPHERE<br>`name` (string): Object name; default the type<br>`halfExtents` (string): x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5<br>`body` (string): Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 | `entity_createUi` | edit | Creates a UI element (and a canvas when the scene has none) | `scene`* (string): Scene name<br>`kind`* (string): CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER<br>`parent` (string): Parent UI object path |
 | `entity_delete` | edit | Deletes an object and its children | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
 | `entity_duplicate` | edit | Duplicates an object next to the original | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
@@ -192,7 +201,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `project_create` | file | Creates a project from a template and opens it in this session | `name`* (string): Project name; also its folder name<br>`folder`* (string): Folder the project folder is created in<br>`template` (string): Template id (default skate-game)<br>`targetFps` (integer): Frame cap, 0 = uncapped<br>`physicsBackend` (string): BULLET\|SIMPLE\|JOLT<br>`graphicsBackend` (string): OPENGL\|VULKAN<br>`copyEngineDefaults` (boolean): Copy the engine defaults into the project (default true)<br>`includeAiFiles` (boolean): Add AI assistant instruction files<br>`versionControl` (boolean): Start a git repository<br>`splashImage` (string): PNG or JPG splash image |
+| `project_create` | file | Creates a project from a template and opens it in this session | `name`* (string): Project name; also its folder name<br>`folder`* (string): Folder the project folder is created in<br>`template` (string): Template id (default skate-game)<br>`targetFps` (integer): Frame cap, 0 = uncapped<br>`physicsBackend` (string): BULLET\|SIMPLE\|JOLT<br>`graphicsBackend` (string): OPENGL\|VULKAN<br>`copyEngineDefaults` (boolean): Copy the engine defaults into the project (default true)<br>`includeAiFiles` (boolean): Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard)<br>`versionControl` (boolean): Start a git repository<br>`splashImage` (string): PNG or JPG splash image |
 | `project_export` | file | Saves, validates, packs and exports the game | `target` (string): WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS)<br>`outputDir` (string): Output folder (default: the project's Builds folder)<br>`mode` (string): RELEASE\|DEBUG<br>`launcher` (string): EXE\|JAR<br>`compress` (boolean): Compress the pack (default true)<br>`onlyReferenced` (boolean): Pack only referenced assets (default true)<br>`embedPack` (boolean): Put the pack inside the game jar<br>`excludedScenes` (string): Comma-separated scene paths left out<br>`androidSdk` (string): Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk)<br>`androidFormat` (string): Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 | `project_info` | query | Name, file, scenes and missing asset references of the open project |  |
 | `project_installAndroid` | file | Installs the Android export on the connected device or emulator (adb install) | `apk` (string): The APK (default: <project>/Builds/android/<name>.apk)<br>`androidSdk` (string): Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk)<br>`device` (string): Device serial from `adb devices`; needed only when several are connected |
@@ -206,6 +215,7 @@ completes later.
 | `project_setGraphicsBackend` | edit | Rendering backend of the exported game | `backend`* (string): OPENGL\|VULKAN |
 | `project_setGraphicsQuality` | edit | Overall graphics quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH\|ULTRA |
 | `project_setIcon` | edit | Window and executable icon; an image outside the project is copied into Assets/Textures | `path`* (string): Image file, or an engine default reference |
+| `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
 | `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players | `config`* (object): The whole network block, as in the .skateproject file |
@@ -240,7 +250,7 @@ completes later.
 | `scene_entities` | query | A scene's entity tree with each entity's path and component types | `scene`* (string): Scene name |
 | `scene_list` | query | The project's scenes with their root entity counts |  |
 | `scene_rename` | edit | Renames an open scene and its file | `scene`* (string): Scene name<br>`newName`* (string): New scene name |
-| `scene_run` | query | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `scene_run` | query | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`track` (string): Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 | `scene_save` | file | Writes one open scene (or prefab) to its file | `scene`* (string): Scene name |
 | `scene_saveAs` | file | Writes an open scene to another .scene file and renames the scene after it | `scene`* (string): Scene name<br>`path`* (string): Target .scene file |
 

@@ -184,7 +184,7 @@ class ScriptingSystem(
 const val SCRIPT_CACHE_DIR = ".skate/cache/scripts"
 
 /** One thread: the Kotlin compiler is not thread-safe, and a cold compile blocks for seconds. */
-private val compileThread: Executor by lazy {
+internal val compileThread: Executor by lazy {
     Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-compiler").apply { isDaemon = true } }
 }
 

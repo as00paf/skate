@@ -36,7 +36,7 @@
 | `component.setEnabled` | edit | skate-scenes | Enables or disables a component |
 | `entity.create` | edit | skate-scenes | Creates an empty object (with a Transform) in a scene |
 | `entity.createLight` | edit | skate-scenes | Creates a light object in a scene |
-| `entity.createPrimitive` | edit | skate-scenes | Creates a primitive (mesh, collider and body) in a scene |
+| `entity.createPrimitive` | edit | skate-scenes | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) |
 | `entity.createUi` | edit | skate-scenes, skate-game-ui | Creates a UI element (and a canvas when the scene has none) |
 | `entity.delete` | edit | skate-scenes | Deletes an object and its children |
 | `entity.duplicate` | edit | skate-scenes | Duplicates an object next to the original |
@@ -88,6 +88,7 @@
 | `project.setGraphicsBackend` | edit | skate-project | Rendering backend of the exported game |
 | `project.setGraphicsQuality` | edit | skate-project | Overall graphics quality preset |
 | `project.setIcon` | edit | skate-project, skate-ship | Window and executable icon; an image outside the project is copied into Assets/Textures |
+| `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
 | `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players |
@@ -112,7 +113,7 @@
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
 | `scene.rename` | edit | skate-scenes | Renames an open scene and its file |
-| `scene.run` | query | skate-scenes, skate-testing | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws |
+| `scene.run` | query | skate-scenes, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
 | `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
