@@ -62,11 +62,6 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
     fun type(name: String?): ApiType? = name?.let { byName[it] }
 
     fun withType(type: ApiType): ApiIndex = ApiIndex(byName.values.filter { it.name != type.name } + type, roots)
-
-    fun withoutMembers(typeName: String, vararg names: String): ApiIndex {
-        val t = byName[typeName] ?: return this
-        return withType(t.copy(members = t.members.filter { it.name !in names }))
-    }
 }
 
 private val API: List<KClass<*>> = listOf(

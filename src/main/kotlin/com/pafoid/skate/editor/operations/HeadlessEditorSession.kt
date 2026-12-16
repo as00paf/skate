@@ -1,6 +1,10 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.GlRenderHost
+import com.pafoid.skate.editor.capture.ProcessGamePlayer
+import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.project.FileType
@@ -8,6 +12,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ecs.systems.PhysicsFrameSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
@@ -39,7 +44,8 @@ fun headlessEditorSession(
 /**
  * A headless session with no project open yet, for the operations that open one (`project.create`, `project.load`),
  * as the editor starts before a project is chosen. Pixel operations open [renderHost] on first use (by default a
- * [GlRenderHost] whose engine logs to [console] too; tests pass a fake).
+ * [GlRenderHost] whose engine logs to [console] too; tests pass a fake); `project.play` runs the game through a
+ * [ProcessGamePlayer].
  */
 fun emptyHeadlessEditorSession(
     renderHost: (() -> RenderHost)? = null,
@@ -51,7 +57,36 @@ fun emptyHeadlessEditorSession(
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))
-    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) })
+    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) }).also {
+        it.gamePlayer = ProcessGamePlayer()
+        attachCodeModule(it)
+    }
+}
+
+/** One compiler per process: its warm-up (seconds) and classpath fingerprint are paid once by a long-lived MCP server. */
+internal val sharedCodeCompiler: ProjectCodeCompiler by lazy { ProjectCodeCompiler() }
+
+/**
+ * Loads the project's game module (`Code/`) when a project opens, as the editor does, and releases it when the project
+ * closes. The scenes are open by then: the module's components, read as missing types, are restored in place.
+ * Compile and load errors are logged and kept in [EditorSession.codeErrors] (`code.status`, `scene.run`).
+ */
+internal fun attachCodeModule(session: EditorSession) {
+    val engine = session.engine
+    fun open(project: Project) {
+        session.moduleHost?.close()
+        val host = ProjectModuleHost(project.getProjectDirectory().absoluteFile, engine.serializer, session::moduleError, sharedCodeCompiler)
+        session.moduleHost = host
+        session.codeErrors = (host.load(session.scenes) as? ProjectModuleHost.LoadResult.Failed)?.errors.orEmpty()
+    }
+    // A created project is opened too, but announced as Created.
+    engine.eventSystem.subscribe<ProjectEvent.Opened> { open(it.project) }
+    engine.eventSystem.subscribe<ProjectEvent.Created> { open(it.project) }
+    engine.eventSystem.subscribe<ProjectEvent.Closed> {
+        session.moduleHost?.close()
+        session.moduleHost = null
+        session.codeErrors = emptyList()
+    }
 }
 
 /**

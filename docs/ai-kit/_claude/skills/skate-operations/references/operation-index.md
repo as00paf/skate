@@ -28,6 +28,8 @@
 | `audio.editBuses` | edit | skate-audio | The project's mixer buses (volumes, mutes); written to the project at once |
 | `audio.editComponent` | edit | skate-audio | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) |
 | `audio.editReverbZone` | edit | skate-audio | A Reverb Zone's preset, radius, priority and levels |
+| `code.build` | file | skate-scripting | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis |
+| `code.status` | query | skate-scripting | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations |
 | `component.add` | edit | skate-scenes | Adds a component (and the components it requires) to an entity or a scene |
 | `component.remove` | edit | skate-scenes | Removes a component from its entity |
 | `component.rename` | edit | skate-scenes | Renames a component |
@@ -80,6 +82,7 @@
 | `project.installAndroid` | file | skate-project, skate-ship | Installs the Android export on the connected device or emulator (adb install) |
 | `project.load` | file | skate-project | Loads another project into this session; the open one is closed first |
 | `project.pack` | file | skate-project, skate-ship | Packs the project's assets into Builds/game.bin, as an export does |
+| `project.play` | file, needs display | skate-project, skate-testing | Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate |
 | `project.save` | file | skate-project | Writes the project file (settings, scene list); scenes are saved with scene.save |
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
 | `project.setCollisionLayers` | edit | skate-project | Collision layer names and which layers collide |
@@ -112,8 +115,9 @@
 | `scene.delete` | file | skate-scenes | Deletes an open scene and its file (not the last open scene) |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
+| `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |
 | `scene.rename` | edit | skate-scenes | Renames an open scene and its file |
-| `scene.run` | query | skate-scenes, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws |
+| `scene.run` | query | skate-scenes, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
 | `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
