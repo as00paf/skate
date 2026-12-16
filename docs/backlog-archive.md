@@ -3534,6 +3534,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-104** `P1` Domain agents run build.sh lint before DONE
   - Do: QA-49 put a lint gate in CI, but only skate-integrator.agent.md mentions build.sh lint, so round 60b-37 hit 522 findings at integration. Make lint part of every domain agent's DONE path: the shared Build & test block of the agent files (via tools/herdr/sync-agents.sh) and, if cheap, a structural check (e.g. the DONE line format or a lint-on-changed-modules lane).
   - Done when: every domain agent file tells the agent to run build.sh lint (scoped to its modules) before DONE and to report it in the DONE line; tooling tests green.
+- [x] **TLG-105** `P1` Builder: cut the fixed cost of every job (Gradle build cache, configuration cache)
+  - Do: builder history (353 jobs, 2026-12-15..16): a unit job filtered to 1-3 test classes still takes 3.9 min median; agents spent 29.7 h queued vs 24.2 h running. gradle.properties sets no org.gradle.caching, no configuration cache, no parallel. Turn on the local build cache (shared by all worktrees on the Windows host, so a worktree that merged master reuses other worktrees' compile outputs) and try the configuration cache and org.gradle.parallel; keep tests that must rerun (--rerun) honest. Measure before/after on the same jobs (a narrow unit job on an up-to-date worktree, the same job right after merging master, a lint job).
+  - Done when: before/after timings in the commit message and docs/testing/<task>.md; the settings that help are on; builder and tooling tests green; nothing that worked before now fails (gpu, device, android lanes each run once).
+  - Human 2026-12-16: builder slots 3 -> 4. Change the SKATE_BUILDER_SLOTS default in builder.py and the README; measure with 4.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3942,6 +3946,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-28** `P1` Android smoke fails on master (runs 49690062125, 49701275966, 49708759729)
   - Do: the android-smoke workflow on master has failed at 'Instrumented tests' since 2026-12-16 01:08 UTC (3 runs). Find which test fails and why (gh run view --log-failed / the uploaded reports), fix it if it is yours, or report NEEDS <PREFIX> with the cause.
   - Done when: the cause is named with evidence; the fix (or the owner's task) exists; the emulator instrumented tests pass locally (build.sh android smoke or equivalent).
+- [x] **AND-27** `P2` Device fps tests: require thermal 0, power-save off and our app in front
+  - Do: (REN-109 NEEDS AND) ShowcasePlayerTest's fps check (and ToneCurveFpsTest) waits for thermal status 0 and power-save off, or records the run as invalid; the device lane checks no other app is in the foreground before a run.
+  - Done when: tests for the precondition logic; an invalid run reports why instead of failing the fps check.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
