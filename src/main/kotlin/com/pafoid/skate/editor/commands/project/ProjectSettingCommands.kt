@@ -1,180 +1,85 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.physics3d.SolverIterations
-import com.pafoid.skate.engine.physics3d.CollisionLayerTable
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.engine.project.AndroidSettings
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
+import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
+import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenu
 
-class SetDefaultSceneCommand(private val project: Project, private val scenePath: String) : Command {
-    private val before = project.defaultScene
+/** Sets one of [project]'s settings; [write] also applies it where the engine reads it (on undo too). */
+open class ProjectSettingCommand<T>(project: Project, before: T, after: T, write: Project.(T) -> Unit) :
+    SetValueCommand<T>(before, after, { project.name }, { project.write(it) })
 
-    val isNoOp: Boolean get() = before == scenePath
-
-    override fun execute() {
-        project.defaultScene = scenePath
-    }
-
-    override fun undo() {
-        project.defaultScene = before
-    }
-
-    override fun getDisplayName(): String = "Set Default Scene"
-    override fun getTargetName(): String = project.name
-}
+class SetDefaultSceneCommand(project: Project, scenePath: String) :
+    ProjectSettingCommand<String>(project, project.defaultScene, scenePath, { defaultScene = it })
 
 /**
  * Sets [project]'s physics rate in steps per second and applies it through [apply] (the engine's fixed step); undo
  * restores and re-applies the previous rate.
  */
-class SetPhysicsRateCommand(
-    private val project: Project,
-    private val stepsPerSecond: Int,
-    private val apply: (Int) -> Unit,
-) : Command {
-    private val before = project.physicsFPS
-
-    val isNoOp: Boolean get() = before == stepsPerSecond
-
-    override fun execute() {
-        project.physicsFPS = stepsPerSecond
-        apply(stepsPerSecond)
-    }
-
-    override fun undo() {
-        project.physicsFPS = before
-        apply(before)
-    }
-
-    override fun getDisplayName(): String = "Set Physics Rate"
-    override fun getTargetName(): String = project.name
-}
+class SetPhysicsRateCommand(project: Project, stepsPerSecond: Int, apply: (Int) -> Unit) :
+    ProjectSettingCommand<Int>(project, project.physicsFPS, stepsPerSecond, { physicsFPS = it; apply(it) })
 
 /**
  * Sets [project]'s solver iterations, clamped to the factory's range, and applies them to
  * [Physics3DFactory.solverIterations], which the running world picks up on its next frame.
  */
-class SetPhysicsSolverIterationsCommand(private val project: Project, iterations: Int) : Command {
-    private val before = project.physicsSolverIterations
-    private val after = SolverIterations.clamp(iterations)
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = apply(after)
-
-    override fun undo() = apply(before)
-
-    private fun apply(value: Int) {
-        project.physicsSolverIterations = value
-        Physics3DFactory.solverIterations = value
-    }
-
-    override fun getDisplayName(): String = "Set Physics Solver Iterations"
-    override fun getTargetName(): String = project.name
-}
+class SetPhysicsSolverIterationsCommand(project: Project, iterations: Int) : ProjectSettingCommand<Int>(
+    project, project.physicsSolverIterations, SolverIterations.clamp(iterations),
+    { physicsSolverIterations = it; Physics3DFactory.solverIterations = it },
+)
 
 /**
  * Sets [project]'s collision layer names and matrix and applies them to [Physics3DFactory.collisionLayers], which the
  * running world re-applies to every body on its next frame.
  */
-class SetCollisionLayersCommand(private val project: Project, private val after: CollisionLayerTable) : Command {
-    private val before = project.collisionLayers
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = apply(after)
-
-    override fun undo() = apply(before)
-
-    private fun apply(value: CollisionLayerTable) {
-        project.collisionLayers = value
-        Physics3DFactory.collisionLayers = value
-    }
-
-    override fun getDisplayName(): String = "Set Collision Layers"
-    override fun getTargetName(): String = project.name
-}
+class SetCollisionLayersCommand(project: Project, after: CollisionLayerTable) : ProjectSettingCommand<CollisionLayerTable>(
+    project, project.collisionLayers, after, { collisionLayers = it; Physics3DFactory.collisionLayers = it },
+)
 
 /**
  * Sets [project]'s networking tunables and applies them to [NetSettings], which sessions started afterwards use (the
  * loopback demo restarts on the change).
  */
-class SetNetConfigCommand(private val project: Project, private val after: NetConfig) : Command {
-    private val before = project.network
+class SetNetConfigCommand(project: Project, after: NetConfig) :
+    ProjectSettingCommand<NetConfig>(project, project.network, after, { network = it; NetSettings.config = it })
 
-    val isNoOp: Boolean get() = before == after
+class SetSteamSettingsCommand(project: Project, after: SteamSettings) :
+    ProjectSettingCommand<SteamSettings>(project, project.steam, after, { steam = it; PlatformSettings.steam = it })
 
-    override fun execute() = apply(after)
+class SetAndroidSettingsCommand(project: Project, after: AndroidSettings) :
+    ProjectSettingCommand<AndroidSettings>(project, project.android, after, { android = it })
 
-    override fun undo() = apply(before)
-
-    private fun apply(value: NetConfig) {
-        project.network = value
-        NetSettings.config = value
-    }
-
-    override fun getDisplayName(): String = "Set Network Settings"
-    override fun getTargetName(): String = project.name
-}
-
-class SetSteamSettingsCommand(private val project: Project, private val after: SteamSettings) : Command {
-    private val before = project.steam
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = apply(after)
-
-    override fun undo() = apply(before)
-
-    private fun apply(value: SteamSettings) {
-        project.steam = value
-        PlatformSettings.steam = value
-    }
-
-    override fun getDisplayName(): String = "Set Steam Settings"
-    override fun getTargetName(): String = project.name
-}
-
-class SetAndroidSettingsCommand(private val project: Project, private val after: AndroidSettings) : Command {
-    private val before = project.android
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() {
-        project.android = after
-    }
-
-    override fun undo() {
-        project.android = before
-    }
-
-    override fun getDisplayName(): String = "Set Android Settings"
-    override fun getTargetName(): String = project.name
-}
+/** Sets [project]'s random seed and hands it to [apply] (the running game's generators). */
+class SetRandomSeedCommand(project: Project, seed: Long, apply: (Long) -> Unit = {}) :
+    ProjectSettingCommand<Long>(project, project.randomSeed, seed, { randomSeed = it; apply(it) })
 
 /**
  * Sets the language the game starts in: [set] writes it to the project's `game.settings.json` and switches the
  * in-viewport game text.
  */
-class SetGameLanguageCommand(
-    private val projectName: String,
-    private val before: String,
-    private val locale: String,
-    private val set: (String) -> Unit,
-) : Command {
-    val isNoOp: Boolean get() = before == locale
+class SetGameLanguageCommand(projectName: String, before: String, locale: String, set: (String) -> Unit) :
+    SetValueCommand<String>(before, locale, { projectName }, set)
 
-    override fun execute() = set(locale)
-
-    override fun undo() = set(before)
-
-    override fun getDisplayName(): String = "Set Game Language"
-    override fun getTargetName(): String = projectName
+/**
+ * Shows or hides one built-in pause menu row ([PauseMenu.HIDEABLE_ENTRIES]) by editing the project's
+ * `game.settings.json` ([com.pafoid.skate.engine.ui.GameSettings.hiddenEntries]); editor Play and the export read it.
+ */
+class SetPauseMenuEntryShownCommand(store: GameSettingsStore, private val entry: String, shown: Boolean) :
+    SetValueCommand<Set<String>>(
+        store.settings.hiddenEntries,
+        store.settings.hiddenEntries.let { if (shown) it - entry else it + entry },
+        { entry },
+        { hidden -> store.update { it.copy(hiddenEntries = hidden) } },
+    ) {
+    override val isNoOp: Boolean get() = entry !in PauseMenu.HIDEABLE_ENTRIES || before == after
 }
 
 object PhysicsRates {

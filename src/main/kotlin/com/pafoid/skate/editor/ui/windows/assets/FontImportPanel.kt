@@ -1,18 +1,19 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailPixels
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailScaler
-import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
+import com.pafoid.skate.engine.ui.FONT_ATLAS_WIDTHS
+import com.pafoid.skate.engine.ui.FONT_BASE_PX_RANGE
+import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.engine.ui.isFontFile
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import imgui.ImGui
 import imgui.type.ImInt
 import org.lwjgl.system.MemoryUtil
@@ -21,37 +22,6 @@ import java.awt.Font
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.File
-import com.pafoid.skate.engine.ui.FONT_ATLAS_WIDTHS
-import com.pafoid.skate.engine.ui.FONT_BASE_PX_RANGE
-import com.pafoid.skate.engine.ui.FONT_SPREAD_RANGE
-import com.pafoid.skate.engine.ui.isFontFile
-import com.pafoid.skate.engine.ui.readFontImportSettings
-
-class FontSettingsDraft {
-    var file: File? = null
-        private set
-    var saved = FontImportSettings()
-        private set
-    var value = FontImportSettings()
-
-    val dirty: Boolean get() = value != saved
-
-    fun show(file: File, stored: FontImportSettings) {
-        if (file != this.file || !dirty) {
-            this.file = file
-            saved = stored
-            value = stored
-        }
-    }
-
-    fun revert() {
-        value = saved
-    }
-
-    fun applied() {
-        saved = value
-    }
-}
 
 data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
     /** One byte per texel of the distance field (the GPU copy is RGBA, four times this). */
@@ -70,14 +40,12 @@ data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
  * distance-field spread, atlas width and charset.
  */
 class FontImportPanel(
-    private val strings: StringManager,
+    strings: StringManager,
     /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
-    private val save: (File, FontImportSettings) -> Boolean,
-) : FileInspector {
-    private val draft = FontSettingsDraft()
-    private var cachedFor: Pair<File, Long>? = null
-    private var cachedSettings = FontImportSettings()
-
+    save: (File, FontImportSettings) -> Boolean,
+) : ImportSettingsPanel<FontImportSettings>(
+    strings, Icons.FILE_FONT, "btn.font_import", FontImportSettings(), ::readFontImportSettings, save, FontImportSettings::sanitized,
+) {
     private var preview: TextureThumbnail? = null
     private var previewFor: File? = null
     private var info: FontAtlasInfo? = null
@@ -88,18 +56,16 @@ class FontImportPanel(
 
     override fun handles(file: File): Boolean = isFontFile(file)
 
-    override fun render(file: File) {
-        draft.show(file, stored(file))
-        ImGui.text("${Icons.FILE_FONT} ${file.name}")
-        ImGui.separator()
-        ImGui.spacing()
-
+    override fun rows(file: File, value: FontImportSettings): FontImportSettings {
         val thumb = previewTexture(file)
-        if (thumb != null) ImGui.image(thumb.texId, thumb.width.toFloat(), thumb.height.toFloat(), 0f, 0f, 1f, 1f)
-        else MImGui.warningText("${Icons.INFO} ${s("lbl.font_import.unreadable")}")
+        if (thumb != null) {
+            ImGui.image(thumb.texId, thumb.width.toFloat(), thumb.height.toFloat(), 0f, 0f, 1f, 1f)
+        } else {
+            MImGui.warningText("${Icons.INFO} ${s("lbl.font_import.unreadable")}")
+        }
         ImGui.spacing()
 
-        var v = draft.value
+        var v = value
         v = intRow("lbl.font_import.base_px", v.basePx, FONT_BASE_PX_RANGE) { v.copy(basePx = it) } ?: v
         v = intRow("lbl.font_import.spread", v.spread, FONT_SPREAD_RANGE) { v.copy(spread = it) } ?: v
 
@@ -109,33 +75,10 @@ class FontImportPanel(
             if (ImGui.combo("##font_atlas_width", width, widths, widths.size)) v = v.copy(atlasWidth = FONT_ATLAS_WIDTHS[width.get()])
         }
 
-        val charsets = EnumLabels.all(strings, FontCharset.entries)
-        val charset = ImInt(v.charset.ordinal)
-        MImGui.propertyRow(s("lbl.font_import.charset"), s("lbl.font_import.charset.desc")) {
-            if (ImGui.combo("##font_charset", charset, charsets, charsets.size)) v = v.copy(charset = FontCharset.entries[charset.get()])
-        }
-        draft.value = v
-
+        v = enumRow("lbl.font_import.charset", FontCharset.entries, v.charset) { v.copy(charset = it) } ?: v
         atlasInfo(file, v)?.let { MImGui.textDisabled(strings.getString("lbl.font_import.atlas_info", it.width, it.height, it.glyphs, it.kilobytes)) }
-
-        ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.font_import.revert", "${Icons.UNDO} ")), "btn.font_import.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.font_import.apply", "${Icons.CHECK} ")), "btn.font_import.apply")) apply(file)
-        ImGui.endDisabled()
+        return v
     }
-
-    fun apply(file: File): Boolean {
-        val value = draft.value.sanitized()
-        if (!save(file, value)) return false
-        draft.value = value
-        draft.applied()
-        cachedFor = null
-        return true
-    }
-
-    internal val editing: FontSettingsDraft get() = draft
 
     internal fun atlasInfo(file: File, settings: FontImportSettings): FontAtlasInfo? {
         val key = file to settings.sanitized()
@@ -144,16 +87,6 @@ class FontImportPanel(
             info = FontAtlasInfo.of(file, key.second)
         }
         return info
-    }
-
-    /** The sidecar's settings, read again only when the sidecar changes on disk. */
-    private fun stored(file: File): FontImportSettings {
-        val key = file to AssetMeta.sidecarOf(file).lastModified()
-        if (key != cachedFor) {
-            cachedFor = key
-            cachedSettings = readFontImportSettings(file)
-        }
-        return cachedSettings
     }
 
     private fun previewTexture(file: File): TextureThumbnail? {
@@ -173,8 +106,6 @@ class FontImportPanel(
         }
         return result
     }
-
-    private fun s(key: String) = strings.getString(key)
 }
 
 private const val SAMPLE_PX = 28f

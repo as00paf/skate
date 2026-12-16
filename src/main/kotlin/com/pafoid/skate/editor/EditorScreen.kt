@@ -13,9 +13,17 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
 
     private val editor = Editor(engine, projectManager)
 
-    fun init() {
+    /** [launch]: the project, scene and Play from the command line (EditorLaunch); otherwise the last project opens. */
+    fun init(launch: EditorLaunch = EditorLaunch.NONE) {
         editor.init(window)
+        if (startLaunchProject(launch)) return
         if (!startLoadingLastProject()) engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+    }
+
+    private fun startLaunchProject(launch: EditorLaunch): Boolean {
+        if (launch.isEmpty && launch.ignored.isEmpty()) return false
+        val startup = EditorLaunchStartup(engine.eventSystem, editor.settingsManager, engine.sceneManager, editor.undoRedoManager, engine.logger)
+        return startup.start(launch) { opened -> showWindowsAfterStartupLoad(opened) }
     }
 
     /**
@@ -30,13 +38,17 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
         engine.eventSystem.subscribe<ProjectEvent.LoadLastProjectFinished> { event ->
             if (!pending) return@subscribe
             pending = false
-            when {
-                !event.opened -> engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
-                !editor.imGuiLayer.restoreWindowState() -> engine.eventSystem.publish(WindowAction.ShowDefault)
-            }
+            showWindowsAfterStartupLoad(event.opened)
         }
         engine.eventSystem.publish(ProjectEvent.LoadLastProjectRequested)
         return true
+    }
+
+    private fun showWindowsAfterStartupLoad(opened: Boolean) {
+        when {
+            !opened -> engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+            !editor.imGuiLayer.restoreWindowState() -> engine.eventSystem.publish(WindowAction.ShowDefault)
+        }
     }
 
     override fun update(dt: Float) {

@@ -25,7 +25,6 @@ class DrawQueue<T : Any> {
         active.sortWith(compareBy { it.key })
     }
 
-
     @Suppress("UNCHECKED_CAST")
     fun itemAt(index: Int): T = active[index].item as T
 

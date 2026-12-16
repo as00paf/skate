@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.RebindResult
-import com.pafoid.skate.editor.commands.CommandNames
 
 sealed class BindingOperation {
     abstract val labelKey: String

@@ -246,10 +246,12 @@ object GameBuilds {
      */
     fun launch(build: File, java: File = currentJava(), windows: Boolean = isWindows()): GameLaunch {
         val target = build.absoluteFile
-        if (target.isFile) return when (target.extension.lowercase()) {
-            "jar" -> GameLaunch(listOf(java.path, "-jar", target.path), target.parentFile, target)
-            "exe" -> GameLaunch(listOf(target.path), target.parentFile, target)
-            else -> throw OpFailure("Not a game build: ${target.path} (expected a folder, a .jar or an .exe)")
+        if (target.isFile) {
+            return when (target.extension.lowercase()) {
+                "jar" -> GameLaunch(listOf(java.path, "-jar", target.path), target.parentFile, target)
+                "exe" -> GameLaunch(listOf(target.path), target.parentFile, target)
+                else -> throw OpFailure("Not a game build: ${target.path} (expected a folder, a .jar or an .exe)")
+            }
         }
         if (!target.isDirectory) throw OpFailure("Build not found: ${target.path}")
         val files = target.listFiles { f -> f.isFile }.orEmpty().sortedBy { it.name }

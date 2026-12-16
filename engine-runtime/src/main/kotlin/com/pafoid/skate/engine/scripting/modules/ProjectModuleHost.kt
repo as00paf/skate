@@ -4,11 +4,11 @@ import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemErrorAction
 import com.pafoid.skate.engine.ecs.systems.SystemManager

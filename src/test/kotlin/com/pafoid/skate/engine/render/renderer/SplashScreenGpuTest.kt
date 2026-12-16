@@ -149,6 +149,7 @@ class SplashScreenGpuTest {
         val BLUE = intArrayOf(0, 0, 255)
         val WHITE = intArrayOf(255, 255, 255)
         val BLACK = intArrayOf(0, 0, 0)
+
         /** `vec4(0.2)` in an RGBA8 target. */
         val GREY = intArrayOf(51, 51, 51)
     }

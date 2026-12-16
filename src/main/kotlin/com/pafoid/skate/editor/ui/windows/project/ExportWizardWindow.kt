@@ -1,42 +1,42 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.editor.commands.project.TargetFpsChoices
 import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.commands.project.TargetFpsChoices
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.ExportMemory
-import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.ExportWizard.AndroidReadiness
 import com.pafoid.skate.editor.project.ExportWizard.InstallPhase
 import com.pafoid.skate.editor.project.ExportWizard.Phase
-import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportNotice
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportTarget
-import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.GameJarSearch
+import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.ProjectExporter
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
@@ -47,7 +47,6 @@ import java.awt.Desktop
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 
 /**
  * File > Export Project: Target, Game (icon, splash, graphics and physics backends, frame cap: the project's own
@@ -451,8 +450,11 @@ class ExportWizardWindow(
             }
         }
         val sdk = AndroidExport.sdkDir(settingsManager.editorSettings.androidSdkPath)
-        if (sdk != null) MImGui.textDisabled(strings.getString("lbl.export.android.sdk_found", sdk.path))
-        else MImGui.errorText(strings.getString("lbl.export.android.sdk_missing", AndroidExport.sdkSearched(settingsManager.editorSettings.androidSdkPath)))
+        if (sdk != null) {
+            MImGui.textDisabled(strings.getString("lbl.export.android.sdk_found", sdk.path))
+        } else {
+            MImGui.errorText(strings.getString("lbl.export.android.sdk_missing", AndroidExport.sdkSearched(settingsManager.editorSettings.androidSdkPath)))
+        }
         ImGui.text(strings.getString("lbl.export.android.sdk"))
         val sdkBrowse = strings.label("btn.export.android.sdk_browse")
         val sdkClear = strings.label("btn.export.android.sdk_clear")
@@ -467,8 +469,11 @@ class ExportWizardWindow(
         if (strings.tipped(ImGui.button(sdkClear), "btn.export.android.sdk_clear")) setSdkPath("")
 
         val template = templateSearch.jar
-        if (template != null && template.isFile) MImGui.textDisabled(strings.getString("lbl.export.android.template_found", template.path))
-        else MImGui.errorText(strings.getString("lbl.export.android.template_missing", ProjectExporter.searchedList(templateSearch)))
+        if (template != null && template.isFile) {
+            MImGui.textDisabled(strings.getString("lbl.export.android.template_found", template.path))
+        } else {
+            MImGui.errorText(strings.getString("lbl.export.android.template_missing", ProjectExporter.searchedList(templateSearch)))
+        }
 
         val settings = project.android
         MImGui.propertyRowReadOnly(

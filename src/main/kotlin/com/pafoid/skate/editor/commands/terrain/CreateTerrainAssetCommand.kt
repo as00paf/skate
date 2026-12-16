@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.terrain
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.ecs.components.TerrainComponent

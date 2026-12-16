@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
 
 class AnimatorTransitionInspector(

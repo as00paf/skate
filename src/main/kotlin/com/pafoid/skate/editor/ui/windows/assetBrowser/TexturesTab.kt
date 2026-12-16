@@ -1,12 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.events.ViewportAction
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -18,7 +17,6 @@ import java.io.File
 class TexturesTab(
     stringManager: StringManager,
     private val engine: Engine,
-    private val undoRedoManager: UndoRedoManager,
 ) : AssetBrowserTab(engine.assetsManager, stringManager) {
 
     private val showModelTextures = imgui.type.ImBoolean(false)
@@ -47,7 +45,7 @@ class TexturesTab(
             ImGui.button(if (thumbnails.state(file) is AsyncAssetCache.State.Failed) Icons.WINDOW_CLOSE else Icons.FILE_IMAGE, size, size)
         }
         Tooltips.always(file.name)
-        
+
         // Context menu on right-click
         if (ImGui.beginPopupContextItem(contextPopupId("texture"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
@@ -72,7 +70,7 @@ class TexturesTab(
             EngineCopyMenu.items(stringManager, engine.eventSystem, entry)
             ImGui.endPopup()
         }
-        
+
         ImGui.popID()
 
         if (ImGui.beginDragDropSource()) {
@@ -87,21 +85,21 @@ class TexturesTab(
         ImGui.dummy(0f, padding)
         ImGui.endGroup()
     }
-    
+
     private fun applyTextureToSelected(texturePath: String) {
         val scene = engine.sceneManager.currentScene ?: return
         val selectedObject = scene.selectedGameObject ?: run {
             engine.logger.logEditor("No object selected")
             return
         }
-        
-        val renderComponent = selectedObject.getComponent<RenderComponent>() ?: run {
+
+        selectedObject.getComponent<RenderComponent>() ?: run {
             engine.logger.logEditor("Selected object has no RenderComponent")
             return
         }
 
         engine.eventSystem.publish(ViewportAction.DropTexture(texturePath, selectedObject))
-        engine.logger.logEditor("Applied texture ${texturePath} to ${selectedObject.name}")
+        engine.logger.logEditor("Applied texture $texturePath to ${selectedObject.name}")
     }
 
     private val thumbnails = AsyncAssetCache<File, ThumbnailPixels, TextureThumbnail>(

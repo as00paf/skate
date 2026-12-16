@@ -51,7 +51,7 @@ class SceneHierarchyRevealTest {
             every { eventSystem } returns EventSystem()
             every { sceneManager.currentScene } returns scene
         }
-        window = SceneHierarchyWindow(engine, mockk(relaxed = true)).also { it.isOpen.set(true) }
+        window = SceneHierarchyWindow(engine).also { it.isOpen.set(true) }
         frames()
     }
 

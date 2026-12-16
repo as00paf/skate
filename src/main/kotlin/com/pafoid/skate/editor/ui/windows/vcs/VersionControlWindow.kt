@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
+import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -8,10 +9,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.ui.windows.vcs.DiffView
-import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.editor.vcs.CommitGraph
 import com.pafoid.skate.editor.vcs.DiffSlot
 import com.pafoid.skate.editor.vcs.GitLogFilter

@@ -1,41 +1,46 @@
 package com.pafoid.skate.engine.scripting.host
 
-import com.pafoid.skate.engine.scripting.api.ScriptAction
-import com.pafoid.skate.engine.scripting.api.ScriptHooks
-import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
-import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
-import com.pafoid.skate.engine.scripting.completion.CompletionProvider
-import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptContext
-import com.pafoid.skate.engine.scripting.api.ScriptEntity
-import com.pafoid.skate.engine.scripting.api.ScriptEvents
-import com.pafoid.skate.engine.scripting.api.ScriptInput
-import com.pafoid.skate.engine.scripting.api.ScriptLog
-import com.pafoid.skate.engine.scripting.api.ScriptRandom
-import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
-import com.pafoid.skate.engine.scripting.api.ScriptPhysics
-import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
-import com.pafoid.skate.engine.scripting.api.ScriptSaves
-import com.pafoid.skate.engine.scripting.api.ScriptVehicle
-import com.pafoid.skate.engine.scripting.api.ScriptWheel
-import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptAi
-import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
-import com.pafoid.skate.engine.scripting.api.ScriptUiClick
-import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
+import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptRandom
+import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRaycastHit
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
+import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
+import com.pafoid.skate.engine.scripting.completion.CompletionProvider
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.utils.Hashing
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.graalvm.polyglot.Context
 import org.graalvm.polyglot.Engine
 import org.graalvm.polyglot.EnvironmentAccess
@@ -45,10 +50,7 @@ import org.graalvm.polyglot.Source
 import org.graalvm.polyglot.Value
 import org.graalvm.polyglot.io.IOAccess
 import org.joml.Vector3f
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import org.joml.Vector4f
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -213,16 +215,26 @@ private fun buildHostAccess(): HostAccess {
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+        ScriptUiFocusChange::class, ScriptUiText::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
+    Vector4f::class.java.fields.forEach { builder.allowAccess(it) }
     // A plain `{ x, y, z }` object is accepted wherever the API takes a Vector3f (teleport targets, raycasts).
     builder.targetTypeMapping(
         Value::class.java, Vector3f::class.java,
         { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
         { v -> Vector3f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat()) },
+    )
+    // A plain `{ x, y, z, w }` object is accepted as a color (UiText.color); w defaults to 1.
+    builder.targetTypeMapping(
+        Value::class.java, Vector4f::class.java,
+        { v -> !v.isHostObject && v.hasMember("x") && v.hasMember("y") && v.hasMember("z") },
+        { v ->
+            val w = v.getMember("w")?.takeIf { it.isNumber }?.asDouble() ?: 1.0
+            Vector4f(v.getMember("x").asDouble().toFloat(), v.getMember("y").asDouble().toFloat(), v.getMember("z").asDouble().toFloat(), w.toFloat())
+        },
     )
     // JS numbers are doubles: 0.3 has no exact float, and Graal refuses lossy conversions unless mapped.
     builder.targetTypeMapping(
@@ -293,7 +305,9 @@ class TypeScriptTranspiler(engine: Engine, hostAccess: HostAccess) : AutoCloseab
         }
         return if (errors.isEmpty()) {
             TranspileResult.Success((root["js"] as JsonPrimitive).content, (root["map"] as JsonPrimitive).content)
-        } else TranspileResult.Failure(errors)
+        } else {
+            TranspileResult.Failure(errors)
+        }
     }
 
     @Synchronized

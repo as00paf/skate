@@ -127,6 +127,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
+| `environment_applyPreset` | edit | Sets a scene's sky colour and fog from a weather preset | `scene`* (string): Scene name<br>`preset`* (string): CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
 | `environment_set` | edit | Sets one scene lighting value: time of day, sun, shadows or ambient light | `scene`* (string): Scene name<br>`property`* (string): timeOfDay\|autoAmbient\|sunDirection\|sunColor\|sunIntensity\|shadowDistance\|autoCalculateBounds\|stabilizeProjection\|depthBias\|slopeScaledBias\|ambientLight\|ambientIntensity<br>`value`* (object): A number, true/false, or [x,y,z] for sunDirection, sunColor and ambientLight |
 
 ### file

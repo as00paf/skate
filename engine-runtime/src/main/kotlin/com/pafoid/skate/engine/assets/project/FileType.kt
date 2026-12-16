@@ -21,5 +21,3 @@ enum class FileType(val extensions: List<String>) {
     FRACTURE(listOf("skfracture")),
     UNKNOWN(listOf());
 }
-
-val FileType.SUPPORTED by lazy { FileType.entries.flatMap { it.extensions } }

@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiPopupFlags
-import com.pafoid.skate.engine.render.shader.ShaderTemplates
 
 enum class BrowserEmptyState {
     NONE,

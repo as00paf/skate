@@ -8,14 +8,14 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
 
 /**

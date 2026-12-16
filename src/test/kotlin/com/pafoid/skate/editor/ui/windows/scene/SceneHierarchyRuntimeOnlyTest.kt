@@ -58,7 +58,7 @@ class SceneHierarchyRuntimeOnlyTest {
             every { eventSystem } returns EventSystem()
             every { sceneManager.currentScene } returns scene
         }
-        return SceneHierarchyWindow(engine, mockk(relaxed = true)).also { it.isOpen.set(true) }
+        return SceneHierarchyWindow(engine).also { it.isOpen.set(true) }
     }
 
     private fun frames(window: SceneHierarchyWindow, n: Int = 3) = repeat(n) {

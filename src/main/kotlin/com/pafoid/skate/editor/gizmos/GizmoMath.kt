@@ -23,8 +23,11 @@ object GizmoMath {
         orthographic: Boolean, distance: Float, fovDegrees: Float, zoom: Float, viewportHeight: Int,
         screenFraction: Float = 0.15f,
     ): Float =
-        if (orthographic) viewportHeight * zoom * screenFraction
-        else screenSpaceScale(distance, Math.toRadians((fovDegrees * zoom).toDouble()).toFloat(), screenFraction)
+        if (orthographic) {
+            viewportHeight * zoom * screenFraction
+        } else {
+            screenSpaceScale(distance, Math.toRadians((fovDegrees * zoom).toDouble()).toFloat(), screenFraction)
+        }
 
     /** Copies of [axes] flipped so each points toward the viewer ([viewDir] runs from camera to gizmo). */
     fun facingViewer(axes: Array<Vector3f>, viewDir: Vector3f): Array<Vector3f> =
@@ -97,8 +100,6 @@ object GizmoMath {
 
     /** Rounds [value] to the nearest multiple of [step]; a non-positive step disables snapping. */
     fun snap(value: Float, step: Float): Float = if (step <= 0f) value else round(value / step) * step
-
-    fun isFacingAxis(cameraForward: Vector3f, axis: Vector3f): Boolean = abs(cameraForward.dot(axis)) > 0.999f
 
     fun rayPlaneHit(rayOrigin: Vector3f, rayDir: Vector3f, planePoint: Vector3f, normal: Vector3f): Vector3f? {
         val denom = normal.dot(rayDir)

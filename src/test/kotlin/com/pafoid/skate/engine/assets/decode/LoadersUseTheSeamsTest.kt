@@ -6,9 +6,6 @@ import com.pafoid.skate.engine.assets.loaders.SoundLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
-import java.io.File
-import java.io.IOException
-import java.nio.ByteBuffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,6 +14,9 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.lwjgl.openal.AL10.AL_FORMAT_MONO8
 import org.lwjgl.openal.AL10.AL_FORMAT_STEREO16
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
 
 class LoadersUseTheSeamsTest {
     @TempDir

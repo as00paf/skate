@@ -1,13 +1,37 @@
 package com.pafoid.skate.engine.scripting.host
 
+import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptAi
+import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
+import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
+import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
+import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptHealth
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
+import com.pafoid.skate.engine.scripting.api.ScriptNavPath
+import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
+import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
+import com.pafoid.skate.engine.scripting.api.ScriptScene
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
+import com.pafoid.skate.engine.scripting.api.ScriptTime
+import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
+import com.pafoid.skate.engine.scripting.api.ScriptVehicle
+import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
-import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptContext
-import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Vector3f
+import org.joml.Vector4f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
 import org.luaj.vm2.LuaBoolean
@@ -24,28 +48,6 @@ import org.luaj.vm2.lib.StringLib
 import org.luaj.vm2.lib.TableLib
 import org.luaj.vm2.lib.VarArgFunction
 import org.luaj.vm2.lib.jse.JseMathLib
-import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
-import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
-import com.pafoid.skate.engine.scripting.api.ScriptVehicle
-import com.pafoid.skate.engine.scripting.api.ScriptWheel
-import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
-import com.pafoid.skate.engine.scripting.api.ScriptAi
-import com.pafoid.skate.engine.scripting.api.ScriptHealth
-import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
-import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
-import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
-import com.pafoid.skate.engine.scripting.api.ScriptAnimator
-import com.pafoid.skate.engine.scripting.api.ScriptUiClick
-import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
-import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
-import com.pafoid.skate.engine.scripting.api.ScriptNavPath
-import com.pafoid.skate.engine.scripting.api.ScriptHooks
-import com.pafoid.skate.engine.scripting.api.ScriptScene
-import com.pafoid.skate.engine.scripting.api.ScriptInput
-import com.pafoid.skate.engine.scripting.api.ScriptEvents
-import com.pafoid.skate.engine.scripting.api.ScriptTime
-import com.pafoid.skate.engine.scripting.api.ScriptLog
-import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import java.io.File
 
 /**
@@ -148,7 +150,9 @@ private fun toError(path: String, e: LuaError): ScriptError {
     val m = LOCATION.find(raw.lineSequence().first())
     return if (m != null) {
         ScriptError(path, m.groupValues[3].toInt(), null, m.groupValues[4].ifBlank { raw })
-    } else ScriptError(path, null, null, raw)
+    } else {
+        ScriptError(path, null, null, raw)
+    }
 }
 
 private inline fun <T> guard(path: String, block: () -> T): T = try {
@@ -317,8 +321,11 @@ internal object LuaContextWrapper {
         fn("isActionDown") { a -> bool(input.isActionDown(a.checkjstring(1))) }
         fn("wasActionPressed") { a -> bool(input.wasActionPressed(a.checkjstring(1))) }
         fn("pushContext") { a ->
-            val handle = if (a.isnil(2) && a.isnil(3)) input.pushContext(a.checkjstring(1))
-            else input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
+            val handle = if (a.isnil(2) && a.isnil(3)) {
+                input.pushContext(a.checkjstring(1))
+            } else {
+                input.pushContext(a.checkjstring(1), a.optint(2, 0), a.optjstring(3, "consume"))
+            }
             LuaValue.valueOf(handle)
         }
         fn("popContext") { a -> bool(input.popContext(a.checkint(1))) }
@@ -383,8 +390,55 @@ internal object LuaContextWrapper {
                 is ScriptAi -> ai(comp)
                 is ScriptHealth -> health(comp)
                 is ScriptAnimator -> animator(comp)
+                is ScriptUiText -> uiText(comp)
                 else -> LuaValue.NIL
             }
+        }
+    }
+
+    /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
+    private fun uiText(t: ScriptUiText): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "key" -> LuaValue.valueOf(t.key)
+            "args" -> list(t.args.map { LuaValue.valueOf(it) })
+            "color" -> colorProxy(t.color) { t.color = it }
+            "visible" -> bool(t.visible)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "key" -> t.key = value.checkjstring()
+                "args" -> t.args = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                "color" -> t.color = Vector4f(
+                    value.get("x").checkdouble().toFloat(), value.get("y").checkdouble().toFloat(),
+                    value.get("z").checkdouble().toFloat(), value.get("w").optdouble(1.0).toFloat(),
+                )
+                "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** Like [vectorProxy] for an RGBA color: x/y/z/w read and write it, and [commit] stores it after each write. */
+    private fun colorProxy(c: Vector4f, commit: (Vector4f) -> Unit): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "x" -> num(c.x.toDouble())
+            "y" -> num(c.y.toDouble())
+            "z" -> num(c.z.toDouble())
+            "w" -> num(c.w.toDouble())
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "x" -> c.x = value.checkdouble().toFloat()
+                "y" -> c.y = value.checkdouble().toFloat()
+                "z" -> c.z = value.checkdouble().toFloat()
+                "w" -> c.w = value.checkdouble().toFloat()
+                else -> return super.set(key, value)
+            }
+            commit(c)
         }
     }
 

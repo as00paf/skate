@@ -1,41 +1,41 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
-import com.pafoid.skate.editor.imgui.ModalPopup
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.ModalPopup
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.scripting.BracketAutoClose
+import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
+import com.pafoid.skate.editor.scripting.GoToLine
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptSyntax
-import com.pafoid.skate.editor.scripting.ScriptTemplates
-import com.pafoid.skate.editor.scripting.TokenKind
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.editor.scripting.BracketAutoClose
-import com.pafoid.skate.editor.scripting.CompletionSession
-import com.pafoid.skate.editor.scripting.ParameterHints
-import com.pafoid.skate.editor.scripting.TextEdit
-import com.pafoid.skate.editor.scripting.GoToLine
 import com.pafoid.skate.editor.scripting.ScriptTabs
+import com.pafoid.skate.editor.scripting.ScriptTemplates
+import com.pafoid.skate.editor.scripting.SignatureHints
+import com.pafoid.skate.editor.scripting.TextEdit
 import com.pafoid.skate.editor.scripting.TextSearch
+import com.pafoid.skate.editor.scripting.TokenKind
 import com.pafoid.skate.editor.scripting.gutterMarkers
-import com.pafoid.skate.editor.data.KeyCombo
+import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
 import com.pafoid.skate.engine.scripting.completion.CompletionRequest
 import com.pafoid.skate.engine.scripting.completion.CompletionService
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.editor.imgui.EditorWindow
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -45,7 +45,6 @@ import imgui.callback.ImGuiInputTextCallback
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiKey
-import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
@@ -94,6 +93,7 @@ class ScriptEditorWindow(
     /** The project module's errors (`Code/**/*.kt`): its compiler checks those files, not the script host. */
     @Volatile
     private var codeErrors: List<ScriptError> = emptyList()
+
     @Volatile
     private var codeErrorsChanged = false
     private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
@@ -102,12 +102,15 @@ class ScriptEditorWindow(
 
     private class ScriptEditorUpdate(val path: String, val source: DiagnosticSource, val errors: List<ScriptDiagnostic>)
 
-    private val completionService by lazy {
-        CompletionService(ScriptHostRegistry().also { it.register(host) })
+    private val hostRegistry by lazy { ScriptHostRegistry().also { it.register(host) } }
+    private val completionService by lazy { CompletionService(hostRegistry) }
+    private val signatureExecutor by lazy {
+        Executors.newSingleThreadExecutor { r -> Thread(r, "skate-signature-help").apply { isDaemon = true } }
     }
+    private val signatureHints by lazy { SignatureHints({ hostRegistry.completionProviderFor(it) }, signatureExecutor) }
+    private val signatureWidget by lazy { SignatureHintWidget(strings) }
     private var session: CompletionSession? = null
     private var pendingRequest: CompletionHandle? = null
-    private var requestAt = 0.0
     private var autoRequestAt = -1.0
     private var explicitRequest = false
     private var lastTyped = 0.toChar()
@@ -173,6 +176,7 @@ class ScriptEditorWindow(
             } else if (lastTyped != 0.toChar() && text != lastText) {
                 val typed = lastTyped
                 BracketAutoClose.afterTyped(text, caret, typed)?.let { applyEdit(data, text, it) }
+                if (settingsManager.editorSettings.signatureHelp) signatureHints.typed(typed)
                 val now = data.buf
                 val nowCaret = charOffset(now, data.cursorPos)
                 if (settingsManager.editorSettings.completionAutoPopup && session == null &&
@@ -398,8 +402,11 @@ class ScriptEditorWindow(
         ImGui.checkbox(strings.label("lbl.script_editor.match_case"), matchCase)
         ImGui.sameLine()
         val index = matches.indexOf(currentMatch)
-        val count = if (index >= 0) strings.getString("lbl.script_editor.match_index", index + 1, matches.size)
-        else strings.getString("lbl.script_editor.match_count", matches.size)
+        val count = if (index >= 0) {
+            strings.getString("lbl.script_editor.match_index", index + 1, matches.size)
+        } else {
+            strings.getString("lbl.script_editor.match_count", matches.size)
+        }
         if (query.isNotEmpty()) ImGui.textDisabled(count)
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.close_find")), "btn.script_editor.close_find")) findOpen = false
@@ -503,9 +510,12 @@ class ScriptEditorWindow(
 
         if (refocus) { ImGui.setKeyboardFocusHere(); refocus = false }
         if (session != null && focusedLast) {
-            if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) moveRequested = -1
-            else if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) moveRequested = 1
+            if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) {
+                moveRequested = -1
+            } else if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) moveRequested = 1
             if (ImGui.isKeyPressed(ImGuiKey.Escape)) session = null
+        } else if (focusedLast && signatureHints.isTracking && ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
+            signatureHints.dismiss()
         }
         ImGui.pushStyleColor(ImGuiCol.Text, 0)
         ImGui.pushStyleColor(ImGuiCol.FrameBg, 0)
@@ -519,6 +529,7 @@ class ScriptEditorWindow(
         focusedLast = focused
         completionFrame(doc, focused)
         if (buffer.get() != doc.text) doc.edit(buffer.get())
+        signatureFrame(doc, focused)
 
         val textX = origin.x + gutter + pad
         val textY = origin.y + padY
@@ -575,7 +586,7 @@ class ScriptEditorWindow(
             val cy = textY + caretLine * lineHeight
             caretScreenX = cx - ImGui.getScrollX()
             caretScreenY = cy - scrollY + lineHeight
-            parameterHint(doc, dl, cx, cy)
+            signatureWidget.render(signatureHints.current?.takeIf { session == null }, cx, cy)
             if ((ImGui.getTime() * 2).toLong() % 2L == 0L) dl.addLine(cx, cy, cx, cy + lineHeight, colors.caret, 1.5f)
         }
 
@@ -594,11 +605,20 @@ class ScriptEditorWindow(
 
     private var focusedLast = false
 
+    /** Parameter hints: Ctrl+Shift+Space asks explicitly; `(` and `,` start tracking (see [SignatureHints]). */
+    private fun signatureFrame(doc: ScriptDocument, focused: Boolean) {
+        if (!settingsManager.editorSettings.signatureHelp || !doc.isCompiled) { signatureHints.dismiss(); return }
+        val io = ImGui.getIO()
+        if (focused && io.keyCtrl && io.keyShift && ImGui.isKeyPressed(ImGuiKey.Space, false)) signatureHints.invoke()
+        if (!focused) { signatureHints.dismiss(); return }
+        signatureHints.update(doc.file.path, doc.text, cursorPos.coerceIn(0, doc.text.length), signatures)
+    }
+
     /** Starts/polls completion requests (off the UI thread) and shows the popup. Never blocks the frame. */
     private fun completionFrame(doc: ScriptDocument, focused: Boolean) {
         if (!doc.isCompiled) { autoRequestAt = -1.0; return }
         if (!focused) { autoRequestAt = -1.0; if (pendingRequest == null) return }
-        val ctrlSpace = focused && ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.Space, false)
+        val ctrlSpace = focused && ImGui.getIO().keyCtrl && !ImGui.getIO().keyShift && ImGui.isKeyPressed(ImGuiKey.Space, false)
         val auto = autoRequestAt in 0.0..ImGui.getTime()
         if (ctrlSpace || auto) {
             autoRequestAt = -1.0
@@ -665,16 +685,6 @@ class ScriptEditorWindow(
         CompletionKind.VARIABLE -> "[V]"
         CompletionKind.KEYWORD -> "[K]"
         CompletionKind.SNIPPET -> "[S]"
-    }
-
-    private fun parameterHint(doc: ScriptDocument, dl: imgui.ImDrawList, x: Float, y: Float) {
-        if (session != null) return
-        val hint = ParameterHints.at(doc.text, cursorPos, signatures) ?: return
-        val text = hint.functionName + "(" + hint.parameters.mapIndexed { i, p -> if (i == hint.activeIndex) "[$p]" else p }.joinToString(", ") + ")"
-        val w = ImGui.calcTextSize(text).x
-        val h = ImGui.getTextLineHeight()
-        dl.addRectFilled(x - 2f, y - h - 4f, x + w + 4f, y - 2f, ImGui.colorConvertFloat4ToU32(0.12f, 0.12f, 0.16f, 0.95f))
-        dl.addText(x, y - h - 3f, SyntaxColors.plain, text)
     }
 
     private fun drawText(dl: imgui.ImDrawList, x: Float, y: Float, text: String, color: Int): Float {

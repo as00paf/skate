@@ -182,7 +182,7 @@ class NarrowDockGuardTest {
             CommandHistoryWindow(windowEngine, undo),
             ProfilerWindow(strings),
             AudioInspectorWindow(windowEngine, projects),
-            SceneHierarchyWindow(windowEngine, mockk(relaxed = true)) { false },
+            SceneHierarchyWindow(windowEngine) { false },
             ProjectWindow(windowEngine, projects),
         )
     }

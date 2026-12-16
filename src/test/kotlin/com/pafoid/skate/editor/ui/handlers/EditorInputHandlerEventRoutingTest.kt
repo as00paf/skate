@@ -1,10 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.settings.EditorSettings
-import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
@@ -23,7 +22,6 @@ class EditorInputHandlerEventRoutingTest {
     @Test
     fun `insert shortcut publishes create empty action instead of mutating scene directly`() {
         val inputProvider = mockk<InputProvider>(relaxed = true)
-        val clipboardService = mockk<ClipboardService>(relaxed = true)
         val undoRedoManager = mockk<UndoRedoManager>(relaxed = true)
         val editorInputState = EditorInputState()
         val sceneManager = mockk<SceneManager>()
@@ -45,7 +43,6 @@ class EditorInputHandlerEventRoutingTest {
         every { inputProvider.keyBeginPress(any()) } answers { firstArg<Int>() == mappings.hierarchyCreateNew.keyboardKey }
 
         val handler = EditorInputHandler(
-            clipboardService = clipboardService,
             undoRedoManager = undoRedoManager,
             editorInputState = editorInputState,
             engine = engine,

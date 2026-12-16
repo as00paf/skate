@@ -1,16 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.imgui.WindowHeader
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.systems.SelectionLogic
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.EditorFocus
+import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.contextPopupId
+import com.pafoid.skate.editor.events.TerrainAction
+import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmptyChild
 import com.pafoid.skate.editor.events.ViewportAction.Delete
@@ -23,13 +17,22 @@ import com.pafoid.skate.editor.events.ViewportAction.Reparent
 import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowHeader
+import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.editor.systems.SelectionLogic
+import com.pafoid.skate.editor.terrain.TerrainEditing
+import com.pafoid.skate.editor.ui.menus.UiCreateMenu
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
-import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.events.SceneAction
 import imgui.ImGui
 import imgui.flag.ImGuiCol
@@ -49,16 +52,11 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN
 import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL
-import com.pafoid.skate.editor.events.TerrainAction
-import com.pafoid.skate.editor.terrain.TerrainEditing
-import com.pafoid.skate.editor.ui.menus.UiCreateMenu
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
 private const val SPECIAL_UID_SCENE_RENAME = -999
 
 class SceneHierarchyWindow(
     val engine: Engine,
-    private val clipboardService: ClipboardService,
     private val hasProject: () -> Boolean = { true },
 ) : EditorWindow("window.hierarchy", true) {
     private val sceneManager = engine.sceneManager
@@ -116,8 +114,11 @@ class SceneHierarchyWindow(
         beginWindow(stringManager, closable = false)
         header(stringManager, scene?.let { s -> { toolbar(s) } })
         if (scene == null) {
-            if (hasProject()) EmptyState.noScene(stringManager)
-            else EmptyState.noProject(stringManager, eventSystem)
+            if (hasProject()) {
+                EmptyState.noScene(stringManager)
+            } else {
+                EmptyState.noProject(stringManager, eventSystem)
+            }
             ImGui.end()
             return
         }
@@ -160,7 +161,6 @@ class SceneHierarchyWindow(
         }
 
         ImGui.separator()
-
 
         handleWindowNavigation()
 
@@ -430,8 +430,11 @@ class SceneHierarchyWindow(
                 pendingSingleClick = null
                 ImGui.setDragDropPayload("GAMEOBJECT_UID", obj.uId as Any)
                 val dragged = SelectionLogic.targets(sceneManager.currentScene, obj)
-                if (dragged.size > 1) ImGui.text(stringManager.getString("ctx.hierarchy.drag_tooltip_many", dragged.size))
-                else ImGui.text(stringManager.getString("ctx.hierarchy.drag_tooltip", obj.name))
+                if (dragged.size > 1) {
+                    ImGui.text(stringManager.getString("ctx.hierarchy.drag_tooltip_many", dragged.size))
+                } else {
+                    ImGui.text(stringManager.getString("ctx.hierarchy.drag_tooltip", obj.name))
+                }
                 ImGui.endDragDropSource()
             }
 
@@ -481,18 +484,20 @@ class SceneHierarchyWindow(
                 eventSystem.publish(GameObjectSelected(obj))
                 eventSystem.publish(FocusSelected)
             }
-            val lockLabel = if (obj.isLocked)
+            val lockLabel = if (obj.isLocked) {
                 "${Icons.UNLOCK} ${stringManager.getString("context.hierarchy.lock_unlock")}"
-            else
+            } else {
                 "${Icons.LOCK} ${stringManager.getString("context.hierarchy.lock_unlock")}"
+            }
             if (stringManager.tipped(ImGui.menuItem(lockLabel, EditorShortcuts.TOGGLE_LOCK.display()), "context.hierarchy.lock_unlock", EditorShortcuts.TOGGLE_LOCK)) {
                 val newLock = !obj.isLocked
                 eventSystem.publish(ToggleLock(obj, newLock))
             }
-            val visLabel = if (obj.isVisible)
+            val visLabel = if (obj.isVisible) {
                 "${Icons.EYE_SLASH} ${stringManager.getString("context.hierarchy.visible_hidden")}"
-            else
+            } else {
                 "${Icons.EYE} ${stringManager.getString("context.hierarchy.visible_hidden")}"
+            }
             if (stringManager.tipped(ImGui.menuItem(visLabel, EditorShortcuts.TOGGLE_VISIBILITY.display()), "context.hierarchy.visible_hidden", EditorShortcuts.TOGGLE_VISIBILITY)) {
                 val newVis = !obj.isVisible
                 eventSystem.publish(ToggleVisibility(obj, newVis))

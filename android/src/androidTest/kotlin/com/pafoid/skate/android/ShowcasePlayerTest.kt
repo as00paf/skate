@@ -67,6 +67,10 @@ class ShowcasePlayerTest {
         record.await("the showcase's $KOTLIN_SCRIPTS Kotlin scripts to load from dex (${record.kotlinLoads} so far)") {
             record.kotlinLoads >= KOTLIN_SCRIPTS
         }
+        // The game module, loaded from its dex, installed its system
+        if (ShowcaseModuleTest.moduleEntry(PlayerFiles(InstrumentationRegistry.getInstrumentation().context)) == ShowcaseModuleTest.PROBE_ENTRY) {
+            record.await("the game module's system to update (${record.probeUpdates} so far)") { record.probeUpdates >= 3 }
+        }
         // 30 fps is the target on GL ES 3.2 hardware; the emulator's GL ES 3.0 translator records only
         val rate = probe.measure()
         if (rate.gles32) assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)
@@ -114,6 +118,9 @@ class ShowcasePlayerTest {
         @Volatile var scene: Scene? = null
         @Volatile var backend = ""
         @Volatile var kotlinLoads = 0
+        /** Updates of the probe module's system; -1 while it does not run. */
+        @Volatile var probeUpdates = -1
+        private var moduleSystem: Pair<Any, java.lang.reflect.Method>? = null
         @Volatile private var request: CopyOnWriteArrayList<Capture>? = null
 
         fun frame(frame: EngineGame.Frame) {
@@ -121,10 +128,19 @@ class ShowcasePlayerTest {
             scene = frame.engine.sceneManager.currentScene
             val kotlin = frame.engine.systemManager.getSystem<ScriptingSystem>()?.hostFor("any.kts")
             kotlinLoads = (kotlin as? PrecompiledKotlinScriptHost)?.precompiledLoads ?: 0
+            val module = moduleSystem ?: frame.engine.systemManager.systems.firstNotNullOfOrNull { system ->
+                unguarded(system).takeIf { it.javaClass.name == ShowcaseModuleTest.PROBE_SYSTEM }
+                    ?.let { it to it.javaClass.getMethod("getUpdates") }
+            }?.also { moduleSystem = it }
+            probeUpdates = module?.let { (system, updates) -> updates.invoke(system) as Int } ?: -1
             request?.let { out -> if (out.isEmpty()) out += read(frame) }
             probe.frame(frame)
             frames++
         }
+
+        /** The module system a host's `GuardedSystem` (internal to the runtime) runs. */
+        private fun unguarded(system: Any): Any =
+            if (system.javaClass.simpleName == "GuardedSystem") system.javaClass.getMethod("getInner").invoke(system)!! else system
 
         /** The window's pixels, read on the frame thread after the frame is presented. */
         private fun read(frame: EngineGame.Frame): Capture {
@@ -179,7 +195,7 @@ class ShowcasePlayerTest {
         const val MIN_COLOURS = 64
         const val MIN_FPS = 30.0
 
-        /** The showcase's three and the instructions' one, as `ShowcaseScriptsTest` counts them. */
-        const val KOTLIN_SCRIPTS = 4
+        /** The showcase's four and the instructions' one, as `ShowcaseScriptsTest` counts them. */
+        const val KOTLIN_SCRIPTS = 5
     }
 }

@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.assets.cooked
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
-import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
@@ -68,7 +67,7 @@ class ModelBuilder(private val textureLoader: TextureLoader, private val vaoLoad
                 alphaMode = m.alphaMode,
                 alphaCutoff = m.alphaCutoff,
                 name = m.name,
-            ).also { it.baseColor.set(m.baseColor) }
+            ).also { it.baseColor.set(m.baseColor); it.emissiveFactor.set(m.emissive) }
             vaoLoader.loadToVAO(
                 part.positions, part.texCoords, part.normals, part.indices, part.positions, part.tangents, part.colors,
                 part.texCoords1, part.joints, part.weights, material,

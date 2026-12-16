@@ -1,35 +1,34 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.events.FractureAction
-import com.pafoid.skate.editor.systems.AssetFolders
-import com.pafoid.skate.editor.systems.FileTypeResolver
+import com.pafoid.skate.editor.imgui.FractureGeneratorDraft
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.FractureOps
+import com.pafoid.skate.editor.systems.AssetFolders
+import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEntry
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EngineBadge
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
-import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
-import com.pafoid.skate.engine.assets.loading.AssetResult
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.systems.DebrisSystem
 import com.pafoid.skate.engine.physics3d.destruction.FractureFormat
 import com.pafoid.skate.engine.physics3d.destruction.FractureGenerator
-import com.pafoid.skate.engine.ecs.systems.DebrisSystem
-import com.pafoid.skate.editor.imgui.FractureGeneratorDraft
 import com.pafoid.skate.engine.render.VAOLoader
 import io.mockk.every
 import io.mockk.mockk
@@ -71,12 +70,12 @@ class FractureActionHandlerTest {
         readMesh: (File) -> com.pafoid.skate.engine.assets.cpumesh.CpuMesh = { com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader.read(it.path) },
     ) = FractureActionHandler(events, session, logger, strings, readParts, readMesh)
 
-    private fun loadObj(file: File): AssetResult<`3dModel`> {
+    private fun loadObj(file: File): `3dModel` {
         val vao = mockk<VAOLoader>()
         every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             MeshPart(vertices = arg<FloatArray>(4), indices = arg<IntArray>(3))
         }
-        return AssetResult.attempt(file.path) { AssimpLoader(mockk(relaxed = true), vao).loadModel(file.path) }
+        return AssimpLoader(mockk(relaxed = true), vao).loadModel(file.path)
     }
 
     private fun cube(name: String, x0: Float, x1: Float, y0: Float, y1: Float, base: Int): String {
@@ -181,7 +180,7 @@ class FractureActionHandlerTest {
         assertEquals(1, data.pieces.count { it.anchored })
         assertTrue(printed.any { it.first == "Saved Crate_fractured.obj and Crate_fractured.skfracture: ${data.pieces.size} pieces (1 anchored)." }, "$printed")
 
-        val model = (loadObj(obj) as AssetResult.Success).value
+        val model = loadObj(obj)
         data.pieces.forEach { piece ->
             val parts = DebrisSystem.partsOf(model, piece.meshPart, piece.partIndex)
             assertTrue(parts.isNotEmpty(), piece.meshPart)

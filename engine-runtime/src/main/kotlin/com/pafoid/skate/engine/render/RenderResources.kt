@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render
 
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.render.graph.RenderGraph
+import com.pafoid.skate.engine.render.preview.SkinnedPreviewViewport
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
@@ -10,18 +11,17 @@ import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
-import com.pafoid.skate.engine.render.preview.SkinnedPreviewViewport
 import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
+import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
-import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
-import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
-import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
+import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
-import com.pafoid.skate.engine.render.renderer.passes.RenderPass
+import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
+import com.pafoid.skate.engine.render.renderer.passes.WaterPass
 
 data class Shaders(
     val default: Shader,

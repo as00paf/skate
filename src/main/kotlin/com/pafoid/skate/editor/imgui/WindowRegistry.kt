@@ -72,7 +72,7 @@ class WindowRegistry(
     private val vcsModals = VcsModals(engine.stringManager, engine.eventSystem, editor.vcsSession)
 
     val windows: List<EditorWindow> = listOf(
-        SceneHierarchyWindow(engine, editor.clipboardService, projectManager::hasProject),
+        SceneHierarchyWindow(engine, projectManager::hasProject),
         PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, saveConfig) { _, kind -> if (kind == ConfigFileKind.ACTIONS) engine.systemManager.getSystem<InputSystem>()?.reloadProjectActions() }, MaterialFileInspector(engine, editor.editorSession), ItemFileInspector(engine, saveConfig), DamageTypeFileInspector(engine.stringManager, saveConfig), AiProfileFileInspector(engine.stringManager, saveConfig), FractureFileInspector(engine.stringManager, saveConfig), SoundImportPanel(engine.stringManager) { file, value -> AssetOps.setSoundImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, TextureImportPanel(engine.stringManager) { file, value -> AssetOps.setTextureImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, ModelImportPanel(engine.stringManager) { file, value -> AssetOps.setModelImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, FontImportPanel(engine.stringManager) { file, value -> AssetOps.setFontImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded })),
         GameViewWindow(engine, editor, projectManager::hasProject, projectManager::getProjectDirectory),
         AssetBrowserWindow(engine, editor.undoRedoManager),

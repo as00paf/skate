@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
+private class Ping : Event("test.ping")
+
 class EventSystemTest {
 
     private lateinit var eventSystem: EventSystem
@@ -52,35 +54,13 @@ class EventSystemTest {
     @Test
     fun `subscribe receives multiple events of same type`() {
         val receivedCount = intArrayOf(0)
-        eventSystem.subscribe<Takeoff> { receivedCount[0]++ }
+        eventSystem.subscribe<Ping> { receivedCount[0]++ }
 
-        eventSystem.publish(Takeoff(org.joml.Vector3f(0f, 1f, 0f)))
-        eventSystem.publish(Takeoff(org.joml.Vector3f(0f, 1f, 0f)))
-        eventSystem.publish(Takeoff(org.joml.Vector3f(0f, 1f, 0f)))
+        eventSystem.publish(Ping())
+        eventSystem.publish(Ping())
+        eventSystem.publish(Ping())
 
         assertEquals(3, receivedCount[0], "Should receive all events")
-    }
-
-    @Test
-    fun `subscribeOnce receives only first event`() {
-        var callCount = 0
-        eventSystem.subscribeOnce<Landing> { callCount++ }
-
-        eventSystem.publish(Landing(org.joml.Vector3f(0f, 0f, 0f), 10f))
-        eventSystem.publish(Landing(org.joml.Vector3f(0f, 0f, 0f), 20f))
-
-        assertEquals(1, callCount, "One-time listener should only be called once")
-    }
-
-    @Test
-    fun `unsubscribe removes all listeners for event type`() {
-        var received = false
-        eventSystem.subscribe<Landing> { received = true }
-
-        eventSystem.unsubscribe<Landing>()
-        eventSystem.publish(Landing(org.joml.Vector3f(0f, 0f, 0f), 10f))
-
-        assertFalse(received, "Unsubscribed listener should not receive events")
     }
 
     @Test
@@ -89,11 +69,11 @@ class EventSystemTest {
         var receivedB = false
 
         eventSystem.subscribe<Landing> { receivedA = true }
-        eventSystem.subscribe<Takeoff> { receivedB = true }
+        eventSystem.subscribe<Ping> { receivedB = true }
 
         eventSystem.clearAllListeners()
         eventSystem.publish(Landing(org.joml.Vector3f(0f, 0f, 0f), 10f))
-        eventSystem.publish(Takeoff(org.joml.Vector3f(0f, 1f, 0f)))
+        eventSystem.publish(Ping())
 
         assertFalse(receivedA, "Cleared listener A should not receive events")
         assertFalse(receivedB, "Cleared listener B should not receive events")

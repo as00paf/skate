@@ -1,25 +1,11 @@
 package com.pafoid.skate.editor.commands.objects
 
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.ComponentRef
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.Component
 
-class RenameComponentCommand(
-    component: Component,
-    private val newName: String,
-    private val oldName: String
-) : Command {
-    private val componentRef = ComponentRef(component)
-    /** Found again by guid after a prefab instance rebuild. */
-    private val component: Component get() = componentRef.get()
-    override fun execute() {
-        component.name = newName
-    }
-
-    override fun undo() {
-        component.name = oldName
-    }
-
-    override fun getDisplayName(): String = "Rename ${component.name}"
-    override fun getTargetName(): String? = component.name
+class RenameComponentCommand private constructor(ref: ComponentRef<Component>, newName: String, oldName: String) :
+    SetValueCommand<String>(oldName, newName, { ref.get().name }, { ref.get().name = it }) {
+    /** The component is found again by guid after a prefab instance rebuild. */
+    constructor(component: Component, newName: String, oldName: String) : this(ComponentRef(component), newName, oldName)
 }
