@@ -1,6 +1,6 @@
 id: CLI-10
 title: CLI-5d: scene.record (frames, contact sheet, mp4 via ffmpeg when on the PATH)
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: CLI-9

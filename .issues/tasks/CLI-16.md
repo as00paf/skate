@@ -1,8 +1,8 @@
 id: CLI-16
 title: code.status uses ProjectModuleHost.status(); scene.run fails on project-script load errors
-status: todo
+status: done
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: SCR-37
 note: 
 created: 2026-12-15

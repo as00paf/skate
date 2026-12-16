@@ -1,6 +1,6 @@
 id: AND-23
 title: TLG-93 S11: Android loads the game module (dex)
-status: doing
+status: done
 priority: P1
 assignee: skate-android
 deps: AST-87
