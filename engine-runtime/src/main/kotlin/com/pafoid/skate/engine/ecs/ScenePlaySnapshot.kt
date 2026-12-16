@@ -2,9 +2,6 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 
 /**
  * Exact pre-play state of a scene, stored as serialized scene data plus the selection (as child-index paths).

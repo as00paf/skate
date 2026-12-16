@@ -75,7 +75,7 @@ class SceneVisualsGizmoTest {
     fun SceneVisuals_DrawCameraIconOnlyWhenNotSelected() {
         val scene = Scene("MainScene")
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f))
-        scene.clearSelection()
+        scene.setSelection(emptyList())
 
         gizmo.draw(scene, camera, { _ -> 10f })
 
@@ -99,7 +99,7 @@ class SceneVisualsGizmoTest {
     fun SceneVisuals_DrawCameraFrustumForDefaultCameraWithoutSelection() {
         val scene = Scene("MainScene")
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f), isDefault = true)
-        scene.clearSelection()
+        scene.setSelection(emptyList())
 
         gizmo.draw(scene, camera, { _ -> 10f })
 

@@ -118,10 +118,6 @@ open class GameObject(
 
     open fun start() {}
 
-    open fun reset() {
-        components.forEach { component -> component.reset() }
-    }
-
     open fun update(dt: Float) {
         if (!isEnabled) return
         components.forEach {
@@ -180,7 +176,6 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
 /** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects. */
 private val ID_COUNTER = AtomicInteger(0)
 
-fun gameObjectIdCounter(): Int = ID_COUNTER.get()
 
 const val LAYER_COUNT = 32
 const val ALL_LAYERS_MASK = -1

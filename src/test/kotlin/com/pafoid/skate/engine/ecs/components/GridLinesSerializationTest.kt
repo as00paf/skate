@@ -35,14 +35,4 @@ class GridLinesSerializationTest {
 
         assertEquals(grid, decoded)
     }
-
-    @Test
-    fun GridLines_ResetToDefaultsRestoresDefaultValues() {
-        val grid = GridLines(majorStep = 3f, minExtent = 1f, showGrid = false, originAxesThickness = 1f)
-        grid.majorColor.set(1f, 0f, 0f)
-
-        grid.resetToDefaults()
-
-        assertEquals(GridLines(), grid)
-    }
 }

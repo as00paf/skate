@@ -7,8 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.render.data.CameraPreset
-import com.pafoid.skate.engine.utils.CameraInterpolator
+
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
@@ -25,18 +24,6 @@ class CameraManager(
     var camera = CameraComponent()
     var transform = Transform()
 
-    private var interpolator: CameraInterpolator? = null
-    private var interpolatedCamera: CameraComponent? = null
-
-    private fun interpolator(): CameraInterpolator {
-        if (interpolator == null || interpolatedCamera !== camera) {
-            interpolator = CameraInterpolator(camera)
-            interpolatedCamera = camera
-        }
-        return interpolator!!
-    }
-
-    fun lerpToPreset(preset: CameraPreset, duration: Float) = interpolator().lerpToPreset(preset, duration)
 
     init {
         eventSystem.subscribe<CameraAction.SetCamera> { event ->
@@ -56,7 +43,6 @@ class CameraManager(
     }
 
     override fun update(dt: Float) {
-        interpolator().update(dt)
         calculateForwardAndRight()
         calculateProjection()
         calculateView()

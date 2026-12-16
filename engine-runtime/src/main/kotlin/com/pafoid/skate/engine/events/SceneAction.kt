@@ -10,7 +10,6 @@ sealed class SceneAction(eventName: String) : Event(eventName) {
     data class Opened(val scene: Scene) : SceneAction("scene.action.scene_opened")
     data class OpenFailed(val reason: String) : SceneAction("scene.action.open_failed")
     data class OpenSceneFile(val sceneFile: File) : SceneAction("scene.action.open_requested")
-    object OpenRequested : SceneAction("scene.action.open_requested")
     object OpenCancelled : SceneAction("scene.action.open_cancelled")
     data class ReopenAllRequested(val scenes: List<Scene>) : SceneAction("scene.action.reopen_all_requested")
 
@@ -35,5 +34,4 @@ sealed class SceneAction(eventName: String) : Event(eventName) {
     data class DeleteRequested(val scene: Scene) : SceneAction("scene.action.delete_requested")
 
     data class Changed(val scene: Scene) : SceneAction("scene.action.scene_changed")
-    object ResetScene : SceneAction("scene.action.reset_scene")
 }

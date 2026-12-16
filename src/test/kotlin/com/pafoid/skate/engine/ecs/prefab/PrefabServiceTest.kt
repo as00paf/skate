@@ -92,7 +92,7 @@ class PrefabServiceTest {
         val asset = service.createAsset("rail", source())
         val inst = service.instantiate(asset)
         val key = PrefabOverrideKey.of("Post#0", PrefabOverrideKey.OBJECT, "name")
-        service.setOverride(inst, key, JsonPrimitive("Renamed"))
+        service.restoreOverrides(inst, mapOf(key to JsonPrimitive("Renamed")))
         service.update(inst, asset)
         assertEquals("Renamed", inst.children.single().name)
 

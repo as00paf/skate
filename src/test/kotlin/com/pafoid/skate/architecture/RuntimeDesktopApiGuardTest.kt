@@ -87,7 +87,6 @@ class RuntimeDesktopApiGuardTest {
         val ALLOWED: Map<String, Set<String>> = mapOf(
             "engine/ecs/components/SkeletonComponent.kt" to setOf(MEMORY),
             "engine/render/lighting/LightBuffer.kt" to setOf(MEMORY),
-            "engine/utils/NoiseGenerator.kt" to setOf(MEMORY),
             "engine/audio/StreamingPlayer.kt" to setOf(STB),
             "engine/assets/cpumesh/CpuMeshReader.kt" to setOf(ASSIMP),
             "engine/assets/foliage/FoliageMasks.kt" to setOf(AWT),

@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,7 +51,7 @@ class CameraInspectorsTest {
             val component = type.instantiate()!!
             assertEquals(type, component.type)
             val go = GameObject("Cam").addComponent(component)
-            assertSame(component, go.getComponent(type))
+            assertSame(component, go.components.single { it.type == type })
         }
     }
 

@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
 import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
 import com.pafoid.skate.engine.assets.pack.PackedGameModule
-import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.assets.project.FileType
