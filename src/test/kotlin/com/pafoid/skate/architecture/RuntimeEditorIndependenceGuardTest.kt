@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The runtime (`engine/` and `game/`, what exported games run) uses no editor class, by import or by a fully qualified
+ * The runtime (`engine/`, what exported games run) uses no editor class, by import or by a fully qualified
  * name in code. Comments and strings may mention editor classes.
  */
 class RuntimeEditorIndependenceGuardTest {
@@ -38,7 +38,7 @@ class RuntimeEditorIndependenceGuardTest {
         scanKotlinSource(text).code.lines().withIndex().filter { EDITOR.containsMatchIn(it.value) }.map { it.index + 1 }
 
     private companion object {
-        val RUNTIME_DIRS = listOf("engine", "game")
+        val RUNTIME_DIRS = listOf("engine")
         val EDITOR = Regex("""\bcom\.pafoid\.skate\.editor\b(?!\w)""")
     }
 }

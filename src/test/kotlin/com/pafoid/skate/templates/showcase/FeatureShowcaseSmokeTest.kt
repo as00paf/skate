@@ -68,9 +68,9 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
-import com.pafoid.skate.game.player.SkateSurfaceSystem
-import com.pafoid.skate.game.player.SkateCharacter
-import com.pafoid.skate.game.items.SkateItems
+import com.pafoid.skate.engine.ecs.systems.SkateSurfaceSystem
+import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentSystem
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent

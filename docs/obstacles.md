@@ -78,7 +78,7 @@ Use these tags in the `SceneSerializer` to define physics behavior:
 
 ## 📦 Prefab library (GPL-04)
 
-The editor's **Prefabs** tab (Asset Browser) lists every entry of `game/prefabs/PrefabCatalog.kt` as a thumbnail tile.
+The editor's **Prefabs** tab (Asset Browser) lists every entry of `engine/assets/prefab/PrefabCatalog.kt` as a thumbnail tile.
 Tiles are grouped as **Player**, **Street**, **Transition** and **Generic**. The same catalog drives the viewport's
 right-click **Create Prefab** menu, prefab search and drag-and-drop. Click a tile to spawn at the origin, or drag it
 onto the viewport to spawn at the drop point. The **Material** combo sets the surface. Rails stay metal, and generic

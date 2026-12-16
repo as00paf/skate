@@ -15,10 +15,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.game.player.SkateCharacter
-import com.pafoid.skate.game.player.animate
-import com.pafoid.skate.game.player.SkateControllerConfig
-import com.pafoid.skate.game.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.skate.player.animate
+import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals

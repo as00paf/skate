@@ -9,8 +9,8 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.runInEditor
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
@@ -44,7 +44,6 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.operations.EntityOps
 import com.pafoid.skate.editor.operations.Operation
-import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.PrefabOps
