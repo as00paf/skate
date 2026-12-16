@@ -22,7 +22,11 @@ class PostProcessConfig(
             listeners.forEach { it(value) }
         }
 
-    val ssrSteps: Int get() = PostProcessQualityCap.ssrSteps(quality)
+    /** A ceiling on [ssrSteps] whatever the quality (mobile players set 0). */
+    @Volatile
+    var maxSsrSteps: Int = Int.MAX_VALUE
+
+    val ssrSteps: Int get() = minOf(PostProcessQualityCap.ssrSteps(quality), maxSsrSteps.coerceAtLeast(0))
 
     fun addDefaultsListener(listener: (PostProcessProfile) -> Unit) {
         listeners += listener

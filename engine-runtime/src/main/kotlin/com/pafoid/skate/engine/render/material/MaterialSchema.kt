@@ -7,7 +7,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class ParamType(val components: Int) { FLOAT(1), VEC2(2), VEC3(3), VEC4(4), INT(1), BOOL(1) }
 
-/** [srgbColor]: an authored colour (sRGB, as a colour picker shows it), uploaded converted to linear; alpha stays as is. */
+/**
+ * [srgbColor]: an authored colour (sRGB, as a colour picker shows it), uploaded converted to linear; alpha stays as
+ * is.
+ */
 @Serializable
 data class MaterialParamDef(
     val name: String,
@@ -18,7 +21,9 @@ data class MaterialParamDef(
 ) {
     init {
         require(default.size == type.components) { "Param '$name' default needs ${type.components} values" }
-        require(!srgbColor || type == ParamType.VEC3 || type == ParamType.VEC4) { "Colour param '$name' must be a VEC3 or VEC4" }
+        require(!srgbColor || type == ParamType.VEC3 || type == ParamType.VEC4) {
+            "Colour param '$name' must be a VEC3 or VEC4"
+        }
     }
 }
 
@@ -71,20 +76,24 @@ data class MaterialSchema(
             id = PBR_ID,
             shader = "default3d",
             params = listOf(
-                MaterialParamDef(Param.BASE_COLOR, ParamType.VEC4, Uniforms.BASE_COLOR, listOf(1f, 1f, 1f, 1f), srgbColor = true),
+                MaterialParamDef(Param.BASE_COLOR, ParamType.VEC4, Uniforms.BASE_COLOR, listOf(1f, 1f, 1f, 1f),
+                    srgbColor = true),
                 MaterialParamDef(Param.BASE_COLOR_FACTOR, ParamType.FLOAT, Uniforms.BASE_COLOR_FACTOR, listOf(1f)),
                 MaterialParamDef(Param.METALLIC_FACTOR, ParamType.FLOAT, Uniforms.METALLIC_FACTOR, listOf(0f)),
                 MaterialParamDef(Param.ROUGHNESS_FACTOR, ParamType.FLOAT, Uniforms.ROUGHNESS_FACTOR, listOf(0.5f)),
-                MaterialParamDef(Param.EMISSIVE_FACTOR, ParamType.VEC3, Uniforms.EMISSIVE_FACTOR, listOf(0f, 0f, 0f), srgbColor = true),
+                MaterialParamDef(Param.EMISSIVE_FACTOR, ParamType.VEC3, Uniforms.EMISSIVE_FACTOR, listOf(0f, 0f, 0f),
+                    srgbColor = true),
                 MaterialParamDef(Param.ALPHA_MODE, ParamType.INT, Uniforms.ALPHA_MODE, listOf(0f)),
                 MaterialParamDef(Param.ALPHA_CUTOFF, ParamType.FLOAT, Uniforms.ALPHA_CUTOFF, listOf(0.5f)),
             ),
             textures = listOf(
-                TextureSlotDef(Tex.BASE_COLOR, TextureSlots.BASE_COLOR, Uniforms.BASE_COLOR_TEXTURE, Uniforms.HAS_BASE_COLOR_TEXTURE, Uniforms.BASE_COLOR_TEXTURE_SRGB),
+                TextureSlotDef(Tex.BASE_COLOR, TextureSlots.BASE_COLOR, Uniforms.BASE_COLOR_TEXTURE,
+                    Uniforms.HAS_BASE_COLOR_TEXTURE, Uniforms.BASE_COLOR_TEXTURE_SRGB),
                 TextureSlotDef(Tex.NORMAL, TextureSlots.NORMAL, Uniforms.NORMAL_MAP, Uniforms.HAS_NORMAL_MAP),
                 TextureSlotDef(Tex.METALLIC_ROUGHNESS, TextureSlots.METALLIC_ROUGHNESS, Uniforms.METALLIC_ROUGHNESS_TEXTURE, Uniforms.HAS_METALLIC_ROUGHNESS_TEXTURE),
                 TextureSlotDef(Tex.AO, TextureSlots.AO, Uniforms.AO_TEXTURE, Uniforms.HAS_AO_TEXTURE),
-                TextureSlotDef(Tex.EMISSIVE, TextureSlots.EMISSIVE, Uniforms.EMISSIVE_TEXTURE, Uniforms.HAS_EMISSIVE_TEXTURE, Uniforms.EMISSIVE_TEXTURE_SRGB),
+                TextureSlotDef(Tex.EMISSIVE, TextureSlots.EMISSIVE, Uniforms.EMISSIVE_TEXTURE,
+                    Uniforms.HAS_EMISSIVE_TEXTURE, Uniforms.EMISSIVE_TEXTURE_SRGB),
             ),
         )
     }
