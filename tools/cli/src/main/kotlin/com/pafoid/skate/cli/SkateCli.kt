@@ -1,5 +1,6 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.engine.BuildConfig
 import java.io.File
 import kotlin.system.exitProcess
 
@@ -16,6 +17,7 @@ fun runCli(args: List<String>, runner: OperationRunner = OperationRunner()): Int
     }
     return when (command) {
         CliCommand.Help -> 0.also { println(CliArguments.usage) }
+        CliCommand.Version -> 0.also { println(BuildConfig.ENGINE_VERSION) }
         is CliCommand.Validate -> runner.validate(command.project)
         is CliCommand.Ops -> runner.list(command.area, command.grep)
         is CliCommand.Op -> runner.run(command.id, command.project, command.args, command.dryRun)
