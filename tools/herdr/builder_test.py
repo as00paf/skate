@@ -50,7 +50,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
     def record():
         with open(state / "calls.jsonl", "a") as f:
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
-                                              "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS") if k in os.environ}
+                                              "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
+                                              "SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -264,6 +265,7 @@ class BuilderTest(unittest.TestCase):
             if r.proc:
                 r.proc.kill()
                 r.proc.wait()
+        self.server.workers.shutdown(wait=True)  # results still being written (TLG-105)
         for k, v in self.saved.items():
             if v is None:
                 os.environ.pop(k, None)
@@ -345,6 +347,11 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("unit", ["detekt"]), (lint["lane"], lint["tasks"]))
         self.assertEqual(["detektBaseline"], builder.build_request("lint", wt, baseline=True)["tasks"])
         self.assertEqual([":tools:cli:detekt"], builder.build_request("lint", wt, module="tools:cli")["tasks"])
+        # TLG-104: --module root lints the root project alone; for the other verbs root is the same as no module.
+        self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
+        self.assertEqual([":detektBaseline"], builder.build_request("lint", wt, module="root", baseline=True)["tasks"])
+        self.assertEqual(builder.build_request("test", wt), builder.build_request("test", wt, module="root"))
+        self.assertEqual([":testGpu"], builder.build_request("gpu", wt, module="root")["tasks"])
         self.assertEqual([":engine-runtime:detektBaseline"],
                          builder.build_request("lint", wt, module="engine-runtime", baseline=True)["tasks"])
         for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}):
@@ -392,11 +399,11 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("skate-lead", "high"), (builder.build_request("test", main)["requester"],
                                                   builder.build_request("test", main)["priority"]))
 
-    def test_gradle_args_set_heap_in_process_kotlin_and_two_forks_except_for_the_full_suite(self):
+    def test_gradle_args_set_heap_and_two_forks_except_for_the_full_suite(self):
         wt = self.worktree("tooling")
         args = builder.gradle_args(builder.build_request("test", wt, tests=["a.B"], rerun=True), {})
-        self.assertEqual(["-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8",
-                          "-Pkotlin.compiler.execution.strategy=in-process", "-Pskate.testForks=2",
+        # Kotlin compiles in the shared, incremental Kotlin daemon (TLG-105): no in-process strategy by default
+        self.assertEqual(["-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8", "-Pskate.testForks=2",
                           ":test", "--tests", "a.B", "--rerun"], args)
         full = builder.gradle_args(builder.build_request("full", wt), {})
         self.assertNotIn("-Pskate.testForks=2", full)
@@ -583,12 +590,63 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["oom", "pass"]))
         self.assertEqual(("passed", ["compile_oom"]), (res["status"], res["infra"]))
         self.assertIn("-Dorg.gradle.jvmargs=-Xmx6g -Dfile.encoding=UTF-8", self.calls("tooling")[1]["args"])
+        # the retry compiles in-process, away from the shared Kotlin daemon that ran out of memory (TLG-105)
+        self.assertNotIn("-Pkotlin.compiler.execution.strategy=in-process", self.calls("tooling")[0]["args"])
+        self.assertIn("-Pkotlin.compiler.execution.strategy=in-process", self.calls("tooling")[1]["args"])
 
     def test_broken_compiler_is_retried_without_the_daemon(self):
         res, = self.run_all(self.submit("tooling", plan=["broken", "pass"]))
         self.assertEqual(["compiler_broken"], res["infra"])
         self.assertIn("--no-daemon", self.calls("tooling")[1]["args"])
+        self.assertIn("-Pkotlin.compiler.execution.strategy=in-process", self.calls("tooling")[1]["args"])
         self.assertNotIn("--stop", self.calls("tooling")[1]["args"])
+
+    def test_slow_tree_snapshots_do_not_block_the_other_jobs(self):
+        saved_tree = builder.tree_state
+
+        def slow_tree_state(wt, *rest):  # git status on a big /mnt/c worktree (TLG-105: 3-12 s)
+            time.sleep(1.0)
+            return saved_tree(wt, *rest)
+        builder.tree_state = slow_tree_state
+        try:
+            a = self.submit("a", plan=["pass"])
+            b = self.submit("b", plan=["pass"])
+            ticks = []
+            end = time.time() + 20
+            while not (self.result(a) and self.result(b)) and time.time() < end:
+                t = time.time()
+                self.server.tick()
+                ticks.append(time.time() - t)
+                time.sleep(0.02)
+            self.server.workers.shutdown(wait=True)
+        finally:
+            builder.tree_state = saved_tree
+        self.assertEqual(["passed", "passed"], [self.result(a)["status"], self.result(b)["status"]])
+        self.assertLess(max(ticks), 0.5, "a tree snapshot blocked the scheduling loop")
+        self.assertFalse((self.spool / "running" / f"{a}.json").exists())
+
+    def test_a_worktree_waits_for_its_last_result_before_its_next_job(self):
+        saved_tree = builder.tree_state
+        gate = threading.Event()
+
+        def gated_tree_state(wt, *rest):
+            if self.calls("tooling"):  # the end snapshot of the first job
+                gate.wait(10)
+            return saved_tree(wt, *rest)
+        builder.tree_state = gated_tree_state
+        try:
+            first = self.submit("tooling", plan=["pass"])
+            self.run_until(lambda: first in self.server.finishing)
+            second = self.submit("tooling", "compile", plan=["pass"])
+            self.server.tick()
+            self.assertEqual([], [r.id for r in self.server.running.values()])
+            self.assertEqual("running", builder.job_phase(self.spool, first))
+            gate.set()
+            res = self.run_all(first, second)
+        finally:
+            gate.set()
+            builder.tree_state = saved_tree
+        self.assertEqual(["passed", "passed"], [r["status"] for r in res])
 
     def test_stale_classes_are_retried_after_a_clean_and_a_repeat_is_the_agents_failure(self):
         res, = self.run_all(self.submit("tooling", plan=["stale", "pass"], module="tools:cli"))
@@ -691,6 +749,74 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("app window: 'Skate Editor' (320x200, pid 4242), 2.0 s, closed", r.stdout)
         self.assertEqual(2, r.stdout.count("screenshot: "))
         self.assertIn("video: ", r.stdout)
+        for args in (("run", "editor", "--play"), ("run", "editor", "--project", "nope"),
+                     ("run", "game", "--project", "x"), ("test", "--play")):
+            self.assertEqual(2, self.cli(*args).returncode, args)
+
+    def test_client_sends_the_editor_launch_options(self):
+        self.start_server()
+        wt = self.worktree("tooling", ["window"])
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        r = self.cli("run", "editor", "--project", "proj", "--scene", "MainScene", "--play", "--seconds", "1")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("screenshot: ", r.stdout)
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(("MainScene", "1"), (env["SKATE_EDITOR_SCENE"], env["SKATE_EDITOR_PLAY"]))
+
+    def test_run_editor_takes_a_project_folder_or_file_a_scene_and_play(self):
+        wt = self.worktree("tooling")
+        (wt / "templates" / "showcase").mkdir(parents=True)
+        proj = wt / "templates" / "showcase" / "FeatureShowcase.skateproject"
+        proj.write_text("{}")
+        req = builder.build_request("run", wt, run={"target": "editor", "project": "templates/showcase", "play": True})
+        self.assertEqual({"target": "editor", "bin": "", "seconds": 15, "shots": [15], "video": False,
+                          "project": str(proj.resolve()), "play": True}, req["run"])
+        by_file = builder.build_request("run", wt, run={"target": "editor", "project": str(proj), "scene": "MainScene"})
+        self.assertEqual((str(proj.resolve()), "MainScene"), (by_file["run"]["project"], by_file["run"]["scene"]))
+        self.assertNotIn("play", by_file["run"])
+        self.assertNotEqual(builder.request_key(req), builder.request_key(by_file))
+        plain = builder.build_request("run", wt, run={"target": "editor", "project": "", "scene": "", "play": False})
+        self.assertEqual(set(builder.RUN_BASE_KEYS), set(plain["run"]), "unset launch options add no keys")
+        (wt / "two").mkdir()
+        (wt / "two" / "a.skateproject").write_text("{}")
+        (wt / "two" / "b.skateproject").write_text("{}")
+        (wt / "builds").mkdir()
+        (wt / "builds" / "game.bin").write_bytes(b"SKATE")
+        bad = [{"play": True}, {"scene": "MainScene"}, {"project": "nope"}, {"project": "two"}, {"project": "tracked.txt"},
+               {"project": "templates/showcase", "scene": "a;b"},
+               {"target": "game", "bin": "builds/game.bin", "project": "templates/showcase"}]
+        for spec in bad:
+            with self.assertRaises(ValueError, msg=spec):
+                builder.build_request("run", wt, run={"target": "editor", **spec})
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, run={"play": True})
+
+    def test_run_editor_passes_the_launch_project_to_the_app_through_wslenv(self):
+        wt = self.worktree("tooling", ("window",))
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "project": "proj", "scene": "Main Scene", "play": True, "seconds": 2})))
+        self.assertEqual("passed", res["status"], res)
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual((str((wt / "proj" / "Demo.skateproject").resolve()), "Main Scene", "1"),
+                         (env["SKATE_EDITOR_PROJECT"], env["SKATE_EDITOR_SCENE"], env["SKATE_EDITOR_PLAY"]))
+        self.assertTrue({"SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY"}
+                        <= set(env["WSLENV"].split(":")), env["WSLENV"])
+        plain = builder.run_capture_env(Path("/x/job"), {"shots": [1]}, base={})
+        self.assertFalse(any(k.startswith("SKATE_EDITOR_") for k in plain), plain)
+
+    def test_a_builder_without_the_launch_fields_refuses_a_run_with_them_but_not_a_plain_run(self):
+        wt = self.worktree("tooling")
+        (wt / "proj").mkdir()
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        req = builder.build_request("run", wt, run={"target": "editor", "project": "proj", "play": True})
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+        tlg89 = sorted(builder.REQUEST_FIELDS - {"run.project", "run.scene", "run.play"})
+        self.assertIn("would drop run.play, run.project", builder.server_refusal({"fields": tlg89}, req))
+        self.assertEqual("", builder.server_refusal({"fields": tlg89},
+                                                   builder.build_request("run", wt, run={"target": "editor"})))
 
     def test_run_session_captures_screenshots_and_a_video_then_closes_the_window(self):
         res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3], video=True))

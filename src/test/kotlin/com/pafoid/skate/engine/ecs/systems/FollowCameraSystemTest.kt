@@ -1,14 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -27,6 +26,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.SkateGameTemplate
+import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -156,7 +157,7 @@ class FollowCameraFromDiskTest {
             val follow = FollowCameraSystem({ from, to, r, exclude -> physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>()) }, events)
             listOf(GameObjectManager(), TransformSystem(), physics, follow).forEach { systems.addSystem(it) }
             systems.start()
-            val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
+            val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
             val scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
             sceneManager.openScenes(listOf(scene))
 

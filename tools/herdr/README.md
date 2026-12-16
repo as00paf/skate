@@ -19,6 +19,7 @@
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first; silent otherwise |
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
+| `tools/herdr/pgrep-loop-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Bash hook: refuses an `until`/`while` loop on `pgrep -f` (`-af`, `--full`) whose pattern is not bracket-escaped (the loop's own `bash -c` command line holds the pattern, so the wait never ends) and says to wait on state instead (`build.sh wait <id>`, `MERGE_HEAD`, a background task's notification); `pgrep -f '[g]it merge'` passes. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/pgrep-loop-guard.test.sh` |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
@@ -102,7 +103,7 @@ skipped when `build.sh ping` finds one running). It is a plain Python script, no
 Agents never run Gradle themselves, and never `--stop`:
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.game.samples.*"   # :test with filters, from the agent's worktree
+tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # :test with filters, from the agent's worktree
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
@@ -112,6 +113,7 @@ tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.rend
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
 tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
+tools/herdr/build.sh run editor --project <dir> --play --seconds 30                         # a project in Play (TLG-100)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 ```
 
@@ -120,6 +122,9 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
   module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
   the baselines: a QA decision, never a way to make a change pass.
+  Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
+  alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
+  it (TLG-104).
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
@@ -148,6 +153,16 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
   helper is a host failure (`run_host_failed`, retried once). One run job at a time, never beside `gpu` or `android
   device`. A cancelled or timed-out job stops the app it opened (`app.json`). Overrides: `SKATE_BUILDER_RUN_HOST`
   (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
+- Editor launch project (TLG-100): `build.sh run editor --project <dir> [--scene <name>] [--play]` opens that project
+  instead of the one the editor had last. `<dir>` is a project folder holding exactly one `.skateproject` file, or the
+  file itself, relative to the worktree or absolute; the client refuses a path without one (create a sample with
+  `skate sample --dir <folder>`). `--scene` makes that scene active, `--play` enters Play once it is open; both need
+  `--project`, and none of them apply to `run game`. The builder passes them to the editor as `SKATE_EDITOR_PROJECT`
+  (the `.skateproject` file as a Windows path), `SKATE_EDITOR_SCENE` and `SKATE_EDITOR_PLAY=1` through `WSLENV`
+  (environment, not `--args`: no quoting through `cmd.exe`). They travel in the request as `run.project`,
+  `run.scene` and `run.play`; a running builder that does not list them in its `fields` is refused before queueing
+  (TLG-78), so restart it after this lands. Give Play time: a first Play compiles the project's scripts for a few
+  seconds, so use `--seconds 30` (or a later `--shot`).
   All-black screenshots (TLG-96): the builder checks each PNG (`png_is_black`: every pixel's RGB is 0), marks a
   black one `(ALL BLACK)` in the result, and fails the job when every shot is black, since such a run proves nothing.
   A shot the app did not write is listed (`the app wrote no screenshot at ...`); with none at all the job fails.
@@ -171,17 +186,25 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 - The client waits up to `--wait-max` seconds (default 540) and then exits 75; the job keeps running, and
   `build.sh wait <id>` picks it up. Exit codes: 0 passed, 1 failed, 2 refused, 69 builder down, 70 build host failure
   after a retry, 75 still running.
-- Up to 3 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap, in-process Kotlin
-  and 2 test forks (`-Pskate.testForks=2`); the full suite runs alone without the fork cap.
+- Up to 4 jobs at once (`SKATE_BUILDER_SLOTS`), one per agent. Each runs with a 4 GB Gradle heap and 2 test forks
+  (`-Pskate.testForks=2`); the full suite runs alone without the fork cap. Kotlin compiles in the one shared Kotlin
+  daemon (`kotlin.daemon.jvmargs=-Xmx8g`), which compiles incrementally; in-process Kotlin recompiled whole modules
+  (TLG-105: a one-line engine-runtime edit took 386 s, now 62 s). The local Gradle build cache
+  (`org.gradle.caching`) is shared by every worktree on the host; test results are never taken from it. Timings and
+  the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
-  unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix. A Smart App
+  unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
+  or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon). A Smart App
   Control block (`An Application Control policy has blocked this file`, docs/bugs.md PHY-42) is checked before stale
   classes, since the blocked library makes later classes throw `NoClassDefFoundError`; it is retried after the retry
   delay, and the result counts the blocked loads (`blocked_native_loads`). The full suite runs with `--continue`, so
   `testGpu` still runs and reports when `:test` fails. A foreign `--stop` prints an `ALERT` line in the
   `builder` tab.
 - A result warns when the working tree changed during the run (HEAD, or a changed file's size or mtime). Edits
-  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build.
+  under `docs/` and to `*.md` files are ignored (TLG-77): they cannot change a build. The two snapshots (`git status`
+  on /mnt/c, 3-12 s each) are taken by worker threads (TLG-105): Gradle starts once the start snapshot is taken, and
+  the slot is free while the end snapshot and the result are written, so one job's snapshots never stall another's
+  start or result. The job's next run in the same worktree waits for that result.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
   (kept 24 h), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.

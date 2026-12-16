@@ -98,7 +98,7 @@ object AiKitManifest {
         ),
         AiSkill(
             "skate-scripting",
-            areas = listOf("script"),
+            areas = listOf("script", "code"),
             components = listOf(ComponentCategory.SCRIPTING),
             extraReferences = listOf(AiReference("script-api.md", "Script API", "{{scriptApi}}")),
         ),
@@ -119,7 +119,7 @@ object AiKitManifest {
             ),
             components = listOf(ComponentCategory.NETWORK),
         ),
-        AiSkill("skate-testing", areas = listOf("logs"), ops = listOf("project.validate", "scene.run", "scene.capture")),
+        AiSkill("skate-testing", areas = listOf("logs"), ops = listOf("project.validate", "scene.run", "scene.capture", "scene.record", "project.play")),
     )
 
     private val all = listOf(AiCapability.READ, AiCapability.EDIT, AiCapability.SHELL, AiCapability.MCP)
@@ -162,6 +162,4 @@ object AiKitManifest {
             listOf(AiCapability.READ, AiCapability.SHELL, AiCapability.MCP),
         ),
     )
-
-    fun skill(name: String): AiSkill? = skills.firstOrNull { it.name == name }
 }

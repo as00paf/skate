@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
@@ -72,6 +73,9 @@ enum class ComponentType {
     RAGDOLL,
     SCENE_PHYSICS,
     SCRIPT,
+    SKATE_COMBO,
+    SKATE_STATE,
+    SKATE_TRICK_INPUT,
     SKELETON,
     SPOT_LIGHT,
     SPRITE_RENDERER,
@@ -165,6 +169,9 @@ enum class ComponentType {
             WATER -> WaterComponent()
             SCENE_PHYSICS -> ScenePhysicsComponent()
             SCRIPT -> ScriptComponent()
+            SKATE_COMBO -> SkateComboComponent()
+            SKATE_STATE -> SkateStateComponent()
+            SKATE_TRICK_INPUT -> SkateTrickInputComponent()
             SKELETON -> null
             SPOT_LIGHT -> SpotLightComponent()
             SPRITE_RENDERER -> SpriteRenderer()

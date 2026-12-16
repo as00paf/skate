@@ -1,110 +1,53 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ParticleEmitter
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.Fractured
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.particles.DustPresets
 import org.joml.Vector3f
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /** One pooled, runtime-only particle burst per [Fractured] event, at most [maxLive] at once; dropped when play ends. */
-class DestructionDustSystem(eventSystem: EventSystem? = null, private val maxLive: Int = MAX_LIVE) : System() {
+class DestructionDustSystem(eventSystem: EventSystem? = null, maxLive: Int = MAX_LIVE) : System() {
 
-    private class Burst(val point: Vector3f, val surface: String, val impulse: Float, val pieces: Int)
-    private class Live(val go: GameObject, val emitter: ParticleEmitter, var age: Float)
+    private class Request(val point: Vector3f, val surface: String, val impulse: Float, val pieces: Int)
 
-    private val pending = ConcurrentLinkedQueue<Burst>()
-    private val live = ArrayList<Live>()
-    private val pool = ArrayList<Live>()
-    private var owner: Scene? = null
+    private val pending = ConcurrentLinkedQueue<Request>()
+    private val bursts = ParticleBurstPool("Dust", maxLive)
     private var seed = 0
 
-    val liveCount: Int get() = live.size
+    val liveCount: Int get() = bursts.liveCount
 
     var started = 0
         private set
 
     init {
         // Never unsubscribed: EventSystem.unsubscribe drops every listener of the type, gameplay's included.
-        eventSystem?.subscribe<Fractured> { e -> pending.add(Burst(Vector3f(e.point), e.surface, e.impulse, e.pieces)) }
+        eventSystem?.subscribe<Fractured> { e -> burst(e.point, e.surface, e.impulse, e.pieces) }
     }
 
     /** Queues a burst of [surface] at world [point] (the [Fractured] listener's path; scripts and tests too). */
     fun burst(point: Vector3f, surface: String, impulse: Float = 0f, pieces: Int = 0) {
-        pending.add(Burst(Vector3f(point), surface, impulse, pieces))
+        pending.add(Request(Vector3f(point), surface, impulse, pieces))
     }
 
     override fun update(dt: Float) {
-        if (owner !== scene) { dropAll(); owner = scene }
-        if (!scene.isRunning) { dropAll(); pending.clear(); return }
-        expire(dt)
+        if (!bursts.update(scene, dt)) { pending.clear(); return }
         while (true) {
             val b = pending.poll() ?: break
-            if (live.size >= maxLive) continue // over the cap: this break gets no dust
-            start(b)
+            val l = bursts.acquire() ?: continue // over the cap: this break gets no dust
+            DustPresets.of(b.surface).applyTo(l.emitter, DustPresets.scale(b.pieces, b.impulse), seed++)
+            bursts.start(scene, l, b.surface, b.point)
+            l.emitter.play()
+            started++
         }
-    }
-
-    private fun start(b: Burst) {
-        val l = pool.removeLastOrNull() ?: run {
-            val emitter = ParticleEmitter()
-            val go = GameObject("Dust").addComponent(Transform()).addComponent(emitter)
-            go.isRuntimeOnly = true
-            Live(go, emitter, 0f)
-        }
-        val preset = DustPresets.of(b.surface)
-        preset.applyTo(l.emitter, DustPresets.scale(b.pieces, b.impulse), seed++)
-        l.go.name = "Dust:${b.surface}"
-        val t = l.go.getComponent<Transform>()!!
-        t.translation.set(b.point)
-        t.worldMatrix.translation(b.point) // right for the first step, before the transforms update
-        l.age = 0f
-        scene.addChild(l.go)
-        l.emitter.play()
-        live += l
-        started++
-    }
-
-    /** Recycles bursts whose particles have all died (or that outlived their longest particle). */
-    private fun expire(dt: Float) {
-        val it = live.iterator()
-        while (it.hasNext()) {
-            val l = it.next()
-            l.age += dt
-            val done = l.go.parent == null || (l.age > MIN_AGE && l.emitter.runtime.isFinished) || l.age > l.emitter.lifetimeMax + GRACE
-            if (!done) continue
-            it.remove()
-            l.go.parent?.removeChild(l.go)
-            l.emitter.clear()
-            pool += l
-        }
-    }
-
-    private fun dropAll() {
-        for (l in live) {
-            l.go.parent?.removeChild(l.go)
-            l.emitter.clear()
-            pool += l
-        }
-        live.clear()
     }
 
     override fun destroy() {
-        dropAll()
-        pool.clear()
+        bursts.destroy()
         super.destroy()
     }
 
     companion object {
         const val MAX_LIVE = 24
-
-        /** A burst is kept at least this long, so its first step has emitted. */
-        private const val MIN_AGE = 0.1f
-        private const val GRACE = 0.5f
     }
 }

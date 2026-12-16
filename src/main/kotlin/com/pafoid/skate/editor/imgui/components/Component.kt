@@ -32,7 +32,7 @@ import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
-import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -279,7 +279,6 @@ private fun readOnlyRow(engine: Engine, label: String, id: String, value: Any?) 
     }
 }
 
-fun getEnumValues(type: Class<*>): Array<String> = type.enumConstants.map { (it as Enum<*>).name }.toTypedArray()
 
 fun indexOf(str: String, arr: Array<String>): Int {
     for (i in arr.indices) {

@@ -1,27 +1,27 @@
 package com.pafoid.skate.engine.render
 
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.foliage.FoliageAssets
 import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
-import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
-import com.pafoid.skate.engine.render.preview.SkinnedPreviewViewport
-import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.graph.RenderGraphBuilder
-import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
+import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.TextureCompositor
+import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.preview.SkinnedPreviewViewport
+import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.render.renderer.GridRenderer
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
-import com.pafoid.skate.engine.render.renderer.PickingRenderer
 import com.pafoid.skate.engine.render.renderer.Renderer2D
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.renderer.SkyDomeRenderer
-import com.pafoid.skate.engine.render.renderer.SkyboxRenderer
 import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
@@ -31,27 +31,25 @@ import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PresentedViewport
-import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
+import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
+import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
-import com.pafoid.skate.engine.render.renderer.passes.WaterPass
-import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
 import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
-import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
-import com.pafoid.skate.engine.render.terrain.TerrainRenderer
-import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
-import com.pafoid.skate.engine.render.terrain.RgbaImage
-import com.pafoid.skate.engine.render.material.MaterialAsset
-import com.pafoid.skate.engine.render.water.WaterRenderer
+import com.pafoid.skate.engine.render.renderer.passes.WaterPass
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
-import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.assets.loaders.TextureLoader
-import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.terrain.RgbaImage
+import com.pafoid.skate.engine.render.terrain.TerrainRenderer
+import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
+import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
+import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.water.UnderwaterView
+import com.pafoid.skate.engine.render.water.WaterRenderer
 
 class RenderResourcesFactory(
     engine: Engine,
@@ -75,7 +73,7 @@ class RenderResourcesFactory(
         val shaders = loadShaders()
 
         logger.log("Creating renderer instances...")
-        val renderers = createRenderers(shaders, assetsManager)
+        val renderers = createRenderers(shaders, assetsManager, frameBuffer)
 
         logger.log("Creating render passes...")
         val quality = ShadowSettings.quality
@@ -132,21 +130,19 @@ class RenderResourcesFactory(
             batch = assetsManager.getShader(Assets.Shaders.SHADER_2D_BATCH),
             picking = assetsManager.getShader(Assets.Shaders.PICKING),
             picking3D = assetsManager.getShader(Assets.Shaders.PICKING_3D),
-            skybox = assetsManager.getShader(Assets.Shaders.SKYBOX),
             skyDome = assetsManager.getShader(Assets.Shaders.SKY_DOME),
             shadow = assetsManager.getShader(Assets.Shaders.SHADOW),
             splash = assetsManager.getShader(Assets.Shaders.SPLASH),
-            texture3D = assetsManager.getShader(Assets.Shaders.SHADER_3D_TEXTURE),
         )
     }
 
     private fun createRenderers(
         shaders: Shaders,
-        assetsManager: AssetsManager
+        assetsManager: AssetsManager,
+        frameBuffer: FrameBuffer,
     ): Renderers {
         val vaoLoader = assetsManager.vaoLoader
 
-        val skyboxRenderer = SkyboxRenderer(shaders.skybox, vaoLoader)
         val skyDomeRenderer = SkyDomeRenderer(shaders.skyDome, vaoLoader)
         val shadowRenderer = ShadowRenderer(
             shaders.shadow,
@@ -154,13 +150,24 @@ class RenderResourcesFactory(
         )
         val debugRenderer = DebugRenderer(shaders.debug, cameraManager)
         val modelRenderer = ModelRenderer(debugRenderer, vaoLoader = vaoLoader)
-        val splashRenderer = SplashRenderer(vaoLoader)
+        // Over the post-processed frame, like the runtime UI
+        val splashViewport = PresentedViewport()
+        val splashRenderer = SplashRenderer(
+            vaoLoader = vaoLoader,
+            shader = { shaders.splash },
+            loadTexture = assetsManager::getTexture,
+            bindTarget = {
+                RhiContext.require().commandList()
+                    .beginPass(if (useFbo) frameBuffer.target else null, viewport = splashViewport.of(frameBuffer, useFbo))
+            },
+            endTarget = { RhiContext.require().commandList().endPass() },
+            targetSize = { frameBuffer.width to frameBuffer.height },
+        )
         splashRenderer.initialize()
 
         val thumbnailRenderer = ThumbnailRenderer(assetsManager, modelRenderer)
 
         return Renderers(
-            skybox = skyboxRenderer,
             skyDome = skyDomeRenderer,
             model = modelRenderer,
             shadow = shadowRenderer,
@@ -185,7 +192,6 @@ class RenderResourcesFactory(
         localShadowMap: ShadowMap? = null,
     ): RenderPasses {
         val renderer2D = Renderer2D()
-        val pickingRenderer = PickingRenderer(assetsManager, logger, cameraManager.camera)
         val lightingUniformsLoader = LightingUniformsLoader()
 
         renderer2D.bindShader(shaders.batch)
@@ -280,7 +286,6 @@ class RenderResourcesFactory(
         val pickingPass = PickingPass(
             pickingTexture = pickingTexture,
             pickingShader3D = shaders.picking3D,
-            pickingRenderer = pickingRenderer,
             renderer2D = renderer2D,
             pickingShader = shaders.picking,
             modelRenderer = renderers.model,

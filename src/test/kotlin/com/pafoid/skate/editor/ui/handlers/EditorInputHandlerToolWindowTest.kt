@@ -38,7 +38,7 @@ class EditorInputHandlerToolWindowTest {
         every { input.isKeyPressed(GLFW.GLFW_KEY_LEFT_ALT) } answers { alt }
         every { input.keyBeginPress(any()) } answers { firstArg<Int>() == key }
         events.subscribe<WindowAction.ToggleToolWindow> { toggled += it.name }
-        EditorInputHandler(mockk(relaxed = true), mockk(relaxed = true), EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
+        EditorInputHandler(mockk(relaxed = true), EditorInputState(), engine, settingsManager, ViewportFocusReport()) { textInput }
     }
 
     @Test

@@ -9,11 +9,10 @@ import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,7 +51,7 @@ class CameraInspectorsTest {
             val component = type.instantiate()!!
             assertEquals(type, component.type)
             val go = GameObject("Cam").addComponent(component)
-            assertSame(component, go.getComponent(type))
+            assertSame(component, go.components.single { it.type == type })
         }
     }
 
@@ -73,7 +72,6 @@ class CameraInspectorsTest {
         assertTrue(usesReflectedInspector(FreeFlyCameraComponent::class.java))
         assertTrue(CameraFocusComponent::class.java in InspectorEditTracker.STRUCTURED, "viewpoint edits are undoable")
     }
-
 
     private fun pose(x: Float, yaw: Float) = Transform().apply { translation.set(x, 2f, 3f); rotation.set(10f, yaw, 0f) }
 
@@ -122,7 +120,6 @@ class CameraInspectorsTest {
         assertEquals(listOf("Top View"), CameraFocusEdits.buttonNames(scene))
         assertEquals(listOf("Main Cam", "Close Cam"), CameraCycleNames.cameras(scene))
     }
-
 
     @Test
     fun `the cycle list reads and writes the saved comma text`() {

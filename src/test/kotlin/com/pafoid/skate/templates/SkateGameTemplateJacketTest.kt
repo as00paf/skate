@@ -16,12 +16,13 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.SkinSource
-import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.prefabs.Skater
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -73,7 +74,7 @@ class SkateGameTemplateJacketTest {
         val scene = Scene(SkateGameTemplate.SCENE_NAME)
         val skater = Skater(SkateGameTemplate.SKATER_NAME, loader.loadModel(Assets.Models.JAMES)).also(scene::addChild)
         skater.getComponent<EquipmentComponent>()!!.equipped.apply { clear(); putAll(saved) }
-        val items = ItemDatabase().also { SkateItems.load(it, null) }
+        val items = ItemDatabase().also { ItemSets.load(it, null) }
         val appearance = AppearanceSystem(EventSystem(), items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
 
         appearance.init(scene)

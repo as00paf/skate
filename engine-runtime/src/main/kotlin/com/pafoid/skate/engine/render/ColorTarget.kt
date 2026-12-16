@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.render.rhi.Wrap
 /** RGBA8, no depth: post-processing scratch space. Created lazily by [ensure]. */
 class ColorTarget(
     private val device: () -> RhiDevice = RhiContext::require,
-    private val msaaSamples: Int = 0,
 ) {
     var target: RhiRenderTarget? = null
         private set

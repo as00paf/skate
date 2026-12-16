@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.gltf
 
+import com.pafoid.skate.engine.render.material.Srgb
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -11,7 +12,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** [uvs] may be empty. [baseColor] is the glTF material factor; the `.skmat` using the file binds textures. */
+/**
+ * [uvs] may be empty. [baseColor] is the material colour in sRGB, as Material holds it; the file stores it linear (glTF
+ * factors are linear). The `.skmat` using the file binds textures.
+ */
 class GlbMesh(
     val name: String,
     val positions: FloatArray,
@@ -40,6 +44,9 @@ object GlbWriter {
     private const val UINT = 5125
     private const val ARRAY_BUFFER = 34962
     private const val ELEMENT_ARRAY_BUFFER = 34963
+
+    /** sRGB colour channels to linear; alpha stays as is. */
+    private fun linear(color: FloatArray): List<Float> = color.mapIndexed { i, c -> if (i < 3) Srgb.toLinear(c) else c }
 
     fun write(file: File, meshName: String, parts: List<GlbMesh>) {
         file.parentFile?.mkdirs()
@@ -106,7 +113,7 @@ object GlbWriter {
                 buildJsonObject {
                     put("name", mesh.name)
                     put("pbrMetallicRoughness", buildJsonObject {
-                        put("baseColorFactor", JsonArray(mesh.baseColor.map { JsonPrimitive(it) }))
+                        put("baseColorFactor", JsonArray(linear(mesh.baseColor).map { JsonPrimitive(it) }))
                         put("metallicFactor", 0f); put("roughnessFactor", 0.9f)
                     })
                 }

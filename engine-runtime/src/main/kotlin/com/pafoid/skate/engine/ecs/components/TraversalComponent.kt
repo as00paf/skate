@@ -53,6 +53,9 @@ class TraversalComponent(
     var animations: Map<String, String> = LinkedHashMap(DEFAULT_ANIMATIONS),
 ) : Component() {
 
+    /** Draws what the sensor reads ahead (step, vault or ledge, the landing, refusals in grey) while in Play. */
+    var debugDraw: Boolean = false
+
     @Transient var state: TraversalState = TraversalState.NONE
     /** Seconds into the move, in the move's own time (scaled by its rate). */
     @Transient var time: Float = 0f

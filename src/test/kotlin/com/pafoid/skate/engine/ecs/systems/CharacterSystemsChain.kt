@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.game.player.SkateIntentSystem
-import com.pafoid.skate.game.player.SkateStateSystem
 
 class CharacterSystemsChain(cameras: CameraManager, inputSample: InputSampleSystem? = null) {
     val respawns = RespawnSystem()

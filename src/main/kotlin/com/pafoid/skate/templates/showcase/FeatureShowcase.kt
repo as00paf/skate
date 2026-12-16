@@ -1,44 +1,47 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.AnimationLodSettings
+import com.pafoid.skate.engine.animation.RootMotionSettings
+import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
+import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.Blend1DChild
+import com.pafoid.skate.engine.animation.graph.Blend1DDef
+import com.pafoid.skate.engine.animation.graph.ClipRef
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
+import com.pafoid.skate.engine.animation.graph.MaskPreset
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.StateDef
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.ai.AiProfile
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
+import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
 import com.pafoid.skate.engine.assets.meta.AssetId
-import com.pafoid.skate.engine.gameplay.combat.Combat
-import com.pafoid.skate.engine.gameplay.combat.AttackKind
-import com.pafoid.skate.engine.ecs.components.AttackComponent
-import com.pafoid.skate.engine.ecs.components.AiComponent
-import com.pafoid.skate.engine.ecs.components.NavAgentComponent
-import com.pafoid.skate.engine.ecs.components.NavAgentMode
-import com.pafoid.skate.engine.ecs.components.NavigationComponent
-import com.pafoid.skate.engine.assets.ai.AiProfile
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
-import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.procedural.MeshBuilder
-import com.pafoid.skate.engine.assets.meta.TextureCompression
-import com.pafoid.skate.engine.assets.meta.TextureImportSettings
-import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
-import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
-import com.pafoid.skate.engine.utils.WORLD_UP
-import java.awt.image.BufferedImage
-import javax.imageio.ImageIO
-import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.ModelCollision
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
-import com.pafoid.skate.engine.ecs.SceneSun
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.meta.TextureCompression
+import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.AlphaMode
-import com.pafoid.skate.engine.assets.data.models.Material
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.serialization.MissingComponent
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.ReverbPreset
 import com.pafoid.skate.engine.audio.SoundImportSettings
@@ -47,117 +50,118 @@ import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.animation.AnimationLodSettings
-import com.pafoid.skate.engine.animation.RootMotionSettings
-import com.pafoid.skate.engine.animation.edit.Reduction
-import com.pafoid.skate.engine.animation.edit.RootMotionBake
-import com.pafoid.skate.engine.animation.edit.SkAnimFormat
-import com.pafoid.skate.engine.animation.edit.SkClip
-import com.pafoid.skate.engine.animation.edit.SkIkCurve
-import com.pafoid.skate.engine.animation.edit.SkWeightKey
-import com.pafoid.skate.engine.animation.edit.SkWarpWindow
-import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
-import com.pafoid.skate.engine.animation.graph.Blend1DChild
-import com.pafoid.skate.engine.animation.graph.Blend1DDef
-import com.pafoid.skate.engine.animation.graph.ClipRef
-import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
-import com.pafoid.skate.engine.animation.graph.ParameterDef
-import com.pafoid.skate.engine.animation.graph.ParameterType
-import com.pafoid.skate.engine.animation.graph.StateDef
-import com.pafoid.skate.engine.animation.graph.MaskPreset
+import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.AppearanceComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
+import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.BoneAttachment
+import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
+import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.ClimbKind
+import com.pafoid.skate.engine.ecs.components.ClimbableComponent
+import com.pafoid.skate.engine.ecs.components.Collider3D
+import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
+import com.pafoid.skate.engine.ecs.components.EmissionShape
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FoliageComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.FractureSource
+import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
+import com.pafoid.skate.engine.ecs.components.GridLines
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
-import com.pafoid.skate.engine.animation.retarget.HumanoidBone
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.ecs.components.AudioComponent
-import com.pafoid.skate.engine.ecs.components.AudioListener
-import com.pafoid.skate.engine.ecs.components.BoneAttachment
-import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
-import com.pafoid.skate.engine.ecs.components.NonPickable
-import com.pafoid.skate.engine.ecs.components.ReverbZone
-import com.pafoid.skate.engine.ecs.components.BoxCollider3D
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.ecs.components.LocomotionComponent
-import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.components.DestructibleComponent
-import com.pafoid.skate.engine.ecs.components.DestructionMode
-import com.pafoid.skate.engine.ecs.components.FractureSource
-import com.pafoid.skate.engine.ecs.components.AppearanceComponent
-import com.pafoid.skate.engine.ecs.components.EquipmentComponent
-import com.pafoid.skate.engine.ecs.components.HealthComponent
-import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
-import com.pafoid.skate.engine.ecs.components.PickupComponent
-import com.pafoid.skate.engine.gameplay.interaction.Interaction
-import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
-import com.pafoid.skate.engine.ecs.components.CharacterBody3D
-import com.pafoid.skate.engine.gameplay.camera.CameraCycle
-import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
-import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
-import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
-import com.pafoid.skate.engine.ecs.components.ClimbKind
-import com.pafoid.skate.engine.ecs.components.ClimbableComponent
-import com.pafoid.skate.engine.ecs.components.Collider3D
-import com.pafoid.skate.engine.ecs.components.EmissionShape
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
-import com.pafoid.skate.engine.ecs.components.FoliageComponent
-import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.StreamingFocus
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import com.pafoid.skate.engine.ecs.components.TerrainStreaming
-import com.pafoid.skate.engine.ecs.components.defaultTerrainLayers
-import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
-import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
-import com.pafoid.skate.engine.ecs.components.FootIkComponent
-import com.pafoid.skate.engine.ecs.components.GridLines
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.NavAgentComponent
+import com.pafoid.skate.engine.ecs.components.NavAgentMode
+import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.ecs.components.NonPickable
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
+import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
-import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.ReverbZone
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
+import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
+import com.pafoid.skate.engine.ecs.components.StreamingFocus
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleEngine
 import com.pafoid.skate.engine.ecs.components.VehicleTransmission
-import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WarpTarget
-import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
-import com.pafoid.skate.engine.ecs.components.OceanComponent
-import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.components.WaterPreset
+import com.pafoid.skate.engine.ecs.components.WheelConfig
+import com.pafoid.skate.engine.ecs.components.defaultTerrainLayers
+import com.pafoid.skate.engine.ecs.components.focusTargetLookingAt
+import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
+import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
+import com.pafoid.skate.engine.ecs.prefab.PrefabService
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
+import com.pafoid.skate.engine.gameplay.camera.CameraCycle
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
+import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
 import com.pafoid.skate.engine.terrain.BiomePresets
@@ -167,34 +171,27 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
-import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.MapBounds
+import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
-import com.pafoid.skate.engine.ui.UIMapComponent
-import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UIListComponent
-import com.pafoid.skate.engine.ui.UiListItem
+import com.pafoid.skate.engine.ui.UIMapComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
-import com.pafoid.skate.engine.net.LoopbackPredictionComponent
-import com.pafoid.skate.engine.net.NetState
-import com.pafoid.skate.engine.net.NetworkIdentity
-import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.net.SKATER_PREDICTION_MODEL_ID
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.engine.assets.prefab.PrefabStore
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.game.prefabs.Skater
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.ui.UiListItem
+import com.pafoid.skate.engine.utils.WORLD_UP
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.awt.image.BufferedImage
 import java.io.File
 import java.util.Locale
+import javax.imageio.ImageIO
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -382,7 +379,8 @@ object FeatureShowcase {
     const val WARP_CHARACTER = "[Animation] Motion warp (Play: first step lands on the marker)"
     const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
     const val WARP_CLIP = "ShowcaseWarp.skanim"
-    /** Built by [warpClip] on James, kept current by `ShowcaseClipsGoldenTest`. */
+
+    /** Built on James by `ShowcaseClips.warpClip` (tests), kept current by `ShowcaseClipsGoldenTest`. */
     const val WARP_CLIP_SOURCE = "engine:Animations/Showcase/$WARP_CLIP"
     /** The walk's hips offset from their start when the warp window ends (80 % of the cycle). */
     val WARP_LANDING = Vector3f(0.003f, 0f, 1.295f)
@@ -404,21 +402,6 @@ object FeatureShowcase {
     const val SWIM_CLIP_PREFIX = "[Animation] Swim clip: "
     const val SWIM_CLIP_X = 4f
 
-    fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
-        val base = Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton))
-        val d = base.duration
-        return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))
-    }
-
-    /** Weight 0, rising to 1 from 30 to 45 % of the cycle, back to 0 at 70 %. */
-    fun ikCurveClip(walk: Animation): SkClip {
-        val base = Reduction.reduce(SkAnimFormat.fromAnimation(walk))
-        val d = base.duration
-        val curve = SkIkCurve(IK_CURVE_CHAIN, smooth = true, keys = listOf(
-            SkWeightKey(0f, 0f), SkWeightKey(0.3f * d, 0f), SkWeightKey(0.45f * d, 1f), SkWeightKey(0.55f * d, 1f), SkWeightKey(0.7f * d, 0f),
-        ))
-        return base.copy(name = IK_CURVE_CLIP.substringBeforeLast('.'), ikCurves = listOf(curve))
-    }
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
     const val DESTRUCTIBLE = "[Physics] Destructible"
@@ -941,6 +924,12 @@ object FeatureShowcase {
     const val HUD_GROUP = "Hud"
     const val BREATH_LABEL = "BreathLabel"
     const val PROMPT_LABEL = "PromptLabel"
+
+    /** Shows the trick the Surfaces skater just landed ([HUD_SCRIPT], from `trick.completed`). */
+    const val TRICK_LABEL = "TrickLabel"
+
+    /** Counts the coins collected so far (`Code/Coins.lua`, through `getComponent("UiText")`). */
+    const val COIN_LABEL = "CoinLabel"
     /** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */
     const val HUD_LABEL_WIDTH = 480f
     const val VEHICLE_CAR = "[Vehicle] Car"
@@ -990,6 +979,36 @@ object FeatureShowcase {
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
         }
     }
+
+    /** The project's `Code/` files: game code ([CODE_MODULE_FILES]) and a Lua project script ([COINS_SCRIPT]). */
+    val CODE_MODULE_FILES = listOf("Spinner.kt", "ShowcaseGame.kt")
+    const val COINS_SCRIPT = "Coins.lua"
+    val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT
+
+    /** The component `Code/Spinner.kt` declares; the scene saves it by this name before the code is compiled. */
+    const val SPINNER_TYPE = "showcase.Spinner"
+    const val COIN_TYPE = "Coin"
+    const val COIN_PREFIX = "[Surfaces] Coin "
+    const val COIN_COUNT = 3
+    const val COIN_DEGREES_PER_SECOND = 180f
+    const val COIN_RADIUS = 0.9
+
+    /** Area-local z of the first coin; the others follow every [COIN_SPACING] m towards -Z, on the skater's line. */
+    const val COIN_START_Z = 1.5f
+    const val COIN_SPACING = 2.5f
+    const val COIN_HEIGHT = 0.6f
+    const val SPIN_OPTION = "showcase.spin"
+
+    fun writeCode(projectDir: File) {
+        val dir = File(projectDir, CODE_DIR).also { it.mkdirs() }
+        CODE_FILES.forEach { name ->
+            val resource = "/templates/showcase/code/$name"
+            val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
+            source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
+        }
+    }
+
+    fun coinName(index: Int) = COIN_PREFIX + (index + 1)
 
     fun writeInputActions(projectDir: File) {
         File(projectDir, ProjectActionSet.DEFAULT_PATH).apply { parentFile.mkdirs() }.writeText(inputActions().toJson())
@@ -1934,6 +1953,34 @@ object FeatureShowcase {
                 .addComponent(CameraComponent())
                 .addComponent(Transform(at("surfaces", startX, 2.2f, SURFACE_START_Z + 3.9f)))
                 .addComponent(FollowCameraComponent(targetName = SURFACES_SKATER)))
+            coins(startX)
+        }
+
+        /**
+         * Game code: `Code/Spinner.kt` turns them ([SPINNER_TYPE], kept as a [MissingComponent] until the project's
+         * code compiles) and `Code/Coins.lua` collects each one the skater reaches ([COIN_TYPE]): the coin disappears
+         * and [COIN_LABEL] counts it.
+         */
+        private fun coins(x: Float) {
+            val gold = Material(
+                baseColor = Vector4f(1f, 0.78f, 0.2f, 1f), metallicFactor = 0.9f, roughnessFactor = 0.3f,
+            )
+            repeat(COIN_COUNT) { i ->
+                val coin = node(coinName(i), at("surfaces", x, COIN_HEIGHT, COIN_START_Z - i * COIN_SPACING))
+                    .addComponent(MissingComponent(SPINNER_TYPE, JsonObject(mapOf(
+                        "degreesPerSecond" to JsonPrimitive(COIN_DEGREES_PER_SECOND),
+                    ))))
+                    .addComponent(ScriptDataComponent(COIN_TYPE, mapOf("value" to 1.0, "radius" to COIN_RADIUS)))
+                // Stood on its edge; the parent's yaw spins it.
+                val disc = Vector3f(0.3f, 0.03f, 0.3f)
+                coin.addChild(
+                    mesh(
+                        coinName(i) + " disc", EngineDefaults.Models.CYLINDER, Vector3f(), disc, gold,
+                        rotation = Vector3f(90f, 0f, 0f),
+                    ),
+                )
+                add(coin)
+            }
         }
 
         private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
@@ -2073,6 +2120,10 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.prompt.pickup", color = Vector4f(1f, 1f, 1f, 1f), fontSize = 34f, alignX = 0.5f)))
                 addChild(uiNode(BREATH_LABEL, 0.5f, 1f, 0f, -170f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("showcase.breath", listOf("100"), Vector4f(0.8f, 0.95f, 1f, 1f), 30f, alignX = 0.5f)))
+                addChild(uiNode(TRICK_LABEL, 0.5f, 1f, 0f, -215f, HUD_LABEL_WIDTH, 40f).hidden()
+                    .addComponent(UITextComponent("trick.ollie", color = Vector4f(1f, 0.85f, 0.3f, 1f), fontSize = 32f, alignX = 0.5f)))
+                addChild(uiNode(COIN_LABEL, 0.5f, 1f, 0f, -260f, HUD_LABEL_WIDTH, 40f).hidden()
+                    .addComponent(UITextComponent("showcase.coins", listOf("0", COIN_COUNT.toString()), Vector4f(1f, 0.78f, 0.2f, 1f), 30f, alignX = 0.5f)))
             })
             // ODbL: the licence notice shows whenever the city is in the scene
             city?.let { c ->

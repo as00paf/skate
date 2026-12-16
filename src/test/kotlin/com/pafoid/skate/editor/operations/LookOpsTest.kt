@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
+import com.pafoid.skate.editor.commands.render.WeatherLook
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -12,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -199,6 +201,26 @@ class LookOpsTest {
         }
         assertTrue(failed(LookOps.setEnvironment, """{"scene": $name, "property": "fogDensity", "value": 1}""").contains("property"))
         assertTrue(failed(LookOps.setEnvironment, """{"scene": $name, "property": "ambientLight", "value": 2}""").contains("3 numbers"))
+    }
+
+    @Test
+    fun EnvironmentPreset_ShowcaseSwitchesEveryPreset_SameIsANoOp_UndoRestores_BadPresetFails() {
+        val scene = session.scenes.first { s -> s.getComponent<EnvironmentComponent>() != null || s.getAllComponents<EnvironmentComponent>().isNotEmpty() }
+        val env = scene.getComponent<EnvironmentComponent>() ?: scene.getAllComponents<EnvironmentComponent>().first()
+        val name = quote(scene.name)
+        val before = WeatherLook.of(env)
+        val start = WeatherLook.activePreset(env)
+        var applied = 0
+        EnvironmentPreset.entries.filter { it != start }.forEach { preset ->
+            assertTrue(ok(LookOps.applyEnvironmentPreset, """{"scene": $name, "preset": "${preset.name}"}""").changed, "$preset")
+            assertEquals(WeatherLook.of(preset), WeatherLook.of(env))
+            assertFalse(ok(LookOps.applyEnvironmentPreset, """{"scene": $name, "preset": "${preset.name}"}""").changed)
+            applied++
+        }
+        repeat(applied) { assertTrue(session.undo()) }
+        assertEquals(before, WeatherLook.of(env))
+        assertTrue(failed(LookOps.applyEnvironmentPreset, """{"scene": $name, "preset": "RAINY"}""").contains("preset"))
+        assertNotNull(EditorOperations.find("environment.applyPreset"))
     }
 
     @Test

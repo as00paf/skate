@@ -1,0 +1,211 @@
+package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.FootIkComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.Flick
+import com.pafoid.skate.engine.gameplay.LocomotionStep
+import com.pafoid.skate.engine.gameplay.MountMath
+import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.skate.input.SkateInputContext
+import com.pafoid.skate.engine.gameplay.skate.input.SkateIntent
+import com.pafoid.skate.engine.gameplay.skate.input.SkateTrickInput
+import com.pafoid.skate.engine.gameplay.skate.input.TrickStyle
+import com.pafoid.skate.engine.getComponent
+import org.joml.Quaternionf
+import org.joml.Vector3f
+
+/**
+ * A view over a skater's components that holds no state of its own, so the systems make one per frame ([of]). Off the
+ * board it walks with the engine's [LocomotionStep]; mounted, it rides with [SkateStep].
+ */
+class SkateCharacter(
+    val skate: SkateStateComponent,
+    val comboState: SkateComboComponent,
+    val trickInput: SkateTrickInputComponent,
+    val rider: MountRiderComponent,
+    val locomotion: LocomotionComponent,
+    /** Sinks the planted feet into soft ground. */
+    val footIk: FootIkComponent? = null,
+) {
+    /** Tricks, grinds and manuals between two flat-ground landings. */
+    val combo = ComboTracker(comboState)
+
+    /** Getting on puts the board in IDLE. */
+    var mounted: Boolean
+        get() = rider.mounted
+        set(value) {
+            if (rider.mounted == value) return
+            rider.mounted = value
+            if (value) steps.get().force(skate, SkateState.IDLE)
+        }
+
+    /** Meaningful while [mounted]. */
+    val current: SkateState get() = skate.state
+
+    /** The riding state on the board, the on-foot state off it. */
+    val state: String get() = if (mounted) skate.state.name else locomotion.state.name
+
+    val trick: TrickType? get() = skate.trick?.takeIf { mounted && skate.state == SkateState.AIR }
+
+    /** Null under 90°, or no pop. */
+    val airSpin: BodySpin? get() = trick?.let { BodySpin.of(skate.spinTurn, skate.preferredStance) }
+
+    val landedTricks: Int get() = comboState.landedTricks
+    val lastLanded: ComboMove.Air? get() = comboState.lastLanded
+    val lastLandedTrick: TrickType? get() = lastLanded?.trick
+
+    val fakie: Boolean get() = skate.fakie
+
+    /** Named as on the HUD. */
+    val balanceMove: ComboMove?
+        get() = when (skate.state.takeIf { mounted }) {
+            SkateState.GRIND -> ComboMove.Grind(skate.grindType)
+            SkateState.MANUAL -> ComboMove.Manual(skate.manualType)
+            else -> null
+        }
+
+    /** -1 to 1 (a bail at either end); null outside a manual. */
+    val manualBalance: Float?
+        get() = if (mounted && skate.state == SkateState.MANUAL) {
+            (skate.manualAngle / skate.manual.bailAngleDeg).coerceIn(-1f, 1f)
+        } else null
+
+    /** Degrees, + = nose up too far. Stick forward corrects it. */
+    val manualAngle: Float get() = skate.manualAngle
+
+    /** Board frame, timed by the trick flick's snap. */
+    val mountSpin: Quaternionf?
+        get() = trick?.let { t -> TrickSpin.of(t, trickProgress(t), snap = skate.tricks.trickFlick.snap) }
+
+    /** 0 at the pop, 1 at the catch. */
+    private fun trickProgress(t: TrickType): Float {
+        val duration = skate.tricks.duration(t)
+        return if (duration > 0f) skate.trickTime / duration else 1f
+    }
+
+    /** [offset] in metres in the heading frame, [rotation] in the board frame. Zero off the board. */
+    fun boardFlick(offset: Vector3f, rotation: Quaternionf) {
+        skate.popFlick.pose(offset, rotation)
+        val t = trick?.takeIf { it != TrickType.OLLIE } ?: return
+        val profile = skate.tricks.trickFlick
+        val progress = profile.durationSec.takeIf { it > 0f }?.let { skate.trickTime / it } ?: trickProgress(t)
+        Flick.pose(profile, progress, flickOffset, flickRotation)
+        offset.add(flickOffset)
+        rotation.mul(flickRotation)
+    }
+
+    private val flickOffset = Vector3f()
+    private val flickRotation = Quaternionf()
+
+    val animationParameters: List<ParameterDef> get() = skate.animationParameters
+
+    /** `SkateIntentSystem`'s work; the mount toggle is applied by [advance]. */
+    fun readIntent(input: CharacterInput, dt: Float) {
+        val request = MountMath.toggle(mounted, input.mountPressed, input.mountDistance, rider.range)
+        val riding = when (request) {
+            MountRequest.MOUNT -> true
+            MountRequest.DISMOUNT -> false
+            MountRequest.NONE -> mounted
+        }
+        SkateInputContext.sync(input.actions, riding)
+        val scheme = trickInput.scheme
+        val move = SkateIntent.rideMove(input.actions, input.digitalMove, input.move)
+        val tricks = trickInput.reader.update(input.actions, move, scheme, dt)
+        trickInput.frame = tricks
+        skate.spinWithTrick = scheme.style != TrickStyle.BUTTONS
+        skate.intent = SkateIntent.read(input, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())
+        skate.mountRequest = request
+    }
+
+    /** `SkateStateSystem`'s work. On a slow surface below walking speed the skater steps off the board, no bail. */
+    fun advance(input: CharacterInput, dt: Float): CharacterMotion {
+        val surface = skate.responseSurface
+        val tuning = skate.surfaceResponse
+        var request = skate.mountRequest
+        skate.mountRequest = MountRequest.NONE
+        if (request == MountRequest.NONE && mounted &&
+            SkateSurfaceResponse.stepsOff(skate.state, input.grounded, input.horizontalSpeed, surface, tuning)
+        ) {
+            request = MountRequest.DISMOUNT
+        }
+        when (request) {
+            MountRequest.MOUNT -> mounted = true
+            MountRequest.DISMOUNT -> mounted = false
+            MountRequest.NONE -> {}
+        }
+        // Deep snow slows walking; a soft ground lets the riding skater and its board sit lower.
+        locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
+        val sink = SkateSurfaceResponse.sink(surface, tuning)
+        rider.sinkDepth = if (mounted) sink else 0f
+        // On foot the feet go into sand, snow and mud; on the board the deck lock holds them.
+        footIk?.sinkDepth = if (mounted) 0f else sink
+        val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
+        if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)
+        if (!mounted) skate.popFlick.stop()
+        rider.mountSpin = mountSpin
+        boardFlick(rider.mountFlickOffset, rider.mountFlickRotation)
+        return motion.copy(mount = request)
+    }
+
+    /** Riding: falls off the board and may respawn after [BailTuning.recoverySec]. On foot: at once. */
+    fun bail(): Float {
+        if (!mounted) return 0f
+        steps.get().force(skate, SkateState.BAIL)
+        combo.bail()
+        return skate.bail.recoverySec
+    }
+
+    fun respawn() = with(skate) {
+        speed = 0f
+        verticalSpeed = 0f
+        airborneTime = 0f
+        fallSpeed = 0f
+        landingImpact = 0f
+        manualAngle = 0f
+        trick = null
+        trickTime = 0f
+        fakie = false
+        spinTurn = 0f
+        spinning = false
+        combo.reset()
+        if (mounted) steps.get().force(skate, SkateState.IDLE)
+        rider.mountSpin = null
+        popFlick.stop()
+        rider.mountFlickOffset.zero()
+        rider.mountFlickRotation.identity()
+        walks.get().respawn(locomotion)
+    }
+
+    fun writeAnimationParameters(setFloat: (String, Float) -> Unit) = with(skate) {
+        setFloat(SkateStateComponent.P_SPEED, speed)
+        setFloat(SkateStateComponent.P_VERTICAL_SPEED, verticalSpeed)
+        setFloat(SkateStateComponent.P_AIR_TIME, airborneTime)
+        setFloat(SkateStateComponent.P_LAND_IMPACT, landingImpact)
+        setFloat(SkateStateComponent.P_MANUAL_BALANCE, (manualAngle / manual.bailAngleDeg).coerceIn(-1f, 1f))
+        setFloat(SkateStateComponent.P_TURN, move.x.takeIf { it.isFinite() } ?: 0f)
+    }
+
+    companion object {
+        /** The rules hold no state between calls; one per thread. */
+        private val steps = ThreadLocal.withInitial { SkateStep() }
+        private val walks = ThreadLocal.withInitial { LocomotionStep() }
+
+        /** Null unless it has all five components. */
+        fun of(go: GameObject): SkateCharacter? {
+            return SkateCharacter(
+                go.getComponent<SkateStateComponent>() ?: return null,
+                go.getComponent<SkateComboComponent>() ?: return null,
+                go.getComponent<SkateTrickInputComponent>() ?: return null,
+                go.getComponent<MountRiderComponent>() ?: return null,
+                go.getComponent<LocomotionComponent>() ?: return null,
+                go.getComponent<FootIkComponent>(),
+            )
+        }
+    }
+}

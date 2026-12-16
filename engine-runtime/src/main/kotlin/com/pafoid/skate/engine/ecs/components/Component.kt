@@ -22,12 +22,10 @@ import com.pafoid.skate.engine.ecs.components.ComponentType.SCENE_PHYSICS
 import com.pafoid.skate.engine.ecs.components.ComponentType.SKELETON
 import com.pafoid.skate.engine.ecs.components.ComponentType.SPRITE_RENDERER
 import com.pafoid.skate.engine.ecs.components.ComponentType.TRANSFORM
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
-import kotlinx.serialization.Polymorphic
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -38,6 +36,9 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import kotlinx.serialization.Polymorphic
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import java.lang.reflect.Field
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -122,6 +123,11 @@ abstract class Component {
                 is MountRiderComponent -> ComponentType.MOUNT_RIDER
                 is MeshCollider3D -> ComponentType.MESH_COLLIDER
                 is PointLightComponent -> POINT_LIGHT
+                is SpotLightComponent -> ComponentType.SPOT_LIGHT
+                is IkSetup -> ComponentType.IK_SETUP
+                is IkTarget -> ComponentType.IK_TARGET
+                is WarpTarget -> ComponentType.WARP_TARGET
+                is NativeScriptComponent -> ComponentType.NATIVE_SCRIPT
                 is NonPickable -> NON_PICKABLE
                 is NetworkIdentity -> ComponentType.NETWORK_IDENTITY
                 is NetState -> ComponentType.NET_STATE
@@ -140,6 +146,9 @@ abstract class Component {
                 is OceanComponent -> ComponentType.OCEAN
                 is ScenePhysicsComponent -> SCENE_PHYSICS
                 is ScriptComponent -> ComponentType.SCRIPT
+                is SkateComboComponent -> ComponentType.SKATE_COMBO
+                is SkateStateComponent -> ComponentType.SKATE_STATE
+                is SkateTrickInputComponent -> ComponentType.SKATE_TRICK_INPUT
                 is SkeletonComponent -> SKELETON
                 is SpriteRenderer -> SPRITE_RENDERER
                 is Transform -> TRANSFORM
@@ -164,12 +173,6 @@ abstract class SceneComponent : Component()
 
 /** Atomic: components are initialised on loader threads while the main thread creates others. */
 private val COMPONENT_ID_COUNTER = AtomicInteger(0)
-
-fun initComponentIdCounter(maxId: Int) {
-    COMPONENT_ID_COUNTER.set(maxId)
-}
-
-fun componentIdCounter(): Int = COMPONENT_ID_COUNTER.get()
 
 /** Cache for reflection results — avoids expensive Class.getDeclaredFields() per frame */
 private val fieldCache = mutableMapOf<Class<*>, Array<Field>>()

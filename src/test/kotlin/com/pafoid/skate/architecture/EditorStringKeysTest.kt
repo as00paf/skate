@@ -1,22 +1,22 @@
 package com.pafoid.skate.architecture
 
 import com.pafoid.skate.editor.commands.CommandNames
-import com.pafoid.skate.editor.commands.environment.EnvironmentPropertyCommand
+import com.pafoid.skate.editor.commands.KeyedSetValueCommand
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.SetDeadZonesCommand
-import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.settings.ShadowQuality
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -69,7 +69,7 @@ class EditorStringKeysTest {
         val fr = strings("fr")
         val map = ActionMap()
         val commands = listOf(
-            EnvironmentPropertyCommand("command.environment.set_sun_color", null, { _: Int -> }, 0, 1),
+            KeyedSetValueCommand("command.environment.set_sun_color", null, 0, 1) { _: Int -> },
             EditBindingsCommand(map, InputMappings(), BindingOperation.Reset(emptyList())),
             EditBindingsCommand(map, InputMappings(), BindingOperation.Clear("jump")),
             EditBindingsCommand(map, InputMappings(), BindingOperation.LoadProfile(BindingProfile("pro"))),
@@ -90,7 +90,7 @@ class EditorStringKeysTest {
 
     @Test
     fun CommandHistory_ObjectTargetsAreShownAsTheyAre() {
-        val command = EnvironmentPropertyCommand("command.environment.set_sun_color", "Player", { _: Int -> }, 0, 1)
+        val command = KeyedSetValueCommand("command.environment.set_sun_color", "Player", 0, 1) { _: Int -> }
         assertEquals("Player", CommandNames.targetName(command, strings()))
     }
 

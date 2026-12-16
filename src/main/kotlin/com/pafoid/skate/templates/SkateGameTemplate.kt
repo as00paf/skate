@@ -15,9 +15,9 @@ import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.InteractableComponent
 import com.pafoid.skate.engine.ecs.components.PickupComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.game.input.SkateActions
-import com.pafoid.skate.game.items.SkateItems
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import org.joml.Vector3f
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform

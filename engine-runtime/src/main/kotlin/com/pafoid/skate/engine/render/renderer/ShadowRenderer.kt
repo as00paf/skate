@@ -205,9 +205,5 @@ class ShadowRenderer(
     }
 }
 
-/** Pushes steep caster depths back: the main fix for acne on sloped receivers. */
-private const val POLYGON_OFFSET_FACTOR = PipelineStates.SHADOW_OFFSET_FACTOR
-private const val POLYGON_OFFSET_UNITS = PipelineStates.SHADOW_OFFSET_UNITS
-
 /** Bind-pose bounds understate animated meshes; inflate so limbs do not pop out of the map. */
 private const val SKINNED_BOUNDS_SCALE = 1.5f

@@ -87,6 +87,33 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
+    function uiText(u) {
+        function color() {
+            const c = u.getColor();
+            const v = { x: c.x, y: c.y, z: c.z, w: c.w };
+            const out = {};
+            for (const k of ['x', 'y', 'z', 'w']) {
+                Object.defineProperty(out, k, {
+                    enumerable: true,
+                    get: () => v[k],
+                    set: (n) => { v[k] = n; u.setColor(v); },
+                });
+            }
+            return out;
+        }
+        return {
+            get key() { return u.getKey(); },
+            set key(v) { u.setKey(String(v)); },
+            get args() { return Array.from(u.getArgs()); },
+            set args(v) { u.setArgs(Array.from(v, String)); },
+            get color() { return color(); },
+            set color(v) { u.setColor({ x: v.x, y: v.y, z: v.z, w: v.w === undefined ? 1 : v.w }); },
+            get visible() { return u.getVisible(); },
+            set visible(v) { u.setVisible(!!v); },
+        };
+    }
+
     // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents) as plain objects, by event name;
     // anything else (a script's own payload) as is.
     function payloadOf(name, p) {
@@ -140,6 +167,7 @@ globalThis.__skateHandler = function (name) {
                     case 'Ai': return ai(comp);
                     case 'Health': return health(comp);
                     case 'Animator': return animator(comp);
+                    case 'UiText': return uiText(comp);
                     default: return comp;
                 }
             },

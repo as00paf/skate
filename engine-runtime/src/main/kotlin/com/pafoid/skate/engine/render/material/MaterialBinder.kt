@@ -4,8 +4,10 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 
 /**
- * Skips parameter and sampler uploads when the same sink already holds an identical snapshot, the common case after
- * sorting. Assumes only this binder writes material uniforms on a given shader.
+ * Colour params ([MaterialParamDef.srgbColor]) are converted from sRGB to linear here, once per upload, and each colour
+ * slot tells the shader whether its texture is already decoded by the GPU (an sRGB format). Skips parameter and
+ * sampler uploads when the same sink already holds an identical snapshot, the common case after sorting. Assumes only
+ * this binder writes material uniforms on a given shader.
  */
 class MaterialBinder(
     private val schema: MaterialSchema = MaterialSchema.PBR,
@@ -23,8 +25,10 @@ class MaterialBinder(
     private class Snapshot(schema: MaterialSchema) {
         val values = FloatArray(schema.floatCount)
         val textureIds = IntArray(schema.textures.size)
+        val textureSrgb = BooleanArray(schema.textures.size)
 
-        fun sameAs(o: Snapshot) = values.contentEquals(o.values) && textureIds.contentEquals(o.textureIds)
+        fun sameAs(o: Snapshot) =
+            values.contentEquals(o.values) && textureIds.contentEquals(o.textureIds) && textureSrgb.contentEquals(o.textureSrgb)
     }
 
     /**
@@ -35,10 +39,13 @@ class MaterialBinder(
         var offset = 0
         for (p in schema.params) {
             material.readParam(p.name, target.values, offset)
+            if (p.srgbColor) for (c in 0 until 3) target.values[offset + c] = Srgb.toLinear(target.values[offset + c])
             offset += p.type.components
         }
         for ((i, t) in schema.textures.withIndex()) {
-            target.textureIds[i] = material.textureFor(t.name)?.let(::textureKey) ?: 0
+            val texture = material.textureFor(t.name)
+            target.textureIds[i] = texture?.let(::textureKey) ?: 0
+            target.textureSrgb[i] = texture?.rhi?.desc?.format?.isSrgb == true
         }
     }
 
@@ -83,6 +90,7 @@ class MaterialBinder(
         for ((i, t) in schema.textures.withIndex()) {
             sink.setInt(t.samplerUniform, t.slot)
             t.hasUniform?.let { sink.setBool(it, current.textureIds[i] != 0) }
+            t.srgbUniform?.let { sink.setBool(it, current.textureSrgb[i]) }
         }
     }
 

@@ -113,4 +113,20 @@ class GameStartupTest {
             Platform.services = NoOpPlatformServices()
         }
     }
+
+    @Test
+    fun runWithSplash_ShowsTheProjectsSplashBeforeTheGameLoopRuns() {
+        project.apply { splashPath = "Textures/splash.png"; splashSeconds = 2.5f }
+        val calls = mutableListOf<String>()
+        GameStartup.runWithSplash(project, { path, seconds -> calls += "splash $path $seconds"; true }) { calls += "run" }
+        assertEquals(listOf("splash Textures/splash.png 2.5", "run"), calls)
+    }
+
+    @Test
+    fun runWithSplash_WithoutASplash_StillRunsTheGame() {
+        project.apply { splashPath = ""; splashSeconds = 0f }
+        val calls = mutableListOf<String>()
+        GameStartup.runWithSplash(project, { path, seconds -> calls += "splash '$path' $seconds"; false }) { calls += "run" }
+        assertEquals(listOf("splash '' 0.0", "run"), calls, "the renderer decides a blank path shows none")
+    }
 }

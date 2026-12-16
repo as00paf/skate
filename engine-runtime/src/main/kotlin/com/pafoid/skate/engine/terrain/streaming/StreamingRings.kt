@@ -14,8 +14,6 @@ data class StreamingRings(
         require(physics <= detail) { "The physics ring ($physics m) must lie inside the detail ring ($detail m)" }
     }
 
-    fun scaled(scale: Float) = copy(physics = physics * scale, detail = detail * scale, far = far * scale)
-
     companion object {
         /** Floor under memory pressure. */
         const val MIN_DETAIL = 256f

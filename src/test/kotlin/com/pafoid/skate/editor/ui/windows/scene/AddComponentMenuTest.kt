@@ -25,9 +25,9 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
-import com.pafoid.skate.game.player.SkateComboComponent
-import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.player.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import io.mockk.every
@@ -83,7 +83,6 @@ class AddComponentMenuTest {
 
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "skate st", strings::getString).map { it.first.type }, "filter by shown name")
         assertEquals(listOf(SkateStateComponent::class), AddableComponents.menu(skater, "SkateStateComp", strings::getString).map { it.first.type }, "or by class")
-        assertTrue(GameComponents.isRegistered(SkateStateComponent::class))
     }
 
     @Test

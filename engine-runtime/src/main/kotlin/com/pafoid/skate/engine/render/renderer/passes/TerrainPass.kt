@@ -90,13 +90,13 @@ class TerrainPass(
             renderer.drawFarField(program, draw, cameraPosition, minOf(farDistance, camera.farPlane), colour = true)
         }
         program.stop()
-        drawScatter(scene)
+        drawScatter()
         cmd.endPass()
     }
 
     private val resident = ArrayList<TerrainChunkData>()
 
-    private fun drawScatter(scene: Scene) {
+    private fun drawScatter() {
         val s = scatter ?: return
         resident.clear()
         for (d in draws) resident += d.terrain.runtime.chunks

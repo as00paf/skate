@@ -3,16 +3,15 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.skateboard.PreferredStance
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
@@ -27,9 +26,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The game's components (the skater's) load and save through the CLI's loader. The engine registers them
- * once per process as a built-in feature (`BuiltInFeatures`), so these tests no longer unregister them first: nothing
- * would register them again, and every later test in the JVM would fail to read a skate scene.
+ * The skater's components load and save through the CLI's loader. They are engine components, in the Serializer's
+ * polymorphic module like swim's, so nothing has to register them first.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class GameComponentsCliTest {
@@ -78,7 +76,6 @@ class GameComponentsCliTest {
     private fun assertPacks(projectFile: File) {
         val bin = File(TestProjects.call(CliCommand.Pack(findProjectFile(projectFile).path)).getValue("pack").jsonPrimitive.content)
         assertTrue(bin.isFile, "no pack at $bin")
-        assertTrue(GameComponents.isRegistered(SkateStateComponent::class), "the CLI did not register the game's components")
     }
 
     private fun GameObject.anyDescendant(test: (GameObject) -> Boolean): Boolean =

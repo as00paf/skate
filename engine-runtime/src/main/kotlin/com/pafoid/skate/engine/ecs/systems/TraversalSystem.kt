@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
@@ -15,14 +16,15 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
-import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.CharacterBodies
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.MotionMath
-import com.pafoid.skate.engine.animation.RootBone
-import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
-import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
+import com.pafoid.skate.engine.gameplay.traversal.ClimbPlanner
 import com.pafoid.skate.engine.gameplay.traversal.LedgePlanner
+import com.pafoid.skate.engine.gameplay.traversal.TraversalBody
+import com.pafoid.skate.engine.gameplay.traversal.TraversalDebugDraw
 import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
@@ -45,6 +47,8 @@ class TraversalSystem(
     private val cameraManager: CameraManager,
     private val inputSample: InputSampleSystem?,
     private val queries: ScenePhysicsQueries,
+    /** Null when debug drawing is off (`DebugDrawSettings`). */
+    private val debugLines: DebugLines? = null,
 ) : System(priority = ExecutionPriority.DEFAULT) {
 
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class)
@@ -91,6 +95,7 @@ class TraversalSystem(
                     step.climbOut(c, moved, traversal, swim.climbOutMinHeight, swim.climbOutMaxHeight)
                 else -> TraversalEvent.NONE
             }
+            drawReading(c, moved.feet, debugLines)
             val ik = go.getComponent<IkSetup>()
             if (c.active) {
                 characterAnimationOf(go).request(CharacterMotion(c.poseName, animation = c.animationOf(c.poseName)))
@@ -162,6 +167,13 @@ class TraversalSystem(
         override fun face(yaw: Float) {
             body.setRotation(Quaternionf().rotateY(yaw))
             body.angularVelocity = Vector3f()
+        }
+    }
+
+    companion object {
+        /** With [TraversalComponent.debugDraw] on and no move playing, draws the sensor's last reading from [feet]. */
+        fun drawReading(c: TraversalComponent, feet: Vector3f, lines: DebugLines?) {
+            if (c.debugDraw && !c.active && lines != null) TraversalDebugDraw.collect(c.lastReading, feet, lines)
         }
     }
 }

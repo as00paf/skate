@@ -1,5 +1,6 @@
 package com.pafoid.skate
 
+import com.pafoid.skate.editor.EditorLaunch
 import com.pafoid.skate.editor.EditorScreen
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -13,7 +14,7 @@ fun main(args:Array<String>){
     engine.start(window.glfwWindow, window.device)
 
     val editorScreen = EditorScreen(window, engine)
-    editorScreen.init()
+    editorScreen.init(EditorLaunch.parse(args, System.getenv()))
     engine.screens.add(editorScreen)
 
     window.show { dt ->

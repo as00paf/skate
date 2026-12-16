@@ -52,8 +52,6 @@ object MarbleRunTemplate : ProjectTemplate {
     const val CAMERA = "Camera"
     const val LEVEL_SPACING = 100f
     const val MARBLE_SCALE = 0.5f
-    /** sphere.obj has radius 0.7: the marble's radius at [MARBLE_SCALE]. */
-    const val MARBLE_RADIUS = 0.7f * MARBLE_SCALE
     const val LIVES = 3
 
     const val MOVE_X_ACTION = "marble.move_x"

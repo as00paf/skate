@@ -35,13 +35,26 @@ sync
 check "a Build & test without build.sh is refused" '[[ $code == 1 && "$out" == *"skate-c.agent.md: '"'"'## Build & test'"'"' does not use tools/herdr/build.sh"* ]]'
 rm "$agents/skate-c.agent.md"
 
-# A file with no Build & test section (the lead's): checked whole; "never" sentences are allowed.
-awk '/^## / {skip = ($0 ~ /^## Build & test/)} !skip' "$src" > "$agents/skate-d.agent.md"
+# A file with no Build & test section and no DONE line (the lead's): checked whole; "never" sentences are allowed.
+awk '/^## / {skip = ($0 ~ /^## Build & test/)} !skip && !/`DONE <TASK-ID>:/' "$src" > "$agents/skate-d.agent.md"
 echo "- Never run gradlew directly; use tools/herdr/build.sh." >> "$agents/skate-d.agent.md"
 sync
 check "a never-gradlew sentence outside Build & test is allowed" '[[ $code == 0 ]]'
 echo "- Run \`cmd.exe /c gradlew.bat test\` once per round." >> "$agents/skate-d.agent.md"
 sync
 check "a file without Build & test is checked whole" '[[ $code == 1 && "$out" == *"skate-d.agent.md: runs Gradle directly"* ]]'
+rm "$agents/skate-d.agent.md"
+
+# TLG-104: a domain agent runs build.sh lint before DONE and reports it in the DONE line.
+grep -v 'build.sh lint' "$src" > "$agents/skate-e.agent.md"
+sync
+check "a domain agent without build.sh lint is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: '"'"'## Build & test'"'"' does not run build.sh lint"* ]]'
+sed 's/; lint: <modules linted>//' "$src" > "$agents/skate-e.agent.md"
+sync
+check "a DONE line without lint is refused" '[[ $code == 1 && "$out" == *"skate-e.agent.md: the DONE line does not report lint"* ]]'
+grep -v 'build.sh lint' "$src" | grep -v '`DONE <TASK-ID>:' > "$agents/skate-e.agent.md"
+sync
+check "an agent without a DONE-with-tests line needs no lint" '[[ $code == 0 ]]'
+rm "$agents/skate-e.agent.md"
 
 ((fails == 0)) && echo "sync-agents.test.sh: all passed" || { echo "sync-agents.test.sh: $fails failed"; exit 1; }

@@ -2,7 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.game.player.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import imgui.ImGui
 
 private const val SKATE_STATE = "component.SkateStateComponent"

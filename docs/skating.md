@@ -1,0 +1,89 @@
+# Skating: a built-in engine feature
+
+Skating is part of the engine, like swimming, traversal and locomotion. Every project has it, whatever template it
+started from; nothing has to be switched on. The engine installs the skate systems at startup
+(`SkateFeature`, one of the `BuiltInFeatures`), and they act only on objects that carry the skate components. A
+scene without a skater runs no skate work, and its pause menu shows no skate options.
+
+The Skate template's `MainScene` is the sample that shows every part of it (skatepark, camera spots, trails, swim
+basin). The in-editor guide is the **Skating** help article (Help window, or Getting started > Where to go next).
+
+## Add skating to a project
+
+### With the prefabs
+
+In the editor, open the **Asset Browser**, tab **Prefabs**, group **Player**:
+
+- **Skater** spawns a ready skater: the James model and its animations, a rigid body and box collider, on-foot
+  locomotion, swimming and climbing out of water, foot IK, an inventory and equipment, and the three skate components.
+- **Skateboard** spawns a board. In Play, the skater walks up to it and gets on with **E** (gamepad **Y**).
+
+Game code spawns the same objects with `PrefabsGenerator.spawn(PrefabType.SKATER)` and
+`spawn(PrefabType.SKATEBOARD)`.
+
+### On your own character
+
+Add the skate components from **Properties > Add Component**, group **Gameplay**:
+
+| Component | What it holds |
+|---|---|
+| `SkateStateComponent` (Skate State) | the riding state machine and its tuning, in sections: Input, Push, Ride, Air, Grind, Manual, Bail, Tricks, Network Prediction, Animations |
+| `SkateComboComponent` (Skate Combo) | the combo link window and the running combo |
+| `SkateTrickInputComponent` (Skate Trick Input) | trick stick and button reading for the chosen control scheme |
+
+The systems skate an object only when it is a top-level object with all three **and** `PlayerController`,
+`InputStateComponent`, `GroundStateComponent` and `RigidBody3D`. An object that misses one is left alone. The Skater
+prefab is the reference set-up; copy what it adds when you build a different character.
+
+## What the engine runs
+
+`SkateFeature.install` adds these systems once per engine:
+
+| System | Job |
+|---|---|
+| `SkateIntentSystem` | reads the skate actions and writes the skater's motion intent and animation request |
+| `SkateStateSystem` | the state machine: push, ride, ollie, flip, grind, manual, bail; takes part in respawns |
+| `SkateLandingLookSystem` | in the air, turns the skater's head toward where it will land (look IK) |
+| `SkateSurfaceSystem` | the surface under the board (or the feet while walking) |
+| `SkateSurfaceAudioSystem` | the rolling sound for that surface |
+| `SkateSurfaceParticlesSystem` | dust and sparks on landings, sharp turns and bails |
+| `SkateBailCraterSystem` | presses a crater into sand or snow on a bail |
+| `SpotCameraSystem` | camera spots for skaters (`SkateStateComponent.spotCamera`) |
+
+`SkateFeature.register` adds the skate input actions (`SkateActions`), the skate item set (`SkateItems`) and the
+skater's network prediction model.
+
+## Controls and game options
+
+The keys and gamepad layouts are in [controls.md](controls.md). Two pause menu options belong to skating:
+
+- `skate.controls` (**Controls: …**): the gamepad scheme, Flick-it, Feet or Buttons (`ControlSchemes`);
+- `skate.inputDevice` (**Input: …**): Auto, Keyboard or Gamepad.
+
+The engine registers both for every project, and applies their saved values at every scene load, but the pause menu
+shows them only over a scene that has an object with a `SkateStateComponent` (`GameOption.shownIn`). A project can
+also hide them for good in its pause-menu settings.
+
+## Tuning
+
+The tuning lives in data, not in code:
+
+- `engine:Data/skater.character.json` (`SkateControllerConfig`): the preset a new skater's components start from;
+- the skater's own `SkateStateComponent` and `SkateComboComponent` values, edited in **Properties** (every field has
+  a tooltip) and saved with the scene;
+- `engine:Animations/skater.controller.json`: the skater's animation controller. Built-in controllers are read-only;
+  the Animator window makes a project copy to edit.
+
+## Building your own HUD
+
+The engine has no skate HUD. Game code reads the skate events and components and draws its own:
+
+- `TrickCompleted` (`trick.completed`): a trick landed, with its name, score and style;
+- `SkateComboComponent.lastResult` and `resultCount`: the last combo and how many have ended;
+- `SkateStateComponent`: the current state, speed, trick and fakie stance (the **Runtime** section in Properties).
+
+```kotlin
+engine.eventSystem.subscribe(TrickCompleted::class) { e -> showScore(e.trickName, e.score) }
+```
+
+Script bindings for engine events and hooks come with the project code module (TLG-85 S8).

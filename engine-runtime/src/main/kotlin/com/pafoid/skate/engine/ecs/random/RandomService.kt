@@ -32,8 +32,6 @@ class RandomStream internal constructor(val name: String, seed: Long) : Random()
     fun range(min: Float, max: Float): Float = min + nextFloat() * (max - min)
 
     fun chance(p: Float): Boolean = nextFloat() < p
-
-    fun <T> pick(items: List<T>): T = items[nextInt(items.size)]
 }
 
 /**

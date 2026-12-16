@@ -4,11 +4,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
@@ -58,10 +56,6 @@ class JobSystem(
 
     fun runOnMain(block: suspend CoroutineScope.() -> Unit): Job {
         return scope.launch(mainDispatcher, block = block)
-    }
-
-    fun <T> runAsyncDeferred(block: suspend CoroutineScope.() -> T): Deferred<T> {
-        return scope.async(block = block)
     }
 
     fun runIO(block: suspend CoroutineScope.() -> Unit): Job {
