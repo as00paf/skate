@@ -37,6 +37,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `containsKey` | `fun containsKey(key: String): Boolean` | True when the key exists. |
 | `put` | `fun put(key: String, value: Any?): Any?` | Stores a value under the key. |
 
+## `ScriptAction`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `axes` | `val axes: List<Int>` | Gamepad axes bound by default. |
+| `buttons` | `val buttons: List<Int>` | Gamepad buttons bound by default. |
+| `id` | `val id: String` | The action id. |
+| `keys` | `val keys: List<Int>` | GLFW key codes bound by default. |
+
 ## `ScriptAi`
 
 | Member | Signature | Description |
@@ -91,6 +100,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
+| `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
@@ -112,6 +122,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `current` | `val current: Float` | Current health (read only). |
 | `dead` | `val dead: Boolean` | True once current health reached 0. |
 | `max` | `val max: Float` | Maximum health (read only). |
+
+## `ScriptHooks`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `action` | `fun action(id: String, keys: List<Int>, buttons: List<Int>, axes: List<Int>): ScriptAction` | Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes. |
+| `actionPreset` | `fun actionPreset(id: String, actions: List<ScriptAction>): Boolean` | Registers input actions under a preset id; actions the project already defines keep their bindings. |
+| `component` | `fun component(type: String, fields: Map<String, Any?>): Boolean` | Registers a data-only component type (script:Name) whose fields and types come from the defaults map. |
+| `itemSet` | `fun itemSet(id: String, paths: List<String>): Boolean` | Registers an item set: item definition files by project-relative path. |
+| `on` | `fun on(event: String, handler: (Any?) -> Unit): Unit` | Calls the handler with the payload of each engine or project event of that name. |
+| `option` | `fun option(id: String, values: List<String>, default: String, labelKey: String, onChange: (String) -> Unit): Boolean` | Registers a pause menu option cycling through values; onChange gets the chosen value. |
+| `system` | `fun system(name: String, requires: List<String>, phase: String, update: (ScriptSystemContext, Float) -> Unit): Boolean` | Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component. |
 
 ## `ScriptInput`
 
@@ -245,6 +267,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+
+## `ScriptSystemContext`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entities` | `val entities: List<ScriptEntity>` | Entities with every required component, in scene order. |
+| `events` | `val events: ScriptEvents` | Events shared by the project scripts, and engine events. |
+| `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
+| `log` | `val log: ScriptLog` | Writes to the editor console under the script's path. |
+| `scene` | `val scene: ScriptScene` | Find entities in the running scene. |
+| `time` | `val time: ScriptTime` | Frame timing of this system. |
 
 ## `ScriptTime`
 
