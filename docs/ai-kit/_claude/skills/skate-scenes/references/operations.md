@@ -433,6 +433,32 @@ A scene's entity tree with each entity's path and component types
 
 The project's scenes with their root entity counts
 
+### `scene.record` (file, needs display)
+
+Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4. Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--seconds` | float | no | Length in simulated seconds (default 10) |
+| `--frames` | int | no | Length in simulated frames, instead of seconds |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--fps` | int | no | Video frames per second, at most 1/dt: with dt 1/60 and fps 30 every 2nd simulated frame is rendered (default 30) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Video width in pixels (default 1280) |
+| `--height` | int | no | Video height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
+| `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
+| `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
+| `--out` | path | no | Output folder (default Captures/record/<scene>-<time> in the project) |
+
 ### `scene.rename` (edit)
 
 Renames an open scene and its file

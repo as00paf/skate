@@ -1,6 +1,6 @@
 ---
 name: skate-testing
-description: "Testing a game headless: validate, `scene.run` with frames and a fixed time step, the project seed for repeatable runs, `logs.list`, a smoke run per scene, screenshots with `scene.capture`, input timelines, test scripts that log PASS or FAIL, and proving a check can fail. Use for checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs. Not for fixing what a test finds (read the skill of that area)."
+description: "Testing a game headless: validate, `scene.run` with frames and a fixed time step, the project seed for repeatable runs, `logs.list`, a smoke run per scene, screenshots with `scene.capture`, clips and contact sheets with `scene.record`, input timelines, test scripts that log PASS or FAIL, and proving a check can fail. Use for checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs. Not for fixing what a test finds (read the skill of that area)."
 ---
 
 # Skate Testing
@@ -57,9 +57,25 @@ skate op scene.capture . --view 0,20,20 --lookAt Player --ui false
 of each shot. The MCP tool `scene_capture` returns the image in its result. Errors logged during the run are listed
 under `errors` and fail the call, so a capture is a smoke test too.
 
+## Watching motion: `scene.record`
+
+`scene.record` renders a clip of a scene copy offline, at a fixed step, so it is the same on any machine (no
+audio). It writes a numbered PNG sequence, `sheet.png` (12 frames spread over the clip, each labelled with its frame
+and time) and, when `ffmpeg` is on the PATH, `video.mp4`. Without ffmpeg the frames and the sheet are kept and
+`videoNote` says the mp4 needs ffmpeg. Read the sheet: you cannot watch the mp4, it is for people.
+
+```
+skate op scene.record . --seconds 5
+skate op scene.record . --seconds 3 --fps 60 --input jump.jsonl --sheet 16
+skate op scene.record . --frames 120 --format frames --view 0,10,15 --lookAt Player
+```
+
+`--fps` is at most the simulation rate (1/`--dt`): at 30 fps and dt 1/60 every 2nd frame is rendered. The MCP tool
+`scene_record` returns the sheet as an image.
+
 ## Input timelines
 
-`--input` (on `scene.run` and `scene.capture`) presses the project's input actions by simulated frame, never raw
+`--input` (on `scene.run`, `scene.capture` and `scene.record`) presses the project's input actions by simulated frame, never raw
 keys. A JSONL file, or the same events inline as a JSON array:
 
 ```

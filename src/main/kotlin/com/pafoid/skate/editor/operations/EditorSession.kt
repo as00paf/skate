@@ -107,6 +107,9 @@ class EditorSession(
         factory().also { renderHost = it }
     }
 
+    /** Encodes `scene.record`'s mp4: ffmpeg from the PATH; tests set a fake. */
+    var videoEncoder: VideoEncoder = FfmpegEncoder()
+
     /**
      * The project's game module (`Code/`): a headless session loads it at project open
      * ([attachCodeModule]); null while no project is open or in a session that does not host one.

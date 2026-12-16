@@ -434,6 +434,23 @@ slices.
 - **PNG and sheet** use Java2D on in-memory images (`CaptureImages`), no window; the MCP preview halves an image until
   it is at most 1 MB.
 
+## Notes from CLI-5d
+
+- **Same host call.** `scene.record` reuses `RenderHost.capture`: `CaptureRequest` gained `framesDir`, `sequence`
+  (`frame-%05d.png` by shot index from 0, the numbered input ffmpeg reads) and `sheetShots` (the sheet's subset). The
+  host keeps only the sheet's frames in memory; the others go straight to disk.
+- **Which frames.** Video frame k shows the simulated frame closest to k / fps seconds, from 0 to the last frame
+  (`CaptureOps.videoFrames`); `fps` may not exceed 1/dt, so no simulated frame is shown twice. `--seconds 10` at 30 fps
+  is 301 frames (0 to 600). The sheet spreads `--sheet` frames from the first to the last.
+- **Encoder.** `VideoEncoder` with `FfmpegEncoder` (Question A): ffmpeg (`ffmpeg.exe`, `.cmd`, `.bat` on Windows)
+  looked up on the PATH at each call, so a long-lived MCP server sees an ffmpeg installed after it started. H.264
+  yuv420p, odd sizes padded to even, `-nostdin`, 30 min timeout. The session's `videoEncoder` is settable (tests use
+  a fake). Without ffmpeg, or when ffmpeg fails, the result has `"video": null` and a `videoNote` saying why, the
+  frames are kept, and the call is not an error (only logged errors fail it).
+- **Result:** `{ "video", "videoNote"?, "frames": {"folder", "pattern", "count"} | null, "fps", "seconds", "sheet",
+  "stats", "errors", "warnings" }`; `frames` is null once the mp4 exists and `--keepFrames` is off. Output in
+  `Captures/record/<scene>-<time>/` (`video.mp4`, `sheet.png`, `frames/`). The MCP tool attaches the sheet only.
+
 ## Questions for the human (answered)
 
 A. **How does `scene.record` (and `project.play --record`) encode mp4?** The engine has no video encoder today.
