@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.FileSystemEvent
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -12,7 +10,7 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -28,17 +26,10 @@ class ProjectWindowHorizontalScrollTest {
     private lateinit var window: ProjectWindow
     private lateinit var deep: File
 
+    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
 
         val folders = File(dir, "Assets/Levels/Downtown/Plaza/Props/Benches/Wooden/Variants")
         folders.mkdirs()
@@ -56,18 +47,12 @@ class ProjectWindowHorizontalScrollTest {
         frames()
     }
 
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
-
     private fun frames(n: Int = 3, width: Float = 220f) = repeat(n) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(width, 400f)
-        window.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(20f, 20f)
+            ImGui.setNextWindowSize(width, 400f)
+            window.imgui()
+        }
     }
 
     @Test

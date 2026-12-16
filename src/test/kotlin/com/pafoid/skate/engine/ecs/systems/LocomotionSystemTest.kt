@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -20,10 +21,8 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import io.mockk.every
 import io.mockk.mockk
-import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -34,32 +33,9 @@ import kotlin.math.sqrt
 
 class LocomotionSystemTest {
 
-    private class FakeHandle : IRigidBodyHandle {
-        val location = Vector3f()
-        val rotation = Quaternionf()
+    private class FakeHandle : FakeBodyHandle(mass = 1f) {
         val impulses = mutableListOf<Vector3f>()
-        override val mass = 1f
-        override val linearDamping = 0f
-        override val angularDamping = 0f
-        override var friction = 0f
-        override var restitution = 0f
-        override var collisionLayer = 1
-        override var collisionMask = -1
-        override var isTrigger = false
-        override var isKinematic = false
-        override var linearVelocity = Vector3f()
-        override var angularVelocity = Vector3f()
-        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
-        override fun setDamping(linear: Float, angular: Float) {}
-        override fun setAngularFactor(factor: Vector3f) {}
-        override fun applyCentralForce(force: Vector3f) {}
         override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) { impulses += Vector3f(impulse) }
-        override fun applyTorqueImpulse(torque: Vector3f) {}
-        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
-        override fun getLocation(out: Vector3f): Vector3f = out.set(location)
-        override fun setLocation(location: Vector3f) { this.location.set(location) }
-        override fun getRotation(out: Quaternionf): Quaternionf = out.set(rotation)
-        override fun setRotation(rotation: Quaternionf) { this.rotation.set(rotation) }
     }
 
     private val dt = 1f / 60f

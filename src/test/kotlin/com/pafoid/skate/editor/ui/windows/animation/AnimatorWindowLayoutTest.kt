@@ -1,11 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
@@ -55,22 +54,13 @@ class AnimatorWindowLayoutTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        ImGuiTestHarness.open()
     }
 
     @AfterEach
     fun teardown() {
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
+        ImGuiTestHarness.close()
         ImGuiStyleManager.invalidate()
-        ImGui.destroyContext()
     }
 
     private val asset = AnimationControllerAsset(
@@ -159,11 +149,11 @@ class AnimatorWindowLayoutTest {
             case = "$density x$scale ${width.toInt()}x${height.toInt()} $name"
             repeat(3) { frame ->
                 measuring = frame == 2 // the layout settles over the first frames (content size, scrollbars)
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(0f, 0f)
-                ImGui.setNextWindowSize(width, height)
-                window.imgui()
-                ImGui.render()
+                ImGuiTestHarness.frame {
+                    ImGui.setNextWindowPos(0f, 0f)
+                    ImGui.setNextWindowSize(width, height)
+                    window.imgui()
+                }
             }
         }
 

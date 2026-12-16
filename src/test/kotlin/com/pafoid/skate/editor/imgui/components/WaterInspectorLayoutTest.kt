@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.loadFonts
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
-import imgui.assertion.ImAssertCallback
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -46,33 +45,17 @@ class WaterInspectorLayoutTest {
     }
 
     private fun overflow(engine: Engine, width: Float, draw: (Engine) -> Unit): Float {
-        ImGui.createContext()
-        ImGui.setAssertCallback(object : ImAssertCallback() {
-            override fun imAssertCallback(assertion: String, line: Int, file: String) {
-                asserts += "$assertion ($file:$line)"
-            }
-        })
+        ImGuiTestHarness.open(1600f, 1200f, themes = false, theme = "dark", asserts = asserts)
         var overflow = 0f
         try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1600f, 1200f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.sync("dark")
             repeat(3) {
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(10f, 10f)
-                ImGui.setNextWindowSize(width, 1150f)
-                ImGui.begin("Properties##layout_probe")
-                draw(engine)
-                overflow = ImGui.getScrollMaxX()
-                ImGui.end()
-                ImGui.render()
+                ImGuiTestHarness.windowFrame("Properties##layout_probe", 10f, 10f, width = width, height = 1150f) {
+                    draw(engine)
+                    overflow = ImGui.getScrollMaxX()
+                }
             }
         } finally {
-            ImGui.destroyContext()
+            ImGuiTestHarness.close()
         }
         return overflow
     }

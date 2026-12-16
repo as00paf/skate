@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.loadFonts
@@ -154,20 +155,16 @@ class ComponentInspectorStackGuardTest {
         val context = newContext()
         try {
             repeat(2) {
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(20f, 20f)
-                ImGui.setNextWindowSize(420f, 900f)
-                ImGui.begin("Properties##probe")
-                ImGui.setNextItemOpen(true)
-                if (ImGui.collapsingHeader("${c.name}###probe_header")) {
-                    try {
-                        c.imgui(engine)
-                    } catch (t: Throwable) {
-                        if (error == null) error = t
+                ImGuiTestHarness.windowFrame("Properties##probe", 20f, 20f, width = 420f, height = 900f) {
+                    ImGui.setNextItemOpen(true)
+                    if (ImGui.collapsingHeader("${c.name}###probe_header")) {
+                        try {
+                            c.imgui(engine)
+                        } catch (t: Throwable) {
+                            if (error == null) error = t
+                        }
                     }
                 }
-                ImGui.end()
-                ImGui.render()
                 if (asserts.isNotEmpty()) return@repeat
             }
         } finally {

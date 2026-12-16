@@ -1,14 +1,10 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.templates.editorEngine
+import com.pafoid.skate.templates.pathEchoAssets
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -65,10 +61,7 @@ class FeatureShowcaseCreateAndPlayTest {
     private val logger = LoggerService()
     private val events = EventSystem(logger)
     private val systems = SystemManager()
-    private val assets = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
+    private val assets = pathEchoAssets().also {
         every { it.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 1 } }
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
@@ -118,14 +111,7 @@ class FeatureShowcaseCreateAndPlayTest {
 
     @Test
     fun NewShowcaseProject_FirstPlayWithoutReopen_ScriptsReadTheProjectActions() {
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.assetsManager } returns assets
-        every { engine.sceneManager } returns sceneManager
-        every { engine.serializer } returns serializer
-        every { engine.eventSystem } returns events
-        every { engine.logger } returns logger
-        every { engine.systemManager } returns systems
-        every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
+        val engine = editorEngine(assets, sceneManager, serializer, events, logger, systems)
 
         // Engine defaults referenced, not copied: the assets are mocked, and copying them was most of this test's time.
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)

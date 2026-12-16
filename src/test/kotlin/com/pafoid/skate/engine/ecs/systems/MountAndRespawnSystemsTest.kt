@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -20,7 +21,6 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,32 +31,7 @@ import org.junit.jupiter.api.Test
 
 class MountAndRespawnSystemsTest {
 
-    private class FakeHandle(location: Vector3f = Vector3f(), yaw: Float = 0f) : IRigidBodyHandle {
-        val location = Vector3f(location)
-        val rotation = Quaternionf().rotationY(yaw)
-        override val mass = 1f
-        override val linearDamping = 0f
-        override val angularDamping = 0f
-        override var friction = 0f
-        override var restitution = 0f
-        override var collisionLayer = 1
-        override var collisionMask = -1
-        override var isTrigger = false
-        override var isKinematic = false
-        override var linearVelocity = Vector3f()
-        override var angularVelocity = Vector3f()
-        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
-        override fun setDamping(linear: Float, angular: Float) {}
-        override fun setAngularFactor(factor: Vector3f) {}
-        override fun applyCentralForce(force: Vector3f) {}
-        override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
-        override fun applyTorqueImpulse(torque: Vector3f) {}
-        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
-        override fun getLocation(out: Vector3f): Vector3f = out.set(location)
-        override fun setLocation(location: Vector3f) { this.location.set(location) }
-        override fun getRotation(out: Quaternionf): Quaternionf = out.set(rotation)
-        override fun setRotation(rotation: Quaternionf) { this.rotation.set(rotation) }
-    }
+    private class FakeHandle(location: Vector3f = Vector3f(), yaw: Float = 0f) : FakeBodyHandle(location, yaw, mass = 1f)
 
     private val dt = 1f / 60f
     private val scene = Scene("test").apply { isRunning = true }

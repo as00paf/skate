@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.ui.menus
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
@@ -82,41 +80,27 @@ class RecentProjectsMenuTest {
 
     @Test
     fun TheMenu_DrawsInAPopup_InEnglishAndFrench() {
-        ImGui.createContext()
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1200f, 800f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(1200f, 800f, theme = "dark") {
             val park = project("Park")
             val menu = RecentProjectsMenu(strings, EventSystem(), { listOf(park.path, File(dir, "x.skateproject").apply { writeText("{ not json") }.path) }, { null }, read)
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)
                 var drawn = false
                 repeat(3) {
-                    ImGui.newFrame()
-                    ImGui.begin("Bar")
-                    if (it == 0) {
-                        menu.refresh()
-                        ImGui.openPopup(RecentProjectsMenu.POPUP)
+                    ImGuiTestHarness.windowFrame("Bar") {
+                        if (it == 0) {
+                            menu.refresh()
+                            ImGui.openPopup(RecentProjectsMenu.POPUP)
+                        }
+                        if (ImGui.beginPopup(RecentProjectsMenu.POPUP)) {
+                            menu.render()
+                            drawn = true
+                            ImGui.endPopup()
+                        }
                     }
-                    if (ImGui.beginPopup(RecentProjectsMenu.POPUP)) {
-                        menu.render()
-                        drawn = true
-                        ImGui.endPopup()
-                    }
-                    ImGui.end()
-                    ImGui.render()
                 }
                 assertTrue(drawn, locale)
             }
-        } finally {
-            ImGuiStyleManager.library = ThemeLibrary(emptyList())
-            ImGui.destroyContext()
         }
     }
 

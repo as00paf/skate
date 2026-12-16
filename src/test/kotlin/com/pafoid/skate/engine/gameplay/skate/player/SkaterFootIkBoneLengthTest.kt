@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -22,11 +23,9 @@ import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
-import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import io.mockk.mockk
 import org.joml.Matrix4f
-import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,30 +47,7 @@ class SkaterFootIkBoneLengthTest {
 
     private fun clip(path: String): Animation = AnimationLoader().loadAnimations(path).first()
 
-    private class Handle(velocity: Vector3f) : IRigidBodyHandle {
-        override val mass = 80f
-        override val linearDamping = 0f
-        override val angularDamping = 0f
-        override var friction = 0f
-        override var restitution = 0f
-        override var collisionLayer = 1
-        override var collisionMask = -1
-        override var isTrigger = false
-        override var isKinematic = false
-        override var linearVelocity = velocity
-        override var angularVelocity = Vector3f()
-        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
-        override fun setDamping(linear: Float, angular: Float) {}
-        override fun setAngularFactor(factor: Vector3f) {}
-        override fun applyCentralForce(force: Vector3f) {}
-        override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
-        override fun applyTorqueImpulse(torque: Vector3f) {}
-        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
-        override fun getLocation(out: Vector3f): Vector3f = out.set(0f, 0f, 0f)
-        override fun setLocation(location: Vector3f) {}
-        override fun getRotation(out: Quaternionf): Quaternionf = out.identity()
-        override fun setRotation(rotation: Quaternionf) {}
-    }
+    private class Handle(velocity: Vector3f) : FakeBodyHandle(linearVelocity = velocity)
 
     /** Ground height at [z] (the skater travels along +Z). */
     private fun interface Ground { fun height(z: Float): Float }

@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -19,6 +17,7 @@ import com.pafoid.skate.engine.terrain.ScatterRule
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,17 +35,10 @@ class FoliageInspectorTest {
     private lateinit var engine: Engine
     private val tracker = InspectorEditTracker { 0L }
 
+    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1600f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
         FoliageLayersEdits.expandAll = true
         engine = mockk(relaxed = true) {
             every { stringManager } returns strings
@@ -59,8 +51,6 @@ class FoliageInspectorTest {
         FoliageTypePicker.probe = null
         TerrainSettingsInspector.expandAll = false
         FoliageLayersEdits.expandAll = false
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
     }
 
     private fun foliage() = FoliageComponent().also { GameObject("Meadow").addComponent(Transform()).addComponent(it) }
@@ -68,18 +58,13 @@ class FoliageInspectorTest {
     private fun frames(width: Float = 600f, count: Int = 1, body: () -> Unit): Float {
         var scroll = 0f
         repeat(count) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(0f, 0f)
-            ImGui.setNextWindowSize(width, 1500f)
-            ImGui.begin("Inspector")
-            body()
-            scroll = ImGui.getScrollMaxX()
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.windowFrame("Inspector", 0f, 0f, width = width, height = 1500f) {
+                body()
+                scroll = ImGui.getScrollMaxX()
+            }
         }
         return scroll
     }
-
 
     @Test
     fun Edits_AddUpToEight_MoveAndRemove() {

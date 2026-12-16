@@ -1,19 +1,11 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
@@ -51,7 +43,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
-import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -74,25 +65,13 @@ import kotlin.math.abs
 class FeatureShowcaseAiTest {
     // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-ai").toFile()
-    private val serializer = Serializer()
-    private val assets = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-    }
-    private val engine = mockk<Engine>(relaxed = true).also {
-        every { it.assetsManager } returns assets
-        every { it.logger } returns LoggerService()
-    }
+    private val rig = DiskSceneRig(dir)
     private var world: IPhysics3D? = null
 
     /** The showcase as a new project saves it, read back from disk. */
     private val saved: Scene by lazy {
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }
-            .createDefaultScenes(serializer, scenesDir)
-        serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "${FeatureShowcase.SCENE_NAME}.scene").readText())!!
-            .also { TransformSystem().apply { init(it) }.update(0f) }
+        rig.writeDefaultScenes()
+        rig.read(FeatureShowcase.SCENE_NAME).also { TransformSystem().apply { init(it) }.update(0f) }
     }
 
     @AfterAll

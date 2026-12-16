@@ -1,11 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -14,16 +12,14 @@ import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
 import com.pafoid.skate.engine.animation.graph.StateDef
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -31,24 +27,7 @@ import java.io.File
 class AnimatorWindowLayersRenderTest {
     @TempDir lateinit var dir: File
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @Test
     fun Layers_Render_WithEveryBlendAndMask_AndDrawOnlyKeys() {
@@ -76,11 +55,11 @@ class AnimatorWindowLayersRenderTest {
         assertTrue(controller.open(file.absolutePath))
 
         repeat(3) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(20f, 20f)
-            ImGui.setNextWindowSize(1400f, 700f)
-            window.imgui()
-            ImGui.render()
+            ImGuiTestHarness.frame {
+                ImGui.setNextWindowPos(20f, 20f)
+                ImGui.setNextWindowSize(1400f, 700f)
+                window.imgui()
+            }
         }
 
         val expected = listOf(

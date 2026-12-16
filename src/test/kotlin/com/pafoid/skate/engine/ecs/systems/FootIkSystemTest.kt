@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
@@ -22,7 +23,6 @@ import com.pafoid.skate.engine.gameplay.ik.FootIkDebugDraw
 import com.pafoid.skate.engine.gameplay.ik.PushStride
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
-import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.removeComponent
 import org.joml.Quaternionf
@@ -79,30 +79,7 @@ class FootIkSystemTest {
         assertTrue(expected.distance(actual) <= tolerance, "$what: expected $expected, was $actual")
 
     /** mockk cannot stub this interface's Vector3f property. */
-    private class MovingHandle(speed: Float) : IRigidBodyHandle {
-        override val mass = 80f
-        override val linearDamping = 0f
-        override val angularDamping = 0f
-        override var friction = 0f
-        override var restitution = 0f
-        override var collisionLayer = 1
-        override var collisionMask = -1
-        override var isTrigger = false
-        override var isKinematic = false
-        override var linearVelocity = Vector3f(speed, 0f, 0f)
-        override var angularVelocity = Vector3f()
-        override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
-        override fun setDamping(linear: Float, angular: Float) {}
-        override fun setAngularFactor(factor: Vector3f) {}
-        override fun applyCentralForce(force: Vector3f) {}
-        override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
-        override fun applyTorqueImpulse(torque: Vector3f) {}
-        override fun applyForce(force: Vector3f, relPos: Vector3f) {}
-        override fun getLocation(out: Vector3f): Vector3f = out.set(0f, 0f, 0f)
-        override fun setLocation(location: Vector3f) {}
-        override fun getRotation(out: Quaternionf): Quaternionf = out.identity()
-        override fun setRotation(rotation: Quaternionf) {}
-    }
+    private class MovingHandle(speed: Float) : FakeBodyHandle(linearVelocity = Vector3f(speed, 0f, 0f))
 
     private fun moving(speed: Float) {
         val handle = MovingHandle(speed)

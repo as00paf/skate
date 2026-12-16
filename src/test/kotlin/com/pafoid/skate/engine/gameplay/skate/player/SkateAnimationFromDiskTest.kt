@@ -1,19 +1,10 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.templates.createDefaultScenes
-import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -30,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.FootIkSystem
@@ -70,28 +60,7 @@ class SkateAnimationFromDiskTest {
     }
 
     private fun loadMainScene(physics: PhysicsSystem): Scene {
-        val serializer = Serializer()
-        val logger = LoggerService()
-        val events = EventSystem()
-        val systems = SystemManager()
-        val assets = mockk<AssetsManager>(relaxed = true).also {
-            every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-            every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        }
-        val sceneManager = SceneManager(assets, events, serializer, systems, logger)
-        val engine = mockk<Engine>(relaxed = true).also {
-            every { it.assetsManager } returns assets
-            every { it.sceneManager } returns sceneManager
-            every { it.logger } returns logger
-        }
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)
-        sceneManager.closeAllScenes()
-        listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
-        systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
-        return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
+        return DiskSceneRig(dir).load(running = listOf(GameObjectManager(), TransformSystem(), physics))
     }
 
     @Test

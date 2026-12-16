@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.settings
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.EditAudioBusesCommand
 import com.pafoid.skate.editor.events.AudioAction
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.engine.project.GameplaySettings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.windows.audio.AudioMixerPanel
@@ -21,7 +19,6 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
-import java.io.File
 import com.pafoid.skate.engine.settings.AudioSettings
 
 class AudioUnderwaterSettingsTest {
@@ -96,28 +93,14 @@ class AudioUnderwaterSettingsTest {
         val events = mockk<EventSystem>(relaxed = true)
         val projects = mockk<ProjectManager> { every { currentProject?.gameplaySettings?.audio } returns edited }
         val panel = AudioMixerPanel(strings, events, projects)
-        ImGui.createContext()
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1200f, 1200f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(1200f, 1200f, theme = "dark") {
             for (locale in listOf("en", "fr")) {
                 strings.setLocale(locale)
                 keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-                ImGui.newFrame()
-                ImGui.begin("Audio Mixer")
-                panel.render()
-                ImGui.end()
-                ImGui.render()
+                ImGuiTestHarness.windowFrame("Audio Mixer") {
+                    panel.render()
+                }
             }
-        } finally {
-            ImGuiStyleManager.library = ThemeLibrary(emptyList())
-            ImGui.destroyContext()
         }
         verify(exactly = 0) { events.publish(any<AudioAction>()) }
     }

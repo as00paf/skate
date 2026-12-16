@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.components.imgui
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -20,7 +18,7 @@ import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
-import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -35,17 +33,10 @@ class DestructionInspectorsNarrowDockTest {
     private val scene = Scene("S")
     private lateinit var engine: Engine
 
+    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
         engine = mockk(relaxed = true) {
             every { stringManager } returns strings
             every { sceneManager.currentScene } returns scene
@@ -53,23 +44,13 @@ class DestructionInspectorsNarrowDockTest {
         }
     }
 
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
-
     private fun overflow(width: Float, body: () -> Unit): Float {
         var scroll = 0f
         repeat(3) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(20f, 20f)
-            ImGui.setNextWindowSize(width, 950f)
-            ImGui.begin("Inspector")
-            body()
-            scroll = ImGui.getScrollMaxX()
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.windowFrame("Inspector", 20f, 20f, width = width, height = 950f) {
+                body()
+                scroll = ImGui.getScrollMaxX()
+            }
         }
         return scroll
     }

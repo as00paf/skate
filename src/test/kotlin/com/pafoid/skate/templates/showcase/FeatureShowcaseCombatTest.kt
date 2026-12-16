@@ -1,11 +1,7 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -36,11 +32,7 @@ import org.junit.jupiter.api.Test
 
 class FeatureShowcaseCombatTest {
 
-    private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-        every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
-        every { it.getTexture(any()) } returns Texture()
-    }
+    private val assetsManager = blankAssets()
     private val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)

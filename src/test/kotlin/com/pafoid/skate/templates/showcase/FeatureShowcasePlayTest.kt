@@ -1,28 +1,15 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.ecs.components.freeFlyForward
-import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.engine.getAllChildren
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.FlyInput
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -31,8 +18,6 @@ import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
-import io.mockk.every
-import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -50,46 +35,21 @@ class FeatureShowcasePlayTest {
 
     private var pointer = UiInputFrame()
     private var fly = FlyInput()
-    private val systems = SystemManager()
-    private val serializer = Serializer()
-    private val logger = LoggerService()
-    private val assets = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-    }
-    private val events = EventSystem()
-    private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
+    private val rig = DiskSceneRig(dir)
 
-    private fun loadShowcaseFromDisk(): Scene {
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.assetsManager } returns assets
-        every { engine.sceneManager } returns sceneManager
-        every { engine.logger } returns logger
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }
-            .createDefaultScenes(serializer, scenesDir)
-        sceneManager.closeAllScenes()
-
+    private fun loadShowcaseFromDisk(): Scene = rig.load(
+        FeatureShowcase.SCENE_NAME,
         listOf(
-            GameObjectManager(), TransformSystem(), CameraManager(events),
+            GameObjectManager(), TransformSystem(), CameraManager(rig.events),
             UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }),
             UiInputSystem { pointer },
             CameraControlSystem { fly },
-        ).forEach { systems.addSystem(it) }
-        systems.start()
-        val text = File(scenesDir, "${FeatureShowcase.SCENE_NAME}.scene").readText()
-        val scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
-        sceneManager.openScenes(listOf(scene))
-        return scene
-    }
+        ),
+    )
 
-    /** As Engine.updateRunningState. */
     private fun frame(scene: Scene, input: UiInputFrame = UiInputFrame(pointer.pointerX, pointer.pointerY)) {
         pointer = input
-        systems.update(1f / 60f)
-        scene.isRunning = true
-        scene.update(1f / 60f)
+        rig.step(scene)
     }
 
     private fun buttonCentre(scene: Scene, name: String): Pair<Float, Float> {

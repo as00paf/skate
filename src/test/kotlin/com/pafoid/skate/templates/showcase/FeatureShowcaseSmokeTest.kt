@@ -1,5 +1,7 @@
 package com.pafoid.skate.templates.showcase
 
+import com.pafoid.skate.templates.editorEngine
+import com.pafoid.skate.templates.pathEchoAssets
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
@@ -13,11 +15,8 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
-import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.FakeAudioBackend
@@ -171,10 +170,7 @@ open class FeatureShowcaseSmokeTest {
     private val events = EventSystem()
     private val systems = SystemManager()
     private val debug = mockk<DebugRenderer>(relaxed = true)
-    private val assets = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
+    private val assets = pathEchoAssets().also {
         every { it.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 1 } }
     }
     private val sceneManager = SceneManager(assets, events, serializer, systems, logger)
@@ -242,15 +238,7 @@ open class FeatureShowcaseSmokeTest {
         ).forEach { systems.addSystem(it) }
         systems.start()
 
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.assetsManager } returns assets
-        every { engine.sceneManager } returns sceneManager
-        every { engine.serializer } returns serializer
-        every { engine.eventSystem } returns events
-        every { engine.logger } returns logger
-        every { engine.systemManager } returns systems
-        val prefabs = PrefabsGenerator(engine)
-        every { engine.prefabsGenerator } returns prefabs
+        val engine = editorEngine(assets, sceneManager, serializer, events, logger, systems)
 
         val project = try {
             ProjectManager(engine).createWithShowcase(engine, serializer, "Smoke", dir, NewProjectSettings(physicsBackend = backend))

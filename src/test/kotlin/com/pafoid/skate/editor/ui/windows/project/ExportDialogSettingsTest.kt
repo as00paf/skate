@@ -1,11 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.ui.handlers.InlineSteps
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.loading.LoadingRunner
-import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.project.ExportMemory
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
@@ -75,11 +74,7 @@ class ExportDialogSettingsTest {
         val projects = ProjectManager(engine)
         val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))
         val undo = UndoRedoManager(events, mockk(relaxed = true))
-        val inline = object : StepExecutor {
-            override fun background(block: () -> Unit) = block()
-            override fun main(block: () -> Unit) = block()
-        }
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
+        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, InlineSteps), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
         events.publish(ProjectEvent.CreateProjectRequested("P", dir.absolutePath))
         val project = projects.currentProject!!
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }
@@ -176,20 +171,8 @@ class ExportDialogSettingsTest {
 
 
     private fun imgui(block: () -> Unit) {
-        ImGui.createContext()
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1600f, 1000f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(theme = "dark") {
             block()
-        } finally {
-            ImGuiStyleManager.library = ThemeLibrary(emptyList())
-            ImGui.destroyContext()
         }
     }
 
@@ -215,11 +198,11 @@ class ExportDialogSettingsTest {
         events.subscribe<ProjectEvent.SetProjectTargetFpsRequested> { published += it }
 
         fun frames(n: Int = 2) = repeat(n) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(20f, 20f)
-            ImGui.setNextWindowSize(900f, 900f)
-            window.imgui()
-            ImGui.render()
+            ImGuiTestHarness.frame {
+                ImGui.setNextWindowPos(20f, 20f)
+                ImGui.setNextWindowSize(900f, 900f)
+                window.imgui()
+            }
         }
 
         frames() // editing, summary still computing
@@ -292,11 +275,11 @@ class ExportDialogSettingsTest {
                         if (p.minX < p.clipMinX - 0.5f || p.maxX > p.clipMaxX + 0.5f) failures += "$case: button cut off: $p"
                     }
                     repeat(2) {
-                        ImGui.newFrame()
-                        ImGui.setNextWindowPos(20f, 20f)
-                        ImGui.setNextWindowSize(width, 950f)
-                        window.imgui()
-                        ImGui.render()
+                        ImGuiTestHarness.frame {
+                            ImGui.setNextWindowPos(20f, 20f)
+                            ImGui.setNextWindowSize(width, 950f)
+                            window.imgui()
+                        }
                     }
                     val expected = setOf("##export_icon_path", "##export_splash_path", "splash_seconds", "physics_backend", "target_fps", "custom_fps", "output", "game_jar")
                     if (!seen.containsAll(expected)) failures += "$case: not drawn: ${expected - seen}"

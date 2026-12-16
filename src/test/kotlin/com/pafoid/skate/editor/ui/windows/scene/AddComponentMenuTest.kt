@@ -1,12 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.loadFonts
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.engine.addComponent
@@ -29,7 +28,6 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import imgui.ImGui
-import imgui.assertion.ImAssertCallback
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -209,26 +207,14 @@ class AddComponentMenuTest {
         val window = PropertiesWindow(engine)
 
         MImGui.strings = strings
-        ImGui.createContext()
-        ImGui.setAssertCallback(object : ImAssertCallback() {
-            override fun imAssertCallback(assertion: String, line: Int, file: String) {
-                asserts += "$assertion ($file:$line)"
-            }
-        })
+        val io = ImGuiTestHarness.open(1280f, 1000f, themes = false, theme = "dark", asserts = asserts)
         try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1280f, 1000f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.sync("dark")
             fun frame() {
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(20f, 20f)
-                ImGui.setNextWindowSize(480f, 940f)
-                window.imgui()
-                ImGui.render()
+                ImGuiTestHarness.frame {
+                    ImGui.setNextWindowPos(20f, 20f)
+                    ImGui.setNextWindowSize(480f, 940f)
+                    window.imgui()
+                }
             }
             fun click(rect: FloatArray) {
                 io.addMousePosEvent((rect[0] + rect[2]) / 2f, (rect[1] + rect[3]) / 2f)
@@ -254,7 +240,7 @@ class AddComponentMenuTest {
             click(row.rect)
             frame()
         } finally {
-            ImGui.destroyContext()
+            ImGuiTestHarness.close()
         }
 
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")

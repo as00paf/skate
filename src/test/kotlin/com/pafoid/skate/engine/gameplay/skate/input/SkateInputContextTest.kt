@@ -1,4 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.input
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.addComponent
@@ -14,7 +15,6 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
@@ -29,21 +29,7 @@ import org.junit.jupiter.api.Test
 /** The real input path with a scripted keyboard: on the board the skate context takes Shift/Ctrl/Space over. */
 class SkateInputContextTest {
 
-    private class FakeRaw : RawInput {
-        val keys = mutableSetOf<Int>()
-        val buttons = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = key in keys
-        override fun wasKeyPressed(key: Int) = key in keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = 0f
-        override fun mouseDeltaY() = 0f
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = true
-        override fun gamepadAxis(axis: Int, pad: Int) = 0f
-        override fun isGamepadButtonDown(button: Int, pad: Int) = button in buttons
+    private class FakeRaw : FakeRawInput() {
         override fun wasGamepadButtonPressed(button: Int, pad: Int) = false
     }
 

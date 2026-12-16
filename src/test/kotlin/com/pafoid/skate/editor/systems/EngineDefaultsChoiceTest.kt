@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.editor.commands.project.CreateProjectCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.loading.LoadingRunner
-import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -41,11 +41,7 @@ class EngineDefaultsChoiceTest {
     private val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))
 
     init {
-        val inline = object : StepExecutor {
-            override fun background(block: () -> Unit) = block()
-            override fun main(block: () -> Unit) = block()
-        }
-        UndoRedoManager(events, mockk(relaxed = true)).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
+        UndoRedoManager(events, mockk(relaxed = true)).let { undo -> ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, InlineSteps), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }
     }
 
     @AfterEach

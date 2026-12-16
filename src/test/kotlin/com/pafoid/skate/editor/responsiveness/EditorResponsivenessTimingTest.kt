@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.responsiveness
 
+import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.editor.commands.project.OpenSceneFileCommand
@@ -16,7 +17,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -66,15 +66,8 @@ class EditorResponsivenessTimingTest {
     @BeforeAll
     fun setUp() {
         NativeLibraryLoader().loadNativeLibrary()
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.assetsManager } returns assets
-        every { engine.sceneManager } returns sceneManager
-        every { engine.serializer } returns serializer
-        every { engine.eventSystem } returns events
-        every { engine.logger } returns LoggerService()
-        every { engine.systemManager } returns systems
-        prefabs = PrefabsGenerator(engine)
-        every { engine.prefabsGenerator } returns prefabs
+        val engine = editorEngine(assets, sceneManager, serializer, events, LoggerService(), systems)
+        prefabs = engine.prefabsGenerator
         projects = ProjectManager(engine)
     }
 

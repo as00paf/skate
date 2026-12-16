@@ -1,21 +1,17 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
 import com.pafoid.skate.editor.help.HelpRouter
 
 class HelpButtonClipTest {
@@ -53,25 +49,7 @@ class HelpButtonClipTest {
 
     private var lastProbe: Probe? = null
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest()
 
     private val search = ImString(64)
 
@@ -99,11 +77,11 @@ class HelpButtonClipTest {
         val probe = Probe(strings, titleBar, tools, corner, bodyInChild).also { it.isOpen.set(true) }
         lastProbe = probe
         repeat(3) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(120.4f, 75.6f)
-            ImGui.setNextWindowSize(480f, 300f)
-            probe.imgui()
-            ImGui.render()
+            ImGuiTestHarness.frame {
+                ImGui.setNextWindowPos(120.4f, 75.6f)
+                ImGui.setNextWindowSize(480f, 300f)
+                probe.imgui()
+            }
         }
         return WindowHeader.lastDrawn!!
     }
@@ -198,11 +176,11 @@ class HelpButtonClipTest {
             ImGuiStyleManager.sync("dark")
             val probe = Probe(strings, titleBar = true, tools = {}).also { it.isOpen.set(true) }
             fun frame() {
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(120f, 75f, imgui.flag.ImGuiCond.FirstUseEver)
-                ImGui.setNextWindowSize(480f, 300f, imgui.flag.ImGuiCond.FirstUseEver)
-                probe.imgui()
-                ImGui.render()
+                ImGuiTestHarness.frame {
+                    ImGui.setNextWindowPos(120f, 75f, imgui.flag.ImGuiCond.FirstUseEver)
+                    ImGui.setNextWindowSize(480f, 300f, imgui.flag.ImGuiCond.FirstUseEver)
+                    probe.imgui()
+                }
             }
             repeat(2) { frame() }
             val (help, _) = WindowHeader.lastDrawn!!

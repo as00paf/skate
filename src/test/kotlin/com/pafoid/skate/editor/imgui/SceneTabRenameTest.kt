@@ -1,21 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
+import com.pafoid.skate.editor.ui.handlers.projectIn
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.gizmos.EditorCamera
-import com.pafoid.skate.editor.loading.LoadingRunner
-import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.ui.handlers.SceneActionHandler
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import io.mockk.every
 import io.mockk.mockk
@@ -33,17 +23,10 @@ class SceneTabRenameTest {
     @TempDir
     lateinit var projectDir: File
 
-    private val events = EventSystem()
-    private val serializer = Serializer()
-    private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
-    private val engine = mockk<Engine>(relaxed = true).also {
-        every { it.eventSystem } returns events
-        every { it.sceneManager } returns sceneManager
-        every { it.serializer } returns serializer
-        every { it.runtimePlaying } returns false
-        every { it.logger } returns LoggerService()
-    }
-    private val undo = UndoRedoManager(events, LoggerService())
+    private val rig = EditorSceneRig()
+    private val events = rig.events
+    private val sceneManager = rig.sceneManager
+    private val undo = rig.undo
     private val tabBar = EditorScenesTabBar(events, mockk(relaxed = true))
     private val main = Scene("Main")
 
@@ -59,15 +42,7 @@ class SceneTabRenameTest {
                 every { p.projectPath } returns File(projectDir, "Game.skate").path
             }
         }
-        val editorCamera = mockk<EditorCamera>(relaxed = true).also {
-            every { it.camera } returns CameraComponent()
-            every { it.transform } returns Transform()
-        }
-        val inline = object : StepExecutor {
-            override fun background(block: () -> Unit) = block()
-            override fun main(block: () -> Unit) = block()
-        }
-        SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))
+        rig.sceneActions(projectManager)
         sceneManager.openScene(main)
     }
 

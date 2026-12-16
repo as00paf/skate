@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.editor.loading.LoadingRunner
-import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.project.ProjectFileReader
@@ -41,11 +41,7 @@ class GraphicsBackendSettingTest {
 
     init {
         // Loading steps run inline, so a create request has finished when publish returns.
-        val inline = object : StepExecutor {
-            override fun background(block: () -> Unit) = block()
-            override fun main(block: () -> Unit) = block()
-        }
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
+        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, InlineSteps), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
     }
 
     @AfterEach

@@ -28,9 +28,7 @@ import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -149,10 +147,7 @@ class VulkanSkinnedClothesParityGpuTest {
 
     @Test
     fun SkinnedClothesAndComposites_EveryView_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk14"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views + last)
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views + last)
@@ -170,7 +165,7 @@ class VulkanSkinnedClothesParityGpuTest {
 
         val (report, failures) = harness.compare("VK-14 skinned clothes and texture composite parity", views.drop(1), gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     private companion object {

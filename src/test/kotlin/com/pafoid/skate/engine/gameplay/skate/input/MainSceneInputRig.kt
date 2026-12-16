@@ -1,20 +1,10 @@
 package com.pafoid.skate.engine.gameplay.skate.input
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.templates.DiskSceneRig
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EngineWiring
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -23,7 +13,6 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.InputSampleSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
@@ -34,7 +23,6 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.InputSchemeTracker
-import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
@@ -42,7 +30,6 @@ import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.skater
-import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -65,17 +52,9 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         fun clear() { keys.clear(); buttons.clear(); left.zero(); right.zero(); leftTrigger = 0f; rightTrigger = 0f }
     }
 
-    private inner class Raw : RawInput {
+    private inner class Raw : FakeRawInput() {
         override fun isKeyDown(key: Int) = key in controls.keys
         override fun wasKeyPressed(key: Int) = key in controls.keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = 0f
-        override fun mouseDeltaY() = 0f
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = true
         // GLFW (XInput order): stick up is negative, triggers rest at -1.
         override fun gamepadAxis(axis: Int, pad: Int) = when (axis) {
             Pad.AXIS_LEFT_X -> controls.left.x
@@ -125,27 +104,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
     }
 
     private fun loadMainScene(): Scene {
-        val serializer = Serializer()
-        val logger = LoggerService()
-        val systems = SystemManager()
-        val assets = mockk<AssetsManager>(relaxed = true).also {
-            every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-            every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        }
-        val sceneManager = SceneManager(assets, EventSystem(), serializer, systems, logger)
-        val engine = mockk<Engine>(relaxed = true).also {
-            every { it.assetsManager } returns assets
-            every { it.sceneManager } returns sceneManager
-            every { it.logger } returns logger
-        }
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)
-        sceneManager.closeAllScenes()
-        listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
-        systems.start()
-        val text = File(scenesDir, "${PrefabsGenerator.DEFAULT_SCENE}.scene").readText()
-        return serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
+        return DiskSceneRig(dir).load(running = listOf(GameObjectManager(), TransformSystem(), physics))
     }
 
     /** The controls are cleared before each frame. */

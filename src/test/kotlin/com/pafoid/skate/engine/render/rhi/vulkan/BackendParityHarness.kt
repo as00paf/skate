@@ -29,7 +29,10 @@ import org.lwjgl.glfw.GLFW.glfwCreateWindow
 import org.lwjgl.glfw.GLFW.glfwDefaultWindowHints
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import org.lwjgl.glfw.GLFW.glfwMakeContextCurrent
+import org.lwjgl.glfw.GLFW.glfwInit
 import org.lwjgl.glfw.GLFW.glfwWindowHint
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
@@ -141,6 +144,20 @@ class BackendParityHarness(
         const val MAIN = "MainScene"
         const val SHOWCASE = FeatureShowcase.SCENE_NAME
         const val SEED = 20_251_205L
+
+        /**
+         * Skips the test unless `SKATE_RHI` selects Vulkan, GLFW starts and a Vulkan driver is present. Returns
+         * the validation error count so far, for [assertNoValidationErrorsSince].
+         */
+        fun assumeVulkan(): Int {
+            assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
+            assumeTrue(glfwInit(), "no GLFW")
+            assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
+            return VulkanDevice.validationErrors
+        }
+
+        fun assertNoValidationErrorsSince(before: Int) =
+            assertTrue(VulkanDevice.validationErrors == before, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 }
 
