@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
 import com.pafoid.skate.editor.commands.project.SetProjectGraphicsQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectIconCommand
+import com.pafoid.skate.editor.commands.project.SetProjectLanguagesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
@@ -44,7 +45,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** An edit's result: `changed` is false when the value was already set (nothing on the undo history). */
@@ -322,11 +322,34 @@ object ProjectSettingsOps {
             session.edit(SetProjectLodCommand(session.project, args.errorScale, args.bias).takeUnless { it.isNoOp })
     }
 
+    data class Languages(val languages: List<String>, val startup: String?)
+
+    val setLanguages = object : Operation<Languages>(
+        "project.setLanguages", "Languages the exported game offers (supportedLanguages) and the one it starts in", OpKind.EDIT,
+        listOf(
+            required("languages", OpParamType.STRING, "Comma-separated locale codes, e.g. en,fr"),
+            OpParam("startup", OpParamType.STRING, required = false, doc = "Start language, one of 'languages'; default: the current one when still offered, else the first"),
+        ),
+    ) {
+        override fun parse(args: OpArgs): Languages {
+            val languages = args.string("languages").split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (languages.isEmpty()) throw OpFailure("'languages' needs at least one locale code")
+            val startup = args.optString("startup")?.trim()
+            if (startup != null && startup !in languages) throw OpFailure("'startup' must be one of ${languages.joinToString()}")
+            return Languages(languages, startup)
+        }
+        override fun run(session: EditorSession, args: Languages): OpResult {
+            val project = session.project
+            val startup = args.startup ?: project.startupLanguage.takeIf { it in args.languages } ?: args.languages.first()
+            return session.edit(SetProjectLanguagesCommand(project, args.languages, startup).takeUnless { it.isNoOp })
+        }
+    }
+
     private val MSAA_CHOICES = listOf(0, 1, 2, 4, 8)
 
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
         setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setPauseMenuEntryShown,
-        setGameLanguage, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
+        setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

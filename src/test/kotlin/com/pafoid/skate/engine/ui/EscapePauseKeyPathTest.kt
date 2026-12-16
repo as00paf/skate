@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.ProviderRawInput
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

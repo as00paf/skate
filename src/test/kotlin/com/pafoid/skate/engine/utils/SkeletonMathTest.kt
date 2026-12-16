@@ -78,16 +78,4 @@ class SkeletonMathTest {
 
         assertEquals(Matrix4f(), palette[1])
     }
-
-    @Test
-    fun SkeletonMath_ResetToBindPose_RestoresBindLocalTransforms() {
-        val skeleton = twoBoneSkeleton()
-        val pose = SkeletonPose(skeleton)
-        pose.localTransforms[0].translation(50f, 50f, 50f)
-
-        SkeletonMath.resetToBindPose(pose)
-
-        assertEquals(Vector3f(1f, 0f, 0f), position(pose.localTransforms[0]))
-        assertEquals(Vector3f(0f, 2f, 0f), position(pose.localTransforms[1]))
-    }
 }

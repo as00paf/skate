@@ -54,13 +54,13 @@ class ControllerEditingTest {
     @Test
     fun `BlendEditing_AddMoveAndRemoveChildren`() {
         val e = ControllerEditor(asset())
-        e.updateBlend1D("locomotion") { it.withChild(2f, ClipRef("run")).withThreshold(1, 0.5f) }
+        e.updateMotion("locomotion", Blend1DDef::class.java) { it.withChild(2f, ClipRef("run")).withThreshold(1, 0.5f) }
         val tree = e.asset.motions.getValue("locomotion") as Blend1DDef
         assertEquals(listOf(0f, 0.5f, 2f), tree.children.map { it.threshold })
-        e.updateBlend1D("locomotion") { it.withoutChild(0) }
+        e.updateMotion("locomotion", Blend1DDef::class.java) { it.withoutChild(0) }
         assertEquals(2, (e.asset.motions.getValue("locomotion") as Blend1DDef).children.size)
         assertThrows(IllegalArgumentException::class.java) {
-            e.updateBlend1D("locomotion") { it.withoutChild(0).withoutChild(0) }
+            e.updateMotion("locomotion", Blend1DDef::class.java) { it.withoutChild(0).withoutChild(0) }
         }
     }
 

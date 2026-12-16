@@ -1,11 +1,7 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
 import com.pafoid.skate.architecture.MainSources
-import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.Paths
-import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

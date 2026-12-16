@@ -145,6 +145,8 @@ object BigIslandTemplate : ProjectTemplate {
             InstructionLine("save", listOf(SAVE_ACTION), "save the game", "sauvegarder la partie"),
             InstructionLine("load", listOf(LOAD_ACTION), "load the save", "charger la sauvegarde"),
         ),
+        // Bottom right, below the aim status under the crosshair: at 21:9 the canvas is 935 tall, so full size reaches it
+        scale = 0.85f,
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
 

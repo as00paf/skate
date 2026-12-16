@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -293,6 +292,27 @@ class ScriptRuntime(
                     logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")
                 }
                 call(instance) { s, ctx -> s.onCreate(ctx) }
+            }
+        }
+    }
+
+    /**
+     * Compiles again every script whose path passes [filter], although its source did not change: what it compiles
+     * against did (the game module). Running scripts reload as on a source edit; failed ones get another chance; a
+     * first compile in flight starts over, so it never instantiates against the old module.
+     */
+    fun recompile(filter: (String) -> Boolean = { true }) {
+        instances.values.toList().forEach { instance ->
+            val path = instance.component.path
+            if (!filter(path)) return@forEach
+            val text = readSource(path) ?: return@forEach
+            when {
+                instance.script != null || instance.failed -> {
+                    instance.sourceHash = text.hashCode()
+                    instance.parameters = ScriptParameters.parse(text)
+                    compile(instance, text, reload = true)
+                }
+                instance.compiling -> compile(instance, text, reload = false)
             }
         }
     }

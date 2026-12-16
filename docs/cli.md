@@ -4,8 +4,11 @@
      run `tools/herdr/build.sh test --module tools:cli` and commit the file CliDocsTest rewrites. -->
 
 `skate` works on Skate projects with no window: everything the editor does to project data, through the
-editor's own operations (GameEngine.md rule 15). Build it with `gradlew.bat :tools:cli:installDist`, then run
-`tools/cli/build/install/skate/bin/skate.bat`, from the repository root (engine assets resolve from there).
+editor's own operations (GameEngine.md rule 15). It comes with the editor: the install's `bin` folder holds
+`skate` (the editor itself is `skate-editor`). Run `bin\add-to-path.cmd` (Windows) or `bin/add-to-path.sh`
+(Linux, macOS) once, open a new terminal, and `skate` runs from any folder, such as the game's own: the engine
+assets are found from the install, not from the working directory. From an engine checkout, `gradlew.bat
+installDist` builds the same install in `build/install/skate`.
 
 ## Commands
 
@@ -15,9 +18,11 @@ Usage: skate <command> [options]
 Commands:
   create <name> [--dir <folder>] [--template <id>] [--physics bullet|simple|jolt]
          [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
-         [--splash <png/jpg>] [--ai-files] [--vcs]
+         [--splash <png/jpg>] [--no-ai-files] [--vcs]
                                             Create a new project (default folder: current directory,
-                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
+                                            default template: empty), with its AI files (AGENTS.md,
+                                            skills, agents, MCP config) unless --no-ai-files.
+                                            Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
@@ -30,8 +35,12 @@ Commands:
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                                            Run a copy of a scene headless and print engine stats (scene.run);
-                                            --input presses project input actions by frame
+         [--track <path,...>]
+                                            Play a copy of a scene headless as the game does (physics,
+                                            systems, scripts) and print engine stats (scene.run); fails when
+                                            the game's Code/ or a script does not compile or throws;
+                                            --input presses project input actions by frame; --track
+                                            prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -293,6 +302,16 @@ A Reverb Zone's preset, radius, priority and levels
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
 
+### code
+
+#### `code.build` (file)
+
+Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load
+
+#### `code.status` (query)
+
+The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations. Project scripts changed on disk load again first
+
 ### component
 
 #### `component.add` (edit)
@@ -383,14 +402,15 @@ Creates a light object in a scene
 
 #### `entity.createPrimitive` (edit)
 
-Creates a primitive (mesh, collider and body) in a scene
+Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--type` | string | yes | PLANE, CUBE, CYLINDER, SPHERE |
 | `--name` | string | no | Object name; default the type |
-| `--halfExtents` | string | no | x,y,z; default 0.5,0.5,0.5 |
+| `--halfExtents` | string | no | x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5 |
+| `--body` | string | no | Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 
 #### `entity.createUi` (edit)
 
@@ -795,7 +815,7 @@ Creates a project from a template and opens it in this session
 | `--physicsBackend` | string | no | BULLET\|SIMPLE\|JOLT |
 | `--graphicsBackend` | string | no | OPENGL\|VULKAN |
 | `--copyEngineDefaults` | bool | no | Copy the engine defaults into the project (default true) |
-| `--includeAiFiles` | bool | no | Add AI assistant instruction files |
+| `--includeAiFiles` | bool | no | Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard) |
 | `--versionControl` | bool | no | Start a git repository |
 | `--splashImage` | path | no | PNG or JPG splash image |
 
@@ -845,6 +865,27 @@ Packs the project's assets into Builds/game.bin, as an export does
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--stats` | bool | no | Also measure the pack index's size and decode time |
+
+#### `project.play` (file, needs display)
+
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Start scene name (default: the project's default scene) |
+| `--seconds` | float | no | Play time in seconds, at most 600 (default 30) |
+| `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
+| `--width` | int | no | Window width in pixels (default: the project's resolution) |
+| `--height` | int | no | Window height in pixels (default: the project's resolution) |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids |
+| `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
+| `--shotEvery` | float | no | A screenshot every N seconds until the end |
+| `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |
+| `--fps` | int | no | With record: video frames per second, at most 30 (default 30) |
+| `--sheet` | int | no | Contact sheet: every screenshot, or with record and no screenshots this many frames spread over the session; 0 for none (default 12) |
+| `--keepFrames` | bool | no | With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4) |
+| `--build` | path | no | Play this exported build (a folder, a .jar or an .exe) instead of exporting the project |
+| `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
 
 #### `project.save` (file)
 
@@ -905,6 +946,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
+
+#### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 #### `project.setLod` (edit)
 
@@ -1101,6 +1151,32 @@ A scene's entity tree with each entity's path and component types
 
 The project's scenes with their root entity counts
 
+#### `scene.record` (file, needs display)
+
+Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4. Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--seconds` | float | no | Length in simulated seconds (default 10) |
+| `--frames` | int | no | Length in simulated frames, instead of seconds |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--fps` | int | no | Video frames per second, at most 1/dt: with dt 1/60 and fps 30 every 2nd simulated frame is rendered (default 30) |
+| `--camera` | entity | no | Draw from this entity's camera component instead of the game camera |
+| `--view` | string | no | Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch |
+| `--lookAt` | entity | no | With view: the entity the free camera looks at |
+| `--yaw` | float | no | With view: degrees, 0 looks along -Z, growing toward +X (default 0) |
+| `--pitch` | float | no | With view: degrees, above 0 looks down (default 0) |
+| `--fov` | float | no | With view: vertical field of view in degrees (default 60) |
+| `--ui` | bool | no | Draw the game UI (default true) |
+| `--width` | int | no | Video width in pixels (default 1280) |
+| `--height` | int | no | Video height in pixels (default 720) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
+| `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
+| `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
+| `--out` | path | no | Output folder (default Captures/record/<scene>-<time> in the project) |
+
 #### `scene.rename` (edit)
 
 Renames an open scene and its file
@@ -1112,7 +1188,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1120,6 +1196,7 @@ Runs a copy of a scene headless for some frames, scripts included, and reports e
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 
 #### `scene.save` (file)
 

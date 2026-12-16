@@ -142,8 +142,6 @@ class SurfaceLoopMix {
 
     val isSilent: Boolean get() = layers.isEmpty()
 
-    fun gainOf(surface: SurfaceType): Float = layers.firstOrNull { it.surface === surface }?.gain ?: 0f
-
     private fun layer(surface: SurfaceType): Layer =
         layers.firstOrNull { it.surface === surface } ?: Layer(surface).also { layers += it }
 }

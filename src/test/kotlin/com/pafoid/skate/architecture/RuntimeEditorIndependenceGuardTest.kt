@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 /**
  * The runtime (`engine/`, what exported games run) uses no editor class, by import or by a fully qualified

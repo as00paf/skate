@@ -39,6 +39,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         put("frames", frames)
         put("dt", dt)
         input?.let { put("input", it) }
+        track?.let { put("track", it) }
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     CliCommand.Help, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null

@@ -22,6 +22,9 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptHooks
+import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
+import com.pafoid.skate.engine.scripting.api.ScriptAction
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
@@ -59,11 +62,6 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
     fun type(name: String?): ApiType? = name?.let { byName[it] }
 
     fun withType(type: ApiType): ApiIndex = ApiIndex(byName.values.filter { it.name != type.name } + type, roots)
-
-    fun withoutMembers(typeName: String, vararg names: String): ApiIndex {
-        val t = byName[typeName] ?: return this
-        return withType(t.copy(members = t.members.filter { it.name !in names }))
-    }
 }
 
 private val API: List<KClass<*>> = listOf(
@@ -72,7 +70,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-    ScriptUiFocusChange::class,
+    ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -158,6 +156,24 @@ internal object Docs {
         "ScriptEntity.getComponent" to "Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it.",
         "ScriptEntity.hasComponent" to "True when the entity has the given component.",
         "ScriptEntity.component" to "Looks a component facade up by name (e.g. \"RigidBody\"); null when absent.",
+        "ScriptEntity.data" to "Fields of a script component (e.g. data(\"Coin\")[\"value\"]), live and typed; null when the entity lacks it.",
+        "ScriptHooks.component" to "Registers a data-only component type (script:Name) whose fields and types come from the defaults map.",
+        "ScriptHooks.system" to "Registers a system run each frame (update, fixedUpdate or lateUpdate) with the entities having every required component.",
+        "ScriptHooks.actionPreset" to "Registers input actions under a preset id; actions the project already defines keep their bindings.",
+        "ScriptHooks.action" to "Builds an action for actionPreset from key codes, gamepad buttons and gamepad axes.",
+        "ScriptHooks.itemSet" to "Registers an item set: item definition files by project-relative path.",
+        "ScriptHooks.option" to "Registers a pause menu option cycling through values; onChange gets the chosen value.",
+        "ScriptHooks.on" to "Calls the handler with the payload of each engine or project event of that name.",
+        "ScriptSystemContext.entities" to "Entities with every required component, in scene order.",
+        "ScriptSystemContext.scene" to "Find entities in the running scene.",
+        "ScriptSystemContext.time" to "Frame timing of this system.",
+        "ScriptSystemContext.input" to "Keyboard, mouse and named-action input.",
+        "ScriptSystemContext.log" to "Writes to the editor console under the script's path.",
+        "ScriptSystemContext.events" to "Events shared by the project scripts, and engine events.",
+        "ScriptAction.id" to "The action id.",
+        "ScriptAction.keys" to "GLFW key codes bound by default.",
+        "ScriptAction.buttons" to "Gamepad buttons bound by default.",
+        "ScriptAction.axes" to "Gamepad axes bound by default.",
         "ScriptRigidBody.mass" to "Mass in kilograms.",
         "ScriptRigidBody.linearVelocity" to "Linear velocity in m/s.",
         "ScriptRigidBody.angularVelocity" to "Angular velocity in rad/s.",

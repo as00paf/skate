@@ -230,7 +230,8 @@ object RuntimeFracture {
         val near = (random + 1) / 2
         val candidate = DoubleArray(3)
         for (k in 0 until random) {
-            for (attempt in 0 until SITE_TRIES) {
+            var tries = SITE_TRIES
+            while (tries-- > 0) {
                 if (k < near) {
                     rng.inUnitBall(candidate)
                     for (a in 0 until 3) candidate[a] = (impact[a] + candidate[a] * NEAR_RADIUS_SHARE * diagonal).coerceIn(min[a], max[a])

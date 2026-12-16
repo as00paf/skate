@@ -44,15 +44,6 @@ class UiMapTest {
     }
 
     @Test
-    fun Transform_WorldToMapAndBack_RoundTrips() {
-        val t = MapTransform(MapBounds(-32f, -22f, 32f, 22f), 1500f, 820f)
-        listOf(Vector3f(-31f, 0f, 21f), Vector3f(0f, 0f, 0f), Vector3f(12.5f, 0f, -7.25f)).forEach { p ->
-            assertEquals(p.x, t.toWorldX(t.toMapX(p.x)), 1e-3f)
-            assertEquals(p.z, t.toWorldZ(t.toMapY(p.z)), 1e-3f)
-        }
-    }
-
-    @Test
     fun Transform_AreasAreSizedAndClipped_ToTheShownPart() {
         val t = MapTransform(mapBoundsAround(0f, 0f, 20f), 200f, 200f)
         assertEquals(UiRectF(80f, 90f, 40f, 20f), t.toMapRect(0f, 0f, 4f, 2f))
@@ -65,7 +56,8 @@ class UiMapTest {
     fun Transform_EmptyBounds_DoNotDivideByZero() {
         val t = MapTransform(MapBounds(1f, 1f, 1f, 1f), 100f, 100f)
         assertEquals(0f, t.scale)
-        assertEquals(1f, t.toWorldX(50f))
+        assertEquals(t.offsetX, t.toMapX(5f))
+        assertEquals(t.offsetY, t.toMapY(-5f))
     }
 
     private val manager = SystemManager()

@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.assetimport.osm.map.TileKey
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.abs
 
 class MapMathTest {
     private val paris = GeoPoint(48.8566, 2.3522)
@@ -111,6 +110,4 @@ class MapMathTest {
     fun sizeLabel_ReadsInMetresAndKm2() {
         assertEquals("640 m × 480 m (0.31 km²)", MapWidget.sizeLabel(640.0, 480.0))
     }
-
-    private fun close(a: Double, b: Double, eps: Double) = abs(a - b) <= eps
 }

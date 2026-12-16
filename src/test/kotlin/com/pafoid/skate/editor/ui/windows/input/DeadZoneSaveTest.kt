@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.events.InputSettingsAction
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.InputSettingsActionHandler
-import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.editor.ui.windows.search.PaletteCommands
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.input.DeadZoneMode

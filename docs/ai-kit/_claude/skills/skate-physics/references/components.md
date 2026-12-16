@@ -74,6 +74,31 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"CylinderCollider3D"` |  |
 
+### `DestructibleComponent` (Destructible)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `mode` | DestructionMode | `SHATTER` | What happens when the prop breaks: Remove makes it disappear, Swap replaces it with the broken prefab, Shatter breaks it into physical pieces. |
+| `integrity` | Float | `100` | Hit points of the prop, used when it has no Health component. It breaks when damage brings this to 0. |
+| `impactThreshold` | Float | `150` | Impacts weaker than this impulse, in N·s, do no damage. A 70 kg skater at 6 m/s hits with about 420 N·s. |
+| `impactDamagePerNs` | Float | `0.5` | Damage dealt for each N·s of impulse above the impact threshold. Higher values break the prop with smaller hits. |
+| `fractureSource` | FractureSource | `AUTO` | Where Shatter pieces come from: Auto uses the fracture asset when set and cuts at runtime otherwise; Pre-fractured and Runtime force one. |
+| `fracture` | String | `""` | .skfracture asset with the pre-cut pieces of this model, used by Shatter. Leave empty to cut pieces at runtime. |
+| `maxRuntimePieces` | Int | `12` | Upper bound on the pieces a runtime fracture creates, from 4 to 16. Stronger hits make more pieces up to this limit. |
+| `brokenPrefab` | String | `""` | Prefab that replaces the prop at the same place when it breaks in Swap mode. |
+| `breakImpulse` | Float | `2` | Outward push given to the pieces from the break point, in N·s per kg. 0 lets them fall in place. |
+| `surface` | String | `"wood"` | Material key for break sounds and dust, for example wood, glass, stone or metal. |
+| `debrisCollidesWithCharacters` | Boolean | `false` | When on, small pieces collide with characters. Off by default so debris never trips the player. |
+| `explosionRadius` | Float | `0` | When above 0, the prop explodes as it breaks, like a barrel: everything within this many metres takes damage and is pushed away. 0 for no explosion. |
+| `explosionDamage` | Float | `0` | Damage at the centre of the explosion, falling off to nothing at the radius. Breaks nearby destructibles, so explosions can set each other off. |
+| `explosionImpulse` | Float | `0` | Push in N·s given to bodies and characters at the centre of the explosion, falling off to nothing at the radius. |
+| `broken` | Boolean | `false` | The prop is already broken. Saved with the scene, so a broken prop loads as its remains; tick it to place a prop broken. |
+| `fractureSeed` | Long | `0` | Random seed of the runtime fracture. Saved with Broken so a reload rebuilds the same remains; usually set by the game. |
+| `fracturePoint` | Vector3f | `(0, 0, 0)` | Impact point in the prop's local space that rebuilds the runtime remains after a load; usually set by the game. |
+| `fractureDepth` | Int | `0` | 0 for a placed prop. A runtime piece is one level deeper than the prop it broke from; usually set by the game. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"DestructibleComponent"` |  |
+
 ### `JointComponent` (Joint)
 
 | Field | Type | Default | Description |

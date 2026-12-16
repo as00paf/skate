@@ -97,7 +97,10 @@ class RuntimeFractureTest {
         // A U: two arms on a base; keeping only y ≥ 1.2 leaves the two arm tops
         val u = voxels(setOf(Triple(0, 0, 0), Triple(1, 0, 0), Triple(2, 0, 0), Triple(0, 1, 0), Triple(2, 1, 0)))
         val work = weldForTest(u)
-        val clipped = MeshClipper(work.pool).clip(work, 0.0, -1.0, 0.0, -1.2, 1e-7, 9)!!
+        val clipper = MeshClipper(work.pool)
+        clipper.begin(work)
+        assertEquals(MeshClipper.Outcome.CUT, clipper.clip(0.0, -1.0, 0.0, -1.2, 1e-7, 9))
+        val clipped = clipper.result()
         val islands = clipped.islands()
 
         assertEquals(2, islands.size)
@@ -227,3 +230,8 @@ class RuntimeFractureTest {
         assertTrue(RuntimeFracture.isWatertight(base.mesh))
     }
 }
+
+/** True when every array matches [other]'s bit for bit (determinism checks). */
+private fun FractureMesh.contentEquals(other: FractureMesh): Boolean =
+    positions.contentEquals(other.positions) && normals.contentEquals(other.normals) && uvs.contentEquals(other.uvs) &&
+        indices.contentEquals(other.indices) && materials.contentEquals(other.materials)

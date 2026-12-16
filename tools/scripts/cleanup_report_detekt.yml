@@ -1,0 +1,21 @@
+style:
+  UnusedPrivateMember:
+    active: true
+    allowedNames: ''
+  UnusedPrivateClass:
+    active: true
+  UnusedPrivateProperty:
+    active: true
+    allowedNames: ''
+  UnusedParameter:
+    active: true
+    allowedNames: ''
+  UnusedImports:
+    active: true
+  UselessCallOnNotNull:
+    active: true
+potential-bugs:
+  UnreachableCode:
+    active: true
+  UnusedUnaryOperator:
+    active: true

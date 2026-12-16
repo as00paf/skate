@@ -7,6 +7,9 @@ import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
@@ -104,9 +107,65 @@ class EditorSession(
         factory().also { renderHost = it }
     }
 
+    /** Encodes `scene.record`'s mp4: ffmpeg from the PATH; tests set a fake. */
+    var videoEncoder: VideoEncoder = FfmpegEncoder()
+
+    /** Runs the game for `project.play` (a child process); null in a session that cannot play it (the editor's own). */
+    var gamePlayer: GamePlayer? = null
+
+    /**
+     * The project's game module (`Code/`): a headless session loads it at project open
+     * ([attachCodeModule]); null while no project is open or in a session that does not host one.
+     */
+    var moduleHost: ProjectModuleHost? = null
+        internal set
+
+    /**
+     * Why the module's code does not build or load now: set when the project opens and by `code.build`, empty once it
+     * builds. Not the host's `lastErrors`, which a build back to the loaded module leaves as they were.
+     */
+    var codeErrors: List<ScriptError> = emptyList()
+        internal set
+
+    private var moduleErrorRun: MutableList<ScriptError>? = null
+
+    /** A module error ([ProjectModuleHost]'s `onError`): logged, and collected while [collectModuleErrors] runs. */
+    fun moduleError(error: ScriptError) {
+        moduleErrorRun?.add(error)
+        engine.logger.log(error.toString(), LogLevel.ERROR, source = "game")
+    }
+
+    /** Runs [block] and returns its result with the module errors reported meanwhile. */
+    fun <T> collectModuleErrors(block: () -> T): Pair<T, List<ScriptError>> {
+        val errors = ArrayList<ScriptError>().also { moduleErrorRun = it }
+        try {
+            return block() to errors.toList()
+        } finally {
+            moduleErrorRun = null
+        }
+    }
+
+    private var playEngine: HeadlessPlayEngine? = null
+
+    /**
+     * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
+     * [close] (reopened when another project is open). Its project is the file on disk; scenes come from the session.
+     */
+    fun playEngine(): HeadlessPlayEngine {
+        val file = projectFile
+        playEngine?.let { if (it.projectFile == file) return it else closePlayEngine() }
+        return HeadlessPlayEngine(file, engine.logger).also { playEngine = it }
+    }
+
+    private fun closePlayEngine() {
+        playEngine?.let { runCatching { it.close() } }
+        playEngine = null
+    }
+
     fun close() {
         renderHost?.let { host -> runCatching { host.close() } }
         renderHost = null
+        closePlayEngine()
         if (projects.hasProject()) projects.closeProject()
         headlessPhysics?.destroy()
         headlessPhysics = null

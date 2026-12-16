@@ -102,5 +102,4 @@ class IkRig {
     fun addBoneOffset(constraint: BoneOffsetConstraint) = constraint.also { boneOffsets += it }
     fun addLookAt(constraint: LookAtConstraint) = constraint.also { lookAt += it }
     fun addChain(constraint: ChainIkConstraint) = constraint.also { chains += it }
-    fun addLookSpread(constraint: LookSpreadConstraint) = constraint.also { lookSpreads += it }
 }

@@ -2,6 +2,10 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,7 +14,7 @@ import kotlin.test.fail
 
 /** The AI kit must not drift from the engine: every hand-written name resolves, every generated table is current. */
 class AiKitSyncTest {
-    private val rendered by lazy { AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID) }
+    private val rendered by lazy { AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
     private val areas = EditorOperations.all.map { it.area }.toSet()
 
     @Test
@@ -77,6 +81,23 @@ class AiKitSyncTest {
     }
 
     @Test
+    fun AiKit_McpConfigs_StartTheInstalledServer_ThroughCmdOnWindows() {
+        val windows = AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = true)
+        listOf(".mcp.json" to "mcpServers", ".vscode/mcp.json" to "servers").forEach { (path, key) ->
+            fun server(files: Map<String, String>) =
+                Json.parseToJsonElement(files.getValue(path)).jsonObject.getValue(key).jsonObject.getValue(AiKit.MCP_SERVER).jsonObject
+            val onWindows = server(windows)
+            assertEquals("cmd", onWindows.getValue("command").jsonPrimitive.content, path)
+            assertEquals(listOf("/c", AiKit.MCP_COMMAND), onWindows.getValue("args").jsonArray.map { it.jsonPrimitive.content }, path)
+            val elsewhere = server(rendered)
+            assertEquals(AiKit.MCP_COMMAND, elsewhere.getValue("command").jsonPrimitive.content, path)
+            assertTrue("args" !in elsewhere, path)
+        }
+        assertEquals(rendered - setOf(".mcp.json", ".vscode/mcp.json"), windows - setOf(".mcp.json", ".vscode/mcp.json"), "only the MCP configs differ")
+        assertTrue(AiKit.isWindows("Windows 11") && !AiKit.isWindows("Linux") && !AiKit.isWindows("Mac OS X"))
+    }
+
+    @Test
     fun AiKit_GoldenCopyIsUpToDate() {
         val dir = File(GOLDEN_DIR)
         val expected = golden()
@@ -119,7 +140,9 @@ class AiKitSyncTest {
             The AI files New Project writes, rendered for a project named `$GOLDEN_PROJECT`. A folder or file whose name
             starts with `.` in a project starts with `_` here (`_claude/skills/` is `.claude/skills/`), so the engine
             repository's own AI tools do not load the kit as their skills. The kit manifest (`${AiKit.MANIFEST}`) and the
-            `.gitignore` entries are not shown.
+            `.gitignore` entries are not shown. The MCP configs (`_mcp.json`, `_vscode/mcp.json`) are shown as written on
+            macOS and Linux (`"command": "${AiKit.MCP_COMMAND}"`); on Windows they start the server with
+            `"command": "cmd", "args": ["/c", "${AiKit.MCP_COMMAND}"]`.
 
         """.trimIndent()
     }

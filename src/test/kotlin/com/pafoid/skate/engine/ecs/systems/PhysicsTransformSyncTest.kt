@@ -150,6 +150,23 @@ class PhysicsTransformSyncTest {
     }
 
     @Test
+    fun running_ObjectSpawnedDuringPlay_GainsABodyAndFalls() {
+        scene.start()
+        repeat(3) { physics.fixedUpdate(dt) }
+
+        // Added as a game spawns it: no cache invalidation, no edit-mode frame
+        val crate = boxObject("Crate", Vector3f(4f, 10f, 0f))
+        scene.addChild(crate)
+        physics.fixedUpdate(dt)
+
+        val crateBody = crate.components.filterIsInstance<RigidBody3D>().first()
+        assertNotNull(crateBody.rawBody, "a body added while running is registered on the next step")
+        assertEquals(2, physics.worldBodyCount)
+        repeat(10) { physics.fixedUpdate(dt) }
+        assertTrue(crateBody.rawBody!!.getLocation(Vector3f()).y < 10f, "the spawned body is simulated")
+    }
+
+    @Test
     fun editMode_AddedAndRemovedObjects_GainAndLoseBodies() {
         val crate = boxObject("Crate", Vector3f(4f, 0f, 0f))
         harness.add(crate)
