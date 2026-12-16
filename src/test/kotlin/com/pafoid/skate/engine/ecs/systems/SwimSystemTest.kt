@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -18,12 +17,13 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterQueries
-import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.WaterRespawns
+import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

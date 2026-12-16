@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ContextBlocking
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectAction

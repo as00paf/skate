@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.render.renderer.passes
 
-import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.ColorTarget
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessParam

@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
@@ -10,11 +10,11 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -26,11 +26,12 @@ class ProjectWindowHorizontalScrollTest {
     private lateinit var window: ProjectWindow
     private lateinit var deep: File
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @BeforeEach
     fun setup() {
-
         val folders = File(dir, "Assets/Levels/Downtown/Plaza/Props/Benches/Wooden/Variants")
         folders.mkdirs()
         deep = File(folders, "bench_wooden_weathered_long_name.prefab.json").apply { writeText("{}") }

@@ -3,16 +3,16 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
-import com.pafoid.skate.engine.ecs.components.locomotionOf
-import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
-import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.ecs.components.locomotionOf
+import com.pafoid.skate.engine.ecs.systems.CharacterAnimationDriver
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.engine.gameplay.CharacterMotion
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.getComponent
 
 internal fun skaterPreset(): SkateControllerConfig = CharacterConfigs.load(Skater.CONFIG_PATH) { SkateControllerConfig() }
 

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
@@ -8,11 +9,10 @@ import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.editor.help.HelpRouter
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class HelpButtonClipTest {
 
@@ -49,7 +49,9 @@ class HelpButtonClipTest {
 
     private var lastProbe: Probe? = null
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest()
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest()
 
     private val search = ImString(64)
 

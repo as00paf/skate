@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -21,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test
 
 class MountAndRespawnSystemsTest {
 
-    private class FakeHandle(location: Vector3f = Vector3f(), yaw: Float = 0f) : FakeBodyHandle(location, yaw, mass = 1f)
+    private class FakeHandle(location: Vector3f = Vector3f(), yaw: Float = 0f) :
+        FakeBodyHandle(location, yaw, mass = 1f)
 
     private val dt = 1f / 60f
     private val scene = Scene("test").apply { isRunning = true }

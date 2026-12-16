@@ -18,10 +18,10 @@ import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -33,7 +33,9 @@ class DestructionInspectorsNarrowDockTest {
     private val scene = Scene("S")
     private lateinit var engine: Engine
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @BeforeEach
     fun setup() {

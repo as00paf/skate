@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.EventSystem
@@ -21,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager

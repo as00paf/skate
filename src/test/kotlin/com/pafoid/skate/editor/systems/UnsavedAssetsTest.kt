@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.engine.ecs.Scene
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.Scene
 
 class UnsavedAssetsTest {
     private class Doc(val kind: UnsavedKind, val name: String, var dirty: Boolean = true, var saveWorks: Boolean = true) {

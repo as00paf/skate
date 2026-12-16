@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -21,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

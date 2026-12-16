@@ -9,10 +9,10 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.RumbleManager
 import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class RumbleNarrowDockTest {
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
@@ -20,7 +20,9 @@ class RumbleNarrowDockTest {
     private var hasProject = true
     private lateinit var panel: InputTestPanel
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @BeforeEach
     fun setup() {

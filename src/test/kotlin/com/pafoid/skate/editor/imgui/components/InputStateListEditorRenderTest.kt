@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.ActionValue

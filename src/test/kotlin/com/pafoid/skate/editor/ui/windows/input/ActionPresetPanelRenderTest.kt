@@ -1,22 +1,21 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.events.KeyBindingsAction
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.RawInput
-import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class ActionPresetPanelRenderTest {
     private val events = EventSystem()
@@ -24,7 +23,9 @@ class ActionPresetPanelRenderTest {
     private val map = ActionMap()
     private lateinit var panel: ActionBindingsPanel
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @BeforeEach
     fun setup() {

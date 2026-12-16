@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -13,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter

@@ -1,7 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.input
-import com.pafoid.skate.templates.DiskSceneRig
-import com.pafoid.skate.engine.input.FakeRawInput
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -17,25 +14,27 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.UiNavigationActions
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
-import com.pafoid.skate.engine.gameplay.skate.player.skater
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
 import java.io.File
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 /** A new project's MainScene on real Bullet physics, driven through the engine's real input path. */
 class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCloseable {

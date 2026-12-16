@@ -1,8 +1,8 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions

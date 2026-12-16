@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach

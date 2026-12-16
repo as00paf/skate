@@ -1,10 +1,7 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.templates.prefabsOver
-import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
@@ -20,6 +17,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.blankAssets
+import com.pafoid.skate.templates.prefabsOver
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk

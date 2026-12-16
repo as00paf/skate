@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.OsmSamples
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import java.io.File
 

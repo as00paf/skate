@@ -67,6 +67,7 @@ object ImGuiTestHarness {
     }
 
     /** [open], run [body], then [close], also when [body] throws. */
+    @Suppress("LongParameterList")
     inline fun <T> use(
         width: Float = 1600f,
         height: Float = 1000f,
@@ -84,7 +85,8 @@ object ImGuiTestHarness {
     }
 
     /**
-     * [open] before each test, [close] after it: `@JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")`.
+     * [open] before each test, [close] after it:
+     * `@JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")`.
      * It opens before the class's own `@BeforeEach` methods run and closes after its `@AfterEach` methods.
      */
     class PerTest(
@@ -112,6 +114,7 @@ object ImGuiTestHarness {
      * One frame with one window named [name], placed at ([x], [y]) and sized [width] x [height] when they are given,
      * else where and as large as ImGui puts it.
      */
+    @Suppress("LongParameterList")
     inline fun windowFrame(
         name: String,
         x: Float = Float.NaN,

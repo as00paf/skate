@@ -11,12 +11,12 @@ import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class ControllerGraphViewTest {
     private val asset = AnimationControllerAsset(

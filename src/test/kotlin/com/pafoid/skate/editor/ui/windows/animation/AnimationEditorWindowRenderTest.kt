@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.editor.ui.handlers.projectIn
-import com.pafoid.skate.editor.imgui.keyStrings
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.handlers.projectIn
 import com.pafoid.skate.engine.animation.edit.CurveTangent
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
@@ -19,18 +19,20 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class AnimationEditorWindowRenderTest {
     @TempDir lateinit var dir: File
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     private fun frames(window: AnimationEditorWindow, n: Int = 2) = repeat(n) {
         ImGuiTestHarness.frame {
@@ -42,7 +44,9 @@ class AnimationEditorWindowRenderTest {
 
     @Test
     fun MocapClip_RendersInEveryView() {
-        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns keyStrings(mutableSetOf(), known = false) }
+        val engine = mockk<Engine>(relaxed = true) {
+            every { stringManager } returns keyStrings(mutableSetOf(), known = false)
+        }
         val projects = projectIn(dir)
         val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
         val walk = SkAnimFormat.fromAnimation(AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0])

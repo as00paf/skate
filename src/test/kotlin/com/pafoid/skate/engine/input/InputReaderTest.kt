@@ -2,11 +2,11 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.io.path.readText
 
 class InputReaderTest {
 

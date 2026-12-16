@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -17,17 +17,19 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class AnimatorWindowLayersRenderTest {
     @TempDir lateinit var dir: File
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @Test
     fun Layers_Render_WithEveryBlendAndMask_AndDrawOnlyKeys() {

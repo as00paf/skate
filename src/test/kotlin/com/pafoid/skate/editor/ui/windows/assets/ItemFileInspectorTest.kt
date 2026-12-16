@@ -1,10 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
@@ -14,7 +13,6 @@ import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
-import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

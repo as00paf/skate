@@ -11,8 +11,8 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
-import java.util.IdentityHashMap
 import org.joml.Matrix4f
+import java.util.IdentityHashMap
 
 /**
  * [MeshPart.vaoId] is the loader's mesh id (never reused), used by draw sorting and [deleteVAO]. Call [cleanUp] or

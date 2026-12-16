@@ -1,11 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
-import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction.CreateCamera
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
@@ -20,6 +15,11 @@ import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene

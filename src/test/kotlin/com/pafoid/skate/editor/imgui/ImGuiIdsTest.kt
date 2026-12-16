@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.engine.core.StringManager
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

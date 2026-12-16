@@ -6,18 +6,18 @@ import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
-import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.events.TrickCompleted
+import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
-import com.pafoid.skate.engine.getComponent
-import kotlin.reflect.KClass
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.getComponent
+import kotlin.reflect.KClass
 
 private val SKATER = arrayOf(
     PlayerController::class, SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class,

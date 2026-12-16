@@ -1,6 +1,9 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.events.AssetStoreEvent
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 import com.pafoid.skate.engine.events.Event
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -9,9 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.assets.attribution.LedgerEntry
-import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 
 class AssetStoreServiceTest {
     @TempDir

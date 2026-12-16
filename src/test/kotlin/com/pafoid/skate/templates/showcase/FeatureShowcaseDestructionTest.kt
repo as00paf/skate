@@ -1,8 +1,6 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.pathEchoAssets
 import com.pafoid.skate.engine.assets.cpumesh.CpuMeshReader
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
@@ -19,6 +17,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.physics3d.fracture.RuntimeFracture
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

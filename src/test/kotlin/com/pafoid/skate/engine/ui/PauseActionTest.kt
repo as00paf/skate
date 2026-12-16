@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ui
 
-import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -8,6 +7,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.junit.jupiter.api.Assertions.assertEquals

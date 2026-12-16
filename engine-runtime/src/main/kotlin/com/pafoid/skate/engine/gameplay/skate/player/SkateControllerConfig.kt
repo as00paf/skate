@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.LocomotionConfig
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
-import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import com.pafoid.skate.engine.gameplay.skate.input.ControlTuning
 import com.pafoid.skate.engine.gameplay.skate.input.TrickInputSettings
-import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 

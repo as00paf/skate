@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
@@ -14,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk

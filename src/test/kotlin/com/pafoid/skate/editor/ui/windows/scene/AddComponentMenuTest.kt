@@ -1,11 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
-import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.ecs.components.InputStateComponent
-import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.engine.addComponent
@@ -16,17 +13,20 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GameComponents
+import com.pafoid.skate.engine.ecs.components.InputStateComponent
+import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
-import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk

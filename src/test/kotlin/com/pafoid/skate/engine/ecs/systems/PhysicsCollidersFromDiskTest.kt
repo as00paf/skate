@@ -1,14 +1,13 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
@@ -20,8 +19,7 @@ import com.pafoid.skate.engine.physics3d.CompoundAndMeshColliderTest
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
-import com.pafoid.skate.engine.assets.prefab.PrefabType
+import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.mockk
 import org.joml.Vector3f

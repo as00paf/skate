@@ -1,28 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.components.imgui
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentType
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.components.getCachedFields
-import imgui.ImGui
-import imgui.flag.ImGuiWindowFlags
-import io.mockk.every
-import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import java.lang.reflect.Modifier
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.audio.AudioInspectorWindow
@@ -31,9 +9,31 @@ import com.pafoid.skate.editor.ui.windows.debug.ConsoleWindow
 import com.pafoid.skate.editor.ui.windows.debug.ProfilerWindow
 import com.pafoid.skate.editor.ui.windows.project.ProjectWindow
 import com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyWindow
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.config.FogMode
+import imgui.ImGui
+import imgui.flag.ImGuiWindowFlags
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
+import java.lang.reflect.Modifier
 
 class NarrowDockGuardTest {
 
@@ -47,7 +47,9 @@ class NarrowDockGuardTest {
     }
     private val fields = ArrayList<InspectorLayout.Field>()
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1200f)
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1200f)
 
     @BeforeEach
     fun setup() {

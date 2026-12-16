@@ -1,8 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -17,6 +15,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -123,7 +122,10 @@ class FollowCameraFromDiskTest {
         try {
             val rig = DiskSceneRig(dir)
             val physics = PhysicsSystem(debug, physics3d = world)
-            val follow = FollowCameraSystem({ from, to, r, exclude -> physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>()) }, rig.events)
+            val probe = CameraProbe { from, to, r, exclude ->
+                physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>())
+            }
+            val follow = FollowCameraSystem(probe, rig.events)
             val scene = rig.load(running = listOf(GameObjectManager(), TransformSystem(), physics, follow))
 
             val camera = scene.children.single { it.name == "Camera" }

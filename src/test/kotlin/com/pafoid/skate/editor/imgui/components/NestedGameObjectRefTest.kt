@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
@@ -11,17 +11,19 @@ import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class NestedGameObjectRefTest {
     private val scene = Scene("S").apply { addChild(GameObject("SpotCamera")); addChild(GameObject("DroneCam")) }
     private lateinit var engine: Engine
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(1200f, 900f, theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1200f, 900f, theme = "dark")
 
     @BeforeEach
     fun setup() {

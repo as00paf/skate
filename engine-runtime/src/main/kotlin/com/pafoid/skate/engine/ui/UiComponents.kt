@@ -6,11 +6,11 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Range
-import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector4f
+import kotlin.jvm.Transient as JvmTransient
 
 /** Largest canvas extent the inspector lets a stretched element's negative size delta reach. */
 const val UI_MAX_EXTENT = 16384.0

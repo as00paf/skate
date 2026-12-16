@@ -1,6 +1,5 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
@@ -22,6 +21,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.templates.blankAssets
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File

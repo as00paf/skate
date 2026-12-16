@@ -1,12 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
-import com.pafoid.skate.editor.ui.handlers.projectIn
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
+import com.pafoid.skate.engine.project.Project
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach

@@ -23,10 +23,10 @@ import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sqrt
-import org.joml.Vector3fc
 
 /** A Jolt constraint created for one [IPhysicsConstraint] (its `rawJoint`), with the counted reference that keeps it alive. */
 internal class JoltJoint(

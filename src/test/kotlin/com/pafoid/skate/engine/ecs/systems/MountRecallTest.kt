@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.EventSystem
@@ -30,6 +29,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
 import io.mockk.every
 import io.mockk.mockk

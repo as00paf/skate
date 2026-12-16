@@ -1,17 +1,17 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import io.mockk.every
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 
 class ProjectManagerCloseTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-close").toFile()

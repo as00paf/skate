@@ -7,15 +7,16 @@ import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
-import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class UnsavedAssetsModalRenderTest {
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     private fun frames(modal: UnsavedAssetsModal, n: Int = 2) = repeat(n) {
         ImGuiTestHarness.frame {

@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -35,6 +34,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f

@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.render.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 
 class SdfFontTest {
 

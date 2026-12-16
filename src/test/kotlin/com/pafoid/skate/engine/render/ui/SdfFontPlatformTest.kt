@@ -7,16 +7,16 @@ import com.pafoid.skate.engine.assets.decode.PlacedGlyph
 import com.pafoid.skate.engine.assets.decode.PlatformDecoders
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
-import java.awt.Color
-import java.awt.Font
-import java.awt.RenderingHints
-import java.awt.image.BufferedImage
-import java.io.File
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.awt.Color
+import java.awt.Font
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.File
 
 /** SDF atlases built through `PlatformDecoders.fonts` match the Java2D generator byte for byte. */
 class SdfFontPlatformTest {

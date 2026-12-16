@@ -1,14 +1,11 @@
 package com.pafoid.skate.editor.commands
 
-import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.EditAudioComponentCommand
 import com.pafoid.skate.editor.events.AudioAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.UndoRedoAction
-import com.pafoid.skate.engine.project.GameplaySettings
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.settings.AudioSettings
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.AudioActionHandler
@@ -19,6 +16,9 @@ import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.project.GameplaySettings
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.settings.AudioSettings
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

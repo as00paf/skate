@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.engine.addComponent
@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
-import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach

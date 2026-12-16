@@ -8,7 +8,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** A new showcase area fails [Parity_CoversEveryShowcaseArea] until it gets a view in [ShowcaseParityViews] (GameEngine.md rule 8). */
+/**
+ * A new showcase area fails [Parity_CoversEveryShowcaseArea] until it gets a view in [ShowcaseParityViews]
+ * (GameEngine.md rule 8).
+ */
 class FeatureShowcaseVulkanParityGpuTest {
 
     private val showcase = ShowcaseParityViews()
@@ -36,7 +39,8 @@ class FeatureShowcaseVulkanParityGpuTest {
         val glTerrain = showcase.settled.toMap()
         showcase.settled.clear()
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
-        assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
+        val terrainMessage = "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends"
+        assertEquals(glTerrain, showcase.settled.toMap(), terrainMessage)
         val (report, failures) = harness.compare("QA-16 full-frame parity (every pass)", views, gl, vk, ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)

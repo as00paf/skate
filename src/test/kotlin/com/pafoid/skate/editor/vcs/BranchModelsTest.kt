@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.vcs
 
+import com.pafoid.skate.editor.imgui.data.Theme
+import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
+import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
+import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.editor.vcs.BranchButtonModel.Click
 import com.pafoid.skate.editor.vcs.BranchButtonModel.Tone
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
@@ -9,10 +13,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.editor.imgui.data.Theme
-import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
-import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
-import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 
 class BranchModelsTest {
     private val root = File("p")

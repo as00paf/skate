@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.terrain
 
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -10,7 +11,6 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainWeights
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import kotlin.math.log2
 
 /**

@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
@@ -13,19 +13,19 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.ConditionOp
-import com.pafoid.skate.engine.animation.graph.ParameterDef
-import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.Blend2DChild
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef
-import com.pafoid.skate.engine.animation.graph.StateDef
-import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.assets.Assets
@@ -37,8 +37,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
-import io.mockk.mockk
 import io.mockk.every
+import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue

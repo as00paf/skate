@@ -17,10 +17,10 @@ import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
-import java.util.concurrent.Executor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.Executor
 
 private const val DT = 1f / 60f
 private const val FLIGHT_METRES = 2000f

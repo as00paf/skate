@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.navigation.NavBakeJob
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.ui.windows.assets.AiProfileFileInspector
@@ -28,7 +28,6 @@ import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,6 +36,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.lang.reflect.Modifier
@@ -57,7 +57,9 @@ class NavigationAiInspectorTest {
         setLocale(locale)
     }
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
 
     @BeforeEach
     fun setup() {

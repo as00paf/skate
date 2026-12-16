@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.gameplay.CharacterInput
-import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.ManualType
+import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import org.joml.Vector2f

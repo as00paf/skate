@@ -2,7 +2,6 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.data.SoundBuffer
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService

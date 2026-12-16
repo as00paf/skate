@@ -1,9 +1,7 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.pathEchoAssets
 import com.pafoid.skate.editor.project.Project
 import com.pafoid.skate.editor.vcs.VcsAuthor
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -20,13 +18,14 @@ import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File

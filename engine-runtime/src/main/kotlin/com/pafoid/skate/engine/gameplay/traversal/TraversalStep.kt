@@ -8,9 +8,9 @@ import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IkProbes
 import com.pafoid.skate.engine.physics3d.LedgeSearch
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.cos
-import org.joml.Vector3f
 
 enum class TraversalState { NONE, VAULT, GRAB, HANG, SHIMMY, CLIMB_UP, DROP, STEP_UP, WALL_CLIMB, LADDER, WALL_RUN }
 

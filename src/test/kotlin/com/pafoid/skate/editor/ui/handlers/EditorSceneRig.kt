@@ -36,7 +36,8 @@ fun projectIn(dir: File?): ProjectManager = mockk<ProjectManager>(relaxed = true
 class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
     val events = EventSystem()
     val serializer = Serializer()
-    val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+    val sceneManager =
+        SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
     val engine: Engine = mockk<Engine>(relaxed = true).also {
         every { it.eventSystem } returns events
         every { it.sceneManager } returns sceneManager
@@ -57,7 +58,10 @@ class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
         }
         val loading = LoadingRunner(events, InlineSteps)
         val session = EditorSession(engine, projects, undo)
-        return if (pick == null) SceneActionHandler(engine, projects, undo, editorCamera, loading, session)
-        else SceneActionHandler(engine, projects, undo, editorCamera, loading, session, pick)
+        return if (pick == null) {
+            SceneActionHandler(engine, projects, undo, editorCamera, loading, session)
+        } else {
+            SceneActionHandler(engine, projects, undo, editorCamera, loading, session, pick)
+        }
     }
 }

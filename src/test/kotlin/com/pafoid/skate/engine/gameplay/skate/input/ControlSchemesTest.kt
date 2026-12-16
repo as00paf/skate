@@ -6,17 +6,17 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
 import com.pafoid.skate.engine.input.ActionBinding.Key
-import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.Keys
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 class ControlSchemesTest {
 

@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.events.CodeEvent
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.STATUS_BAR_HEIGHT
+import com.pafoid.skate.editor.scripting.code.CodeStatusText
 import com.pafoid.skate.editor.ui.windows.vcs.BranchStatusButton
 import com.pafoid.skate.editor.ui.windows.vcs.VcsModals
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.editor.events.CodeEvent
-import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.editor.scripting.code.CodeStatusText
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond

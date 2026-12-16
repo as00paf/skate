@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.gameplay.swim
 
-import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.gameplay.WaterRespawns
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import org.junit.jupiter.api.Assertions.assertEquals

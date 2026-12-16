@@ -1,12 +1,8 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.editorEngine
-import com.pafoid.skate.templates.pathEchoAssets
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.data.SoundBuffer
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
@@ -32,6 +28,8 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.templates.editorEngine
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll

@@ -48,6 +48,7 @@ fun prefabsOver(assets: AssetsManager): PrefabsGenerator =
  * A relaxed engine wired as a running editor's for [com.pafoid.skate.editor.systems.ProjectManager]: these
  * services, and a [PrefabsGenerator] over itself.
  */
+@Suppress("LongParameterList")
 fun editorEngine(
     assets: AssetsManager,
     sceneManager: SceneManager,

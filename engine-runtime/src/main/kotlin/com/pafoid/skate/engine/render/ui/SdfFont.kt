@@ -1,5 +1,11 @@
 package com.pafoid.skate.engine.render.ui
 
+import com.pafoid.skate.engine.assets.cooked.CookedFonts
+import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.decode.FontFace
+import com.pafoid.skate.engine.assets.decode.PlacedGlyph
+import com.pafoid.skate.engine.assets.decode.PlatformDecoders
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -7,17 +13,11 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
-import com.pafoid.skate.engine.assets.cooked.CookedFonts
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.decode.FontFace
-import com.pafoid.skate.engine.assets.decode.PlacedGlyph
-import com.pafoid.skate.engine.assets.decode.PlatformDecoders
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ui.FontImportSettings
+import org.lwjgl.BufferUtils
 import java.io.File
 import kotlin.math.ceil
 import kotlin.math.sqrt
-import org.lwjgl.BufferUtils
 
 /**
  * [x],[y],[w],[h] is the atlas cell in texels, including the distance-field spread; [advance] is in base pixels; the

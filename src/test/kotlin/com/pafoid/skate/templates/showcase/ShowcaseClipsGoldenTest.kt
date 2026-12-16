@@ -1,9 +1,9 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.defaults.clips.ParkourClips
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import io.mockk.mockk

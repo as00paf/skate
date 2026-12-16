@@ -1,5 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
@@ -22,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import io.mockk.mockk

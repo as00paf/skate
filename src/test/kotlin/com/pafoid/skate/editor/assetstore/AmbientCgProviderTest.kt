@@ -3,6 +3,8 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.ambientcg.AmbientCgProvider
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,8 +20,6 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
-import com.pafoid.skate.engine.events.Event
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
 class AmbientCgProviderTest {
     @TempDir

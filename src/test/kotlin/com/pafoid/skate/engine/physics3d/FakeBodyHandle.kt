@@ -25,13 +25,13 @@ open class FakeBodyHandle(
     override var isKinematic = false
     override var angularVelocity = Vector3f()
     override var gravityScale = 1f
-    override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) {}
-    override fun setDamping(linear: Float, angular: Float) {}
-    override fun setAngularFactor(factor: Vector3f) {}
-    override fun applyCentralForce(force: Vector3f) {}
-    override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) {}
-    override fun applyTorqueImpulse(torque: Vector3f) {}
-    override fun applyForce(force: Vector3f, relPos: Vector3f) {}
+    override fun setContinuousCollision(motionThreshold: Float, sweptRadius: Float) = Unit
+    override fun setDamping(linear: Float, angular: Float) = Unit
+    override fun setAngularFactor(factor: Vector3f) = Unit
+    override fun applyCentralForce(force: Vector3f) = Unit
+    override fun applyImpulse(impulse: Vector3f, relPos: Vector3f) = Unit
+    override fun applyTorqueImpulse(torque: Vector3f) = Unit
+    override fun applyForce(force: Vector3f, relPos: Vector3f) = Unit
     override fun getLocation(out: Vector3f): Vector3f = out.set(location)
     override fun setLocation(location: Vector3f) { this.location.set(location) }
     override fun getRotation(out: Quaternionf): Quaternionf = out.set(rotation)

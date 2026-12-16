@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.animation.mocap
 
+import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.mocap.LandmarkSequence
 import com.pafoid.skate.engine.animation.mocap.Smoothing
@@ -8,7 +9,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
-import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 
 enum class TargetRig { SKATER, SELECTED }
 

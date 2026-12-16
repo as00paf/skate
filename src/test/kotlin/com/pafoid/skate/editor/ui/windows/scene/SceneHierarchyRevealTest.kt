@@ -10,13 +10,13 @@ import com.pafoid.skate.engine.ecs.Scene
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class SceneHierarchyRevealTest {
     private val scene = Scene("Reveal")
@@ -27,11 +27,12 @@ class SceneHierarchyRevealTest {
     private lateinit var window: SceneHierarchyWindow
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @BeforeEach
     fun setup() {
-
         rows.forEach { scene.addChild(it) }
         scene.addChild(park)
         park.addChild(ramp)

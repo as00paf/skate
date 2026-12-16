@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityOptions
 import com.pafoid.skate.editor.assetimport.osm.CityRequest
 import com.pafoid.skate.editor.assetimport.osm.OsmDataTest
 import com.pafoid.skate.editor.events.CityImportAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.CityImportActionHandler

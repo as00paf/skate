@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.animation.edit
 
 import org.joml.Quaternionf
-import kotlin.math.acos
 import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.sqrt
 
 /** On `[x, y, z, w]` float rows. */

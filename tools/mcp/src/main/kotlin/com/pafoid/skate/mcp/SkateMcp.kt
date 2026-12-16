@@ -2,12 +2,12 @@ package com.pafoid.skate.mcp
 
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.operations.EditorOperations
-import com.pafoid.skate.editor.operations.OpAttachment
-import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpAttachment
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
+import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.findProjectFile
@@ -18,9 +18,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

@@ -1,17 +1,17 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.mocap.MocapPhase
-import com.pafoid.skate.editor.animation.mocap.VideoMocapOptions
-import com.pafoid.skate.editor.animation.mocap.VideoToAnimationController
 import com.pafoid.skate.editor.animation.mocap.VideoInfo
+import com.pafoid.skate.editor.animation.mocap.VideoMocapOptions
 import com.pafoid.skate.editor.animation.mocap.VideoPlayer
-import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
-import com.pafoid.skate.engine.render.rhi.RhiTexture
+import com.pafoid.skate.editor.animation.mocap.VideoToAnimationController
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.render.rhi.RhiTexture
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk

@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.operations.TerrainOps.Target
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.terrain.TerrainEditing
 import com.pafoid.skate.editor.terrain.TerrainStampHandles
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
@@ -15,7 +16,6 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds

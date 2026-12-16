@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionBinding.GamepadAxis
 import com.pafoid.skate.engine.input.ActionBinding.GamepadButton
@@ -9,6 +8,7 @@ import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.ui.GameOption
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 enum class TrickStyle {

@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.RaiseFarPlaneCommand
 import com.pafoid.skate.editor.events.OceanAction
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.OceanActionHandler
 import com.pafoid.skate.engine.addComponent
@@ -29,7 +29,6 @@ import com.pafoid.skate.engine.environment.OceanMask
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,6 +36,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class OceanInspectorTest {
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
@@ -46,7 +46,9 @@ class OceanInspectorTest {
     private lateinit var engine: Engine
     private val tracker = InspectorEditTracker { 0L }
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1600f, 1600f, theme = "dark")
 
     @BeforeEach
     fun setup() {

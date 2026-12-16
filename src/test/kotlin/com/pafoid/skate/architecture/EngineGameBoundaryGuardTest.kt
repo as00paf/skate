@@ -1,13 +1,13 @@
 package com.pafoid.skate.architecture
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
 import com.pafoid.skate.engine.scripting.modules.FORBIDDEN_MODULE_PACKAGES
 import com.pafoid.skate.engine.scripting.modules.ModuleClasspath
 import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File

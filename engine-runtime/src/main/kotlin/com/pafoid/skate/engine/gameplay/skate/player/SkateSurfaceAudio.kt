@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
@@ -14,13 +15,12 @@ import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
-import java.util.Collections
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.reflect.KClass
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 
 object BoardSurfaceEvents {
 

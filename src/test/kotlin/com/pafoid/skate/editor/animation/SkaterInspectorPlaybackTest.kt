@@ -2,22 +2,22 @@ package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
-import com.pafoid.skate.engine.gameplay.skate.player.animate
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
+import com.pafoid.skate.engine.gameplay.skate.player.animate
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import org.joml.Matrix4f
 import org.joml.Vector2f

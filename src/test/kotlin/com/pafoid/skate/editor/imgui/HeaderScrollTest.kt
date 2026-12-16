@@ -4,10 +4,10 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class HeaderScrollTest {
 
@@ -39,7 +39,9 @@ class HeaderScrollTest {
         }
     }
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest()
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest()
 
     private fun frames(probe: Probe, n: Int) = repeat(n) {
         ImGuiTestHarness.frame {

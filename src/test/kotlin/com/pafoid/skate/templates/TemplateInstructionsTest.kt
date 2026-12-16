@@ -3,7 +3,6 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -13,6 +12,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.BindingNames
@@ -20,16 +20,15 @@ import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.scheme
+import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ProjectStrings
-import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
-import com.pafoid.skate.engine.ui.UiActions
-import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest

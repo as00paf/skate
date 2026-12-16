@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.TransformAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.editor.ui.handlers.TransformActionHandler

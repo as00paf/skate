@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.settings.Spacing
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import imgui.ImGui
@@ -13,12 +12,12 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import io.mockk.every
 import io.mockk.mockk
-import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class TrailingButtonsTest {
 
@@ -63,7 +62,9 @@ class TrailingButtonsTest {
     private val listText = ImString("ui.default.text.with.a.long.key", 256)
     private val combo = ImInt(0)
 
-    @JvmField @RegisterExtension val imGuiContext = ImGuiTestHarness.PerTest()
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest()
 
     @AfterEach
     fun teardown() {

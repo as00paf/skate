@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
 import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

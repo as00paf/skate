@@ -1,19 +1,24 @@
 package com.pafoid.skate.editor.ui.windows.project
 
-import com.pafoid.skate.editor.ui.handlers.InlineSteps
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.ExportMemory
 import com.pafoid.skate.editor.project.ExportSummary
 import com.pafoid.skate.editor.project.ExportWizard
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.editor.settings.AppearanceSettings
+import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
+import com.pafoid.skate.editor.settings.Spacing
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -24,9 +29,12 @@ import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportArt
+import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportNotice
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportResult
@@ -41,13 +49,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.editor.imgui.TrailingButtons
-import com.pafoid.skate.editor.project.ProjectImages
-import com.pafoid.skate.editor.settings.AppearanceSettings
-import com.pafoid.skate.editor.settings.Density
-import com.pafoid.skate.editor.settings.Spacing
-import com.pafoid.skate.engine.physics3d.Physics3DFactory
-import com.pafoid.skate.engine.utils.ExportFailure
 
 class ExportDialogSettingsTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-export-ui").toFile()
@@ -74,7 +75,11 @@ class ExportDialogSettingsTest {
         val projects = ProjectManager(engine)
         val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))
         val undo = UndoRedoManager(events, mockk(relaxed = true))
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, InlineSteps), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
+        val session = EditorSession(engine, projects, undo)
+        ProjectActionHandler(
+            engine, projects, settings, undo, mockk(relaxed = true),
+            LoadingRunner(events, InlineSteps), session = session,
+        )
         events.publish(ProjectEvent.CreateProjectRequested("P", dir.absolutePath))
         val project = projects.currentProject!!
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }

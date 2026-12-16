@@ -1,7 +1,5 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.blankAssets
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -31,6 +29,7 @@ import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.ContainerSide
 import com.pafoid.skate.engine.ui.InventoryScreenSystem
 import com.pafoid.skate.engine.ui.InventoryTarget
+import com.pafoid.skate.templates.blankAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector2f

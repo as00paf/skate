@@ -1,24 +1,21 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.DiskSceneRig
-import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.editor.imgui.components.InputActionRefs
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
-import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
+import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
-import io.mockk.every
+import com.pafoid.skate.engine.input.FakeRawInput
+import com.pafoid.skate.templates.DiskSceneRig
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame

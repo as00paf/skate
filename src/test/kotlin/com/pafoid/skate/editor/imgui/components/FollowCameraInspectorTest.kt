@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
-import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector2f

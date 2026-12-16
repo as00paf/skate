@@ -1,7 +1,5 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.blankAssets
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -22,6 +20,7 @@ import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.templates.blankAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

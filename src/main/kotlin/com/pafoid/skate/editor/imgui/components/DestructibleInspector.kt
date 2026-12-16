@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.components.DestructibleInspectorModel.FractureStatus
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
@@ -18,7 +19,6 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.destruction.BreakPreview
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
-import com.pafoid.skate.editor.imgui.components.DestructibleInspectorModel.FractureStatus
 import imgui.ImGui
 import org.joml.Vector3f
 

@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
-import imgui.flag.ImGuiDockNodeFlags as PublicFlags
 import imgui.internal.ImGuiDockNode
 import imgui.internal.flag.ImGuiDockNodeFlags
+import imgui.flag.ImGuiDockNodeFlags as PublicFlags
 
 object DockLayoutFlags {
     /** Hides the tab bar while the node holds one window; no window-list button. */

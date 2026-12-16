@@ -1,9 +1,6 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
@@ -43,6 +40,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f

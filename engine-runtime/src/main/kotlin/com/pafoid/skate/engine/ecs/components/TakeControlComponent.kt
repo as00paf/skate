@@ -2,9 +2,9 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.input.InputActionRef
-import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.jvm.Transient as JvmTransient
 
 /**
  * Giving control back restores the source it had (None for a showcase puppet, or [releaseSource]) and the camera that

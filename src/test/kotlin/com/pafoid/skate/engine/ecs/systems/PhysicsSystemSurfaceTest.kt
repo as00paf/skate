@@ -10,11 +10,15 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysics3D
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.TerrainWeights
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -24,10 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.physics3d.PhysicsBackends
-import com.pafoid.skate.engine.terrain.TerrainWeights
-import com.pafoid.skate.engine.physics3d.IPhysics3D
 
 class PhysicsSystemSurfaceTest {
 

@@ -1,17 +1,17 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.UiNavigationActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.input.ActionDefinition
-import com.pafoid.skate.engine.input.Keys
 
 class ActionBindingsModelTest {
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
