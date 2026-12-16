@@ -45,6 +45,9 @@ object ShaderConst {
         const val SUN_DIRECTION = "uSunDirection"
         const val SUN_COLOR = "uSunColor"
 
+        const val TONE_CURVE = "uToneCurve"
+        const val EXPOSURE_EV = "uExposureEv"
+
         const val FOG_COLOR = "uFogColor"
         const val FOG_DENSITY = "uFogDensity"
         const val FOG_MODE = "uFogMode"
@@ -67,6 +70,8 @@ object ShaderConst {
 
         const val EMISSIVE_TEXTURE = "u_EmissiveTexture"
         const val HAS_EMISSIVE_TEXTURE = "u_HasEmissiveTexture"
+        const val BASE_COLOR_TEXTURE_SRGB = "u_BaseColorTextureSrgb"
+        const val EMISSIVE_TEXTURE_SRGB = "u_EmissiveTextureSrgb"
         const val EMISSIVE_FACTOR = "u_EmissiveFactor"
 
         const val AO_TEXTURE = "u_AOTexture"
