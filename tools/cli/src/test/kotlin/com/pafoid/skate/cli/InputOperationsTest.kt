@@ -16,7 +16,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /** `skate op input.editBindings` and `input.editProjectActions` on a headless session, saved to the project. */
 class InputOperationsTest {
