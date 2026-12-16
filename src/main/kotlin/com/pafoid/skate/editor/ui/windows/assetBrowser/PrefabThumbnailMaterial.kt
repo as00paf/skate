@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabCatalog
-import com.pafoid.skate.game.prefabs.PrefabEntry
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabEntry
 import java.io.File
 
 /**

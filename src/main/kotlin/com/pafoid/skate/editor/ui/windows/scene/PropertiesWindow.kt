@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
 import com.pafoid.skate.editor.events.ViewportAction.RenameComponent
@@ -134,7 +133,7 @@ class PropertiesWindow(
                 ) || it.javaClass.simpleName.contains(searchString.get())
             }
             components.sortedBy { it.javaClass.simpleName }.forEach { component ->
-                renderComponentWithContextMenu(go, component)
+                renderComponentWithContextMenu(component)
             }
 
             emptySpaceMenu(go)
@@ -166,7 +165,7 @@ class PropertiesWindow(
         }
     }
 
-    private fun renderComponentWithContextMenu(go: GameObject, component: Component) {
+    private fun renderComponentWithContextMenu(component: Component) {
         val headerLabel = component.name
         
         if (ImGui.collapsingHeader(headerLabel)) {

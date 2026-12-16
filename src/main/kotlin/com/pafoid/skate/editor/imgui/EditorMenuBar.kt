@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Color
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.EDITOR_MENU_BAR_HEIGHT

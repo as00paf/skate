@@ -18,7 +18,6 @@ import com.pafoid.skate.editor.vcs.VcsWindows
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
-import com.pafoid.skate.editor.vcs.ConflictPrompt
 
 class ConflictsDialog(
     private val engine: Engine,

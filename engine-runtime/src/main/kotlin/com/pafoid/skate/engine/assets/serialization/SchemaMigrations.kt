@@ -10,8 +10,15 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Files without a `schema` field are version 0. */
 enum class FileKind(val currentSchema: Int) {
     SCENE(3),
+
+    /** `skate/code/module.json` in an exported pack (PackedGameModule). */
+    GAME_MODULE(1),
+
     PREFAB(2),
-    PROJECT(1)
+    PROJECT(1),
+
+    /** The binary `.skmodel` (CookedModelFormat.VERSION), checked by its own header, not a JSON `schema` field. */
+    COOKED_MODEL(2)
 }
 
 class UnsupportedSchemaException(kind: FileKind, found: Int) :

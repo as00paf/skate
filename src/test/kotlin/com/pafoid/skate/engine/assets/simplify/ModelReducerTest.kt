@@ -51,7 +51,9 @@ class ModelReducerTest {
     @Test
     fun GenerateLods_WritesDecreasingLevels(@TempDir dir: File) {
         val source = copy("bowl.obj", dir)
-        val lods = ModelReducer.generateLods(source)
+        val lods = ModelReducer.DEFAULT_LOD_RATIOS.mapIndexed { i, ratio ->
+            ModelReducer.lodFile(source, i + 1).let { it to ModelReducer.reduce(source, it, ratio) }
+        }
         assertEquals(listOf("bowl_lod1.glb", "bowl_lod2.glb", "bowl_lod3.glb"), lods.map { it.first.name })
         val counts = lods.map { triangles(it.first) }
         assertTrue(counts.zipWithNext().all { (a, b) -> b < a }, "each level is smaller: $counts")

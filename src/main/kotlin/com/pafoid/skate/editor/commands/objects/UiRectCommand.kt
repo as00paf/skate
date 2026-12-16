@@ -1,15 +1,11 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ui.UIElementComponent
 
-class UiRectCommand(
-    private val gameObject: GameObject,
-    private val element: UIElementComponent,
-    private val before: Rect,
-    private val after: Rect,
-) : Command {
+class UiRectCommand(gameObject: GameObject, element: UIElementComponent, before: UiRectCommand.Rect, after: UiRectCommand.Rect) :
+    SetValueCommand<UiRectCommand.Rect>(before, after, { gameObject.name }, { it.applyTo(element) }) {
     data class Rect(
         val x: Float, val y: Float, val width: Float, val height: Float,
         val pivotX: Float = 0f, val pivotY: Float = 0f,
@@ -27,9 +23,4 @@ class UiRectCommand(
             )
         }
     }
-
-    override fun execute() = after.applyTo(element)
-    override fun undo() = before.applyTo(element)
-    override fun getDisplayName(): String = "Edit UI rect"
-    override fun getTargetName(): String? = gameObject.name
 }

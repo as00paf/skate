@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.ReportsFailure
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 

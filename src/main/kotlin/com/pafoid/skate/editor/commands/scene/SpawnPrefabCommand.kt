@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.commands.scene
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
 import org.joml.Vector3f
 
 class SpawnPrefabCommand(
@@ -22,7 +22,8 @@ class SpawnPrefabCommand(
     override fun execute() {
         val result = prefabsGenerator.spawn(prefabType, position, material)
         createdObject = result
-        gameObjectManager.addGameObject(result)
+        // Into [scene] itself: the object manager's own scene is another one in a headless session (none loaded).
+        gameObjectManager.addGameObject(result, scene)
         scene.isDirty = true
     }
 

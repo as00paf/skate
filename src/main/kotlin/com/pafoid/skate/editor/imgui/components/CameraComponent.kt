@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import imgui.ImGui
 
 
 fun CameraComponent.imgui(engine: Engine) {

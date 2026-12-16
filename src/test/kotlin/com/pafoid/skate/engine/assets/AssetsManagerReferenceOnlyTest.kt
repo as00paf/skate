@@ -11,8 +11,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -55,7 +53,6 @@ class AssetsManagerReferenceOnlyTest {
         assertNull(texture.rhi)
         assertEquals(-1, texture.texId)
         assertSame(texture, assets.getTexture(path))
-        assertSame(texture, assets.loadTextureResult(path).getOrNull())
         assertNull(assets.getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE).rhi)
         assertEquals(emptyList<String>(), assets.missingReferences)
     }
@@ -69,7 +66,7 @@ class AssetsManagerReferenceOnlyTest {
         val root = model.skeleton!!.rootBone
         assertEquals(2, model.skeleton!!.boneCount)
         assertEquals(listOf("Hips", "Spine"), listOf(root.name) + root.children.map { it.name })
-        assertSame(model, assets.loadModelResult(path).getOrNull())
+        assertSame(model, assets.loadModel(path))
         assertEquals(emptyList<String>(), assets.missingReferences, "the material's texture is not loaded")
     }
 
@@ -79,7 +76,7 @@ class AssetsManagerReferenceOnlyTest {
         val sound = assets.getSound(path)
         assertEquals(path, sound.filePath)
         assertEquals(-1, sound.bufferId)
-        assertSame(sound, assets.loadSoundResult(path).getOrNull())
+        assertSame(sound, assets.getSound(path))
     }
 
     @Test
@@ -90,9 +87,7 @@ class AssetsManagerReferenceOnlyTest {
         val clip = File(dir, "gone.fbx").path
 
         assertEquals(texture, assets.getTexture(texture).filePath, "the reference survives")
-        assertFalse(assets.loadTextureResult(texture).isSuccess)
         assertTrue(assets.loadModel(model).mesh.isEmpty())
-        assertFalse(assets.loadModelResult(model).isSuccess)
         assertEquals(-1, assets.getSound(sound).bufferId)
         assertThrows<FileNotFoundException> { assets.loadAnimationSync(clip) }
         assertNull(assets.resolveTexture("Assets/Textures/packed.png"))
@@ -100,7 +95,7 @@ class AssetsManagerReferenceOnlyTest {
         assertNull(assets.resolveAnimation("Assets/Animations/packed.fbx"))
 
         assertEquals(
-            listOf(texture, texture, model, model, sound, clip, "Assets/Textures/packed.png", "Assets/Models/packed.glb", "Assets/Animations/packed.fbx"),
+            listOf(texture, model, sound, clip, "Assets/Textures/packed.png", "Assets/Models/packed.glb", "Assets/Animations/packed.fbx"),
             assets.missingReferences,
         )
         assertEquals(7, logger.logs.count { it.level == LogLevel.WARN && it.message.startsWith("Missing asset") })
@@ -115,6 +110,8 @@ class AssetsManagerReferenceOnlyTest {
         val path = File(dir, "later.png").path
         assets.getTexture(path)
         file("later.png")
-        assertNotNull(assets.loadTextureResult(path).getOrNull())
+        val texture = assets.getTexture(path)
+        assertSame(texture, assets.getTexture(path), "cached once the file exists")
+        assertEquals(listOf(path), assets.missingReferences)
     }
 }

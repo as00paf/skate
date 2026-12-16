@@ -71,4 +71,9 @@ class CompletionLogicTest {
         assertEquals(listOf("name: String", "deep: Boolean"), hint.parameters)
         assertNull(ParameterHints.at("scene.find(\"a\")", 15, sigs))
     }
+
+    @Test
+    fun ParameterHints_ArrowInAFunctionTypeIsNotAClosingBracket() {
+        assertEquals(listOf("block: (Float) -> Unit", "n: Int"), ParameterHints.parameters("fun f(block: (Float) -> Unit, n: Int)"))
+    }
 }

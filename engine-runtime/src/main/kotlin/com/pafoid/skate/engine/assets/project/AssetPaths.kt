@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.cooked.CookedFontFormat
 import com.pafoid.skate.engine.assets.cooked.CookedModelFormat
 import com.pafoid.skate.engine.assets.cooked.TextureCooker

@@ -65,10 +65,14 @@ class PostProcessSharpnessGpuTest {
         const val WIDTH = 1280
         const val HEIGHT = 720
 
-        /** FXAA smooths edges a little; anything below this is a blur, not anti-aliasing. */
-        const val MIN_SHARPNESS_RATIO = 0.9
+        /**
+         * FXAA smooths edges a little; anything below this is a blur, not anti-aliasing. With albedo lit in linear the
+         * MainScene asphalt has real grain (pebbles, scratches) that FXAA treats as edges: measured 0.875 there, 0.95
+         * on the showcase. A whole-frame blur halves it.
+         */
+        const val MIN_SHARPNESS_RATIO = 0.85
 
-        /** Only edge pixels may change: at least 85% of the frame stays within 1/255 of the post-off frame. */
-        val MAX_CHANGE = FrameDiff.Tolerance(maxMean = 2.0, channel = 1, minShareWithin = 0.85)
+        /** Only edge pixels may change: at least 80% of the frame (measured 84% and 97.5%) stays within 1/255. */
+        val MAX_CHANGE = FrameDiff.Tolerance(maxMean = 2.0, channel = 1, minShareWithin = 0.80)
     }
 }

@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.objects.ApplyPrefabOverridesCommand
 import com.pafoid.skate.editor.commands.objects.RevertPrefabOverrideCommand
 import com.pafoid.skate.editor.commands.scene.SpawnPrefabCommand
+import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.serialization.Vector3fSerializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -12,8 +14,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -64,10 +64,9 @@ object PrefabOps {
             val engine = session.engine
             val before = scene.children.toSet()
             session.execute(SpawnPrefabCommand(args.prefab, args.position, args.material, engine.prefabsGenerator, engine.gameObjectManager, scene))
-            // The command adds to the object manager's scene, which a headless session has not started.
             val spawned = scene.children.firstOrNull { it !in before } ?: run {
                 session.undo()
-                throw OpFailure("The spawned ${args.prefab.name} did not reach scene '${scene.name}': its object manager runs another scene")
+                throw OpFailure("The spawned ${args.prefab.name} did not reach scene '${scene.name}'")
             }
             scene.isDirty = true
             return OpResult.Ok(buildJsonObject { put("changed", true); put("entity", spawned.name) })

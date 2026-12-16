@@ -1,25 +1,11 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.engine.ecs.GameObjectRef
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.ecs.GameObject
 
-class RenameGameObjectCommand(
-    gameObject: GameObject,
-    private val newName: String,
-    private val oldName: String
-) : Command {
-    private val gameObjectRef = GameObjectRef(gameObject)
-    /** Found again by guid after a prefab instance rebuild. */
-    private val gameObject: GameObject get() = gameObjectRef.get()
-    override fun execute() {
-        gameObject.name = newName
-    }
-
-    override fun undo() {
-        gameObject.name = oldName
-    }
-
-    override fun getDisplayName(): String = "Rename ${gameObject.name}"
-    override fun getTargetName(): String? = gameObject.name
+class RenameGameObjectCommand private constructor(ref: GameObjectRef, newName: String, oldName: String) :
+    SetValueCommand<String>(oldName, newName, { ref.get().name }, { ref.get().name = it }) {
+    /** The object is found again by guid after a prefab instance rebuild. */
+    constructor(gameObject: GameObject, newName: String, oldName: String) : this(GameObjectRef(gameObject), newName, oldName)
 }

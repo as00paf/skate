@@ -39,10 +39,6 @@ class ScriptDocument(val file: File, text: String) {
         savedText = text
     }
 
-    fun reloadFrom(newText: String) {
-        text = newText
-        savedText = newText
-    }
 
     fun setDiagnostics(source: DiagnosticSource, errors: List<ScriptDiagnostic>) {
         diagnostics = diagnostics.filter { it.source != source } + errors

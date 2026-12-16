@@ -12,7 +12,6 @@ import com.pafoid.skate.editor.search.data.SearchResultWithCategory
 import com.pafoid.skate.editor.search.history.SearchHistory
 import com.pafoid.skate.editor.search.history.SearchHistoryEntry
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.ImVec4
 import imgui.flag.ImGuiCol
@@ -25,7 +24,6 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import kotlinx.coroutines.Job
-import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import java.io.File
 
 class SearchEverywhereWindow(

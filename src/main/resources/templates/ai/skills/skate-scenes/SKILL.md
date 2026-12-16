@@ -40,9 +40,8 @@ by editing `.scene` files: operations keep ids, references and defaults right, a
 {"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Ramp", "halfExtents": "2,0.25,4"}}
 {"op": "entity.reparent", "args": {"scene": "MainScene", "entity": "Ramp", "parent": "Level"}}
 {"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Level/Ramp", "position": "0,0.5,6", "rotation": "-12,0,0"}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Level/Ramp", "type": "BoxCollider3D"}}
-{"op": "component.add", "args": {"scene": "MainScene", "entity": "Level/Ramp", "type": "RigidBody3D"}}
-{"op": "component.set", "args": {"scene": "MainScene", "entity": "Level/Ramp", "component": "RigidBody3D", "fields": {"bodyType": "Static", "friction": 0.8}}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Level/Ramp", "component": "RigidBody3D", "fields": {"friction": 0.8}}}
+{"op": "prefab.spawn", "args": {"scene": "MainScene", "prefab": "RAIL", "position": {"x": 3, "y": 0, "z": 2}}}
 {"op": "entity.createLight", "args": {"scene": "MainScene", "type": "POINT", "name": "RampLight"}}
 {"op": "entity.transform", "args": {"scene": "MainScene", "entity": "RampLight", "position": "0,4,6"}}
 {"op": "entity.create", "args": {"scene": "MainScene", "name": "PlayerStart", "position": "0,1,-4"}}
@@ -56,11 +55,13 @@ skate op entity.get . --scene MainScene --path Level/Ramp
 
 What to know about these operations:
 
-- `entity.createPrimitive` makes a Transform and a Mesh Renderer only, at `0,1,0`, with `halfExtents` as its
-  scale. Add a collider and a Rigid Body yourself for anything solid. The collider's size follows the scale, so a
-  default `BoxCollider3D` fits a cube primitive.
-- A body that never moves is `Static`; one moved by physics is `Dynamic` (the default); one moved by a script is
-  `Kinematic`. Physics details are in `skate-physics`.
+- `entity.createPrimitive` makes a solid object at `0,1,0`, with `halfExtents` as its scale: a Mesh Renderer, a
+  collider that fits the mesh (box for a cube or plane, capsule for a sphere, cylinder for a cylinder) and a
+  `Static` Rigid Body. `--body DYNAMIC` makes it fall and get pushed, `KINEMATIC` lets a script move it, `NONE`
+  leaves the collider alone (no body). The collider scales with the Transform, like the mesh.
+- A body that never moves is `Static`; one moved by physics is `Dynamic`; one moved by a script is `Kinematic`.
+  Physics details are in `skate-physics`.
+- `prefab.spawn` places a built-in prefab (the rail here) with its own mesh, colliders and body (next section).
 - Empty entities (`PlayerStart`) are markers a script finds by name (`ctx.scene.find("PlayerStart")`).
 
 ## Prefabs
@@ -70,8 +71,8 @@ volume, spawn point...; the list is in `references/operations.md`). An instance 
 fields you change on it are **overrides**, listed in its `PrefabInstance`. `prefab.applyOverrides` writes them
 into the prefab file (every instance follows); `prefab.revertOverrides` drops them.
 
-`prefab.spawn` works in the editor only for now: from the command line or MCP it fails ("did not reach scene").
-Headless, build the object from a primitive and components instead (worked example above).
+`prefab.spawn` works the same from the editor, the command line and MCP. `--position` is a vector as a scene file
+stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in surfaces (`CONCRETE`, `METAL`...).
 
 ## Look: materials, lights, environment
 
@@ -86,6 +87,7 @@ Headless, build the object from a primitive and components instead (worked examp
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
+- Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
 ## Terrain, water, navigation
@@ -100,7 +102,8 @@ Headless, build the object from a primitive and components instead (worked examp
 
 - Using a path that is not unique (two children called `Cube`): rename first (`entity.rename`).
 - Setting a field with a made-up name or shape: copy the field from `entity.get` and change the value only.
-- Expecting a primitive to collide: it has no collider until you add one.
+- Expecting a primitive to fall: `entity.createPrimitive` makes it `Static` unless you pass `--body DYNAMIC`.
+- Adding a second collider to a primitive: it already has one that fits; change its fields instead.
 - Moving level geometry and forgetting the navigation bake.
 - Editing the `.scene` JSON by hand: the editor overwrites it, and ids or references break.
 

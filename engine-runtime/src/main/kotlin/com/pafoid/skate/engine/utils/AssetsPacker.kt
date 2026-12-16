@@ -1,6 +1,10 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.scripting.host.KotlinScriptCooker
+import com.pafoid.skate.engine.scripting.modules.CODE_DIR
+import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
+import com.pafoid.skate.engine.scripting.modules.ProjectCodeCompiler
+import com.pafoid.skate.engine.assets.pack.PackedGameModule
 import com.pafoid.skate.engine.ecs.systems.SCRIPT_CACHE_DIR
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.assets.project.FileType
@@ -78,6 +82,8 @@ class AssetsPacker(
     private val gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val engineRoot: File = EngineRoot.dir,
     private val textureCache: CookCache<Map<TextureCooker.Format, ByteArray>> = COOKED_TEXTURES,
+    /** Shared, so the compiler warms up once per JVM. */
+    private val codeCompiler: () -> ProjectCodeCompiler = { CODE_COMPILER },
 ) {
     var atlas = Atlas()
     var lastManifest: PackManifest? = null
@@ -261,8 +267,14 @@ class AssetsPacker(
             .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
             .filter { FileTypes.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
+            .filterNot { isModuleSource(it, projectDir) }
             .toList()
     }
+
+    /** `Code/**/*.kt` ships compiled, as [PackedGameModule.JAR_PATH]. */
+    private fun isModuleSource(file: File, projectDir: File): Boolean =
+        file.extension.equals(MODULE_SOURCE_EXTENSION, ignoreCase = true) &&
+            file.canonicalPath.startsWith(File(projectDir, CODE_DIR).canonicalPath + File.separator)
 
     private fun isScriptSource(file: File): Boolean = file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
@@ -293,6 +305,8 @@ class AssetsPacker(
         // pack entry into a `../../..` path.
         val projectDir = File(project.projectPath).parentFile.canonicalFile
         onProgress(ExportStep.COLLECTING, 0f, "")
+        // First: scenes depend on the module's component types, so a module that does not compile stops the export.
+        val module = gameModuleInputs(projectDir)
         val selection = select(project, onlyReferenced, outputDir, excludedScenes)
         val files = selection.files.sortedBy { FileTypes.resolve(it) }
         val art = art(project)
@@ -320,7 +334,7 @@ class AssetsPacker(
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
         val cooked = cookedInputs(projectInputs + engineInputs, cookTextures)
         val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectDir, projectInputs) + PackedGuids.input(guids) +
-            cookedScripts(projectDir, projectInputs)
+            cookedScripts(projectDir, projectInputs) + module
         val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
@@ -351,6 +365,19 @@ class AssetsPacker(
         if (writeReport) reportFile.writeText(report) else reportFile.delete() // a release build lists no packed paths
         logger.logEngine(report, LoggerService.LogLevel.INFO)
         return true
+    }
+
+    /** Empty without `Code/**/*.kt`; throws [ModuleCompileException] when the module does not compile. */
+    private fun gameModuleInputs(projectDir: File): List<PackInput> = when (val result = codeCompiler().compile(projectDir)) {
+        is CodeCompileResult.NoCode -> emptyList()
+        is CodeCompileResult.Failure -> {
+            result.errors.forEach { logger.logEngine("Game module: ${ModuleCompileException.describe(it)}", LoggerService.LogLevel.ERROR) }
+            throw ModuleCompileException(result.errors)
+        }
+        is CodeCompileResult.Success -> {
+            logger.logEngine("Game module ${result.entry} ${if (result.cached) "from the cache" else "compiled in ${result.millis} ms"}", LoggerService.LogLevel.INFO)
+            PackedGameModule.inputs(result.jar.readBytes(), PackedGameModule.Info(result.entry, result.key))
+        }
     }
 
     /** So the game needs no Kotlin compiler (Android has none). A script that does not compile is left to the runtime compiler, which reports the same errors. */
@@ -384,6 +411,8 @@ class AssetsPacker(
 
     companion object {
         const val BIN_FILE = "game.bin"
+        private const val MODULE_SOURCE_EXTENSION = "kt"
+        private val CODE_COMPILER by lazy { ProjectCodeCompiler() }
         const val REPORT_FILE = "atlas_report.txt"
         const val MANIFEST_FILE = "manifest.json"
         const val BUILDS_DIR = ProjectLayout.BUILDS_DIR

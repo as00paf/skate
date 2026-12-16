@@ -54,7 +54,7 @@ def owner(rel):
     if under("engine/net", "engine/platform"): return "NET"
     if under("engine/ui"): return "GUI"
     if under("templates"): return "SMP"
-    if under("game", "engine/gameplay"): return "GPL"
+    if under("engine/gameplay"): return "GPL"
     if under("editor", "app") or p == "Main.kt": return "EDT"
     if under("engine/ecs", "engine/editor"):
         for prefix, rx in KEYWORDS:

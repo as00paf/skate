@@ -8,12 +8,21 @@ is headless, except for the pixel operations (kind `needs display`, such as `sce
 one hidden window the session opens on first use, on its own render thread, and return each image as MCP
 `image` content next to the JSON (an image over 1 MB is sent as a downscaled preview; the file stays full size).
 
-Build: `gradlew.bat :tools:mcp:installDist`, then run `tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat`.
+It comes with the editor: the install's `bin` folder holds `skate-mcp` beside the `skate` CLI. Run
+`bin\add-to-path.cmd` (Windows) or `bin/add-to-path.sh` (Linux, macOS) once, and AI tools start it by name.
+A project created with its AI files already has the config (`.mcp.json` for Claude Code, `.vscode/mcp.json`
+for VS Code). From an engine checkout, `gradlew.bat installDist` builds the same install in `build/install/skate`.
 
-Client config example:
+Client config on Windows, where the launcher is a `.bat` file that clients start through `cmd`:
 
 ```json
-{ "mcpServers": { "skate": { "command": "C:/path/to/tools/mcp/build/install/skate-mcp/bin/skate-mcp.bat" } } }
+{ "mcpServers": { "skate": { "command": "cmd", "args": ["/c", "skate-mcp"] } } }
+```
+
+On Linux and macOS:
+
+```json
+{ "mcpServers": { "skate": { "command": "skate-mcp" } } }
 ```
 
 One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo
@@ -77,6 +86,13 @@ completes later.
 | `audio_editComponent` | edit | An Audio Source's settings (clips, bus, volume, looping, 3D attenuation...) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 | `audio_editReverbZone` | edit | A Reverb Zone's preset, radius, priority and levels | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`fields`* (object): Field values to change, as entity.get shows them; other fields keep their value |
 
+### code
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `code_build` | file | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis. Fails (non-zero exit in the CLI) when the code does not compile or load |  |
+| `code_status` | query | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations. Project scripts changed on disk load again first |  |
+
 ### component
 
 | Tool | Kind | Description | Arguments |
@@ -94,7 +110,7 @@ completes later.
 |------|------|-------------|-----------|
 | `entity_create` | edit | Creates an empty object (with a Transform) in a scene | `scene`* (string): Scene name<br>`name` (string): Object name; default GameObject<br>`parent` (string): Parent object path; default the scene root<br>`position` (string): x,y,z |
 | `entity_createLight` | edit | Creates a light object in a scene | `scene`* (string): Scene name<br>`type`* (string): DIRECTIONAL, POINT, SPOT<br>`name` (string): Object name; default <Type> Light |
-| `entity_createPrimitive` | edit | Creates a primitive (mesh, collider and body) in a scene | `scene`* (string): Scene name<br>`type`* (string): PLANE, CUBE, CYLINDER, SPHERE<br>`name` (string): Object name; default the type<br>`halfExtents` (string): x,y,z; default 0.5,0.5,0.5 |
+| `entity_createPrimitive` | edit | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) | `scene`* (string): Scene name<br>`type`* (string): PLANE, CUBE, CYLINDER, SPHERE<br>`name` (string): Object name; default the type<br>`halfExtents` (string): x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5<br>`body` (string): Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 | `entity_createUi` | edit | Creates a UI element (and a canvas when the scene has none) | `scene`* (string): Scene name<br>`kind`* (string): CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, MAP, MAP_MARKER<br>`parent` (string): Parent UI object path |
 | `entity_delete` | edit | Deletes an object and its children | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
 | `entity_duplicate` | edit | Duplicates an object next to the original | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
@@ -111,6 +127,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
+| `environment_applyPreset` | edit | Sets a scene's sky colour and fog from a weather preset | `scene`* (string): Scene name<br>`preset`* (string): CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
 | `environment_set` | edit | Sets one scene lighting value: time of day, sun, shadows or ambient light | `scene`* (string): Scene name<br>`property`* (string): timeOfDay\|autoAmbient\|sunDirection\|sunColor\|sunIntensity\|shadowDistance\|autoCalculateBounds\|stabilizeProjection\|depthBias\|slopeScaledBias\|ambientLight\|ambientIntensity<br>`value`* (object): A number, true/false, or [x,y,z] for sunDirection, sunColor and ambientLight |
 
 ### file
@@ -192,12 +209,13 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `project_create` | file | Creates a project from a template and opens it in this session | `name`* (string): Project name; also its folder name<br>`folder`* (string): Folder the project folder is created in<br>`template` (string): Template id (default skate-game)<br>`targetFps` (integer): Frame cap, 0 = uncapped<br>`physicsBackend` (string): BULLET\|SIMPLE\|JOLT<br>`graphicsBackend` (string): OPENGL\|VULKAN<br>`copyEngineDefaults` (boolean): Copy the engine defaults into the project (default true)<br>`includeAiFiles` (boolean): Add AI assistant instruction files<br>`versionControl` (boolean): Start a git repository<br>`splashImage` (string): PNG or JPG splash image |
+| `project_create` | file | Creates a project from a template and opens it in this session | `name`* (string): Project name; also its folder name<br>`folder`* (string): Folder the project folder is created in<br>`template` (string): Template id (default skate-game)<br>`targetFps` (integer): Frame cap, 0 = uncapped<br>`physicsBackend` (string): BULLET\|SIMPLE\|JOLT<br>`graphicsBackend` (string): OPENGL\|VULKAN<br>`copyEngineDefaults` (boolean): Copy the engine defaults into the project (default true)<br>`includeAiFiles` (boolean): Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard)<br>`versionControl` (boolean): Start a git repository<br>`splashImage` (string): PNG or JPG splash image |
 | `project_export` | file | Saves, validates, packs and exports the game | `target` (string): WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS)<br>`outputDir` (string): Output folder (default: the project's Builds folder)<br>`mode` (string): RELEASE\|DEBUG<br>`launcher` (string): EXE\|JAR<br>`compress` (boolean): Compress the pack (default true)<br>`onlyReferenced` (boolean): Pack only referenced assets (default true)<br>`embedPack` (boolean): Put the pack inside the game jar<br>`excludedScenes` (string): Comma-separated scene paths left out<br>`androidSdk` (string): Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk)<br>`androidFormat` (string): Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 | `project_info` | query | Name, file, scenes and missing asset references of the open project |  |
 | `project_installAndroid` | file | Installs the Android export on the connected device or emulator (adb install) | `apk` (string): The APK (default: <project>/Builds/android/<name>.apk)<br>`androidSdk` (string): Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk)<br>`device` (string): Device serial from `adb devices`; needed only when several are connected |
 | `project_load` | file | Loads another project into this session; the open one is closed first | `path`* (string): A .skateproject file or its folder |
 | `project_pack` | file | Packs the project's assets into Builds/game.bin, as an export does | `stats` (boolean): Also measure the pack index's size and decode time |
+| `project_play` | file, needs display | Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call | `scene` (string): Start scene name (default: the project's default scene)<br>`seconds` (number): Play time in seconds, at most 600 (default 30)<br>`window` (string): visible or hidden (a hidden window still renders; for a shared desktop) (default visible)<br>`width` (integer): Window width in pixels (default: the project's resolution)<br>`height` (integer): Window height in pixels (default: the project's resolution)<br>`input` (string): Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids<br>`shotAt` (string): Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10<br>`shotEvery` (number): A screenshot every N seconds until the end<br>`record` (boolean): Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false)<br>`fps` (integer): With record: video frames per second, at most 30 (default 30)<br>`sheet` (integer): Contact sheet: every screenshot, or with record and no screenshots this many frames spread over the session; 0 for none (default 12)<br>`keepFrames` (boolean): With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4)<br>`build` (string): Play this exported build (a folder, a .jar or an .exe) instead of exporting the project<br>`out` (string): Output folder (default Captures/play/<scene>-<time> in the project) |
 | `project_save` | file | Writes the project file (settings, scene list); scenes are saved with scene.save |  |
 | `project_setAndroidSettings` | edit | Android export: package id, keystore and key alias (passwords are never saved) | `settings`* (object): The whole android block, as in the .skateproject file |
 | `project_setCollisionLayers` | edit | Collision layer names and which layers collide | `table`* (object): The whole table, as in the .skateproject file |
@@ -206,6 +224,7 @@ completes later.
 | `project_setGraphicsBackend` | edit | Rendering backend of the exported game | `backend`* (string): OPENGL\|VULKAN |
 | `project_setGraphicsQuality` | edit | Overall graphics quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH\|ULTRA |
 | `project_setIcon` | edit | Window and executable icon; an image outside the project is copied into Assets/Textures | `path`* (string): Image file, or an engine default reference |
+| `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
 | `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players | `config`* (object): The whole network block, as in the .skateproject file |
@@ -239,8 +258,9 @@ completes later.
 | `scene_delete` | file | Deletes an open scene and its file (not the last open scene) | `scene`* (string): Scene name |
 | `scene_entities` | query | A scene's entity tree with each entity's path and component types | `scene`* (string): Scene name |
 | `scene_list` | query | The project's scenes with their root entity counts |  |
+| `scene_record` | file, needs display | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4. Logged errors fail the call. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`seconds` (number): Length in simulated seconds (default 10)<br>`frames` (integer): Length in simulated frames, instead of seconds<br>`dt` (number): Seconds per simulated frame (default 1/60)<br>`fps` (integer): Video frames per second, at most 1/dt: with dt 1/60 and fps 30 every 2nd simulated frame is rendered (default 30)<br>`camera` (string): Draw from this entity's camera component instead of the game camera<br>`view` (string): Draw from a free camera at x,y,z; aim it with lookAt or yaw and pitch<br>`lookAt` (string): With view: the entity the free camera looks at<br>`yaw` (number): With view: degrees, 0 looks along -Z, growing toward +X (default 0)<br>`pitch` (number): With view: degrees, above 0 looks down (default 0)<br>`fov` (number): With view: vertical field of view in degrees (default 60)<br>`ui` (boolean): Draw the game UI (default true)<br>`width` (integer): Video width in pixels (default 1280)<br>`height` (integer): Video height in pixels (default 720)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`format` (string): mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4)<br>`sheet` (integer): Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12)<br>`keepFrames` (boolean): Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4)<br>`out` (string): Output folder (default Captures/record/<scene>-<time> in the project) |
 | `scene_rename` | edit | Renames an open scene and its file | `scene`* (string): Scene name<br>`newName`* (string): New scene name |
-| `scene_run` | query | Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `scene_run` | query | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`frames` (integer): Frames to run (default 60)<br>`dt` (number): Seconds per frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`track` (string): Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 | `scene_save` | file | Writes one open scene (or prefab) to its file | `scene`* (string): Scene name |
 | `scene_saveAs` | file | Writes an open scene to another .scene file and renames the scene after it | `scene`* (string): Scene name<br>`path`* (string): Target .scene file |
 

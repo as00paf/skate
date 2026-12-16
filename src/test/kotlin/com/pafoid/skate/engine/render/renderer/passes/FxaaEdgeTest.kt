@@ -28,6 +28,8 @@ class FxaaEdgeTest {
     @Test
     fun darkNoise_BelowTheAbsoluteThreshold_IsNotAnEdge() {
         assertFalse(FxaaEdge.isEdge(0.01f, 0.03f))
+        // Dark asphalt grain and scratches: 0.06 of range around luma 0.15
+        assertFalse(FxaaEdge.isEdge(0.12f, 0.18f))
     }
 
     @Test

@@ -21,7 +21,6 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.input.BindingProfileStore
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.ui.windows.input.InputTestPanel
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.systems.InputSystem

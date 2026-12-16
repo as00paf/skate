@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.post.ToneCurve
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
@@ -22,6 +23,9 @@ import kotlin.math.abs
 
 private const val WIDTH = 1280
 private const val HEIGHT = 720
+
+// Measured as 150 of 255 under Reinhard: the same radiance under the default curve, so pale rock is not foam
+private val PALE = (255 * ToneCurve.ACES_FITTED.map(ToneCurve.REINHARD.unmap(150f / 255f))).toInt()
 
 /**
  * Each view waits until the set of resident terrain chunks and the shore mask are stable. The showcase's shallow shelf
@@ -70,7 +74,7 @@ class IslandScenesGpuTest {
         ParityView(name, BackendParityHarness.SHOWCASE, all) { it.settle(eye, at) }
 
     /** Foam is pale. */
-    private fun pale(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int, min: Int = 150): Double {
+    private fun pale(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int, min: Int = PALE): Double {
         var n = 0
         for (y in y0 until y1) for (x in x0 until x1) {
             val o = ((HEIGHT - 1 - y) * WIDTH + x) * 4

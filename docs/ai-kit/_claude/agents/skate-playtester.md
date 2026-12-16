@@ -1,7 +1,7 @@
 ---
 name: skate-playtester
 description: "Plays the game and reports what is broken or no fun, without fixing anything. Delegate a playtest or a check of finished work to it."
-tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run
+tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__code_status, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run
 skills:
   - skate-testing
   - skate-operations
@@ -48,6 +48,7 @@ from `scene.run`). Then the three worst problems, most serious first, and what y
   never by hand. Look an operation up (`skate ops --grep <words>`) instead of guessing it or its options.
 - Run `skate validate .` before you report. Read the log in the same session as the run: one `skate batch` with
   `scene.run` then `logs.list` (a separate `skate op logs.list .` starts a new session and shows nothing).
-- A headless run has no window, no sound and no player input. Never call looks, sound or feel done: list what a
-  person must try in the editor's Play.
+- A headless run plays physics, systems and scripts, and presses input actions only from an `--input` timeline;
+  it has no window and no sound. Never call looks, sound or feel done: list what a person must try in the editor's
+  Play.
 - Return a report of at most 20 lines, in the form of your Report section.

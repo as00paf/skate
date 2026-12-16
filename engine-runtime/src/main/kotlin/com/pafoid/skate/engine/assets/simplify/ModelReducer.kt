@@ -56,9 +56,6 @@ object ModelReducer {
         }
     }
 
-    fun generateLods(source: File, ratios: List<Float> = DEFAULT_LOD_RATIOS): List<Pair<File, ModelReduction>> =
-        ratios.mapIndexed { i, ratio -> lodFile(source, i + 1).let { it to reduce(source, it, ratio) } }
-
     fun lodFile(source: File, level: Int): File = File(source.absoluteFile.parentFile, "${source.nameWithoutExtension}_lod$level.glb")
 
     /** For example `bowl_50pct.glb`. */

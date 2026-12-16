@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.ControllerDocument
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 
@@ -36,15 +36,8 @@ enum class ControllerAction(val key: String) {
     MOVE_LAYER("move_layer"),
 }
 
-class ControllerEditCommand(
-    private val document: ControllerDocument,
-    private val before: AnimationControllerAsset,
-    private val after: AnimationControllerAsset,
-    val action: ControllerAction,
-) : Command, KeyedCommand {
-    override fun execute() = document.replace(after)
-    override fun undo() = document.replace(before)
+class ControllerEditCommand(document: ControllerDocument, before: AnimationControllerAsset, after: AnimationControllerAsset, val action: ControllerAction) :
+    SetValueCommand<AnimationControllerAsset>(before, after, { document.displayName }, { document.replace(it) }), KeyedCommand {
     override fun getDisplayName(): String = action.key.replace('_', ' ').replaceFirstChar { it.uppercase() }
-    override fun getTargetName(): String = document.displayName
     override val displayNameKey: String get() = "command.ControllerEditCommand.${action.key}"
 }

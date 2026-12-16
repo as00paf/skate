@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -18,7 +17,6 @@ import java.io.File
 class TexturesTab(
     stringManager: StringManager,
     private val engine: Engine,
-    private val undoRedoManager: UndoRedoManager,
 ) : AssetBrowserTab(engine.assetsManager, stringManager) {
 
     private val showModelTextures = imgui.type.ImBoolean(false)
@@ -95,7 +93,7 @@ class TexturesTab(
             return
         }
         
-        val renderComponent = selectedObject.getComponent<RenderComponent>() ?: run {
+        selectedObject.getComponent<RenderComponent>() ?: run {
             engine.logger.logEditor("Selected object has no RenderComponent")
             return
         }

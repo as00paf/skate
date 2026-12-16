@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.ui.FrameLimiter
@@ -15,7 +16,6 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
-import com.pafoid.skate.game.input.SkateControls
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest

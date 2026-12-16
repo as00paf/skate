@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.commands.editor
 
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.render.graph.RenderGraph
-import com.pafoid.skate.editor.commands.CommandNames
 
 /**
  * Switches a render pass, or one stage of it ([stageId], e.g. a post effect), on or off from the Render Graph window.

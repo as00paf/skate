@@ -59,6 +59,8 @@ class Window(
     val backend: GraphicsBackend = GraphicsBackend.OPENGL,
     val fullscreen: Boolean = false,
     val vsync: Boolean = true,
+    /** False keeps the window hidden while it runs (`project.play --hidden`): frames still render off screen. */
+    val visible: Boolean = true,
 ) {
     var glfwWindow: Long = -1L
     var width: Int = 1920
@@ -254,9 +256,11 @@ class Window(
 
     /** [onClose] runs while the device is still alive. */
     fun show(onClose: () -> Unit = {}, updateCallback: (Float) -> Unit) {
-        glfwShowWindow(glfwWindow)
-        glfwFocusWindow(glfwWindow)
-        glfwRequestWindowAttention(glfwWindow)
+        if (visible) {
+            glfwShowWindow(glfwWindow)
+            glfwFocusWindow(glfwWindow)
+            glfwRequestWindowAttention(glfwWindow)
+        }
         loop(updateCallback, onClose)
     }
 

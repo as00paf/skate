@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.animation.mocap
 
 import com.pafoid.skate.engine.animation.edit.Reduction
 import com.pafoid.skate.engine.animation.edit.ReductionTolerance
-import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.mocap.Bvh
@@ -12,6 +11,7 @@ import com.pafoid.skate.engine.animation.mocap.SolveOptions
 import com.pafoid.skate.engine.animation.retarget.Retargeter
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.animation.edit.SKANIM_EXTENSION
 
 class MocapClip(val clip: SkClip, val coverage: Float)
 

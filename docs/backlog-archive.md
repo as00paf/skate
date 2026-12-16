@@ -401,6 +401,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-104** `P2` Exported skate scene looks washed out (haze/fog over everything)
   - Do: (same screenshot as GUI-40) the exported game's frame looks washed out: low contrast and a grey veil over near objects, like strong fog or a wrong tonemap/exposure/gamma in the exported game. Compare with the editor's Play view of the same scene through build.sh run (editor vs game) and fix the difference, or report that it is the scene's fog settings.
   - Done when: editor Play and exported game screenshots of the same scene match in contrast (a test compares a luminance histogram or the post-process settings), or the cause is named as scene content and handed to its owner.
+- [x] **REN-105** `P1` Default tone curve: replace Reinhard so scenes aren't washed out
+  - Do: (REN-104 finding) the default 3D shader's Reinhard tone map plus gamma flattens contrast in every scene (editor and export alike). Check for double gamma (sRGB framebuffer plus manual pow), switch the default to a filmic curve (ACES fitted or AgX-like) with exposure, keep a setting to pick the curve, and match it in the GL ES 3.0 tier and Vulkan.
+  - Done when: a GPU test shows higher contrast (luminance percentile spread) on the showcase and MainScene than Reinhard did with no clipped highlights; before/after build.sh run screenshots attached in docs/testing; Android and Vulkan shaders updated or a NEEDS line filed.
+  - Deps: REN-104
+- [x] **REN-108** `P1` Linearise sRGB base colours and textures so scenes lose the remaining veil
+  - Do: (REN-105 finding) the remaining washed-out look comes from input-side colour handling: sRGB base colours and albedo textures used as linear. Sample albedo/emissive textures as sRGB (GL_SRGB8_ALPHA8 or shader decode), convert material base colours from sRGB to linear once, keep data textures (normal, roughness, masks) linear; GL, GL ES and Vulkan.
+  - Done when: a GPU test checks a known sRGB swatch renders to the expected linear-then-tonemapped value, the contrast test spread rises further on MainScene and the showcase, and before/after screenshots are in docs/testing.
+  - Deps: REN-105
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -731,6 +739,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-86** `P1` TLG-93 S3: MissingComponent for unknown component types
   - Do: slice S3 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): Serializer decodes an unknown component type as MissingComponent(typeName, rawJson), saves it back unchanged; systems skip it; the inspector label string.
   - Done when: a scene with an unknown type loads, saves byte-identical JSON for it, and no system sees it; tests.
+- [x] **AST-87** `P1` TLG-93 S10: desktop export packs the game module and project scripts
+  - Do: slice S10 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §7: skate/code/module.jar + module.json in the pack, a module compile error stops the export, project scripts cooked; the engine/launcher loads the module (TLG review for the launcher).
+  - Done when: an exported game with a module component runs it; an export with a module error fails with path:line; tests.
+  - Deps: SCR-31
+- [x] **AST-88** `P2` Cleanup: AST dead and test-only code from the QA-50 report
+  - Do: AssetsManager leftovers (item 9) and the AST rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each AST row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -926,6 +941,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-55** `P2` Review AND-22's Engine.kt debug-draw sinks
   - Do: review agents/android at 9b847629bade2b1f9c8dd89b76924e80d3bcdd10: Engine.kt's navigation/AI and IK debug sinks now go through DebugDrawSettings.sink(...).
   - Done when: approve or required changes.
+- [x] **ECS-56** `P2` SystemManager error hook so module systems run unwrapped
+  - Do: (SCR-31 NEEDS ECS) add an error hook to SystemManager (a system's exception goes to a handler that can disable it), so ProjectModuleHost can register module systems directly instead of in a wrapper; getSystem and runsAfter/runsBefore then work between module systems.
+  - Done when: tests show a throwing system disabled through the hook and ordering between two module systems; SCR adopts it in a follow-up line.
+  - Deps: SCR-31
+- [x] **ECS-57** `P2` Cleanup: ECS dead code, EngineExtensions getComponent(ComponentType), engine/utils and core rows
+  - Do: item 10 and the ECS rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged), plus the unmapped engine/utils, skate/engine, engine/core and engine/events rows. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each row is deleted or kept with a reason; ecs, core and architecture tests green.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1191,6 +1213,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-68** `P1` Review AND-19 DebrisSettings/DebrisSystem edits
   - Do: review agents/android AND-19 edits in DebrisSettings and DebrisSystem.
   - Done when: approve or required changes.
+- [x] **PHY-69** `P2` Cleanup: PHY dead and test-only code from the QA-50 report
+  - Do: the PHY rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each PHY row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1530,6 +1555,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-28** `P2` PcmStreamDecoder in its own file
   - Do: (AND-9 NEEDS AUD) move PcmStreamDecoder out of StreamingPlayer.kt into its own file in the same package, no API change, so the Android build includes it directly.
   - Done when: file moved, audio tests green; AND can drop the copy step in android/build.gradle.kts.
+- [x] **AUD-29** `P2` Cleanup: AUD dead and test-only code from the QA-50 report
+  - Do: the AUD rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each AUD row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Input — `INP` (`skate-input`)
 
@@ -2246,6 +2274,27 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (CLI-9 NEEDS SCR) SceneScripts takes a services parameter so scene.run can give scripts the session input system's reader, and a headless --input timeline reaches scripts.
   - Done when: a scene.run test with --input shows a script reading the scripted action.
   - Deps: CLI-9
+- [x] **SCR-33** `P1` TLG-93 S9: .kts scripts compile against the game module
+  - Do: slice S9 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): module jar on the script classpath, module loader as parent, module key in the script cache key.
+  - Done when: an entity .kts using a module component compiles and recompiles after a module change; tests.
+  - Deps: SCR-31
+- [x] **SCR-35** `P2` Cleanup: SCR dead and test-only code from the QA-50 report
+  - Do: the SCR rows (keep the TLG-93 Code/ module code: it is being wired) of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each SCR row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **SCR-36** `P1` Wire ProjectScripts into ProjectModuleHost
+  - Do: (SCR-32 NEEDS SCR, agents/ecs 54ea9aeab) ProjectModuleHost loads ProjectScripts.discover(Code/) at project open after the module's register, install(engine)/uninstall() around Play, refresh() from the Code/ watcher; both share HookLedger.process.
+  - Done when: a test opens a project with a module and a Lua project script, plays, edits the script and sees its registrations replaced.
+  - CLI-14 NEEDS SCR: project scripts need a status and error API so code.status can report their state and scene.run can fail on them (CLI then wires it).
+  - Deps: SCR-32, SCR-31
+- [x] **SCR-37** `P2` ProjectModuleHost adopts the SystemManager error hook; delete GuardedSystem
+  - Do: (ECS-56 NEEDS SCR, agents/ecs 1d4112d97) GuardedEngineHooks.system calls systems.addSystem(system, onError = {...; SystemErrorAction.DISABLE}) instead of GuardedSystem; conflict check by systems.systems.firstOrNull { it::class == type }; ledger cleanup calls removeSystem then runCatching { destroy() } reporting failures; delete GuardedSystem and its note.
+  - Done when: ProjectModuleHostTest looks systems up directly, asserts !enabled and isFailed for a throwing system, and orders two module systems by runsAfter.
+  - CLI-14 NEEDS SCR: ProjectModuleHost.lastErrors is not cleared when apply returns Unchanged (a rebuild back to the loaded key after a failed build).
+  - Moved from SCR-36 (CLI-14 NEEDS SCR): project scripts need a status and error API so code.status can report their state and scene.run can fail on them.
+  - Deps: ECS-56, SCR-36
+- [x] **SCR-38** `P1` Project scripts: Lua getComponent reaches UiText; ctx.scene.destroy works in project-script systems
+  - Do: (SMP-9 NEEDS SCR) add the UiText case to the Lua host's getComponent (and check the TS host for the same gap); give ProjectScriptSystem's ScriptSceneImpl a destroyer so ctx.scene.destroy removes the object.
+  - Done when: tests show a Lua script setting a UiText label and a project-script system destroying an object (returns true, object gone).
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3040,6 +3089,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice EDT of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md).
   - Done when: the wizard defaults to AI files on and the menu entry runs project.updateAiFiles; tests and strings.
   - Deps: CLI-8
+- [x] **EDT-197** `P1` TLG-93 S6: Code/ in the editor (browser, New Code file, watcher, errors, inspectors)
+  - Do: slice S6 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): Code/ in the project browser, New > Code file templates, watcher wired to the host, clickable compile errors, status bar compile state, generic inspector for module components and ScriptDataComponent, tooltips, help, EN/FR strings.
+  - Done when: tests for the templates, the error list and the inspectors; human steps in docs/testing.
+  - Deps: SCR-31
+- [x] **EDT-198** `P1` Cleanup: generic one-value command, one text-file-save command, shared inspector rows
+  - Do: items 3, 13, 14 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): generalise EnvironmentPropertyCommand into one value-set command and replace the 55 one-value command classes (check isNoOp and post-set side effects per class), fold the 7 Save*Command classes into one write-text-file-with-undo command, extract the shared file-inspector and import-panel rows; plus the EDT rows of the TSV. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: about 1,200 lines gone, undo/redo tests green, CLI/MCP operations still use the same commands (rule 15).
+- [x] **EDT-199** `P2` Code/ watcher reloads script edits; script log reaches the console
+  - Do: (SCR-36 NEEDS EDT) CodeWatcher triggers on .kts, .lua, .ts and .js (ScriptLanguage.ALL_EXTENSIONS) as well as .kt; CodeActionHandler.hostFactory passes scriptLog (the editor logger) so script warnings reach the console.
+  - Done when: a test shows a .lua edit in Code/ triggers a refresh and a script warning appears in the console.
+  - Deps: SCR-36
+- [x] **EDT-200** `P2` Weather presets in the environment inspector and as a CLI/MCP operation
+  - Do: (ECS-57 NEEDS EDT) EnvironmentComponent.applyPreset (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG) is tested but unreachable: add a preset picker to the environment inspector (undoable, through one command) and the same command as an operation for CLI and MCP (rule 15).
+  - Done when: tests for the inspector command and the operation; the Feature Showcase environment can switch presets (rule 9).
+- [x] **EDT-201** `P3` Script editor: signature help (SignatureHelp/parameterList are tested but not wired)
+  - Do: (SCR-35 kept SignatureHelp/parameterList as a tested feature without editor wiring) show parameter hints in the script editor when typing an API call's '(' using SignatureHelp.
+  - Done when: a test drives the editor widget and sees the hint for a script API call; EN/FR strings.
+- [x] **EDT-202** `P1` Editor launch arguments: --project, --scene, --play (for the run lane)
+  - Do: (TLG-100 NEEDS EDT) EditorLaunch.parse(args, System.getenv()) reads --project <path> (folder or .skateproject), --scene <name>, --play, falling back to SKATE_EDITOR_PROJECT / SKATE_EDITOR_SCENE / SKATE_EDITOR_PLAY=1; EditorScreen.init(launch) opens that project through the last-project load path (not recorded as recent/last), makes the scene active, calls PlayModeController.play() once loaded, logs [editor-launch] lines.
+  - Done when: unit tests for parse and for the init path (project opened, scene active, play entered); no change to recent/last project.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3410,6 +3479,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-99** `P2` Cleanup: TLG dead and test-only code from the QA-50 report
   - Do: the TLG rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each TLG row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **TLG-101** `P1` Hook: refuse pgrep -f wait loops (they match their own shell)
+  - Do: twice today an agent waited with until ! pgrep -f "<text>"; do sleep N; done (skate-qa on git merge, skate-integrator on build.sh gpu): the pattern is in the loop's own bash -c command line, so the wait never ends. Add a PreToolUse Bash hook to the herd hooks (installed for every agent by herd.sh/sync) that refuses a command combining an until/while loop with pgrep -f or pgrep -af whose pattern is not bracket-escaped, and says to wait on state instead (build.sh wait <id>, git status / MERGE_HEAD, a background task's notification).
+  - Done when: hook tests refuse both recorded commands and allow pgrep -f '[g]it merge', a one-off pgrep without a loop, and build.sh wait; the agents' sessions load the hook.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3599,6 +3671,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice S12 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted): EngineGameBoundaryGuardTest rule 4: the module classpath excludes editor and backends; a fixture module importing editor fails to build.
   - Done when: the guard passes on master and fails on the fixture.
   - Deps: SCR-28
+- [x] **QA-57** `P1` [DUPLICATE of QA-58] Cleanup: delete src/test-quarantine
+  - Do: item 1 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): the 10 quarantined test files (2,118 lines) compile in no source set; rewrite the few behaviours that still lack tests in the live suites, then delete the folder and its docs/bugs.md entry.
+  - Done when: src/test-quarantine/ is gone; a note lists each file's live replacement or why none is needed.
+  - Duplicate created by a failed filing batch; QA-58 did this work.
+- [x] **QA-58** `P1` Cleanup: delete src/test-quarantine after re-covering live behaviours
+  - Do: item 1 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): the 10 quarantined test files (2,118 lines) compile in no source set; rewrite the few behaviours that still lack tests in the live suites, then delete the folder and its docs/bugs.md entry.
+  - Done when: src/test-quarantine/ is gone; a note lists each file's live replacement or why none is needed.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -3680,6 +3759,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-90 NEEDS VK) in VulkanDevice.createTexture call caps.requireBlocks(desc) before resources.createTexture(desc).
   - Done when: a mocked test shows a blocks = ETC2_RGB8 desc is refused before any Vulkan call; rhi unit tests green.
   - Deps: REN-90
+- [x] **VK-21** `P2` Cleanup: VK dead and test-only code from the QA-50 report
+  - Do: the VK rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each VK row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## Android — `AND` (`skate-android`)
 
@@ -3786,6 +3868,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (AND-18 finding) find the regression or run-to-run variance since AND-20's 33.9/32.8 fps (suspects: REN-100 now renders local shadows, REN-98 ShadowBlock UBO); tune the mobile tier or ask REN via NEEDS.
   - Done when: two device runs on 10.0.0.249:34159 record >=30 fps.
   - Human (told skate-android directly, 2026-12-14): Android is good enough for now. Debug drawing off on Android; last valid run 26.2 fps (charging, warm). Closed; reopen as a new task when Android perf is picked up again.
+- [x] **AND-23** `P1` TLG-93 S11: Android loads the game module (dex)
+  - Do: slice S11 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §7: ScriptDexer dexes module.jar, DexModuleLoader, EngineGame loads it; TS project scripts stop the Android export.
+  - Done when: device or JVM test runs the showcase module on Android.
+  - Deps: AST-87
+- [x] **AND-24** `P2` Cleanup: AND dead and test-only code from the QA-50 report
+  - Do: the AND rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each AND row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -3827,6 +3916,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: AiKitSyncTest covers both platforms and the docs intros describe the installed tools.
   - EDT-196 note: project.create (CLI/MCP) still defaults to no AI files; CLI-5 says AI files on by default: make the CLI default match the editor wizard.
   - Deps: TLG-94
+- [x] **CLI-10** `P1` CLI-5d: scene.record (frames, contact sheet, mp4 via ffmpeg when on the PATH)
+  - Do: slice CLI-5d of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md); Question A decided by the lead: use ffmpeg from the PATH, else write frames and the contact sheet and say mp4 needs ffmpeg.
+  - Done when: scene.record writes frames and a contact sheet, and an mp4 when ffmpeg is present; tests.
+  - Deps: CLI-9
+- [x] **CLI-14** `P1` TLG-93 S5: code.build and code.status operations; headless module loading
+  - Do: slice S5 of docs/design/TLG-93.md (approved 2026-12-15: Q1 A whole public :engine-runtime API, Q2 A live reload in Play; §13 lead decisions accepted) §8: CodeOps (code.build, code.status) as CLI ops and MCP tools, HeadlessEditorSession loads the module at open, scene.run fails on module or project-script errors, parity guard entries.
+  - Done when: skate op code.build exits non-zero on a compile error with path:line; tests through CLI and MCP.
+  - Deps: SCR-31
+- [x] **CLI-15** `P2` Cleanup: CLI dead and test-only code from the QA-50 report
+  - Do: the CLI rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
+  - Done when: each CLI row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **CLI-16** `P1` code.status uses ProjectModuleHost.status(); scene.run fails on project-script load errors
+  - Do: (SCR-37 NEEDS CLI, agents/scripting dfd73e931) code.status reports ProjectModuleHost.status() (module errors, run errors, failed systems, scripts with state, errors and registrations) instead of listing Code/ files; scene.run fails on ProjectModuleHost.loadErrors too.
+  - Done when: CLI and MCP tests show a failing Lua project script in code.status and failing scene.run.
+  - Deps: SCR-37
 
 ## Samples & templates — `SMP` (`skate-samples`)
 

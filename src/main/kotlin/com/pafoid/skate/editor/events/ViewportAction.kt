@@ -2,14 +2,14 @@ package com.pafoid.skate.editor.events
 
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.engine.ui.UiKind
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
 import org.joml.Vector3f
 
 sealed class ViewportAction(eventName: String) : Event(eventName) {

@@ -84,6 +84,7 @@ abstract class Component {
                 is CustomCollider3D -> CUSTOM_COLLIDER
                 is CylinderCollider3D -> CYLINDER_COLLIDER
                 is DayNightCycleComponent -> DAY_NIGHT_CYCLE
+                is DestructibleComponent -> ComponentType.DESTRUCTIBLE
                 is DirectionalLightComponent -> DIRECTIONAL_LIGHT
                 is EnvironmentComponent -> ENVIRONMENT
                 is FollowCameraComponent -> ComponentType.FOLLOW_CAMERA

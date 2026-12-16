@@ -150,7 +150,7 @@ class SoundImportPanelTest {
 
     @Test
     fun `the draft keeps edits until applied or reverted and reloads for another file`() {
-        val draft = SoundSettingsDraft()
+        val draft = ImportSettingsDraft(SoundImportSettings())
         val stored = SoundImportSettings(defaultBus = BusId.UI)
         draft.show(sound, stored)
         draft.value = stored.copy(loopStart = 3f)

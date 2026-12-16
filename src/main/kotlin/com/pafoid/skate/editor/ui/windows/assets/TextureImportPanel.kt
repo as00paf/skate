@@ -1,113 +1,29 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
-import com.pafoid.skate.editor.imgui.EnumLabels
-import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.TextureCompression
 import com.pafoid.skate.engine.assets.meta.TextureFilter
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.assets.meta.TextureWrap
 import com.pafoid.skate.engine.core.StringManager
-import imgui.ImGui
-import imgui.type.ImInt
 import java.io.File
 
-class TextureSettingsDraft {
-    var file: File? = null
-        private set
-    var saved = TextureImportSettings()
-        private set
-    var value = TextureImportSettings()
-
-    val dirty: Boolean get() = value != saved
-
-    fun show(file: File, stored: TextureImportSettings) {
-        if (file != this.file || !dirty) {
-            this.file = file
-            saved = stored
-            value = stored
-        }
-    }
-
-    fun revert() {
-        value = saved
-    }
-
-    fun applied() {
-        saved = value
-    }
-}
-
 class TextureImportPanel(
-    private val strings: StringManager,
+    strings: StringManager,
     /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
-    private val save: (File, TextureImportSettings) -> Boolean,
-) : FileInspector {
-    private val draft = TextureSettingsDraft()
-    private var cachedFor: Pair<File, Long>? = null
-    private var cachedSettings = TextureImportSettings()
-
+    save: (File, TextureImportSettings) -> Boolean,
+) : ImportSettingsPanel<TextureImportSettings>(
+    strings, Icons.FILE_IMAGE, "btn.texture_import", TextureImportSettings(), { TextureImportSettings.read(it) }, save,
+) {
     override fun handles(file: File): Boolean = TextureImportSettings.isTexture(file)
 
-    override fun render(file: File) {
-        draft.show(file, stored(file))
-        ImGui.text("${Icons.FILE_IMAGE} ${file.name}")
-        ImGui.separator()
-        ImGui.spacing()
-
-        var v = draft.value
+    override fun rows(file: File, value: TextureImportSettings): TextureImportSettings {
+        var v = value
         if (checkRow("lbl.texture_import.srgb", v.srgb)) v = v.copy(srgb = !v.srgb)
         v = enumRow("lbl.texture_import.filter", TextureFilter.entries, v.filter) { v.copy(filter = it) } ?: v
         if (checkRow("lbl.texture_import.mipmaps", v.mipmaps)) v = v.copy(mipmaps = !v.mipmaps)
         v = enumRow("lbl.texture_import.wrap", TextureWrap.entries, v.wrap) { v.copy(wrap = it) } ?: v
         v = enumRow("lbl.texture_import.compression", TextureCompression.entries, v.compression) { v.copy(compression = it) } ?: v
-        draft.value = v
-
-        ImGui.spacing()
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.texture_import.revert", "${Icons.UNDO} ")), "btn.texture_import.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.texture_import.apply", "${Icons.CHECK} ")), "btn.texture_import.apply")) apply(file)
-        ImGui.endDisabled()
+        return v
     }
-
-    fun apply(file: File): Boolean {
-        if (!save(file, draft.value)) return false
-        draft.applied()
-        cachedFor = null
-        return true
-    }
-
-    internal val editing: TextureSettingsDraft get() = draft
-
-    /** The sidecar's settings, read again only when the sidecar changes on disk. */
-    private fun stored(file: File): TextureImportSettings {
-        val key = file to AssetMeta.sidecarOf(file).lastModified()
-        if (key != cachedFor) {
-            cachedFor = key
-            cachedSettings = TextureImportSettings.read(file)
-        }
-        return cachedSettings
-    }
-
-    private fun checkRow(key: String, value: Boolean): Boolean {
-        var clicked = false
-        MImGui.propertyRow(s(key), s("$key.desc")) { clicked = ImGui.checkbox("##$key", value) }
-        return clicked
-    }
-
-    private fun <E : Enum<E>> enumRow(key: String, values: List<E>, current: E, change: (E) -> TextureImportSettings): TextureImportSettings? {
-        val labels = EnumLabels.all(strings, values)
-        val index = ImInt(current.ordinal)
-        var result: TextureImportSettings? = null
-        MImGui.propertyRow(s(key), s("$key.desc")) {
-            if (ImGui.combo("##$key", index, labels, labels.size)) result = change(values[index.get()])
-        }
-        return result
-    }
-
-    private fun s(key: String) = strings.getString(key)
 }

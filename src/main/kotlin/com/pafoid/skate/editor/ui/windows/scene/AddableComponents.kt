@@ -6,9 +6,9 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.GameComponents
 import com.pafoid.skate.engine.ecs.components.SceneComponent
-import com.pafoid.skate.game.player.SkateComboComponent
-import com.pafoid.skate.game.player.SkateStateComponent
-import com.pafoid.skate.game.player.SkateTrickInputComponent
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
+import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import java.text.Normalizer
 import kotlin.reflect.KClass
 

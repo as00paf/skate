@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.help
 
 import java.text.Collator
 import java.util.Locale
-import com.pafoid.skate.editor.imgui.WindowRegistry
 import java.text.Normalizer
 
 data class HelpTopic(val id: String, val title: String)

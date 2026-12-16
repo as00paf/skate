@@ -255,13 +255,24 @@ game runs its scripts precompiled. Also:
   written), parented to the app's class loader. There is no compiler: a script missing from the index fails with
   an error naming it. The engine builds its compiler host only when a script needs compiling, so the app carries
   no compiler stand-ins.
+- **Game module, as dex** (AND-23, TLG-93 §7): a project's `Code/` module is in the pack as
+  `skate/code/module.jar` with `skate/code/module.json` (its entry point and key, AST-87). `ScriptDexer` dexes the
+  jar with the same `d8` to `skate/code/module.dex`, an APK asset (`ApkAssembler` and `AabAssembler` add it with the
+  scripts). `EngineGame` calls `PlayerModule.register` before the first scene: it reads `module.json` from the pack
+  and the dex from the APK, loads it with `DexModuleLoader` (`InMemoryDexClassLoader`, parented to the app's
+  loader) into a `ProjectModuleHost`, which runs the module's `register`, so scene components of its types load.
+  `startPlay` runs `install` (systems, options, handlers) once the scene is open, and the game's end closes the
+  host, which releases everything from the process-wide hook ledger, so the next launch registers again. A pack
+  without `module.json` has no module; a module that fails to load is logged and the game runs without it (its
+  components stay missing). There is no compiler on the phone, so no hot reload.
 - **Lua scripts**: `LuaScriptHost` runs on ART unchanged. LuaJ's compiler produces Lua bytecode for its
   interpreter, never JVM classes; the showcase's `ShowcasePicker.lua` runs on the emulator (`ShowcaseScriptsTest`).
 - **Packaging**: Netty's and LWJGL's jar metadata (`META-INF/INDEX.LIST`, ...) is dropped; Jolt's Metal and Vulkan
   shaders, which both its class jar and its AAR carry, are packed once.
 
 Not on Android yet:
-- TypeScript and JavaScript scripts (GraalJS): the Android export refuses them (`androidUnsupportedScripts`);
+- TypeScript and JavaScript scripts (GraalJS): the Android export refuses them (`androidUnsupportedScripts`),
+  entity scripts and project scripts in `Code/` alike;
 - on-screen touch controls for gameplay: touch drives the UI only (TLG-12 Q5).
 
 The JVM tests (`android test`) run the host's loop over a fake EGL, plus the image decoder's pixel conversion. The
@@ -271,10 +282,13 @@ emulator tests:
 - `PlayerFilesTest` reads the pack from the test APK;
 - `ShowcaseScriptsTest` runs the showcase's default scene's scripts for three frames: the four Kotlin ones from
   dex, the Lua one through LuaJ, with no script error;
+- `ShowcaseModuleTest` registers the showcase pack's game module from its dex on ART and decodes one of its
+  components. While the sample has no `Code/` of its own, the `showcasePack` task adds the probe module
+  `android/showcase-module/AndroidProbe.kt` (a component and a system) before packing;
 - `ShowcasePlayerTest` plays the FeatureShowcase pack through `EngineGame`. The `showcasePack` task builds it before
   the test APK, with the CLI (`skate sample feature-showcase`, then `skate pack`; about 60 MB) on the build host. It
   checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the four
-  Kotlin scripts from dex, then that the same scene keeps
+  Kotlin scripts from dex and runs the probe module's system, then that the same scene keeps
   rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
   `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
   the scene, so it shows about 2,700.
@@ -359,7 +373,7 @@ and the game's `game.bin`, with no `aapt2` and no Gradle:
    front end whether an icon will be applied. Shortening stays on (`android.enableResourceOptimizations` is
    deprecated and goes away in AGP 9; the table works either way).
 5. **Game.** `assets/game.bin` is added stored (the player reads it in place), and `ScriptDexer.dexPack` adds each
-   Kotlin script's dex at `assets/skate/scripts/<key>.dex`.
+   Kotlin script's dex at `assets/skate/scripts/<key>.dex` and the game module's at `assets/skate/code/module.dex`.
 6. **Align and sign.** The SDK's `zipalign -P 16 -f 4` (16 KiB pages for the native libraries), then `apksigner`
    with v2 and v3 signatures (no v1 at minSdk 36, no v4 `.idsig`). `ApkSigning.debug()` is the SDK's debug keystore
    (`$ANDROID_USER_HOME` or `~/.android/debug.keystore`). A project keystore's passwords reach `apksigner` through
@@ -484,7 +498,8 @@ Google Play takes an Android App Bundle (`.aab`), signed with the developer's up
   (`base/manifest/AndroidManifest.xml`, `base/resources.pb`), so `ProtoManifest` and `ProtoResources` edit them (the
   same edits as `BinaryManifest` and `ResourceTable`), through `ProtoMessage`, a small wire-format reader and writer.
   No protobuf library, no aapt2.
-- **Game.** `base/assets/game.bin` (stored) and the scripts' dex at `base/assets/skate/scripts/<key>.dex`.
+- **Game.** `base/assets/game.bin` (stored), the scripts' dex at `base/assets/skate/scripts/<key>.dex` and the game
+  module's at `base/assets/skate/code/module.dex`.
   `BundleConfig.pb` must keep `assets/game.bin` uncompressed in the APKs Play makes, or the player cannot read the
   pack in place: AGP's config already does (`noCompress "bin"`), and `BundleConfigs.keepUncompressed` adds the path
   if a template lacks it.

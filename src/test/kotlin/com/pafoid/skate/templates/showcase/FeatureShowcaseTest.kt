@@ -413,7 +413,7 @@ class FeatureShowcaseTest {
             FeatureShowcase.writeItems(dir)
             val file = File(dir, FeatureShowcase.ITEMS_HAT_FILE)
             val hat = com.pafoid.skate.engine.gameplay.items.ItemDatabase().load(file.path, file.readText())!!
-            assertEquals(com.pafoid.skate.game.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
+            assertEquals(com.pafoid.skate.engine.gameplay.skate.items.SkateItems.HAT, hat.id, "it overrides the bundled hat the mannequin wears")
             file.writeText(file.readText().replace("cosmetic", "edited"))
             FeatureShowcase.writeItems(dir)
             assertTrue("edited" in file.readText())
@@ -455,7 +455,7 @@ class FeatureShowcaseTest {
     fun `UI overlay is grouped by screen region, with the legend items under the legend panel`() {
         val canvas = withComponent<UICanvasComponent>().single { it.name != FeatureShowcase.MAP_CANVAS }
         assertEquals(
-            listOf(FeatureShowcase.HEADER, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER),
+            listOf(FeatureShowcase.HEADER, FeatureShowcase.LEGEND_PANEL, FeatureShowcase.TOOLBAR, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.MAP_CORNER, FeatureShowcase.HUD_GROUP),
             canvas.children.map { it.name },
         )
         fun group(name: String) = canvas.children.single { it.name == name }.children.map { it.name }
@@ -465,6 +465,7 @@ class FeatureShowcaseTest {
         assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))
         assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
+        assertEquals(listOf(FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL), group(FeatureShowcase.HUD_GROUP))
         val map = withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.MAP_CANVAS }
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
     }
@@ -697,7 +698,7 @@ class FeatureShowcaseTest {
         val widgets = panelGo.children
         assertEquals(6, widgets.size)
         fun overlaps(a: UiRectF, b: UiRectF) = a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
-        val groups = setOf(FeatureShowcase.HEADER, FeatureShowcase.TOOLBAR, FeatureShowcase.MAP_CORNER, FeatureShowcase.WIDGET_PANEL)
+        val groups = setOf(FeatureShowcase.HEADER, FeatureShowcase.TOOLBAR, FeatureShowcase.MAP_CORNER, FeatureShowcase.WIDGET_PANEL, FeatureShowcase.HUD_GROUP)
         val others = canvasGo.getAllChildren().filter { it.name !in groups && it !in widgets }
         for ((sw, sh) in listOf(1920f to 1080f, 1280f to 720f, 2560f to 1440f, 1280f to 1024f, 1024f to 768f, 3440f to 1440f)) {
             val scale = UiCanvasScaler.scale(canvas.scaleMode, canvas.referenceWidth, canvas.referenceHeight, sw, sh, canvas.match)

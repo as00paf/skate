@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
 import kotlin.math.abs
-import org.locationtech.jts.algorithm.Orientation
 import org.locationtech.jts.geom.Coordinate
 import org.locationtech.jts.geom.Envelope
 import org.locationtech.jts.geom.Geometry
@@ -192,6 +191,4 @@ object CityGeometry {
             }
         }
     }
-
-    fun isClockwise(polygon: Polygon): Boolean = !Orientation.isCCW(polygon.exteriorRing.coordinateSequence)
 }

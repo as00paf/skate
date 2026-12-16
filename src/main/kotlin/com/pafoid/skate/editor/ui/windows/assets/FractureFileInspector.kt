@@ -4,8 +4,6 @@ import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FractureFormat
@@ -106,7 +104,7 @@ class FractureFileInspector(
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = FractureFileDraft()
-    private var loadedFor: Pair<File, Long>? = null
+    private val loaded = LoadedFile()
     private var selected = -1
 
     override fun handles(file: File): Boolean = FractureFileDraft.handles(file)
@@ -115,21 +113,18 @@ class FractureFileInspector(
         // Unsaved edits stay until Apply or Revert, and the file is not marked as read meanwhile, so a version written
         // on disk in between (a re-bake) is loaded after Revert instead of the stale copy.
         if (file == draft.file && draft.dirty) return
-        val key = file to file.lastModified()
-        if (key == loadedFor && file == draft.file) return
         if (file != draft.file) selected = -1
-        loadedFor = key
-        runCatching { file.readText() }.getOrNull()?.let { draft.show(file, it) }
+        loaded.refresh(file, draft.file) { draft.show(file, it) }
     }
 
     /** True when [file] changed on disk since the draft read it: Revert loads that version, Apply overwrites it. */
-    internal fun changedOnDisk(file: File): Boolean = draft.dirty && loadedFor?.let { it.first == file && it.second != file.lastModified() } == true
+    internal fun changedOnDisk(file: File): Boolean = draft.dirty && loaded.changedOnDisk(file)
 
     internal fun apply(file: File): Boolean {
         val saved = save(file, draft.text())
         if (!saved) return false
         draft.applied()
-        loadedFor = file to file.lastModified()
+        loaded.saved(file)
         return true
     }
 
@@ -145,10 +140,7 @@ class FractureFileInspector(
     }
 
     private fun content(file: File) {
-        ImGui.text("${Icons.CUBE} ${file.name}")
-        MImGui.textDisabled(strings.getString("$FRACTURE.hint"))
-        ImGui.separator()
-        ImGui.spacing()
+        FileInspectorRows.header(Icons.CUBE, file, strings.getString("$FRACTURE.hint"))
         draft.error?.let {
             warning(strings.getString("$FRACTURE.invalid", it))
             return
@@ -162,11 +154,7 @@ class FractureFileInspector(
 
         ImGui.spacing()
         if (changedOnDisk(file)) warning(strings.getString("lbl.file_inspector.changed_on_disk"))
-        ImGui.beginDisabled(!draft.dirty)
-        if (strings.tipped(ImGui.button(strings.label("btn.config.revert", "${Icons.UNDO} ")), "btn.config.revert")) draft.revert()
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("btn.config.apply", "${Icons.CHECK} ")), "btn.config.apply")) apply(file)
-        ImGui.endDisabled()
+        FileInspectorRows.revertApply(strings, "btn.config", draft.dirty, revert = draft::revert) { apply(file) }
     }
 
     private fun warning(text: String) {

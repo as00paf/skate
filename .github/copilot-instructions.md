@@ -21,11 +21,12 @@ Kotlin/JVM 17 game engine + editor ("Skate") using LWJGL (OpenGL, GLFW, OpenAL, 
 
 ## Architecture
 
-Source root: `src/main/kotlin/com/pafoid/skate/`
+Modules (TLG-85): `engine-runtime` (the engine API games use), `engine-desktop` (desktop backends, launcher), the root module (`src/main/kotlin/com/pafoid/skate/`: editor, templates, app). Package roots below are under `com/pafoid/skate/` in each.
 
 - `engine/` – runtime: `core` (Engine, Window, JobSystem, EventSystem), `ecs` (Scene, GameObject, SceneManager, components, systems), `assets` (loaders, serialization), `render` (render graph, renderer passes; GLSL in `assets/Shaders`), `physics3d`, `audio`, `input`.
 - `editor/` – ImGui editor built on the engine: `commands`, `systems` (UndoRedoManager), `ui` (windows, menus, handlers, service), `imgui`, `project`, `search`, `gizmos`, `settings`.
-- `game/` – sample game (player, skateboard, camera, prefabs).
+- `engine/gameplay/` – reusable gameplay features (character, camera, items, traversal, ...), incl. `engine/gameplay/skate` (skateboarding as an engine feature).
+- `templates/` – game templates and the Feature Showcase (`templates/showcase`).
 - `app/` – application/screen wiring.
 
 ## Key conventions (enforced by tests in `src/test/.../architecture/`)
@@ -48,8 +49,8 @@ Source root: `src/main/kotlin/com/pafoid/skate/`
   | `editor/gameui` | GUI | `ui.*` UI inspector and Create UI menu |
   | `editor/gameplay` | GPL | `prefab.*`, prefab library, player, tricks |
   | `editor/scripting` | SCR | script editor |
-  | `game/hud` | GPL / GUI | HUD, pause menu, tricks, stance, `ui.default.*` |
-  | `game/showcase` | TLG | `showcase.*` Feature Showcase overlay |
+  | `game/hud` (in `assets/Data/strings/`) | GPL / GUI | HUD, pause menu, tricks, stance, `ui.default.*` |
+  | `game/showcase` (in `assets/Data/strings/`) | SMP | `showcase.*` Feature Showcase overlay |
 
   A new area is a new `<area>.properties` + `<area>_fr.properties` pair in the same folder; it is picked up automatically.
 - **Hardcoded UI text** (EDT-06): `EditorHardcodedLabelGuardTest` fails on string literals with words passed to ImGui/MImGui text calls; use keys (unit suffixes like `ms` are fine). A command with a fixed `getDisplayName()` needs a `command.<CommandClass>` key (shown in Command History via `CommandNames`; `CommandNamesTest` checks it).

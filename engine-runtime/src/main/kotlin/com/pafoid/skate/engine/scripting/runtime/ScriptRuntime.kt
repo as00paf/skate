@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.scripting.api.Script
-import com.pafoid.skate.engine.scripting.api.ScriptAiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -81,7 +80,7 @@ class ScriptRuntime(
     private val compiled = ConcurrentLinkedQueue<Compiled>()
     private val precompiling = AtomicInteger()
     /** Entities scripts asked to destroy this frame; removed once every script has run. */
-    private val pendingDestroy = LinkedHashSet<GameObject>()
+    private val pendingDestroy = EntityDestroyQueue(sceneRoot) { logSink(LogLevel.ERROR, it) }
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
     private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any>>()
 
@@ -171,41 +170,9 @@ class ScriptRuntime(
         }
     }
 
-    /** Queues [go] for [flushDestroyed]; false when it is the scene root or not in the running scene. */
-    private fun requestDestroy(go: GameObject): Boolean {
-        if (!inScene(go, sceneRoot())) return false
-        pendingDestroy.add(go)
-        return true
-    }
+    private fun requestDestroy(go: GameObject): Boolean = pendingDestroy.request(go)
 
-    private fun inScene(go: GameObject, root: GameObject) =
-        go !== root && generateSequence(go.parent) { it.parent }.any { it === root }
-
-    /**
-     * Detaches each queued entity and destroys it with its children. Scripts on them are dropped (with `onDestroy`)
-     * on the next update, when their components leave the scene. A component failing to destroy is reported, never thrown.
-     */
-    private fun flushDestroyed() {
-        if (pendingDestroy.isEmpty()) return
-        val root = sceneRoot()
-        val batch = pendingDestroy.toList()
-        pendingDestroy.clear()
-        batch.forEach { go ->
-            // Already gone with a parent destroyed earlier in this batch.
-            if (!inScene(go, root)) return@forEach
-            go.parent?.removeChild(go)
-            destroyTree(go)
-        }
-    }
-
-    private fun destroyTree(go: GameObject) {
-        go.children.toList().forEach(::destroyTree)
-        try {
-            go.destroy()
-        } catch (t: Throwable) {
-            logSink(LogLevel.ERROR, "Destroying '${go.name}' failed: ${t.message ?: t.javaClass.simpleName}")
-        }
-    }
+    private fun flushDestroyed() = pendingDestroy.flush()
 
     /** Destroys every script (play stopped); reverse creation order. */
     fun stop() {
@@ -447,3 +414,46 @@ class ScriptRuntime(
 
 private const val MAX_FIXED_STEPS = 5
 private const val SLOW_COMPILE_NS = 1_000_000_000L
+
+/**
+ * Entities scripts asked to destroy, removed by [flush] once the scripts of the frame have run (never while they
+ * iterate the scene). Each is detached and destroyed with its children; a component failing to destroy is reported
+ * through [onError], never thrown.
+ */
+internal class EntityDestroyQueue(private val root: () -> GameObject, private val onError: (String) -> Unit) {
+    private val pending = LinkedHashSet<GameObject>()
+
+    /** Queues [go]; false when it is the scene root or not in the running scene. */
+    fun request(go: GameObject): Boolean {
+        if (!inScene(go, root())) return false
+        pending.add(go)
+        return true
+    }
+
+    fun flush() {
+        if (pending.isEmpty()) return
+        val sceneRoot = root()
+        val batch = pending.toList()
+        pending.clear()
+        batch.forEach { go ->
+            // Already gone with a parent destroyed earlier in this batch.
+            if (!inScene(go, sceneRoot)) return@forEach
+            go.parent?.removeChild(go)
+            destroyTree(go)
+        }
+    }
+
+    fun clear() = pending.clear()
+
+    private fun inScene(go: GameObject, root: GameObject) =
+        go !== root && generateSequence(go.parent) { it.parent }.any { it === root }
+
+    private fun destroyTree(go: GameObject) {
+        go.children.toList().forEach(::destroyTree)
+        try {
+            go.destroy()
+        } catch (t: Throwable) {
+            onError("Destroying '${go.name}' failed: ${t.message ?: t.javaClass.simpleName}")
+        }
+    }
+}

@@ -47,7 +47,6 @@ import java.awt.Desktop
 import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
-import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 
 /**
  * File > Export Project: Target, Game (icon, splash, graphics and physics backends, frame cap: the project's own

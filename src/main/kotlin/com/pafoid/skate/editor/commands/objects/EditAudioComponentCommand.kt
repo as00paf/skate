@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.StreamMode
@@ -54,14 +54,6 @@ data class AudioComponentSettings(
     }
 }
 
-class EditAudioComponentCommand(private val component: AudioComponent, settings: AudioComponentSettings) : Command {
-    private val before = AudioComponentSettings.of(component)
-    private val after = settings.validated()
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = after.applyTo(component)
-    override fun undo() = before.applyTo(component)
-    override fun getDisplayName(): String = "Edit Audio Source"
-    override fun getTargetName(): String? = component.gameObject?.name
-}
+class EditAudioComponentCommand(component: AudioComponent, settings: AudioComponentSettings) : SetValueCommand<AudioComponentSettings>(
+    AudioComponentSettings.of(component), settings.validated(), { component.gameObject?.name }, { it.applyTo(component) },
+)

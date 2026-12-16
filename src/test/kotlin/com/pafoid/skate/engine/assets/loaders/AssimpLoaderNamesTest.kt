@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.loaders
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -48,7 +49,8 @@ class AssimpLoaderNamesTest {
     @Test
     fun LoadFromMemory_AsPackedGamesDo_KeepsPartAndMaterialNames() {
         val gltf = GltfFixture.write(dir, "crate", "crate_diff.png", embedBuffer = true)
-        assertNames(loader().loadModel(gltf.readBytes(), gltf.absolutePath))
+        val bytes = gltf.readBytes()
+        assertNames(loader().loadModel(NativeMemory.alloc(bytes.size).put(bytes).flip(), gltf.absolutePath)) // frees the buffer
     }
 
     @Test

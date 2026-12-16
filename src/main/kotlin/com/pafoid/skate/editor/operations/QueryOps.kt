@@ -2,6 +2,12 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
+import org.joml.Vector3f
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -125,44 +131,67 @@ object QueryOps {
         }
     }
 
-    data class Run(val scene: String?, val frames: Int, val dt: Float, val input: String? = null)
+    data class Run(val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: List<String> = emptyList())
 
     /**
-     * Plays a copy of a scene with no window ([HeadlessPlayWorld] through [ScenePlayer]), as Play in the editor does
-     * on its snapshot: started, updated [Run.frames] times, then destroyed. The session's scene is not changed, so a
-     * run never leaves edits to save.
+     * Plays a copy of a scene on the session's [HeadlessPlayEngine] as Play in the editor does on its snapshot: every
+     * engine system (physics, gameplay, animation, AI, scripts) steps [Run.frames] fixed frames. The session's scene
+     * is not changed, so a run never leaves edits to save.
      */
     val sceneRun = object : Operation<Run>(
-        "scene.run", "Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed", OpKind.QUERY,
+        "scene.run",
+        "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed",
+        OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),
             OpParam("frames", OpParamType.INT, required = false, doc = "Frames to run (default $DEFAULT_FRAMES)"),
             OpParam("dt", OpParamType.FLOAT, required = false, doc = "Seconds per frame (default 1/60)"),
             OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
+            OpParam("track", OpParamType.STRING, required = false, doc = "Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed)"),
         ),
     ) {
         override fun parse(args: OpArgs): Run {
             val frames = args.int("frames", DEFAULT_FRAMES).also { if (it <= 0) throw OpFailure("'frames' must be a positive integer") }
             val dt = args.float("dt", DEFAULT_DT).also { if (it <= 0f) throw OpFailure("'dt' must be a positive number") }
-            return Run(args.optString("scene"), frames, dt, args.optString("input"))
+            val track = args.optString("track")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
+            return Run(args.optString("scene"), frames, dt, args.optString("input"), track)
         }
 
         override fun run(session: EditorSession, args: Run): OpResult {
             val source = args.scene?.let(session::scene) ?: defaultScene(session)
+            args.track.forEach { session.entity(source, it) }
             val paths = session.engine.serializer.assetPaths
             val timeline = args.input?.let { InputTimelines.load(it, session.projectFile.parentFile) }
-            val world = HeadlessPlayWorld(session, source)
-            val run = ScenePlayer(args.dt, timeline).play(world, args.frames)
-            // A game's smoke test: a script that does not compile or throws fails the run (non-zero exit in the CLI).
-            val errors = world.scripts.errors
+            // Code/ must load (the module and the project scripts): the scene's components and systems depend on it.
+            val module = session.moduleHost
+            CodeOps.loadErrors(session).takeIf { it.isNotEmpty() }?.let { errors ->
+                throw OpFailure("Code errors (fix Code/: project scripts load again at the next run, the module at code.build):\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
+            }
+            val snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer)
+            val (played, moduleErrors) = session.collectModuleErrors {
+                session.playEngine().play(source.name, snapshot, ScenePlayer(args.dt, timeline), args.frames, module)
+            }
+            // A game's smoke test: a script or module system that does not compile or throws fails the run (non-zero
+            // exit in the CLI).
+            val errors = (played.scriptErrors + moduleErrors).distinct()
             if (errors.isNotEmpty()) {
                 throw OpFailure("Script errors in scene '${source.name}':\n" + errors.joinToString("\n") { "  " + it.copy(path = projectPath(it.path, paths.projectRoot)) })
             }
             return OpResult.Ok(buildJsonObject {
-                runStats(source, run, args.dt)
-                if (timeline != null) putStrings("unknownActions", run.unknownActions)
+                runStats(source, played.run, args.dt)
+                if (timeline != null) putStrings("unknownActions", played.run.unknownActions)
+                if (args.track.isNotEmpty()) putJsonObject("tracked") {
+                    args.track.forEach { path -> put(path, endPosition(played.copy, path)) }
+                }
             })
         }
+    }
+
+    /** `[x, y, z]` of [path]'s world position in [scene], or null when it is gone (destroyed, broken). */
+    private fun endPosition(scene: Scene, path: String): JsonElement {
+        val node = path.split('/').fold<String, GameObject?>(scene) { node, name -> node?.children?.firstOrNull { it.name == name && !it.isDead } }
+        val position = node?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return JsonNull
+        return buildJsonArray { add(JsonPrimitive(position.x)); add(JsonPrimitive(position.y)); add(JsonPrimitive(position.z)) }
     }
 
     /** The stats `scene.run` reports, shared with the pixel operations' `stats`. */

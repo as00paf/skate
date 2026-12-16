@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.data
 
-import com.pafoid.skate.game.prefabs.MaterialType
-import com.pafoid.skate.game.prefabs.PrefabType
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 
 data class PrefabData(
     val type: PrefabType,

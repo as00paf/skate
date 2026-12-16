@@ -71,14 +71,6 @@ object Assets {
     object Fonts {
         const val FONTS_FILE = "/fonts/Font Awesome 7 Free-Solid-900.otf"
     }
-    object Files {
-        const val IMGUI = "imgui.ini"
-    }
-    object Folders {
-        const val ANIMATIONS = "assets/Animations"
-        const val CHARACTERS = "assets/Models"
-        const val TEXTURES = "assets/Textures"
-    }
     object Animations {
         const val IDLE_0 = "assets/Animations/idle_0.fbx"
         const val IDLE_1 = "assets/Animations/idle_1.fbx"

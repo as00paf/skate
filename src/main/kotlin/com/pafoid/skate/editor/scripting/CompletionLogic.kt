@@ -137,7 +137,7 @@ object ParameterHints {
             val c = signature[i]
             if (c == ')' && depth == 0) break
             if (c == '(' || c == '<') depth++
-            if (c == ')' || c == '>') depth--
+            if (c == ')' || (c == '>' && signature[i - 1] != '-')) depth-- // '->' is not a closing bracket
             if (c == ',' && depth == 0) { result.add(current.toString().trim()); current.clear() } else current.append(c)
         }
         if (current.isNotBlank()) result.add(current.toString().trim())

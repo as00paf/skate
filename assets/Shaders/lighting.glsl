@@ -9,6 +9,7 @@
 // ----------------------------------------------------------------------------
 
 #include "fog.glsl"
+#include "tone.glsl"
 
 // --- Scene Environmental Data ---
 uniform vec3 uCameraPos;
@@ -182,11 +183,11 @@ float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness)
 // ---- Image-based lighting (mirrors IblMath) ----
 const float IBL_MAX_RADIANCE = 16.0;
 
-// Display value -> radiance the tonemap below maps back to it (IblMath.decode)
+// Display value -> radiance the scene tone curve (tone.glsl) maps back to it, so a mirror shows the sky as the dome
+// draws it
 vec3 iblDecode(vec3 display)
 {
-    vec3 lin = min(pow(clamp(display, 0.0, 1.0), vec3(2.2)), vec3(IBL_MAX_RADIANCE / (1.0 + IBL_MAX_RADIANCE)));
-    return lin / (1.0 - lin);
+    return min(toneUnmap(display), vec3(IBL_MAX_RADIANCE));
 }
 
 // World direction -> sky texture UV of the dome (IblMath.toSkyLocal + skyUv)

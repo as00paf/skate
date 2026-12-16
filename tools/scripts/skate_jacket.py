@@ -21,6 +21,13 @@ MIN_JACKET_WEIGHT = 0.6
 COLOR = [0.12, 0.2, 0.42, 1.0]
 
 
+def srgb_to_linear(color):
+    """glTF colour factors are linear; the colours above are authored in sRGB, as Material holds them."""
+    def lin(c):
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return [round(lin(c), 4) for c in color[:3]] + [color[3]]
+
+
 def read_glb(path):
     data = open(path, "rb").read()
     json_len = struct.unpack_from("<I", data, 12)[0]
@@ -108,7 +115,7 @@ def main():
             "attributes": {"POSITION": a_pos, "NORMAL": a_nrm, "TEXCOORD_0": a_uv, "JOINTS_0": a_jnt, "WEIGHTS_0": a_wgt},
             "indices": a_idx, "material": 0}]}],
         "materials": [{"name": "jacket", "pbrMetallicRoughness": {
-            "baseColorFactor": COLOR, "metallicFactor": 0.0, "roughnessFactor": 0.85}}],
+            "baseColorFactor": srgb_to_linear(COLOR), "metallicFactor": 0.0, "roughnessFactor": 0.85}}],
         "accessors": accessors,
         "bufferViews": views,
         "buffers": [{"byteLength": len(blob)}],

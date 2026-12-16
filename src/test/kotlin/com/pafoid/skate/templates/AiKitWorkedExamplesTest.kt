@@ -84,7 +84,11 @@ class AiKitWorkedExamplesTest {
             "skate-testing" to { results ->
                 val logs = results.last().data.jsonObject.getValue("logs").jsonArray.map { it.jsonObject }
                 assertTrue(logs.none { it.getValue("level").jsonPrimitive.content == "ERROR" }, "errors in the smoke run: $logs")
-                assertEquals("MainScene", results.first { "simulatedSeconds" in it.data.toString() }.data.jsonObject.getValue("scene").jsonPrimitive.content)
+                val run = results.last { "simulatedSeconds" in it.data.toString() }.data.jsonObject
+                assertEquals("MainScene", run.getValue("scene").jsonPrimitive.content)
+                // The headless run plays physics (CLI-12): the dynamic ball dropped at y = 6 has fallen.
+                val ball = run.getValue("tracked").jsonObject.getValue("Ball").jsonArray
+                assertTrue(ball[1].jsonPrimitive.content.toFloat() < 5.5f, "the ball did not fall: $ball")
             },
         )
     }

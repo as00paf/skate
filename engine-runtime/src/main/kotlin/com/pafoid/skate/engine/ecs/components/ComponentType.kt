@@ -21,6 +21,7 @@ enum class ComponentType {
     CUSTOM_COLLIDER,
     CYLINDER_COLLIDER,
     DAY_NIGHT_CYCLE,
+    DESTRUCTIBLE,
     DIRECTIONAL_LIGHT,
     ENVIRONMENT,
     EQUIPMENT,
@@ -115,6 +116,7 @@ enum class ComponentType {
             CUSTOM_COLLIDER -> CustomCollider3D()
             CYLINDER_COLLIDER -> CylinderCollider3D()
             DAY_NIGHT_CYCLE -> DayNightCycleComponent()
+            DESTRUCTIBLE -> DestructibleComponent()
             DIRECTIONAL_LIGHT -> DirectionalLightComponent()
             ENVIRONMENT -> EnvironmentComponent()
             FIRST_PERSON_CAMERA -> FirstPersonCameraComponent()
