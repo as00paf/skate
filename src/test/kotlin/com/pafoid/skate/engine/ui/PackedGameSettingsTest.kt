@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

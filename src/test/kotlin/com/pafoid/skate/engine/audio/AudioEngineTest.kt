@@ -21,7 +21,6 @@ class AudioEngineTest {
     @Test
     fun `initial state - not initialized`() {
         assertFalse(audioEngine.isInitialized)
-        assertEquals(0L, audioEngine.getContext())
         assertEquals(0L, audioEngine.getDevice())
     }
 

@@ -15,9 +15,9 @@ import com.pafoid.skate.engine.render.rhi.RhiTimer
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.Topology
+import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryStack.stackPush
 import org.lwjgl.vulkan.VK10.*
-import org.lwjgl.vulkan.VK11.VK_ERROR_OUT_OF_POOL_MEMORY
 import org.lwjgl.vulkan.VkAttachmentDescription
 import org.lwjgl.vulkan.VkAttachmentReference
 import org.lwjgl.vulkan.VkClearValue
@@ -65,7 +65,6 @@ internal class VkRhiPipeline(override val desc: PipelineDesc) : RhiPipeline {
 internal class VkCommandList(
     private val core: VkCore,
     private val device: VulkanDevice,
-    framesInFlight: Int,
 ) : RhiCommandList {
     private lateinit var frames: VkFrameLoop
     private var cmd: VkCommandBuffer? = null
@@ -332,18 +331,8 @@ internal object VkPipelineBuilder {
         colorRefs[0].attachment(0).layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
         val subpass = VkSubpassDescription.calloc(1, s)
         subpass[0].pipelineBindPoint(VK_PIPELINE_BIND_POINT_GRAPHICS).colorAttachmentCount(1).pColorAttachments(colorRefs)
-        val deps = VkSubpassDependency.calloc(2, s)
         // The acquire semaphore is waited at COLOR_ATTACHMENT_OUTPUT: the layout transition must come after it
-        deps[0].srcSubpass(VK_SUBPASS_EXTERNAL).dstSubpass(0)
-            .srcStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT).dstStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT)
-            .srcAccessMask(VK_ACCESS_MEMORY_WRITE_BIT).dstAccessMask(VK_ACCESS_MEMORY_READ_BIT or VK_ACCESS_MEMORY_WRITE_BIT)
-        deps[1].srcSubpass(0).dstSubpass(VK_SUBPASS_EXTERNAL)
-            .srcStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT).dstStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT)
-            .srcAccessMask(VK_ACCESS_MEMORY_WRITE_BIT).dstAccessMask(VK_ACCESS_MEMORY_READ_BIT or VK_ACCESS_MEMORY_WRITE_BIT)
-        val info = VkRenderPassCreateInfo.calloc(s).`sType$Default`().pAttachments(attachments).pSubpasses(subpass).pDependencies(deps)
-        val p = s.mallocLong(1)
-        vk(vkCreateRenderPass(core.device, info, null, p), "vkCreateRenderPass")
-        p[0]
+        create(core, s, attachments, subpass)
     }
 
     /** Attachments rest in their sampled layouts between passes; cleared ones start undefined. */
@@ -373,6 +362,11 @@ internal object VkPipelineBuilder {
                 VkAttachmentReference.calloc(s).attachment(colorFormats.size).layout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL),
             )
         }
+        create(core, s, attachments, subpass)
+    }
+
+    /** Both passes wait for and publish every earlier and later access (full barriers on the way in and out). */
+    private fun create(core: VkCore, s: MemoryStack, attachments: VkAttachmentDescription.Buffer, subpass: VkSubpassDescription.Buffer): Long {
         val deps = VkSubpassDependency.calloc(2, s)
         deps[0].srcSubpass(VK_SUBPASS_EXTERNAL).dstSubpass(0)
             .srcStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT).dstStageMask(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT)
@@ -383,7 +377,7 @@ internal object VkPipelineBuilder {
         val info = VkRenderPassCreateInfo.calloc(s).`sType$Default`().pAttachments(attachments).pSubpasses(subpass).pDependencies(deps)
         val p = s.mallocLong(1)
         vk(vkCreateRenderPass(core.device, info, null, p), "vkCreateRenderPass")
-        p[0]
+        return p[0]
     }
 
     /**

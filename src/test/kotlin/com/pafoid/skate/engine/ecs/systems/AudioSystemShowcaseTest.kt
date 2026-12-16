@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.SoundBuffer
@@ -20,6 +19,7 @@ import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.audio.SpatialAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.snapshot
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -278,16 +278,16 @@ class AudioSystemShowcaseTest {
         val source = al.playing.single()
         assertEquals(0.6f * engine.mixer.bus(BusId.MUSIC).volume, source.gain, 1e-5f)
 
-        engine.applyConfig(engine.currentConfig().copy(musicVolume = 0.5f))
+        engine.applyConfig(engine.mixer.snapshot().copy(musicVolume = 0.5f))
         frame(system, scene)
         assertEquals(0.3f, source.gain, 1e-5f)
 
-        engine.applyConfig(engine.currentConfig().copy(musicMuted = true))
+        engine.applyConfig(engine.mixer.snapshot().copy(musicMuted = true))
         frame(system, scene)
         assertEquals(0f, source.gain)
         assertTrue(source.isPlaying, "muting keeps the song playing silently")
 
-        engine.applyConfig(engine.currentConfig().copy(musicMuted = false, masterVolume = 0.5f))
+        engine.applyConfig(engine.mixer.snapshot().copy(musicMuted = false, masterVolume = 0.5f))
         frame(system, scene)
         assertEquals(0.15f, source.gain, 1e-5f)
     }

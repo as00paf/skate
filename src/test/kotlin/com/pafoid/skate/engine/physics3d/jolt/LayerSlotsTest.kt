@@ -50,7 +50,6 @@ class LayerSlotsTest {
     fun LayerSlots_NegativeMasksAreDistinctKeys() {
         val slots = LayerSlots(8)
         assertTrue(slots.slotFor(1, -1) != slots.slotFor(1, Int.MAX_VALUE))
-        assertEquals(-1, slots.maskOf(0))
     }
 
     @Test
@@ -65,6 +64,5 @@ class LayerSlotsTest {
     fun LayerSlots_ObjectLayers_EvenStaticOddMoving() {
         assertEquals(6, objectLayerOf(3, moving = false))
         assertEquals(7, objectLayerOf(3, moving = true))
-        assertEquals(3, slotOfObjectLayer(7))
     }
 }

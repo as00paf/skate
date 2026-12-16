@@ -20,6 +20,12 @@ Elle n'est pas la même chose que le [Navigateur de ressources](asset_browser.md
 
 Les fichiers sur le disque font foi. Si vous modifiez un fichier hors de l'éditeur, utilisez l'action d'actualisation ou rouvrez la fenêtre pour voir le changement.
 
+## Code du jeu (Code/)
+
+Le dossier `Code/` contient le code Kotlin propre au jeu : composants, systèmes et l'unique **module** qui les enregistre. Faites un clic droit dans l'espace vide (ou sur le dossier `Code`), choisissez **Nouveau fichier de code** > **Module**, **Composant** ou **Système**, puis tapez un nom de classe. Chaque fichier part d'un modèle qui compile ; le premier fichier de code du projet crée aussi `Code/Game.kt`, le module, qui l'enregistre déjà. Double-cliquez sur un fichier `.kt` de `Code/` pour l'ouvrir dans l'[Éditeur de scripts](script_editor.md).
+
+Enregistrer un fichier de `Code/` recompile le code en arrière-plan et le recharge, aussi en mode Jeu. La barre d'état affiche **Compilation de Code/…**, **Code/ prêt** ou le nombre d'erreurs. Cliquez sur ce nombre pour voir les erreurs dans la [Console](console.md).
+
 ## Fenêtres liées
 
 - [Navigateur de ressources](asset_browser.md) : parcourir textures, modèles, sons, animations et préfabs par type.

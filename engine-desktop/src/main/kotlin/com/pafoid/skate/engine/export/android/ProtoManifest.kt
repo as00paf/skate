@@ -57,10 +57,6 @@ object ProtoManifest {
         return out
     }
 
-    fun packageId(manifest: ByteArray): String =
-        attributes(manifest).firstOrNull { it.element == "manifest" && it.name == "package" && it.resourceId == 0 }?.value
-            ?: throw IOException("the bundle's manifest has no package attribute")
-
     /** Whether `<application android:debuggable="true">`: Google Play refuses such a bundle. */
     fun isDebuggable(manifest: ByteArray): Boolean = attributes(manifest).any {
         it.element == "application" && it.resourceId == ATTR_DEBUGGABLE && (it.intValue?.let { v -> v != 0L } ?: (it.value == "true"))

@@ -19,6 +19,7 @@ import com.pafoid.skate.editor.systems.GameSettingsBinding
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.handlers.CodeActionHandler
 import com.pafoid.skate.editor.ui.handlers.EditorActionHandler
 import com.pafoid.skate.editor.ui.handlers.EditorEventHandler
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
@@ -94,6 +95,9 @@ class Editor(
     /** Play/Pause/Stop/Reset; subscribed before any window so project close always stops Play first. */
     val playModeHandler = PlayModeHandler(engine, undoRedoManager).also { it.init() }
 
+    /** The project's `Code/` module: loads at project open, reloads on save, installs its systems in Play. */
+    val codeActionHandler = CodeActionHandler(editorSession)
+
     val editorInputHandler =
         EditorInputHandler(
             clipboardService, undoRedoManager, editorInputState, engine, settingsManager, viewportFocus,
@@ -168,6 +172,7 @@ class Editor(
         foliageScenes.sync()
         // Play/Stop/Reset run here, before any window draws.
         playModeHandler.update()
+        codeActionHandler.update()
         if (engine.sceneManager.currentScene?.isRunning == false) {
             editorInputHandler.update()
             editorCamera.update(dt)

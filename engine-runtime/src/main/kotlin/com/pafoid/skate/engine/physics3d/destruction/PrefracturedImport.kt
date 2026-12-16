@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.physics3d.destruction
 
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.components.MIN_HULL_POINTS
 import com.pafoid.skate.engine.physics3d.ModelColliders
 import org.joml.Vector3f
@@ -23,13 +22,6 @@ object PrefracturedImport {
 
     /** Default rule for anchored pieces: the part's name contains "anchor" (e.g. `Statue_base_anchor`). */
     val ANCHOR_BY_NAME: (String) -> Boolean = { it.contains("anchor", ignoreCase = true) }
-
-    fun build(
-        model: `3dModel`,
-        modelReference: String,
-        interiorMaterial: String = "",
-        anchored: (String) -> Boolean = ANCHOR_BY_NAME,
-    ): Result = build(model.mesh, modelReference, interiorMaterial, anchored)
 
     fun build(
         parts: List<MeshPart>,

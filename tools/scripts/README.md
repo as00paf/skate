@@ -24,6 +24,12 @@ The scripts without inputs are deterministic. `metal_texture.py` gives the commi
 another Pillow version may encode the PNG differently. To check a generator, run it into a temporary file and `cmp`
 the result with the committed asset.
 
+## Audit reports
+
+| Script | Output | Command |
+|---|---|---|
+| `cleanup_report.sh` and `cleanup_report_*.py` (QA-50) | `docs/audit/cleanup-candidates.tsv` and the numbers and per-owner tables of `docs/audit/cleanup-report.md`: dead code (detekt, a name cross-reference scan, ProGuard reachability) and duplicate code (PMD CPD). Downloads detekt-cli, PMD and ProGuard into the work folder and runs them with java, never Gradle. Compile first (`tools/herdr/build.sh compile`, and `--module tools:cli` / `--module tools:mcp`) | `tools/scripts/cleanup_report.sh /tmp/qa50` |
+
 ## Game-jar check
 
 | Script | What | Command |

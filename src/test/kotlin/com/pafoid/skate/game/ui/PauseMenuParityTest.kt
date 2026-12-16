@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.launcher.GameStartup
 import com.pafoid.skate.engine.launcher.GameView
+import com.pafoid.skate.engine.ui.definition
+import com.pafoid.skate.engine.ui.snapshot
 import com.pafoid.skate.game.input.SkateControls
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals

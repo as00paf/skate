@@ -57,10 +57,6 @@ internal class ProtoMessage(val fields: MutableList<Field> = mutableListOf()) {
         fields += Field(number, LENGTH, bytes = value.encodeToByteArray())
     }
 
-    fun remove(number: Int) {
-        fields.removeAll { it.number == number }
-    }
-
     /**
      * Rewrites each length-delimited field [number] that [edit] changes; [edit] returns null to keep the field as read.
      */

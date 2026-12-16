@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.modules.GameModule
 import com.pafoid.skate.engine.modules.HookConflictException
 import com.pafoid.skate.engine.modules.HookLedger
 import com.pafoid.skate.engine.scripting.host.ScriptError
+import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.ui.GameOption
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.JsonObject
@@ -61,7 +62,7 @@ class ProjectModuleHost(
         data class Unloaded(val replaced: Int) : LoadResult
     }
 
-    private class Module(val classLoader: ClassLoader, val module: GameModule, val entry: String, val key: String)
+    private class Module(val classLoader: ClassLoader, val module: GameModule, val entry: String, val key: String, val jar: File?)
 
     private val owner = "${projectDir.name}/$CODE_DIR"
     private val playOwner = "$owner (Play)"
@@ -81,6 +82,13 @@ class ProjectModuleHost(
     var lastErrors: List<ScriptError> = emptyList()
         private set
 
+    /**
+     * The module Kotlin scripts compile against (`ScriptingSystem.gameModule`); null without a module, or for one
+     * loaded from bytes (an exported game, whose scripts are precompiled).
+     */
+    val scriptModule: ScriptModule?
+        get() = current?.let { m -> m.jar?.let { ScriptModule(it, m.key, m.classLoader) } }
+
     /** The loaded module's class loader: tests check that nothing keeps an older one. */
     internal val classLoader: ClassLoader? get() = current?.classLoader
 
@@ -97,18 +105,20 @@ class ProjectModuleHost(
         is CodeCompileResult.Success -> {
             val bytes = runCatching { result.jar.readBytes() }
             bytes.fold(
-                onSuccess = { apply(it, result.entry, result.key, scenes) },
+                onSuccess = { load(it, result.entry, result.key, scenes, result.jar) },
                 onFailure = { fail(listOf(ScriptError(CODE_DIR, null, null, "Cannot read ${result.jar}: ${it.message}", it))) },
             )
         }
     }
 
     /** Loads module [artifact] (a jar, or a dex on Android) whose entry point is [entry]; the export's path. */
-    fun apply(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>): LoadResult {
+    fun apply(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>): LoadResult = load(artifact, entry, key, scenes, null)
+
+    private fun load(artifact: ByteArray, entry: String, key: String, scenes: List<Scene>, jar: File?): LoadResult {
         if (current?.key == key) return LoadResult.Unchanged
         val next = try {
             val classLoader = loader.load(artifact)
-            Module(classLoader, instantiateModule(classLoader, entry), entry, key)
+            Module(classLoader, instantiateModule(classLoader, entry), entry, key, jar)
         } catch (e: Throwable) {
             return fail(listOf(errorOf(e, null, "Cannot load $entry")))
         }

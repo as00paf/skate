@@ -13,9 +13,6 @@ internal class LayerSlots(val capacity: Int) {
     var size = 0
         private set
 
-    fun layerOf(slot: Int) = layers[slot]
-    fun maskOf(slot: Int) = masks[slot]
-
     /** A new slot reports every existing slot it collides with, so the native pair table updates incrementally. */
     fun slotFor(layer: Int, mask: Int, onNewPair: (Int, Int) -> Unit = { _, _ -> }): Int {
         val key = (layer.toLong() shl 32) or (mask.toLong() and 0xFFFFFFFFL)
@@ -72,5 +69,3 @@ private const val DEFAULT_SLOTS = 128
 
 /** Object layer of [slot]: even for static bodies (non-moving broad phase), odd for moving ones. */
 internal fun objectLayerOf(slot: Int, moving: Boolean) = slot * 2 + if (moving) 1 else 0
-
-internal fun slotOfObjectLayer(objectLayer: Int) = objectLayer / 2

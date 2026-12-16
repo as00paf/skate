@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.animation.edit
 
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
-import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -23,15 +22,6 @@ object KeyEditing {
 
     fun removeKeys(track: SkTrack, indices: Set<Int>): SkTrack =
         track.copy(keys = track.keys.filterIndexed { i, _ -> i !in indices })
-
-    /** Clamped at 0. Moved keys replace unselected keys they land on. */
-    fun moveKeys(track: SkTrack, indices: Set<Int>, dt: Float): SkTrack =
-        retime(track, indices) { (it + dt).coerceAtLeast(0f) }
-
-    fun scaleKeys(track: SkTrack, indices: Set<Int>, pivot: Float, factor: Float): SkTrack {
-        require(factor > 0f) { "Scale factor must be positive" }
-        return retime(track, indices) { (pivot + (it - pivot) * factor).coerceAtLeast(0f) }
-    }
 
     fun setValue(track: SkTrack, index: Int, value: FloatArray): SkTrack {
         require(value.size == track.components) { "${track.path} keys need ${track.components} values" }
@@ -64,15 +54,5 @@ object KeyEditing {
     fun moveEvent(clip: SkClip, index: Int, time: Float): SkClip {
         val moved = clip.events[index].copy(time = time.coerceIn(0f, clip.duration))
         return clip.copy(events = clip.events.toMutableList().also { it[index] = moved }.sortedBy { it.time })
-    }
-
-    /** Keys keep their tangent modes. */
-    fun setInterpolation(track: SkTrack, interpolation: InterpolationType) = track.copy(interpolation = interpolation)
-
-    private fun retime(track: SkTrack, indices: Set<Int>, newTime: (Float) -> Float): SkTrack {
-        val moved = track.keys.filterIndexed { i, _ -> i in indices }.map { it.copy(time = newTime(it.time)) }
-        val kept = track.keys.filterIndexed { i, _ -> i !in indices }
-            .filter { k -> moved.none { abs(it.time - k.time) <= TIME_EPSILON } }
-        return track.copy(keys = (kept + moved).sortedBy { it.time })
     }
 }

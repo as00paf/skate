@@ -15,39 +15,6 @@ class UiEditingTest {
         UIElementComponent().placed(0.5f, 0.5f, 0f, 0f, 100f, 50f).also { it.rect = UiRectF(450f, 475f, 100f, 50f) }
 
     @Test
-    fun UiEditing_MoveShiftsOffset() {
-        val e = centered()
-        UiEditing.move(e, 10f, -5f)
-        assertEquals(10f, e.x)
-        assertEquals(-5f, e.y)
-    }
-
-    @Test
-    fun UiEditing_ResizeEastKeepsWestEdgeFixedForCenterPivot() {
-        val e = centered()
-        UiEditing.resize(e, UiHandle.E, 20f, 0f)
-        assertEquals(120f, e.width)
-        assertEquals(10f, e.x) // pivot 0.5: center moves half the delta, west edge stays
-    }
-
-    @Test
-    fun UiEditing_ResizeNorthWestKeepsOppositeCornerForTopLeftPivot() {
-        val e = UIElementComponent().placed(0f, 0f, 10f, 10f, 100f, 50f).also { it.rect = UiRectF(10f, 10f, 100f, 50f) }
-        UiEditing.resize(e, UiHandle.NW, -10f, -10f)
-        assertEquals(110f, e.width)
-        assertEquals(60f, e.height)
-        assertEquals(0f, e.x)
-        assertEquals(0f, e.y)
-    }
-
-    @Test
-    fun UiEditing_ResizeRefusesToCollapseBelowMinimum() {
-        val e = centered()
-        UiEditing.resize(e, UiHandle.W, 100f, 0f)
-        assertEquals(100f, e.width)
-    }
-
-    @Test
     fun UiEditing_HitHandleDistinguishesCornersEdgesInteriorAndOutside() {
         val r = UiRectF(0f, 0f, 100f, 100f)
         assertEquals(UiHandle.NW, UiEditing.hitHandle(r, 1f, 2f, 4f))
@@ -57,16 +24,12 @@ class UiEditingTest {
     }
 
     @Test
-    fun UiEditing_PickReturnsTopmostElement() {
+    fun UiEditing_CanvasOfFindsTheEnclosingCanvas() {
         val canvas = UiFactory.create(UiKind.CANVAS)
-        val below = UiFactory.create(UiKind.PANEL).also { canvas.addChild(it) }
-        val above = UiFactory.create(UiKind.BUTTON).also { canvas.addChild(it) }
-        below.getComponent<UIElementComponent>()!!.rect = UiRectF(0f, 0f, 100f, 100f)
-        above.getComponent<UIElementComponent>()!!.rect = UiRectF(50f, 50f, 100f, 100f)
-        assertEquals(above, UiEditing.pick(canvas, 60f, 60f))
-        assertEquals(below, UiEditing.pick(canvas, 10f, 10f))
-        assertNull(UiEditing.pick(canvas, 500f, 500f))
-        assertEquals(canvas, UiEditing.canvasOf(above))
+        val panel = UiFactory.create(UiKind.PANEL).also { canvas.addChild(it) }
+        val button = UiFactory.create(UiKind.BUTTON).also { panel.addChild(it) }
+        assertEquals(canvas, UiEditing.canvasOf(button))
+        assertNull(UiEditing.canvasOf(GameObject("Loose")))
     }
 
     @Test

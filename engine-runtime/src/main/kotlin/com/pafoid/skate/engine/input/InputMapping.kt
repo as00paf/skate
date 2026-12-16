@@ -21,9 +21,4 @@ class InputMappings(
     fun storeBindings(map: ActionMap, name: String = bindings.name) {
         bindings = map.toProfile(name)
     }
-
-    fun reset() {
-        deadZones = DeadZoneSettings()
-        bindings = BindingProfile()
-    }
 }
