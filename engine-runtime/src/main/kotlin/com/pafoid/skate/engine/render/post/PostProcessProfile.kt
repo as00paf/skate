@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.render.post.PostProcessParam.FXAA_ENABLED
 import com.pafoid.skate.engine.render.post.PostProcessParam.FXAA_STRENGTH
 import com.pafoid.skate.engine.render.post.PostProcessParam.GAMMA_ENABLED
 import com.pafoid.skate.engine.render.post.PostProcessParam.GAMMA_VALUE
+import com.pafoid.skate.engine.render.post.PostProcessParam.SCENE_EXPOSURE
+import com.pafoid.skate.engine.render.post.PostProcessParam.SCENE_FILMIC_CURVE
 import com.pafoid.skate.engine.render.post.PostProcessParam.SSAO_ENABLED
 import com.pafoid.skate.engine.render.post.PostProcessParam.SSAO_INTENSITY
 import com.pafoid.skate.engine.render.post.PostProcessParam.SSAO_RADIUS
@@ -30,6 +32,9 @@ data class PostProcessProfile(
     // Off by default: the scene shader already tonemaps and gamma-corrects into the LDR scene target
     val tonemappingEnabled: Boolean = false,
     val tonemappingExposure: Float = 1.0f,
+    // The scene shaders' curve: ACES fitted when true, Reinhard when false (ToneCurve)
+    val sceneFilmicCurve: Boolean = true,
+    val sceneExposure: Float = 1.0f,
     val gammaEnabled: Boolean = false,
     val gammaValue: Float = 2.2f,
     val fxaaEnabled: Boolean = true,
@@ -40,6 +45,7 @@ data class PostProcessProfile(
         SSAO_ENABLED -> ssaoEnabled
         BLOOM_ENABLED -> bloomEnabled
         TONEMAPPING_ENABLED -> tonemappingEnabled
+        SCENE_FILMIC_CURVE -> sceneFilmicCurve
         GAMMA_ENABLED -> gammaEnabled
         FXAA_ENABLED -> fxaaEnabled
         else -> throw IllegalArgumentException("$param is not a toggle")
@@ -51,6 +57,7 @@ data class PostProcessProfile(
         BLOOM_INTENSITY -> bloomIntensity
         BLOOM_THRESHOLD -> bloomThreshold
         TONEMAPPING_EXPOSURE -> tonemappingExposure
+        SCENE_EXPOSURE -> sceneExposure
         GAMMA_VALUE -> gammaValue
         FXAA_STRENGTH -> fxaaStrength
         else -> throw IllegalArgumentException("$param is a toggle")
@@ -60,6 +67,7 @@ data class PostProcessProfile(
         SSAO_ENABLED -> copy(ssaoEnabled = value)
         BLOOM_ENABLED -> copy(bloomEnabled = value)
         TONEMAPPING_ENABLED -> copy(tonemappingEnabled = value)
+        SCENE_FILMIC_CURVE -> copy(sceneFilmicCurve = value)
         GAMMA_ENABLED -> copy(gammaEnabled = value)
         FXAA_ENABLED -> copy(fxaaEnabled = value)
         else -> throw IllegalArgumentException("$param is not a toggle")
@@ -74,6 +82,7 @@ data class PostProcessProfile(
             BLOOM_INTENSITY -> copy(bloomIntensity = v)
             BLOOM_THRESHOLD -> copy(bloomThreshold = v)
             TONEMAPPING_EXPOSURE -> copy(tonemappingExposure = v)
+            SCENE_EXPOSURE -> copy(sceneExposure = v)
             GAMMA_VALUE -> copy(gammaValue = v)
             FXAA_STRENGTH -> copy(fxaaStrength = v)
             else -> throw IllegalArgumentException("$param is a toggle")
@@ -100,6 +109,8 @@ data class PostProcessProfile(
         out.bloomThreshold = bloomThreshold
         out.tonemappingEnabled = tonemappingEnabled
         out.acesExposure = tonemappingExposure
+        out.sceneFilmicCurve = sceneFilmicCurve
+        out.sceneExposure = sceneExposure
         out.gammaCorrectionEnabled = gammaEnabled
         out.gammaValue = gammaValue
         out.fxaaEnabled = fxaaEnabled
@@ -116,6 +127,8 @@ data class PostProcessProfile(
             BLOOM_THRESHOLD -> out.bloomThreshold = bloomThreshold
             TONEMAPPING_ENABLED -> out.tonemappingEnabled = tonemappingEnabled
             TONEMAPPING_EXPOSURE -> out.acesExposure = tonemappingExposure
+            SCENE_FILMIC_CURVE -> out.sceneFilmicCurve = sceneFilmicCurve
+            SCENE_EXPOSURE -> out.sceneExposure = sceneExposure
             GAMMA_ENABLED -> out.gammaCorrectionEnabled = gammaEnabled
             GAMMA_VALUE -> out.gammaValue = gammaValue
             FXAA_ENABLED -> out.fxaaEnabled = fxaaEnabled
@@ -135,6 +148,8 @@ data class PostProcessProfile(
             bloomThreshold = settings.bloomThreshold,
             tonemappingEnabled = settings.tonemappingEnabled,
             tonemappingExposure = settings.acesExposure,
+            sceneFilmicCurve = settings.sceneFilmicCurve,
+            sceneExposure = settings.sceneExposure,
             gammaEnabled = settings.gammaCorrectionEnabled,
             gammaValue = settings.gammaValue,
             fxaaEnabled = settings.fxaaEnabled,

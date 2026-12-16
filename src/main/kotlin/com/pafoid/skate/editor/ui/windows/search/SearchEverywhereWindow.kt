@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.search
 
 import com.pafoid.skate.editor.events.WindowAction
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.SearchEngine
 import com.pafoid.skate.editor.search.data.SearchCategory
@@ -12,7 +12,6 @@ import com.pafoid.skate.editor.search.data.SearchResultWithCategory
 import com.pafoid.skate.editor.search.history.SearchHistory
 import com.pafoid.skate.editor.search.history.SearchHistoryEntry
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.ImVec4
 import imgui.flag.ImGuiCol
@@ -25,7 +24,6 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import kotlinx.coroutines.Job
-import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import java.io.File
 
 class SearchEverywhereWindow(

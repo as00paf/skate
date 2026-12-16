@@ -91,7 +91,7 @@ class NetConfigEditsTest {
             assertEquals(type, component.type)
             assertTrue(type.addable)
             go.attachComponent(component)
-            assertSame(component, go.getComponent(type))
+            assertSame(component, go.components.single { it.type == type })
         }
         assertTrue(go.getComponent<NetworkIdentity>() != null && go.getComponent<NetState>() != null)
     }

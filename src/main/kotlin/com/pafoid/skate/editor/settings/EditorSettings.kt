@@ -31,6 +31,8 @@ data class EditorSettings(
     var editorInputMappings: EditorInputMappings = EditorInputMappings(),
     var completionAutoPopup: Boolean = true,
     var completionDelayMs: Int = 200,
+    /** Script editor parameter hints while typing a call's arguments */
+    var signatureHelp: Boolean = true,
     var gameJarPath: String? = null,
     var defaultProjectsPath: String? = null,
     /** `blender.exe` for `.blend` import; null finds it on PATH, the file association or Program Files. */

@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.RandomService
 import java.util.Collections
 import java.util.IdentityHashMap
-import kotlin.reflect.KClass
 
 class SystemManager {
     private val _systems = mutableListOf<System>()

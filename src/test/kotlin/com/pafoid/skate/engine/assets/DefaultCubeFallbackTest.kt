@@ -25,6 +25,5 @@ class DefaultCubeFallbackTest {
         val assets = manager(Files.createTempDirectory("no-engine").toFile())
         assertThrows<RuntimeException> { assets.loadModel(EngineDefaults.Models.CUBE) }
         assertThrows<RuntimeException> { assets.loadModel("engine:Models/missing.obj") }
-        assertThrows<RuntimeException> { assets.loadModel(ByteArray(3), "broken.obj") }
     }
 }

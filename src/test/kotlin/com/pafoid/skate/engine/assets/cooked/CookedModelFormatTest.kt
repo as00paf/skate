@@ -6,7 +6,10 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,7 +27,7 @@ class CookedModelFormatTest {
     lateinit var dir: File
 
     private val material = MaterialData(
-        name = "skin", baseColor = Vector4f(0.5f, 0.25f, 1f, 0.75f), doubleSided = true, alphaMode = AlphaMode.MASK,
+        name = "skin", baseColor = Vector4f(0.5f, 0.25f, 1f, 0.75f), emissive = Vector3f(2f, 0.5f, 0f), doubleSided = true, alphaMode = AlphaMode.MASK,
         alphaCutoff = 0.3f, baseColorTexture = "*0", normalMap = "textures/n.png", aoTexture = "ao.png",
     )
     private val part = PartData(
@@ -67,6 +70,7 @@ class CookedModelFormatTest {
         with(p.material) {
             assertEquals("skin", name)
             assertEquals(material.baseColor, baseColor)
+            assertEquals(material.emissive, emissive)
             assertTrue(doubleSided)
             assertEquals(AlphaMode.MASK, alphaMode)
             assertEquals(0.3f, alphaCutoff)
@@ -112,6 +116,16 @@ class CookedModelFormatTest {
         ByteBuffer.wrap(bytes).putInt(4, CookedModelFormat.VERSION + 1)
         val e = assertThrows<IOException> { CookedModelFormat.decode(bytes, "a.glb") }
         assertTrue("newer" in e.message!!, e.message)
+    }
+
+    @Test
+    fun Decode_RefusesAnOlderVersion_WithOutdatedSchema() {
+        val bytes = CookedModelFormat.encode(cooked())
+        ByteBuffer.wrap(bytes).putInt(4, 1)
+        val e = assertThrows<OutdatedSchemaException> { CookedModelFormat.decode(bytes, "a.glb") }
+        assertEquals(FileKind.COOKED_MODEL, e.kind)
+        assertEquals(1, e.found)
+        assertEquals(CookedModelFormat.VERSION, FileKind.COOKED_MODEL.currentSchema)
     }
 
     @Test

@@ -90,6 +90,22 @@ class ProjectActionHandler(
         }
     }
 
+    /** The last project, or [launchFile] from the launch arguments, behind the loading screen; answers LoadLastProjectFinished. */
+    private fun openAtStartup(launchFile: File?) {
+        val file = launchFile ?: settingsManager.lastProjectFile()
+        if (file == null) {
+            undoRedoManager.executeCommand(LoadLastProjectCommand(projectManager, settingsManager))
+            eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
+            return
+        }
+        val open = { prepared: PreparedProject? ->
+            LoadLastProjectCommand(projectManager, settingsManager, prepared, launchFile).also(undoRedoManager::executeCommand).wasSuccessful()
+        }
+        openWithLoading(file, open) { opened ->
+            eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened))
+        }
+    }
+
     /** True from an export request until its result is published (main thread only). */
     private var exportRunning = false
     private var installRunning = false
@@ -173,22 +189,8 @@ class ProjectActionHandler(
         eventSystem.subscribe<SaveRequested> {
             executeOnMainThread { SaveOps.saveProject.runInEditor(session, Unit) }
         }
-        eventSystem.subscribe<LoadLastProjectRequested> {
-            executeOnMainThread {
-                val file = settingsManager.lastProjectFile()
-                if (file == null) {
-                    undoRedoManager.executeCommand(LoadLastProjectCommand(projectManager, settingsManager))
-                    eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened = false))
-                } else {
-                    val open = { prepared: PreparedProject? ->
-                        LoadLastProjectCommand(projectManager, settingsManager, prepared).also(undoRedoManager::executeCommand).wasSuccessful()
-                    }
-                    openWithLoading(file, open) { opened ->
-                        eventSystem.publish(ProjectEvent.LoadLastProjectFinished(opened))
-                    }
-                }
-            }
-        }
+        eventSystem.subscribe<LoadLastProjectRequested> { executeOnMainThread { openAtStartup(launchFile = null) } }
+        eventSystem.subscribe<ProjectEvent.LaunchProjectRequested> { event -> executeOnMainThread { openAtStartup(event.file) } }
 
         eventSystem.subscribe<ProjectEvent.OpenProjectFileRequested> { event ->
             try {

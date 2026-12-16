@@ -17,7 +17,6 @@ import org.lwjgl.glfw.GLFW.glfwSetWindowMonitor
 import org.lwjgl.glfw.GLFW.glfwSetWindowPos
 import org.lwjgl.glfw.GLFW.glfwSetWindowShouldClose
 import org.lwjgl.glfw.GLFW.glfwSetWindowSize
-import org.lwjgl.glfw.GLFW.glfwSwapInterval
 import org.lwjgl.system.MemoryUtil.NULL
 
 class WindowController(val glfwWindow: Long) {
@@ -124,10 +123,6 @@ class WindowController(val glfwWindow: Long) {
         } else {
             glfwSetWindowMonitor(glfwWindow, NULL, 100, 100, vidMode.width(), vidMode.height(), vidMode.refreshRate())
         }
-    }
-
-    fun setVSync(enabled: Boolean) {
-        glfwSwapInterval(if (enabled) 1 else 0)
     }
 }
 

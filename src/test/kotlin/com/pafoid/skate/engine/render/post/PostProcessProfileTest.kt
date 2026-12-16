@@ -23,7 +23,8 @@ class PostProcessProfileTest {
     fun Param_EveryEffectHasOneToggleAndEveryParamRoundTrips() {
         for (effect in PostEffect.entries) {
             val params = PostProcessParam.of(effect)
-            assertEquals(1, params.count { it.isToggle }, effect.name)
+            assertEquals(1, params.count { it.isStageToggle }, effect.name)
+            assertTrue(params.none { it.isStageToggle && !it.isToggle }, effect.name)
             assertEquals(params.first(), PostProcessParam.toggleOf(effect))
         }
         for (p in PostProcessParam.entries) {

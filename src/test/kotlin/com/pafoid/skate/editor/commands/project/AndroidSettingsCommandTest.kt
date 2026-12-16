@@ -1,10 +1,14 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.Project
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,7 +37,8 @@ class AndroidSettingsCommandTest {
         assertEquals(AndroidSettings(), project.android)
         assertTrue(project.android.usesDebugKeystore)
         assertTrue(SetAndroidSettingsCommand(project, AndroidSettings()).isNoOp)
-        assertEquals("Set Android Settings", command.getDisplayName())
+        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+        assertEquals("Set Android Settings", CommandNames.displayName(command, strings))
     }
 
     @Test

@@ -30,6 +30,7 @@ class SaveControllerCommand(private val document: ControllerDocument) : ExecuteO
     override fun getTargetName(): String = document.displayName
 
     companion object {
+        /** Writes next to [file], then replaces it, so a failed write never leaves half a file. */
         fun write(file: File, text: String) {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")

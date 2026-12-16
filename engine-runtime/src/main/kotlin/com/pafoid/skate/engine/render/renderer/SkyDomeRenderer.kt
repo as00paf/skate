@@ -1,17 +1,16 @@
 package com.pafoid.skate.engine.render.renderer
 
-import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
-import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.render.fog.FogUniforms
-import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.render.state.PipelineCache

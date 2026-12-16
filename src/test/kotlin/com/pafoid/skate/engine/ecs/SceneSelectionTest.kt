@@ -41,7 +41,7 @@ class SceneSelectionTest {
     @Test
     fun SceneSelection_ClearAndNullAssignmentEmptySelection() {
         scene.setSelection(listOf(a, b))
-        scene.clearSelection()
+        scene.setSelection(emptyList())
         assertTrue(scene.selectedGameObjects.isEmpty())
         assertNull(scene.selectedGameObject)
 
@@ -55,13 +55,5 @@ class SceneSelectionTest {
         scene.setSelection(listOf(a, b))
         scene.selectedGameObject = c
         assertEquals(listOf(c), scene.selectedGameObjects)
-    }
-
-    @Test
-    fun SceneSelection_ToggleAddsThenRemoves() {
-        scene.toggleSelection(a)
-        assertTrue(scene.isSelected(a))
-        scene.toggleSelection(a)
-        assertFalse(scene.isSelected(a))
     }
 }

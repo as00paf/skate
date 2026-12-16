@@ -1,16 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.editor.commands.editor.TogglePhysicsDebugCommand
-import com.pafoid.skate.editor.operations.AnimationOps
-import com.pafoid.skate.editor.operations.AudioOps
+import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
-import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.operations.MaterialOps
-import com.pafoid.skate.editor.operations.OpResult
-import com.pafoid.skate.editor.operations.runInEditor
-import com.pafoid.skate.engine.assets.prefab.MaterialType
-import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
@@ -42,26 +34,32 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.TogglePhysicsDebug
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.gizmos.EditorCamera
-import com.pafoid.skate.editor.operations.EntityOps
-import com.pafoid.skate.editor.operations.Operation
-import com.pafoid.skate.editor.commands.objects.TransformCommand
+import com.pafoid.skate.editor.operations.AnimationOps
+import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentOps
+import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.EntityOps
+import com.pafoid.skate.editor.operations.MaterialOps
+import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.PrefabOps
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.systems.ClipboardService
-import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.GizmoSystem
+import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.MaterialType
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -372,7 +370,7 @@ class ViewportActionHandler(
     }
 
     private fun handleResetCamera() {
-        editorCamera.transform.translation.set(0f, 5f, 20f)// Should be initial values from scene file
+        editorCamera.transform.translation.set(0f, 5f, 20f) // Should be initial values from scene file
         editorCamera.transform.rotation.set(0f, 0f, 0f)
         logger.logEditor("Reset camera")
     }

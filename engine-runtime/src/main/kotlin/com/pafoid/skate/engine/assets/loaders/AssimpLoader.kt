@@ -72,27 +72,11 @@ class AssimpLoader(
         }
     }
 
-    fun loadModel(modelData: ByteArray, filePath: String): `3dModel` {
-        val buffer = NativeMemory.alloc(modelData.size)
-        buffer.put(modelData).flip()
-        return loadModel(buffer, filePath)
-    }
-
     /** Thread-safe, CPU only. Pass the result to [buildModel] on the GL thread. */
-    fun importScene(filePath: String): AIScene = importFile(filePath)
-
-    /** Thread-safe, CPU only. Pass the result to [buildModel] on the GL thread, or to [releaseDecoded]. */
     fun decodeModel(filePath: String): AssimpDecodedModel = builder.decode(readFile(filePath), filePath)
 
     /** GL thread. Releases [decoded], also on failure. */
     fun buildModel(decoded: AssimpDecodedModel, filePath: String = decoded.path): `3dModel` = builder.build(decoded, filePath)
-
-    fun releaseDecoded(decoded: AssimpDecodedModel) = builder.discard(decoded)
-
-    /** GL thread. Releases the imported scene once. */
-    fun buildModel(scene: AIScene, filePath: String): `3dModel` = loadModel(scene, filePath)
-
-    fun releaseScene(scene: AIScene) = aiReleaseImport(scene)
 
     fun loadModel(filePath: String): `3dModel` = builder.build(builder.decode(readFile(filePath), filePath))
 

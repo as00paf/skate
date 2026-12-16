@@ -1,20 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.settings.AudioSettings
 
-class EditAudioBusesCommand(
-    private val read: () -> AudioSettings,
-    private val write: (AudioSettings) -> Unit,
-    settings: AudioSettings,
-) : Command {
-    private val before = read()
-    private val after = settings.validate()
-
-    val isNoOp: Boolean get() = before == after
-
-    override fun execute() = write(after)
-    override fun undo() = write(before)
-    override fun getDisplayName(): String = "Edit Audio Mixer"
-    override fun getTargetName(): String = "Mixer"
-}
+class EditAudioBusesCommand(read: () -> AudioSettings, write: (AudioSettings) -> Unit, settings: AudioSettings) :
+    SetValueCommand<AudioSettings>(read(), settings.validate(), { "Mixer" }, write)

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.BoneInfo
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.engine.render.material.Srgb
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -20,6 +21,7 @@ import org.lwjgl.assimp.AIScene
 import org.lwjgl.assimp.AIString
 import org.lwjgl.assimp.AITexture
 import org.lwjgl.assimp.Assimp.AI_MATKEY_BASE_COLOR
+import org.lwjgl.assimp.Assimp.AI_MATKEY_COLOR_EMISSIVE
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHACUTOFF
 import org.lwjgl.assimp.Assimp.AI_MATKEY_GLTF_ALPHAMODE
 import org.lwjgl.assimp.Assimp.AI_MATKEY_NAME
@@ -212,11 +214,18 @@ object AssimpModelReader {
     private fun readMaterial(material: AIMaterial, filePath: String): MaterialData {
         var name = ""
         AIString.calloc().use { s -> if (aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, s) == aiReturn_SUCCESS) name = s.dataString() }
-        // glTF's baseColorFactor multiplies the texture; OBJ and FBX diffuse colours stay ignored.
+        // glTF's baseColorFactor multiplies the texture; OBJ and FBX diffuse colours stay ignored. glTF factors are
+        // linear and Material colours sRGB, so the colour channels are converted; alpha stays as is.
         val baseColor = Vector4f(1f)
+        val emissive = Vector3f(0f)
         if (AssimpLoader.isGltf(filePath)) {
             AIColor4D.calloc().use { c ->
-                if (aiGetMaterialColor(material, AI_MATKEY_BASE_COLOR, aiTextureType_NONE, 0, c) == aiReturn_SUCCESS) baseColor.set(c.r(), c.g(), c.b(), c.a())
+                if (aiGetMaterialColor(material, AI_MATKEY_BASE_COLOR, aiTextureType_NONE, 0, c) == aiReturn_SUCCESS) {
+                    baseColor.set(Srgb.toSrgb(c.r()), Srgb.toSrgb(c.g()), Srgb.toSrgb(c.b()), c.a())
+                }
+                if (aiGetMaterialColor(material, AI_MATKEY_COLOR_EMISSIVE, aiTextureType_NONE, 0, c) == aiReturn_SUCCESS) {
+                    emissive.set(Srgb.toSrgb(c.r()), Srgb.toSrgb(c.g()), Srgb.toSrgb(c.b()))
+                }
             }
         }
         var doubleSided = false
@@ -236,6 +245,7 @@ object AssimpModelReader {
         return MaterialData(
             name = name,
             baseColor = baseColor,
+            emissive = emissive,
             doubleSided = doubleSided,
             alphaMode = alphaMode,
             alphaCutoff = alphaCutoff,

@@ -43,15 +43,19 @@ class CodeChangeDebounceTest {
     }
 
     @Test
-    fun Fingerprint_ListsOnlyKotlinFilesWithRelativePaths(@TempDir dir: File) {
+    fun Fingerprint_ListsCodeAndScriptFilesWithRelativePaths(@TempDir dir: File) {
         File(dir, "sub").mkdirs()
         File(dir, "Game.kt").writeText("x")
         File(dir, "sub/Spin.kt").writeText("yy")
+        listOf("rules.kts", "rules.lua", "ui.ts", "ui.js", "Upper.LUA").forEach { File(dir, it).writeText("s") }
         File(dir, "notes.txt").writeText("z")
 
         val fingerprint = CodeFingerprint.of(dir)
 
-        assertEquals(setOf("Game.kt", "sub/Spin.kt"), fingerprint.keys)
+        assertEquals(
+            setOf("Game.kt", "sub/Spin.kt", "rules.kts", "rules.lua", "ui.ts", "ui.js", "Upper.LUA"),
+            fingerprint.keys,
+        )
         assertEquals(2L, fingerprint.getValue("sub/Spin.kt").second)
         assertEquals(emptyMap<String, Pair<Long, Long>>(), CodeFingerprint.of(File(dir, "missing")))
     }

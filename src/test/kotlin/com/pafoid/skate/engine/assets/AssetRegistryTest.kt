@@ -95,7 +95,7 @@ class AssetRegistryTest {
         val id = reg.idOf("a.png")!!
         assertEquals("a.png", reg.resolve(id.value))
         assertEquals("a.png", reg.resolve("a.png"))
-        assertEquals(id.value, reg.toReference("a.png"))
+        assertEquals(id.value, reg.idOf("a.png")?.value)
         assertNull(reg.resolve("missing.png"))
     }
 

@@ -9,8 +9,11 @@ object FxaaEdge {
     /** FXAA "high quality". */
     const val EDGE_THRESHOLD = 1f / 8f
 
-    /** So dark noise is left alone. */
-    const val EDGE_THRESHOLD_MIN = 1f / 32f
+    /**
+     * So dark texture grain is left alone: FXAA's "high quality" minimum. Its 1/32 "visible limit" smoothed the grain
+     * of dark ground once albedo was lit in linear (darker, with real texture contrast).
+     */
+    const val EDGE_THRESHOLD_MIN = 1f / 16f
 
     /** Same weights as the shader. */
     fun luma(r: Float, g: Float, b: Float): Float = 0.299f * r + 0.587f * g + 0.114f * b

@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiHoveredFlags
-import com.pafoid.skate.editor.data.EditorShortcuts
 
 /** Tooltips for buttons and menu items. A control's tooltip key is derived from its label key: `<labelKey>.tooltip` */
 object Tooltips {

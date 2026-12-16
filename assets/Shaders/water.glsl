@@ -312,8 +312,8 @@ void main()
         vec3 Lb = normalize(-uSunDirection);
         vec3 bodyBelow = uDeepColor * (uAmbientLight + uSunColor * max(Lb.y, 0.0));
         vec3 throughWindow = above * uShallowColor;
-        vec3 mappedBody = pow(bodyBelow / (bodyBelow + vec3(1.0)), vec3(1.0 / 2.2));
-        vec3 mappedAbove = pow(throughWindow / (throughWindow + vec3(1.0)), vec3(1.0 / 2.2));
+        vec3 mappedBody = toneMap(bodyBelow);
+        vec3 mappedAbove = toneMap(throughWindow);
         color = vec4(mix(applyFog(mappedBody, uCameraPos, fWorldPos), mappedAbove, window), 1.0);
         return;
     }
@@ -376,9 +376,8 @@ void main()
     float foamAmount = clamp((shore + crest) * foamPattern(fRestXZ, uWaveTime) * 1.6, 0.0, 1.0);
     surface = mix(surface, uFoamColor * bodyLight, foamAmount);
 
-    // Same output transform as the mesh shader: Reinhard, gamma, then fog
-    vec3 mapped = surface / (surface + vec3(1.0));
-    mapped = pow(mapped, vec3(1.0 / 2.2));
+    // Same output transform as the mesh shader (tone.glsl), then fog
+    vec3 mapped = toneMap(surface);
     color = vec4(applyFog(mapped, uCameraPos, fWorldPos), 1.0);
 }
 

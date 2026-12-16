@@ -1,48 +1,66 @@
 package com.pafoid.skate.engine.launcher
 
-import com.pafoid.skate.engine.assets.serialization.FileKind
-import com.pafoid.skate.engine.assets.project.FileType
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.project.ProjectRuntime
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.random.resolveSeed
-import com.pafoid.skate.engine.core.Window
-import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.fileExtension
-import com.pafoid.skate.engine.platform.PlatformRuntime
-import com.pafoid.skate.engine.input.ViewRect
-import com.pafoid.skate.engine.ui.GameSettings
-import com.pafoid.skate.engine.ui.GameSettingsStore
-import com.pafoid.skate.engine.ui.FrameLimiter
-import com.pafoid.skate.engine.core.DesktopPlatformHost
-import com.pafoid.skate.engine.platform.host.PlatformHost
-import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedStrings
-import com.pafoid.skate.engine.utils.Atlas
-import com.pafoid.skate.engine.utils.ProjectExporter
-import com.pafoid.skate.engine.render.rhi.Filter
-import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.core.DebrisSettings
+import com.pafoid.skate.engine.core.DesktopPlatformHost
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.Window
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.random.resolveSeed
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.fileExtension
+import com.pafoid.skate.engine.input.ViewRect
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.platform.host.PlatformHost
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.project.ProjectRuntime
+import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPreset
-import com.pafoid.skate.engine.settings.GraphicsQuality
-import com.pafoid.skate.engine.render.MsaaSettings
+import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.texture.TextureQualityLevel
 import com.pafoid.skate.engine.render.texture.TextureQualitySettings
+import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
-import com.pafoid.skate.engine.core.DebrisSettings
-import java.nio.ByteBuffer
+import com.pafoid.skate.engine.ui.FrameLimiter
+import com.pafoid.skate.engine.ui.GameSettings
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.engine.utils.ProjectExporter
+import java.nio.ByteBuffer
+import kotlin.system.exitProcess
 
 private val engine = Engine()
 
 private val frameLimiter = FrameLimiter()
 
 fun main(args: Array<String>) {
+    val automation = startAutomation()
+    GameAutomation.guard(automation) { runGame(automation) }
+}
+
+/** `project.play`'s automation file ([GameAutomationConfig.ENV]); one that cannot be read stops the game (exit 2). */
+private fun startAutomation(): GameAutomation? {
+    val config = try {
+        GameAutomationConfig.fromEnvironment()
+    } catch (e: Exception) {
+        engine.logger.logError("Could not read the automation file", e, source = "game")
+        exitProcess(2)
+    } ?: return null
+    return GameAutomation(config, engine.logger).also { it.start() }
+}
+
+private fun runGame(automation: GameAutomation?) {
     val pack = GameBin.read(engine.logger) ?: return
     // A jar cannot carry -Dskate.debug, so a Debug export with the pack inside the jar records it in the pack index.
     if (pack.debug && System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")
@@ -52,6 +70,7 @@ fun main(args: Array<String>) {
 
     val (project, icon) = loadProjectAndIcon(binFile, header, headerSize)
     if (project == null) return
+    automation?.config?.scene?.let { name -> project.defaultScene = automationScene(name, header) }
 
     val projectRuntime = ProjectRuntime(engine)
     val settings = GameSettingsStore(gameSettingsFileIn(pack.dir), engine.logger, pack.settingsDefaults)
@@ -59,19 +78,22 @@ fun main(args: Array<String>) {
     GameStartup.applyLanguage(project, settings)
 
     val requested = GameGraphics.requested(project.graphicsBackend, settings)
+    val (width, height) = automation?.config?.windowSize(project.resolution.x, project.resolution.y) ?: (project.resolution.x to project.resolution.y)
+    val fullscreen = automation?.config?.fullscreen(project.fullscreen) ?: project.fullscreen
     val window = GameGraphics.start(requested, engine.logger, settings) { backend ->
         Window(
-            initialWidth = project.resolution.x,
-            initialHeight = project.resolution.y,
+            initialWidth = width,
+            initialHeight = height,
             title = project.name,
             icon = icon,
             backend = backend,
-            fullscreen = project.fullscreen,
+            fullscreen = fullscreen,
             vsync = project.vsync,
+            visible = automation?.config?.hidden != true,
         )
     }.window
 
-    window.windowController.setFullscreen(project.fullscreen)
+    window.windowController.setFullscreen(fullscreen)
     engine.start(window.glfwWindow, window.device)
 
     if (project.physicsFPS > 0) {
@@ -100,11 +122,19 @@ fun main(args: Array<String>) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        host.run(GameLoop(host, gameLoopTarget()))
+        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation))) }
     }
 }
 
-private fun gameLoopTarget() = object : GameLoop.Target {
+/** The packed scene the automation names; an unknown name stops the game with the pack's scenes in the message. */
+private fun automationScene(name: String, header: Atlas): String {
+    val scenes = FileType.SCENE.extensions.flatMap { header[it].orEmpty() }.map { it.path }
+    return GameAutomationConfig.scenePath(name, scenes) ?: throw IllegalArgumentException(
+        "Scene '$name' is not in the game's pack (scenes: ${scenes.joinToString(transform = GameAutomationConfig::sceneName).ifEmpty { "none" }})",
+    )
+}
+
+private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = object : GameLoop.Target {
     override fun setPointerArea(width: Int, height: Int) =
         engine.inputProvider.mouseListener.setViewRect(ViewRect(0f, 0f, width.toFloat(), height.toFloat()))
 
@@ -112,7 +142,15 @@ private fun gameLoopTarget() = object : GameLoop.Target {
 
     override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
 
-    override fun update(dt: Float) = engine.update(dt)
+    override fun update(dt: Float) {
+        automation?.frame(
+            dt,
+            playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it).orEmpty() },
+            // As the pause menu's Quit (engine.pauseActions.quit is host::requestClose).
+            requestClose = host::requestClose,
+        )
+        engine.update(dt)
+    }
 
     override fun present() = presentFrame()
 

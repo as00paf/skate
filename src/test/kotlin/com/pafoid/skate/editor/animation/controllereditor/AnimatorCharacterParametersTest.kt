@@ -42,8 +42,11 @@ class AnimatorCharacterParametersTest {
                 else -> null
             }
         }
-        return if (written == null) AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve)
-        else AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve, writtenParameters = written)
+        return if (written == null) {
+            AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve)
+        } else {
+            AnimatorWindowController(execute = { undo.executeCommand(it) }, resolve = resolve, writtenParameters = written)
+        }
     }
 
     private fun opened(w: AnimatorWindowController, a: AnimationControllerAsset = asset) = w.also {

@@ -1,11 +1,10 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.imgui.EnumLabels
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.commands.objects.JointSettings
 import com.pafoid.skate.editor.events.JointAction
+import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -127,8 +126,9 @@ fun JointComponent.imgui(engine: Engine) {
         }
     }
 
-    if (edited) working[this] = next
-    else if (!commit && !ImGui.isAnyItemActive()) working.remove(this)
+    if (edited) {
+        working[this] = next
+    } else if (!commit && !ImGui.isAnyItemActive()) working.remove(this)
     if (commit) {
         working.remove(this)
         engine.eventSystem.publish(JointAction.Edit(this, next))

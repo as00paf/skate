@@ -45,8 +45,8 @@ class SetDeadZonesCommandTest {
     @Test
     fun InputSettingsCommand_NoOpDetected() {
         val live = DeadZoneSettings()
-        assertTrue(SetDeadZonesCommand(live, live.snapshot(), live.snapshot()).isNoOp())
-        assertFalse(SetDeadZonesCommand(live, live.snapshot(), edited(live) { leftStick.curve = 2f }).isNoOp())
+        assertTrue(SetDeadZonesCommand(live, live.snapshot(), live.snapshot()).isNoOp)
+        assertFalse(SetDeadZonesCommand(live, live.snapshot(), edited(live) { leftStick.curve = 2f }).isNoOp)
     }
 
     @Test

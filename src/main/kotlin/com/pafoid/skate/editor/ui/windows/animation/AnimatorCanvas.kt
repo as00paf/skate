@@ -15,10 +15,9 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.NodePos
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImDrawList
 import imgui.ImGui
 import imgui.flag.ImGuiButtonFlags
@@ -52,7 +51,6 @@ class AnimatorCanvas(
     private var frameRequest = false
     private var canvasW = 640f
     private var canvasH = 360f
-
 
     private val flashes = HashMap<String, Float>()
 
@@ -130,8 +128,9 @@ class AnimatorCanvas(
         }
         when {
             node != null -> {
-                if (ImGui.getIO().keyCtrl) controller.select(node, additive = true)
-                else {
+                if (ImGui.getIO().keyCtrl) {
+                    controller.select(node, additive = true)
+                } else {
                     if (node !in controller.selectedNodes) controller.select(node)
                     pressNode = node
                     pressX = cx

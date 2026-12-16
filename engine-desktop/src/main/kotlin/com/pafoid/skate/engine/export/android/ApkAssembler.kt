@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.export.android
 
 import com.pafoid.skate.engine.assets.pack.FileChannelPackSource
+import com.pafoid.skate.engine.assets.pack.PackedGameModule
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
@@ -69,11 +70,12 @@ class AndroidApp(
  *
  * 1. the pack's scripts must all run on Android ([androidUnsupportedScripts]);
  * 2. the template's entries are copied, each compressed or stored as it was, without its old signature, pack or
- *    scripts; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher icons
- *    (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
+ *    scripts or module; its manifest gets the app's package id, version and label ([BinaryManifest]) and its launcher
+ *    icons (`mipmap/ic_launcher`, found through `resources.arsc` as release builds shorten resource paths) the app's
  *    icon, at each one's size;
  * 3. `assets/game.bin` is added stored, so the player reads it in place, and each Kotlin script's dex (`dexScripts`,
- *    `ScriptDexer.dexPack`) as `assets/skate/scripts/<key>.dex`;
+ *    `ScriptDexer.dexPack`) as `assets/skate/scripts/<key>.dex`, and the game module's as
+ *    `assets/skate/code/module.dex`;
  * 4. [align] (zipalign) and [sign] (apksigner) write the APK.
  */
 class ApkAssembler(
@@ -134,7 +136,8 @@ class ApkAssembler(
     }
 
     private fun isReplaced(name: String): Boolean =
-        name == "$ASSETS/$PACK" || name.startsWith("$ASSETS/$SCRIPTS/") || ExportZip.isOldSignature(name)
+        name == "$ASSETS/$PACK" || name.startsWith("$ASSETS/$SCRIPTS/") || name.startsWith("$ASSETS/$CODE/") ||
+            ExportZip.isOldSignature(name)
 
     companion object {
         const val MANIFEST = "AndroidManifest.xml"
@@ -142,6 +145,7 @@ class ApkAssembler(
         const val ASSETS = "assets"
         const val PACK = "game.bin"
         const val SCRIPTS = "skate/scripts"
+        const val CODE = PackedGameModule.DIR
         /**
          * The template's launcher icon PNGs: the files its resource table gives `mipmap/ic_launcher`, which a release
          * build stores under shortened paths (`res/9w.png`); without a table, the `res/mipmap-<density>/ic_launcher.png`

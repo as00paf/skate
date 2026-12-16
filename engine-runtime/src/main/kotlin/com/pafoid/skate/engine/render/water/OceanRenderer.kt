@@ -59,7 +59,6 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
     private val frustum = FrustumIntersection()
     private val viewProjection = Matrix4f()
     private val vec2 = Vector2f()
-    private val vec3 = Vector3f()
     private val vec4 = Vector4f()
 
     /** Stats, tests. */

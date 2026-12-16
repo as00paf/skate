@@ -41,4 +41,14 @@ object GameStartup {
     fun useScenePath(foliage: FoliageSystem, project: Project) {
         foliage.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
     }
+
+    /**
+     * Starts the project's splash, then [run]s the game loop, so the splash covers the first frames. The
+     * packed project carries the export's splash: a pack path or an `engine:` reference, blank for none.
+     * [showSplash] is `Renderer.showSplash`.
+     */
+    fun runWithSplash(project: Project, showSplash: (path: String, seconds: Float) -> Boolean, run: () -> Unit) {
+        showSplash(project.splashPath, project.splashSeconds)
+        run()
+    }
 }

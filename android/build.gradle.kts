@@ -172,9 +172,10 @@ val engineShaderAssets = tasks.register<Sync>("engineShaderAssets") {
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/engineShaders"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(engineShaderAssets) }
 
-// The FeatureShowcase pack the player's instrumented tests play (ShowcasePlayerTest, ShowcaseScriptsTest): the CLI
+// The FeatureShowcase pack the player's instrumented tests play (ShowcasePlayerTest, ShowcaseScriptsTest,
+// ShowcaseModuleTest): the CLI
 // generates the sample and packs it as an export does, on the build host's JVM, then the pack is a test asset
-// (`showcase.bin`, stored) and its scripts' dex files are test assets beside it.
+// (`showcase.bin`, stored) and its scripts' and game module's dex files are test assets beside it.
 val skateCli: Configuration = configurations.create("skateCli") {
     isCanBeConsumed = false
     attributes {
@@ -213,6 +214,11 @@ abstract class ShowcasePack @Inject constructor(
     @get:Nested
     abstract val launcher: Property<JavaLauncher>
 
+    /** The game module the pack gets while the sample has no `Code/` of its own (ShowcaseModuleTest). */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val probeModule: RegularFileProperty
+
     /** d8 (build-tools) and android.jar, which dex the pack's scripts. */
     @get:Internal
     abstract val sdk: DirectoryProperty
@@ -226,6 +232,8 @@ abstract class ShowcasePack @Inject constructor(
         skate("sample", "feature-showcase", "--dir", work.absolutePath)
         val project = work.walk().firstOrNull { it.extension == "skateproject" }
             ?: throw GradleException("skate sample wrote no .skateproject under $work")
+        val code = File(project.parentFile, "Code")
+        if (!code.exists()) probeModule.get().asFile.copyTo(File(code, "AndroidProbe.kt"))
         skate("pack", project.absolutePath)
         val bin = File(project.parentFile, "Builds/game.bin")
         if (!bin.isFile) throw GradleException("skate pack wrote no $bin")
@@ -235,7 +243,8 @@ abstract class ShowcasePack @Inject constructor(
             rename { "showcase.bin" }
         }
         logger.lifecycle("Showcase pack: ${bin.length() / 1024} KiB")
-        // The scripts' dex files, assets beside the pack at their pack paths (skate/scripts/<key>.dex), as an APK export adds them
+        // The scripts' and the module's dex files, assets beside the pack at their pack paths (skate/scripts/<key>.dex,
+        // skate/code/module.dex), as an APK export adds them
         java("com.pafoid.skate.engine.export.android.ScriptDexerKt", bin.absolutePath, output.get().asFile.absolutePath, sdk.get().asFile.absolutePath)
     }
 
@@ -261,6 +270,7 @@ val showcasePack = tasks.register<ShowcasePack>("showcasePack") {
     work.set(layout.buildDirectory.dir("showcase/project"))
     scriptCache.set(rootProject.layout.buildDirectory.dir("kts-cache"))
     launcher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) })
+    probeModule.set(layout.projectDirectory.file("showcase-module/AndroidProbe.kt"))
     sdk.set(androidComponents.sdkComponents.sdkDirectory)
     output.set(layout.buildDirectory.dir("generated/showcasePack"))
 }
