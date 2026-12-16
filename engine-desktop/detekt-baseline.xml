@@ -76,7 +76,6 @@
     <ID>MaxLineLength:ApkAssembler.kt$*</ID>
     <ID>MaxLineLength:ApkAssembler.kt$AndroidApp$add("package id '$packageId' must be at least two dot-separated parts of letters, digits and _, each starting with a letter")</ID>
     <ID>MaxLineLength:ApkAssembler.kt$AndroidApp$if (versionCode !in 1..MAX_VERSION_CODE) add("version code $versionCode must be between 1 and $MAX_VERSION_CODE")</ID>
-    <ID>MaxLineLength:ApkAssembler.kt$ApkAssembler$*</ID>
     <ID>MaxLineLength:ApkAssembler.kt$ApkAssembler$app.problems().takeIf { it.isNotEmpty() }?.let { throw IOException("Cannot export to Android: ${it.joinToString("; ")}") }</ID>
     <ID>MaxLineLength:ApkAssembler.kt$ApkAssembler$if (app.icon != null &amp;&amp; icons.isEmpty()) throw IOException("the template APK has no launcher icon (mipmap/ic_launcher PNGs)")</ID>
     <ID>MaxLineLength:ApkAssembler.kt$ApkAssembler$name == MANIFEST -&gt; BinaryManifest.patch(bytes, ManifestPatch(app.packageId, app.versionCode, app.versionName, app.label))</ID>
@@ -121,6 +120,7 @@
     <ID>MaxLineLength:GameGraphics.kt$GameGraphics$logger.logGame("Graphics backend ${requested.name} could not start ($reason); falling back to OPENGL.", LoggerService.LogLevel.ERROR)</ID>
     <ID>MaxLineLength:GameLoop.kt$GameLoop$GameView.resize(surface.width to surface.height, target.framebufferSize())?.let { (w, h) -&gt; target.resizeFramebuffer(w, h) }</ID>
     <ID>MaxLineLength:GameMain.kt$"Scene '$name' is not in the game's pack (scenes: ${scenes.joinToString(transform = GameAutomationConfig::sceneName).ifEmpty { "none" }})"</ID>
+    <ID>MaxLineLength:GameMain.kt$GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation))) }</ID>
     <ID>MaxLineLength:GameMain.kt$if (pack.debug &amp;&amp; System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")</ID>
     <ID>MaxLineLength:GameMain.kt$val (width, height) = automation?.config?.windowSize(project.resolution.x, project.resolution.y) ?: (project.resolution.x to project.resolution.y)</ID>
     <ID>MaxLineLength:GameMain.kt$val gameModule = GameModuleStartup.register(project.name, GameModuleStartup.reader(binFile, header, headerSize), engine.serializer, engine.logger)</ID>
@@ -187,8 +187,6 @@
     <ID>MaxLineLength:ScriptDexer.kt$D8$if (process.exitValue() != 0) throw IOException("d8 failed (exit ${process.exitValue()}): ${log.readText().trim()}")</ID>
     <ID>MaxLineLength:ScriptDexer.kt$D8.Companion$internal fun isPreview(name: String): Boolean</ID>
     <ID>MaxLineLength:ScriptDexer.kt$D8.Companion$private fun versionOf(name: String): VersionKey</ID>
-    <ID>MaxLineLength:ScriptDexer.kt$ScriptDexer$*</ID>
-    <ID>MaxLineLength:ScriptDexer.kt$ScriptDexer$?:</ID>
     <ID>MaxLineLength:ScriptDexer.kt$ScriptDexer$Serializer().decode&lt;Atlas&gt;(source.read(Int.SIZE_BYTES.toLong(), header - Int.SIZE_BYTES).toString(Charsets.UTF_8)) to header</ID>
     <ID>MaxLineLength:ScriptDexer.kt$ScriptDexer$val jar = readBytes(jarPath) ?: throw IOException("the pack's script index names $jarPath, which it does not hold")</ID>
     <ID>MaxLineLength:ScriptDexer.kt$val sdk = args.getOrNull(2)?.let(::File) ?: androidSdkDir() ?: error("no Android SDK: pass its folder or set ANDROID_HOME")</ID>
