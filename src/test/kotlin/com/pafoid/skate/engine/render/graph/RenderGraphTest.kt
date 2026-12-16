@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.graph
 
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 import io.mockk.mockk
@@ -15,7 +14,6 @@ class RenderGraphTest {
     @DisplayName("should execute passes in correct order")
     fun `should execute passes in correct order`() {
         val scene = mockk<Scene>(relaxed = true)
-        val go = mockk<GameObject>(relaxed = true)
         
         val pass1 = mockk<RenderPass>(relaxed = true) {
             io.mockk.every { name } returns "Pass1"

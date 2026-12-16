@@ -137,26 +137,6 @@ class GlslToVulkanTest {
     }
 
     @Test
-    fun ClipSpace_MapsGlDepthToVulkanAndFlipsY() {
-        val w = 2.5f
-        assertEquals(0f, ClipSpace.vulkanZ(-w, w), 1e-6f, "near plane")
-        assertEquals(w, ClipSpace.vulkanZ(w, w), 1e-6f, "far plane")
-        assertEquals(w / 2, ClipSpace.vulkanZ(0f, w), 1e-6f)
-        assertEquals(listOf(0f, 720f, 1280f, -720f), ClipSpace.flippedViewport(0, 0, 1280, 720, 720).toList())
-        assertEquals(listOf(10f, 700f, 100f, -50f), ClipSpace.flippedViewport(10, 20, 100, 50, 720).toList())
-        assertEquals(listOf(10, 650, 100, 50), ClipSpace.scissor(10, 20, 100, 50, 720).toList(), "bottom-left -> top-left")
-    }
-
-    @Test
-    fun ClipSpace_ShadowDepthStoredByVulkanEqualsGlWindowDepth() {
-        // Shadow maps hold the same depth on both backends, so GL-style receiver math compares alike
-        for (w in listOf(1f, 3.5f)) for (ndc in listOf(-1f, -0.4f, 0f, 0.73f, 1f)) {
-            val glWindowDepth = ndc * 0.5f + 0.5f
-            assertEquals(glWindowDepth, ClipSpace.vulkanZ(ndc * w, w) / w, 1e-6f, "ndc $ndc, w $w")
-        }
-    }
-
-    @Test
     fun Backend_IsOpenGlUnlessVulkanIsAskedFor() {
         assertEquals(RhiBackend.OPENGL, RhiBackend.selected(null, null))
         assertEquals(RhiBackend.OPENGL, RhiBackend.selected("metal", null))

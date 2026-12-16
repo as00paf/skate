@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.assets.pack.ByteArrayPackSource
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.utils.Atlas
@@ -64,7 +65,7 @@ class GameFoliageMasksTest {
             engineDefaults = EngineDefaultResolver(File(dir, "no-engine"))
         }
         // As GameMain: the project from the pack, then its default scene by the path the project names.
-        val project = checkNotNull(loadProjectAndIcon(bin, atlas, headerSize).first) { "no project in the pack" }
+        val project = checkNotNull(loadProjectAndIcon(ByteArrayPackSource(bin), atlas, headerSize).first) { "no project in the pack" }
         val scene = Serializer(game).decodeFile<Scene>(FileKind.SCENE, checkNotNull(game.readText(project.defaultScene)) { "scene ${project.defaultScene} not packed" })
         scene.linkChildren()
         val patch = scene.children.single { it.name == "Meadow" }.getComponent<FoliageComponent>()!!

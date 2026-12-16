@@ -37,8 +37,28 @@ object AiKit {
         AiKit::class.java.getResourceAsStream(RESOURCES + path)?.use { it.readBytes().decodeToString().replace("\r\n", "\n") }
             ?: throw ProjectCreationException("Missing resource $RESOURCES$path")
 
-    /** Project-relative path to content, in a stable order. */
-    fun render(projectName: String, templateId: String): Map<String, String> {
+    /** True on Windows, where the MCP config starts [MCP_COMMAND] through `cmd /c`. */
+    fun isWindows(osName: String = System.getProperty("os.name").orEmpty()): Boolean = osName.lowercase().contains("win")
+
+    /**
+     * How an AI tool starts the installed MCP server: [MCP_COMMAND] itself, except on Windows, where the installed
+     * launcher is a `.bat` file that an AI tool cannot start directly, so `cmd /c skate-mcp`.
+     */
+    fun mcpLaunch(windows: Boolean): Pair<String, List<String>> =
+        if (windows) "cmd" to listOf("/c", MCP_COMMAND) else MCP_COMMAND to emptyList()
+
+    /** `"command": ..` and, when there are any, `"args": [..]`, indented for the server entry of an MCP config. */
+    private fun mcpLaunchJson(windows: Boolean, indent: String): String {
+        val (command, args) = mcpLaunch(windows)
+        val argsLine = if (args.isEmpty()) "" else ",\n$indent\"args\": [${args.joinToString(", ") { "\"$it\"" }}]"
+        return "$indent\"command\": \"$command\"$argsLine\n"
+    }
+
+    /**
+     * Project-relative path to content, in a stable order. [windows]: the MCP configs (`.mcp.json`, `.vscode/mcp.json`)
+     * are written for Windows; by default, for the platform the engine runs on.
+     */
+    fun render(projectName: String, templateId: String, windows: Boolean = isWindows()): Map<String, String> {
         val common = mapOf("projectName" to projectName, "template" to templateId)
         val out = linkedMapOf<String, String>()
         val descriptions = linkedMapOf<String, String>()
@@ -63,8 +83,8 @@ object AiKit {
             val body = expand(resource("agents/${agent.name}.md"), common + ("skillsToRead" to skills) + ("agentRules" to rules))
             AiTool.entries.forEach { tool -> out["${tool.agentsDir}/${agent.name}${tool.agentSuffix}"] = agentFile(tool, agent, body) }
         }
-        out[".mcp.json"] = "{\n  \"mcpServers\": {\n    \"$MCP_SERVER\": {\n      \"command\": \"$MCP_COMMAND\"\n    }\n  }\n}\n"
-        out[".vscode/mcp.json"] = "{\n  \"servers\": {\n    \"$MCP_SERVER\": {\n      \"type\": \"stdio\",\n      \"command\": \"$MCP_COMMAND\"\n    }\n  }\n}\n"
+        out[".mcp.json"] = "{\n  \"mcpServers\": {\n    \"$MCP_SERVER\": {\n${mcpLaunchJson(windows, "      ")}    }\n  }\n}\n"
+        out[".vscode/mcp.json"] = "{\n  \"servers\": {\n    \"$MCP_SERVER\": {\n      \"type\": \"stdio\",\n${mcpLaunchJson(windows, "      ")}    }\n  }\n}\n"
         return head + out
     }
 
@@ -115,9 +135,9 @@ object AiKit {
 
     private fun yamlString(text: String) = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-    /** Writes the kit into [projectDir], keeping files that exist; returns the files written. */
-    fun write(projectDir: File, projectName: String, templateId: String): List<File> {
-        val written = render(projectName, templateId).mapNotNull { (path, text) ->
+    /** Writes the kit into [projectDir], keeping files that exist; returns the files written. [windows]: see [render]. */
+    fun write(projectDir: File, projectName: String, templateId: String, windows: Boolean = isWindows()): List<File> {
+        val written = render(projectName, templateId, windows).mapNotNull { (path, text) ->
             val file = File(projectDir, path)
             if (file.exists()) return@mapNotNull null
             file.parentFile.mkdirs()

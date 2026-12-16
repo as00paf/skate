@@ -26,6 +26,10 @@ Properties shows the name of the object, its enabled state, and one foldable sec
 
 Some components are drawn by their own window. For example, audio sources also appear in the [Audio Inspector](audio_inspector.md), and materials and lights have detailed sections here in Properties.
 
+## Components from Code/
+
+Components defined in the project's `Code/` folder show **Defined in Code/** and are edited like any other component. When the code does not compile or a class was renamed, the component shows **Missing type**: its saved values are kept, read-only, and come back when the type exists again.
+
 ## Related windows
 
 - [Scene Hierarchy](hierarchy.md): choose the object to inspect.

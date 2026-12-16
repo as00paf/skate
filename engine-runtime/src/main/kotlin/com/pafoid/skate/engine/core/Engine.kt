@@ -71,6 +71,7 @@ import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.RagdollSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionInputReader
@@ -118,6 +119,7 @@ import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicReference
 import com.pafoid.skate.engine.ui.readFontImportSettings
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
@@ -208,11 +210,33 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
         engineState.set(EngineState.RUNNING)
         initializeSystems()
+        followRuntimePlaying()
+        logger.log("Engine initialization complete.")
+    }
+
+    /** True after [startHeadless]: no window, renderer or audio device. */
+    var headless = false
+        private set
+
+    /**
+     * Starts the engine with no window, GL or audio device, for a headless tool playing a scene (`scene.run`): every
+     * simulation system of [start] (physics, gameplay, animation, AI, scripts, UI logic) but no renderer, no audio and
+     * no render systems. Scripts compile on the thread that updates the engine, so the first frame already runs them.
+     */
+    fun startHeadless() {
+        headless = true
+        engineState.set(EngineState.LOADING)
+        nativeLibraryLoader.loadNativeLibrary()
+        engineState.set(EngineState.RUNNING)
+        initializeSystems()
+        followRuntimePlaying()
+    }
+
+    private fun followRuntimePlaying() {
         eventSystem.subscribe<EngineAction.SetRuntimePlaying> { event ->
             runtimePlaying = event.playing
             if (!event.playing) systemManager.paused = false
         }
-        logger.log("Engine initialization complete.")
     }
 
     private fun initCallbacks(glfwWindow: Long) {
@@ -291,7 +315,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     )
 
     private fun initializeSystems() {
-        val debugRenderer = renderer.renderResources.renderers.debug
+        val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
         val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
         val inputSystem = createInputSystem()
         // Registered before any project loads its binding profile. InputSampleSystem applies the presets again on scene
@@ -309,7 +333,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
-        val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer.addLine3D(from, to, color) })
+        val debugLines = DebugDrawSettings.sink(DebugLines { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
@@ -320,7 +344,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             debris = debrisSystem,
             models = assetsManager::resolveModel,
         ).also(::addSaveParticipant) // ECS-42: the pause menu's Save and Load keep broken props
-        val engineSystems = listOf(
+        val engineSystems = listOfNotNull(
             gameObjectManager, // Core
             TransformSystem(),
             SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console
@@ -328,7 +352,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             inputSystem,
             inputSampleSystem,
             InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context),
-            createAudioSystem(physicsSystem),
+            if (headless) null else createAudioSystem(physicsSystem),
             EnvironmentSystem(),
             EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3)
             TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3)
@@ -383,11 +407,11 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             IkSetupSystem(),
             AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also {
                 it.eventSystem = eventSystem
-                it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
+                it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
             // Probes the ground under the animated feet (LATE_UPDATE) for the next solve.
             FootIkSystem(physicsSystem.groundQueries).also {
-                it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer.addLine3D(from, to, color) })
+                it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -> debugRenderer?.addLine3D(from, to, color) })
             },
             RagdollSystem(),
             destructionDust,
@@ -416,6 +440,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 sceneManager = sceneManager,
                 projectRoot = { serializer.assetPaths.projectRoot },
                 readBytes = serializer.assetPaths::readBytes,
+                compileExecutor = if (headless) Executor(Runnable::run) else compileThread,
             ),
         ) + uiSystems(inputSystem)
 
@@ -451,16 +476,13 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     }
 
     private fun uiSystems(inputSystem: InputSystem): List<System> {
-        val framebuffer = renderer.frameBuffer
-        val geometry = renderer.renderResources.renderPasses.geometry
+        val framebuffer = if (headless) null else renderer.frameBuffer
         (inputSystem.reader as? ActionInputReader)?.let {
             UiActions.bindDefaults(it.actions)
             InventoryScreen.bindDefaults(it.actions)
             CameraCycle.bindDefaults(it.actions)
             TakeControl.bindDefaults(it.actions)
         }
-        var font: UiFont? = null
-        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         return listOf(
@@ -487,7 +509,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             // Map markers are placed before layout.
             UiMapSystem(),
-            UiLayoutSystem(screen = { UiScreenSize(framebuffer.width, framebuffer.height) }),
+            UiLayoutSystem(screen = { framebuffer?.let { UiScreenSize(it.width, it.height) } ?: HEADLESS_SCREEN }),
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {
@@ -495,6 +517,15 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = pauseMenu::open
             },
+        ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
+    }
+
+    /** The UI and overlay drawing, which a headless engine has none of. */
+    private fun uiRenderSystems(inputSystem: InputSystem): List<System> {
+        val geometry = renderer.renderResources.renderPasses.geometry
+        var font: UiFont? = null
+        val customFonts = HashMap<String, UiFont?>() // a null entry: loaded and failed, not retried each frame
+        return listOf(
             UiRenderSystem(
                 drawList = { geometry.renderer2D.ui },
                 strings = gameStrings,
@@ -523,7 +554,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
 
         jobSystem.update()
         assetsManager.pollHotReload()
-        assetsManager.pollShaderChanges()
+        if (!headless) assetsManager.pollShaderChanges()
     }
 
     private fun updateRunningState(dt: Float) {
@@ -537,7 +568,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             }
 
             systemManager.render()
-            renderer.render(scene)
+            if (!headless) renderer.render(scene)
         }
         screens.forEach { it.update(dt) }
         inputProvider.endFrame()
@@ -574,7 +605,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             if (MainThread.violationHandler === violationHandler) MainThread.violationHandler = {}
             SceneSun.forget()
         }
-        MainThread.unbind()
+        if (!headless) MainThread.unbind() // a headless engine never bound it: another engine may own it
     }
 
     private fun release(what: String, action: () -> Unit) {
@@ -585,3 +616,6 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         }
     }
 }
+
+/** The UI layout size of a headless engine, which has no framebuffer. */
+private val HEADLESS_SCREEN = UiScreenSize(1920, 1080)

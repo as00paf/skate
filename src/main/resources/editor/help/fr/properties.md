@@ -26,6 +26,10 @@ Propriétés montre le nom de l'objet, son état activé, et une section repliab
 
 Certains composants ont aussi leur propre fenêtre. Par exemple, les sources audio apparaissent aussi dans l'[Inspecteur audio](audio_inspector.md), et les matériaux et lumières ont des sections détaillées ici, dans Propriétés.
 
+## Composants de Code/
+
+Les composants définis dans le dossier `Code/` du projet affichent **Défini dans Code/** et se modifient comme les autres. Quand le code ne compile pas ou qu'une classe a été renommée, le composant affiche **Type manquant** : ses valeurs enregistrées sont conservées, en lecture seule, et reviennent quand le type existe de nouveau.
+
 ## Fenêtres liées
 
 - [Hiérarchie de la scène](hierarchy.md) : choisir l'objet à inspecter.

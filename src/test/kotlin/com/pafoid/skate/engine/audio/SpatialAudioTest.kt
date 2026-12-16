@@ -51,21 +51,6 @@ class SpatialAudioTest {
     }
 
     @Test
-    fun SpatialAudio_PanFollowsListenerOrientation() {
-        val origin = Vector3f()
-        val fwd = Vector3f(0f, 0f, -1f)
-        val up = Vector3f(0f, 1f, 0f)
-        assertEquals(1f, SpatialAudio.pan(origin, fwd, up, Vector3f(5f, 0f, 0f)), eps)
-        assertEquals(-1f, SpatialAudio.pan(origin, fwd, up, Vector3f(-5f, 0f, 0f)), eps)
-        assertEquals(0f, SpatialAudio.pan(origin, fwd, up, Vector3f(0f, 0f, -5f)), eps)
-        assertEquals(0f, SpatialAudio.pan(origin, fwd, up, origin), eps)
-        // Listener turned to face +X: a source at -Z is now on the left... and +Z on the right.
-        val faceX = Vector3f(1f, 0f, 0f)
-        assertEquals(1f, SpatialAudio.pan(origin, faceX, up, Vector3f(0f, 0f, 5f)), eps)
-        assertEquals(-1f, SpatialAudio.pan(origin, faceX, up, Vector3f(0f, 0f, -5f)), eps)
-    }
-
-    @Test
     fun SpatialAudio_DopplerRaisesPitchWhenApproachingAndLowersWhenReceding() {
         val l = Vector3f()
         val still = Vector3f()

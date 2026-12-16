@@ -37,18 +37,6 @@ object SpatialAudio {
         return if (gain.isNaN()) 0f else gain.coerceIn(0f, 1f)
     }
 
-    /**
-     * Stereo pan in [-1 (left), 1 (right)] of [source] as heard by a listener at [listenerPos]
-     * facing [forward] with [up]. 0 when the source is centred, in front, behind, or coincident.
-     */
-    fun pan(listenerPos: Vector3f, forward: Vector3f, up: Vector3f, source: Vector3f): Float {
-        val toSource = Vector3f(source).sub(listenerPos)
-        val len = toSource.length()
-        if (len < 1e-6f) return 0f
-        val right = Vector3f(forward).cross(up).normalize()
-        return (toSource.dot(right) / len).coerceIn(-1f, 1f)
-    }
-
     /** Doppler pitch factor (OpenAL formula, clamped velocity so the source never reaches Mach 1). */
     fun dopplerPitch(
         listenerPos: Vector3f,

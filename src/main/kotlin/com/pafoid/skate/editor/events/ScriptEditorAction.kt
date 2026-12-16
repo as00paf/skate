@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.events.Event
 import java.io.File
 
 sealed class ScriptEditorAction(eventName: String) : Event(eventName) {
-    data class Open(val file: File) : ScriptEditorAction("script_editor.open")
+    /** Opens [file] in a tab; [line] (1-based) scrolls to it, as a click on an error does. */
+    data class Open(val file: File, val line: Int? = null) : ScriptEditorAction("script_editor.open")
 
     /** Writes [text] to [file] as an undoable command; the runtime hot-reloads the changed file. */
     data class Save(val file: File, val text: String) : ScriptEditorAction("script_editor.save")

@@ -117,14 +117,6 @@ internal class VkCore private constructor(
         memory
     }
 
-    fun imageMemory(image: Long, flags: Int): Long = stackPush().use { s ->
-        val req = VkMemoryRequirements.malloc(s)
-        vkGetImageMemoryRequirements(device, image, req)
-        val memory = allocate(s, req, flags)
-        vk(vkBindImageMemory(device, image, memory, 0), "vkBindImageMemory")
-        memory
-    }
-
     private fun allocate(s: MemoryStack, req: VkMemoryRequirements, flags: Int): Long {
         val info = VkMemoryAllocateInfo.calloc(s).`sType$Default`()
             .allocationSize(req.size())
@@ -200,8 +192,6 @@ internal class VkCore private constructor(
             property: String? = System.getProperty("skate.vk.validation"),
             env: String? = System.getenv("SKATE_VK_VALIDATION"),
         ): Boolean = (property ?: env)?.trim()?.lowercase() in setOf("1", "true", "on", "yes")
-
-        fun validationLayerInstalled(): Boolean = stackPush().use { hasLayer(it, VALIDATION_LAYER) }
 
         fun create(window: Long = NULL, validation: Boolean = validationRequested()): VkCore = stackPush().use { s ->
             val layer = validation && hasLayer(s, VALIDATION_LAYER)

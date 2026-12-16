@@ -169,7 +169,7 @@ Creates a project from a template and opens it in this session
 | `--physicsBackend` | string | no | BULLET\|SIMPLE\|JOLT |
 | `--graphicsBackend` | string | no | OPENGL\|VULKAN |
 | `--copyEngineDefaults` | bool | no | Copy the engine defaults into the project (default true) |
-| `--includeAiFiles` | bool | no | Add AI assistant instruction files |
+| `--includeAiFiles` | bool | no | Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard) |
 | `--versionControl` | bool | no | Start a git repository |
 | `--splashImage` | path | no | PNG or JPG splash image |
 
@@ -279,6 +279,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
+
+### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 ### `project.setLod` (edit)
 

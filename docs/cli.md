@@ -4,8 +4,11 @@
      run `tools/herdr/build.sh test --module tools:cli` and commit the file CliDocsTest rewrites. -->
 
 `skate` works on Skate projects with no window: everything the editor does to project data, through the
-editor's own operations (GameEngine.md rule 15). Build it with `gradlew.bat :tools:cli:installDist`, then run
-`tools/cli/build/install/skate/bin/skate.bat`, from the repository root (engine assets resolve from there).
+editor's own operations (GameEngine.md rule 15). It comes with the editor: the install's `bin` folder holds
+`skate` (the editor itself is `skate-editor`). Run `bin\add-to-path.cmd` (Windows) or `bin/add-to-path.sh`
+(Linux, macOS) once, open a new terminal, and `skate` runs from any folder, such as the game's own: the engine
+assets are found from the install, not from the working directory. From an engine checkout, `gradlew.bat
+installDist` builds the same install in `build/install/skate`.
 
 ## Commands
 
@@ -15,9 +18,11 @@ Usage: skate <command> [options]
 Commands:
   create <name> [--dir <folder>] [--template <id>] [--physics bullet|simple|jolt]
          [--graphics opengl|vulkan] [--fps <n>|uncapped] [--engine-defaults copy|reference]
-         [--splash <png/jpg>] [--ai-files] [--vcs]
+         [--splash <png/jpg>] [--no-ai-files] [--vcs]
                                             Create a new project (default folder: current directory,
-                                            default template: empty). Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
+                                            default template: empty), with its AI files (AGENTS.md,
+                                            skills, agents, MCP config) unless --no-ai-files.
+                                            Templates: empty, skate-game, feature-showcase, tetris, marble-run, big-island, parkour, racing, fps
   validate <project>                        Validate a project file and the assets it references
   pack <project> [--stats]                  Pack project assets into Builds/game.bin; --stats prints the
                                             pack index's size, entries and decode time (AST-32)
@@ -30,8 +35,11 @@ Commands:
                                             Bundle <name>.aab for Google Play instead, signed with the
                                             project's upload key (password in SKATE_APK_STORE_PASSWORD)
   run <project> [--scene <name>] [--frames <n>] [--dt <seconds>] [--input <timeline.jsonl>]
-                                            Run a copy of a scene headless and print engine stats (scene.run);
-                                            --input presses project input actions by frame
+         [--track <path,...>]
+                                            Play a copy of a scene headless as the game does (physics,
+                                            systems, scripts) and print engine stats (scene.run); fails when
+                                            a script does not compile or throws; --input presses project
+                                            input actions by frame; --track prints entities' end positions
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -383,14 +391,15 @@ Creates a light object in a scene
 
 #### `entity.createPrimitive` (edit)
 
-Creates a primitive (mesh, collider and body) in a scene
+Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--type` | string | yes | PLANE, CUBE, CYLINDER, SPHERE |
 | `--name` | string | no | Object name; default the type |
-| `--halfExtents` | string | no | x,y,z; default 0.5,0.5,0.5 |
+| `--halfExtents` | string | no | x,y,z: the Transform's scale, mesh and collider follow it; default 0.5,0.5,0.5 |
+| `--body` | string | no | Rigid body type: STATIC\|DYNAMIC\|KINEMATIC\|NONE (collider only); default STATIC |
 
 #### `entity.createUi` (edit)
 
@@ -795,7 +804,7 @@ Creates a project from a template and opens it in this session
 | `--physicsBackend` | string | no | BULLET\|SIMPLE\|JOLT |
 | `--graphicsBackend` | string | no | OPENGL\|VULKAN |
 | `--copyEngineDefaults` | bool | no | Copy the engine defaults into the project (default true) |
-| `--includeAiFiles` | bool | no | Add AI assistant instruction files |
+| `--includeAiFiles` | bool | no | Add the AI files: AGENTS.md, skills, agents and the MCP config (default true, as in the editor's New Project wizard) |
 | `--versionControl` | bool | no | Start a git repository |
 | `--splashImage` | path | no | PNG or JPG splash image |
 
@@ -905,6 +914,15 @@ Window and executable icon; an image outside the project is copied into Assets/T
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
+
+#### `project.setLanguages` (edit)
+
+Languages the exported game offers (supportedLanguages) and the one it starts in
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 #### `project.setLod` (edit)
 
@@ -1112,7 +1130,7 @@ Renames an open scene and its file
 
 #### `scene.run` (query)
 
-Runs a copy of a scene headless for some frames, scripts included, and reports engine stats; fails when a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when a script does not compile or throws. The scene is not changed
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1120,6 +1138,7 @@ Runs a copy of a scene headless for some frames, scripts included, and reports e
 | `--frames` | int | no | Frames to run (default 60) |
 | `--dt` | float | no | Seconds per frame (default 1/60) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position after the last frame the result reports under 'tracked' (null when the entity was removed) |
 
 #### `scene.save` (file)
 

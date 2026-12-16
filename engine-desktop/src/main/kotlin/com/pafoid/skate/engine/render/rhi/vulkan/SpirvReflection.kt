@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.rhi.ShaderParams
 import java.io.ByteArrayOutputStream
 
 /** Relies on the debug names glslang keeps (`OpName`, `OpMemberName`). */

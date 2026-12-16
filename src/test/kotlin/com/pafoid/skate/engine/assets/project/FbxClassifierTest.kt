@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.project
 
-import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.FbxClassifier.Classification
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test

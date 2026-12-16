@@ -20,6 +20,12 @@ The window is not the same as the [Asset Browser](asset_browser.md): the Project
 
 Files on disk are the truth. If you change a file outside the editor, use the refresh action or reopen the window to see the change.
 
+## Game code (Code/)
+
+The `Code/` folder holds the game's own Kotlin code: components, systems and the one **module** that registers them. Right-click the empty space (or the `Code` folder) and choose **New Code File** > **Module**, **Component** or **System**, then type a class name. Each file starts from a template that compiles; the project's first code file also creates `Code/Game.kt`, the module, which already registers it. Double-click a `.kt` file in `Code/` to open it in the [Script Editor](script_editor.md).
+
+Saving a file in `Code/` compiles the code again in the background and reloads it, also during Play. The status bar shows **Compiling Code/…**, **Code/ ready** or the number of errors. Click the error count to see the errors in the [Console](console.md).
+
 ## Related windows
 
 - [Asset Browser](asset_browser.md): browse textures, models, sounds, animations and prefabs by type.

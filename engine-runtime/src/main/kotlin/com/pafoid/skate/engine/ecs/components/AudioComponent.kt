@@ -71,10 +71,6 @@ data class AudioComponent(
         volume = vol.coerceIn(0f, 1f)
     }
 
-    fun apply3D(is3D: Boolean) {
-        this.is3D = is3D
-    }
-
     fun applyLooping(loop: Boolean) {
         this.loops = loop
     }

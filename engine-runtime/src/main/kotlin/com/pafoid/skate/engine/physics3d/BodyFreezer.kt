@@ -48,11 +48,6 @@ class BodyFreezer {
         return true
     }
 
-    /** Drops [handle] without touching it (its body left the world). */
-    fun forget(handle: IRigidBodyHandle) {
-        frozen.remove(handle)
-    }
-
     /** Keeps every frozen body at its frozen pose and at rest; call once per fixed step, before the world steps. */
     fun hold() {
         for ((handle, state) in frozen) {
@@ -74,7 +69,4 @@ class BodyFreezer {
     fun retainOnly(keep: (IRigidBodyHandle) -> Boolean) {
         frozen.keys.removeIf { !keep(it) }
     }
-
-    /** Forgets every frozen body without touching it (the world is being destroyed or reloaded). */
-    fun clear() = frozen.clear()
 }

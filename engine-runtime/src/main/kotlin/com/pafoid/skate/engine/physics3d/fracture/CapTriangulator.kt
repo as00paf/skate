@@ -130,12 +130,14 @@ internal object CapTriangulator {
             var clipped = -1
             // A proper ear: convex, with no other point inside
             var k = head
-            for (step in 0 until n) {
+            var left = n
+            while (left-- > 0) {
                 val a = polygon[prev[k]]; val b = polygon[k]; val c = polygon[next[k]]
                 if (cross(px[a], py[a], px[b], py[b], px[c], py[c]) > 0.0) {
                     var empty = true
                     var j = head
-                    for (other in 0 until n) {
+                    var others = n
+                    while (others-- > 0) {
                         val p = polygon[j]
                         j = next[j]
                         if (same(p, a, px, py) || same(p, b, px, py) || same(p, c, px, py)) continue
@@ -148,7 +150,8 @@ internal object CapTriangulator {
             // None (rounding, or a ring touching itself): take a straight point if any, else the first point
             if (clipped < 0) {
                 k = head
-                for (step in 0 until n) {
+                var rest = n
+                while (rest-- > 0) {
                     if (straight(polygon[prev[k]], polygon[k], polygon[next[k]], px, py)) { clipped = k; break }
                     k = next[k]
                 }

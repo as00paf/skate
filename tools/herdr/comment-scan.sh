@@ -17,6 +17,7 @@ from comment_rules import FORBIDDEN, KINDS, classify
 
 PKG = "com/pafoid/skate/"
 KEYWORDS = [
+    ("GPL", r"^Skate"),
     ("PHY", r"Physic|Rigid|Collider|Ragdoll|Buoyan|Joint|Vehicle|Destruct|Fractur"),
     ("ANI", r"Animat|Skelet|Bone|FootIk|Ik[A-Z]|Ik\.kt|Retarget|Mocap"),
     ("AUD", r"Audio|Sound|Music"),
@@ -52,7 +53,7 @@ def owner(rel):
     if under("engine/scripting"): return "SCR"
     if under("engine/net", "engine/platform"): return "NET"
     if under("engine/ui"): return "GUI"
-    if under("game/samples", "templates"): return "SMP"
+    if under("templates"): return "SMP"
     if under("game", "engine/gameplay"): return "GPL"
     if under("editor", "app") or p == "Main.kt": return "EDT"
     if under("engine/ecs", "engine/editor"):

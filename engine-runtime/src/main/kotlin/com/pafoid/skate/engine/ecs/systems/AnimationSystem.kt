@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.animation.AnimationVisibility
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
-import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.ik.CarryArm
 import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkDebugDraw

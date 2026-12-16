@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.exp
-import com.pafoid.skate.engine.render.water.WaterSchema
 
 class UnderwaterViewTest {
     private val renderer = WaterRenderer()

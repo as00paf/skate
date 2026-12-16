@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import org.joml.Vector2i
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test

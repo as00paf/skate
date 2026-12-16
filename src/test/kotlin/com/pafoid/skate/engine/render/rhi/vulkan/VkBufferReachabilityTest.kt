@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.architecture.MainSources
-import java.nio.file.Files
-import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

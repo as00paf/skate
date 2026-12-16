@@ -4,9 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
@@ -77,12 +75,6 @@ class BodyDescription(
         /** One [ShapePart] per available collider, in order (see [Collider3D.toShapeOrNull]). */
         fun parts(colliders: List<Collider3D>): List<ShapePart> =
             colliders.mapNotNull { c -> c.toShapeOrNull()?.let { ShapePart(it, Vector3f(c.offset)) } }
-
-        /** The Transform's Euler XYZ degrees as a quaternion. */
-        fun rotationOf(transform: Transform): Quaternionf {
-            val r = transform.rotation
-            return Quaternionf().rotationXYZ(r.x.toRadiansF(), r.y.toRadiansF(), r.z.toRadiansF())
-        }
 
         /**
          * A swept sphere this size cannot skip geometry thinner than the body. Hulls and meshes use 0.1 m; at least 1

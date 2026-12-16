@@ -204,16 +204,7 @@ internal class MeshClipper(private val pool: DoubleList) {
 
     /** The cell as a mesh, points numbered in first-use order; valid until the next [result]. */
     fun result(): WorkMesh {
-        val out = output
-        out.clear()
-        if (remap.size < posCount) {
-            val size = maxOf(posCount, remap.size * 2)
-            remap = IntArray(size); remapStamp = IntArray(size)
-        }
-        if (++stamp == Int.MAX_VALUE) {
-            remapStamp.fill(0); capStamp.fill(0); outStamp.fill(0)
-            stamp = 1
-        }
+        val out = startOutput()
         val p = pos.data
         var t = head
         while (t >= 0) {
@@ -237,16 +228,7 @@ internal class MeshClipper(private val pool: DoubleList) {
      * points.
      */
     fun weldedResult(quantum: Double): WorkMesh {
-        val out = output
-        out.clear()
-        if (remap.size < posCount) {
-            val size = maxOf(posCount, remap.size * 2)
-            remap = IntArray(size); remapStamp = IntArray(size)
-        }
-        if (++stamp == Int.MAX_VALUE) {
-            remapStamp.fill(0); capStamp.fill(0); outStamp.fill(0)
-            stamp = 1
-        }
+        val out = startOutput()
         weldMap.reset(posCount)
         val p = pos.data
         val tp = triPos.data
@@ -274,14 +256,19 @@ internal class MeshClipper(private val pool: DoubleList) {
         return out
     }
 
-    /** One clip of [mesh]: [mesh] itself when nothing is cut away, null when nothing is left, else the clipped copy. */
-    fun clip(mesh: WorkMesh, nx: Double, ny: Double, nz: Double, c: Double, eps: Double, capMaterial: Int): WorkMesh? {
-        begin(mesh)
-        return when (clip(nx, ny, nz, c, eps, capMaterial)) {
-            Outcome.UNCHANGED -> mesh
-            Outcome.EMPTY -> null
-            Outcome.CUT -> result()
+    /** The emptied output, with the point renumbering sized for the cell and a fresh stamp. */
+    private fun startOutput(): WorkMesh {
+        val out = output
+        out.clear()
+        if (remap.size < posCount) {
+            val size = maxOf(posCount, remap.size * 2)
+            remap = IntArray(size); remapStamp = IntArray(size)
         }
+        if (++stamp == Int.MAX_VALUE) {
+            remapStamp.fill(0); capStamp.fill(0); outStamp.fill(0)
+            stamp = 1
+        }
+        return out
     }
 
     /** Point ids never reach the output, so renumbering changes nothing but the work later clips do. */

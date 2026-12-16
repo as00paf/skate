@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.physics3d.jolt
 
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -54,7 +53,5 @@ class JoltConversionsTest {
             JoltConversions.allowedDofs(Vector3f(0f, 1f, 0f)),
         )
         assertEquals(JoltConversions.TRANSLATION_ALL, JoltConversions.allowedDofs(Vector3f(0f)))
-        assertTrue(JoltConversions.isFractional(Vector3f(0.5f, 1f, 0f)))
-        assertFalse(JoltConversions.isFractional(Vector3f(0f, 1f, 0f)))
     }
 }

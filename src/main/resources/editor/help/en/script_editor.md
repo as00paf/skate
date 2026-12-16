@@ -20,6 +20,10 @@ Below the text is the error list. **Compile** errors are mistakes found before t
 
 To make a script run, add a **Script** component to an object in [Properties](properties.md) and choose the script.
 
+## Game code files
+
+The editor also opens the `.kt` files of the project's `Code/` folder (see [Project](project.md)). Their errors come from the game code's compiler after you save, and they show in the error list and in the [Console](console.md)'s Code tab.
+
 ## Related windows
 
 - [Project](project.md): find and organise your scripts.

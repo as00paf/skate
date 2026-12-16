@@ -6,9 +6,7 @@ import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import java.io.ByteArrayInputStream
 import java.lang.reflect.InvocationTargetException
-import java.util.jar.JarInputStream
 
 /**
  * Kotlin scripts compiled at export. The pack holds [INDEX_PATH], a table from the SHA-256
@@ -50,21 +48,6 @@ object JvmScriptLoader : ScriptLoader {
 
     override fun loadClass(artifact: ByteArray, className: String): Class<*> =
         JarBytesClassLoader(artifact, SkateScript::class.java.classLoader).loadClass(className)
-
-    private class JarBytesClassLoader(jar: ByteArray, parent: ClassLoader) : ClassLoader(parent) {
-        private val classes: Map<String, ByteArray> = HashMap<String, ByteArray>().also { out ->
-            JarInputStream(ByteArrayInputStream(jar)).use { input ->
-                generateSequence { input.nextJarEntry }.filter { it.name.endsWith(".class") }.forEach { entry ->
-                    out[entry.name.removeSuffix(".class").replace('/', '.')] = input.readBytes()
-                }
-            }
-        }
-
-        override fun findClass(name: String): Class<*> {
-            val bytes = classes[name] ?: throw ClassNotFoundException(name)
-            return defineClass(name, bytes, 0, bytes.size)
-        }
-    }
 }
 
 /**
