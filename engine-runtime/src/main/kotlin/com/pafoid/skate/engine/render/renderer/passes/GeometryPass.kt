@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
@@ -10,9 +11,11 @@ import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.data.Renderable2D
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
+import com.pafoid.skate.engine.render.renderer.MeshCuller
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.renderer.Renderer2D
@@ -54,6 +57,9 @@ class GeometryPass(
     private val renderables = ArrayList<Renderable2D>()
     private val cameraPosition = Vector3f()
 
+    /** Meshes outside the camera frustum are not drawn (opaque and blended); off draws every rendered mesh. */
+    val culler = MeshCuller()
+
     override fun execute(scene: Scene) {
         renderables.clear()
 
@@ -72,11 +78,12 @@ class GeometryPass(
 
         // Opaque draws sorted by program → material → mesh; blended draws keep scene order for the transparent pass
         drawQueue.clear()
+        culler.begin(camera.projection, camera.view)
         RenderTraversal.forEachRendered(scene) { go ->
             val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (transform != null) {
-                if (renderComponent != null) {
+                if (renderComponent != null && isInView(go, renderComponent, transform)) {
                     val reference = renderComponent.material?.shader
                     val program = reference?.let(materialShader)
                     val item = SceneFrame.DrawItem(go, renderComponent, transform, program ?: defaultShader)
@@ -91,6 +98,7 @@ class GeometryPass(
                     ?.let { if (it.enabled) renderables.add(Renderable2D(it, transform.worldMatrix)) }
             }
         }
+        EngineStats.meshesCulled.set(culler.culled)
         drawQueue.sort()
         drawItems(drawQueue, sceneFrame, modelRenderer)
         drawQueue.clear()
@@ -106,6 +114,11 @@ class GeometryPass(
     private val presentedViewport = PresentedViewport()
 
     fun destroy() = sceneFrame.destroy()
+
+    private fun isInView(go: GameObject, renderComponent: RenderComponent, transform: Transform): Boolean {
+        val model = renderComponent.model
+        return culler.isVisible(model, transform.worldMatrix, skinned = SkinSource.owner(go, model) != null)
+    }
 
     private fun sortKeyOf(renderComponent: RenderComponent, programId: Int): Long {
         val parts = renderComponent.model?.mesh

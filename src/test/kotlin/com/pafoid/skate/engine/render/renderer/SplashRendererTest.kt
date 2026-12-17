@@ -19,7 +19,7 @@ class SplashRendererTest {
         vaoLoader = mockk<VAOLoader>(relaxed = true),
         shader = { mockk(relaxed = true) },
         loadTexture = { path -> loaded += path; Texture(width = 64, height = 32) },
-        bindTarget = { binds++ },
+        onTarget = { draw -> binds++; draw() },
         targetSize = { 640 to 400 },
         clock = { now },
     )
