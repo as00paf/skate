@@ -114,8 +114,23 @@ class AiKitSyncTest {
         }
     }
 
+    @Test
+    fun AiKit_EngineRepoShipsNoInstructionFileNamesUnderDocsOrResources() {
+        val names = AiKit.ROOT_INSTRUCTIONS.keys.map { it.lowercase() }.toSet()
+        val found = listOf("docs", "src/main/resources").map(::File).filter { it.isDirectory }.flatMap { root ->
+            root.walkTopDown().filter { it.isFile && it.name.lowercase() in names }
+                .map { it.invariantSeparatorsPath }.toList()
+        }
+        assertTrue(found.isEmpty(), "AI tools load these as instructions for engine-repo sessions: $found")
+    }
+
     private fun golden(): Map<String, String> =
-        rendered.mapKeys { (path, _) -> path.split('/').joinToString("/") { if (it.startsWith(".")) "_" + it.drop(1) else it } } +
+        rendered.mapKeys { (path, _) ->
+            when (path) {
+                in AiKit.ROOT_INSTRUCTIONS -> "_$path"
+                else -> path.split('/').joinToString("/") { if (it.startsWith(".")) "_" + it.drop(1) else it }
+            }
+        } +
             ("README.md" to README)
 
     companion object {
@@ -141,7 +156,8 @@ class AiKitSyncTest {
 
             The AI files New Project writes, rendered for a project named `$GOLDEN_PROJECT`. A folder or file whose name
             starts with `.` in a project starts with `_` here (`_claude/skills/` is `.claude/skills/`), so the engine
-            repository's own AI tools do not load the kit as their skills. The kit manifest (`${AiKit.MANIFEST}`) and the
+            repository's own AI tools do not load the kit as their skills. For the same reason the project's `AGENTS.md`
+            and `CLAUDE.md` are `_AGENTS.md` and `_CLAUDE.md` here. The kit manifest (`${AiKit.MANIFEST}`) and the
             `.gitignore` entries are not shown. The MCP configs (`_mcp.json`, `_vscode/mcp.json`) are shown as written on
             macOS and Linux (`"command": "${AiKit.MCP_COMMAND}"`); on Windows they start the server with
             `"command": "cmd", "args": ["/c", "${AiKit.MCP_COMMAND}"]`.

@@ -1,8 +1,3 @@
-engine/EngineAudioWiringTest.kt
-engine/EngineExtensionsTraversalTest.kt
-engine/EngineFixedTimestepTest.kt
-engine/EngineGameSavesTest.kt
-engine/EngineLifecycleTest.kt
 engine/EngineProjectActionsTest.kt
 engine/TransformTest.kt
 engine/animation/AnimationLodTest.kt
@@ -57,7 +52,6 @@ engine/animation/ik/IkTest.kt
 engine/animation/mocap/BvhTest.kt
 engine/animation/mocap/MediaPipeJsonTest.kt
 engine/animation/mocap/PoseSolverTest.kt
-engine/animation/mocap/SyntheticPose.kt
 engine/animation/procedural/HumanoidPoseTest.kt
 engine/animation/procedural/SkaterControllerTest.kt
 engine/animation/retarget/JointRemapExportTest.kt
@@ -102,7 +96,6 @@ engine/assets/defaults/clips/MixamoParkourBuildTest.kt
 engine/assets/defaults/clips/MixamoParkourClipsTest.kt
 engine/assets/defaults/clips/MixamoSwimBuildTest.kt
 engine/assets/defaults/clips/MixamoSwimClipsTest.kt
-engine/assets/defaults/clips/ParkourClipBuild.kt
 engine/assets/defaults/clips/ParkourClipsTest.kt
 engine/assets/foliage/FoliageAssetsTest.kt
 engine/assets/foliage/FoliageModelsTest.kt
@@ -120,7 +113,6 @@ engine/assets/loaders/TextureLoaderBlocksTest.kt
 engine/assets/loaders/TextureLoaderRhiTest.kt
 engine/assets/loading/AssetLoadServiceTest.kt
 engine/assets/loading/AssetReloaderTest.kt
-engine/assets/loading/FakeAssetCodec.kt
 engine/assets/loading/ResourceCacheTest.kt
 engine/assets/loading/SceneAssetPrefetchTest.kt
 engine/assets/meta/TextureImportSettingsTest.kt
@@ -154,10 +146,8 @@ engine/audio/AudioDeviceTest.kt
 engine/audio/AudioEngineTest.kt
 engine/audio/AudioHandleLifetimeTest.kt
 engine/audio/AudioNativeMemoryTest.kt
-engine/audio/AudioTestSupport.kt
 engine/audio/DestructionAudioTest.kt
 engine/audio/EffectsTest.kt
-engine/audio/FakeAudioBackend.kt
 engine/audio/MixerTest.kt
 engine/audio/MixerUnderwaterTest.kt
 engine/audio/Mp3DecoderTest.kt
@@ -172,16 +162,7 @@ engine/audio/UnderwaterProbeTest.kt
 engine/audio/VoiceManagerTest.kt
 engine/audio/WaterAudioTest.kt
 engine/controls/MockGamepad.kt
-engine/core/DebrisSettingsTest.kt
-engine/core/DestructionWiringTest.kt
-engine/core/EngineDestructionSavesTest.kt
 engine/core/EngineLoopbackCameraTest.kt
-engine/core/EngineReleaseTest.kt
-engine/core/EngineWiringTest.kt
-engine/core/GlContextHintsTest.kt
-engine/core/PluralRulesTest.kt
-engine/core/StringManagerConcurrencyTest.kt
-engine/core/StringManagerTest.kt
 engine/ecs/ComponentQueryTest.kt
 engine/ecs/EcsRefsTest.kt
 engine/ecs/SceneCameraTest.kt
@@ -244,7 +225,6 @@ engine/ecs/systems/CameraManagerProjectionTest.kt
 engine/ecs/systems/CarryArmSystemTest.kt
 engine/ecs/systems/CharacterAnimationSystemTest.kt
 engine/ecs/systems/CharacterBodyGameplayTest.kt
-engine/ecs/systems/CharacterSystemsChain.kt
 engine/ecs/systems/CombatSystemTest.kt
 engine/ecs/systems/ContainerTransferTest.kt
 engine/ecs/systems/ControlledCharacterTest.kt
@@ -332,7 +312,6 @@ engine/environment/WaterQueriesTest.kt
 engine/environment/WaterWavesTest.kt
 engine/environment/WindFieldTest.kt
 engine/environment/WindSettingsTest.kt
-engine/events/EventSystemTest.kt
 engine/export/android/AabAssemblerTest.kt
 engine/export/android/ApkAssemblerTest.kt
 engine/export/android/BinaryManifestTest.kt
@@ -367,7 +346,6 @@ engine/gameplay/items/InventoryTest.kt
 engine/gameplay/items/ItemDatabaseTest.kt
 engine/gameplay/items/ItemSetsTest.kt
 engine/gameplay/navigation/AvoidanceTest.kt
-engine/gameplay/navigation/FakeNavWorld.kt
 engine/gameplay/navigation/NavBakerTest.kt
 engine/gameplay/navigation/NavPathQueryTest.kt
 engine/gameplay/skate/PauseMenuParityTest.kt
@@ -423,7 +401,6 @@ engine/gameplay/swim/SwimBreathTest.kt
 engine/gameplay/swim/SwimEntryExitTest.kt
 engine/gameplay/swim/SwimStepTest.kt
 engine/gameplay/trails/TrailWritersTest.kt
-engine/gameplay/traversal/BoxWorld.kt
 engine/gameplay/traversal/MoveClipTest.kt
 engine/gameplay/traversal/TraversalClimbOutTest.kt
 engine/gameplay/traversal/TraversalClimbTest.kt
@@ -470,7 +447,6 @@ engine/launcher/GameModuleExportTest.kt
 engine/launcher/GameStartupTest.kt
 engine/launcher/GameViewTest.kt
 engine/launcher/GameVulkanStartGpuTest.kt
-engine/modules/HookLedgerTest.kt
 engine/net/DestructionReplicationTest.kt
 engine/net/FakePeers.kt
 engine/net/InterpolationTest.kt
@@ -512,7 +488,6 @@ engine/physics3d/JointMotorTest.kt
 engine/physics3d/LongSetTest.kt
 engine/physics3d/MeshColliderMeshRefTest.kt
 engine/physics3d/ModelCollidersTest.kt
-engine/physics3d/PhysicsBackends.kt
 engine/physics3d/PhysicsBenchmarkTest.kt
 engine/physics3d/PhysicsCalibrationTest.kt
 engine/physics3d/PhysicsDebugDrawTest.kt
@@ -578,10 +553,7 @@ engine/platform/steampipe/SteamCmdLocatorTest.kt
 engine/platform/steampipe/SteamCmdManagerTest.kt
 engine/platform/steampipe/SteamLogFilterTest.kt
 engine/platform/steampipe/SteamPublishTargetTest.kt
-engine/procedural/NoiseFieldTest.kt
 engine/procedural/ProceduralSeedsTest.kt
-engine/procedural/noise/FastNoiseLiteTest.kt
-engine/project/ProjectRuntimeTest.kt
 engine/render/MeshTangentsTest.kt
 engine/render/MobileQualityTierTest.kt
 engine/render/MsaaSettingsTest.kt
@@ -828,7 +800,6 @@ engine/scripting/modules/ProjectCodeCompilerTest.kt
 engine/scripting/modules/ProjectModuleHostScriptsTest.kt
 engine/scripting/modules/ProjectModuleHostTest.kt
 engine/scripting/modules/ScriptModuleCompileTest.kt
-engine/settings/GraphicsSettingsApplyTest.kt
 engine/terrain/TerrainBiomeScatterTest.kt
 engine/terrain/TerrainDataTest.kt
 engine/terrain/TerrainRerollButtonTest.kt

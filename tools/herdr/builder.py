@@ -62,8 +62,12 @@ MJPEG video.avi. `run editor --project P [--scene S] [--play]` (TLG-100) also se
 .skateproject file, a Windows path), SKATE_EDITOR_SCENE and SKATE_EDITOR_PLAY=1: the editor opens that project instead
 of the last one, makes the scene active and enters Play. The editor keeps its settings and layout in <job>/userdata
 (JAVA_TOOL_OPTIONS=-Dskate.userDataDir), which starts with a copy of the human's editor.config and no layout: a run never
-rewrites the human's layout, and always starts on the default one. One window session at a time, never beside the GPU
-or device lanes. Environment:
+rewrites the human's layout, and always starts on the default one. `run editor --script S` (TLG-132) copies the JSONL
+UI script S into the job (script.jsonl) and sets SKATE_EDITOR_SCRIPT (EDT-205 plays it once the project opens); the
+result lists the editor's [editor-script] lines and `script: done N/N`, and the job fails unless the script finished.
+`run game --input T` (TLG-130) writes a project.play automation file (automation.json: T's events, a visible window,
+a close well after --seconds) and sets SKATE_PLAY_AUTOMATION, so the game plays the input timeline T from its first
+frame. One window session at a time, never beside the GPU or device lanes. Environment:
   SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
@@ -109,8 +113,8 @@ PROTOCOL = 1
 # A new request field goes here, in the same commit that teaches the server to apply it.
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist",
-                            "task_tests"})
+                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
+                            "run.input", "dist", "task_tests"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
@@ -270,10 +274,12 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
         if module or tests or rerun or rhi or ci or profile or serial:
-            raise ValueError("run takes only a target and --bin, --seconds, --shot, --video, --project, --scene, --play")
+            raise ValueError("run takes only a target and --bin, --seconds, --shot, --video, --project, --scene, --play, "
+                             "--script, --input")
         return run_request(worktree, run or {})
     if run:
-        raise ValueError("--bin, --seconds, --shot, --video, --project, --scene and --play apply to run only")
+        raise ValueError("--bin, --seconds, --shot, --video, --project, --scene, --play, --script and --input apply to run "
+                         "only")
     if verb == "dist":
         if module or tests or rerun or rhi or ci or profile or serial:
             raise ValueError("dist installs the whole engine (installDist); it takes no options")
@@ -281,6 +287,12 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
                 "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
                 "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+    if verb == "guards":
+        # TLG-133: every architecture guard, always rerun: the guards read files no test task declares as an input
+        # (docs, tools/, the whole checkout), so an up-to-date :test would skip a change that breaks one
+        if module or root_only or tests or rerun or rhi or ci or profile or serial:
+            raise ValueError("guards runs every architecture guard (always rerun); it takes only --changed")
+        verb, tests, rerun = "test", [GUARDS_PATTERN], True
     if serial:
         raise ValueError("--serial applies to android device only")
     if module == "android":
@@ -399,6 +411,55 @@ def policy_notes(verb: str, req: dict) -> list[str]:
                 "them before DONE only when the branch adds, moves or renames files, adds an import across top-level "
                 "packages, or edits a guard allowlist; the integrator and CI run all guards."]
     return []
+
+
+# TLG-133 (docs/design/QA-67.md): build.sh guards runs this pattern; --changed skips it when every path changed since
+# the merge base with GUARDS_BASE is a Markdown file under docs/ or a file under .issues/.
+GUARDS_PATTERN = "com.pafoid.skate.architecture.*"
+GUARDS_BASE = "master"
+
+
+def is_guards(req: dict) -> bool:
+    """A `build.sh guards` job: every guard, rerun (the same request as test --tests GUARDS_PATTERN --rerun)."""
+    return req.get("tests") == [GUARDS_PATTERN] and bool(req.get("rerun")) and req.get("lane") == "unit"
+
+
+def guards_skippable(path: str) -> bool:
+    """Whether a change to [path] cannot break a guard: a Markdown file under docs/, or a tracker file."""
+    return (path.startswith("docs/") and path.lower().endswith(".md")) or path.startswith(".issues/")
+
+
+def changed_files(worktree: Path, base: str) -> tuple[str, list[str]]:
+    """(merge base, every path changed since the merge base of [base] and HEAD: commits, working tree, untracked).
+    Names only, renames as a deletion and an addition, the two git calls at once (a full diff stats and reads every
+    changed file, seconds on /mnt/c). Raises ValueError without a merge base."""
+    mb = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=worktree, capture_output=True, text=True)
+    if mb.returncode != 0 or not mb.stdout.strip():
+        raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
+    sha = mb.stdout.strip()
+    calls = [["git", "diff", "--name-only", "--no-renames", "-z", sha],
+             ["git", "ls-files", "--others", "--exclude-standard", "-z"]]
+    procs = [subprocess.Popen(c, cwd=worktree, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                              encoding="utf-8", errors="replace") for c in calls]
+    files: list[str] = []
+    for proc in procs:
+        stdout, _ = proc.communicate()
+        files += [f for f in stdout.split("\0") if f]
+    return sha, list(dict.fromkeys(files))
+
+
+def guards_selection(worktree: Path, base: str = GUARDS_BASE) -> tuple[bool, str]:
+    """`guards --changed`: (run the guards?, the line that says why)."""
+    mb, files = changed_files(worktree, base)
+    need = [f for f in files if not guards_skippable(f)]
+    since = f"since {base} ({mb[:9]})"
+    if not files:
+        return False, f"guards skipped (--changed): nothing changed {since}"
+    if not need:
+        return False, (f"guards skipped (--changed): the {len(files)} path(s) changed {since} are all Markdown under "
+                       "docs/ or .issues/ files")
+    shown = ", ".join(need[:3]) + (f" and {len(need) - 3} more" if len(need) > 3 else "")
+    return True, f"guards --changed: {len(need)} of {len(files)} path(s) changed {since} can break a guard ({shown})"
 
 
 def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
@@ -695,6 +756,7 @@ def run_request(worktree: Path, spec: dict) -> dict:
     run = {"target": target, "bin": bin_path, "seconds": seconds, "shots": sorted(set(shots)),
            "video": bool(spec.get("video"))}
     run.update(editor_launch(worktree, target, spec))
+    run.update(run_automation(worktree, target, spec))
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "run", "tasks": [RUN_TARGETS[target]],
             "tests": [], "rerun": False, "env": {}, "profile": False, "run": run,
@@ -730,6 +792,49 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
     if play:
         out["play"] = True
     return out
+
+
+def run_automation(worktree: Path, target: str, spec: dict) -> dict:
+    """TLG-132: the editor's UI script (--script, EDT-205's JSONL) and TLG-130: the game's input timeline (--input, the
+    InputTimeline format). Each a file, relative to the worktree; only the keys that are set."""
+    out: dict = {}
+    for key, flag, wants in (("script", "--script", "editor"), ("input", "--input", "game")):
+        value = spec.get(key, "")
+        if not value:
+            continue
+        if target != wants:
+            raise ValueError(f"{flag} applies to run {wants} only" + (
+                " (the editor's Play takes no input timeline yet: run game --bin ... --input)" if key == "input" else ""))
+        path = Path(value) if Path(value).is_absolute() else worktree / value
+        if not path.is_file():
+            raise ValueError(f"no {key} file at {path}")
+        if key == "input":
+            read_timeline(path)  # refuse a timeline that cannot be read now, not after the build
+        out[key] = str(path.resolve())
+    return out
+
+
+def read_timeline(path: Path) -> list:
+    """An input timeline file (one JSON array of events, or one JSON object per line) as a list of events. The game
+    checks the events themselves; this only refuses text that is not one of the two forms."""
+    text = path.read_text(encoding="utf-8-sig")
+    if text.lstrip().startswith("["):
+        try:
+            events = json.loads(text)
+        except ValueError as e:
+            raise ValueError(f"{path}: not a JSON array of input events ({e})") from None
+    else:
+        events = []
+        for n, line in enumerate(text.splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                events.append(json.loads(line))
+            except ValueError as e:
+                raise ValueError(f"{path}: line {n} is not a JSON object ({e})") from None
+    if not events or not all(isinstance(e, dict) for e in events):
+        raise ValueError(f"{path}: an input timeline is one or more JSON objects (one per line, or a JSON array)")
+    return events
 
 
 def request_key(req: dict) -> tuple:
@@ -1236,7 +1341,10 @@ class Server:
 
     def step_running(self, r: Running, now: float) -> None:
         if r.proc is None:
-            if now >= r.not_before and self.tree_snapshot_ready(r):
+            # TLG-133: a guards job starts Gradle beside its start snapshot instead of after it (git status on /mnt/c
+            # takes 5-13 s, a third of a warm guards run); Gradle reads no source before its configuration ends.
+            ready = self.tree_snapshot_ready(r) or is_guards(r.job)
+            if now >= r.not_before and ready:
                 self.launch(r, now)
             return
         limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}", LANE_TIMEOUTS[r.job["lane"]])
@@ -1333,9 +1441,15 @@ class Server:
         """Frees the slot now; the result (with the end snapshot) is written by a worker. The running/ file goes only
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.running.pop(r.id, None)
-        tree_start = "" if r.tree_start == "unchecked" else r.tree_start
+        pending = r.tree_future if not r.tree_start else None  # a guards job's snapshot may still run (TLG-133)
 
         def finish() -> None:
+            tree_start = "" if r.tree_start == "unchecked" else r.tree_start
+            if pending is not None:
+                try:
+                    tree_start = pending.result()
+                except Exception:  # noqa: BLE001 - as in tree_snapshot_ready: tree changes go unchecked
+                    tree_start = ""
             try:
                 self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start)
             finally:
@@ -1596,6 +1710,13 @@ def format_result(res: dict) -> str:
     win = res.get("window")
     if win:
         lines.append("app window: " + (win.get("error") or describe_window(win)))
+    script = (win or {}).get("script")
+    if script:
+        lines.append(f"script: {script['status']}" + ("" if script["status"].startswith("done") else "; the job fails"))
+        lines += [f"  {ln}" for ln in script.get("lines", [])]
+    if (win or {}).get("input"):
+        lines.append(f"input: {win['input']['events']} events played from the first frame (automation file "
+                     f"{win['input']['automation']}, the game's log {win['input']['log']})")
     black = set(res.get("black_screenshots") or [])
     for shot in res.get("screenshots", []):
         lines.append(f"screenshot: {shot}" + ("  (ALL BLACK)" if shot in black else ""))
@@ -2096,6 +2217,12 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
         say(f"window helper failed: {e}")
         return EXIT_FAILED
     prepare_run_user_data(job_dir, spec)
+    try:
+        prepare_run_automation(job_dir, spec)
+    except (OSError, ValueError) as e:
+        say(f"cannot prepare the script or input: {e}")
+        write_json(job_dir / "run.json", {"error": f"cannot prepare the script or input: {e}"})
+        return EXIT_FAILED
     proc = subprocess.Popen(gradle, stdin=subprocess.DEVNULL, env=run_capture_env(job_dir, spec))
     deadline = time.time() + env_float("SKATE_BUILDER_RUN_STARTUP_S", 900)
     poll = env_float("SKATE_BUILDER_RUN_POLL", 2.0)
@@ -2132,8 +2259,14 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     report["target"] = spec.get("target")
     shots = report["shots"]
     report["black"] = black_shots(job_dir, shots)
+    if spec.get("script"):
+        report["script"] = script_report(read_text(job_dir / "log.txt"))
+    if spec.get("input"):
+        report["input"] = read_json(job_dir / RUN_INPUT_INFO) or {}
     write_json(job_dir / "run.json", report)
     say(describe_window(report))
+    if report.get("script"):
+        say(f"script: {report['script']['status']}")
     if report["missing"]:
         say(f"the app wrote no screenshot at {', '.join(f'{t:g}' for t in report['missing'])} s "
             "(see the [run-capture] lines in the log)")
@@ -2141,7 +2274,59 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
         say(f"all-black screenshots: {', '.join(report['black'])}")
     # No screenshot, or only black ones: the run proves nothing.
     blank = not shots or len(report["black"]) == len(shots)
-    return EXIT_OK if report.get("gone_at") is None and not blank else EXIT_FAILED
+    script_ok = not report.get("script") or report["script"]["status"].startswith("done")
+    return EXIT_OK if report.get("gone_at") is None and not blank and script_ok else EXIT_FAILED
+
+
+RUN_SCRIPT = "script.jsonl"
+RUN_AUTOMATION = "automation.json"
+RUN_INPUT_INFO = "input.json"
+SCRIPT_TAG = "[editor-script]"  # UiScriptRunner.LOG_TAG (EDT-205)
+SCRIPT_LINES_MAX = 60
+
+
+def prepare_run_automation(job_dir: Path, spec: dict) -> None:
+    """Copies --script into the job (the run plays the copy, whatever happens to the worktree's file) and writes the
+    game's automation file for --input: project.play's format (GameAutomationConfig), version 1."""
+    job_dir.mkdir(parents=True, exist_ok=True)
+    if spec.get("script"):
+        shutil.copyfile(spec["script"], job_dir / RUN_SCRIPT)
+    if spec.get("input"):
+        events = read_timeline(Path(spec["input"]))
+        fake = bool(os.environ.get("SKATE_BUILDER_RUN_HOST"))
+        win = (lambda p: str(p)) if fake else (lambda p: windows_path(str(p)))
+        log, frames = job_dir / "game-log.txt", job_dir / "frame-times.txt"
+        # The run lane closes the window after --seconds; the game's own close is only a backstop.
+        write_json(job_dir / RUN_AUTOMATION, {"version": 1, "seconds": spec.get("seconds", RUN_SECONDS) + 60,
+                                              "window": "visible", "input": events,
+                                              "logFile": win(log), "frameTimesFile": win(frames)})
+        write_json(job_dir / RUN_INPUT_INFO, {"events": len(events), "source": spec["input"],
+                                              "automation": str(job_dir / RUN_AUTOMATION), "log": str(log)})
+
+
+def read_text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+
+def script_report(log_text: str) -> dict:
+    """The editor's [editor-script] lines of the last attempt and how the script ended: `done N/M`, `failed at N/M`,
+    `not run: <why>` (it could not be read), or `did not finish` (the session ended first)."""
+    last = log_text.rsplit("\n=== attempt ", 1)[-1]
+    lines = [ln.split(SCRIPT_TAG, 1)[1].strip() for ln in last.splitlines() if SCRIPT_TAG in ln]
+    status = "did not finish before the window closed (raise --seconds?)" if lines else \
+        "no [editor-script] line in the log (did the editor read SKATE_EDITOR_SCRIPT?)"
+    for ln in lines:
+        if re.match(r"(done|failed at) \d+/\d+", ln):
+            status = ln
+        elif ln.startswith("script not run"):
+            status = ln.removeprefix("script ")
+    if len(lines) > SCRIPT_LINES_MAX:
+        lines = lines[:SCRIPT_LINES_MAX // 2] + [f"... {len(lines) - SCRIPT_LINES_MAX + 1} more ..."] + \
+            lines[-(SCRIPT_LINES_MAX // 2 - 1):]
+    return {"status": status, "lines": lines}
 
 
 RUN_USER_DATA = "userdata"
@@ -2201,6 +2386,12 @@ def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict
         extra["SKATE_EDITOR_SCENE"] = spec["scene"]
     if spec.get("play"):
         extra["SKATE_EDITOR_PLAY"] = "1"
+    # TLG-132 / TLG-130: the job's copies, written by prepare_run_automation.
+    if spec.get("script") and (job_dir / RUN_SCRIPT).is_file():
+        extra["SKATE_EDITOR_SCRIPT"] = str(job_dir / RUN_SCRIPT) if fake else windows_path(str(job_dir / RUN_SCRIPT))
+    if spec.get("input") and (job_dir / RUN_AUTOMATION).is_file():
+        auto = job_dir / RUN_AUTOMATION
+        extra["SKATE_PLAY_AUTOMATION"] = str(auto) if fake else windows_path(str(auto))
     # TLG-100: the editor keeps its settings and layout in a folder of the job, not the human's (EditorPaths reads the
     # skate.userDataDir property; Gradle passes the variable on to the :run JVM).
     user_data = job_dir / RUN_USER_DATA
@@ -2453,6 +2644,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       seconds instead of a queued job. Not the DONE gate: run the queued lint before DONE
   lint    --fix [same options]   (TLG-108) --local after an autocorrect pass (ktlint formatting rules, Indentation
       off); lists the files it changed, then the findings left
+  guards  [--changed]                                                    (TLG-133) every architecture guard
+      (com.pafoid.skate.architecture.*, always rerun); --changed first lists the paths changed since the merge
+      base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
+      under docs/ or .issues/ files; any other change runs every guard
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -2467,6 +2662,12 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       with one .skateproject, or the file; relative to the worktree) instead of the editor's last one, make NAME
       the active scene, and enter Play, on the default layout; e.g. run editor --project build/sample/FeatureShowcase
       --play --seconds 30 after skate sample --dir build/sample
+  run editor --script FILE.jsonl                                         (TLG-132) play an EDT-205 UI script once
+      the project opens (copied into the job); the result lists its [editor-script] lines and `script: done N/N`,
+      and the job fails unless it finished: e.g. run editor --project P --script docs/testing/EDT-205.jsonl
+      --seconds 45
+  run game --bin GAME.BIN --input TIMELINE                               (TLG-130) the game plays the input
+      timeline (JSON array or JSONL of {"t"|"frame", "action", "value"|"press"|"tap"}) from its first frame
   dist                                                                    (TLG-109) install the engine from this
       worktree (installDist, gameJar) into one stable folder outside every worktree, replaced on each run
       (%LOCALAPPDATA%\\skate-builder\\dist\\<worktree>); prints the paths of skate and skate-mcp, skate --version and
@@ -2487,14 +2688,14 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
-    affected, list_only = "", False
+    affected, list_only, changed = "", False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     i = 0
     while i < len(rest):
         a = rest[i]
         if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot", "--project",
-                 "--scene", "--affected", "--base") and i + 1 < len(rest):
+                 "--scene", "--script", "--input", "--affected", "--base") and i + 1 < len(rest):
             v = rest[i + 1]
             if a == "--affected":
                 affected = v
@@ -2502,7 +2703,7 @@ def client(argv: list[str], out=print) -> int:
                 lint_base = v
             elif a == "--bin":
                 run["bin"] = v
-            elif a in ("--project", "--scene"):
+            elif a in ("--project", "--scene", "--script", "--input"):
                 run[a[2:]] = v
             elif a in ("--seconds", "--shot"):
                 try:
@@ -2548,6 +2749,8 @@ def client(argv: list[str], out=print) -> int:
             allow_wide = True
         elif a == "--list":
             list_only = True
+        elif a == "--changed":
+            changed = True
         elif a == "--local":
             lint_local = True
         elif a == "--fix":
@@ -2595,7 +2798,8 @@ def client(argv: list[str], out=print) -> int:
         out("refused: --all and --base apply to lint --local and lint --fix")
         return EXIT_USAGE
     if lint_local or lint_fix:
-        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide:
+        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide \
+                or changed:
             out("refused: lint --local and --fix take only --module, --base, --all and file paths")
             return EXIT_USAGE
         return local_lint(verb, module, positional, lint_fix, lint_all, lint_base or "master", baseline, root, out)
@@ -2615,6 +2819,9 @@ def client(argv: list[str], out=print) -> int:
     if list_only and not affected:
         out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
         return EXIT_USAGE
+    if changed and verb != "guards":
+        out("refused: --changed applies to guards only")
+        return EXIT_USAGE
 
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     if top.returncode != 0:
@@ -2632,6 +2839,16 @@ def client(argv: list[str], out=print) -> int:
         if list_only:
             return EXIT_OK
         tests = list(dict.fromkeys(tests + list(sel["classes"])))
+    if changed:
+        # TLG-133: checked before the request, so a skipped run needs no builder at all
+        try:
+            run_guards, why = guards_selection(Path(top.stdout.strip()))
+        except ValueError as e:
+            out(f"refused: {e}")
+            return EXIT_USAGE
+        out(why)
+        if not run_guards:
+            return EXIT_OK
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline)

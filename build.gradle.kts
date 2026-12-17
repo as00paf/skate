@@ -145,6 +145,8 @@ dependencies {
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
+    // GpuTest, GlobalStateGuard and the shared fakes
+    testImplementation(testFixtures(project(":engine-runtime")))
 }
 
 // Coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
@@ -314,7 +316,13 @@ val engineFriendPaths = engineModules.flatMap { module ->
     )
 }
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") { friendPaths.from(engineFriendPaths) }
-tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") { friendPaths.from(engineFriendPaths) }
+// The tests also see the internal declarations of :engine-runtime's test fixtures (BoxWorld, SlidingBody, ...)
+val runtimeFixtureFriendPaths = project(":engine-runtime").layout.buildDirectory.let {
+    listOf(it.dir("classes/kotlin/testFixtures"), it.file("libs/engine-runtime-test-fixtures.jar"))
+}
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    friendPaths.from(engineFriendPaths, runtimeFixtureFriendPaths)
+}
 
 // The build stays warning-free (root and tools/*). Fix new warnings; suppress only with a comment saying why.
 allprojects {
@@ -349,7 +357,9 @@ fun Project.applyDetekt(vararg sources: String) {
     tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
 }
 allprojects {
-    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") { applyDetekt() }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        applyDetekt("src/main/kotlin", "src/test/kotlin", "src/testFixtures/kotlin", "src/main/java", "src/test/java")
+    }
     pluginManager.withPlugin("org.jetbrains.kotlin.android") {
         applyDetekt("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
     }

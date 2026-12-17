@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.core.Window
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.capture.CaptureView
@@ -130,6 +131,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             fun aim() {
                 engine.renderer.capture = CaptureView(cameraFor(request.view, camera, target), request.ui)
             }
+            val streaming = StreamingWait(engine, copy)
             // World matrices and GPU resources settle in one edit-mode frame before anything is aimed or shot.
             world.settle()
             world.waitForScripts()
@@ -142,7 +144,10 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             aim()
             val run = ScenePlayer(request.dt, request.timeline).play(world, request.lastFrame) { frame ->
                 if (frame == 0) world.settle()
+                val terrainChanged = streaming.settle(frame)
                 shotIndex[frame]?.let { index ->
+                    // The shot shows the settled terrain, not the frame drawn before its chunks arrived
+                    if (terrainChanged) streaming.render()
                     val image = engine.renderer.readFrame()
                     val file = request.shotFile(index, frame)
                     CaptureImages.writePng(image, file)
@@ -157,12 +162,44 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 null
             }
             val logged = since(logs.toList(), before)
-            val errors = (scriptErrors + logged.filter { it.level == LogLevel.ERROR }.map { it.message }).distinct()
+            val loggedErrors = logged.filter { it.level == LogLevel.ERROR }.map { it.message }
+            val errors = (scriptErrors + listOfNotNull(streaming.timeout) + loggedErrors).distinct()
             val warnings = logged.filter { it.level == LogLevel.WARN }.map { it.message }.distinct()
             return CaptureOutcome(shots, sheet, run, errors, warnings)
         } finally {
             host.scriptErrors = null
             engine.renderer.capture = null
+        }
+    }
+
+    /**
+     * Terrain streaming settled after every frame ([StreamingSettler]). After the first timeout it stops waiting
+     * for the rest of the capture, and [timeout] says so in the capture's errors.
+     */
+    private class StreamingWait(private val engine: Engine, private val scene: Scene) {
+        private val settler = engine.systemManager.getSystem<TerrainStreamingSystem>()?.let { system ->
+            StreamingSettler.forScene(scene, system, ::render)
+        }
+
+        var timeout: String? = null
+            private set
+
+        /** Whether the terrain changed since [frame] rendered. */
+        fun settle(frame: Int): Boolean {
+            val settler = settler?.takeIf { timeout == null } ?: return false
+            return when (val outcome = settler.settle()) {
+                is StreamingSettler.Outcome.Settled -> outcome.changed
+                is StreamingSettler.Outcome.TimedOut -> {
+                    timeout = timeoutMessage(frame, settler.timeoutNanos, outcome.detail)
+                    true
+                }
+            }
+        }
+
+        /** The frame again, as [Engine.update] draws it, without simulating. */
+        fun render() {
+            engine.systemManager.render()
+            engine.renderer.render(scene)
         }
     }
 
@@ -191,6 +228,10 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     companion object {
         private const val WINDOW_SIZE = 64
+
+        fun timeoutMessage(frame: Int, timeoutNanos: Long, detail: String): String =
+            "Terrain streaming did not settle within ${timeoutNanos / 1_000_000_000} s after frame $frame ($detail): " +
+                "this and later shots may differ from run to run"
 
         /** `frame 60  1.00 s`. */
         fun label(frame: Int, dt: Float): String = "frame $frame  %.2f s".format(Locale.ROOT, frame * dt)

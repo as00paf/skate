@@ -53,6 +53,7 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(testFixtures(project(":engine-runtime")))
 }
 
 kotlin {
@@ -65,5 +66,14 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
     friendPaths.from(
         runtimeProject.layout.buildDirectory.dir("classes/kotlin/main"),
         runtimeProject.layout.buildDirectory.file("libs/engine-runtime.jar"),
+    )
+}
+// Its tests see the runtime's internals and those of the runtime's test fixtures, as root's tests do
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    friendPaths.from(
+        runtimeProject.layout.buildDirectory.dir("classes/kotlin/main"),
+        runtimeProject.layout.buildDirectory.file("libs/engine-runtime.jar"),
+        runtimeProject.layout.buildDirectory.dir("classes/kotlin/testFixtures"),
+        runtimeProject.layout.buildDirectory.file("libs/engine-runtime-test-fixtures.jar"),
     )
 }

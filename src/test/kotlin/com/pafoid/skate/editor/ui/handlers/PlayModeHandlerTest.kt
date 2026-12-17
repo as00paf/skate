@@ -8,12 +8,17 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.NoInputBackend
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -21,7 +26,10 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class PlayModeHandlerTest {
     private val events = EventSystem()
@@ -136,5 +144,68 @@ class PlayModeHandlerTest {
         assertEquals(1f, sceneManager.openScenes[0].boxY())
         handler.update()
         assertEquals(PlayMode.EDIT, handler.controller.mode)
+    }
+
+    /** A handler whose engine has a real input system, for the Play input take. */
+    private inner class Recording(dir: File) {
+        val systems = SystemManager().also {
+            it.addSystem(InputSystem(InputProvider(LoggerService(), NoInputBackend), events))
+        }
+        val recorded = ArrayList<File>()
+        val handler: PlayModeHandler
+
+        init {
+            every { engine.systemManager } returns systems
+            handler = PlayModeHandler(engine, undo, projectDir = { dir }, onInputRecorded = { recorded.add(it) })
+            handler.init()
+            sceneManager.openScene(scene("Main", 1f))
+            systems.loadScene(sceneManager.currentScene!!)
+        }
+
+        fun toggle() {
+            events.publish(PlayModeAction.ToggleInputRecording)
+            handler.update()
+        }
+
+        fun frames(n: Int) = repeat(n) { systems.update(1f / 60f) }
+    }
+
+    @Test
+    fun PlayModeHandler_RecordInputFromEditStartsPlay_AndAClickSavesTheTake(@TempDir dir: File) {
+        val r = Recording(dir)
+        r.toggle()
+        assertEquals(PlayMode.PLAYING, r.handler.controller.mode, "recording from edit mode starts Play")
+        assertTrue(r.handler.inputRecorder.isRecording)
+        r.frames(3)
+
+        r.toggle()
+        assertFalse(r.handler.inputRecorder.isRecording)
+        assertEquals(PlayMode.PLAYING, r.handler.controller.mode, "ending the take keeps playing")
+        assertEquals(1, r.recorded.size)
+        val take = r.recorded.single()
+        assertTrue(take.isFile && take.parentFile == File(dir, "Captures/input"), "$take")
+    }
+
+    @Test
+    fun PlayModeHandler_StoppingPlayEndsAndSavesTheTake(@TempDir dir: File) {
+        val r = Recording(dir)
+        r.toggle()
+        r.frames(2)
+        events.publish(PlayModeAction.Stop)
+        r.handler.update()
+        assertEquals(PlayMode.EDIT, r.handler.controller.mode)
+        assertFalse(r.handler.inputRecorder.isRecording)
+        assertEquals(1, r.recorded.size)
+    }
+
+    @Test
+    fun PlayModeHandler_PlayEndedElsewhereEndsTheTake(@TempDir dir: File) {
+        val r = Recording(dir)
+        r.toggle()
+        r.frames(2)
+        events.publish(EngineAction.SetRuntimePlaying(false))
+        r.handler.update()
+        assertFalse(r.handler.inputRecorder.isRecording)
+        assertEquals(1, r.recorded.size)
     }
 }

@@ -41,7 +41,7 @@ CONFIG = "config/detekt/detekt.yml"
 FIX_OVERLAY = "formatting:\n  autoCorrect: true\n  Indentation:\n    active: false\n"
 
 # build.sh module name -> (folder, detekt source folders): what applyDetekt in build.gradle.kts lints in each project.
-_JVM_SOURCES = ("src/main/kotlin", "src/test/kotlin", "src/main/java", "src/test/java")
+_JVM_SOURCES = ("src/main/kotlin", "src/test/kotlin", "src/testFixtures/kotlin", "src/main/java", "src/test/java")
 MODULES = {
     "root": ("", _JVM_SOURCES),
     "engine-runtime": ("engine-runtime", _JVM_SOURCES),
@@ -190,7 +190,7 @@ def select_files(worktree: Path, changed: list[str], named: list[str], module: s
             rel = rel.resolve().relative_to(worktree.resolve()) if rel.is_absolute() else rel
             rel_s = rel.as_posix()
             if module_of(rel_s) is None:
-                refusals.append(f"{f} is not in a module's detekt sources (src/main|test/kotlin|java)")
+                refusals.append(f"{f} is not in a module's detekt sources (src/main|test|testFixtures/kotlin, src/main|test/java)")
             elif not (worktree / rel_s).is_file():
                 refusals.append(f"{f} does not exist")
             else:

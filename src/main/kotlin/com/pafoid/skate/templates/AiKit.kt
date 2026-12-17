@@ -15,6 +15,12 @@ import java.security.MessageDigest
 object AiKit {
     /** Resources avoid dot-folders, which packaging tools may skip. */
     const val RESOURCES = "/templates/ai/"
+
+    /**
+     * Project file to the resource it is rendered from, for the project-root instruction files. The resources have
+     * other names so that AI tools working in the engine repository do not load them as instructions for that folder.
+     */
+    val ROOT_INSTRUCTIONS = linkedMapOf("AGENTS.md" to "agents-hub.md", "CLAUDE.md" to "claude-hub.md")
     const val SKILLS_DIR = ".claude/skills"
     const val MCP_SERVER = "skate"
     const val MCP_COMMAND = "skate-mcp"
@@ -29,7 +35,7 @@ object AiKit {
 
     /** Every hand-written file the kit renders, by resource path under [RESOURCES]. */
     val templateResources: List<String>
-        get() = listOf("AGENTS.md", "CLAUDE.md", "copilot-instructions.md", "agents/common-rules.md") +
+        get() = ROOT_INSTRUCTIONS.values.toList() + listOf("copilot-instructions.md", "agents/common-rules.md") +
             AiKitManifest.skills.map { "skills/${it.name}/SKILL.md" } +
             AiKitManifest.agents.map { "agents/${it.name}.md" }
 
@@ -72,11 +78,9 @@ object AiKit {
             }
         }
         val hub = common + ("skills" to AiKitReferences.skills(descriptions)) + ("agents" to AiKitReferences.agents())
-        val head = linkedMapOf(
-            "AGENTS.md" to expand(resource("AGENTS.md"), hub),
-            "CLAUDE.md" to expand(resource("CLAUDE.md"), hub),
-            ".github/copilot-instructions.md" to expand(resource("copilot-instructions.md"), hub),
-        )
+        val head = linkedMapOf<String, String>()
+        ROOT_INSTRUCTIONS.forEach { (file, res) -> head[file] = expand(resource(res), hub) }
+        head[".github/copilot-instructions.md"] = expand(resource("copilot-instructions.md"), hub)
         val rules = expand(resource("agents/common-rules.md"), common).trimEnd()
         AiKitManifest.agents.forEach { agent ->
             val skills = agent.skills.joinToString("\n") { "- `$SKILLS_DIR/$it/SKILL.md`" }
