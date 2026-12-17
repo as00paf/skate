@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# cmd for skate-gamedev (TLG-88): the AI kit's .mcp.json starts the MCP server as `cmd /c skate-mcp` (a Windows
+# client); in WSL this runs `skate-mcp` from the PATH (the shim beside this file). Anything else goes to cmd.exe.
+set -euo pipefail
+if [[ "${1:-}" == /c || "${1:-}" == /C ]] && [[ "${2:-}" == skate || "${2:-}" == skate-mcp || "${2:-}" == skate-editor ]]; then
+  shift
+  exec "$@"
+fi
+exec cmd.exe "$@"
