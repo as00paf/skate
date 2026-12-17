@@ -1,6 +1,6 @@
 id: PHY-74
 title: Velocity set on a RigidBody3D before its body exists is kept until creation
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
