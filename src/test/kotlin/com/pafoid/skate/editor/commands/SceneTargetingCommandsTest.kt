@@ -49,6 +49,8 @@ class SceneTargetingCommandsTest {
     @Test
     fun `delete scene command deletes targeted scene reference`() {
         val scene = mockk<Scene>(relaxed = true)
+        every { scene.name } returns "Main"
+        every { scene.prefabSource } returns null
         val sceneManager = mockk<SceneManager>(relaxed = true)
         val logger = mockk<LoggerService>(relaxed = true)
         val projectManager = mockk<ProjectManager>(relaxed = true)
@@ -58,6 +60,8 @@ class SceneTargetingCommandsTest {
 
         DeleteSceneCommand(scene, projectManager, sceneManager, logger).execute()
 
-        verify(exactly = 1) { sceneManager.deleteScene("P/P.skateproj", scene) }
+        // The scene file is in the project's scenes folder, not beside the project file.
+        val scenesDir = java.io.File("P/P.skateproj").absoluteFile.parentFile.resolve("Scenes").path
+        verify(exactly = 1) { sceneManager.deleteScene(scenesDir, scene) }
     }
 }

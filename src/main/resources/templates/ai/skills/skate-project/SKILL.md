@@ -76,6 +76,10 @@ skate op project.setRandomSeed . --seed 12345
 skate validate .
 ```
 
+The project opens only the scenes in its scene list (`scenesPath`). `scene.create`, `scene.rename` and `scene.delete`
+keep it in step; never edit the project file for it. `skate validate` warns about a scene file left out of the list:
+add it with `skate op project.addScene . --scene Level2`, or delete it.
+
 ## Moving and importing assets
 
 ```

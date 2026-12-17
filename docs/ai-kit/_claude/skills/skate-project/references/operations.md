@@ -156,6 +156,14 @@ The project's rumble profiles (the whole list)
 
 ## project
 
+### `project.addScene` (edit)
+
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+
 ### `project.create` (file)
 
 Creates a project from a template and opens it in this session
