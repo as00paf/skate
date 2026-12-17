@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# skate, skate-mcp and skate-editor for skate-gamedev (TLG-88): runs the launcher of the same name from the Windows
+# engine install in SKATE_DIST (a WSL path; herd.sh sets it). The engine's natives are Windows-only, so the WSL agent
+# goes through cmd.exe, from its current folder: pass project-relative paths, not /mnt/c paths.
+set -euo pipefail
+: "${SKATE_DIST:?SKATE_DIST is not set (herd.sh sets it to the engine install skate-gamedev uses)}"
+launcher="$SKATE_DIST/bin/$(basename "$0").bat"
+[[ -f "$launcher" ]] || { echo "$(basename "$0"): no $launcher (build the install: tools/herdr/build.sh dist)" >&2; exit 127; }
+exec cmd.exe /c "$(wslpath -w "$launcher")" "$@"

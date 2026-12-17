@@ -20,13 +20,17 @@ import com.pafoid.skate.engine.gameplay.camera.SphereProbe
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
 
-/** Sphere sweep for a camera arm that ignores [exclude] (the followed object's own body); fraction or null. */
+/**
+ * Sphere sweep for a camera arm that ignores [exclude], the followed object's own body of any kind (a rigid body or a
+ * character capsule, see [CharacterBodies.of]); fraction or null.
+ */
 fun interface CameraProbe {
-    fun cast(from: Vector3f, to: Vector3f, radius: Float, exclude: GameObject): Float?
+    fun cast(from: Vector3f, to: Vector3f, radius: Float, exclude: IPhysicsBody3D?): Float?
 }
 
 /**
@@ -71,7 +75,8 @@ class FollowCameraSystem(
             if (!running && !edited) return@forEach
             if (paused && !edited) return@forEach
             val target = scene.findFirstByName(camera.targetName, exclude = go) ?: return@forEach
-            val sphere = probe?.let { p -> SphereProbe { from, to, r -> p.cast(from, to, r, target) } }
+            val own = CharacterBodies.of(target)
+            val sphere = probe?.let { p -> SphereProbe { from, to, r -> p.cast(from, to, r, own) } }
             val pose = followTarget(target)
             if (running && !paused) {
                 impacts.forEach { if (it.self === target && it.impulse >= camera.impactShakeImpulse) camera.shake(camera.impactShake) }

@@ -37,6 +37,14 @@ class FrameRateProbe(private val label: String) {
     private var timed = 0
     private var updateSum = 0L
 
+    /**
+     * Lets go of the frame thread once the game has closed: ART keeps a finished thread's runnable, and the player's
+     * reaches the host, its game loop and the whole engine.
+     */
+    fun release() {
+        frameThread = null
+    }
+
     fun frame(frame: EngineGame.Frame) {
         if (frameThread == null) {
             frameThread = Thread.currentThread()
