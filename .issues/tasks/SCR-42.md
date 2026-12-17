@@ -1,6 +1,6 @@
 id: SCR-42
 title: Script API list: ScriptMaterial, ScriptUiText, ScriptAudioSource in ApiIndex with doc strings
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
