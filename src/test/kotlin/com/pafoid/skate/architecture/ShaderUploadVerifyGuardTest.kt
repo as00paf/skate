@@ -18,7 +18,7 @@ class ShaderUploadVerifyGuardTest {
         assertTrue(files.isNotEmpty(), "no sources under engine/render in ${TestSources.kotlinRoots}")
         val hits = files.flatMap { file ->
             val rel = file.relativeTo(SourceModules.repo).invariantSeparatorsPath
-            verifiedByReference(file.readText()).map { "$rel:$it" }
+            verifiedByReference(SourceIndex.text(file)).map { "$rel:$it" }
         }
         assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")
     }

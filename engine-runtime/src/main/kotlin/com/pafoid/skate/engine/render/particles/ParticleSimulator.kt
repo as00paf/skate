@@ -25,6 +25,12 @@ class ParticleRuntime {
     var burstDone = false
     var random: Random = Random.Default
 
+    /**
+     * Where an unseeded emitter (seed 0) draws each start's seed: `ParticleSystem` sets its own stream, which rewinds
+     * with the project seed on every Play run, so captures and replays spawn the same particles. Null: a random seed.
+     */
+    var seedSource: Random? = null
+
     fun restart(emitter: ParticleEmitter) {
         pool.clear()
         time = 0f
@@ -32,7 +38,10 @@ class ParticleRuntime {
         burstDone = false
         playing = true
         started = true
-        random = if (emitter.seed != 0) Random(emitter.seed) else Random.Default
+        random = when {
+            emitter.seed != 0 -> Random(emitter.seed)
+            else -> seedSource?.let { Random(it.nextInt()) } ?: Random.Default
+        }
     }
 
     fun reset() {

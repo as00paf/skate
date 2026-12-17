@@ -248,6 +248,12 @@ completes later.
 |------|------|-------------|-----------|
 | `render_raiseFarPlane` | edit | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) | `scene`* (string): Scene name |
 
+### scenario
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `scenario_run` | file | Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call | `scenarios` (string): Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project)<br>`windowed` (boolean): Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
+
 ### scene
 
 | Tool | Kind | Description | Arguments |

@@ -28,14 +28,17 @@ class StreamingUploadQueue<T : Any>(
 
     fun clear() = items.clear()
 
-    /** Returns how many ran. */
-    fun drain(upload: (T) -> Unit): Int {
+    /**
+     * Returns how many ran. [budgeted] false drains everything: a deterministic capture must not let the frame's
+     * timing decide which items are resident.
+     */
+    fun drain(budgeted: Boolean = true, upload: (T) -> Unit): Int {
         val start = clock()
         var bytes = 0L
         var done = 0
         while (items.isNotEmpty()) {
             val next = items.first()
-            if (done > 0 && (clock() - start >= timeBudgetNs || bytes + next.bytes > byteBudget)) break
+            if (budgeted && done > 0 && overBudget(start, bytes + next.bytes)) break
             items.removeFirst()
             upload(next.value)
             bytes += next.bytes
@@ -45,4 +48,6 @@ class StreamingUploadQueue<T : Any>(
         lastDrained = done
         return done
     }
+
+    private fun overBudget(start: Long, bytes: Long): Boolean = clock() - start >= timeBudgetNs || bytes > byteBudget
 }

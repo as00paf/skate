@@ -28,6 +28,9 @@ object EngineStats {
     val instancedDraws = AtomicInteger(0)
     val instances = AtomicInteger(0)
 
+    /** Meshes the geometry pass drew through automatic instancing this frame (part of [instances]). */
+    val meshesInstanced = AtomicInteger(0)
+
     /** Meshes the geometry pass left out this frame: outside the camera frustum. */
     val meshesCulled = AtomicInteger(0)
 
@@ -57,6 +60,7 @@ object EngineStats {
         drawCalls.set(0)
         instancedDraws.set(0)
         instances.set(0)
+        meshesInstanced.set(0)
         foliageInstances.set(0)
         foliageDraws.set(0)
         terrainTriangles.set(0)

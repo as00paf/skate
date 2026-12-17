@@ -10,7 +10,7 @@ class OsmEditorOnlyGuardTest {
     fun JtsImports_OnlyUnderEditor() {
         val offenders = MainSources.files()
             .filterNot { MainSources.relative(it).startsWith("editor/") }
-            .filter { file -> file.readLines().any { it.trimStart().startsWith("import org.locationtech.jts") } }
+            .filter { file -> SourceIndex.lines(file).any { it.trimStart().startsWith("import org.locationtech.jts") } }
             .map { it.invariantSeparatorsPath }
             .toList()
         assertTrue(offenders.isEmpty(), "JTS imported outside editor/: $offenders")

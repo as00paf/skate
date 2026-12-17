@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.components.FieldRange
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -28,8 +29,9 @@ object MImGui {
      * A labelled value row: label and [control] side by side, the label column sized by [InspectorLayout] from the
      * width the row has, or stacked (label above, [control] full width) when the window is too narrow.
      */
-    fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, control: () -> Unit) {
+    fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, key: String? = null, control: () -> Unit) {
         ImGui.pushID(id)
+        UiProbe.row(key, label)
         val startX = ImGui.getCursorPosX()
         val layout = InspectorLayout.row(ImGui.getContentRegionAvailX(), ImGui.getFontSize().toFloat())
         if (layout.stacked) {
@@ -47,6 +49,7 @@ object MImGui {
         }
         ImGui.pushItemWidth(-1f)
         control()
+        UiProbe.rowControl()
         ImGui.popItemWidth()
         report(id)
         ImGui.popID()
@@ -397,20 +400,29 @@ object MImGui {
         label: String,
         helpTooltip: String? = null,
         onReset: (() -> Unit)? = null,
+        key: String? = null,
         widget: () -> Unit
     ) {
         val resetLabel = "↺##reset_$label"
-        row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }) {
+        row(label, labelExtra = { if (helpTooltip != null) Tooltips.always(helpTooltip) }, key = key) {
             // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }
             trailing?.let { ImGui.pushItemWidth(it.layout.fieldWidth) }
             widget()
+            UiProbe.rowControl() // The widget, not the reset button after it.
             trailing?.let { ImGui.popItemWidth() }
             if (onReset != null) {
                 trailing?.next()
                 if (ImGui.button(resetLabel)) onReset()
             }
         }
+    }
+
+    /** A combo entry ([ImGui.selectable] between `beginCombo` and `endCombo`); scripts find it as `popup/<text>`. */
+    fun comboItem(text: String, selected: Boolean): Boolean {
+        val clicked = ImGui.selectable(text, selected)
+        UiProbe.popupItem(text)
+        return clicked
     }
 
     fun propertyRowReadOnly(label: String, value: String, helpTooltip: String? = null) {

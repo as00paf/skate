@@ -2,7 +2,6 @@ package com.pafoid.skate.architecture
 
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.io.path.readText
 
 /**
  * Ratchets: each rule lists the files that violate it today and fails when a new file violates it or a listed file no
@@ -10,7 +9,8 @@ import kotlin.io.path.readText
  */
 class PlatformApiGuardTest {
 
-    private fun mainFiles(): List<Pair<String, String>> = MainSources.paths().map { MainSources.relative(it) to it.readText() }
+    private fun mainFiles(): List<Pair<String, String>> =
+        MainSources.texts().map { MainSources.relative(it.first) to it.second }
 
     private fun stripComments(text: String): String =
         text.lineSequence()

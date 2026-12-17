@@ -3,13 +3,10 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * GameEngine.md rule 14: no Java sources, no fully qualified `com.pafoid`, `kotlin` or `java` names in code, no `TODO`.
@@ -24,7 +21,7 @@ class KotlinCodeQualityGuardTest {
 
     private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")
 
-    private fun mainFiles(): List<Path> = mainRoots.flatMap { r -> Files.walk(r).use { s -> s.filter { it.isRegularFile() }.toList() } }
+    private fun mainFiles(): List<Path> = mainRoots.flatMap { r -> SourceIndex.files(r) }
 
     private fun rel(p: Path) = root.relativize(p).toString().replace('\\', '/')
 
@@ -57,7 +54,7 @@ class KotlinCodeQualityGuardTest {
     @Test
     fun Imports_NoFullyQualifiedProjectNamesInCode() {
         val offenders = mainFiles().filter { it.extension == "kt" || it.extension == "kts" }.flatMap { f ->
-            qualifiedNames(f.readText()).map { "${rel(f)}:$it" }
+            qualifiedNames(SourceIndex.text(f)).map { "${rel(f)}:$it" }
         }
         assertTrue(offenders.isEmpty(), "Rule 14b: import the type or function instead of naming it fully qualified:\n" + offenders.joinToString("\n"))
     }
@@ -65,7 +62,7 @@ class KotlinCodeQualityGuardTest {
     @Test
     fun NoTodo_NoTodoMarkersUnderSrcMain() {
         val offenders = mainFiles().filter { it.extension in textExtensions }.flatMap { f ->
-            todos(f.readText(), kotlin = f.extension == "kt" || f.extension == "kts").map { "${rel(f)}:$it" }
+            todos(SourceIndex.text(f), kotlin = f.extension == "kt" || f.extension == "kts").map { "${rel(f)}:$it" }
         }
         assertTrue(offenders.isEmpty(), "Rule 14d: no TODO, open an issue (agents: report NEEDS) and remove the marker: $offenders")
     }

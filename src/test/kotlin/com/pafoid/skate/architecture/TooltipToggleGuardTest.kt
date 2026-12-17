@@ -3,12 +3,9 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readText
 
 /**
  * Every tooltip honours the Show tooltips setting, so editor code never calls `ImGui.setTooltip` itself: it goes
@@ -19,9 +16,9 @@ class TooltipToggleGuardTest {
 
     private val offenders: Map<String, Int> by lazy {
         listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.name.endsWith(".kt") }.toList() }
+            SourceIndex.kotlinFiles(root.resolve(dir))
         }.filter { it.name != "Tooltips.kt" }
-            .associate { it.name to rawCalls(it.readText()) }
+            .associate { it.name to rawCalls(SourceIndex.text(it)) }
             .filterValues { it > 0 }
     }
 

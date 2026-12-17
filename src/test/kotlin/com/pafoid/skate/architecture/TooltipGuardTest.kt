@@ -3,12 +3,9 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * Every button and menu item with a translated or icon label has a tooltip, through `tipped(...)` or a tooltip call
@@ -21,10 +18,10 @@ class TooltipGuardTest {
     @Test
     fun ButtonsAndMenuItems_HaveTooltips() {
         val violations = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
+            SourceIndex.kotlinFiles(root.resolve(dir))
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString
-            findViolations(file.readText()).map { (line, arg) -> "$rel:$line -> $arg" }
+            findViolations(SourceIndex.text(file)).map { (line, arg) -> "$rel:$line -> $arg" }
         }
         assertTrue(violations.isEmpty(), "Buttons/menu items without a tooltip (wrap in strings.tipped(..., labelKey) and add " +
             "<labelKey>.tooltip EN+FR):\n" + violations.joinToString("\n"))

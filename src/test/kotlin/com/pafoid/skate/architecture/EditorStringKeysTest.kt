@@ -23,12 +23,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * Every string key the editor references exists in the English editor tables, so no `!!key!!` placeholder reaches the
@@ -47,10 +44,11 @@ class EditorStringKeysTest {
     @Test
     fun EditorSources_ReferenceOnlyExistingKeys() {
         val missing = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
+            SourceIndex.kotlinFiles(root.resolve(dir))
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString
-            referencedKeys(file.readText()).filterNot { (_, key) -> exists(key, editorKeys) }.map { (line, key) -> "$rel:$line -> $key" }
+            referencedKeys(SourceIndex.text(file)).filterNot { (_, key) -> exists(key, editorKeys) }
+                .map { (line, key) -> "$rel:$line -> $key" }
         }
         assertTrue(missing.isEmpty(), "Keys missing from src/main/resources/editor/strings (add them to <area>.properties + _fr):\n" +
             missing.joinToString("\n"))
