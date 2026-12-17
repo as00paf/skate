@@ -19,6 +19,8 @@ import java.nio.FloatBuffer
  * [GlApi] over LWJGL's desktop GL 3.3 core, on the current context. LWJGL passes buffer addresses, so each buffer
  * stays reachable until GL has read it. Java arrays go to LWJGL as they are (no staging copy). GL thread only.
  */
+// One function per GL entry point, like the interface
+@Suppress("TooManyFunctions")
 internal object LwjglGlApi : GlApi {
     /** One matrix upload at a time on the GL thread. */
     private val matrix: FloatBuffer = BufferUtils.createFloatBuffer(16)
@@ -27,7 +29,8 @@ internal object LwjglGlApi : GlApi {
     override fun getString(name: Int): String? = GL11.glGetString(name)
     override fun getStringi(name: Int, index: Int): String? = GL30.glGetStringi(name, index)
     override fun getInteger(pname: Int) = GL11.glGetInteger(pname)
-    override fun getIntegers(pname: Int, count: Int) = IntArray(count).also { if (count > 0) GL11.glGetIntegerv(pname, it) }
+    override fun getIntegers(pname: Int, count: Int) =
+        IntArray(count).also { if (count > 0) GL11.glGetIntegerv(pname, it) }
     override fun getFloat(pname: Int) = GL11.glGetFloat(pname)
 
     override fun isEnabled(cap: Int) = GL11.glIsEnabled(cap)
@@ -35,13 +38,15 @@ internal object LwjglGlApi : GlApi {
     override fun disable(cap: Int) = GL11.glDisable(cap)
     override fun depthFunc(func: Int) = GL11.glDepthFunc(func)
     override fun depthMask(write: Boolean) = GL11.glDepthMask(write)
-    override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int) = GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha)
+    override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int) =
+        GL14.glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha)
     override fun cullFace(mode: Int) = GL11.glCullFace(mode)
     override fun polygonOffset(factor: Float, units: Float) = GL11.glPolygonOffset(factor, units)
     override fun lineWidth(width: Float) = GL11.glLineWidth(width)
     override fun scissor(x: Int, y: Int, width: Int, height: Int) = GL11.glScissor(x, y, width, height)
     override fun viewport(x: Int, y: Int, width: Int, height: Int) = GL11.glViewport(x, y, width, height)
     override fun clearColor(r: Float, g: Float, b: Float, a: Float) = GL11.glClearColor(r, g, b, a)
+
     /** GL 3.3 has `glClearDepthf` only from 4.1: the double form takes the same value. */
     override fun clearDepthf(depth: Float) = GL11.glClearDepth(depth.toDouble())
     override fun clear(mask: Int) = GL11.glClear(mask)
@@ -86,25 +91,36 @@ internal object LwjglGlApi : GlApi {
     override fun bindTexture(target: Int, texture: Int) = GL11.glBindTexture(target, texture)
     override fun texParameteri(target: Int, pname: Int, value: Int) = GL11.glTexParameteri(target, pname, value)
     override fun texParameterf(target: Int, pname: Int, value: Float) = GL11.glTexParameterf(target, pname, value)
-    override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
+    override fun texImage2D(
+        target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int,
+        data: ByteBuffer?,
+    ) {
         GL11.glTexImage2D(target, level, internalFormat, width, height, 0, format, type, data)
         Reference.reachabilityFence(data)
     }
-    override fun texImage3D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer?) {
+    override fun texImage3D(
+        target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int,
+        data: ByteBuffer?,
+    ) {
         GL12.glTexImage3D(target, level, internalFormat, width, height, depth, 0, format, type, data)
         Reference.reachabilityFence(data)
     }
-    override fun texSubImage2D(target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
+    override fun texSubImage2D(
+        target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer,
+    ) {
         GL11.glTexSubImage2D(target, level, x, y, width, height, format, type, data)
         Reference.reachabilityFence(data)
     }
     override fun texSubImage3D(
-        target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer,
+        target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int,
+        data: ByteBuffer,
     ) {
         GL12.glTexSubImage3D(target, level, x, y, z, width, height, depth, format, type, data)
         Reference.reachabilityFence(data)
     }
-    override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
+    override fun compressedTexImage2D(
+        target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer,
+    ) {
         GL13.glCompressedTexImage2D(target, level, internalFormat, width, height, 0, data)
         Reference.reachabilityFence(data)
     }
@@ -121,7 +137,8 @@ internal object LwjglGlApi : GlApi {
     override fun drawBuffers(buffers: IntArray) = GL20.glDrawBuffers(buffers)
     override fun readBuffer(source: Int) = GL11.glReadBuffer(source)
     override fun blitFramebuffer(
-        srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int,
+        srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int,
+        filter: Int,
     ) = GL30.glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter)
     override fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer) {
         GL11.glReadPixels(x, y, width, height, format, type, data)
@@ -143,13 +160,16 @@ internal object LwjglGlApi : GlApi {
     override fun useProgram(program: Int) = GL20.glUseProgram(program)
     override fun getUniformLocation(program: Int, name: String) = GL20.glGetUniformLocation(program, name)
     override fun getUniformBlockIndex(program: Int, name: String) = GL31.glGetUniformBlockIndex(program, name)
-    override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int) = GL31.glUniformBlockBinding(program, blockIndex, binding)
+    override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int) =
+        GL31.glUniformBlockBinding(program, blockIndex, binding)
     override fun uniform1f(location: Int, x: Float) = GL20.glUniform1f(location, x)
     override fun uniform2f(location: Int, x: Float, y: Float) = GL20.glUniform2f(location, x, y)
     override fun uniform3f(location: Int, x: Float, y: Float, z: Float) = GL20.glUniform3f(location, x, y, z)
-    override fun uniform4f(location: Int, x: Float, y: Float, z: Float, w: Float) = GL20.glUniform4f(location, x, y, z, w)
+    override fun uniform4f(location: Int, x: Float, y: Float, z: Float, w: Float) =
+        GL20.glUniform4f(location, x, y, z, w)
     override fun uniform1i(location: Int, x: Int) = GL20.glUniform1i(location, x)
     override fun uniform1iv(location: Int, values: IntArray) = GL20.glUniform1iv(location, values)
+
     /** A single matrix goes through one reused direct buffer; arrays of them go to LWJGL as the Java array. */
     override fun uniformMatrix4fv(location: Int, values: FloatArray) {
         if (values.size == 16) {
@@ -162,8 +182,10 @@ internal object LwjglGlApi : GlApi {
     }
 
     override fun drawArrays(mode: Int, first: Int, count: Int) = GL11.glDrawArrays(mode, first, count)
-    override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int) = GL31.glDrawArraysInstanced(mode, first, count, instances)
-    override fun drawElements(mode: Int, count: Int, type: Int, offset: Long) = GL11.glDrawElements(mode, count, type, offset)
+    override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int) =
+        GL31.glDrawArraysInstanced(mode, first, count, instances)
+    override fun drawElements(mode: Int, count: Int, type: Int, offset: Long) =
+        GL11.glDrawElements(mode, count, type, offset)
     override fun drawElementsInstanced(mode: Int, count: Int, type: Int, offset: Long, instances: Int) =
         GL31.glDrawElementsInstanced(mode, count, type, offset, instances)
 

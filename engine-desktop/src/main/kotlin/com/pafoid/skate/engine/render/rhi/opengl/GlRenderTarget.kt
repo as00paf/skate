@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.opengl
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
+import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 
 /**
@@ -50,8 +51,8 @@ internal class GlRenderTarget(
     }
 
     private fun allocate() {
-        colors = desc.colors.indices.map { i -> GlTexture(device, desc.colorTexture(i), anisotropyAvailable).also { it.upload(0, 0, null) } }
-        depth = desc.depthTexture()?.let { GlTexture(device, it, anisotropyAvailable).also { t -> t.upload(0, 0, null) } }
+        colors = desc.colors.indices.map { i -> storage(desc.colorTexture(i)) }
+        depth = desc.depthTexture()?.let { storage(it) }
 
         fbo = api.genFramebuffer()
         api.bindFramebuffer(Gl.FRAMEBUFFER, fbo)
@@ -69,6 +70,9 @@ internal class GlRenderTarget(
         check(status == Gl.FRAMEBUFFER_COMPLETE) { "Framebuffer for $desc is not complete. Status: $status" }
     }
 
+    private fun storage(texture: TextureDesc) =
+        GlTexture(device, texture, anisotropyAvailable).also { it.upload(0, 0, null) }
+
     /** Needs [fbo] bound to GL_FRAMEBUFFER. */
     private fun attachAll(layer: Int) {
         colors.forEachIndexed { i, t -> attach(Gl.COLOR_ATTACHMENT0 + i, t, layer) }
@@ -77,8 +81,11 @@ internal class GlRenderTarget(
     }
 
     private fun attach(attachment: Int, texture: GlTexture, layer: Int) {
-        if (desc.layered) api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, texture.id, 0, layer)
-        else api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, texture.id, 0)
+        if (desc.layered) {
+            api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, texture.id, 0, layer)
+        } else {
+            api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, texture.id, 0)
+        }
     }
 
     private fun release() {

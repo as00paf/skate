@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
+import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -22,7 +23,6 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
-import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.glcommon.BindingCache
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlApi

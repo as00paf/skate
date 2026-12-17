@@ -10,6 +10,8 @@ import java.nio.FloatBuffer
  * are native order and read from position to limit; direct unless [readsHeapBuffers]. The desktop implementation is
  * `rhi/opengl/LwjglGlApi`, the GL ES ones are `GlesApi`s.
  */
+// One function per GL entry point, with GL's own parameter lists
+@Suppress("TooManyFunctions", "LongParameterList")
 interface GlApi {
     /**
      * Texture data may be a heap buffer (Android's `GLES30` reads arrays). Otherwise (LWJGL) the backend copies it into
@@ -21,6 +23,7 @@ interface GlApi {
     fun getString(name: Int): String?
     fun getStringi(name: Int, index: Int): String?
     fun getInteger(pname: Int): Int
+
     /** `glGetIntegerv` into [count] values. */
     fun getIntegers(pname: Int, count: Int): IntArray
     fun getFloat(pname: Int): Float
@@ -47,12 +50,15 @@ interface GlApi {
     fun bufferData(target: Int, size: Long, usage: Int)
     fun bufferData(target: Int, data: ByteBuffer, usage: Int)
     fun bufferSubData(target: Int, offset: Long, data: ByteBuffer)
+
     /**
      * The array and [FloatBuffer] forms upload without a staging copy on desktop, where LWJGL reads Java arrays in
      * place. The GL ES backend keeps a CPU shadow and never calls them; these defaults copy into a direct buffer.
      */
-    fun bufferData(target: Int, data: FloatArray, usage: Int) = bufferData(target, direct(data.size * 4).also { it.asFloatBuffer().put(data) }, usage)
-    fun bufferData(target: Int, data: IntArray, usage: Int) = bufferData(target, direct(data.size * 4).also { it.asIntBuffer().put(data) }, usage)
+    fun bufferData(target: Int, data: FloatArray, usage: Int) =
+        bufferData(target, direct(data.size * 4).also { it.asFloatBuffer().put(data) }, usage)
+    fun bufferData(target: Int, data: IntArray, usage: Int) =
+        bufferData(target, direct(data.size * 4).also { it.asIntBuffer().put(data) }, usage)
     fun bufferSubData(target: Int, offset: Long, data: FloatArray) =
         bufferSubData(target, offset, direct(data.size * 4).also { it.asFloatBuffer().put(data) })
     fun bufferSubData(target: Int, offset: Long, data: FloatBuffer) =
@@ -74,11 +80,20 @@ interface GlApi {
     fun bindTexture(target: Int, texture: Int)
     fun texParameteri(target: Int, pname: Int, value: Int)
     fun texParameterf(target: Int, pname: Int, value: Float)
-    fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?)
-    fun texImage3D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer?)
-    fun texSubImage2D(target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer)
+    fun texImage2D(
+        target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int,
+        data: ByteBuffer?,
+    )
+    fun texImage3D(
+        target: Int, level: Int, internalFormat: Int, width: Int, height: Int, depth: Int, format: Int, type: Int,
+        data: ByteBuffer?,
+    )
+    fun texSubImage2D(
+        target: Int, level: Int, x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer,
+    )
     fun texSubImage3D(
-        target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int, data: ByteBuffer,
+        target: Int, level: Int, x: Int, y: Int, z: Int, width: Int, height: Int, depth: Int, format: Int, type: Int,
+        data: ByteBuffer,
     )
     fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer)
     fun generateMipmap(target: Int)
@@ -92,7 +107,8 @@ interface GlApi {
     fun drawBuffers(buffers: IntArray)
     fun readBuffer(source: Int)
     fun blitFramebuffer(
-        srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int,
+        srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int,
+        mask: Int, filter: Int,
     )
     fun readPixels(x: Int, y: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer)
 
@@ -118,6 +134,7 @@ interface GlApi {
     fun uniform4f(location: Int, x: Float, y: Float, z: Float, w: Float)
     fun uniform1i(location: Int, x: Int)
     fun uniform1iv(location: Int, values: IntArray)
+
     /** `values.size / 16` column-major matrices. */
     fun uniformMatrix4fv(location: Int, values: FloatArray)
 
@@ -130,6 +147,7 @@ interface GlApi {
     fun deleteQuery(query: Int)
     fun beginQuery(target: Int, query: Int)
     fun endQuery(target: Int)
+
     /** `glGetQueryObjectuiv`: the 32 low bits of the result (an unsigned int). */
     fun getQueryObjectui(query: Int, pname: Int): Int
 }

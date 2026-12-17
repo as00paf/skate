@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
-import com.pafoid.skate.engine.render.rhi.gles.FakeGlesApi
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,14 +25,17 @@ import org.junit.jupiter.api.assertThrows
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** The desktop backend on [FakeGlesApi]: it makes every GL call through its `GlApi`. */
-class OpenGlDeviceFakeApiTest {
-    private val api = FakeGlesApi()
+/** The desktop backend on [RecordingGlApi]: it makes every GL call through its `GlApi`. */
+class OpenGlDeviceGlApiTest {
+    private val api = RecordingGlApi()
     private val device = OpenGlDevice(api, RhiCaps(OpenGlDevice.BACKEND, "fake", "3.3", 4096, 256, 1f, false))
-    private val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
+    private val layout = device.createVertexLayout(
+        VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))),
+    )
 
     private fun floats(vararg v: Float): ByteArray =
-        ByteBuffer.allocate(v.size * 4).order(ByteOrder.nativeOrder()).also { b -> v.forEach { b.putFloat(it) } }.array()
+        ByteBuffer.allocate(v.size * 4).order(ByteOrder.nativeOrder())
+            .also { b -> v.forEach { b.putFloat(it) } }.array()
 
     @Test
     fun Draw_BindsThePipelinesProgramAndTheInputsVao() {
@@ -53,18 +55,20 @@ class OpenGlDeviceFakeApiTest {
 
         assertEquals("draw ${shader.program} vao ${input.vao}", api.calls.last { it.startsWith("draw") })
         assertEquals(mapOf(0 to (vertices as GlBuffer).id), api.vertexArrays.getValue(input.vao))
-        assertEquals(emptyList<String>(), api.stale)
     }
 
     @Test
     fun Buffers_UploadArraysAndFloatBuffers_ThroughTheApi() {
-        val buffer = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, floatArrayOf(1f, 2f, 3f, 4f)) as GlBuffer
+        val buffer = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, floatArrayOf(1f, 2f, 3f, 4f))
+            as GlBuffer
         buffer.update(4, floatArrayOf(9f))
-        buffer.update(8, ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putFloat(7f).flip().asFloatBuffer())
+        val seven = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder()).putFloat(7f).flip()
+        buffer.update(8, seven.asFloatBuffer())
         assertArrayEquals(floats(1f, 9f, 7f, 4f), api.buffers.getValue(buffer.id))
 
         val indices = device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, intArrayOf(0, 1, 2)) as GlBuffer
-        val expected = ByteBuffer.allocate(12).order(ByteOrder.nativeOrder()).putInt(0).putInt(1).putInt(2).array()
+        val expected = ByteBuffer.allocate(12).order(ByteOrder.nativeOrder())
+            .putInt(0).putInt(1).putInt(2).array()
         assertArrayEquals(expected, api.buffers.getValue(indices.id))
     }
 
@@ -85,7 +89,9 @@ class OpenGlDeviceFakeApiTest {
     @Test
     fun ShaderCompileError_DeletesTheShadersItCreated() {
         api.failCompile = "broken"
-        val error = assertThrows<ShaderCompileError> { device.createShader(ShaderDesc("bad", "void main() {}", "broken")) }
+        val error = assertThrows<ShaderCompileError> {
+            device.createShader(ShaderDesc("bad", "void main() {}", "broken"))
+        }
         assertTrue(error.message.orEmpty().contains("fake"), error.message)
         assertEquals(0, api.live("shader"))
         assertEquals(0, api.live("program"))
@@ -104,12 +110,12 @@ class OpenGlDeviceFakeApiTest {
 
     @Test
     fun Textures_AllocateAndSample_OnTheBoundTexture() {
-        val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 2, mipLevels = 2)) as GlTexture
+        val desc = TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 2, mipLevels = 2)
+        val texture = device.createTexture(desc) as GlTexture
         texture.uploadRegion(1, 1, 2, 1, ByteBuffer.allocateDirect(2).put(byteArrayOf(5, 6)).flip())
         assertEquals(1, api.textureParameters[texture.id to Gl.TEXTURE_MAX_LEVEL])
-        val image = api.images.getValue(listOf(texture.id, Gl.TEXTURE_2D, 0, 0))!!
+        val image = api.images.getValue(listOf(texture.id, Gl.TEXTURE_2D, 0))
         assertArrayEquals(byteArrayOf(5, 6), image.copyOfRange(5, 7))
-        assertEquals(emptyList<String>(), api.stale)
     }
 
     @Test

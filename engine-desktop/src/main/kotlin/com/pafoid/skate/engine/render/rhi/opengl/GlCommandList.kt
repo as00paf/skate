@@ -51,27 +51,39 @@ internal class GlCommandList(device: OpenGlDevice) : RhiCommandList {
     }
 
     override fun setScissor(rect: IntRect?) {
-        if (rect == null) state.disableScissor()
-        else state.setScissor(rect.x, rect.y, rect.width, rect.height)
+        if (rect == null) {
+            state.disableScissor()
+        } else {
+            state.setScissor(rect.x, rect.y, rect.width, rect.height)
+        }
     }
 
     override fun draw(vertexCount: Int, firstVertex: Int, instances: Int) {
-        if (instances == 1) api.drawArrays(mode, firstVertex, vertexCount)
-        else api.drawArraysInstanced(mode, firstVertex, vertexCount, instances)
+        if (instances == 1) {
+            api.drawArrays(mode, firstVertex, vertexCount)
+        } else {
+            api.drawArraysInstanced(mode, firstVertex, vertexCount, instances)
+        }
         EngineStats.drawCalls.incrementAndGet()
     }
 
     override fun drawIndexed(indexCount: Int, firstIndex: Int, instances: Int) {
         val offset = firstIndex.toLong() * Int.SIZE_BYTES
-        if (instances == 1) api.drawElements(mode, indexCount, Gl.UNSIGNED_INT, offset)
-        else api.drawElementsInstanced(mode, indexCount, Gl.UNSIGNED_INT, offset, instances)
+        if (instances == 1) {
+            api.drawElements(mode, indexCount, Gl.UNSIGNED_INT, offset)
+        } else {
+            api.drawElementsInstanced(mode, indexCount, Gl.UNSIGNED_INT, offset, instances)
+        }
         EngineStats.drawCalls.incrementAndGet()
     }
 
     override fun setUniformBuffer(binding: Int, buffer: RhiBuffer, offset: Long, size: Long) {
         val id = (buffer as GlBuffer).id
-        if (offset == 0L && size < 0) api.bindBufferBase(Gl.UNIFORM_BUFFER, binding, id)
-        else api.bindBufferRange(Gl.UNIFORM_BUFFER, binding, id, offset, if (size < 0) buffer.size - offset else size)
+        if (offset == 0L && size < 0) {
+            api.bindBufferBase(Gl.UNIFORM_BUFFER, binding, id)
+        } else {
+            api.bindBufferRange(Gl.UNIFORM_BUFFER, binding, id, offset, if (size < 0) buffer.size - offset else size)
+        }
     }
 
     override fun setParams(params: ShaderParams) = programs.use((params as GlShaderParams).program)

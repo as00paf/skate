@@ -17,7 +17,8 @@ class GlConstantsTest {
 
     @Test
     fun EveryGlValue_MatchesLwjglsGl33Constant() {
-        val fields = Gl::class.java.declaredFields.filter { Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType }
+        val fields = Gl::class.java.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType }
         assertTrue(fields.size > 90, "read ${fields.size} constants")
         val mismatches = fields.mapNotNull { field ->
             val name = field.name

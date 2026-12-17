@@ -13,7 +13,9 @@ internal class GlShader(device: OpenGlDevice, override val desc: ShaderDesc) : R
     private val api = device.api
     private val programs = device.programs
     private val vertex = compile(Gl.VERTEX_SHADER, desc.vertexSource, ShaderStage.VERTEX)
-    private val fragment = compile(Gl.FRAGMENT_SHADER, desc.fragmentSource, ShaderStage.FRAGMENT) { api.deleteShader(vertex) }
+    private val fragment = compile(Gl.FRAGMENT_SHADER, desc.fragmentSource, ShaderStage.FRAGMENT) {
+        api.deleteShader(vertex)
+    }
     val program: Int = link()
     private val params = GlShaderParams(api, programs, program)
     private val linkedBlocks = HashSet<String>()
@@ -95,7 +97,11 @@ internal class GlPrograms(private val api: GlApi) {
     }
 }
 
-internal class GlShaderParams(private val api: GlApi, private val programs: GlPrograms, val program: Int) : ShaderParams {
+internal class GlShaderParams(
+    private val api: GlApi,
+    private val programs: GlPrograms,
+    val program: Int,
+) : ShaderParams {
     private val cache = UniformCache { api.getUniformLocation(program, it) }
 
     override fun set(name: String, value: Float) {

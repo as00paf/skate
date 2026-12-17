@@ -25,7 +25,9 @@ internal class OpenGlStateOps(private val api: GlApi) : GlStateOps {
     override fun depthFunc(func: CompareFunc) = api.depthFunc(GlFormats.compare(func))
     override fun depthMask(write: Boolean) = api.depthMask(write)
     override fun blendFunc(srcRgb: BlendFactor, dstRgb: BlendFactor, srcAlpha: BlendFactor, dstAlpha: BlendFactor) =
-        api.blendFuncSeparate(GlFormats.blend(srcRgb), GlFormats.blend(dstRgb), GlFormats.blend(srcAlpha), GlFormats.blend(dstAlpha))
+        api.blendFuncSeparate(
+            GlFormats.blend(srcRgb), GlFormats.blend(dstRgb), GlFormats.blend(srcAlpha), GlFormats.blend(dstAlpha),
+        )
     override fun cullFace(mode: CullMode) = api.cullFace(if (mode == CullMode.FRONT) Gl.FRONT else Gl.BACK)
     override fun polygonOffset(factor: Float, units: Float) = api.polygonOffset(factor, units)
     override fun lineWidth(width: Float) = api.lineWidth(width)

@@ -68,13 +68,16 @@ internal class GlTexture(
                     api.texImage2D(Gl.TEXTURE_2D, level, internal, w, h, format, type, data)
                     if (level == 0) level0Allocated = true
                 }
-                TextureType.CUBE -> api.texImage2D(Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, format, type, data)
+                TextureType.CUBE ->
+                    api.texImage2D(Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, format, type, data)
                 TextureType.TEXTURE_2D_ARRAY -> {
                     if (!layersAllocated[level]) {
                         api.texImage3D(Gl.TEXTURE_2D_ARRAY, level, internal, w, h, desc.layers, format, type, null)
                         layersAllocated[level] = true
                     }
-                    if (data != null) api.texSubImage3D(Gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format, type, data)
+                    if (data != null) {
+                        api.texSubImage3D(Gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format, type, data)
+                    }
                 }
             }
         }
@@ -143,8 +146,12 @@ internal class GlTexture(
             if (desc.type != TextureType.TEXTURE_2D) api.texParameteri(target, Gl.TEXTURE_WRAP_R, wrap)
         }
         if (previous?.wrapV != s.wrapV) api.texParameteri(target, Gl.TEXTURE_WRAP_T, GlFormats.wrap(s.wrapV))
-        if (previous?.minFilter != s.minFilter) api.texParameteri(target, Gl.TEXTURE_MIN_FILTER, GlFormats.filter(s.minFilter))
-        if (previous?.magFilter != s.magFilter) api.texParameteri(target, Gl.TEXTURE_MAG_FILTER, GlFormats.filter(s.magFilter))
+        if (previous?.minFilter != s.minFilter) {
+            api.texParameteri(target, Gl.TEXTURE_MIN_FILTER, GlFormats.filter(s.minFilter))
+        }
+        if (previous?.magFilter != s.magFilter) {
+            api.texParameteri(target, Gl.TEXTURE_MAG_FILTER, GlFormats.filter(s.magFilter))
+        }
         if (anisotropyAvailable && (previous?.anisotropy ?: 1f) != s.anisotropy) {
             api.texParameterf(target, Gl.TEXTURE_MAX_ANISOTROPY, s.anisotropy)
         }

@@ -42,6 +42,7 @@ object Gles {
     const val DEBUG_OUTPUT = 0x92E0
     const val SCISSOR_TEST = Gl.SCISSOR_TEST
     const val POLYGON_OFFSET_FILL = Gl.POLYGON_OFFSET_FILL
+
     /** EXT_depth_clamp. */
     const val DEPTH_CLAMP_EXT = Gl.DEPTH_CLAMP
 

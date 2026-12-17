@@ -56,8 +56,11 @@ internal class GlVertexInput(
                 api.bindBuffer(Gl.ARRAY_BUFFER, (vertexBuffers[p.binding] as GlBuffer).id)
                 bound = p.binding
             }
-            if (p.integer) api.vertexAttribIPointer(p.location, p.components, p.glType, p.stride, p.offset)
-            else api.vertexAttribPointer(p.location, p.components, p.glType, false, p.stride, p.offset)
+            if (p.integer) {
+                api.vertexAttribIPointer(p.location, p.components, p.glType, p.stride, p.offset)
+            } else {
+                api.vertexAttribPointer(p.location, p.components, p.glType, false, p.stride, p.offset)
+            }
             api.enableVertexAttribArray(p.location)
             if (p.divisor != 0) api.vertexAttribDivisor(p.location, p.divisor)
         }
