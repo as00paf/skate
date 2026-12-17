@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.input.TimelineInput
 import com.pafoid.skate.engine.render.capture.RunCapture
 import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,7 +36,9 @@ import java.util.Locale
  *   "height": 720 | null,
  *   "input": [ ... ],             // an InputTimeline JSON array, every event keyed by "t" (seconds since the first frame)
  *   "logFile": "<absolute path>", // created at start; one JSON object per log entry (see PlayLog)
- *   "frameTimesFile": "<absolute path>" // one line per frame: its dt in milliseconds
+ *   "frameTimesFile": "<absolute path>", // one line per frame: its dt in milliseconds
+ *   "track": ["Player", "Level/Ball"],  // optional: entity paths whose world positions the game writes when the time is up
+ *   "trackFile": "<absolute path>"      // with track: {"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}
  * }
  * ```
  * Screenshots and video frames do not go through this file: the player's [RunCapture] reads its own environment
@@ -49,6 +53,8 @@ data class PlayAutomation(
     val input: InputTimeline?,
     val logFile: File,
     val frameTimesFile: File,
+    val track: List<String> = emptyList(),
+    val trackFile: File? = null,
 ) {
     fun toJson(): String = pretty.encodeToString(JsonObject.serializer(), buildJsonObject {
         put("version", VERSION)
@@ -60,6 +66,10 @@ data class PlayAutomation(
         putJsonArray("input") { input?.events?.forEach { add(timelineEvent(it)) } }
         put("logFile", logFile.absolutePath)
         put("frameTimesFile", frameTimesFile.absolutePath)
+        if (track.isNotEmpty() && trackFile != null) {
+            putJsonArray("track") { track.forEach { add(JsonPrimitive(it)) } }
+            put("trackFile", trackFile.absolutePath)
+        }
     })
 
     companion object {
@@ -235,6 +245,26 @@ object PlayCaptures {
     private val FRAME = Regex("""frame-(\d+)\.jpg""")
 
     private fun round3(v: Double) = Math.round(v * 1000) / 1000.0
+}
+
+/** The tracked positions the game wrote ([PlayAutomation.trackFile]) when its play time was up. */
+object PlayTracks {
+    /** [seconds] since the first frame (null: the game wrote no file) and each tracked path's `[x, y, z]` or null. */
+    data class Tracked(val seconds: Double?, val positions: Map<String, JsonElement>)
+
+    /** Each of [paths] from [file]; a missing or unreadable file, or a path the game did not report, reads as null. */
+    fun read(file: File, paths: List<String>): Tracked {
+        val obj = file.takeIf { it.isFile }?.let { f ->
+            runCatching { Json.parseToJsonElement(f.readText()) as? JsonObject }.getOrNull()
+        }
+        val reported = obj?.get("tracked") as? JsonObject
+        val positions = paths.associateWith { path ->
+            val p = reported?.get(path) as? JsonArray
+            val xyz = p?.mapNotNull { (it as? JsonPrimitive)?.takeUnless { v -> v.isString }?.doubleOrNull }
+            if (xyz != null && xyz.size == 3) JsonArray(xyz.map { JsonPrimitive(it) }) else JsonNull
+        }
+        return Tracked(obj?.get("t")?.let { (it as? JsonPrimitive)?.doubleOrNull }, positions)
+    }
 }
 
 /** How `project.play` starts a build: an exported folder or jar, or an exe. */

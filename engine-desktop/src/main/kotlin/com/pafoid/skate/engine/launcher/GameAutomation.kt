@@ -1,16 +1,22 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputTimeline
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import org.joml.Vector3f
 import java.io.File
 import java.io.Writer
 import java.util.Collections
@@ -32,6 +38,9 @@ data class GameAutomationConfig(
     val input: InputTimeline?,
     val logFile: File,
     val frameTimesFile: File,
+    /** Entity paths (`Parent/Child`) whose world positions the game writes to [trackFile] when the play time ends. */
+    val track: List<String> = emptyList(),
+    val trackFile: File? = null,
 ) {
     /** Window size: the automation's when given, else the project's. */
     fun windowSize(projectWidth: Int, projectHeight: Int): Pair<Int, Int> = (width ?: projectWidth) to (height ?: projectHeight)
@@ -75,6 +84,16 @@ data class GameAutomationConfig(
                 "hidden" -> true
                 else -> fail("'window' must be \"visible\" or \"hidden\", not \"$window\"")
             }
+            val track = when (val v = obj["track"]) {
+                null, JsonNull -> emptyList()
+                is JsonArray -> v.map { e ->
+                    (e as? JsonPrimitive)?.takeIf { it.isString }?.content
+                        ?: fail("'track' must be an array of entity paths")
+                }
+                else -> fail("'track' must be an array of entity paths")
+            }
+            val trackFile = string("trackFile")?.let(::File)
+            if (track.isNotEmpty() && trackFile == null) fail("'trackFile' is missing (needed with 'track')")
             val input = when (val v = obj["input"]) {
                 null, JsonNull -> null
                 is JsonArray -> if (v.isEmpty()) null else InputTimeline.parse(v.toString())
@@ -89,6 +108,8 @@ data class GameAutomationConfig(
                 input = input,
                 logFile = File(string("logFile") ?: fail("'logFile' is missing")),
                 frameTimesFile = File(string("frameTimesFile") ?: fail("'frameTimesFile' is missing")),
+                track = track,
+                trackFile = trackFile,
             )
         }
 
@@ -104,8 +125,8 @@ data class GameAutomationConfig(
 /**
  * Runs [config] in the game: [start] creates the log file (the acknowledgement `project.play` waits for), each
  * [frame] writes its dt, plays the timeline on the first one, copies new [LoggerService] entries to the log file and
- * requests a clean close [GameAutomationConfig.seconds] after the first frame; [crash] logs an uncaught exception
- * (source `crash`).
+ * requests a clean close [GameAutomationConfig.seconds] after the first frame, writing the tracked entities' world
+ * positions to [GameAutomationConfig.trackFile] first; [crash] logs an uncaught exception (source `crash`).
  */
 class GameAutomation(
     val config: GameAutomationConfig,
@@ -134,9 +155,15 @@ class GameAutomation(
 
     /**
      * One game frame of [dt] seconds, before the engine updates: [playTimeline] starts the input timeline on the first
-     * frame; [requestClose] is called once, on the first frame at or past the automation's seconds.
+     * frame; [requestClose] is called once, on the first frame at or past the automation's seconds, after the tracked
+     * entities' positions ([positionOf]: a path's world position, null when it is not in the scene) are written.
      */
-    fun frame(dt: Float, playTimeline: (InputTimeline) -> List<String>, requestClose: () -> Unit) {
+    fun frame(
+        dt: Float,
+        playTimeline: (InputTimeline) -> List<String>,
+        positionOf: (String) -> Vector3f? = { null },
+        requestClose: () -> Unit,
+    ) {
         val now = clock()
         val first = firstFrameAt
         if (first == null) {
@@ -149,12 +176,27 @@ class GameAutomation(
             }
         } else if (!closeRequested && now - first >= config.seconds) {
             closeRequested = true
+            writeTracked(now - first, positionOf)
             logger.logGame("Automation: ${formatSeconds(config.seconds)} s played; quitting")
             requestClose()
         }
         synchronized(lock) {
             frameTimes?.run { write(formatMs(dt * 1000.0)); write("\n"); flush() }
             drainLogs()
+        }
+    }
+
+    /** The tracked positions at [seconds] after the first frame; a failure to write them is logged, never fatal. */
+    private fun writeTracked(seconds: Double, positionOf: (String) -> Vector3f?) {
+        val file = config.trackFile ?: return
+        if (config.track.isEmpty()) return
+        runCatching {
+            val positions = config.track.associateWith { path -> runCatching { positionOf(path) }.getOrNull() }
+            file.absoluteFile.parentFile?.mkdirs()
+            file.writeText(trackedJson(seconds, positions))
+        }.onFailure {
+            val message = "Automation: could not write the tracked positions to ${file.path}: $it"
+            logger.logGame(message, LoggerService.LogLevel.WARN)
         }
     }
 
@@ -214,6 +256,27 @@ class GameAutomation(
                 put("message", message)
                 if (stack != null) put("stack", stack)
             }.toString()
+
+        /** The track file: `{"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}`. */
+        fun trackedJson(seconds: Double, positions: Map<String, Vector3f?>): String = buildJsonObject {
+            put("t", seconds)
+            putJsonObject("tracked") {
+                positions.forEach { (path, p) ->
+                    val xyz = p?.let { v ->
+                        buildJsonArray { listOf(v.x, v.y, v.z).forEach { add(JsonPrimitive(it)) } }
+                    }
+                    put(path, xyz ?: JsonNull)
+                }
+            }
+        }.toString()
+
+        /** The world position of [path] (`Parent/Child`, live entities only) under [root]; null when it is not. */
+        fun worldPosition(root: GameObject, path: String): Vector3f? {
+            val node = path.split('/').fold<String, GameObject?>(root) { node, name ->
+                node?.children?.firstOrNull { it.name == name && !it.isDead }
+            }
+            return node?.takeIf { it !== root }?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+        }
 
         private fun formatMs(ms: Double) = String.format(Locale.ROOT, "%.3f", ms)
         private fun formatSeconds(s: Double) = String.format(Locale.ROOT, "%.1f", s)
