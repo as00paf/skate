@@ -23,8 +23,9 @@ build its own HUD from it. `BreathChanged` and `InteractionFocusChanged` are sti
 ## Covered headlessly
 
 - `SkateTrickCompletedTest`: a landed kickflip publishes one `TrickCompleted`; a bailed flip publishes none.
-- `SkaterSwimMainSceneTest`: on the Skate template's real MainScene the breath drains under water and refills,
-  read from `BreathChanged`.
+- The Skate template's `Scenarios/swim.scenario.json` (`skate test <project>`): on the real MainScene the skater swims
+  in the basin and climbs back out with the board.
+- `SwimBreathTest`: the breath drains with the head under water and refills, with its `BreathChanged` events.
 - `PrefabsGeneratorTest`: MainScene's objects have no `HUD`.
 - `TemplatePauseMenuTest`, `PauseMenuParityTest`: the pause menu rows of every template, with no hints option, the
   same in editor Play and the exported game.
