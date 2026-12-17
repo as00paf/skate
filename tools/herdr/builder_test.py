@@ -1317,6 +1317,41 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(1, res["totals"]["tests"])
         self.assertNotIn("ANDROID_HOME", builder.android_env({"lane": "unit", "env": {}}, sdk=lambda: "C:\\Sdk"))
 
+    def test_lint_module_android_runs_detekt_on_the_android_lane_with_the_module_and_the_sdk(self):
+        # TLG-111: --module android lints :android only; the android lane includes it and gives the job ANDROID_HOME.
+        wt = self.worktree("android")
+        req = builder.build_request("lint", wt, module="android")
+        self.assertEqual(("android", [":android:detekt"]), (req["lane"], req["tasks"]))
+        self.assertNotIn("task_tests", req)
+        self.assertEqual([":android:detektBaseline"],
+                         builder.build_request("lint", wt, module="android", baseline=True)["tasks"])
+        args = builder.gradle_args(req, {})
+        self.assertIn("-Pskate.android=true", args)
+        self.assertIn("--continue", args)
+        self.assertEqual(":android:detekt", args[-1])
+        self.assertEqual([":android:clean", ":android:detekt"], builder.gradle_args(req, {"clean_first": True})[-2:])
+        # Plain lint still leaves :android out: no android lane, no -Pskate.android, so Gradle does not include it.
+        plain = builder.build_request("lint", wt)
+        self.assertEqual(("unit", ["detekt"]), (plain["lane"], plain["tasks"]))
+        self.assertNotIn("-Pskate.android=true", builder.gradle_args(plain, {}))
+        for verb in ("test", "gpu", "compile", "clean"):
+            with self.assertRaisesRegex(ValueError, "lint only", msg=verb):
+                builder.build_request(verb, wt, module="android")
+        for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}, {"ci": True}, {"profile": True}):
+            with self.assertRaises(ValueError, msg=str(kw)):
+                builder.build_request("lint", wt, module="android", **kw)
+        with self.assertRaisesRegex(ValueError, "android \\(lint only\\)"):
+            builder.build_request("lint", wt, module="nope")
+        res, = self.run_all(builder.submit(self.spool, req))
+        self.assertEqual("passed", res["status"])
+        call, = self.calls("android")
+        self.assertEqual("C:\\Sdk", call["env"]["ANDROID_HOME"])
+        self.assertEqual(":android:detekt", call["args"][-1])
+
+    def test_lint_module_android_failure_lists_the_findings(self):
+        res, = self.run_all(self.submit("android", "lint", plan=["lint-fail"], module="android"))
+        self.assertEqual(("failed", 1, 3), (res["status"], res["exit"], res["lint_count"]))
+
     def test_android_job_without_an_sdk_is_a_host_failure(self):
         self.assertEqual({}, builder.android_env({"lane": "apk", "env": {}}, sdk=lambda: ""))
         orig, builder.android_sdk = builder.android_sdk, lambda: ""

@@ -27,7 +27,8 @@ the Vulkan GPU tests ask for validation by default and fail without the layer. W
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
-on the unit lane with --continue; the result lists the findings the log printed.
+on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
+:android on the android lane (-Pskate.android=true, ANDROID_HOME); plain lint leaves :android out, as Gradle does.
 
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
@@ -271,8 +272,21 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
                 "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
     if serial:
         raise ValueError("--serial applies to android device only")
+    if module == "android":
+        # TLG-111: lint only; the android lane passes -Pskate.android=true and gives the job ANDROID_HOME (android_env)
+        if verb != "lint":
+            raise ValueError("--module android applies to lint only (build.sh android <command> runs the rest)")
+        if rerun or rhi or ci or profile:
+            raise ValueError("--rerun, --rhi, --ci and --profile do not apply to lint")
+        if tests:
+            raise ValueError("--tests only applies to test and gpu")
+        who = requester_for(worktree)
+        return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "android",
+                "tasks": [":android:" + ("detektBaseline" if baseline else "detekt")], "tests": [], "rerun": False,
+                "env": {}, "profile": False, "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
     if module not in MODULES:
-        raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
+        raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)}"
+                         + (", android (lint only)" if verb == "lint" else "") + ")")
     prefix = MODULES[module]
     tests = tests or []
     task_tests: dict[str, list[str]] = {}
@@ -2158,7 +2172,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project, or in one with --module (root: the root project alone); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      project but :android, or in one with --module (root: the root project alone; android: :android on the android
+      lane); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):

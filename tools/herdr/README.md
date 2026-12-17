@@ -107,7 +107,7 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   #
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
-tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project (TLG-95)
+tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
@@ -134,6 +134,9 @@ tools/herdr/build.sh dist                                                       
   hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
   module keeps its full report in `build/reports/detekt`. `--baseline` runs `detektBaseline` instead, which rewrites
   the baselines: a QA decision, never a way to make a change pass.
+  `:android` is not in a plain `build.sh lint` (Gradle includes it only with `-Pskate.android=true`):
+  `build.sh lint --module android` (TLG-111) runs `:android:detekt` (or `detektBaseline`) on the android lane, which
+  passes that flag and gives the job `ANDROID_HOME` like the other Android jobs. `--module android` is lint only.
   Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
   alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
   it (TLG-104).
