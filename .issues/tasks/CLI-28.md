@@ -1,6 +1,6 @@
 id: CLI-28
 title: AI-kit CLI papercuts: undefined-actions warning, script-api.md gaps, capture language, absolute engine paths
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
