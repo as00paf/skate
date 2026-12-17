@@ -10,6 +10,9 @@ sealed class PlayModeAction(eventName: String) : Event(eventName) {
     object TogglePlay : PlayModeAction("play_mode.toggle_play")
     object Reset : PlayModeAction("play_mode.reset")
 
+    /** Starts a Play input take (starting Play from edit mode), or ends the running one and saves it. */
+    object ToggleInputRecording : PlayModeAction("play_mode.toggle_input_recording")
+
     /** Stops Play (restoring every scene), then runs [then]: a scene change the user asked for during Play. */
     class StopThen(val then: () -> Unit) : PlayModeAction("play_mode.stop_then")
 }

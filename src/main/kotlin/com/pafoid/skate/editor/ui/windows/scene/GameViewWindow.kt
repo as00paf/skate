@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportOverlays
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbarState
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.input.ViewRect
 import imgui.ImGui
@@ -51,7 +52,10 @@ class GameViewWindow(
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
-        isFullScreen = { editor.imGuiLayer.fullScreen.on },
+        state = ViewportToolbarState(
+            isFullScreen = { editor.imGuiLayer.fullScreen.on },
+            isRecordingInput = { editor.playModeHandler.inputRecorder.isRecording },
+        ),
     )
 
     override val icon: String = Icons.CUBE

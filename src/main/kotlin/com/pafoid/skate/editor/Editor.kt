@@ -93,7 +93,16 @@ class Editor(
     val closeGuard = CloseGuard(unsavedAssets)
 
     /** Play/Pause/Stop/Reset; subscribed before any window so project close always stops Play first. */
-    val playModeHandler = PlayModeHandler(engine, undoRedoManager).also { it.init() }
+    val playModeHandler = PlayModeHandler(
+        engine,
+        undoRedoManager,
+        projectDir = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
+        onInputRecorded = { file ->
+            val root = projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile
+            val shown = root?.let { file.relativeToOrNull(it)?.invariantSeparatorsPath } ?: file.path
+            EditorToast.show(engine.stringManager.getString("toast.play.input_recorded", shown))
+        },
+    ).also { it.init() }
 
     /** The project's `Code/` module: loads at project open, reloads on save, installs its systems in Play. */
     val codeActionHandler = CodeActionHandler(editorSession)
