@@ -16,24 +16,25 @@ import com.pafoid.skate.engine.events.GamepadDisconnected
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.ActionRecording
 import com.pafoid.skate.engine.input.CursorCapture
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.InputHistory
 import com.pafoid.skate.engine.input.InputMappings
-import com.pafoid.skate.engine.input.profile
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelinePlayer
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
-import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.ScriptedActions
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.input.profile
 
 /**
  * Device and action plumbing: refreshes gamepads (hot-plug events), advances action edges, samples the
@@ -85,6 +86,12 @@ class InputSystem(
         timeline = null
         scripted.clear()
     }
+
+    /**
+     * Records the resolved actions on each [update], after they are sampled: `recording.start()` ... `recording.stop()`
+     * gives an [com.pafoid.skate.engine.input.InputActionRecorder] whose timeline [playTimeline] replays.
+     */
+    val recording = ActionRecording(actionMap)
 
     val reader: InputReader get() = actionReader
 
@@ -157,6 +164,7 @@ class InputSystem(
         inputProvider.refreshGamepadState()
         timeline?.step(dt)
         actionReader.update()
+        recording.frame(dt, actionReader)
         time += dt
         history.sample(time)
         rumble.update(dt)
