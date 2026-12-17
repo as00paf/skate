@@ -1,6 +1,6 @@
 id: SMP-21
 title: AI kit skate-physics: wheel surface friction and runner wheels for sleds (PHY-72)
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: PHY-72
