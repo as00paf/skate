@@ -851,6 +851,137 @@ class BuilderTest(unittest.TestCase):
             self.assertNotIn("note:", r.stdout)
         self.assertEqual(3, len(self.calls("tooling")))
 
+    # ---- guards (TLG-133)
+    def guards_repo(self, name="tooling"):
+        """A worktree whose branch forked from master at its first commit."""
+        wt = self.worktree(name)
+        for cmd in (["checkout", "-q", "-B", "work"], ["branch", "-f", "master", "HEAD"]):
+            subprocess.run(["git", "-C", str(wt), *cmd], check=True, capture_output=True)
+        return wt
+
+    def commit_all(self, wt):
+        subprocess.run(["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c"],
+                       check=True)
+
+    def test_guards_is_every_architecture_guard_rerun_on_the_unit_lane_and_takes_no_options(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("guards", wt)
+        self.assertEqual(("unit", [":test"], ["com.pafoid.skate.architecture.*"], True),
+                         (req["lane"], req["tasks"], req["tests"], req["rerun"]))
+        self.assertEqual(req, builder.build_request("test", wt, tests=[builder.GUARDS_PATTERN], rerun=True))
+        self.assertTrue(builder.is_guards(req))
+        self.assertFalse(builder.is_guards(builder.build_request("test", wt, tests=[builder.GUARDS_PATTERN])))
+        self.assertFalse(builder.is_guards(builder.build_request("test", wt, tests=["a.*"], rerun=True)))
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))  # an older builder runs it
+        for kw in ({"module": "tools:cli"}, {"module": "root"}, {"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"},
+                   {"ci": True}, {"profile": True}):
+            with self.assertRaises(ValueError, msg=kw):
+                builder.build_request("guards", wt, **kw)
+
+    def test_guards_skippable_paths_are_markdown_under_docs_and_tracker_files(self):
+        for p in ("docs/testing/TLG-133.md", "docs/design/QA-67.MD", ".issues/TLG.md", ".issues/x/state.json"):
+            self.assertTrue(builder.guards_skippable(p), p)
+        for p in ("README.md", "tools/herdr/README.md", "docs/samples.json", "docs/x.kt", "src/main/kotlin/A.kt",
+                  "docsx/a.md", "GameEngine.md"):
+            self.assertFalse(builder.guards_skippable(p), p)
+
+    def test_guards_selection_skips_only_when_every_change_is_skippable(self):
+        wt = self.guards_repo()
+        run, why = builder.guards_selection(wt)
+        self.assertEqual((False, True), (run, "nothing changed since master" in why), why)
+        self.write_test_sources(wt, {"docs/testing/TLG-133.md": "steps\n", ".issues/TLG.md": "x\n"})
+        self.commit_all(wt)
+        self.write_test_sources(wt, {"docs/design/QA-67.md": "note\n"})  # untracked
+        run, why = builder.guards_selection(wt)
+        self.assertFalse(run, why)
+        self.assertIn("the 3 path(s) changed since master", why)
+        (wt / "tracked.txt").write_text("v2\n")  # working tree, not committed
+        run, why = builder.guards_selection(wt)
+        self.assertTrue(run, why)
+        self.assertIn("1 of 4 path(s)", why)
+        self.assertIn("tracked.txt", why)
+
+    def test_guards_selection_counts_a_rename_out_of_docs_as_a_change(self):
+        wt = self.guards_repo()
+        self.write_test_sources(wt, {"docs/a.md": "a\n"})
+        self.commit_all(wt)
+        subprocess.run(["git", "-C", str(wt), "branch", "-f", "master", "HEAD"], check=True)
+        (wt / "src").mkdir()
+        subprocess.run(["git", "-C", str(wt), "mv", "docs/a.md", "src/a.md"], check=True)
+        run, why = builder.guards_selection(wt)
+        self.assertTrue(run, why)
+        self.assertIn("src/a.md", why)
+
+    def test_guards_changed_with_only_docs_changed_exits_0_without_a_builder(self):
+        wt = self.guards_repo()
+        self.write_test_sources(wt, {"docs/testing/TLG-133.md": "steps\n"})
+        r = self.cli("guards", "--changed", cwd=wt)  # no builder running: a skip needs none
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("guards skipped (--changed)", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_guards_changed_with_a_code_change_runs_every_guard(self):
+        self.start_server()
+        wt = self.guards_repo()
+        (self.fake_dir / "tooling").mkdir(parents=True, exist_ok=True)
+        self.write_test_sources(wt, {"docs/x.md": "x\n", "src/main/kotlin/A.kt": "class A\n"})
+        r = self.cli("guards", "--changed", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("1 of 2 path(s)", r.stdout)
+        args = self.calls("tooling")[0]["args"]
+        self.assertEqual([":test", "--tests", "com.pafoid.skate.architecture.*", "--rerun"], args[-4:])
+        r = self.cli("guards", cwd=wt)  # without --changed: no git check, the guards run
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertNotIn("--changed", r.stdout)
+        self.assertEqual(2, len(self.calls("tooling")))
+
+    def test_guards_options_are_refused(self):
+        wt = self.guards_repo()
+        for args in (("test", "--changed"), ("gpu", "--tests", "a.B", "--changed"), ("guards", "--tests", "a.*"),
+                     ("guards", "--module", "tools:cli"), ("guards", "--rerun"), ("lint", "--local", "--changed")):
+            r = self.cli(*args, cwd=wt)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+        r = self.cli("guards", "--changed", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)  # nothing changed since master: skipped
+        subprocess.run(["git", "-C", str(wt), "branch", "-D", "master"], check=True, capture_output=True)
+        r = self.cli("guards", "--changed", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("no merge base", r.stdout)
+
+    def test_a_guards_job_starts_gradle_beside_its_start_snapshot(self):
+        saved_tree = builder.tree_state
+        gate = threading.Event()
+        snapshots = []
+
+        def gated_tree_state(wt, *rest):
+            snapshots.append(time.time())
+            if len(snapshots) == 1:  # the start snapshot waits until Gradle has run
+                gate.wait(10)
+            return saved_tree(wt, *rest)
+        builder.tree_state = gated_tree_state
+        try:
+            job = self.submit("tooling", "guards", plan=["pass"])
+            self.run_until(lambda: self.calls("tooling") and job in self.server.finishing)
+            self.assertEqual(1, len(snapshots))  # the end snapshot waits for the start one
+            gate.set()
+            res, = self.run_all(job)
+            other = self.submit("tooling", plan=["pass"], tests=[builder.GUARDS_PATTERN])  # not rerun: waits
+            gate.clear()
+            snapshots.clear()
+            self.server.tick()
+            time.sleep(0.3)
+            self.server.tick()
+            self.assertEqual(1, len(snapshots))
+            self.assertEqual(1, len(self.calls("tooling")))  # Gradle waits for the start snapshot
+            gate.set()
+            self.run_all(other)
+        finally:
+            gate.set()
+            builder.tree_state = saved_tree
+        self.assertEqual(("passed", False), (res["status"], res["tree_changed"]))
+        self.assertEqual(2, len(self.calls("tooling")))
+
     # ---- results
     def test_passing_run_reports_totals_from_fresh_junit_xml(self):
         job = self.submit("tooling", plan=["xml-pass"], tests=["a.*"])

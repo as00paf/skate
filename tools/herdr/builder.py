@@ -287,6 +287,12 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
                 "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
                 "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+    if verb == "guards":
+        # TLG-133: every architecture guard, always rerun: the guards read files no test task declares as an input
+        # (docs, tools/, the whole checkout), so an up-to-date :test would skip a change that breaks one
+        if module or root_only or tests or rerun or rhi or ci or profile or serial:
+            raise ValueError("guards runs every architecture guard (always rerun); it takes only --changed")
+        verb, tests, rerun = "test", [GUARDS_PATTERN], True
     if serial:
         raise ValueError("--serial applies to android device only")
     if module == "android":
@@ -405,6 +411,55 @@ def policy_notes(verb: str, req: dict) -> list[str]:
                 "them before DONE only when the branch adds, moves or renames files, adds an import across top-level "
                 "packages, or edits a guard allowlist; the integrator and CI run all guards."]
     return []
+
+
+# TLG-133 (docs/design/QA-67.md): build.sh guards runs this pattern; --changed skips it when every path changed since
+# the merge base with GUARDS_BASE is a Markdown file under docs/ or a file under .issues/.
+GUARDS_PATTERN = "com.pafoid.skate.architecture.*"
+GUARDS_BASE = "master"
+
+
+def is_guards(req: dict) -> bool:
+    """A `build.sh guards` job: every guard, rerun (the same request as test --tests GUARDS_PATTERN --rerun)."""
+    return req.get("tests") == [GUARDS_PATTERN] and bool(req.get("rerun")) and req.get("lane") == "unit"
+
+
+def guards_skippable(path: str) -> bool:
+    """Whether a change to [path] cannot break a guard: a Markdown file under docs/, or a tracker file."""
+    return (path.startswith("docs/") and path.lower().endswith(".md")) or path.startswith(".issues/")
+
+
+def changed_files(worktree: Path, base: str) -> tuple[str, list[str]]:
+    """(merge base, every path changed since the merge base of [base] and HEAD: commits, working tree, untracked).
+    Names only, renames as a deletion and an addition, the two git calls at once (a full diff stats and reads every
+    changed file, seconds on /mnt/c). Raises ValueError without a merge base."""
+    mb = subprocess.run(["git", "merge-base", base, "HEAD"], cwd=worktree, capture_output=True, text=True)
+    if mb.returncode != 0 or not mb.stdout.strip():
+        raise ValueError(f"no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
+    sha = mb.stdout.strip()
+    calls = [["git", "diff", "--name-only", "--no-renames", "-z", sha],
+             ["git", "ls-files", "--others", "--exclude-standard", "-z"]]
+    procs = [subprocess.Popen(c, cwd=worktree, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                              encoding="utf-8", errors="replace") for c in calls]
+    files: list[str] = []
+    for proc in procs:
+        stdout, _ = proc.communicate()
+        files += [f for f in stdout.split("\0") if f]
+    return sha, list(dict.fromkeys(files))
+
+
+def guards_selection(worktree: Path, base: str = GUARDS_BASE) -> tuple[bool, str]:
+    """`guards --changed`: (run the guards?, the line that says why)."""
+    mb, files = changed_files(worktree, base)
+    need = [f for f in files if not guards_skippable(f)]
+    since = f"since {base} ({mb[:9]})"
+    if not files:
+        return False, f"guards skipped (--changed): nothing changed {since}"
+    if not need:
+        return False, (f"guards skipped (--changed): the {len(files)} path(s) changed {since} are all Markdown under "
+                       "docs/ or .issues/ files")
+    shown = ", ".join(need[:3]) + (f" and {len(need) - 3} more" if len(need) > 3 else "")
+    return True, f"guards --changed: {len(need)} of {len(files)} path(s) changed {since} can break a guard ({shown})"
 
 
 def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
@@ -1286,7 +1341,10 @@ class Server:
 
     def step_running(self, r: Running, now: float) -> None:
         if r.proc is None:
-            if now >= r.not_before and self.tree_snapshot_ready(r):
+            # TLG-133: a guards job starts Gradle beside its start snapshot instead of after it (git status on /mnt/c
+            # takes 5-13 s, a third of a warm guards run); Gradle reads no source before its configuration ends.
+            ready = self.tree_snapshot_ready(r) or is_guards(r.job)
+            if now >= r.not_before and ready:
                 self.launch(r, now)
             return
         limit = env_float(f"SKATE_BUILDER_TIMEOUT_{r.job['lane'].upper()}", LANE_TIMEOUTS[r.job["lane"]])
@@ -1383,9 +1441,15 @@ class Server:
         """Frees the slot now; the result (with the end snapshot) is written by a worker. The running/ file goes only
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.running.pop(r.id, None)
-        tree_start = "" if r.tree_start == "unchecked" else r.tree_start
+        pending = r.tree_future if not r.tree_start else None  # a guards job's snapshot may still run (TLG-133)
 
         def finish() -> None:
+            tree_start = "" if r.tree_start == "unchecked" else r.tree_start
+            if pending is not None:
+                try:
+                    tree_start = pending.result()
+                except Exception:  # noqa: BLE001 - as in tree_snapshot_ready: tree changes go unchecked
+                    tree_start = ""
             try:
                 self.finish_record(r.job, status, started=r.started, note=note, tree_start=tree_start)
             finally:
@@ -2580,6 +2644,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       seconds instead of a queued job. Not the DONE gate: run the queued lint before DONE
   lint    --fix [same options]   (TLG-108) --local after an autocorrect pass (ktlint formatting rules, Indentation
       off); lists the files it changed, then the findings left
+  guards  [--changed]                                                    (TLG-133) every architecture guard
+      (com.pafoid.skate.architecture.*, always rerun); --changed first lists the paths changed since the merge
+      base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
+      under docs/ or .issues/ files; any other change runs every guard
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -2620,7 +2688,7 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
-    affected, list_only = "", False
+    affected, list_only, changed = "", False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     i = 0
@@ -2681,6 +2749,8 @@ def client(argv: list[str], out=print) -> int:
             allow_wide = True
         elif a == "--list":
             list_only = True
+        elif a == "--changed":
+            changed = True
         elif a == "--local":
             lint_local = True
         elif a == "--fix":
@@ -2728,7 +2798,8 @@ def client(argv: list[str], out=print) -> int:
         out("refused: --all and --base apply to lint --local and lint --fix")
         return EXIT_USAGE
     if lint_local or lint_fix:
-        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide:
+        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide \
+                or changed:
             out("refused: lint --local and --fix take only --module, --base, --all and file paths")
             return EXIT_USAGE
         return local_lint(verb, module, positional, lint_fix, lint_all, lint_base or "master", baseline, root, out)
@@ -2748,6 +2819,9 @@ def client(argv: list[str], out=print) -> int:
     if list_only and not affected:
         out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
         return EXIT_USAGE
+    if changed and verb != "guards":
+        out("refused: --changed applies to guards only")
+        return EXIT_USAGE
 
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     if top.returncode != 0:
@@ -2765,6 +2839,16 @@ def client(argv: list[str], out=print) -> int:
         if list_only:
             return EXIT_OK
         tests = list(dict.fromkeys(tests + list(sel["classes"])))
+    if changed:
+        # TLG-133: checked before the request, so a skipped run needs no builder at all
+        try:
+            run_guards, why = guards_selection(Path(top.stdout.strip()))
+        except ValueError as e:
+            out(f"refused: {e}")
+            return EXIT_USAGE
+        out(why)
+        if not run_guards:
+            return EXIT_OK
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline)

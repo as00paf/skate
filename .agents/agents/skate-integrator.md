@@ -74,6 +74,7 @@ tools/herdr/build.sh compile [--module M]                                       
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
 tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
+tools/herdr/build.sh guards [--changed]                                         # every architecture guard (TLG-133)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 

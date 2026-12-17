@@ -85,6 +85,7 @@ tools/herdr/build.sh compile [--module M]                                       
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
 tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
+tools/herdr/build.sh guards [--changed]                                         # every architecture guard (TLG-133)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 
@@ -107,6 +108,11 @@ Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `roo
 `engine-desktop`, `tools:cli`, `tools:mcp`). CI fails the PR on any finding the module's `detekt-baseline.xml` does not
 hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
 decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
+
+Guards (TLG-133): when your change calls for the architecture guards, run them as their own job,
+`tools/herdr/build.sh guards --changed`, not as `--tests "com.pafoid.skate.architecture.*"` beside a package run.
+`--changed` skips the run (exit 0, nothing queued) when every path your branch changed since master is Markdown
+under `docs/` or a file under `.issues/`; any other change runs every guard, always rerun.
 
 - `build.sh test` runs the tests of the root project and of each engine module that holds tests (`:engine-runtime`,
   `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test

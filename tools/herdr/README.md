@@ -110,6 +110,7 @@ tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuT
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -132,6 +133,15 @@ tools/herdr/build.sh dist                                                       
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
   other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
   import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
+- Guards (TLG-133, docs/design/QA-67.md): `build.sh guards` is `test --tests "com.pafoid.skate.architecture.*"
+  --rerun` (always rerun: the guards read files no test task declares as an input, so an up-to-date `:test` would
+  miss a change that breaks one), the same request as before, so an older builder runs it too. `--changed` first lists
+  the paths changed since the merge base with master (commits, working tree, untracked; a rename counts as both
+  paths) and, when every one is a Markdown file under `docs/` or a file under `.issues/` (or nothing changed), prints
+  why and exits 0 with nothing queued; any other change runs every guard (QA-67: per-guard scopes cost more than they
+  save, and a wrong one skips the change that breaks its guard). The builder starts a guards job's Gradle beside its
+  start snapshot (`git status`, 5-13 s on /mnt/c) instead of after it; the end snapshot still flags an edit made
+  during the run. Other options are refused.
 - Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
   (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
   `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can
