@@ -303,6 +303,7 @@
     <ID>EmptyElseBlock:TrailStore.kt$TrailStore$if (changed) touch(tile)</ID>
     <ID>EmptyElseBlock:VegetationRenderer.kt$VegetationRenderer$if (y &lt; minY) minY = y</ID>
     <ID>EmptyFunctionBlock:Animator.kt$Animator${ }</ID>
+    <ID>EmptyFunctionBlock:CharacterBodiesTest.kt$CharacterBodiesTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:AudioHandleLifetimeTest.kt$AudioHandleLifetimeTest.FakeSourceApi${}</ID>
     <ID>EmptyFunctionBlock:CharacterBody3D.kt$CharacterBody3D${}</ID>
     <ID>EmptyFunctionBlock:DebugRendererCapacityTest.kt$DebugRendererCapacityTest.&lt;no name provided&gt;${}</ID>
@@ -525,6 +526,7 @@
     <ID>LongParameterList:GroundDetection.kt$GroundDetector$(x: Float, y: Float, z: Float, dx: Float, dy: Float, dz: Float)</ID>
     <ID>LongParameterList:GroundDetection.kt$GroundMotion$( config: GroundConfig, ground: GroundInfo, step: Float?, wasGrounded: Boolean, currentVy: Float, horizontalX: Float, horizontalZ: Float, jumping: Boolean, dt: Float, )</ID>
     <ID>LongParameterList:GroundStateComponent.kt$GroundStateComponent$( var footOffset: Float = 0f, @Range(min = 0.0) var probeStartHeight: Float = 0.1f, @Range(min = 0.0) var groundedDistance: Float = 0.05f, @Range(min = 0.0) var snapDistance: Float = 0.3f, @Range(min = 0.0) var sampleRadius: Float = 0.15f, var maxSlopeDeg: Float = 50f, @Range(min = 0.0) var stepHeight: Float = 0.3f, @Range(min = 0.0) var stepProbeDistance: Float = 0.4f, @Range(min = 0.0) var maxSnapSpeed: Float = 6f, var snapToGround: Boolean = true, var stepUp: Boolean = true, )</ID>
+    <ID>LongParameterList:GroundTest.kt$GroundMotionTest$( ground: GroundInfo = standing, step: Float? = null, wasGrounded: Boolean = true, currentVy: Float = 0f, vx: Float = 0f, jumping: Boolean = false, )</ID>
     <ID>LongParameterList:HeightfieldCollider3D.kt$HeightfieldCollider3D$( terrain: TerrainComponent, position: Vector3f, waitForStableEdits: Boolean = false, async: Boolean = false, maxChanges: Int = Int.MAX_VALUE, urgent: (Int) -&gt; Boolean = { false }, )</ID>
     <ID>LongParameterList:HingeConstraint3D.kt$HingeConstraint3D$( val bodyA: IRigidBodyHandle, val bodyB: IRigidBodyHandle, val pivotA: Vector3f, val pivotB: Vector3f, val axisA: Vector3f, val axisB: Vector3f, val limitMin: Float = -1f, val limitMax: Float = 1f )</ID>
     <ID>LongParameterList:HookLedger.kt$HookLedger$(kind: String, key: String, scope: Any?, heldByRegistry: Boolean, apply: () -&gt; Unit, undo: () -&gt; Unit)</ID>
@@ -630,8 +632,11 @@
     <ID>LongParameterList:ShaderPreprocessor.kt$ShaderPreprocessor$( source: String, origin: String, firstLine: Int, resolve: (String, String) -&gt; ResolvedSource?, included: MutableSet&lt;String&gt;, stack: List&lt;String&gt;, out: MutableList&lt;String&gt;, map: MutableList&lt;SourceLine?&gt;, )</ID>
     <ID>LongParameterList:ShadowPass.kt$ShadowPass$( private val shadowRenderer: ShadowRenderer, private val cascadeMap: ShadowMap, private val localMap: ShadowMap, private val cameraManager: CameraManager, val frame: ShadowFrame, private val quality: () -&gt; ShadowQualityLevel = { ShadowSettings.quality }, private val localUpdatesPerFrame: () -&gt; Int = { ShadowSettings.localUpdatesPerFrame }, )</ID>
     <ID>LongParameterList:SixDofConstraint3D.kt$SixDofConstraint3D$( val bodyA: IRigidBodyHandle, val bodyB: IRigidBodyHandle, val pivotA: Vector3f, val pivotB: Vector3f, val linearLower: Vector3f = Vector3f(), val linearUpper: Vector3f = Vector3f(), val angularLower: Vector3f = Vector3f(), val angularUpper: Vector3f = Vector3f() )</ID>
+    <ID>LongParameterList:SkateCharacterTest.kt$SkateCharacterTest$( speed: Float = 0f, grounded: Boolean = true, push: Boolean = false, jump: Boolean = false, manual: Boolean = false, stick: Vector2f = Vector2f(), velocityYaw: Float = Float.NaN, vertical: Float = 0f, rail: Boolean = false, )</ID>
+    <ID>LongParameterList:SkateComboBehaviorTest.kt$SkateComboBehaviorTest$( speed: Float = 3f, grounded: Boolean = true, jump: Boolean = false, manual: Boolean = false, stick: Vector2f = Vector2f(), velocityYaw: Float = Float.NaN, rail: Boolean = false, vertical: Float = 0f, )</ID>
     <ID>LongParameterList:SkateStateComponent.kt$SkateStateComponent$( var input: InputTuning = InputTuning(), var push: PushTuning = PushTuning(), var ride: RideTuning = RideTuning(), var air: AirTuning = AirTuning(), var grind: GrindTuning = GrindTuning(), var manual: ManualTuning = ManualTuning(), var bail: BailTuning = BailTuning(), var tricks: TrickTuning = TrickTuning(), /** Decides which way a body spin is frontside. */ var preferredStance: PreferredStance = PreferredStance.REGULAR, var spotCamera: SpotCameraTuning = SpotCameraTuning(), var prediction: PredictionTuning = PredictionTuning(), var surfaceResponse: SurfaceResponseTuning = SurfaceResponseTuning(), /** In `Assets/Data/`; blank = built-in humanoid. */ override var skeletonConfig: String = "", /** Controller state request per [SkateState] name. */ var animations: Map&lt;String, String&gt; = DEFAULT_SKATE_ANIMATIONS, )</ID>
     <ID>LongParameterList:SkateSurfaceAudio.kt$BoardSurfaceEvents$(board: GameObject, hit: PhysicsHit?, origin: Vector3f, velocity: Vector3f, heading: Quaternionf, rolling: Boolean)</ID>
+    <ID>LongParameterList:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$( speed: Float = 0f, yaw: Float = 0f, velocityYaw: Float = if (speed &gt; 0f) yaw else Float.NaN, push: Boolean = false, jump: Boolean = false, stick: Vector2f = Vector2f(), grounded: Boolean = true, vertical: Float = 0f, )</ID>
     <ID>LongParameterList:SkateparkShapes.kt$SkateparkShapes$( floorRadius: Float = 1.5f, height: Float = 1.5f, radius: Float = 1.8f, deck: Float = 0.6f, sectors: Int = 32, collisionSectors: Int = 16, )</ID>
     <ID>LongParameterList:Skater.kt$Skater$( name: String, model: `3dModel`, skate: GameObject? = null, position: Vector3f = Vector3f(0f, 0.15f, 0f), /** Yaw 0 faces +Z like the board's nose, so walking forward and riding agree. */ rotation: Vector3f = Vector3f(0f, 0f, 0f), scale: Vector3f = Vector3f(1f, 1f, 1f), mass: Float = 180f,// kg /** Metres; the james model is 1.82 m tall. */ hitBoxSize: Vector3f = Vector3f(0.2f, 0.91f, 0.2f), animations: List&lt;Animation&gt; = emptyList() )</ID>
     <ID>LongParameterList:SkinnedPreviewViewport.kt$PosedModelRenderer$(widthPx: Int, heightPx: Int, model: `3dModel`, parents: IntArray, locals: Array&lt;Matrix4f&gt;, camera: PreviewCamera)</ID>
@@ -662,7 +667,9 @@
     <ID>LongParameterList:TrailWriterComponent.kt$TrailWriterComponent$( var wheels: Boolean = false, @Range(min = 0.0) var wheelHalfTrack: Float = 0.08f, /** Half the distance between the front and back wheels (0: one axle). */ @Range(min = 0.0) var wheelHalfBase: Float = 0.23f, /** Local height of the wheels' ground contact below the object's origin (negative: below). */ @Range(min = -5.0, max = 5.0) var wheelHeight: Float = 0f, @Range(min = 0.01) var wheelRadius: Float = 0.035f, @Range(min = 0.0, max = 1.0) var wheelStrength: Float = 0.5f, /** Footprints while walking on the ground (the object's origin at the feet). */ var feet: Boolean = false, @Range(min = 0.01) var footRadius: Float = 0.06f, @Range(min = 0.02) var footLength: Float = 0.26f, @Range(min = 0.0) var footSpacing: Float = 0.11f, @Range(min = 0.0, max = 1.0) var footStrength: Float = 1f, @Range(min = 0.1) var strideLength: Float = 0.7f, /** Seconds after a footstep marker during which automatic prints wait (the markers plant the feet). */ @Range(min = 0.0) var markerTimeout: Float = 1f, /** Slowest walk (m/s) that leaves automatic prints. */ @Range(min = 0.0) var minFootSpeed: Float = 0.3f, @Range(min = 0.05) var bodyRadius: Float = 0.28f, @Range(min = 0.1) var bodyLength: Float = 1.5f, @Range(min = 0.0, max = 1.0) var bodyStrength: Float = 1f, /** Bail speed (m/s) that presses a crater to [bodyStrength]; slower bails press less (down to 40 %). */ @Range(min = 0.1) var bodyFullSpeed: Float = 6f, @Range(min = 0.0) var contactDistance: Float = 0.12f, )</ID>
     <ID>LongParameterList:TrailWriters.kt$TrailStampSink$(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind)</ID>
     <ID>LongParameterList:TrailWriters.kt$TrailWriters$(c: TrailWriterComponent, feet: Vector3f, forward: Vector3f, grounded: Boolean, dt: Float, now: Float)</ID>
+    <ID>LongParameterList:TraversalClimbTest.kt$TraversalClimbTest$(c: TraversalComponent, b: SlidingBody, frames: Int, move: Vector3f = Vector3f(), drop: Boolean = false, speed: Float = 0f)</ID>
     <ID>LongParameterList:TraversalComponent.kt$TraversalComponent$( var vault: Boolean = true, var autoVault: Boolean = true, /** Horizontal speed (m/s) from which running into a box vaults on its own; at a walk, jump to vault. */ @Range(min = 0.0) var autoVaultSpeed: Float = 5f, var bands: TraversalBands = TraversalBands(), var vaultTuning: VaultTuning = VaultTuning(), var ledge: Boolean = true, var ledgeTuning: LedgeTuning = LedgeTuning(), /** In the air (a jump, a fall), a ledge at hand height ahead is caught without a press. */ var airGrab: Boolean = true, /** Seconds after a move ends (a drop, a let-go) before a ledge can be caught in the air again. */ @Range(min = 0.0, max = 5.0) var regrabDelay: Float = 0.5f, var stepUp: Boolean = true, var wallRun: Boolean = true, var climb: Boolean = true, var climbTuning: ClimbTuning = ClimbTuning(), /** Works with [ledge] off. */ var climbOut: Boolean = true, /** * Animation clip (controller state request) per move state name, and per variant: SHIMMY_LEFT (shimmying left), * WALL_CLIMB_DOWN (climbing a wall down). */ var animations: Map&lt;String, String&gt; = LinkedHashMap(DEFAULT_ANIMATIONS), )</ID>
+    <ID>LongParameterList:TraversalLedgeTest.kt$TraversalLedgeTest$(c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f(), drop: Boolean = false)</ID>
     <ID>LongParameterList:UiComponents.kt$UIButtonComponent$( var labelKey: String = "", @Contextual var normalColor: Vector4f = Vector4f(0.2f, 0.2f, 0.25f, 0.9f), // Hover and pressed must read as different at a glance, also over dark scenes. @Contextual var hoverColor: Vector4f = Vector4f(0.3f, 0.45f, 0.8f, 0.95f), @Contextual var pressedColor: Vector4f = Vector4f(0.12f, 0.2f, 0.45f, 1f), @Contextual var disabledColor: Vector4f = Vector4f(0.15f, 0.15f, 0.15f, 0.5f), @Contextual var focusColor: Vector4f = Vector4f(1f, 0.8f, 0.2f, 1f), @Contextual var labelColor: Vector4f = Vector4f(1f, 1f, 1f, 1f), @Range(min = 1.0) var fontSize: Float = 32f, )</ID>
     <ID>LongParameterList:UiComponents.kt$UICanvasComponent$( var sortOrder: Int = 0, var scaleMode: UiScaleMode = UiScaleMode.SCALE_WITH_SCREEN, // The canvas scale divides by these: never zero. @Range(min = 1.0) var referenceWidth: Float = 1920f, @Range(min = 1.0) var referenceHeight: Float = 1080f, var match: Float = 0.5f, var visible: Boolean = true, /** A modal canvas takes all navigation input and traps focus. */ var modal: Boolean = false, )</ID>
     <ID>LongParameterList:UiComponents.kt$UIElementComponent$( var anchorMinX: Float = 0f, var anchorMinY: Float = 0f, var anchorMaxX: Float = 0f, var anchorMaxY: Float = 0f, var pivotX: Float = 0f, var pivotY: Float = 0f, var x: Float = 0f, var y: Float = 0f, // A size delta: negative on stretched anchors (see [stretched]), so the bound is the widest canvas, not zero. @Range(min = -UI_MAX_EXTENT) var width: Float = 100f, @Range(min = -UI_MAX_EXTENT) var height: Float = 100f, var layout: UiLayoutGroup = UiLayoutGroup(), var visible: Boolean = true, var interactable: Boolean = true, var opacity: Float = 1f, var zOrder: Int = 0, )</ID>
@@ -814,6 +821,7 @@
     <ID>MaxLineLength:ActionMapTest.kt$ActionMapTest$m.define(ActionDefinition("b", InputContext.GAMEPLAY, "T", defaults = listOf(ActionBinding.GamepadAxis(6, -1f))))</ID>
     <ID>MaxLineLength:ActionMapTest.kt$ActionMapTest$m.define(ActionDefinition("game.horn", InputContext("vehicle"), "Vehicle", defaults = listOf(ActionBinding.Key(Keys.E))))</ID>
     <ID>MaxLineLength:ActionPlaceholders.kt$ActionPlaceholders$return PATTERN.replace(text) { m -&gt; cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }</ID>
+    <ID>MaxLineLength:ActionPresetsTest.kt$ActionPresetsTest$ActionPresets.register("inp18.other") { it.define(ActionDefinition("inp18.use", InputContext.GAMEPLAY, "Inp18")) }</ID>
     <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$ActionBinding.Key(' '.code)</ID>
     <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$assertEquals(RebindResult.Success, map.rebind(UiActions.PAUSE, 0, ActionBinding.Key('P'.code), ConflictResolution.REJECT))</ID>
     <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest.&lt;no name provided&gt;$override</ID>
@@ -823,14 +831,21 @@
     <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$val fists = AttackComponent(kind = AttackKind.MELEE, range = 1.5f, radius = 0.4f, damage = 5f, cooldown = 0.5f, height = 1.2f)</ID>
     <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$val shooter = enemy("Shooter", Vector3f(0f, 0.05f, -6f), AiProfile(reactionTime = 0.3f, preferredRange = 12f, aimError = 1f, burstShots = 3, burstPause = 0.5f), gun)</ID>
     <ID>MaxLineLength:AiFlee.kt$AiFlee$/** Floods the walkable floor connected to [position] out to [radius] (m) and takes the cell farthest from [threat]. */</ID>
+    <ID>MaxLineLength:AiHelpersTest.kt$AiHelpersTest$val profile = AiProfile(sightRange = 40f, aimError = 8f, strafe = true, patrolMode = PatrolMode.RANDOM, patrolRoute = "Route A")</ID>
+    <ID>MaxLineLength:AiHelpersTest.kt$AiHelpersTest$val visits = (1..6).map { AiPatrol.next(PatrolMode.PING_PONG, 3, at, dir, random).also { (i, d) -&gt; at = i; dir = d }.first }</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$fun</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$return clear(queries, eye, chest, target, tuning.sightLayers, own) || clear(queries, eye, head, target, tuning.sightLayers, own)</ID>
+    <ID>MaxLineLength:AiPerceptionTest.kt$AiPerceptionTest$val seen = AiPerception.sees(world, eye, yaw, profile, target, Vector3f(feet).add(0f, 1.26f, 0f), Vector3f(feet).add(0f, 1.66f, 0f), null)</ID>
     <ID>MaxLineLength:AiProfile.kt$AiProfile.Companion$if (version &gt; VERSION) throw IOException(".$EXTENSION version $version is newer than this engine reads ($VERSION)")</ID>
     <ID>MaxLineLength:AiProfile.kt$AiProfile.Companion$return runCatching { JSON.decodeFromJsonElement(serializer(), element) }.getOrElse { throw IOException("bad .$EXTENSION: ${it.message}", it) }</ID>
     <ID>MaxLineLength:AiProfile.kt$AiProfile.Companion$val element = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrElse { throw IOException("not an .$EXTENSION file", it) }</ID>
     <ID>MaxLineLength:AiProfileTest.kt$AiProfileTest$assertTrue("newer" in assertThrows&lt;IOException&gt; { AiProfile.decode("""{ "version": ${AiProfile.VERSION + 1} }""") }.message!!)</ID>
     <ID>MaxLineLength:AiProfileTest.kt$AiProfileTest$private val shooter = AiProfile(preferredRange = 12f, strafe = true, fleeHealth = 0.25f, patrolMode = PatrolMode.PING_PONG, patrolRoute = "Route A")</ID>
     <ID>MaxLineLength:AiStep.kt$AiStep$.</ID>
+    <ID>MaxLineLength:AiStepTest.kt$AiStepTest$assertEquals(ATTACK, next(ATTACK) { targetSeen = true; inAttackRange = true; healthShare = 0.2f; mayFlee = false }, "only once")</ID>
+    <ID>MaxLineLength:AiStepTest.kt$AiStepTest$private fun next(state: AiState, time: Float = 0f, block: AiSenses.() -&gt; Unit = {})</ID>
+    <ID>MaxLineLength:AiStepTest.kt$AiStepTest$private val tuning = AiProfile(reactionTime = 0.4f, memoryTime = 5f, fleeHealth = 0.25f, fleeTime = 4f, idleTime = 2f)</ID>
+    <ID>MaxLineLength:AiStepTest.kt$AiStepTest$val brave = AiSenses(tuning = tuning.copy(fleeHealth = 0f), targetSeen = true, inAttackRange = true, healthShare = 0.01f)</ID>
     <ID>MaxLineLength:AiSystem.kt$AiSystem$.</ID>
     <ID>MaxLineLength:AiSystem.kt$AiSystem$/** The merged tuning; merged again when the profile changes, or on [refresh] (each sight check: inspector edits). */</ID>
     <ID>MaxLineLength:AiSystem.kt$AiSystem$AiDebugDraw.ai(eye, yawOf(go), tuning, ai.seesTarget, target, ai.brain.lastKnown.takeIf { ai.brain.hasLastKnown }, route, lines)</ID>
@@ -1157,6 +1172,12 @@
     <ID>MaxLineLength:AudioSystem.kt$AudioSystem.EngineSoundKind$SPLASH : EngineSoundKind</ID>
     <ID>MaxLineLength:AudioSystem.kt$AudioSystem.SurfaceHit$private</ID>
     <ID>MaxLineLength:Avoidance.kt$Avoidance$if (t &lt; horizon) penalty += COLLISION_WEIGHT * maxSpeed * (1f / t.coerceAtLeast(MIN_TIME) - 1f / horizon)</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$Avoidance.choose(agents[i], w.preferred(speed), speed, agents.filterIndexed { j, _ -&gt; j != i }, horizon = 2f, speeds = floatArrayOf(1f, 0.5f))</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$assertEquals(2f, Avoidance.timeToCollision(self, Vector3f(1f, 0f, 0f), wall), 1e-4f, "3 m apart, 1 m of bodies, 1 m/s")</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$assertTrue(a.position.distance(a.goal) &lt; 0.3f &amp;&amp; b.position.distance(b.goal) &lt; 0.3f, "${a.position} ${b.position}")</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$val v = Avoidance.choose(AvoidanceAgent(Vector3f(), Vector3f(), 0.35f), Vector3f(1f, 0f, 0.5f), 2f, emptyList(), 2f)</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$val v = Avoidance.choose(AvoidanceAgent(Vector3f(), Vector3f(), 0.35f), Vector3f(1f, 0f, 0f), 1f, emptyList(), 2f, allowed = { it.x &lt;= 0.2f })</ID>
+    <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest.Walker$fun preferred(speed: Float)</ID>
     <ID>MaxLineLength:Billboard.kt$Billboard$val axisUp = if (mode == BillboardMode.CYLINDRICAL || abs(forward.y) &lt; 0.999f) WORLD_UP else Vector3f(0f, 0f, -1f)</ID>
     <ID>MaxLineLength:BindingNames.kt$BindingName$*</ID>
     <ID>MaxLineLength:BindingNames.kt$BindingNames$*</ID>
@@ -1184,6 +1205,9 @@
     <ID>MaxLineLength:BlockCompression.kt$BlockCompression$private fun rgb565(c: IntArray)</ID>
     <ID>MaxLineLength:BlockCompression.kt$BlockCompression$val palette = arrayOf(e0, e1, IntArray(3) { (2 * e0[it] + e1[it]) / 3 }, IntArray(3) { (e0[it] + 2 * e1[it]) / 3 })</ID>
     <ID>MaxLineLength:BlockCompression.kt$BlockCompression$var axis = if (cov[widest * 3 + widest] &gt; 0f) FloatArray(3) { cov[widest * 3 + it] } else floatArrayOf(1f, 1f, 1f)</ID>
+    <ID>MaxLineLength:BoardFlickTest.kt$BoardFlickTest$assertTrue(abs(feet.dot(expected)) &gt; 0.9999f, "the feet tip with the pop but not with the flip: $feet vs $expected")</ID>
+    <ID>MaxLineLength:BoardFlickTest.kt$BoardFlickTest$val back = json.decodeFromString(Component.serializer(), json.encodeToString(Component.serializer(), c)) as SkateStateComponent</ID>
+    <ID>MaxLineLength:BoardFlickTest.kt$BoardFlickTest$val c = SkateStateComponent(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(lift = 0.3f, durationSec = 0.5f)))</ID>
     <ID>MaxLineLength:BodyDescription.kt$BodyDescription.Companion$/** Describes [go]'s body, or returns null when it has no [RigidBody3D] or none of its colliders is available. */</ID>
     <ID>MaxLineLength:BodyDescription.kt$BodyDescription.Companion$ccdRadius = if (rb.useCCD &amp;&amp; motionType != BodyType.Static) ccdRadius(parts.map { it.shape }, scale) else null</ID>
     <ID>MaxLineLength:BodyDescription.kt$BodyDescription.Companion$is ColliderShape.Cylinder -&gt; minOf(shape.radius * minOf(scale.x, scale.z), shape.height / 2f * scale.y)</ID>
@@ -1246,6 +1270,8 @@
     <ID>MaxLineLength:CameraControlSystem.kt$ReaderFlyInputSource$private fun axis(plus: Int, minus: Int)</ID>
     <ID>MaxLineLength:CameraCycleSystem.kt$CameraCycleSystem$c.getComponent&lt;CameraCycleComponent&gt;()?.takeIf { it.buttonName.isNotEmpty() &amp;&amp; it.buttonName == go.name }</ID>
     <ID>MaxLineLength:CameraCycleSystem.kt$CameraCycleSystem$val looking = running &amp;&amp; camera.look &amp;&amp; go.getComponent&lt;CameraComponent&gt;().let { it != null &amp;&amp; it === activeCamera() }</ID>
+    <ID>MaxLineLength:CameraCycleTest.kt$CameraCycleTest$assertEquals(listOf("Camera", "FirstPersonCamera", "FixedCamera"), CameraCycle.parseNames(" Camera,FirstPersonCamera , ,FixedCamera,"))</ID>
+    <ID>MaxLineLength:CameraCycleTest.kt$CameraCycleTest$assertEquals(listOf(ActionBinding.Key('C'.code), ActionBinding.GamepadButton(GamepadConstants.BUTTON_BACK)), def.defaults)</ID>
     <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$// Skater at (2, 0, 0) facing +Z: eyes 1.6 m up, 0.25 m ahead; camera yaw 180 looks along +Z ([Transform.lookAt]).</ID>
     <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$private val activeName get() = listOf(third, firstPerson, fixed).singleOrNull { it.getComponent&lt;CameraComponent&gt;() === active }?.name</ID>
     <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$private val firstPerson = camera("FirstPersonCamera").addComponent(FirstPersonCameraComponent(targetName = "Skater"))</ID>
@@ -1299,6 +1325,8 @@
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$*</ID>
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$fun</ID>
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$return if (go.parent == null || go.parent is Scene) Vector3f(transform.translation) else transform.worldMatrix.getTranslation(Vector3f())</ID>
+    <ID>MaxLineLength:CharacterBodiesTest.kt$CharacterBodiesTest$assertEquals(Vector3f(1f, 2f, 3f), CharacterBodies.feet(character, footOffset = 0.9f), "a character's position is its feet")</ID>
+    <ID>MaxLineLength:CharacterBodiesTest.kt$CharacterBodiesTest$assertFalse(CharacterBodies.nativeGround(GroundInfo(found = true, grounded = true), it, Vector3f(0f, 1f, 0f)).standing, "$it")</ID>
     <ID>MaxLineLength:CharacterBody3D.kt$CharacterBody3D$rawCharacter?.getPosition(Vector3f()) ?: Vector3f(gameObject?.getComponent&lt;Transform&gt;()?.translation ?: Vector3f())</ID>
     <ID>MaxLineLength:CharacterBodyGameplayTest.kt$CharacterBodyGameplayTest$assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")</ID>
     <ID>MaxLineLength:CharacterBodyGameplayTest.kt$CharacterBodyGameplayTest$assertEquals(backend == PhysicsBackend.JOLT, CharacterBodies.isNative(r.body), "$backend: Jolt's character is native")</ID>
@@ -1436,6 +1464,7 @@
     <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$override</ID>
     <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$return along(from, to, r).firstOrNull()?.let { (go, f) -&gt; PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }</ID>
     <ID>MaxLineLength:Combo.kt$SkateComboComponent.Companion$fun of(config: SkateControllerConfig = SkateControllerConfig())</ID>
+    <ID>MaxLineLength:ComboTrackerTest.kt$ComboTrackerTest$assertEquals("FS 180 Kickflip", ComboMove.Air(TrickType.KICKFLIP, BodySpin(SpinSide.FRONTSIDE, 180)).label(string))</ID>
     <ID>MaxLineLength:Completion.kt$SignatureHelp$/** Parameter hint: [label] is the whole signature, [parameters] its parameters, [activeParameter] the caret's one (0-based). */</ID>
     <ID>MaxLineLength:Completion.kt$return EditResult(text.substring(0, start) + insertText + text.substring(end), start + cursorOffset.coerceIn(0, insertText.length))</ID>
     <ID>MaxLineLength:ContactImpulseParityTest.kt$ContactImpulseParityTest.&lt;no name provided&gt;$override</ID>
@@ -1461,6 +1490,7 @@
     <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$val count = ContainerScreen.find(slot(ContainerSide.STORED, 0), InventoryScreen.COUNT)!!.getComponent&lt;UITextComponent&gt;()!!</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER))</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$private</ID>
+    <ID>MaxLineLength:ControlSchemesTest.kt$ControlSchemesTest$SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER))</ID>
     <ID>MaxLineLength:ControlTuning.kt$ControlTuning$ControlSchemes.all.associate { scheme -&gt; scheme.id to (tuning[scheme.id]?.let { scheme.copy(tricks = it.sanitized()) } ?: scheme) }</ID>
     <ID>MaxLineLength:ControlledCharacterTest.kt$ControlledCharacterTest$assertEquals(listOf(driven), interacts.map { it.interactor }, "both are in reach; only the driven one interacts")</ID>
     <ID>MaxLineLength:ControlledCharacterTest.kt$ControlledCharacterTest$assertTrue(isControlledCharacter(GameObject("Plain").addComponent(PlayerController())), "nothing else drives it")</ID>
@@ -1533,10 +1563,18 @@
     <ID>MaxLineLength:CpuMeshReader.kt$CpuMeshReader$private const val FLAGS = aiProcess_GenSmoothNormals or aiProcess_Triangulate or aiProcess_FlipUVs or aiProcess_JoinIdenticalVertices</ID>
     <ID>MaxLineLength:CurveEditing.kt$CurveEditing$if (track.keys.isEmpty()) return TrackCurveView(keyTimes, Array(COMPONENTS) { FloatArray(0) }, FloatArray(0), Array(COMPONENTS) { FloatArray(0) })</ID>
     <ID>MaxLineLength:CurveEditing.kt$CurveEditing$val sampled = SkTrack(track.bone, track.path, InterpolationType.LINEAR, times.map { SkKey(it, KeyEditing.sample(sampler, track.path, it).toList()) })</ID>
+    <ID>MaxLineLength:DamageMathTest.kt$DamageMathTest$assertEquals(10f, DamageMath.resolve(100f, "fire", mapOf("fire" to 0.8f), mapOf("resist.fire" to 0.8f)), 1e-4f, "clamped at 0.9")</ID>
+    <ID>MaxLineLength:DamageMathTest.kt$DamageMathTest$val stats = DamageMath.equipmentStats(listOf(ItemStack("helmet", 1), ItemStack("vest", 1), ItemStack("unknown", 1)), db)</ID>
     <ID>MaxLineLength:CurveEditingTest.kt$CurveEditingTest$for (k in 1 until ys.size) assertTrue(abs(ys[k] - ys[k - 1]) &lt; 5f, "jump at sample $k: ${ys[k - 1]} -&gt; ${ys[k]}")</ID>
     <ID>MaxLineLength:CurveEditingTest.kt$CurveEditingTest$for (t in listOf(0.25f, 0.5f, 1.3f, 1.9f)) EditTestData.assertVec(KeyEditing.sample(ramp, t), KeyEditing.sample(cubic, t), message = "t=$t")</ID>
     <ID>MaxLineLength:CurveEditingTest.kt$CurveEditingTest$private val ramp = vecTrack("Hips", 0f to floatArrayOf(0f, 0f, 0f), 1f to floatArrayOf(1f, 2f, 0f), 2f to floatArrayOf(0f, 0f, 0f))</ID>
     <ID>MaxLineLength:DamageTypes.kt$DamageTypes$fun</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$File(data, "a.damage.json").writeText(DamageTypeSet(listOf(DamageTypeDef("fire", "damage.fire"), DamageTypeDef("physical"))).toJson())</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$File(data, "b.damage.json").writeText(DamageTypeSet(listOf(DamageTypeDef("cold"), DamageTypeDef("fire"))).toJson())</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$assertEquals("damage.fire", DamageTypes.all(root).single { it.id == "fire" }.nameKey, "the first file's definition")</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$assertEquals(com.pafoid.skate.engine.events.HitEvent(null, com.pafoid.skate.engine.ecs.GameObject("t"), 1f).type, DamageTypes.PHYSICAL)</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$listOf(DamageTypeSet.Problem.BLANK_ID to 0, DamageTypeSet.Problem.SPACE_IN_ID to 1, DamageTypeSet.Problem.DUPLICATE_ID to 3)</ID>
+    <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$val bad = DamageTypeSet(listOf(DamageTypeDef(""), DamageTypeDef("ice cold"), DamageTypeDef("fire"), DamageTypeDef("fire")))</ID>
     <ID>MaxLineLength:DatagramTransport.kt$DatagramTransport$ACCEPT</ID>
     <ID>MaxLineLength:DayNightCycleSystem.kt$fun</ID>
     <ID>MaxLineLength:DayNightCycleSystemTest.kt$DayNightCycleSystemTest$assertTrue(noon.x &lt; -0.3f &amp;&amp; noon.z &lt; -0.3f, "noon light falls back-left like the default light (-1, -1, -1): $noon")</ID>
@@ -1782,6 +1820,7 @@
     <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
     <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(dir, "manifest.json").readText())</ID>
     <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$val scene = Serializer(paths).decodeFile&lt;Scene&gt;(FileKind.SCENE, resolver.resolveBytes("Scenes/Main.scene")!!.toString(Charsets.UTF_8))</ID>
+    <ID>MaxLineLength:FakeActions.kt$FakeActions.Companion$values = mapOf(SkateActions.TRICK_X to x, SkateActions.TRICK_Y to y, SkateActions.FRONT_X to fx, SkateActions.FRONT_Y to fy)</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$fun decodeThreads(): Set&lt;String&gt;</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$fun ops(op: String): List&lt;Pair&lt;String, String&gt;&gt;</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$override fun buildModel(decoded: DecodedModel, path: String)</ID>
@@ -1942,12 +1981,15 @@
     <ID>MaxLineLength:FastNoiseLiteTest.kt$FastNoiseLiteTest$sums.fold("warp-$warp-3d", v3.x)</ID>
     <ID>MaxLineLength:FastNoiseLiteTest.kt$FastNoiseLiteTest$val n = noise(seed).apply { domainWarpType = warp; fractalType = fractal; rotationType3D = rotation }</ID>
     <ID>MaxLineLength:Filters.kt$Filters$fun resample(clip: SkClip, fps: Float = clip.fps): SkClip</ID>
+    <ID>MaxLineLength:FirstPersonCameraLookTest.kt$FirstPersonCameraLookTest$private</ID>
     <ID>MaxLineLength:FiltersTest.kt$FiltersTest$t.keys.forEach { k -&gt; val v = k.value.toFloatArray(); assertEquals(1f, kotlin.math.sqrt(QuatMath.dot(v, v)), 1e-4f) }</ID>
     <ID>MaxLineLength:FiltersTest.kt$FiltersTest$val jitter = rotTrack("Hips", *times.map { it to yaw(it * 30f + (random.nextFloat() - 0.5f) * 4f) }.toTypedArray())</ID>
     <ID>MaxLineLength:FirstPersonCameraRig.kt$FirstPersonCameraRig$fun</ID>
     <ID>MaxLineLength:FirstPersonCameraRig.kt$FirstPersonCameraRig$val delta = Math.toDegrees(MotionMath.wrapAngle(Math.toRadians((yaw - s.yaw).toDouble()).toFloat()).toDouble()).toFloat()</ID>
     <ID>MaxLineLength:FlickRecognizer.kt$FlickSettings$/** Degrees between two samples above which it is a move straight across (keys jumping from K to I+J), not a circle. */</ID>
+    <ID>MaxLineLength:FlickRecognizerTest.kt$FlickRecognizerTest$assertEquals(listOf(0, 1, 2, 4, 6, 7), listOf(0f to 1f, 1f to 1f, 1f to 0f, 0f to -1f, -1f to 0f, -1f to 1f).map { (x, y) -&gt; recognizer.sector(x, y) })</ID>
     <ID>MaxLineLength:FlickSystem.kt$FlickSystem$val character = if (flick.characterName.isBlank()) go else scene.findFirstByName(flick.characterName, exclude = go)</ID>
+    <ID>MaxLineLength:FlickTest.kt$FlickTest$assertEquals(tuned, json.decodeFromString(FlickProfile.serializer(), json.encodeToString(FlickProfile.serializer(), tuned)))</ID>
     <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$private fun step(flick: FlickComponent, state: String, frames: Int = 1)</ID>
     <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$val c = FlickComponent(characterName = "Skater", states = listOf("RUN"), profile = FlickProfile(lift = 0.07f, repeat = true))</ID>
     <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$val flick = FlickComponent(profile = FlickProfile(durationSec = 0.2f, peak = 0.5f, lift = 0.1f, forward = 0.2f, rollDeg = 10f))</ID>
@@ -2005,8 +2047,14 @@
     <ID>MaxLineLength:FollowCameraRig.kt$FollowCameraRig$fun</ID>
     <ID>MaxLineLength:FollowCameraRig.kt$FollowCameraRig$private</ID>
     <ID>MaxLineLength:FollowCameraRig.kt$FollowCameraRig$s.pitch = (s.pitch + target.look.y * camera.orbitSensitivity).coerceIn(s.minPitch, maxOf(s.minPitch, s.maxPitch))</ID>
+    <ID>MaxLineLength:FollowCameraRigTest.kt$FollowCameraRigTest$private</ID>
+    <ID>MaxLineLength:FollowCameraRigTest.kt$FollowCameraRigTest$val offsets = (1..20).map { FollowCameraRig.update(cam, target(), dt, null, out); out.translation.distance(rest) }</ID>
     <ID>MaxLineLength:FollowCameraSystem.kt$FollowCameraSystem$impacts.forEach { if (it.self === target &amp;&amp; it.impulse &gt;= camera.impactShakeImpulse) camera.shake(camera.impactShake) }</ID>
     <ID>MaxLineLength:FollowCameraSystem.kt$Quaternionf().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())</ID>
+    <ID>MaxLineLength:FollowCameraWaterTest.kt$FollowCameraWaterTest$FollowTarget(Vector3f(0f, y, 0f), 0f, look = look, swimming = true, underwater = underwater, headOut = !underwater)</ID>
+    <ID>MaxLineLength:FollowCameraWaterTest.kt$FollowCameraWaterTest$assertEquals(-0.2f, FollowCameraRig.outOfBand(3f, 0f, headOut = false, band = 0.2f), 1e-6f, "head under: never above")</ID>
+    <ID>MaxLineLength:FollowCameraWaterTest.kt$FollowCameraWaterTest$assertTrue(out.translation.y &gt;= cam.waterBand - 1e-4f, "head out: above the band, ${out.translation}")</ID>
+    <ID>MaxLineLength:FollowCameraWaterTest.kt$FollowCameraWaterTest$assertTrue(out.translation.y &lt;= -cam.waterBand + 1e-4f, "head under: below the band, ${out.translation}")</ID>
     <ID>MaxLineLength:FontImportSettings.kt$charset = FontCharset.entries.firstOrNull { it.name.equals(settings[CHARSET_KEY], ignoreCase = true) } ?: FontCharset.LATIN</ID>
     <ID>MaxLineLength:FontImportSettings.kt$fun readFontImportSettings(font: File): FontImportSettings</ID>
     <ID>MaxLineLength:FootIk.kt$FootIkBinder$fun</ID>
@@ -2044,6 +2092,14 @@
     <ID>MaxLineLength:FootIkSystem.kt$FootIkSystem$val socket = mount?.let { socketPosition(it, if (front) DeckFeet.FRONT_FOOT_SOCKET else DeckFeet.BACK_FOOT_SOCKET) }</ID>
     <ID>MaxLineLength:FootIkSystem.kt$FootIkSystem$val spot = frame.transform(Vector3f(side * ik.pushPlantSide, 0f, ik.pushPlantAlong)).add(board.getTranslation(Vector3f()))</ID>
     <ID>MaxLineLength:FootIkSystem.kt$FootIkSystem$val swinging = FootPlacement.landingPoint(foot, velocity, ik.swingLookahead, ik.maxLookahead, FootPlacement.swingThreshold(ik.swingSpeed, ik.speed), ahead)</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$assertEquals("LeftFoot", FootIkLegs.resolve(LegIk("LeftUpLeg", "LEFT_LOWER_LEG", "mixamorig9_LeftFoot"), skeleton)!!.endBone)</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$assertEquals(animated.z, lifted.z, 2e-3f, "still forward: the target follows the animated foot, not a fixed point")</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$assertEquals(listOf("LeftUpLeg", "LeftLeg", "LeftFoot"), rig.twoBone[0].let { listOf(it.rootBone, it.midBone, it.endBone) })</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$assertEquals(right.y - 0.08f, pos(skeleton, locals, "LeftFoot").y, 1e-5f, "an unweighted leg moves down with the pelvis")</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$assertTrue</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$private fun bind(skeleton: Skeleton)</ID>
+    <ID>MaxLineLength:FootIkTest.kt$FootIkTest$private fun hit(y: Float, x: Float = 0f, z: Float = 0f)</ID>
     <ID>MaxLineLength:FootLock.kt$FootLock$IkSolvers.solveTwoBone(rig.parents, locals, upper, lower, foot, target, weight = weight(t, start, end, blendSeconds), endRotation = targetRotation)</ID>
     <ID>MaxLineLength:FootLock.kt$FootLock$val existing = out.track(name, AnimationPath.ROTATION) ?: SkTrack(name, AnimationPath.ROTATION, InterpolationType.LINEAR)</ID>
     <ID>MaxLineLength:FootLock.kt$FootLock$var track = existing.copy(keys = existing.keys.filter { it.time &lt; from - KeyEditing.TIME_EPSILON || it.time &gt; to + KeyEditing.TIME_EPSILON })</ID>
@@ -2107,6 +2163,7 @@
     <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("en", GameSettings(locale = "de", localeChosen = true, startupLanguage = "en").startLocale(both), "unsupported choice")</ID>
     <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("fr", GameSettings(locale = "en", startupLanguage = "fr").startLocale(both), "a locale never chosen does not win")</ID>
     <ID>MaxLineLength:GamepadListener.kt$GamepadListener$if (connected) registry.setPresent(jid, true) { backend.joystickName(jid) } else registry.setPresent(jid, false)</ID>
+    <ID>MaxLineLength:GameplayCoreTest.kt$ConfigPropertiesTest$val root = Json.parseToJsonElement("""{"states":[{"name":"idle","loop":true},{"name":"jump","loop":false}],"n":null}""").jsonObject</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$"owner" to env.entity(request.owner)</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$bind(BreathChanged::class) { e, env -&gt; mapOf("body" to env.entity(e.body), "fraction" to e.fraction, "warning" to e.warning) }</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$bind(ContainerOpened::class) { e, env -&gt; mapOf("opener" to env.entity(e.opener), "container" to env.entity(e.container)) }</ID>
@@ -2236,6 +2293,11 @@
     <ID>MaxLineLength:GridMathTest.kt$GridMathTest$px += GridMath.coverage(GridMath.pixelDistance(x * unitsPerPixel, 1000f, unitsPerPixel), GridMath.MINOR_LINE_WIDTH_PX) * 0.01f</ID>
     <ID>MaxLineLength:GridRenderer.kt$GridRenderer$return device.createVertexInput(device.createVertexLayout(VertexLayouts.FULLSCREEN_2D), listOf(vertices)).also { input = it }</ID>
     <ID>MaxLineLength:GroundDepthPull.kt$GroundDepthPull$fun</ID>
+    <ID>MaxLineLength:GroundTest.kt$GroundDetectorTest$val info = GroundDetector(config.copy(snapDistance = 0.5f), FakeWorld(height = { x, _ -&gt; x * slope })).probe(feet)</ID>
+    <ID>MaxLineLength:GroundTest.kt$GroundDetectorTest$val info = GroundDetector(config.copy(snapDistance = 0.8f), FakeWorld(height = { x, _ -&gt; x * slope })).probe(feet)</ID>
+    <ID>MaxLineLength:GroundTest.kt$GroundDetectorTest$val step = GroundDetector(config, FakeWorld(walls = listOf(FakeWorld.Wall(0.2f, 5f, 0.2f)))).findStep(feet, 1f, 0f)</ID>
+    <ID>MaxLineLength:GroundTest.kt$GroundMotionTest$assertNull(GroundMotion.verticalVelocity(config.copy(snapToGround = false), gap, null, true, 0f, 0f, 0f, false, dt))</ID>
+    <ID>MaxLineLength:GroundTest.kt$GroundMotionTest$val off = GroundMotion.verticalVelocity(config.copy(stepUp = false), standing, 0.2f, true, 0f, 0f, 0f, false, dt)</ID>
     <ID>MaxLineLength:GroundDepthPullTest.kt$GroundDepthPullTest$assertEquals(0f, GroundDepthPull.viewDepthPull(-1f, 5f, pixelAngle, ground = true), 0f, "behind the camera: no pull")</ID>
     <ID>MaxLineLength:GroundDepthPullTest.kt$GroundDepthPullTest$assertEquals(10f * GroundDepthPull.BASE_PULL, GroundDepthPull.viewDepthPull(10f, 5f, pixelAngle, ground = false), 1e-6f)</ID>
     <ID>MaxLineLength:GuidAssetCache.kt$GuidAssetCache$editorFile(path, paths)?.let { file -&gt; synchronized(this) { reloader.watch(reference, file) { invalidate(reference) } } }</ID>
@@ -2412,6 +2474,9 @@
     <ID>MaxLineLength:InstancingTest.kt$InstancingTest$val vertex = File("assets/Shaders/$name").readText().substringAfter("#type vertex").substringBefore("#type fragment")</ID>
     <ID>MaxLineLength:InstancingTest.kt$InstancingTest$val world = Matrix4f().translationRotateScale(Vector3f(1f, 2f, 3f), Quaternionf().rotateY(0.7f), Vector3f(2f, 2f, 2f))</ID>
     <ID>MaxLineLength:Interaction.kt$Interaction$/** Not E or gamepad X: E toggles mounting and X is a skate flip, in the same context, so one press would do both. */</ID>
+    <ID>MaxLineLength:InteractionFocusTest.kt$InteractionFocusTest$assertEquals(0, InteractionFocus.choose(origin, forward, listOf(behind)), "a single target in reach is focused even behind")</ID>
+    <ID>MaxLineLength:InteractionFocusTest.kt$InteractionFocusTest$assertEquals(1, InteractionFocus.choose(origin, forward, listOf(ahead, nearAhead)), "same direction: the closer")</ID>
+    <ID>MaxLineLength:InteractionFocusTest.kt$InteractionFocusTest$assertEquals(2, InteractionFocus.choose(origin, forward, listOf(behind, side, ahead)), "ahead wins though farther")</ID>
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$events.publish(InteractionFocusChanged(interactor, target, target?.getComponent&lt;InteractableComponent&gt;()?.promptKey))</ID>
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$if (actionId == Interaction.PICKUP &amp;&amp; target.getComponent&lt;PickupComponent&gt;() != null) pickUp(interactor, target)</ID>
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$live.filter { it.getComponent&lt;PickupComponent&gt;()?.autoPickup == true &amp;&amp; inReach(from, it) }.forEach { pickUp(interactor, it) }</ID>
@@ -2455,8 +2520,11 @@
     <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(unknown, InventoryRefusals.UNKNOWN_ITEM), InventoryRefused(bare, InventoryRefusals.NO_INVENTORY)), log)</ID>
     <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(wax, InventoryRefusals.NOT_EQUIPPABLE), InventoryRefused(tail, InventoryRefusals.NO_SLOT)), log)</ID>
     <ID>MaxLineLength:ItemDatabase.kt$ItemDatabase$fun</ID>
+    <ID>MaxLineLength:ItemDatabaseTest.kt$ItemDatabaseTest$val def = db.load("cap.item.json", """{ "id": "cap.red", "equip": { "slot": "HEAD", "offset": { "y": 0.1 } }, "future": 1 }""")!!</ID>
+    <ID>MaxLineLength:ItemDatabaseTest.kt$ItemDatabaseTest$val loaded = db.loadAll(listOf("a.item.json", "b.item.json")) { if (it == "a.item.json") """{ "id": "a" }""" else null }</ID>
     <ID>MaxLineLength:ItemSets.kt$ItemSets$fun</ID>
     <ID>MaxLineLength:ItemSets.kt$ItemSets$paths.packedFiles("${ProjectLayout.ASSETS_DIR}/${AssetFolder.ITEMS.dirName}").filter { it.endsWith(ItemDatabase.EXTENSION) }</ID>
+    <ID>MaxLineLength:ItemSetsTest.kt$ItemSetsTest$File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "t.hat", "equip": { "slot": "HEAD", "model": "beanie.obj" } }""")</ID>
     <ID>MaxLineLength:JamesBodyPartsTest.kt$JamesBodyPartsTest$every { vao.loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }</ID>
     <ID>MaxLineLength:JarAppender.kt$JarAddition$/** A [stored] entry keeps its bytes unchanged and contiguous, so they can be read in place. [content] gets earlier entries' data offsets, for an index. */</ID>
     <ID>MaxLineLength:JarAppender.kt$JarAddition.Companion$fun deflated(name: String, bytes: ByteArray)</ID>
@@ -2666,6 +2734,15 @@
     <ID>MaxLineLength:LocomotionStep.kt$LocomotionStep$transition(from, LocomotionState.AIR, priority = 10) { !grounded(it) &amp;&amp; it.c.airborneTime &gt; it.c.coyoteTime }</ID>
     <ID>MaxLineLength:LocomotionStep.kt$LocomotionStep$val controllable = LocomotionMath.hasInput(context.magnitude, c) &amp;&amp; accel &gt; 0f &amp;&amp; current != LocomotionState.IDLE</ID>
     <ID>MaxLineLength:LocomotionStep.kt$LocomotionStep$val target = LocomotionMath.targetSpeed(current, context.magnitude, input.sprint, c, input.digitalMove, input.crouched)</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionComponentTest$val c = LocomotionComponent(walkSpeed = 1.5f, jumpHeight = 1.4f, lookStickSensitivity = 3f, animations = mapOf("IDLE" to "stand"))</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionComponentTest$val preset = LocomotionConfig(walkSpeed = 1f, runSpeed = 9f, jumpHeight = 1.3f, jumpBufferTime = 0.2f, jumpReleaseScale = 0.4f, airControl = 0.5f, look = LookTuning(4f, 0.2f), animations = mapOf("IDLE" to "x"))</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$assertEquals(c.runSpeed, forward.horizontalVelocity!!.length(), 1e-3f, "keys without sprint keep the run-up's speed in the air")</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$assertFalse(step.update(c, stick(0f, 1f, grounded = false), dt).verticalVelocity.isNaN(), "it leaves with the jump's speed")</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$assertTrue(v.z &lt; -c.runSpeed + c.acceleration * c.airControl * dt + 1e-3f, "one frame of stick back only slows it a little: $v")</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$repeat(30) { assertTrue(step.update(c, stick(0f, 0f, grounded = false), dt).verticalVelocity.isNaN(), "launched once") }</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$val back = step.update(c, CharacterInput(move = Vector2f(0f, -1f), grounded = false, horizontalVelocity = running), dt)</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$val forward = step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, grounded = false, horizontalVelocity = running), dt)</ID>
+    <ID>MaxLineLength:LocomotionStepTest.kt$LocomotionStepTest$val m = step.update(c, CharacterInput(grounded = grounded, jumpPressed = pressed, jumpHeld = t &lt; holdFor, verticalSpeed = vy, gravity = gravity), dt)</ID>
     <ID>MaxLineLength:LocomotionSystem.kt$LocomotionSystem$if</ID>
     <ID>MaxLineLength:LocomotionSystem.kt$LocomotionSystem$if (locomotion.runNoise &gt; 0f) events.publish(NoiseEvent(CharacterBodies.positionOf(go), locomotion.runNoise, go))</ID>
     <ID>MaxLineLength:LocomotionSystem.kt$LocomotionSystem$input</ID>
@@ -2695,6 +2772,13 @@
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$private fun list(items: List&lt;LuaValue&gt;): LuaTable</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$v.istable() -&gt; mapOf("x" to v.get("x").optdouble(Double.NaN), "y" to v.get("y").optdouble(Double.NaN), "z" to v.get("z").optdouble(Double.NaN))</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$val (phase, fn) = if (a.arg(3).isfunction()) "update" to a.checkfunction(3) else a.checkjstring(3) to a.checkfunction(4)</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertEquals(-PrefabsGenerator.PARK_SIZE / 2f, centre(it).x + half, 1e-4f, "${it.name} starts at the floor's west edge")</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertEquals(PrefabsGenerator.SAND_PATCH, spawned.filter { it.getComponent&lt;TerrainComponent&gt;() != null }.first().name)</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertFalse((0 until 160).any { i -&gt; depth(snow, -20.05f - i * 0.05f, 4f) &gt; 0f }, "between the feet stays clean")</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertFalse(SkateBailCrater.entered(null, SkateState.BAIL), "not the first frame seen (a scene loaded mid-bail)")</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private</ID>
+    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$val printed = (0 until 160).count { i -&gt; listOf(3.89f, 4.11f).any { z -&gt; depth(snow, -20.05f - i * 0.05f, z) &gt; 0f } }</ID>
     <ID>MaxLineLength:LuaScriptHostTest.kt$LuaScriptHostTest$"function onCreate(ctx)\n ctx.log.info(tostring(io) .. tostring(os) .. tostring(luajava) .. tostring(require) .. tostring(debug))\nend"</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.BASE_COLOR -&gt; { out[offset] = baseColor.x; out[offset + 1] = baseColor.y; out[offset + 2] = baseColor.z; out[offset + 3] = baseColor.w }</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.EMISSIVE_FACTOR -&gt; { out[offset] = emissiveFactor.x; out[offset + 1] = emissiveFactor.y; out[offset + 2] = emissiveFactor.z }</ID>
@@ -2959,6 +3043,7 @@
     <ID>MaxLineLength:NavBaker.kt$NavBaker$NavGrid(min.x, min.z, cellSize, sizeX, sizeZ, stepHeight, columnStart, spanY, erode(candidates, agentRadius), sourceHash)</ID>
     <ID>MaxLineLength:NavBaker.kt$NavBaker$return</ID>
     <ID>MaxLineLength:NavBaker.kt$NavBaker$val candidates = NavGrid(min.x, min.z, cellSize, sizeX, sizeZ, stepHeight, columnStart, spanY, BooleanArray(spanY.size) { true })</ID>
+    <ID>MaxLineLength:NavBakerTest.kt$NavBakerTest$private fun bake(half: Float = 5f, radius: Float = 0.35f)</ID>
     <ID>MaxLineLength:NavFormat.kt$NavFormat$/** A baked [NavGrid] saved next to its scene. Big-endian magic and [VERSION], then a deflated body; span counts per column with X fastest. */</ID>
     <ID>MaxLineLength:NavFormat.kt$NavFormat$if</ID>
     <ID>MaxLineLength:NavFormat.kt$NavFormat$if (version &gt; VERSION) throw IOException(".$EXTENSION version $version is newer than this engine reads ($VERSION)")</ID>
@@ -2971,6 +3056,9 @@
     <ID>MaxLineLength:NavGrid.kt$NavGrid$var tMaxX = if (stepX != 0) ((originX + (x + if (stepX &gt; 0) 1 else 0) * cellSize) - ax) / dx else Float.MAX_VALUE</ID>
     <ID>MaxLineLength:NavGrid.kt$NavGrid$var tMaxZ = if (stepZ != 0) ((originZ + (z + if (stepZ &gt; 0) 1 else 0) * cellSize) - az) / dz else Float.MAX_VALUE</ID>
     <ID>MaxLineLength:NavPathQuery.kt$NavPathQuery$if</ID>
+    <ID>MaxLineLength:NavPathQueryTest.kt$NavPathQueryTest$assertTrue(ledge.points.last().distance(Vector3f(-1f, 0f, 0f)) &lt; 0.8f, "at the ledge's foot: ${ledge.points.last()}")</ID>
+    <ID>MaxLineLength:NavPathQueryTest.kt$NavPathQueryTest$assertTrue(path.length &lt; 2f * (dist2d(from, Vector3f(0f, 0f, 3.6f))) + 0.5f, "near the shortest way: ${path.length}")</ID>
+    <ID>MaxLineLength:NavPathQueryTest.kt$NavPathQueryTest$assertTrue(path.points.filter { it.y &gt; 0.4f }.all { it.x in -1f..1f }, "up the ramp, not a wall: ${path.points}")</ID>
     <ID>MaxLineLength:NavSources.kt$NavSources$shapes.forEach { h = h * HASH_PRIME + it.javaClass.name.hashCode() + ComponentSettings.of(it).hashCode() }</ID>
     <ID>MaxLineLength:NavigationBindings.kt$AiStateChange : ScriptAiStateChange</ID>
     <ID>MaxLineLength:NavigationBindings.kt$AiTargetSpottedPayload : ScriptAiTargetSpotted</ID>
@@ -3260,6 +3348,11 @@
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$park(PrefabType.STAIRS_3, PrefabCategory.STREET, Assets.Models.STAIRS_3, EngineDefaults.Models.STAIRS_3, parkSurfaces)</ID>
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$park(PrefabType.STAIRS_5, PrefabCategory.STREET, Assets.Models.STAIRS_5, EngineDefaults.Models.STAIRS_5, parkSurfaces)</ID>
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$private</ID>
+    <ID>MaxLineLength:PrefabColliderBoundsTest.kt$PrefabColliderBoundsTest$.</ID>
+    <ID>MaxLineLength:PrefabColliderBoundsTest.kt$PrefabColliderBoundsTest$assertEquals(0f, meshBottom + (position.y - barrel.getComponent&lt;Transform&gt;()!!.translation.y), 0.02f, "sank or floats")</ID>
+    <ID>MaxLineLength:PrefabColliderBoundsTest.kt$PrefabColliderBoundsTest$kotlin.math.abs(meshMin[i] - colMin[i]) &gt; tolerance || kotlin.math.abs(meshMax[i] - colMax[i]) &gt; tolerance</ID>
+    <ID>MaxLineLength:PrefabGeometryTest.kt$PrefabGeometryTest$val model = `3dModel`(skeleton = com.pafoid.skate.engine.assets.data.models.animations.Skeleton(com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1))</ID>
+    <ID>MaxLineLength:PrefabGeometryTest.kt$PrefabGeometryTest$val toBoard = org.joml.Vector3f(board.getComponent&lt;Transform&gt;()!!.translation).sub(skater.transform.translation).apply { y = 0f }.normalize()</ID>
     <ID>MaxLineLength:PrefabLibraryTest.kt$PrefabLibraryTest$return File(ProjectLayout.typeDir(project, AssetFolder.PREFABS), file).also { store.save(service.createAsset(id, source), it) }</ID>
     <ID>MaxLineLength:PrefabLibraryTest.kt$PrefabLibraryTest$store.save(service.createAsset("lamp", GameObject("Lamp")), File(ProjectLayout.assetsDir(project), "Props/lamp.prefab"))</ID>
     <ID>MaxLineLength:PrefabService.kt$PrefabService$return JsonObject(node - OBJECT_IGNORED + mapOf("components" to JsonArray(comps), "children" to JsonArray(kids)))</ID>
@@ -3444,6 +3537,11 @@
     <ID>MaxLineLength:ProjectSurfacesTest.kt$ProjectSurfacesTest$val sceneFile = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply { writeText(Serializer(paths).encodeFile(FileKind.SCENE, Scene("Main"))) }</ID>
     <ID>MaxLineLength:PropShapes.kt$PropShapes$m.triangle(Vector3f(-0.2f, 0.08f, 0.2f), Vector3f(0.2f, 0.08f, 0.2f), Vector3f(0f, 0.08f, 0.4f), MeshBuilder.UP)</ID>
     <ID>MaxLineLength:PushStride.kt$PushStride$private fun fraction(t: Float, from: Float, to: Float): Float</ID>
+    <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(-1f, PushStride.plantSide(Vector3f(-1f, 0f, 0f), Vector3f(0f, 0f, 1f), boardRight, -1f), "facing -X")</ID>
+    <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(-1f, PushStride.plantSide(Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f), boardRight, -1f), "along: right leg goes right of the rider")</ID>
+    <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(1f, PushStride.plantSide(Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f), boardRight, 1f), "along: left leg")</ID>
+    <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(1f, PushStride.plantSide(Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, -1f), boardRight, -1f), "facing +X")</ID>
+    <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$for (k in 0..20) { val b = PushStride.groundBlend(0.2f * k / 20f, timing); assertTrue(b &gt;= last - 1e-6f); last = b }</ID>
     <ID>MaxLineLength:RagdollBindPoseTest.kt$RagdollBindPoseTest$/** root at (1, 2, 0) turned 30° about Z; arm 0.6 m along root's X turned a further 40°; hand 0.4 m along arm's X. */</ID>
     <ID>MaxLineLength:RagdollBindPoseTest.kt$RagdollBindPoseTest$RagdollBuilder.autoProfile(small).bodies.zip(auto.bodies).forEach { (s, a) -&gt; assertEquals(a.radius * 0.6f, s.radius, 1e-3f, s.bone) }</ID>
     <ID>MaxLineLength:RagdollBindPoseTest.kt$RagdollBindPoseTest$RagdollBuilder.buildInto(recorder(shapes), james, RagdollComponent(profile = profile), objectWorld = objectWorld)</ID>
@@ -3954,6 +4052,10 @@
     <ID>MaxLineLength:ShapeWireframeTest.kt$ShapeWireframeTest$val cube = listOf(-1f, 1f).flatMap { x -&gt; listOf(-1f, 1f).flatMap { y -&gt; listOf(-1f, 1f).flatMap { z -&gt; listOf(x, y, z) } } }</ID>
     <ID>MaxLineLength:SharedScriptCache.kt$SharedScriptCache.Companion$.</ID>
     <ID>MaxLineLength:SharedScriptCache.kt$SharedScriptCache.Companion$File(root, apiPackage).listFiles { f -&gt; f.extension == "class" }.orEmpty().map { it.name to it.readBytes() }</ID>
+    <ID>MaxLineLength:SightWorld.kt$SightWorld$override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?): List&lt;GameObject&gt;</ID>
+    <ID>MaxLineLength:SightWorld.kt$SightWorld$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
+    <ID>MaxLineLength:SightWorld.kt$SightWorld$override</ID>
+    <ID>MaxLineLength:SightWorld.kt$SightWorld$return</ID>
     <ID>MaxLineLength:SimplePhysics3D.kt$SimpleBody$internal</ID>
     <ID>MaxLineLength:SimplePhysics3D.kt$SimplePhysics3D$(shape as? ColliderShape.Box)?.let { OrientedBox(Vector3f(it.halfExtents).mul(scale), Vector3f(c.offset).mul(scale)) }</ID>
     <ID>MaxLineLength:SimplePhysics3D.kt$SimplePhysics3D$/** Coulomb friction (surface contacts only): a tangential impulse up to the friction times the normal impulse [j]. */</ID>
@@ -3998,12 +4100,22 @@
     <ID>MaxLineLength:SkateBailCraterSystem.kt$SkateBailCraterSystem$private val skaters = query(SkateStateComponent::class, TrailWriterComponent::class, Transform::class, topLevelOnly = true)</ID>
     <ID>MaxLineLength:SkateCharacter.kt$SkateCharacter$skate.intent = SkateIntent.read(input, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())</ID>
     <ID>MaxLineLength:SkateCharacter.kt$SkateCharacter$val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)</ID>
+    <ID>MaxLineLength:SkateCharacterTest.kt$SkateCharacterTest$val animation = SkateCharacter.components(cfg).filterIsInstance&lt;com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent&gt;().single()</ID>
+    <ID>MaxLineLength:SkateCharacterTest.kt$SkateCharacterTest$val loaded = CharacterConfigs.load&lt;SkateControllerConfig&gt;(Skater.CONFIG_PATH) { error("bundled config missing or invalid") }</ID>
+    <ID>MaxLineLength:SkateComboBehaviorTest.kt$SkateComboBehaviorTest$private fun air(frames: Int, stick: Vector2f = Vector2f())</ID>
+    <ID>MaxLineLength:SkateComboBehaviorTest.kt$SkateComboBehaviorTest$val chain = listOf(ComboMove.Air(TrickType.OLLIE), ComboMove.Grind(GrindType.FIVE_O), ComboMove.Air(TrickType.OLLIE))</ID>
     <ID>MaxLineLength:SkateFeature.kt$SkateFeature$systems.addSystem(SkateSurfaceParticlesSystem(physics.groundQueries, { hit -&gt; synchronized(surfaces) { surfaces.surfaceOf(hit) } }))</ID>
+    <ID>MaxLineLength:SkateFeatureTest.kt$SkateFeatureTest$SkateIntentSystem::class</ID>
+    <ID>MaxLineLength:SkateFeatureTest.kt$SkateFeatureTest$SkateSurfaceSystem::class</ID>
+    <ID>MaxLineLength:SkateFeatureTest.kt$SkateFeatureTest$expected.forEach { type -&gt; assertEquals(1, engine.systemManager.systems.count { type.isInstance(it) }, "$type") }</ID>
+    <ID>MaxLineLength:SkateFeatureTest.kt$SkateFeatureTest$installed.forEach { assertEquals(0, it.matchedEntities(), "${it.displayName} matched an entity in a scene without a skater") }</ID>
     <ID>MaxLineLength:SkateIntent.kt$SkateIntent.Companion$(if (actions.isDown(SkateActions.PUSH)) 1f else 0f) - (if (actions.isDown(SkateActions.BRAKE)) 1f else 0f)</ID>
     <ID>MaxLineLength:SkateIntent.kt$SkateIntent.Companion$*</ID>
     <ID>MaxLineLength:SkateIntent.kt$SkateIntent.Companion$/** Call it every frame, on foot too, so a key already held when the rider steps on is not taken for a new ollie. */</ID>
     <ID>MaxLineLength:SkateLandingLook.kt$LandingPoint$fun</ID>
     <ID>MaxLineLength:SkateLandingLook.kt$SkateLandingLookSystem$private val skaters = query(SkateStateComponent::class, IkSetup::class, RigidBody3D::class, Transform::class, topLevelOnly = true)</ID>
+    <ID>MaxLineLength:SkateLandingLookTest.kt$SkateLandingLookTest$assertEquals(expected.filterNot { it in feet.map { f -&gt; f.copy(enabled = true) } }, setup.chains.filter { it.enabled })</ID>
+    <ID>MaxLineLength:SkateLandingLookTest.kt$SkateLandingLookTest$fun</ID>
     <ID>MaxLineLength:SkateRidingClipTest.kt$SkateRidingClipTest$assertTrue(abs(p.getValue("LeftFoot").x) &lt; 0.08f &amp;&amp; abs(p.getValue("RightFoot").x) &lt; 0.08f, "feet on the deck line at t=$t")</ID>
     <ID>MaxLineLength:SkateRidingClipTest.kt$SkateRidingClipTest$assertTrue(clip.channels.all { skeleton.getBoneByName(it.targetNodeName) != null }, "clip targets bones james lacks")</ID>
     <ID>MaxLineLength:SkateRidingClipTest.kt$SkateRidingClipTest$assertTrue(machine.motionOf("push") is com.pafoid.skate.engine.animation.procedural.ProceduralClipMotion, "push keeps its procedural fallback")</ID>
@@ -4024,6 +4136,11 @@
     <ID>MaxLineLength:SkateSurfaceAudio.kt$BoardSurfaceEvents$fun</ID>
     <ID>MaxLineLength:SkateSurfaceAudio.kt$SkateSurfaceAudioSystem$events.publish(BoardSurfaceEvents.contact(board, hit, origin, body.linearVelocity, body.getRotation(), rolling))</ID>
     <ID>MaxLineLength:SkateSurfaceAudio.kt$SkateSurfaceAudioSystem$val hit = queries.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body.collisionMask, body)</ID>
+    <ID>MaxLineLength:SkateSurfaceAudioTest.kt$SkateSurfaceAudioTest$assertEquals("concrete", BoardSurfaceEvents.surfaceOf(hitOn(GameObject("Bare").addComponent(Transform()))), "a mesh without a material is concrete")</ID>
+    <ID>MaxLineLength:SkateSurfaceAudioTest.kt$SkateSurfaceAudioTest$private fun hitOn(go: GameObject?, point: Vector3f = Vector3f(1f, 0f, 2f))</ID>
+    <ID>MaxLineLength:SkateSurfaceAudioTest.kt$SkateSurfaceAudioTest$val e = BoardSurfaceEvents.contact(board, hitOn(mesh("Ramp", "plywood")), Vector3f(), Vector3f(3f, -1f, -0.5f), heading, rolling = true)</ID>
+    <ID>MaxLineLength:SkateSurfaceAudioTest.kt$SkateSurfaceAudioTest$val noHit = BoardSurfaceEvents.contact(board, null, Vector3f(4f, 1f, 0f), Vector3f(0f, 0f, 5f), Quaternionf(), rolling = true)</ID>
+    <ID>MaxLineLength:SkateSurfaceAudioTest.kt$SkateSurfaceAudioTest.Rig.&lt;no name provided&gt;$override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?)</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticles$/** The terrain's macro colour (pale beach sand, red desert sand); null when the hit is not a terrain with a macro map. */</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticles$if (impact &lt; t.landingParticleImpact) 0f else (impact * t.particleScalePerImpact).coerceIn(MIN_SCALE, t.maxParticleScale)</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$SkateBailCrater.entered(before, state) -&gt; burst(go, skater, SkateSurfaceParticles.Kind.BAIL, t.bailParticleScale)</ID>
@@ -4033,24 +4150,74 @@
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val anchor = (if (skater.mounted &amp;&amp; kind != SkateSurfaceParticles.Kind.BAIL) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val lateral = if (velocity != null &amp;&amp; track.moved &gt; 1) SkateSurfaceParticles.lateralAccel(track.velocity, velocity, dt) else 0f</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem.Burst$data</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$assertEquals(0f, SkateSurfaceParticles.lateralAccel(Vector3f(0.1f, 0f, 0f), Vector3f(0f, 0f, 0.1f), dt), "too slow to turn")</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$assertEquals(SkateSurfaceParticles.MIN_SCALE, SkateSurfaceParticles.landingScale(2f, t.copy(particleScalePerImpact = 0.01f)))</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$assertNull(SkateSurfaceParticles.groundColor(PhysicsHit(mesh("Box", "sand"), Vector3f(), Vector3f(0f, 1f, 0f), 0f), Vector3f()), "a mesh has no macro colour")</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$private</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$val sand = SkateSurfaceParticlesSystem(queries, { com.pafoid.skate.engine.terrain.surface.SurfaceTypes.SAND }).also { it.init(scene) }</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest$val terrain = TerrainComponent(sizeMetres = 64f, sampleSpacing = 1f, chunkQuads = 16).apply { applyPreset(TerrainPreset.FLAT) }</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest.&lt;no name provided&gt;$override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:SkateSurfaceParticlesTest.kt$SkateSurfaceParticlesTest.&lt;no name provided&gt;$under?.let { probes += Vector3f(from); PhysicsHit(it, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), 0.5f) }</ID>
     <ID>MaxLineLength:SkateSurfaceResponse.kt$SkateSurfaceResponse$/** On a slippery surface the travel turns from [current] toward [wanted] at a grip-scaled rate, so a carve slides. */</ID>
     <ID>MaxLineLength:SkateSurfaceResponse.kt$SkateSurfaceResponse$fun</ID>
     <ID>MaxLineLength:SkateSurfaceResponse.kt$SkateSurfaceResponse$val absorbed = (surface.sinkDepth * tuning.impactAbsorbPerMetre).coerceIn(0f, tuning.maxImpactAbsorb.coerceIn(0f, 1f))</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$assertEquals(SurfaceTypes.SAND.sinkDepth, walker.footIk!!.sinkDepth, 1e-6f, "walking feet go into the sand (GPL-59)")</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$assertEquals(cfg.surfaceResponse.minWalkScale, SkateSurfaceResponse.walkScale(SurfaceTypes.SNOW, cfg.surfaceResponse.copy(walkSlowPerMetre = 100f)))</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$assertSame(SurfaceTypes.SAND, skate.groundSurface, "nothing under the board keeps the last surface for the landing")</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$private</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$repeat(120) { speed = b.update(input(speed, stick = Vector2f(0f, 1f)), dt).horizontalVelocity?.length() ?: speed }</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$val m = update(input(r.speed, r.yaw, if (r.speed &gt; 1e-3f) r.travelYaw else Float.NaN, push = push, stick = stick), dt)</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest.&lt;no name provided&gt;$override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest.Ride$private</ID>
     <ID>MaxLineLength:SkateSurfaceSystem.kt$SkateGroundSurface$/** A null [hit] keeps the last surface for the landing. Out of the air the new surface counts at once, so a landing on sand is soft. */</ID>
     <ID>MaxLineLength:SkateSystems.kt$block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }</ID>
+    <ID>MaxLineLength:SkateTrickCompletedTest.kt$SkateTrickCompletedTest$rider = GameObject("Skater").addComponent(PlayerController()).withSkateComponents().skater.also { it.mounted = true }</ID>
     <ID>MaxLineLength:SkateTrickInput.kt$SkateTrickInput$turning = !lastAngle.isNaN() &amp;&amp; abs(Math.toDegrees(MotionMath.wrapAngle(angle - lastAngle).toDouble())) &gt; s.turningDegPerFrame</ID>
     <ID>MaxLineLength:SkateTrickInputComponent.kt$SkateTrickInputComponent$/** Its `controls` section tunes each scheme's thresholds; by default the skater config, so the project's copy applies. */</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$// 9 frames of a 0.3 s shove-it: the trick flick's snap has turned the board as far as its timing says (135° at snap 2).</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$Frame(FakeActions(pressed = setOf(SkateActions.FLIP), values = mapOf(SkateActions.STEER to x, SkateActions.LEAN to y)))</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$SkateIntent.read(CharacterInput(digitalMove = keyboard, actions = FakeActions()), config.input, scheme, Vector2f(0f, y))</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$TrickType.THREE_SIXTY_SHOVE_IT -&gt; back + arc(-90f, -450f, 19).map(::stick) + hold(12) { stick(Vector2f(0f, -1f)) }</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$assertEquals(Vector2f(0f, -1f), SkateIntent.rideMove(FakeActions(down = setOf(SkateActions.BRAKE)), keyboard = true))</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$assertEquals(false, intent(ControlSchemes.BUTTONS, 1f, keyboard = true).pushHeld, "the keyboard pushes with its own key")</ID>
+    <ID>MaxLineLength:SkateTricksTest.kt$SkateTricksTest$val turned = 180f * com.pafoid.skate.engine.gameplay.Flick.timing(config.tricks.trickFlick.snap, rider.skate.trickTime / config.tricks.shoveItSec)</ID>
+    <ID>MaxLineLength:SkateboardModelTest.kt$SkateboardModelTest$assertTrue(SkateboardShape.kick(0f) == 0f &amp;&amp; SkateboardShape.kick(0.4f) &gt; 0.03f &amp;&amp; SkateboardShape.kick(-0.4f) &gt; 0.03f)</ID>
+    <ID>MaxLineLength:SkateboardModelTest.kt$SkateboardModelTest$every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }</ID>
+    <ID>MaxLineLength:SkateboardModelTest.kt$SkateboardModelTest$val (min, max) = bounds.let { (lo, hi) -&gt; Vector3f(lo).add(visual.translation) to Vector3f(hi).add(visual.translation) }</ID>
     <ID>MaxLineLength:SkateboardShape.kt$SkateboardShape$for (x in listOf(-WHEEL_X, WHEEL_X)) mesh.append(wheel(), Matrix4f().translate(x, WHEEL_RADIUS, z).rotateZ(-PI.toFloat() / 2f))</ID>
     <ID>MaxLineLength:SkateboardShape.kt$SkateboardShape$val top = { z: Float, x: Float -&gt; Vector3f(x, DECK_TOP + kick(z) + CONCAVE * (x / HALF_WIDTH) * (x / HALF_WIDTH), z) }</ID>
+    <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$assertTrue(socket(Skateboard.NOSE_GRAB).getComponent&lt;Transform&gt;()!!.translation.z &gt; front.z, "nose grab ahead of the front foot")</ID>
+    <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$assertTrue(socket(Skateboard.TAIL_GRAB).getComponent&lt;Transform&gt;()!!.translation.z &lt; back.z, "tail grab behind the back foot")</ID>
+    <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$val limbTargets = IkPreset.SKATER.chains.filter { it.kind == IkChainKind.LIMB &amp;&amp; it.target.isNotEmpty() }.map { it.target }</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$.</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$assertTrue(f.minX &gt;= -half &amp;&amp; f.maxX &lt;= half &amp;&amp; f.minZ &gt;= -half &amp;&amp; f.maxZ &lt;= half, "$name $f is off the floor")</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$listOf("Street_EuroGap", "Flat_Bank", "Flat_Kicker", "Transition_Bank").forEach { assertTrue(highEndIsNorth(it), "$it rises toward +Z") }</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$return Footprint(world.minOf { it.x }, world.maxOf { it.x }, world.minOf { it.z }, world.maxOf { it.z }, world.maxOf { it.y })</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val vs = obj.readLines().filter { it.startsWith("v ") }.map { l -&gt; l.trim().split(Regex("\\s+")).let { Vector3f(it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val world = vs.map { v -&gt; Vector3f(if (turned) -v.x else v.x, v.y, if (turned) -v.z else v.z).mul(t.scale).add(t.translation) }</ID>
+    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$/** Its +Z end is a vertical drop, so set flush against a [steps]-stair's landing ([euroGapOffset]) it leads onto the stairs. */</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$fun</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$listOf(Vector3f(0f, 0.9f, -1.6f), Vector3f(0f, 0.9f, -0.5f), Vector3f(0f, 0.5f, 0.5f), Vector3f(0f, 0.5f, 1.6f))</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$val collisionWall = transition(height, radius, steps = TRANSITION_STEPS / 2).map { Vector2f(floorRadius + it.x, it.y) }</ID>
+    <ID>MaxLineLength:SkateparkShapesTest.kt$SkateparkShapesTest$assertEquals(entry.modelPath, "assets/" + EngineDefaults.logicalPath(entry.bundledModelPath), "$type model is not its engine default")</ID>
+    <ID>MaxLineLength:SkateparkShapesTest.kt$SkateparkShapesTest$assertTrue(entry.bundledModelPath in EngineDefaults.CATALOG, "$type model not in the engine defaults catalog")</ID>
+    <ID>MaxLineLength:SkateparkShapesTest.kt$SkateparkShapesTest$assertTrue(tops.zipWithNext().all { (a, b) -&gt; b.second &lt;= a.second + 1e-4f }, "quarter pipe not rising toward -Z: $tops")</ID>
+    <ID>MaxLineLength:SkateparkShapesTest.kt$SkateparkShapesTest$p.x in min.x - slack..max.x + slack &amp;&amp; p.y in min.y - slack..max.y + slack &amp;&amp; p.z in min.z - slack..max.z + slack</ID>
     <ID>MaxLineLength:Skater.kt$Skater$addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))</ID>
     <ID>MaxLineLength:Skater.kt$Skater$if (skeletonComponent == null) animator.animations.addAll(animations) else animations.forEach { animator.addAnimation(it) }</ID>
     <ID>MaxLineLength:Skater.kt$Skater.Companion$IkPreset.SKATER.chains.map { if (it.kind == IkChainKind.LIMB &amp;&amp; it.target.isNotEmpty()) it.copy(enabled = false) else it }</ID>
     <ID>MaxLineLength:Skater.kt$Skater.Companion$val</ID>
     <ID>MaxLineLength:Skater.kt$Skater.Companion$vault = false</ID>
+    <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "skate.hat", "equip": { "slot": "HEAD", "model": "Assets/Models/beanie.obj" } }""")</ID>
+    <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$assertEquals(SkateItems.GLASSES, w.skater.getComponent&lt;com.pafoid.skate.engine.ecs.components.InventoryComponent&gt;()!!.inventory.slots[0]!!.itemId)</ID>
+    <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$val glassesAt = toSkater.transformPosition(glasses.getComponent&lt;Transform&gt;()!!.worldMatrix.getTranslation(Vector3f()))</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$MeshPart(vertices = firstArg(), texCoords = secondArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$assertEquals(Vector4f(0.8f, 0.32f, 0.08f, 1f), rc.materialOverrides.getValue("jacket").baseColor, "orange through the item's override")</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$assertSame(skater.getComponent&lt;SkeletonComponent&gt;(), SkinSource.skeletonOf(worn, rc.model), "the skater's palette skins it")</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$val appearance = AppearanceSystem(events, items) { path -&gt; if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }</ID>
+    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertEquals("falling idle", clipName("C:\\proj\\Assets\\EngineDefaults\\Characters\\animations\\falling idle.fbx"))</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertEquals(emptyList&lt;String&gt;(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertFalse(runCatching { withoutClip.useController(asset, rig) }.isSuccess, "procedural slot needs a humanoid rig")</ID>
@@ -4061,11 +4228,29 @@
     <ID>MaxLineLength:SkaterPredictionStep.kt$SkaterPredictionStep$private fun onGrid(v: Float)</ID>
     <ID>MaxLineLength:SkaterPredictionStep.kt$SkaterPredictionStep$transform.rotation.y = Quantize.toFloat(Quantize.toInt(wrapDegrees(Math.toDegrees(yaw)), TransformReplicator.ROT_SCALE), TransformReplicator.ROT_SCALE)</ID>
     <ID>MaxLineLength:SkaterPredictionStep.kt$SkaterPredictionStep$val</ID>
+    <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$assertEquals(1f, SkaterPredictionStep.speed(go), 1e-2f, "capped at the component's push speed, not the config's")</ID>
+    <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$assertTrue(script.any { it.ollie } &amp;&amp; serverStates.any { it[schema.fieldCount - NET_STATE_SIZE + SkaterPredictionStep.STATE] == SkateState.AIR.ordinal })</ID>
+    <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$if (session.lastInputSeq != sentBefore) clientStates[session.lastInputSeq] = session.predicting.predictor!!.predictedState!!.copyOf()</ID>
+    <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$private</ID>
+    <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$val go = skater().also { it.addComponent(com.pafoid.skate.engine.ecs.components.SkateStateComponent().apply { push.maxSpeed = 1f }) }</ID>
+    <ID>MaxLineLength:SkaterRigs.kt$if (getComponent&lt;CharacterAnimationComponent&gt;() == null) addComponent(CharacterAnimationComponent(config.blendTimes))</ID>
+    <ID>MaxLineLength:SkaterRigs.kt$internal fun skaterPreset(): SkateControllerConfig</ID>
+    <ID>MaxLineLength:SkaterRigs.kt$internal</ID>
+    <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertFalse</ID>
+    <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertTrue(Skater.DEFAULT_ANIMATIONS.any { it.endsWith("/$clip.skanim") }, "$clip in ${Skater.DEFAULT_ANIMATIONS}")</ID>
+    <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertTrue(pool.depth &gt;= skater.diveInMinDepth &amp;&amp; pool.depth &gt; skater.bodyHeight, "the skater swims and dives in")</ID>
+    <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertTrue(top - treadingFeet in skater.climbOutMinHeight..skater.climbOutMaxHeight, "reach: ${top - treadingFeet}")</ID>
+    <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$listOf("swim_tread", "swim_surface", "swim_under", "swim_under_idle", "swim_dive_in", "parkour_climb_up")</ID>
     <ID>MaxLineLength:SkeletonComponent.kt$SkeletonComponent$val positions = pose.skeleton.getAllBones().map { Matrix4f(it.inverseBindMatrix).invert().getTranslation(Vector3f()) }</ID>
     <ID>MaxLineLength:SkeletonConfig.kt$ResolvedSkeleton$val enabledSlots: Set&lt;String&gt; = config.slots.filter { s -&gt; s.socket == null || bones[s.socket] != null }.map { it.id }.toSet()</ID>
     <ID>MaxLineLength:SkeletonConfig.kt$SkeletonConfig$copy(slots = if (slots.any { it.id == slot.id }) slots.map { if (it.id == slot.id) slot else it } else slots + slot)</ID>
     <ID>MaxLineLength:SkeletonConfig.kt$SkeletonConfig.Companion$/** Offsets in metres in bone space, measured on the james rig (Mixamo, Y up, facing +Z, head bone at the skull's base). */</ID>
     <ID>MaxLineLength:SkeletonConfig.kt$SkeletonConfig.Companion$val</ID>
+    <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val config = SkeletonConfig(sockets = listOf(Socket("tail", "mixamorig:Spine")), slots = listOf(SlotDef("TAIL", "tail")))</ID>
+    <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val config = SkeletonConfig.HUMANOID.withSlot(SlotDef("BACK", "torso")).renameSlot("HANDS", "RIGHT_HAND").withoutSlot("LEGS")</ID>
+    <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val partial = CharacterConfigs.decode("a.skeleton.json", """{ "slots": [ { "id": "HEAD", "socket": "head" }, { "id": "TAIL" } ] }""") { SkeletonConfig() }</ID>
+    <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!</ID>
+    <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val sockets = CharacterConfigs.decode("b.skeleton.json", """{ "sockets": [ { "name": "head", "bone": "HEAD", "offset": { "y": 0.2 } } ] }""") { SkeletonConfig() }</ID>
     <ID>MaxLineLength:SkinSource.kt$PartOverrides$if (rc.materialOverrides.isNotEmpty() &amp;&amp; own.name.isNotEmpty()) rc.materialOverrides[own.name]?.let { return it }</ID>
     <ID>MaxLineLength:SkinSource.kt$SkinSource$fun skeletonOf(go: GameObject, model: `3dModel`?): SkeletonComponent?</ID>
     <ID>MaxLineLength:SkinnedChildMeshTest.kt$SkinnedChildMeshTest$.</ID>
@@ -4113,6 +4298,10 @@
     <ID>MaxLineLength:SpotFollow.kt$SpotFollow$fun</ID>
     <ID>MaxLineLength:SpriteAtlas.kt$SpriteAtlas$require</ID>
     <ID>MaxLineLength:SpriteAtlas.kt$SpriteAtlas$val sprite = Sprite(texture, arrayOf(Vector2f(u1, top), Vector2f(u1, bottom), Vector2f(u0, bottom), Vector2f(u0, top)))</ID>
+    <ID>MaxLineLength:StairsFootIkTest.kt$StairsFootIkTest$assertEquals(SWING_SPEED, FootPlacement.swingThreshold(SWING_SPEED, 0f), "standing or walking in place: the fixed threshold")</ID>
+    <ID>MaxLineLength:StairsFootIkTest.kt$StairsFootIkTest$assertFalse(FootPlacement.landingPoint(Vector3f(0f, 0f, 0.2f), Vector3f(0f, 0f, 1.2f), LOOKAHEAD, MAX_LOOKAHEAD, threshold, planted))</ID>
+    <ID>MaxLineLength:StairsFootIkTest.kt$StairsFootIkTest$assertFalse(FootPlacement.landingPoint(Vector3f(0f, 0f, 0.2f), Vector3f(0f, 0f, 3f), 0f, MAX_LOOKAHEAD, SWING_SPEED, off), "lookahead 0 is off")</ID>
+    <ID>MaxLineLength:StairsFootIkTest.kt$StairsFootIkTest$assertTrue(FootPlacement.landingPoint(Vector3f(0f, 0f, 0.2f), Vector3f(0f, 0f, 3.8f), LOOKAHEAD, MAX_LOOKAHEAD, threshold, planted))</ID>
     <ID>MaxLineLength:StateIkWeightsTest.kt$StateIkWeightsTest$val old = animationControllerFromJson("""{"name":"c","defaultState":"a","states":[{"name":"a","motion":"m"}]}""")</ID>
     <ID>MaxLineLength:SteamCmd.kt$JdkSteamCmdRunner$override</ID>
     <ID>MaxLineLength:SteamCmdInstaller.kt$JdkSteamCmdDownloader$val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build()</ID>
@@ -4280,6 +4469,16 @@
     <ID>MaxLineLength:SwimControllerTest.kt$SwimControllerTest$val</ID>
     <ID>MaxLineLength:SwimDive.kt$SwimDive$/** Follows `swim_dive_in`'s root movement from its highest point: the body is already in the air when it reaches the water. */</ID>
     <ID>MaxLineLength:SwimDive.kt$SwimDive$/** `swim_dive_in`'s measurements (1.2 s, 4.04 m forward, 1.6 m down, highest at a quarter), for when no clip loads. */</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(SwimState.NONE, SwimStep.update(c, SwimInput(bodyVelocity = Vector3f(1f, -3f, 0f)), touching(), dt).state, "walking in")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(SwimState.NONE, SwimStep.update(c, SwimInput(bodyVelocity = Vector3f(5f, 0f, 0f)), touching(), dt).state, "running in")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(SwimState.NONE, SwimStep.update(c, runningJump, SwimWater().set(false, 0f, 0f), dt).state, "not in water yet")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(SwimState.NONE, SwimStep.update(c, runningJump, touching(depth = 1f), dt).state, "shallow: lands and wades")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(c.hopSpeed, SwimStep.update(c, SwimInput(), water, dt).velocity!!.y, 1e-5f, "pushes for the hop time")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertEquals(c.hopSpeed, SwimStep.update(c, SwimInput(jumpPressed = true), water, dt).velocity!!.y, 1e-5f, "the hop")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertTrue(!SwimStep.ridesIntoDeepWater(c, feetAboveSurface = 0.1f, depth = deep - 0.1f), "wading depth: rides on")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$assertTrue(SwimStep.ridesIntoDeepWater(c, feetAboveSurface = 0.1f, depth = 3f), "on a floating board in a basin")</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$private fun touching(headDepth: Float = -1.5f, depth: Float = 4f)</ID>
+    <ID>MaxLineLength:SwimEntryExitTest.kt$SwimEntryExitTest$repeat((SwimDive.length(SwimDive.FALLBACK) / dt).toInt() + 2) { SwimStep.update(c, SwimInput(), SwimWater().set(true, 0.8f, -0.2f), dt) }</ID>
     <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings"), engineRoot = engineRoot).pack(p, outputDir = out))</ID>
     <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$return Serializer().decode&lt;Atlas&gt;(bin.copyOfRange(4, header).toString(Charsets.UTF_8)).values.flatten().map { it.path }.toSet()</ID>
     <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$val p = Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
@@ -4288,6 +4487,17 @@
     <ID>MaxLineLength:SwimStep.kt$SwimStep$input.crouchHeld || (moving &amp;&amp; input.move.y &gt; 0f &amp;&amp; lookPitch(input) &lt; -c.diveLookPitch) -&gt; SwimState.DIVE</ID>
     <ID>MaxLineLength:SwimStep.kt$SwimStep$return forward.mul(stick.y).add(right.mul(stick.x)).let { if (it.length() &gt; 1f) it.normalize() else it }.mul(speed)</ID>
     <ID>MaxLineLength:SwimStep.kt$SwimStep$val forward = Vector3f(input.cameraForward).let { if (it.length() &gt; 1e-5f) it.normalize() else Vector3f(0f, 0f, -1f) }</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(0f, m.velocity!!.distance(Vector3f(down).mul(c.underSpeed)), 1e-3f, "along the view, down included")</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.DIVE, SwimStep.update(c, SwimInput(move = Vector2f(0f, 1f), cameraForward = steep), surface(), dt).state)</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.NONE, SwimStep.update(c, SwimInput(), SwimWater().set(true, 0.4f, -1f), dt).state, "waist deep: walks")</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.NONE, SwimStep.update(c, SwimInput(allowed = false), under(), dt).state, "mounting or a parkour move ends it")</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.SURFACING, SwimStep.update(c, SwimInput(jumpHeld = true), surface(headAbove = 0.05f), dt).state)</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.TREAD, SwimStep.update(c, SwimInput(), SwimWater().set(true, 0.5f, -0.6f), dt).state, "between exit and enter")</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals(SwimState.UNDER_IDLE, SwimStep.update(c, SwimInput(crouchHeld = true), surface(headAbove = 0.05f), dt).state)</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertEquals</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$assertTrue(SwimStep.update(c, SwimInput(), surface(headAbove = -0.2f), dt).velocity!!.y &gt; 0f, "head under: floats up")</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$private</ID>
+    <ID>MaxLineLength:SwimStepTest.kt$SwimStepTest$val input = SwimInput(move = Vector2f(0f, 1f), cameraForward = look(1f, -0.3f, 0f), cameraRight = Vector3f(0f, 0f, 1f))</ID>
     <ID>MaxLineLength:SwimSystem.kt$SwimSystem$after == SwimState.DIVE || after == SwimState.DIVE_IN -&gt; events?.publish(SwimDived(go, after == SwimState.DIVE_IN))</ID>
     <ID>MaxLineLength:SwimSystem.kt$SwimSystem$if (skeleton == null) null else go.getComponent&lt;Animator&gt;()?.rootBone(skeleton) ?: RootBone.resolve(skeleton)</ID>
     <ID>MaxLineLength:SwimSystem.kt$SwimSystem$listOf(LocomotionSystem::class, CharacterMotionSystem::class, CharacterAnimationSystem::class, FootIkSystem::class)</ID>
@@ -4657,6 +4867,50 @@
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$c.pending += TrailStampRequest(at.x, at.z, at.x + d.x * length, at.z + d.z * length, at.y, c.bodyRadius, strength, TrailStampKind.BODY)</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$c.pending += TrailStampRequest(cx - f.x * half, cz - f.z * half, cx + f.x * half, cz + f.z * half, feet.y, c.footRadius, c.footStrength, TrailStampKind.FOOT)</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$if (last != null) c.pending += TrailStampRequest(last.x, last.z, p.x, p.z, p.y, c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL)</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$.</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$assertEquals(c.bodyStrength * TrailWriters.MIN_CRATER_SHARE, c.pending[2].strength, 1e-5f, "still a dent standing still")</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$assertTrue(stamps.all { it.kind == TrailStampKind.WHEEL &amp;&amp; it.radius == c.wheelRadius &amp;&amp; it.strength == c.wheelStrength })</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$fun table(name: String)</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private fun board()</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; stamps += TrailStampRequest(ax, az, bx, bz, 0f, radius, strength, kind); true }</ID>
+    <ID>MaxLineLength:TrailWritersTest.kt$TrailWritersTest$private</ID>
+    <ID>MaxLineLength:TraversalClimbOutTest.kt$TraversalClimbOutTest$assertEquals(TraversalEvent.NONE, deckStep.climbOut(TraversalComponent(climbOut = false), treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))</ID>
+    <ID>MaxLineLength:TraversalClimbOutTest.kt$TraversalClimbOutTest$assertEquals(TraversalEvent.NONE, deckStep.climbOut(busy, treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))</ID>
+    <ID>MaxLineLength:TraversalClimbOutTest.kt$TraversalClimbOutTest$assertEquals(TraversalEvent.NONE, step.climbOut(TraversalComponent(), treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))</ID>
+    <ID>MaxLineLength:TraversalClimbOutTest.kt$TraversalClimbOutTest$assertEquals(TraversalEvent.STARTED, TraversalStep(world).climbOut(c, treader(), input(), swim.climbOutMinHeight, swim.climbOutMaxHeight))</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$TraversalInput(north, speed, grounded = !b.kinematic &amp;&amp; b.position.y &lt; 0.01f, jumpPressed = jump, move = move, dropPressed = drop)</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$TraversalState.entries.filter { it != TraversalState.NONE }.forEach { assertTrue(c.animationOf(it.name) != null, "$it") }</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$Vector3f(0f, 0f, 0.5f)</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(0.35f, b.position.y, 1e-4f, "its missing top window comes from the built-in one: still onto the tread")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(TraversalEvent.NONE, step.update(TraversalComponent(), b, input(b), dt), "standing still: not walking into it")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(TraversalEvent.NONE, step.update(TraversalComponent(), plain, input(plain, move = north), dt), "a wall needs the jump")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(TraversalEvent.NONE, step.update(TraversalComponent(climb = false), plain, input(plain, jump = true), dt))</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "refusal: ${c.lastClimbRefusal}")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, move = north), dt), "${c.lastReading} ${c.lastClimbRefusal}")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(b.position.y + c.climbTuning.handHeight, goals.getValue(TraversalGoals.LEFT_HAND).position.y, 1e-4f)</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertEquals(setOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND, TraversalGoals.LEFT_FOOT, TraversalGoals.RIGHT_FOOT), goals.keys)</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertTrue(events.size in 50..70, "the down clip's pace: ${events.size} frames for ${MoveClips.WALL_UP.at(1f).y} m")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertTrue(goals.getValue(TraversalGoals.LEFT_HAND).position.x &gt; goals.getValue(TraversalGoals.RIGHT_HAND).position.x)</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$assertTrue(move.at(top.end).distance(Vector3f(0f, 0.35f, 1f + c.climbTuning.stepInset)) &lt; 0.03f, "the window ends on the target: ${move.at(top.end)}")</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$private</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$val slow = MoveClips.keyed("parkour_step_up", 2f, listOf(0f to Vector3f(), 0.35f to Vector3f(0f, 0f, 0.25f), 1f to Vector3f(0f, 0.6f, 1f)))</ID>
+    <ID>MaxLineLength:TraversalClimbTest.kt$TraversalClimbTest$world.box("Ladder", Vector3f(-0.3f, 0f, 1f), Vector3f(0.3f, 2.5f, 1.1f)).addComponent(ClimbableComponent(ClimbKind.LADDER))</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$LedgeTuning::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { "component.LedgeTuning.${it.name}" }</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$TraversalInput(north, body.speed, grounded = !body.kinematic &amp;&amp; body.position.y &lt; 0.01f, jumpPressed = jump, move = move, dropPressed = drop)</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertEquals(0f, weight(TraversalState.CLIMB_UP, tuning.climbDurationSec * 0.7f, TraversalGoals.HIPS), "off the wall once over the top")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true), dt), "falling, a jump does not grab again")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertEquals(TraversalEvent.NONE, step.update(c, b, input(b, jump = true).copy(grounded = false), dt), "air grab off")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "jump near the wall grabs (${c.lastLedgeRefusal}, ${c.lastReading})")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$assertTrue(heights.size &gt;= (tuning.grabDurationSec / dt).toInt() - 1, "takes the grab's duration: ${heights.size} frames")</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$fun table(name: String)</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$listOf(TraversalGoals.LEFT_FOOT, TraversalGoals.RIGHT_FOOT, TraversalGoals.HIPS).forEach { assertEquals(0f, goals.getValue(it).weight) }</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$listOf(hold.leftHand(tuning), hold.rightHand(tuning)).forEach { assertEquals(2f, it.y, 1e-4f, "hands on the edge") }</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$private</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$repeat(((0.5f - 0.05f) / dt).toInt()) { assertEquals(TraversalEvent.NONE, step.update(c, b, input(b), dt), "too soon after letting go") }</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest$repeat(10) { assertEquals(TraversalEvent.NONE, step.update(c, b, input(b).copy(grounded = false), dt), "feet at $y") }</ID>
+    <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest${ c: TraversalComponent, b: SlidingBody -&gt; step.update(c, b, input(b, move = Vector3f(north).negate()), dt) }</ID>
     <ID>MaxLineLength:TransparentPassTest.kt$TransparentPassTest$assertEquals(listOf("begin backbuffer layer=0 clear=false viewport=null", "end"), device.events.filter { it.startsWith("begin") || it == "end" }.map { it.replace(Regex("viewport=.*"), "viewport=null") })</ID>
     <ID>MaxLineLength:TransparentPassTest.kt$TransparentPassTest$assertFalse(GeometryPass.isBlended(renderComponent(AlphaMode.BLEND, override = Material(alphaMode = AlphaMode.OPAQUE))))</ID>
     <ID>MaxLineLength:TransparentPassTest.kt$TransparentPassTest$assertTrue(GeometryPass.isBlended(renderComponent(AlphaMode.OPAQUE, override = Material(alphaMode = AlphaMode.BLEND))))</ID>
@@ -4675,6 +4929,8 @@
     <ID>MaxLineLength:TraversalSensor.kt$TraversalSensor$val base = TraversalResult(TraversalMove.NONE, Vector3f(ledge.point), Vector3f(ledge.wallNormal), ledge.height, distance, gameObject = ledge.gameObject)</ID>
     <ID>MaxLineLength:TraversalSensor.kt$TraversalSensor$val result = TraversalResult(TraversalMove.STEP, Vector3f(ground.point), Vector3f(ground.normal), rise, bands.stepReach, gameObject = ground.gameObject)</ID>
     <ID>MaxLineLength:TraversalSensor.kt$TraversalSensor$val top = probes.groundNormal(over, u, above = DEPTH_PROBE, below = DEPTH_PROBE, layerMask = layerMask, exclude = exclude)</ID>
+    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest$assertEquals(TraversalMove.VAULT, sensor.classify(origin, Vector3f(sin(b).toFloat(), 0f, cos(b).toFloat())).move, "30 degrees is inside the band")</ID>
+    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest$assertTrue(r.landing!!.z &gt; 1.2f &amp;&amp; abs(r.landing!!.y) &lt; 1e-3f, "lands on the floor behind the box: ${r.landing}")</ID>
     <ID>MaxLineLength:TraversalStep.kt$TraversalStep$*</ID>
     <ID>MaxLineLength:TraversalStep.kt$TraversalStep$/** The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the climb. */</ID>
     <ID>MaxLineLength:TraversalStep.kt$TraversalStep$c.hold = LedgeHold(Vector3f(reading.edge), normal, LedgePlanner.rightOf(Vector3f(normal).negate()), -1f, 1f, 0f, reading.gameObject)</ID>
@@ -4703,6 +4959,18 @@
     <ID>MaxLineLength:TraversalSystem.kt$TraversalSystem$if (skeleton == null) null else go.getComponent&lt;Animator&gt;()?.rootBone(skeleton) ?: RootBone.resolve(skeleton)</ID>
     <ID>MaxLineLength:TraversalSystem.kt$TraversalSystem$listOf(LocomotionSystem::class, CharacterMotionSystem::class, CharacterAnimationSystem::class, IkSetupSystem::class)</ID>
     <ID>MaxLineLength:TraversalSystem.kt$TraversalSystem$move</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(TraversalEvent.NONE, step.update(c, b, TraversalInput(north, 6f, grounded = false, jumpPressed = true), dt))</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(TraversalEvent.STARTED, step.update(c, b, TraversalInput(north, 6f, grounded = true, jumpPressed = true), dt))</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(VaultRefusal.NO_LANDING, VaultPlanner.plan(Vector3f(), 3f, reading.copy(landing = null), VaultTuning(), TraversalBands(), world, -1).refusal)</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertFalse(run(TraversalComponent(autoVault = false), speed = 6f).started, "auto vault off: only the jump vaults")</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$fields(TraversalBands::class.java, "component.TraversalBands")</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$fun table(name: String)</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$fun</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$listOf("vault", "autoVault", "autoVaultSpeed", "bands", "vaultTuning", "animations", "runtime", "state", "ahead", "lastRefusal")</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$private</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$val plan = VaultPlanner.plan(Vector3f(0f, 0f, 2.2f), 3f, reading, VaultTuning(), TraversalBands(), world, -1).plan!!</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$val result = VaultPlanner.plan(Vector3f(0f, 0f, 2.2f), 3f, reading.copy(landing = Vector3f(0f, 0f, 4.5f)), stiff, TraversalBands(), world, -1)</ID>
+    <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$val wild = TraversalBands().apply { stepMaxHeight = 2f; vaultMaxHeight = 1f; ledgeMaxHeight = 0.5f; reach = -1f; holdFrames = -3 }</ID>
     <ID>MaxLineLength:Tricks.kt$BodySpin.Companion$/** To the nearest 180° (null under 90°). Turning right is backside for a regular rider and frontside for a goofy one. */</ID>
     <ID>MaxLineLength:Tricks.kt$TrickType$/** Every control scheme can do each of these. Flips spin the board around its long axis, shove-its around the vertical. */</ID>
     <ID>MaxLineLength:UiBatchRenderer.kt$UiBatchRenderer$input = device.createVertexInput(device.createVertexLayout(VertexLayouts.BATCH_2D), listOf(vertices), indices)</ID>
@@ -5074,6 +5342,8 @@
     <ID>MultiLineIfElse:PrecompiledScripts.kt$PrecompiledKotlinScriptHost.&lt;no name provided&gt;$throw ScriptInstantiationException(listOf(ScriptError(path, null, null, "Script class ${type.name} needs a ${p.simpleName}")))</ID>
     <ID>MultiLineIfElse:Prediction.kt$ClientPredictor$correction.fill(0f)</ID>
     <ID>MultiLineIfElse:Prediction.kt$ClientPredictor$for (i in 0 until 3) correction[i] += (previous[posOffset + i] - state[posOffset + i]) / TransformReplicator.POS_SCALE</ID>
+    <ID>MultiLineIfElse:PrefabColliderBoundsTest.kt$PrefabColliderBoundsTest$"$type ${axes.joinToString { it.first }}: mesh $meshMin..$meshMax, collider $colMin..$colMax"</ID>
+    <ID>MultiLineIfElse:PrefabColliderBoundsTest.kt$PrefabColliderBoundsTest$null</ID>
     <ID>MultiLineIfElse:PrefabsGenerator.kt$PrefabsGenerator$Animation(path.substringAfterLast('/').substringBeforeLast('.'), emptyList(), 0f, path)</ID>
     <ID>MultiLineIfElse:PrefabsGenerator.kt$PrefabsGenerator$assetsManager.loadAnimationSync(path)</ID>
     <ID>MultiLineIfElse:ProjectExporter.kt$ExportProgress$(step.ordinal + fraction.coerceIn(0f, 1f)) / ExportStep.DONE.ordinal</ID>
@@ -5259,6 +5529,7 @@
     <ID>NoBlankLineBeforeRbrace:Floor.kt$Floor$ </ID>
     <ID>NoBlankLineBeforeRbrace:PhysicsSystem.kt$PhysicsSystem$ </ID>
     <ID>NoBlankLineBeforeRbrace:RenderComponent.kt$RenderComponent$ </ID>
+    <ID>NoBlankLineBeforeRbrace:SkateparkShapesTest.kt$SkateparkShapesTest$ </ID>
     <ID>NoBlankLineBeforeRbrace:Sprite.kt$Sprite$ </ID>
     <ID>NoConsecutiveBlankLines:Animation.kt$ </ID>
     <ID>NoConsecutiveBlankLines:BoneNameMapper.kt$BoneNameMapper$ </ID>
@@ -5619,6 +5890,7 @@
     <ID>ReturnCount:ShaderSourceResolver.kt$ShaderSourceResolver$private fun project(id: String): ShaderSource?</ID>
     <ID>ReturnCount:ShadowLayerCache.kt$ShadowLayerCache$fun needsRender(layer: Int, signature: Long): Boolean</ID>
     <ID>ReturnCount:ShadowRenderer.kt$ShadowRenderer$private fun collectOne(go: GameObject)</ID>
+    <ID>ReturnCount:SightWorld.kt$SightWorld$private fun enter(o: Vector3f, d: Vector3f, b: Box): Float?</ID>
     <ID>ReturnCount:SimplePhysics3D.kt$SimplePhysics3D$override fun add(go: GameObject)</ID>
     <ID>ReturnCount:SimplePhysics3D.kt$SimplePhysics3D$private fun applyFriction(a: SimpleBody, b: SimpleBody, normal: Vector3f, point: Vector3f, j: Float)</ID>
     <ID>ReturnCount:SimplePhysics3D.kt$SimplePhysics3D$private fun collide(x: SimpleBody, y: SimpleBody, current: MutableSet&lt;Pair&lt;SimpleBody, SimpleBody&gt;&gt;)</ID>
@@ -5703,6 +5975,7 @@
     <ID>ReturnCount:TraversalStep.kt$TraversalStep$private fun idle(c: TraversalComponent, body: TraversalBody, input: TraversalInput): TraversalEvent</ID>
     <ID>ReturnCount:TraversalStep.kt$TraversalStep$private fun onWall(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent</ID>
     <ID>ReturnCount:TraversalStep.kt$TraversalStep$private fun wallRunEdge(c: TraversalComponent, feet: Vector3f, input: TraversalInput, bands: TraversalBands): TraversalResult?</ID>
+    <ID>ReturnCount:TraversalVaultTest.kt$TraversalVaultTest$private fun run(c: TraversalComponent = TraversalComponent(), speed: Float, jump: (Float) -&gt; Boolean = { false }): Run</ID>
     <ID>ReturnCount:UiBatchRenderer.kt$UiBatchRenderer$fun render(list: UiDrawList, shader: Shader, screenWidth: Int, screenHeight: Int)</ID>
     <ID>ReturnCount:UiDrawList.kt$UiDrawList$fun drawQuad( x: Float, y: Float, w: Float, h: Float, r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f, texture: Texture? = null, u0: Float = 0f, v0: Float = 0f, u1: Float = 1f, v1: Float = 1f, sdf: Boolean = false, )</ID>
     <ID>ReturnCount:UiEditing.kt$UiEditing$fun hitGizmo(e: UIElementComponent, parent: UiRectF?, px: Float, py: Float, tolerance: Float, editAnchors: Boolean = true): UiHandle?</ID>
@@ -5739,6 +6012,7 @@
     <ID>SpacingAroundColon:Skater.kt$Skater$:</ID>
     <ID>SpacingAroundColon:SpriteRenderer.kt$SpriteRenderer$:</ID>
     <ID>SpacingAroundColon:Transform.kt$Transform$:</ID>
+    <ID>SpacingAroundComma:LocomotionStepTest.kt$LocomotionMathTest$,</ID>
     <ID>SpacingAroundComma:SdfFont.kt$SdfGlyph$,</ID>
     <ID>SpacingAroundComma:Skateboard.kt$Skateboard$,</ID>
     <ID>SpacingAroundComma:Skater.kt$Skater$,</ID>
@@ -6063,8 +6337,11 @@
     <ID>SpacingBetweenDeclarationsWithComments:TrailWriterComponent.kt$TrailWriterComponent$/** Where each wheel touched last fixed step (null: it was off the ground). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TrailWriters.kt$TrailWriters$/** A bail standing still. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TrailWriters.kt$TrailWriters$/** Cosine to world up. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TrailWritersTest.kt$TrailWritersTest$/** Flat terrain at y = 0 where x &lt; [edge], nothing beyond. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalComponent.kt$TraversalComponent$/** A body found far from where the move last put the feet was teleported, which ends the move. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalComponent.kt$TraversalComponent$/** Seconds into the move, in the move's own time (scaled by its rate). */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TraversalLedgeTest.kt$TraversalLedgeTest$/** 2 m high, x -1.5..1.5, its face at z = 3, its top 1 m deep. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TraversalLedgeTest.kt$TraversalLedgeTest$/** Facing +Z, the right is -X. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalSensor.kt$TraversalSensor.Companion$/** Degrees. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalSensor.kt$TraversalSensor.Companion$/** So a tread at the step limit is still hit. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalSensor.kt$TraversalSensor.Companion$/** Starts under the obstacle's top, clear of it. */</ID>
@@ -6072,6 +6349,8 @@
     <ID>SpacingBetweenDeclarationsWithComments:TraversalStep.kt$TraversalStep.Companion$/** Fresh each time: the body keeps what it is given. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalStep.kt$TraversalStep.Companion$/** Metres. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TraversalStep.kt$TraversalStep.Companion$/** Metres: a body this far from where its move put it last frame was moved by something else. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TraversalVaultTest.kt$TraversalVaultTest$/** Near face at z = 3, 1 m high, 0.4 m deep. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:TraversalVaultTest.kt$TraversalVaultTest.Run$/** Only while the feet were over the box's top. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:UiComponents.kt$UICanvasComponent$/** Invoked when the cancel action fires while this canvas is the top input target. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:UiEditing.kt$UiHandle.ANCHOR_MIN$/** The anchor markers (min corner / max corner of the anchor rect, in the parent): the rect stays put. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:UiEditing.kt$UiHandle.PIVOT$/** The pivot marker: moves the pivot inside the rect, the rect stays put. */</ID>
