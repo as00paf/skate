@@ -5,12 +5,11 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import org.joml.Vector3f
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -18,6 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.joml.Vector3f
 import java.io.File
 
 private val SCENE = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")

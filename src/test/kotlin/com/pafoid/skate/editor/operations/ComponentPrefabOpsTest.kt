@@ -15,10 +15,10 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject

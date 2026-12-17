@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
-import java.util.Collections
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.atan2

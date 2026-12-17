@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.retarget.JointRemap
 import com.pafoid.skate.engine.animation.retarget.JointRemapResult
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -22,11 +22,11 @@ import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfigs
 import com.pafoid.skate.engine.gameplay.appearance.TattooDef
 import com.pafoid.skate.engine.gameplay.appearance.Tattoos
-import com.pafoid.skate.engine.render.material.TextureComposite
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.material.TextureComposite
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.WeakHashMap

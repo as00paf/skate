@@ -2,10 +2,10 @@ package com.pafoid.skate.engine.render.vegetation
 
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -19,11 +19,11 @@ import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import java.util.Collections
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.sqrt
 

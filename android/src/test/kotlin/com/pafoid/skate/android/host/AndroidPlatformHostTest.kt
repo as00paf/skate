@@ -1,8 +1,8 @@
 package com.pafoid.skate.android.host
 
+import com.pafoid.skate.engine.launcher.GameLoop
 import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.platform.host.SurfaceSize
-import com.pafoid.skate.engine.launcher.GameLoop
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

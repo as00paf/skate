@@ -7,12 +7,12 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
-import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.io.path.readText
 
 class PostProcessComponentSerializationTest {
     private val serializer = Serializer()

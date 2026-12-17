@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -10,14 +12,12 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
-import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject

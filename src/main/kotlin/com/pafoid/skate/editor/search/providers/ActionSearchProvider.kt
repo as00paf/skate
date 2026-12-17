@@ -1,10 +1,8 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.engine.assets.prefab.PrefabType
-import com.pafoid.skate.editor.vcs.VcsWindows
-import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.data.PrimitiveType
+import com.pafoid.skate.editor.events.EditorEvent
+import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ViewportAction.CreateEmpty
 import com.pafoid.skate.editor.events.ViewportAction.CreateLight
 import com.pafoid.skate.editor.events.ViewportAction.CreatePrimitive
@@ -13,13 +11,15 @@ import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.RenameGameObject
 import com.pafoid.skate.editor.events.ViewportAction.ResetTransform
 import com.pafoid.skate.editor.events.ViewportAction.SpawnPrefab
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.BaseSearchProvider
 import com.pafoid.skate.editor.search.data.EditorAction
 import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
+import com.pafoid.skate.editor.vcs.VcsWindows
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.render.data.LightType
 import org.joml.Vector3f

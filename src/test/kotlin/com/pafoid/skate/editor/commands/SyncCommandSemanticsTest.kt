@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.scene.CreateLightCommand
 import com.pafoid.skate.editor.commands.scene.CreatePrimitiveCommand
 import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
+import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.core.EventSystem
@@ -15,7 +16,6 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.data.LightType
 import io.mockk.mockk
-import com.pafoid.skate.editor.data.PrimitiveType
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

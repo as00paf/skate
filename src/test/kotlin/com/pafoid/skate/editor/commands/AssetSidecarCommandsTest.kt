@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.commands
 import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

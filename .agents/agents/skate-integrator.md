@@ -66,7 +66,7 @@ alone. Unit-test runs are capped at 2 test forks.
 processes yourself, and never wrap a build in `timeout`: the builder owns those processes.
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # :test, filtered
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
 tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*" --tests "com.pafoid.skate.architecture.*"
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
 tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            # :testGpu (serial GPU lane)
@@ -86,8 +86,12 @@ up to date.
 
 Testing tiers (human, 2026-12-15): per round you run `tools/herdr/build.sh gpu` and the architecture guards in the integration worktree; CI runs the unit suite on the PR. Never `build.sh full` unless the lead asks. Re-run single failing classes with `build.sh test --tests "<class>"`.
 
-- `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
-  Their own tests run with `build.sh test --module tools:cli` / `--module tools:mcp`.
+- `build.sh test` runs the tests of the root project and of each engine module that holds tests (`:engine-runtime`,
+  `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
+  sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
+  change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
+  A `--tests` filter never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module tools:cli`
+  / `--module tools:mcp`.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
 - **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is

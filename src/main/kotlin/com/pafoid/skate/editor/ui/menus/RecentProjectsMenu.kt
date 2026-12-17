@@ -4,10 +4,10 @@ import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.RecentProjectDisplayInfo
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
 import imgui.ImGui
 import java.io.File
 

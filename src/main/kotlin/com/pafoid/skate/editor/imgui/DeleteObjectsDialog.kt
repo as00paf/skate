@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.systems.SelectionLogic
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.editor.systems.SelectionLogic
 import imgui.ImGui
 
 class DeleteObjectsConfirmation {

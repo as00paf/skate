@@ -21,8 +21,8 @@ import com.pafoid.skate.editor.events.ScriptEditorAction
 import com.pafoid.skate.editor.events.VcsAction
 import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
-import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.editor.vcs.VcsException
 import com.pafoid.skate.editor.vcs.VcsSession

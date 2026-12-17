@@ -15,11 +15,11 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.render.terrain.TerrainRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
+import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Matrix4f
 import org.joml.Vector3f
-import com.pafoid.skate.engine.terrain.TerrainChunkData
 import java.util.Collections
 import java.util.IdentityHashMap
 

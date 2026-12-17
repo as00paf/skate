@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.utils
 
-import kotlin.math.PI
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import kotlin.math.PI
 
 class MathExtensionsTest {
     @Test

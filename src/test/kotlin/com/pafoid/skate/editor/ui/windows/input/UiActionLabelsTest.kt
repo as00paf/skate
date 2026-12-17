@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
-import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.ui.UiActions
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

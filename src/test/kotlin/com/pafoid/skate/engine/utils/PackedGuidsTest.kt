@@ -1,14 +1,13 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.meta.AssetId
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.pack.PackedGuids
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -17,9 +16,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
-import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull

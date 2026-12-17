@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.data.EditorShortcuts
-import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.WINDOW_BTN_SIZE
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.windows.project.ExportWizardWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager

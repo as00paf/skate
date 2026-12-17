@@ -1,16 +1,5 @@
 package com.pafoid.skate.engine.render.renderer
 
-import com.pafoid.skate.engine.render.rhi.ClearValues
-import com.pafoid.skate.engine.render.rhi.Filter
-import com.pafoid.skate.engine.render.rhi.IntRect
-import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.engine.render.rhi.PixelFormat
-import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.rhi.RhiTexture
-import com.pafoid.skate.engine.render.rhi.SamplerDesc
-import com.pafoid.skate.engine.render.rhi.TextureDesc
-import com.pafoid.skate.engine.render.rhi.TextureType
-import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Shader
@@ -18,6 +7,17 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.render.FrameBuffer
+import com.pafoid.skate.engine.render.rhi.ClearValues
+import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.IntRect
+import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiTexture
+import com.pafoid.skate.engine.render.rhi.SamplerDesc
+import com.pafoid.skate.engine.render.rhi.TextureDesc
+import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.utils.ShaderConst
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.engine.utils.toRadiansF

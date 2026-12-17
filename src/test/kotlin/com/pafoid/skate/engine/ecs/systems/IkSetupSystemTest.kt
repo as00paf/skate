@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -57,5 +57,105 @@ class IkSetupSystemTest {
         a.removeComponent(setupA)
         system.update(1f / 60f)
         assertTrue(a.getComponent<Animator>()!!.ik.twoBone.isEmpty(), "a removed setup takes its constraints with it")
+    }
+
+    private fun playing(vararg objects: GameObject): Pair<Scene, IkSetupSystem> {
+        val scene = Scene("s").also { it.isRunning = true }
+        objects.forEach(scene::addChild)
+        return scene to IkSetupSystem().also { it.init(scene) }
+    }
+
+    private fun GameObject.ikTarget() = getComponent<Animator>()!!.ik.twoBone.single().target
+
+    @Test
+    fun ACachedTarget_IsNotSearchedForAgain() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val (_, system) = playing(a, target("Grip", Vector3f(5f, 0f, 0f)))
+
+        system.update(1f / 60f)
+        val searches = system.targetSearchCount
+        assertTrue(searches > 0)
+        repeat(200) { system.update(1f / 60f) }
+        assertEquals(searches, system.targetSearchCount, "no scene search while the cached target stays valid")
+        assertEquals(Vector3f(5f, 0f, 0f), a.ikTarget())
+    }
+
+    @Test
+    fun ACachedTarget_FollowsItsTransform() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val grip = target("Grip", Vector3f(5f, 0f, 0f))
+        val (_, system) = playing(a, grip)
+        system.update(1f / 60f)
+
+        grip.getComponent<Transform>()!!.worldMatrix.translation(2f, 3f, 0f)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(2f, 3f, 0f), a.ikTarget())
+    }
+
+    @Test
+    fun RenamingTheCachedTarget_ResolvesTheNextOne() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val first = target("Grip", Vector3f(5f, 0f, 0f))
+        val (_, system) = playing(a, first, target("Grip", Vector3f(7f, 0f, 0f)))
+        system.update(1f / 60f)
+        assertEquals(Vector3f(5f, 0f, 0f), a.ikTarget())
+
+        first.name = "Old grip"
+        system.update(1f / 60f)
+        assertEquals(Vector3f(7f, 0f, 0f), a.ikTarget(), "a rename does not bump the structure version, yet is seen")
+    }
+
+    @Test
+    fun RemovingTheCachedTarget_ResolvesTheNextOne() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val first = target("Grip", Vector3f(5f, 0f, 0f))
+        val (scene, system) = playing(a, first, target("Grip", Vector3f(7f, 0f, 0f)))
+        system.update(1f / 60f)
+
+        scene.removeChild(first)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(7f, 0f, 0f), a.ikTarget())
+    }
+
+    @Test
+    fun ATargetMovedIntoAnotherCharacter_IsNoLongerShared() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val b = character("B", IkSetup(mutableListOf(chain)))
+        val grip = target("Grip", Vector3f(5f, 0f, 0f))
+        val (_, system) = playing(a, b, grip)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(5f, 0f, 0f), a.ikTarget())
+
+        b.addChild(grip)
+        system.update(1f / 60f)
+        assertEquals(Vector3f(5f, 0f, 0f), b.ikTarget(), "B reaches its own Grip")
+        assertEquals(0f, a.getComponent<Animator>()!!.ik.twoBone.single().weight, "A no longer reaches into B")
+    }
+
+    @Test
+    fun AMissingTarget_IsRetriedSparingly_AndFoundAfterARename() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val later = target("Not yet", Vector3f(4f, 0f, 0f))
+        val (_, system) = playing(a, later)
+        system.update(1f / 60f)
+        val searches = system.targetSearchCount
+
+        repeat(IkSetupSystem.MISS_RETRY_FRAMES.toInt() - 1) { system.update(1f / 60f) }
+        assertEquals(searches, system.targetSearchCount, "a miss is not searched for every frame")
+
+        later.name = "Grip"
+        repeat(IkSetupSystem.MISS_RETRY_FRAMES.toInt()) { system.update(1f / 60f) }
+        assertEquals(Vector3f(4f, 0f, 0f), a.ikTarget(), "found within the retry interval")
+    }
+
+    @Test
+    fun AStructureChange_ResolvesAgain() {
+        val a = character("A", IkSetup(mutableListOf(chain)))
+        val (_, system) = playing(a, target("Grip", Vector3f(5f, 0f, 0f)))
+        system.update(1f / 60f)
+
+        a.addChild(target("Grip", Vector3f(1f, 0f, 0f)))
+        system.update(1f / 60f)
+        assertEquals(Vector3f(1f, 0f, 0f), a.ikTarget(), "a new Grip in the character itself wins over the scene's")
     }
 }

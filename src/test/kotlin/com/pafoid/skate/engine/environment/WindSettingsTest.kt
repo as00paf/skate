@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Range
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
-
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Properties

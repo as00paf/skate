@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.commands.objects
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RenderComponent

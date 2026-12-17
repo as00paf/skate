@@ -3,9 +3,9 @@ package com.pafoid.skate.engine.gameplay.items
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import java.io.File
-import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * Bundled item files a game contributes without the engine importing it. The project's `Assets/Items/` files load

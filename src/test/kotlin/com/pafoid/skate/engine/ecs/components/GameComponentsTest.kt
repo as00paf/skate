@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.addComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.junit.jupiter.api.Assertions.assertEquals

@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.engine.render.post.useSettings
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.render.post.useSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
@@ -11,9 +11,7 @@ import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 /** An orientation mistake mirrors the image at each effect, so chains of one to five effects also check the Y convention. */
@@ -60,16 +58,13 @@ class VulkanPostProcessParityGpuTest {
 
     @Test
     fun PostProcessing_EveryEffect_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk05"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
         val (report, failures) = harness.compare("VK-05 post-processing parity", views, gl, vk) { v -> if (v.name in ssaoViews) SSAO_TOLERANCE else TOLERANCE }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     companion object {

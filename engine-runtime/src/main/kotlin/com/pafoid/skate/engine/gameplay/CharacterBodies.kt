@@ -2,10 +2,10 @@ package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.GroundStateComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CharacterGround

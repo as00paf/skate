@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.physics3d.components
 
-import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
+import com.pafoid.skate.engine.physics3d.ColliderShape
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

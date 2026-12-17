@@ -2,13 +2,13 @@ package com.pafoid.skate.engine.render.instancing
 
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import org.joml.Matrix4f
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**

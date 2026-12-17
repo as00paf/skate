@@ -1,8 +1,8 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
-import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.engine.utils.ExportTarget
@@ -42,7 +42,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         track?.let { put("track", it) }
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
-    CliCommand.Help, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
+    CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 
 /** `project.create`'s arguments for [settings]. */

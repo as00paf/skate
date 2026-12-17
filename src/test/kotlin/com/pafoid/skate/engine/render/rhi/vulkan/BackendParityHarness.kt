@@ -1,10 +1,9 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
-import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -16,8 +15,11 @@ import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.lwjgl.glfw.GLFW.GLFW_CLIENT_API
 import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MAJOR
 import org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MINOR
@@ -28,6 +30,7 @@ import org.lwjgl.glfw.GLFW.GLFW_VISIBLE
 import org.lwjgl.glfw.GLFW.glfwCreateWindow
 import org.lwjgl.glfw.GLFW.glfwDefaultWindowHints
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
+import org.lwjgl.glfw.GLFW.glfwInit
 import org.lwjgl.glfw.GLFW.glfwMakeContextCurrent
 import org.lwjgl.glfw.GLFW.glfwWindowHint
 import org.lwjgl.stb.STBImageWrite.stbi_write_png
@@ -141,6 +144,23 @@ class BackendParityHarness(
         const val MAIN = "MainScene"
         const val SHOWCASE = FeatureShowcase.SCENE_NAME
         const val SEED = 20_251_205L
+
+        /**
+         * Skips the test unless `SKATE_RHI` selects Vulkan, GLFW starts and a Vulkan driver is present. Returns
+         * the validation error count so far, for [assertNoValidationErrorsSince].
+         */
+        fun assumeVulkan(): Int {
+            assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
+            assumeTrue(glfwInit(), "no GLFW")
+            assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
+            return VulkanDevice.validationErrors
+        }
+
+        fun assertNoValidationErrorsSince(before: Int) =
+            assertTrue(
+                VulkanDevice.validationErrors == before,
+                "Vulkan validation errors (see the skate.rhi.vulkan log)",
+            )
     }
 }
 

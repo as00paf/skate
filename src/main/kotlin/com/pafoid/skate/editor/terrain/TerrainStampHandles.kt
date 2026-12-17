@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.terrain
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainStamp
-import kotlin.math.abs
 import org.joml.Vector3f
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max

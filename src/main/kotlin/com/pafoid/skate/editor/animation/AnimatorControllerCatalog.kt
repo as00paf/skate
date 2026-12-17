@@ -2,8 +2,8 @@ package com.pafoid.skate.editor.animation
 
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
-import java.io.File
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import java.io.File
 
 /**
  * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`

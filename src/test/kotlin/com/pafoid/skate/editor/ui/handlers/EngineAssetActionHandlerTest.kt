@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.events.EngineAssetAction
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.EngineAssetCopier
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing

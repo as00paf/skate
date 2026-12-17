@@ -2,11 +2,11 @@ package com.pafoid.skate.engine.events
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.ai.AiState
-import com.pafoid.skate.engine.gameplay.items.ItemStack
-import org.joml.Vector3f
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
+import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import org.joml.Vector3f
 
 open class GameplayEvent(eventName: String) : Event(eventName)
 

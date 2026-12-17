@@ -1,12 +1,15 @@
 package com.pafoid.skate.editor.assetstore
 
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.attribution.LedgerEntry
+import com.pafoid.skate.engine.assets.attribution.LedgerLicense
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,9 +20,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 import java.time.Instant
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.assets.attribution.LedgerEntry
-import com.pafoid.skate.engine.assets.attribution.LedgerLicense
 
 open class StoreImporterTest {
     @TempDir

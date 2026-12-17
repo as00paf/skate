@@ -3,9 +3,9 @@ package com.pafoid.skate.engine.physics3d
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import org.junit.jupiter.api.Test
 
 class SolverIterationsTest {
 

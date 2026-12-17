@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption

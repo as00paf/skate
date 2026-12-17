@@ -1,11 +1,14 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
+import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
+import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.streaming.ChunkSource
 import com.pafoid.skate.engine.terrain.streaming.Focus
 import com.pafoid.skate.engine.terrain.streaming.StreamingBudget
@@ -13,14 +16,11 @@ import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamer
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 import java.util.concurrent.ForkJoinPool
-import com.pafoid.skate.engine.assets.terrain.TerrainAssets
-import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
-import com.pafoid.skate.engine.terrain.TerrainRuntime
-import java.util.Collections
-import java.util.concurrent.CompletableFuture
 
 /**
  * The camera drives the render rings, [StreamingFocus] entities every ring.

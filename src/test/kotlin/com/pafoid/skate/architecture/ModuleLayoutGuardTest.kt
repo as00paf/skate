@@ -12,13 +12,57 @@ import java.nio.file.Files
  * silently into the editor; move it with `git mv` into the module where it belongs. The `game` package is going away:
  * no module's `src/main/kotlin/com/pafoid/skate/game` may gain a file beyond
  * [EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED].
+ *
+ * Tests live in the module of the code they test. The root project's `src/test/kotlin/com/pafoid/skate/engine` keeps
+ * only the files listed in `src/test/resources/architecture/root-engine-tests.txt` (the engine tests from before the
+ * move). The list only shrinks: a new engine test goes into `engine-runtime/src/test/kotlin` (or `engine-desktop`
+ * when it needs desktop classes), and a moved or deleted file leaves the list.
  */
 class ModuleLayoutGuardTest {
 
     @Test
     fun EngineAndGameSources_LiveInTheEngineModules() {
         assertEquals(emptyList<String>(), strayFiles(MainSources.repo, EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED))
-        assertTrue(MainSources.dirs("engine").size == 2, "engine/ is split across engine-runtime and engine-desktop")
+        val engine = SourceModules.engine
+        val expected = listOf("engine-runtime", "engine-desktop")
+        assertTrue(engine.containsAll(expected), "settings.gradle: ${SourceModules.all}")
+        assertTrue(MainSources.dirs("engine").size == engine.size, "engine/ is split across $engine")
+    }
+
+    @Test
+    fun RootEngineTests_OnlyTheListedFilesStayInTheRootProject() {
+        val listed = ROOT_ENGINE_TESTS.readLines().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        val found = rootEngineTests(MainSources.repo)
+        assertTrue(found.isNotEmpty() || listed.isEmpty(), "no root engine tests found under ${MainSources.repo}")
+        assertEquals(emptyList<String>(), ratchetProblems(found, listed))
+    }
+
+    @Test
+    fun SourceModules_ReadEveryIncludeOfTheSettingsScript() {
+        val settings = """
+            rootProject.name = 'skate'
+            // include(':old')
+            include(':engine-runtime', ':engine-desktop')
+            include ':tools:cli'
+            if (android) {
+                include(":android")
+            }
+        """.trimIndent()
+        val expected = listOf("engine-runtime", "engine-desktop", "tools/cli", "android")
+        assertEquals(expected, SourceModules.included(settings))
+    }
+
+    @Test
+    fun RatchetProblems_NameTheModuleForANewTestAndTheStaleListEntries() {
+        val problems = ratchetProblems(
+            found = listOf("engine/physics3d/OldTest.kt", "engine/physics3d/NewTest.kt"),
+            listed = setOf("engine/physics3d/OldTest.kt", "engine/render/MovedTest.kt"),
+        )
+        assertEquals(2, problems.size, problems.joinToString("\n"))
+        val target = "engine-runtime/src/test/kotlin/com/pafoid/skate/engine/physics3d/NewTest.kt"
+        assertTrue(target in problems[0], problems[0])
+        assertTrue("engine/render/MovedTest.kt" in problems[1], problems[1])
+        assertEquals(emptyList<String>(), ratchetProblems(listOf("engine/a/ATest.kt"), setOf("engine/a/ATest.kt")))
     }
 
     @Test
@@ -46,12 +90,34 @@ class ModuleLayoutGuardTest {
     }
 
     private companion object {
-        val MODULES = listOf("", "engine-runtime/", "engine-desktop/", "android/", "tools/cli/", "tools/mcp/")
+        const val ROOT_TESTS = "src/test/kotlin/com/pafoid/skate"
+        val ROOT_ENGINE_TESTS = File(MainSources.repo, "src/test/resources/architecture/root-engine-tests.txt")
 
         fun strayFiles(repo: File, allowedGame: Set<String>): List<String> {
             val engine = kotlinFiles(repo, "src/main/kotlin/com/pafoid/skate/engine")
-            val game = MODULES.flatMap { kotlinFiles(repo, "${it}src/main/kotlin/com/pafoid/skate/game") }.filterNot { it in allowedGame }
+            val game = SourceModules.all
+                .flatMap { kotlinFiles(repo, SourceModules.path(it, "src/main/kotlin/com/pafoid/skate/game")) }
+                .filterNot { it in allowedGame }
             return (engine + game).sorted()
+        }
+
+        /** The root project's engine test files, relative to `com/pafoid/skate/` (`engine/render/XTest.kt`). */
+        fun rootEngineTests(repo: File): List<String> =
+            kotlinFiles(repo, "$ROOT_TESTS/engine").map { it.removePrefix("$ROOT_TESTS/") }.sorted()
+
+        /** A line per root engine test not on [listed] (with where it goes instead), then one for the stale entries. */
+        fun ratchetProblems(found: List<String>, listed: Set<String>): List<String> {
+            val added = found.filterNot { it in listed }.map { rel ->
+                "$ROOT_TESTS/$rel is a new engine test in the root project: move it to " +
+                    "engine-runtime/src/test/kotlin/com/pafoid/skate/$rel (engine-desktop/src/test/kotlin/... " +
+                    "when it needs desktop classes: launcher, export, the GL/Vulkan/GLFW/OpenAL backends). " +
+                    "Only a test that needs the editor or templates stays in root, added to " +
+                    "${ROOT_ENGINE_TESTS.name} with the lead's agreement."
+            }
+            val stale = listed.filterNot { it in found }.sorted()
+            if (stale.isEmpty()) return added
+            val header = "these ${ROOT_ENGINE_TESTS.name} entries left the root project, delete them:\n"
+            return added + (header + stale.joinToString("\n"))
         }
 
         fun kotlinFiles(repo: File, dir: String): List<String> = File(repo, dir)

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer
 import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.RenderResources
@@ -10,13 +11,12 @@ import com.pafoid.skate.engine.render.cache.GpuResources
 import com.pafoid.skate.engine.render.capture.CaptureCameraRig
 import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.graph.RenderGraph
-import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
-import com.pafoid.skate.engine.platform.memory.NativeMemory
-import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 
 class Renderer(

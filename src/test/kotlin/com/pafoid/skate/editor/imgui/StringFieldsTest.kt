@@ -3,15 +3,15 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 
 class StringFieldsTest {
 

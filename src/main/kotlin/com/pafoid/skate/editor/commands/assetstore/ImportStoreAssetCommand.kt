@@ -7,8 +7,8 @@ import com.pafoid.skate.editor.assetstore.StoreImporter
 import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
-import java.io.File
 import kotlinx.coroutines.Job
+import java.io.File
 
 /** Runs [io] on a worker, then [main] on the main thread; the returned job completes after [main] has run. */
 fun interface ImportRunner {

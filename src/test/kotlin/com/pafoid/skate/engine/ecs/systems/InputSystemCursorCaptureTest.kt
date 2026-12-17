@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
@@ -19,6 +18,7 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.MouseButtons
+import com.pafoid.skate.engine.removeComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

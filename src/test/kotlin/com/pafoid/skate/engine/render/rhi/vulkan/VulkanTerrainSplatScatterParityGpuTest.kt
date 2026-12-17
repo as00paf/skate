@@ -13,9 +13,7 @@ import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
-import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
 @GpuTest
@@ -50,10 +48,7 @@ class VulkanTerrainSplatScatterParityGpuTest {
 
     @Test
     fun SplatAndScatter_EveryView_VulkanMatchesOpenGl() {
-        assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
-        val errorsBefore = VulkanDevice.validationErrors
+        val errorsBefore = BackendParityHarness.assumeVulkan()
         val harness = BackendParityHarness(File("build/vk10"))
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views).also { TerrainDebug.showBiomes = false }
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views).also { TerrainDebug.showBiomes = false }
@@ -62,7 +57,7 @@ class VulkanTerrainSplatScatterParityGpuTest {
         println("VK-10 scatter instances in the last island-scatter frame (gl, vulkan): $scatterInstances")
         assertTrue(scatterInstances.size == 2 && scatterInstances.all { it > 0 } && scatterInstances[0] == scatterInstances[1],
             "the scatter drew the same instances on both backends: $scatterInstances")
-        assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")
+        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
     }
 
     private companion object {

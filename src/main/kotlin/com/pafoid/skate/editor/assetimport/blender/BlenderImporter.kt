@@ -5,8 +5,8 @@ import com.pafoid.skate.editor.tools.external.BlenderInstall
 import com.pafoid.skate.editor.tools.external.BlenderVersion
 import com.pafoid.skate.editor.tools.external.CancelToken
 import com.pafoid.skate.editor.tools.external.ProcessRunner
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.ecs.components
 
-import kotlin.jvm.Transient as JvmTransient
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
+import kotlin.jvm.Transient as JvmTransient
 
 /**
  * Eases toward its pose at [followSharpness] (0 or less: no easing); in edit mode and in a paused Play it sits on that

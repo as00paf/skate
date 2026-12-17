@@ -5,9 +5,9 @@ import imgui.flag.ImGuiConfigFlags
 import imgui.flag.ImGuiDir
 import imgui.flag.ImGuiDockNodeFlags
 import imgui.flag.ImGuiWindowFlags
-import imgui.internal.ImGui as Internal
 import imgui.internal.ImGuiDockNode
 import imgui.type.ImInt
+import imgui.internal.ImGui as Internal
 
 class HeadlessDock(
     private val zones: Map<String, DefaultDockLayout.Zone>,

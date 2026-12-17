@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
@@ -8,7 +9,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
-import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.lod.ScreenErrorLod
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader

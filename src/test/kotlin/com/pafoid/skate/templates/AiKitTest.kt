@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.operations.EditorOperations
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.BuildConfig
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject

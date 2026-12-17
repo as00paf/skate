@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
 import com.pafoid.skate.architecture.MainSources
-import java.nio.file.Path
-import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
+import kotlin.io.path.readText
 
 class JoltBackendGuardTest {
 

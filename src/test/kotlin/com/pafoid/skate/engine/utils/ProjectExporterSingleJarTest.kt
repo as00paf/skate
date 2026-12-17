@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
@@ -11,6 +10,7 @@ import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackManifest
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals

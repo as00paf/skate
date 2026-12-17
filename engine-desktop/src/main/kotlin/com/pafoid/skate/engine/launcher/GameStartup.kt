@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.launcher
 
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.PlatformServices
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.lod.LodSettings
+import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions

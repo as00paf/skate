@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import org.joml.Vector3f
 import com.pafoid.skate.engine.utils.Ray
+import org.joml.Vector3f
 
 class ScaleGizmo(
     engine: Engine,

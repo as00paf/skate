@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.render.terrain
 
 import com.pafoid.skate.engine.assets.data.Shader
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.render.instancing.InstanceBatch
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -14,11 +14,11 @@ import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
 import com.pafoid.skate.engine.utils.WORLD_UP
-import java.util.Collections
 import org.joml.FrustumIntersection
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
 
 /**

@@ -1,16 +1,17 @@
 package com.pafoid.skate.editor.assetstore
 
-import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.editor.assetstore.convert.ConversionResult
 import com.pafoid.skate.editor.assetstore.convert.UsdConverter
+import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
+import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
@@ -31,7 +32,6 @@ import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.imageio.ImageIO
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 
 class StoreTypedFoldersTest {
     @TempDir
