@@ -188,6 +188,48 @@ jobs:
           name: totals-tools
           path: test-totals.json
 
+  # The headless scenarios (QA-68, docs/scenarios.md) of a fresh Feature Showcase and a fresh Skate template project
+  # (MainScene), with the CLI built from the compiled classes: a PR that breaks one fails here, the scenario named in
+  # an error on its template file. Scenarios with image expectations are left out (no GPU here, and CLI-29: a headless
+  # run after a capture in one session crashes); run them locally with skate test <project>. Locally, the whole job:
+  # python .github/workflows/scenarios/run_scenarios.py <skate launcher> <empty folder>.
+  scenarios:
+    needs: compile
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: classes
+      - name: Unpack classes
+        shell: bash
+        run: tar -xf classes.tar && rm classes.tar
+      - name: Install the CLI
+        shell: bash
+        run: |
+          bash ./gradlew :tools:cli:installDist -x compileKotlin -x compileTestKotlin -x compileTestFixturesKotlin \
+            --console=plain --warning-mode=fail
+      # The scenarios' compiled .kts jars from the last run, as the test shards keep theirs (SKATE_OPTS below).
+      - uses: actions/cache@v4
+        with:
+          path: build/kts-cache-scenarios
+          key: kts-scenarios-${{ runner.os }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-${{ github.run_id }}
+          restore-keys: |
+            kts-scenarios-${{ runner.os }}-${{ hashFiles('engine-runtime/src/main/kotlin/com/pafoid/skate/engine/scripting/api/**', 'gradle/libs.versions.toml') }}-
+      - name: Run scenarios
+        shell: bash
+        env:
+          SKATE_OPTS: -Dskate.scripts.compileCache=${{ github.workspace }}/build/kts-cache-scenarios
+        run: python .github/workflows/scenarios/run_scenarios.py tools/cli/build/install/skate/bin/skate.bat build/scenarios
+
   # The unit tests, split over parallel jobs balanced by measured class durations (-Pskate.testShard, build.gradle.kts).
   test:
     needs: compile
