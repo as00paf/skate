@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
+import com.pafoid.skate.engine.render.renderer.passes.PickingShaders
 import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
@@ -44,7 +45,10 @@ class RenderGraphInfoTest {
 
     private fun realPasses(shadow: RenderPass = ShadowPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), ShadowFrame())): List<RenderPass> = listOf(
         shadow,
-        PickingPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        PickingPass(
+            mockk(relaxed = true), PickingShaders(mockk(relaxed = true), mockk(relaxed = true)), mockk(relaxed = true),
+            mockk(relaxed = true), mockk(relaxed = true),
+        ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         WaterPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),

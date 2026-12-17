@@ -481,3 +481,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
 }
 android.sourceSets.getByName("androidTest").assets.srcDir(layout.buildDirectory.dir("generated/showcaseBundle"))
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("AndroidTestAssets") }.configureEach { dependsOn(showcaseBundle) }
+
+// Test code both test kinds use: the device fps runs' preconditions (FpsPreconditions), unit-tested on the JVM
+android.sourceSets.getByName("test").kotlin.srcDir("src/sharedTest/kotlin")
+android.sourceSets.getByName("androidTest").kotlin.srcDir("src/sharedTest/kotlin")

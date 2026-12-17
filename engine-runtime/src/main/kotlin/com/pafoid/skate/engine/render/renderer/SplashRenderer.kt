@@ -16,14 +16,13 @@ import org.joml.Vector2f
  * renderer then draws it over every frame, opaque and letterboxed on black, until it fades out at the end of its time
  * and the game shows. The clock starts at the first drawn frame, so a slow first frame does not eat the splash.
  *
- * @param bindTarget binds the presented target (the scene frame buffer), as the UI pass does.
+ * @param onTarget runs its draw on the presented target (the scene frame buffer), as the UI pass does.
  */
 class SplashRenderer(
     private val vaoLoader: VAOLoader,
     private val shader: () -> Shader,
     private val loadTexture: (String) -> Texture,
-    private val bindTarget: () -> Unit = {},
-    private val endTarget: () -> Unit = {},
+    private val onTarget: (draw: () -> Unit) -> Unit = { it() },
     private val targetSize: () -> Pair<Int, Int> = { 0 to 0 },
     private val clock: () -> Double = { System.nanoTime() / NANOS_PER_SECOND },
 ) {
@@ -81,8 +80,9 @@ class SplashRenderer(
 
     /** Draws this frame's splash over the presented target; ends it once its time is over. */
     fun drawFrame() {
-        val image = texture ?: return
-        val time = timeline ?: return
+        val image = texture
+        val time = timeline
+        if (image == null || time == null) return
         val now = clock()
         if (startedAt.isNaN()) startedAt = now
         val elapsed = (now - startedAt).toFloat()
@@ -92,12 +92,7 @@ class SplashRenderer(
         }
         val (width, height) = targetSize()
         SplashTimeline.fit(image.width, image.height, width, height, imageScale)
-        bindTarget()
-        try {
-            render(shader(), image, time.progress(elapsed), time.alpha(elapsed))
-        } finally {
-            endTarget()
-        }
+        onTarget { render(shader(), image, time.progress(elapsed), time.alpha(elapsed)) }
     }
 
     /** [progress] and [alpha] are 0..1. */
@@ -142,7 +137,8 @@ class SplashTimeline(val seconds: Float) {
 
     fun isOver(elapsed: Float): Boolean = elapsed >= seconds
 
-    fun alpha(elapsed: Float): Float = if (fadeSeconds <= 0f) 1f else ((seconds - elapsed) / fadeSeconds).coerceIn(0f, 1f)
+    fun alpha(elapsed: Float): Float =
+        if (fadeSeconds <= 0f) 1f else ((seconds - elapsed) / fadeSeconds).coerceIn(0f, 1f)
 
     fun progress(elapsed: Float): Float = if (seconds <= 0f) 1f else (elapsed / seconds).coerceIn(0f, 1f)
 
@@ -154,7 +150,7 @@ class SplashTimeline(val seconds: Float) {
          * kept (the rest is black), written to [out] as fractions of the target. Unknown sizes fill the target.
          */
         fun fit(imageWidth: Int, imageHeight: Int, targetWidth: Int, targetHeight: Int, out: Vector2f): Vector2f {
-            if (imageWidth <= 0 || imageHeight <= 0 || targetWidth <= 0 || targetHeight <= 0) return out.set(1f, 1f)
+            if (minOf(imageWidth, imageHeight, targetWidth, targetHeight) <= 0) return out.set(1f, 1f)
             val image = imageWidth.toFloat() / imageHeight
             val target = targetWidth.toFloat() / targetHeight
             return if (image >= target) out.set(1f, target / image) else out.set(image / target, 1f)

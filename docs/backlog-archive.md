@@ -2406,6 +2406,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-43 NEEDS NET) engine/platform/PlatformServicesProvider.kt:22 names java.util.ServiceConfigurationError fully qualified; QA-42's guard fails once agents/online meets master. Import it.
   - Done when: KotlinCodeQualityGuardTest green with master + agents/online.
   - Deps: NET-18
+- [x] **NET-21** `P2` LoopbackPredictionSystem runs every fixed step in single-player (1.0 ms/frame on the Pixel 8 Pro)
+  - Do: (REN-110 NEEDS NET) the system costs 1 ms per frame in the single-player Showcase. It should not run (or not be installed) without a networked session.
+  - Done when: a test shows it does no work in single-player; multiplayer tests green.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -3144,6 +3147,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-202** `P1` Editor launch arguments: --project, --scene, --play (for the run lane)
   - Do: (TLG-100 NEEDS EDT) EditorLaunch.parse(args, System.getenv()) reads --project <path> (folder or .skateproject), --scene <name>, --play, falling back to SKATE_EDITOR_PROJECT / SKATE_EDITOR_SCENE / SKATE_EDITOR_PLAY=1; EditorScreen.init(launch) opens that project through the last-project load path (not recorded as recent/last), makes the scene active, calls PlayModeController.play() once loaded, logs [editor-launch] lines.
   - Done when: unit tests for parse and for the init path (project opened, scene active, play entered); no change to recent/last project.
+- [x] **EDT-203** `P2` A saved layout listing only the project wizard leaves a blank editor after a project opens
+  - Do: (TLG-100 NEEDS EDT) when imgui.windows lists only window.project_wizard, the editor restores it after a project opens (it is an EditorWindow, not an EditorDialog), so the human gets the wizard and no panels or viewport. After a project opens, a wizard-only saved layout falls back to the default windows (ImGuiLayer.restoreWindowState, EditorScreen.showWindowsAfterStartupLoad).
+  - Done when: a test with a wizard-only saved layout shows the default windows after a project opens; the human's current layout file opens normally.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3542,6 +3548,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: builder history (353 jobs, 2026-12-15..16): a unit job filtered to 1-3 test classes still takes 3.9 min median; agents spent 29.7 h queued vs 24.2 h running. gradle.properties sets no org.gradle.caching, no configuration cache, no parallel. Turn on the local build cache (shared by all worktrees on the Windows host, so a worktree that merged master reuses other worktrees' compile outputs) and try the configuration cache and org.gradle.parallel; keep tests that must rerun (--rerun) honest. Measure before/after on the same jobs (a narrow unit job on an up-to-date worktree, the same job right after merging master, a lint job).
   - Done when: before/after timings in the commit message and docs/testing/<task>.md; the settings that help are on; builder and tooling tests green; nothing that worked before now fails (gpu, device, android lanes each run once).
   - Human 2026-12-16: builder slots 3 -> 4. Change the SKATE_BUILDER_SLOTS default in builder.py and the README; measure with 4.
+- [x] **TLG-87** `P1` Engine/game separation: implement the approved TLG-85 slices
+  - Do: (phase 61, docs/plans/phase-61.md) carry out docs/design/TLG-85.md once approved: the lead splits this into per-owner slices and closes this task when they are done.
+  - Done when: the boundary guard test passes and every TLG-85 slice is done.
+  - Result: S0 QA-52, S1 GPL-91, S2 GPL-92 (+SMP-4), S3 TLG-90, S4 SMP-5, S5 TLG-91, S6 GPL-93, S7 TLG-92, S8 TLG-93 (its slices SCR-28/29/30/31/32, AST-86, CLI-14, EDT-197); all done, boundary guard green on master.
+  - Deps: TLG-85, QA-52, GPL-91, GPL-92, SMP-4, TLG-90, SMP-5, TLG-91, GPL-93, TLG-92, TLG-93
+- [x] **TLG-106** `P1` Design: split the root module into engine modules to cut compile time
+  - Do: design note docs/design/<ID>.md. Today most code (engine, editor, skate game, templates) compiles as the root project, so any change recompiles all of it. Propose a module split along the ownership map (e.g. engine core/ecs, render, physics, audio, assets, scripting, editor, game/templates) with the dependency direction the architecture guards already enforce. Use TLG-105's timings to estimate the gain, list what each module would recompile after a typical change, and give a migration order in slices that keep master green. Name the risks (guard tests, CI classes.tar paths, Android, exports).
+  - Done when: the design note is approved by the lead and the human.
+  - Result: approved (Phase A only; >50-file pure moves; tooling moves). Slices: A0-TLG TLG-112, A0-QA QA-64, A1 TLG-113, A2 TLG-114, A3-A11 TLG-115..TLG-123, A12 TLG-124, A13 TLG-125. Phase B: not planned (§6).
+  - Deps: TLG-105
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3958,6 +3974,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-27** `P2` Device fps tests: require thermal 0, power-save off and our app in front
   - Do: (REN-109 NEEDS AND) ShowcasePlayerTest's fps check (and ToneCurveFpsTest) waits for thermal status 0 and power-save off, or records the run as invalid; the device lane checks no other app is in the foreground before a run.
   - Done when: tests for the precondition logic; an invalid run reports why instead of failing the fps check.
+- [x] **AND-26** `P2` Android player shows the project splash (BUG-033)
+  - Do: (TLG-103 NEEDS AND) in android/.../game/EngineGame.kt, after openPacked(...) succeeds and before host.run(GameLoop(...)), call GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(...) } (or engine.renderer.showSplash(project.splashPath, project.splashSeconds)).
+  - Done when: a test shows the splash call before the loop; emulator screenshot shows the splash.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 

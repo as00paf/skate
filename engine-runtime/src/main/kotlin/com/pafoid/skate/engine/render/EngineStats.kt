@@ -28,6 +28,9 @@ object EngineStats {
     val instancedDraws = AtomicInteger(0)
     val instances = AtomicInteger(0)
 
+    /** Meshes the geometry pass left out this frame: outside the camera frustum. */
+    val meshesCulled = AtomicInteger(0)
+
     /** Instances and instanced draws of the vegetation colour pass this frame. */
     val foliageInstances = AtomicInteger(0)
     val foliageDraws = AtomicInteger(0)
