@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.ui
 
 import kotlinx.serialization.Serializable
 import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 
 /** Float rectangle in canvas units (origin top-left, y down). */
@@ -15,6 +17,13 @@ data class UiRectF(val x: Float, val y: Float, val w: Float, val h: Float) {
 }
 
 enum class UiScaleMode { CONSTANT_PIXEL, SCALE_WITH_SCREEN, CONSTANT_PHYSICAL }
+
+/**
+ * How [UiScaleMode.SCALE_WITH_SCREEN] fits the reference size to a screen of another ratio: [BLEND] mixes the width
+ * and height ratios by the canvas `match`, [EXPAND] takes the smaller ratio (the whole reference rect always fits, the
+ * extra space goes to one axis) and [SHRINK] the larger (the reference rect always covers the screen).
+ */
+enum class UiScreenMatch { BLEND, EXPAND, SHRINK }
 
 /** Canvas scale: how many screen pixels one canvas unit covers. */
 object UiCanvasScaler {
@@ -36,13 +45,66 @@ object UiCanvasScaler {
         UiScaleMode.CONSTANT_PIXEL -> 1f
         UiScaleMode.CONSTANT_PHYSICAL -> dpiScale.coerceAtLeast(0.01f)
         UiScaleMode.SCALE_WITH_SCREEN -> {
-            if (referenceWidth <= 0f || referenceHeight <= 0f || screenWidth <= 0f || screenHeight <= 0f) 1f
-            else {
-                val lw = ln(screenWidth / referenceWidth) / LN2
-                val lh = ln(screenHeight / referenceHeight) / LN2
-                2f.pow(lw + (lh - lw) * match.coerceIn(0f, 1f))
+            if (referenceWidth <= 0f || referenceHeight <= 0f || screenWidth <= 0f || screenHeight <= 0f) {
+                1f
+            } else {
+                fit(UiScreenMatch.BLEND, match, screenWidth / referenceWidth, screenHeight / referenceHeight)
             }
         }
+    }
+
+    /** [canvas]'s scale on a [width] x [height] pixel area, fitted by its [UICanvasComponent.screenMatch]. */
+    fun scale(canvas: UICanvasComponent, width: Float, height: Float, dpiScale: Float = 1f): Float {
+        val fitted = canvas.scaleMode == UiScaleMode.SCALE_WITH_SCREEN && canvas.screenMatch != UiScreenMatch.BLEND
+        val sized = width > 0f && height > 0f && canvas.referenceWidth > 0f && canvas.referenceHeight > 0f
+        return if (fitted && sized) {
+            fit(canvas.screenMatch, canvas.match, width / canvas.referenceWidth, height / canvas.referenceHeight)
+        } else {
+            val c = canvas
+            scale(c.scaleMode, c.referenceWidth, c.referenceHeight, width, height, c.match, dpiScale)
+        }
+    }
+
+    /** The scale for a screen [widthRatio] times the reference width and [heightRatio] times its height. */
+    fun fit(screenMatch: UiScreenMatch, blend: Float, widthRatio: Float, heightRatio: Float): Float =
+        when (screenMatch) {
+            UiScreenMatch.EXPAND -> min(widthRatio, heightRatio)
+            UiScreenMatch.SHRINK -> max(widthRatio, heightRatio)
+            UiScreenMatch.BLEND -> {
+                val lw = ln(widthRatio) / LN2
+                val lh = ln(heightRatio) / LN2
+                2f.pow(lw + (lh - lw) * blend.coerceIn(0f, 1f))
+            }
+        }
+
+    /**
+     * The part of a [screenWidth] x [screenHeight] screen (pixels) a canvas lays its root out in: the screen minus
+     * the [safe] insets, then narrowed (or shortened) and centred so its ratio stays within [minAspect]..[maxAspect]
+     * (width / height; 0 = no bound). Without insets or bounds it is the whole screen.
+     */
+    fun rootArea(
+        screenWidth: Float,
+        screenHeight: Float,
+        safe: UiInsets = UiInsets.NONE,
+        minAspect: Float = 0f,
+        maxAspect: Float = 0f,
+    ): UiRectF {
+        var x = safe.left.coerceAtLeast(0).toFloat()
+        var y = safe.top.coerceAtLeast(0).toFloat()
+        var w = (screenWidth - x - safe.right.coerceAtLeast(0)).coerceAtLeast(0f)
+        var h = (screenHeight - y - safe.bottom.coerceAtLeast(0)).coerceAtLeast(0f)
+        if (w <= 0f || h <= 0f) return UiRectF(x, y, w, h)
+        if (maxAspect > 0f && w / h > maxAspect) {
+            val narrowed = h * maxAspect
+            x += (w - narrowed) * 0.5f
+            w = narrowed
+        }
+        if (minAspect > 0f && w / h < minAspect) {
+            val shortened = w / minAspect
+            y += (h - shortened) * 0.5f
+            h = shortened
+        }
+        return UiRectF(x, y, w, h)
     }
 }
 
@@ -88,10 +150,13 @@ object UiLayout {
      * Resolves every node of the tree (including [root]) to a rect in canvas units. [root] fills the canvas unless
      * [anchorRoot], in which case its own anchors place it inside the canvas (a canvas object that is also an element).
      */
-    fun resolve(root: UiNodeSpec, canvasWidth: Float, canvasHeight: Float, anchorRoot: Boolean = false): Map<Int, UiRectF> {
+    fun resolve(root: UiNodeSpec, canvasWidth: Float, canvasHeight: Float, anchorRoot: Boolean = false): Map<Int, UiRectF> =
+        resolve(root, UiRectF(0f, 0f, canvasWidth, canvasHeight), anchorRoot)
+
+    /** As above, with the canvas root laid out in [rootRect] (canvas units): the safe, aspect-bounded area. */
+    fun resolve(root: UiNodeSpec, rootRect: UiRectF, anchorRoot: Boolean = false): Map<Int, UiRectF> {
         val out = HashMap<Int, UiRectF>()
-        val full = UiRectF(0f, 0f, canvasWidth, canvasHeight)
-        val rect = if (anchorRoot) anchored(root, full) else full
+        val rect = if (anchorRoot) anchored(root, rootRect) else rootRect
         out[root.id] = rect
         arrangeChildren(root, rect, out)
         return out
