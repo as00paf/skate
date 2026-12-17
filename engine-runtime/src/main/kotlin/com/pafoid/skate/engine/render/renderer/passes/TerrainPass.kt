@@ -57,9 +57,12 @@ class TerrainPass(
     /** Capped by the camera's far plane. */
     var farDistance: Float = 4000f
 
+    /** Deterministic captures: every queued chunk uploads this frame, whatever the time budget says. */
+    var unbudgetedUploads = false
+
     override fun prepare() {
         // Budgeted uploads of streamed chunks, before anything draws this frame
-        renderer.drainUploads()
+        renderer.drainUploads(budgeted = !unbudgetedUploads)
     }
 
     override fun execute(scene: Scene) {

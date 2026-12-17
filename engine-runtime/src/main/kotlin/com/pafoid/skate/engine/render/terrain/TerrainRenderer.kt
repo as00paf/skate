@@ -211,9 +211,9 @@ class TerrainRenderer(
 
     fun setUploadBudget(timeNs: Long, bytes: Long) { uploads.timeBudgetNs = timeNs; uploads.byteBudget = bytes }
 
-    /** Call once per frame before drawing. */
-    fun drainUploads(): Int {
-        val n = uploads.drain { item ->
+    /** Call once per frame before drawing. [budgeted] false uploads every queued chunk (deterministic captures). */
+    fun drainUploads(budgeted: Boolean = true): Int {
+        val n = uploads.drain(budgeted) { item ->
             // Skip chunks that were evicted or replaced since they were queued
             if (terrains.values.any { it === item.resident }) upload(item.resident, item.data, item.chunksPerSide)
         }
