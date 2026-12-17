@@ -164,6 +164,7 @@ SCENARIO_DIR = "Scenarios"  # ScenarioFiles.DIR
 SCENARIO_EXT = ".scenario.json"  # ScenarioFiles.EXTENSION
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
+TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each project
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards"}
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
@@ -950,6 +951,10 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         args.append("--continue")  # testGpu runs (and reports) even when :test fails (TLG-76)
     if is_lint(req):
         args.append("--continue")  # every project's findings, not only the first failing project's
+    elif req["lane"] != "full" and len([t for t in req["tasks"] if t.rsplit(":", 1)[-1] in TEST_TASKS]) > 1:
+        # TLG-137: a job routed to several projects runs each one's tests even when an earlier project's fail, so a
+        # failing root :test does not hide :engine-runtime:test (and short-count a test move's before-count)
+        args.append("--continue")
     if req["lane"] in ANDROID_LANES:
         args.append("-Pskate.android=true")  # settings.gradle includes :android only then (AND-1)
     if attempt_flags.get("no_daemon") or req.get("profile"):

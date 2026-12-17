@@ -164,7 +164,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
   hold a class it matches, by file name, in one Gradle call (`:test --tests P :engine-runtime:test --tests P ...`:
-  Gradle applies `--tests` and `--rerun` to the task before them). When a pattern matches in several projects, one
+  Gradle applies `--tests` and `--rerun` to the task before them). A call with test tasks in several projects gets
+  `--continue` (TLG-137), so a failing root `:test` does not stop `:engine-runtime:test` from running. When a pattern matches in several projects, one
   whose matches all belong to the other lane (classes tagged `@GpuTest` for `test`, untagged ones for `gpu`) is left
   out, so Gradle does not fail it for "no matching tests". A pattern that matches nothing goes to root, where Gradle
   fails it as before. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
