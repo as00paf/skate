@@ -51,7 +51,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
         with open(state / "calls.jsonl", "a") as f:
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
                                               "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
-                                              "SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY") if k in os.environ}
+                                              "SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY",
+                                              "SKATE_EDITOR_SCRIPT", "SKATE_PLAY_AUTOMATION") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -85,6 +86,25 @@ FAKE_GRADLE = textwrap.dedent(r'''
         host = Path(os.environ["FAKE_DIR"]) / "runhost"
         host.mkdir(parents=True, exist_ok=True)
         (host / "windows.json").write_text(json.dumps([{"hwnd": 1001, "pid": 4242, "title": arg or "Skate Editor"}]))
+        # EDT-205: the editor plays SKATE_EDITOR_SCRIPT and logs [editor-script] lines; FAKE_SCRIPT "fail" fails step 2,
+        # "hang" never ends.
+        script = os.environ.get("SKATE_EDITOR_SCRIPT")
+        if script:
+            steps = [ln for ln in Path(script).read_text().splitlines() if ln.strip() and not ln.startswith("//")]
+            mode, n = os.environ.get("FAKE_SCRIPT", ""), len(steps)
+            print(f"12:00:00 INFO [editor] [editor-script] script {script}")
+            print(f"12:00:00 INFO [editor] [editor-script] start: {n} steps")
+            for i in range(n):
+                if mode == "fail" and i == 1:
+                    print(f"12:00:01 ERROR [editor] [editor-script] FAIL 2/{n} click x (line 3): not found")
+                    print(f"12:00:01 ERROR [editor] [editor-script] failed at 2/{n}")
+                    break
+                if mode == "hang" and i == 1:
+                    break
+                print(f"12:00:01 INFO [editor] [editor-script] ok {i + 1}/{n} step ({i} frames)")
+            else:
+                print(f"12:00:02 INFO [editor] [editor-script] done {n}/{n}")
+            sys.stdout.flush()
         end = time.time() + 20
         while not (host / "closed").exists() and time.time() < end:
             time.sleep(0.02)
@@ -283,7 +303,7 @@ class BuilderTest(unittest.TestCase):
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
                   "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
-                  "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE"):
+                  "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE", "FAKE_SCRIPT"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -1159,6 +1179,125 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("would drop run.play, run.project", builder.server_refusal({"fields": tlg89}, req))
         self.assertEqual("", builder.server_refusal({"fields": tlg89},
                                                    builder.build_request("run", wt, run={"target": "editor"})))
+
+    # ---- run editor --script (TLG-132), run game --input (TLG-130)
+    def script_file(self, wt, steps=3):
+        f = wt / "docs" / "ui.jsonl"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("// a comment\n" + "".join('{"op":"wait","seconds":0}\n' for _ in range(steps)))
+        return f
+
+    def test_run_editor_script_is_a_checked_file_and_a_new_request_field(self):
+        wt = self.worktree("tooling")
+        f = self.script_file(wt)
+        req = builder.build_request("run", wt, run={"target": "editor", "script": "docs/ui.jsonl"})
+        self.assertEqual(str(f.resolve()), req["run"]["script"])
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+        older = sorted(builder.REQUEST_FIELDS - {"run.script", "run.input"})
+        self.assertIn("would drop run.script", builder.server_refusal({"fields": older}, req))
+        self.assertNotEqual(builder.request_key(req),
+                            builder.request_key(builder.build_request("run", wt, run={"target": "editor"})))
+        (wt / "builds").mkdir()
+        (wt / "builds" / "game.bin").write_bytes(b"SKATE")
+        for spec in ({"script": "nope.jsonl"}, {"script": "docs"},
+                     {"target": "game", "bin": "builds/game.bin", "script": "docs/ui.jsonl"}):
+            with self.assertRaises(ValueError, msg=spec):
+                builder.build_request("run", wt, run={"target": "editor", **spec})
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, run={"script": "docs/ui.jsonl"})
+
+    def test_run_editor_script_plays_the_jobs_copy_and_reports_done(self):
+        wt = self.worktree("tooling", ("window",))
+        f = self.script_file(wt)
+        job_id = builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1}))
+        f.write_text("changed after the request")  # the job plays the file as it was when the session started
+        f.write_text("// a comment\n" + '{"op":"wait","seconds":0}\n' * 3)
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        copy = self.spool / "jobs" / job_id / "script.jsonl"
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(str(copy), env["SKATE_EDITOR_SCRIPT"])
+        self.assertIn("SKATE_EDITOR_SCRIPT", env["WSLENV"].split(":"))
+        self.assertEqual("done 3/3", res["window"]["script"]["status"])
+        text = builder.format_result(res)
+        self.assertIn("script: done 3/3\n", text)
+        self.assertIn("  ok 3/3 step (2 frames)", text)
+        self.assertIn("screenshot: ", text)
+
+    def test_run_editor_script_that_fails_fails_the_job(self):
+        wt = self.worktree("tooling", ("window",))
+        f = self.script_file(wt, steps=4)
+        os.environ["FAKE_SCRIPT"] = "fail"
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1})))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        text = builder.format_result(res)
+        self.assertIn("script: failed at 2/4; the job fails", text)
+        self.assertIn("  FAIL 2/4 click x (line 3): not found", text)
+
+    def test_run_editor_script_that_does_not_finish_fails_the_job(self):
+        wt = self.worktree("tooling", ("window",))
+        f = self.script_file(wt, steps=4)
+        os.environ["FAKE_SCRIPT"] = "hang"
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1})))
+        self.assertEqual("failed", res["status"], res)
+        self.assertIn("script: did not finish", builder.format_result(res))
+
+    def test_script_report_reads_the_last_attempt_and_names_a_script_not_run(self):
+        log = ("=== attempt 1: x\n[editor-script] done 2/2\n=== attempt 2: y\n"
+               "INFO [editor-script] script not run: C:\\s.jsonl: line 2: unknown op 'clik'\n")
+        self.assertEqual("not run: C:\\s.jsonl: line 2: unknown op 'clik'", builder.script_report(log)["status"])
+        self.assertTrue(builder.script_report("no lines\n")["status"].startswith("no [editor-script] line"))
+        many = "".join(f"[editor-script] ok {i}/200 x\n" for i in range(1, 201)) + "[editor-script] done 200/200\n"
+        rep = builder.script_report(many)
+        self.assertEqual(("done 200/200", builder.SCRIPT_LINES_MAX), (rep["status"], len(rep["lines"])))
+        self.assertEqual("done 200/200", rep["lines"][-1])
+
+    def test_client_sends_script_and_input(self):
+        self.start_server()
+        wt = self.worktree("tooling", ["window"])
+        self.script_file(wt, steps=2)
+        r = self.cli("run", "editor", "--script", "docs/ui.jsonl", "--seconds", "1")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("script: done 2/2", r.stdout)
+        for args in (("run", "editor", "--script", "nope.jsonl"), ("run", "editor", "--input", "docs/ui.jsonl"),
+                     ("test", "--script", "docs/ui.jsonl")):
+            self.assertEqual(2, self.cli(*args).returncode, args)
+
+    def test_run_game_input_writes_the_play_automation_file(self):
+        wt = self.worktree("tooling", ("window Skate Game",))
+        (wt / "builds").mkdir()
+        (wt / "builds" / "game.bin").write_bytes(b"SKATE")
+        (wt / "jump.jsonl").write_text('{"t": 0.5, "action": "Jump", "press": true}\n\n'
+                                       '{"t": 0.7, "action": "Jump", "press": false}\n')
+        job_id = builder.submit(self.spool, builder.build_request("run", wt, run={
+            "target": "game", "bin": "builds/game.bin", "input": "jump.jsonl", "seconds": 2, "shots": [1]}))
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        job = self.spool / "jobs" / job_id
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(str(job / "automation.json"), env["SKATE_PLAY_AUTOMATION"])
+        self.assertIn("SKATE_PLAY_AUTOMATION", env["WSLENV"].split(":"))
+        self.assertNotIn("SKATE_EDITOR_SCRIPT", env)
+        auto = json.loads((job / "automation.json").read_text())
+        self.assertEqual({"version": 1, "seconds": 62, "window": "visible",
+                          "input": [{"t": 0.5, "action": "Jump", "press": True},
+                                    {"t": 0.7, "action": "Jump", "press": False}],
+                          "logFile": str(job / "game-log.txt"), "frameTimesFile": str(job / "frame-times.txt")}, auto)
+        self.assertIn("input: 2 events played from the first frame", builder.format_result(res))
+        (wt / "array.json").write_text('[{"frame": 0, "action": "Steer", "value": -0.5}]')
+        self.assertEqual(1, len(builder.read_timeline(wt / "array.json")))
+        (wt / "bad.jsonl").write_text('{"t": 0, "action": "Jump", "tap": true}\nnot json\n')
+        for name in ("bad.jsonl", "nope.jsonl"):
+            with self.assertRaises(ValueError, msg=name):
+                builder.build_request("run", wt, run={"target": "game", "bin": "builds/game.bin", "input": name})
+        (wt / "empty.json").write_text("[]")
+        with self.assertRaises(ValueError):
+            builder.read_timeline(wt / "empty.json")
+        with self.assertRaises(ValueError, msg="the editor's Play takes no timeline yet"):
+            builder.build_request("run", wt, run={"target": "editor", "input": "jump.jsonl"})
 
     def test_run_session_captures_screenshots_and_a_video_then_closes_the_window(self):
         res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3], video=True))

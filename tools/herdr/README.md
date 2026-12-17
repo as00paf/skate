@@ -119,6 +119,8 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
 tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
 tools/herdr/build.sh run editor --project <dir> --play --seconds 30                         # a project in Play (TLG-100)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
+tools/herdr/build.sh run editor --project <dir> --script docs/testing/EDT-205.jsonl --seconds 45   # UI script (TLG-132)
+tools/herdr/build.sh run game --bin <project>/builds/game.bin --input jump.jsonl --shot 1     # input timeline (TLG-130)
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
@@ -219,6 +221,17 @@ tools/herdr/build.sh dist                                                       
   `run.scene` and `run.play`; a running builder that does not list them in its `fields` is refused before queueing
   (TLG-78), so restart it after this lands. Give Play time: a first Play compiles the project's scripts for a few
   seconds, so use `--seconds 30` (or a later `--shot`).
+- Editor UI script (TLG-132): `build.sh run editor --script <file.jsonl>` copies an EDT-205 UI script into the job
+  (`script.jsonl`, so later edits to the worktree's file do not change the run) and sets `SKATE_EDITOR_SCRIPT` to it;
+  the editor plays it once the start-up project opens. The result lists the editor's `[editor-script]` lines and
+  `script: done N/N`, `failed at N/M`, `not run: <why>` or `did not finish`; the job fails unless it is `done`. Give
+  the script time (`--seconds`) and put a `--shot` after it ends.
+- Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
+  the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
+  `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
+  `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from its first frame; the game's own log goes
+  to `<job>/game-log.txt`. The editor's Play takes no timeline yet. Both travel as `run.script` / `run.input`: restart
+  the builder after this lands (TLG-78).
 - Editor user data in run jobs (TLG-100): `run editor` gives the editor its own settings folder, `<job>/userdata`
   (`JAVA_TOOL_OPTIONS=-Dskate.userDataDir=...`), holding a copy of the human's `editor.config` (last project,
   preferences) and no layout. The editor saves its settings and layout there as it closes, so a run never rewrites the
