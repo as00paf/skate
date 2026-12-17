@@ -42,7 +42,10 @@ object TestProjects {
     class Opened(private val call: OperationCall, private val session: EditorSession) : AutoCloseable {
         /** The JSON result of the operation; a failed operation throws [OpFailure]. */
         fun invoke(): JsonObject = when (val r = EditorOperations.find(call.op)!!.invoke(session, call.args)) {
-            is OpResult.Ok -> r.data.jsonObject
+            // Saved as the CLI saves a command alias (closing the session does not save).
+            is OpResult.Ok -> r.data.jsonObject.also {
+                if (session.projects.hasProject() && session.hasChanges) session.save()
+            }
             is OpResult.Failed -> throw OpFailure(r.message)
         }
 

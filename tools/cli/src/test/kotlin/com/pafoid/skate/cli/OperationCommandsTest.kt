@@ -110,6 +110,58 @@ class OperationCommandsTest {
         assertEquals(1, runner.batch(project, File(dir, "none.jsonl"), dryRun = false))
     }
 
+    /** Every file of the project folder (scenes, project file), by relative path. */
+    private fun snapshot(project: String): Map<String, ByteArray> {
+        val root = File(project).let { if (it.isDirectory) it else it.parentFile }
+        return root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).path to it.readBytes() }
+    }
+
+    private fun assertUnchanged(before: Map<String, ByteArray>, project: String) {
+        val after = snapshot(project)
+        assertEquals(before.keys, after.keys, "no file added or removed")
+        before.forEach { (path, bytes) ->
+            assertTrue(bytes.contentEquals(after.getValue(path)), "$path is byte-identical")
+        }
+    }
+
+    private fun createCall(name: String) =
+        """{"op": "entity.create", "args": {"scene": "FeatureShowcase", "name": "$name"}}"""
+
+    @Test
+    fun DryRun_OpAndBatchSaveNothing() {
+        val project = showcase()
+        val before = snapshot(project)
+        val args = JsonObject(mapOf("scene" to JsonPrimitive("FeatureShowcase"), "name" to JsonPrimitive("DryProbe")))
+        assertEquals(0, runner.run("entity.create", project, args, dryRun = true))
+        assertUnchanged(before, project)
+
+        val batch = File(dir, "dry.jsonl").apply { writeText(createCall("DryProbe2") + "\n") }
+        assertEquals(0, runner.batch(project, batch, dryRun = true))
+        assertTrue(out.none { it.contains("\"saved\"") }, out.joinToString("\n"))
+        assertUnchanged(before, project)
+    }
+
+    @Test
+    fun Batch_ThatFailsPartwaySavesNothing() {
+        val project = showcase()
+        val before = snapshot(project)
+        val batch = File(dir, "failing.jsonl").apply {
+            writeText(createCall("FailProbe") + "\n" + """{"op": "scene.entities", "args": {"scene": "Nope"}}""" + "\n")
+        }
+        assertEquals(1, runner.batch(project, batch, dryRun = false))
+        assertUnchanged(before, project)
+    }
+
+    @Test
+    fun Batch_ThatSucceedsSaves() {
+        val project = showcase()
+        val batch = File(dir, "ok.jsonl").apply { writeText(createCall("SavedProbe") + "\n") }
+        assertEquals(0, runner.batch(project, batch, dryRun = false))
+        assertTrue(out.any { it.contains("\"saved\"") }, out.joinToString("\n"))
+        val scene = TestProjects.scenes(File(project)).single { it.name == "FeatureShowcase" }
+        assertTrue(scene.children.any { it.name == "SavedProbe" })
+    }
+
     @Test
     fun Validate_IsTheSharedProjectValidation() {
         val project = showcase()

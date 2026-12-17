@@ -162,11 +162,15 @@ class EditorSession(
         playEngine = null
     }
 
+    /**
+     * Closes the session and its project without saving: only [save] writes files, so a dry run, a failed batch or
+     * an MCP `project_close` with discard leaves the scenes on disk as they were.
+     */
     fun close() {
         renderHost?.let { host -> runCatching { host.close() } }
         renderHost = null
         closePlayEngine()
-        if (projects.hasProject()) projects.closeProject()
+        if (projects.hasProject()) projects.closeProject(saveDirtyScenes = false)
         headlessPhysics?.destroy()
         headlessPhysics = null
         physicsScene = null
