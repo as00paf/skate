@@ -16,7 +16,6 @@ internal class GlesTimerQueries(private val api: GlesApi) : GpuQueryApi {
     override fun isAvailable(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT_AVAILABLE) != 0
     override fun resultNs(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT).toLong() and 0xFFFF_FFFFL
     override fun delete(query: Int) = api.deleteQuery(query)
-    override fun disjoint() = api.getInteger(Gles.GPU_DISJOINT_EXT) != 0
 }
 
 /** A context loss drops the pending queries. */

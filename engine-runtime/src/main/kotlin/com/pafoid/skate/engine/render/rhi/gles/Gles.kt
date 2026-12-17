@@ -135,5 +135,4 @@ object Gles {
     const val QUERY_RESULT_AVAILABLE = 0x8867
     /** EXT_disjoint_timer_query. */
     const val TIME_ELAPSED_EXT = 0x88BF
-    const val GPU_DISJOINT_EXT = 0x8FBB
 }

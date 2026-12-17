@@ -22,8 +22,6 @@ class GpuTimerRingTest {
             return value.getValue(query)
         }
         override fun delete(query: Int) {}
-        var disjointNext = false
-        override fun disjoint() = disjointNext.also { disjointNext = false }
     }
 
     @Test
@@ -55,19 +53,19 @@ class GpuTimerRingTest {
     }
 
     @Test
-    fun GpuTimerRing_DropsResultsInFlightAtADisjointEvent() {
+    fun GpuTimerRing_ALoadingFrameSampleIsReplacedByTheNextFrames() {
         val api = FakeQueries(latency = 1)
         val ring = GpuTimerRing(api)
-        api.nextResult = 500L
+        api.nextResult = 26_000_000L
         ring.begin(0); ring.end(0)
-        api.frame = 1
-        api.disjointNext = true
+        for (f in 1L..4L) {
+            api.frame = f.toInt()
+            ring.collect()
+            api.nextResult = 3_000_000L
+            ring.begin(f); ring.end(f)
+        }
+        api.frame = 5
         ring.collect()
-        assertEquals(-1L, ring.latestNs, "a result across a disjoint event is undefined")
-        api.nextResult = 800L
-        ring.begin(1); ring.end(1)
-        api.frame = 2
-        ring.collect()
-        assertEquals(800L, ring.latestNs)
+        assertEquals(3_000_000L, ring.latestNs, "the frame-0 sample must not stay the reading")
     }
 }
