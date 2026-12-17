@@ -1,8 +1,8 @@
 id: CLI-38
 title: Vehicle preset operation (apply preset, fit wheels, mass) via VehiclePresets
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: PHY-75
 note: 
 created: 2026-12-17

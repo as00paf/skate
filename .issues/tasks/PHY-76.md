@@ -1,8 +1,8 @@
 id: PHY-76
 title: Review SCR-45 collision-ended reporting in Bullet, Jolt and Simple
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: SCR-45
 note: 
 created: 2026-12-17
