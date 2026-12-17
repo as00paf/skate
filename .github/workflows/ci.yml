@@ -249,7 +249,7 @@ jobs:
         run: |
           tasks="test"
           if [ "${{ matrix.shard }}" = 1 ]; then tasks="test testGpu"; fi
-          bash ./gradlew $tasks -x :tools:cli:test -x :tools:mcp:test -x compileKotlin -x compileTestKotlin \
+          bash ./gradlew $tasks -x :tools:cli:test -x :tools:mcp:test -x compileKotlin -x compileTestKotlin -x compileTestFixturesKotlin \
             "-Pskate.testShard=${{ matrix.shard }}/$SHARDS" --console=plain --warning-mode=fail
 
       # A JVM crash the JVM does catch (access violation) writes hs_err_pid*.log in the fork's working directory, the
