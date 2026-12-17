@@ -1,6 +1,6 @@
 id: GPL-99
 title: Parkour template: third-person camera jams against the player's back; check the jump action leaves the ground
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
