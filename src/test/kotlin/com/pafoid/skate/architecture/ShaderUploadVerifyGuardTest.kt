@@ -3,12 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.Paths
-import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * mockk keeps a reference to each call argument, and render code reuses scratch vectors and matrices. A
@@ -18,17 +12,13 @@ import kotlin.io.path.readText
  */
 class ShaderUploadVerifyGuardTest {
 
-    private val renderTests: Path = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-        .resolve("src/test/kotlin/com/pafoid/skate/engine/render")
-
     @Test
     fun RenderTests_VectorAndMatrixUploads_AreNotVerifiedByReference() {
-        val files = Files.walk(renderTests).use { paths ->
-            paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }.toList()
-        }
-        assertTrue(files.isNotEmpty(), "no sources under $renderTests")
+        val files = TestSources.files("engine/render")
+        assertTrue(files.isNotEmpty(), "no sources under engine/render in ${TestSources.kotlinRoots}")
         val hits = files.flatMap { file ->
-            verifiedByReference(file.readText()).map { "${renderTests.relativize(file).invariantSeparatorsPathString}:$it" }
+            val rel = file.relativeTo(SourceModules.repo).invariantSeparatorsPath
+            verifiedByReference(file.readText()).map { "$rel:$it" }
         }
         assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")
     }

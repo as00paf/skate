@@ -248,15 +248,26 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+// Coverage covers every JVM module: each one's test tasks carry the agent when coverage is requested, and the root
+// report merges their .exec files over every module's main classes. :android (its own plugin) is left out.
+val coverageModules = allprojects.filter { it.path != ":android" }
+for (module in coverageModules) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+    module.apply(plugin = "jacoco")
+    module.extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    module.tasks.withType<Test>().configureEach { extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested } }
+}
+
 tasks.jacocoTestReport {
-    // The engine modules' classes run in the root's tests
-    for (module in engineModules) {
+    for (module in coverageModules.filter { it != project }) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
         val main = module.the<SourceSetContainer>()["main"]
         additionalSourceDirs.from(main.allSource.srcDirs)
         additionalClassDirs.from(main.output.classesDirs)
+        mustRunAfter(module.tasks.withType<Test>())
     }
-    // Both test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
-    executionData.setFrom(layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } })
+    // Every module's test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
+    executionData.setFrom(coverageModules.map { module ->
+        module.layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } }
+    })
     mustRunAfter(tasks.test, testGpu)
     reports {
         xml.required.set(true)
