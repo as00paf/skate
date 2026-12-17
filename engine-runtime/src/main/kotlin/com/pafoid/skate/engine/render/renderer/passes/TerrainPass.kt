@@ -106,6 +106,8 @@ class TerrainPass(
         program.start()
         sceneFrame.prepare(program)
         program.uploadFloat(Uniforms.SELECTED, 0f)
+        // The geometry pass's instanced meshes share this program and leave their own texture scale on it
+        program.uploadFloat(Uniforms.TEXTURE_SCALE, 1f)
         s.setFrustum(camera.projection, camera.view)
         s.resetCounters()
         for (draw in draws) {

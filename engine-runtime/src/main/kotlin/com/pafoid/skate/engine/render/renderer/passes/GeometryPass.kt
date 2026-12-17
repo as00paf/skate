@@ -60,6 +60,12 @@ class GeometryPass(
     /** Meshes outside the camera frustum are not drawn (opaque and blended); off draws every rendered mesh. */
     val culler = MeshCuller()
 
+    /** Repeated opaque meshes (same model, material and texture scale) draw as one instanced call per part. */
+    val instancing = MeshInstancing()
+
+    /** The INSTANCED variant of the default shader; null draws every mesh on its own. */
+    var instancedShader: () -> Shader? = { null }
+
     override fun execute(scene: Scene) {
         renderables.clear()
 
@@ -79,28 +85,22 @@ class GeometryPass(
         // Opaque draws sorted by program → material → mesh; blended draws keep scene order for the transparent pass
         drawQueue.clear()
         culler.begin(camera.projection, camera.view)
+        instancing.begin()
+        modelRenderer.parts.beginFrame()
+        val instanced = if (instancing.enabled) instancedShader() else null
         RenderTraversal.forEachRendered(scene) { go ->
             val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (transform != null) {
-                if (renderComponent != null && isInView(go, renderComponent, transform)) {
-                    val reference = renderComponent.material?.shader
-                    val program = reference?.let(materialShader)
-                    val item = SceneFrame.DrawItem(go, renderComponent, transform, program ?: defaultShader)
-                    if (isBlended(renderComponent)) {
-                        sceneFrame.transparent.add(0L, item)
-                    } else {
-                        val programId = if (program == null) 0 else sceneFrame.programId(reference)
-                        drawQueue.add(sortKeyOf(renderComponent, programId), item)
-                    }
-                }
+                if (renderComponent != null) queueMesh(go, renderComponent, transform, instancing = instanced != null)
                 go.getComponent<SpriteRenderer>()
                     ?.let { if (it.enabled) renderables.add(Renderable2D(it, transform.worldMatrix)) }
             }
         }
         EngineStats.meshesCulled.set(culler.culled)
+        if (instanced != null) queueGroups(instanced)
         drawQueue.sort()
-        drawItems(drawQueue, sceneFrame, modelRenderer)
+        drawItems(drawQueue, sceneFrame, modelRenderer, instancing)
         drawQueue.clear()
 
         render2D(camera, renderables, batchShader)
@@ -113,11 +113,44 @@ class GeometryPass(
     private val clear = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
     private val presentedViewport = PresentedViewport()
 
-    fun destroy() = sceneFrame.destroy()
+    fun destroy() {
+        instancing.destroy()
+        sceneFrame.destroy()
+    }
 
-    private fun isInView(go: GameObject, renderComponent: RenderComponent, transform: Transform): Boolean {
+    private fun queueMesh(go: GameObject, renderComponent: RenderComponent, transform: Transform, instancing: Boolean) {
         val model = renderComponent.model
-        return culler.isVisible(model, transform.worldMatrix, skinned = SkinSource.owner(go, model) != null)
+        val skinned = SkinSource.owner(go, model) != null
+        if (!culler.isVisible(model, transform.worldMatrix, skinned)) return
+        val reference = renderComponent.material?.shader
+        val program = reference?.let(materialShader)
+        val item = SceneFrame.DrawItem(go, renderComponent, transform, program ?: defaultShader)
+        val batched = instancing && model != null &&
+            this.instancing.accepts(renderComponent, model, skinned, customProgram = program != null)
+        when {
+            isBlended(renderComponent) -> sceneFrame.transparent.add(0L, item)
+            batched -> this.instancing.add(item)
+            else -> {
+                val programId = if (program == null) 0 else sceneFrame.programId(reference)
+                drawQueue.add(sortKeyOf(renderComponent, programId), item)
+            }
+        }
+    }
+
+    /** A group of one draws like any other mesh; larger groups sort after every other opaque draw. */
+    private fun queueGroups(program: Shader) {
+        val groups = instancing.active
+        for (i in groups.indices) {
+            val group = groups[i]
+            val first = group.items[0]
+            if (group.items.size == 1) {
+                drawQueue.add(sortKeyOf(first.renderComponent, 0), first)
+            } else {
+                val key = sortKeyOf(first.renderComponent, INSTANCED_PROGRAM_ID)
+                val item = SceneFrame.DrawItem(first.go, first.renderComponent, first.transform, program, group)
+                drawQueue.add(key, item)
+            }
+        }
     }
 
     private fun sortKeyOf(renderComponent: RenderComponent, programId: Int): Long {
@@ -136,6 +169,9 @@ class GeometryPass(
     }
 
     companion object {
+        /** The largest sort-key program id: instanced groups draw after the default and custom programs. */
+        private const val INSTANCED_PROGRAM_ID = 0xFFFF
+
         val DEFAULT_SKY_COLOR = Vector3f(0.2f, 0.2f, 0.2f)
 
         /** Its effective material is the override or the first part's. */
@@ -145,15 +181,27 @@ class GeometryPass(
         }
 
         /** Shared by the geometry and transparent passes. */
-        internal fun drawItems(queue: DrawQueue<SceneFrame.DrawItem>, frame: SceneFrame, modelRenderer: ModelRenderer) {
+        internal fun drawItems(
+            queue: DrawQueue<SceneFrame.DrawItem>,
+            frame: SceneFrame,
+            modelRenderer: ModelRenderer,
+            instancing: MeshInstancing? = null,
+        ) {
             var current: Shader? = null
             for (i in 0 until queue.size) {
-                val (go, renderComponent, transform, program) = queue.itemAt(i)
+                val item = queue.itemAt(i)
+                val (go, renderComponent, transform) = item
+                val program = item.program
+                val group = item.group
                 if (program !== current) {
                     current?.stop()
                     program.start()
                     frame.prepare(program)
                     current = program
+                }
+                if (group != null && instancing != null) {
+                    instancing.draw(group, program, frame, modelRenderer)
+                    continue
                 }
                 frame.selectObjectLights(program, renderComponent.model, transform)
                 modelRenderer.render(

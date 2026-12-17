@@ -41,12 +41,16 @@ class SceneFrame(
     val environmentProbe: EnvironmentProbe? = null,
     /** Runs queued texture composites before any pass of the frame begins. */
     val textureCompositor: TextureCompositor? = null,
-) {
-    data class DrawItem(val go: GameObject, val renderComponent: RenderComponent, val transform: Transform, val program: Shader)
+) : InstanceFrame {
+    /** With a [group], [program] is the instanced program and the item draws every member of the group. */
+    data class DrawItem(
+        val go: GameObject, val renderComponent: RenderComponent, val transform: Transform, val program: Shader,
+        val group: MeshInstancing.Group? = null,
+    )
 
     var camera: CameraComponent? = null
         private set
-    val cameraPosition = Vector3f()
+    override val cameraPosition = Vector3f()
     var sun: DirectionalLightComponent? = null
         private set
     var environment: EnvironmentComponent? = null
@@ -117,14 +121,19 @@ class SceneFrame(
     }
 
     fun selectObjectLights(program: Shader, model: `3dModel`?, transform: Transform) {
-        val count = if (model == null || sceneLights.isEmpty()) {
-            0
-        } else {
-            val radius = ModelBounds.of(model).toWorld(transform.worldMatrix, boundsCenter)
-            LightCulling.select(sceneLights, boundsCenter, radius, objectLights, lightScores)
-        }
+        val count = if (model == null) 0 else objectLights(model, transform, objectLights)
         lightBuffer.setObjectLights(program, objectLights, count)
     }
+
+    /** The lights [selectObjectLights] would pick. */
+    override fun objectLights(model: `3dModel`, transform: Transform, out: IntArray): Int {
+        if (sceneLights.isEmpty()) return 0
+        val radius = ModelBounds.of(model).toWorld(transform.worldMatrix, boundsCenter)
+        return LightCulling.select(sceneLights, boundsCenter, radius, out, lightScores)
+    }
+
+    override fun setObjectLights(program: Shader, lights: IntArray, count: Int) =
+        lightBuffer.setObjectLights(program, lights, count)
 
     /** For draws without a model (water surfaces). */
     fun selectObjectLights(program: Shader, center: Vector3f, radius: Float) {

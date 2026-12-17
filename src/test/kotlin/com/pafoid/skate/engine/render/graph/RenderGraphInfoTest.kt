@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.graph
 
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.LOCAL_SHADOW_MAP
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.PICKING_IDS
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.SCENE_COLOR
@@ -237,6 +238,20 @@ class RenderGraphInfoTest {
         graph.readTimings(timings)
         assertEquals(-1L, timings.frameGpuNs)
         assertFalse(timings.gpuTimersAvailable)
+    }
+
+    @Test
+    fun ReadTimings_CountsEachPassesDrawCalls_AndNoneForADisabledPass() {
+        class Drawing(name: String, val draws: Int) : BaseRenderPass() {
+            override val name = name
+            override fun execute(scene: Scene) { EngineStats.drawCalls.addAndGet(draws) }
+        }
+        val off = Drawing("C", 7).apply { isEnabled = false }
+        val graph = RenderGraph { null }.apply { addPass(Drawing("A", 3)); addPass(Drawing("B", 5)); addPass(off) }
+        graph.execute(Scene())
+        val timings = PassTimings()
+        graph.readTimings(timings)
+        assertEquals(listOf(3, 5, 0), (0 until timings.size).map { timings.draws[it] })
     }
 
     @Test
