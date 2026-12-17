@@ -21,6 +21,7 @@
 | `tools/herdr/herd-setup.test.sh` | Offline test of the hook and the sync guard (bash, git, jq) |
 | `tools/herdr/pgrep-loop-guard.py`, `.claude/settings.json` | Claude Code `PreToolUse` Bash hook: refuses an `until`/`while` loop on `pgrep -f` (`-af`, `--full`) whose pattern is not bracket-escaped (the loop's own `bash -c` command line holds the pattern, so the wait never ends) and says to wait on state instead (`build.sh wait <id>`, `MERGE_HEAD`, a background task's notification); `pgrep -f '[g]it merge'` passes. Loaded at session start, so running sessions pick it up on restart. Test: `tools/herdr/pgrep-loop-guard.test.sh` |
 | `tools/herdr/hooks/pre-commit`, `install-hooks.sh`, `comment_rules.py` | Rule 13 pre-commit hook: rejects added `.kt`/`.kts` comment lines naming a task ID or design section, banners and commented-out code (patterns shared with `comment-scan.sh`); `herd.sh` sets `core.hooksPath` for the main checkout and every worktree. Test: `tools/herdr/pre-commit.test.sh` |
+| `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
 Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
@@ -109,6 +110,7 @@ tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuT
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -118,6 +120,8 @@ tools/herdr/build.sh android compile | test | clean | assemble | template | devi
 tools/herdr/build.sh run editor --seconds 20 --shot 5 --shot 20 --video                     # a real window (TLG-89)
 tools/herdr/build.sh run editor --project <dir> --play --seconds 30                         # a project in Play (TLG-100)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
+tools/herdr/build.sh run editor --project <dir> --script docs/testing/EDT-205.jsonl --seconds 45   # UI script (TLG-132)
+tools/herdr/build.sh run game --bin <project>/builds/game.bin --input jump.jsonl --shot 1     # input timeline (TLG-130)
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
@@ -129,6 +133,15 @@ tools/herdr/build.sh dist                                                       
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
   other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
   import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
+- Guards (TLG-133, docs/design/QA-67.md): `build.sh guards` is `test --tests "com.pafoid.skate.architecture.*"
+  --rerun` (always rerun: the guards read files no test task declares as an input, so an up-to-date `:test` would
+  miss a change that breaks one), the same request as before, so an older builder runs it too. `--changed` first lists
+  the paths changed since the merge base with master (commits, working tree, untracked; a rename counts as both
+  paths) and, when every one is a Markdown file under `docs/` or a file under `.issues/` (or nothing changed), prints
+  why and exits 0 with nothing queued; any other change runs every guard (QA-67: per-guard scopes cost more than they
+  save, and a wrong one skips the change that breaks its guard). The builder starts a guards job's Gradle beside its
+  start snapshot (`git status`, 5-13 s on /mnt/c) instead of after it; the end snapshot still flags an edit made
+  during the run. Other options are refused.
 - Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
   (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
   `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can
@@ -152,6 +165,9 @@ tools/herdr/build.sh dist                                                       
   `--module root|engine-runtime|engine-desktop` picks one project and routes nothing. While only root holds tests
   the request is exactly the pre-routing one (no `task_tests` field), so an older builder still takes it. The
   result counts every project's JUnit XML (`*/build/test-results`, `tools/*/build/test-results`).
+  Test helpers used across modules (`GpuTest`, `GlobalStateGuard` with its `META-INF/services` entry and
+  `junit-platform.properties`, the fakes and builders) are `:engine-runtime`'s test fixtures
+  (`engine-runtime/src/testFixtures`), seen by the tests of every module, `internal` declarations included.
 - Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
   with `--module`, with `--continue` so every module reports. A finding a module's `detekt-baseline.xml` does not
   hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each
@@ -215,6 +231,17 @@ tools/herdr/build.sh dist                                                       
   `run.scene` and `run.play`; a running builder that does not list them in its `fields` is refused before queueing
   (TLG-78), so restart it after this lands. Give Play time: a first Play compiles the project's scripts for a few
   seconds, so use `--seconds 30` (or a later `--shot`).
+- Editor UI script (TLG-132): `build.sh run editor --script <file.jsonl>` copies an EDT-205 UI script into the job
+  (`script.jsonl`, so later edits to the worktree's file do not change the run) and sets `SKATE_EDITOR_SCRIPT` to it;
+  the editor plays it once the start-up project opens. The result lists the editor's `[editor-script]` lines and
+  `script: done N/N`, `failed at N/M`, `not run: <why>` or `did not finish`; the job fails unless it is `done`. Give
+  the script time (`--seconds`) and put a `--shot` after it ends.
+- Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
+  the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
+  `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
+  `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from its first frame; the game's own log goes
+  to `<job>/game-log.txt`. The editor's Play takes no timeline yet. Both travel as `run.script` / `run.input`: restart
+  the builder after this lands (TLG-78).
 - Editor user data in run jobs (TLG-100): `run editor` gives the editor its own settings folder, `<job>/userdata`
   (`JAVA_TOOL_OPTIONS=-Dskate.userDataDir=...`), holding a copy of the human's `editor.config` (last project,
   preferences) and no layout. The editor saves its settings and layout there as it closes, so a run never rewrites the

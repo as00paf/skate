@@ -8,15 +8,12 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
 import io.mockk.mockk
 import org.joml.Vector3f
-import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -24,20 +21,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import kotlin.math.abs
 
 class SceneCameraTest {
-
-    companion object {
-        fun seesOrigin(scene: Scene): Boolean {
-            TransformSystem().apply { init(scene); update(0f) }
-            val cameras = CameraManager(EventSystem()).apply { init(scene); update(0f) }
-            val clip = Vector4f(0f, 0f, 0f, 1f).mul(cameras.camera.view).mul(cameras.camera.projection)
-            if (clip.w <= 0f) return false
-            return abs(clip.x / clip.w) < 1f && abs(clip.y / clip.w) < 1f && abs(clip.z / clip.w) < 1f
-        }
-    }
-
     @Test
     fun addDefault_AddsTheDefaultCameraLookingAtTheOrigin() {
         val scene = SceneCamera.addDefault(Scene("s"))
@@ -45,7 +30,7 @@ class SceneCameraTest {
         val camera = scene.getAllComponents<CameraComponent>().single()
         assertTrue(camera.isDefault)
         assertEquals(SceneCamera.NAME, camera.gameObject!!.name)
-        assertTrue(seesOrigin(scene))
+        assertTrue(SceneCameraFixture.seesOrigin(scene))
     }
 
     @Test
@@ -67,7 +52,7 @@ class SceneCameraTest {
         val scene = manager.createNewScene("Level", dir.path)
 
         assertNotNull(SceneSun.of(scene))
-        assertTrue(seesOrigin(scene))
+        assertTrue(SceneCameraFixture.seesOrigin(scene))
         val saved = serializer.decodeFile<Scene>(FileKind.SCENE, File(dir, "Level.scene").readText())
         assertEquals(listOf(SceneCamera.NAME), saved.getAllChildren().filter { it.getComponent<CameraComponent>() != null }.map { it.name })
     }
