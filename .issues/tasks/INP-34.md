@@ -1,8 +1,8 @@
 id: INP-34
 title: Per-player input with one gamepad per player (keyboard stays single-player)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-12-17
