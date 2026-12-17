@@ -10,3 +10,4 @@ updated: 2026-12-17
 ---
 - Do: slice 22j of docs/design/NET-22.md §9 (approved 2026-12-17).
 - Done when: kit skill and showcase demo in place; AiKitSyncTest green; demo scenario passes.
+- Kit skate-online skill links docs/online-join-codes.md for port forwarding (NET-26).

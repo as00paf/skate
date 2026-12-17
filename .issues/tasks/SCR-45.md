@@ -1,8 +1,8 @@
 id: SCR-45
 title: Collision and contact events for scripts
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-17

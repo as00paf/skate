@@ -1,6 +1,6 @@
 id: NET-26
 title: NET-22g: service join codes (JoinCodeResolver, heartbeat, LAN-first, unreachable-host message)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: NET-24, NET-25
