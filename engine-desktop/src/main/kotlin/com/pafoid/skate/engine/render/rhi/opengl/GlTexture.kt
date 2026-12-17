@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
+import com.pafoid.skate.engine.render.rhi.glcommon.GlSampler
 import org.lwjgl.opengl.EXTTextureCompressionS3TC.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
 import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
 import org.lwjgl.system.MemoryUtil
@@ -29,7 +31,7 @@ internal class GlTexture(
     private val api = device.api
     private val bindings = device.bindings
     val id: Int = api.genTexture()
-    private val target = GlFormats.textureTarget(desc.type)
+    private val target = GlEnums.textureTarget(desc.type)
     private val layersAllocated = BooleanArray(desc.mipLevels)
 
     /** Level 0 of a 2D texture has storage: a region upload before any [upload] allocates it first. */
@@ -138,33 +140,9 @@ internal class GlTexture(
         withBound { applySampler(sampler, previous) }
     }
 
-    /** All of them, except a default anisotropy, when [previous] is null. */
     private fun applySampler(s: SamplerDesc, previous: SamplerDesc?) {
-        if (previous?.wrap != s.wrap) {
-            val wrap = GlFormats.wrap(s.wrap)
-            api.texParameteri(target, Gl.TEXTURE_WRAP_S, wrap)
-            if (desc.type != TextureType.TEXTURE_2D) api.texParameteri(target, Gl.TEXTURE_WRAP_R, wrap)
-        }
-        if (previous?.wrapV != s.wrapV) api.texParameteri(target, Gl.TEXTURE_WRAP_T, GlFormats.wrap(s.wrapV))
-        if (previous?.minFilter != s.minFilter) {
-            api.texParameteri(target, Gl.TEXTURE_MIN_FILTER, GlFormats.filter(s.minFilter))
-        }
-        if (previous?.magFilter != s.magFilter) {
-            api.texParameteri(target, Gl.TEXTURE_MAG_FILTER, GlFormats.filter(s.magFilter))
-        }
-        if (anisotropyAvailable && (previous?.anisotropy ?: 1f) != s.anisotropy) {
-            api.texParameterf(target, Gl.TEXTURE_MAX_ANISOTROPY, s.anisotropy)
-        }
-        if (previous?.compare != s.compare) {
-            val compare = s.compare
-            if (compare != null) {
-                api.texParameteri(target, Gl.TEXTURE_COMPARE_MODE, Gl.COMPARE_REF_TO_TEXTURE)
-                api.texParameteri(target, Gl.TEXTURE_COMPARE_FUNC, GlFormats.compare(compare))
-            } else if (previous != null) {
-                api.texParameteri(target, Gl.TEXTURE_COMPARE_MODE, Gl.NONE)
-            }
-        }
-        this.sampler = s
+        GlSampler.apply(api, target, desc.type, s, previous, anisotropyAvailable)
+        sampler = s
     }
 
     override fun close() {
