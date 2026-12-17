@@ -1,6 +1,6 @@
 id: NET-25
 title: NET-22a: NetSession (host, join, leave, scene loads, players, ready, shared, messages, joinAddress default port, offline mode)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: 

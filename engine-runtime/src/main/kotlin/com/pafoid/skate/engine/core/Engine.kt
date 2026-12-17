@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.SceneSun
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
@@ -80,7 +79,6 @@ import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
@@ -425,7 +423,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             FlickRestoreSystem(),
             FlickSystem(),
             FollowCameraSystem(
-                CameraProbe { from, to, radius, exclude -> physicsSystem.sphereCast(from, to, radius, exclude.getComponent<RigidBody3D>()) },
+                CameraProbe(physicsSystem::sphereCast),
                 eventSystem,
                 waterQueries = { physicsSystem.waterQueries },
             ),

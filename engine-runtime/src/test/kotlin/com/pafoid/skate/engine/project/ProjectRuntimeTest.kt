@@ -1,15 +1,23 @@
 package com.pafoid.skate.engine.project
 
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -63,5 +71,17 @@ class ProjectRuntimeTest {
         assertEquals(PhysicsBackend.BULLET, Physics3DFactory.defaultBackend)
         assertEquals(PostProcessProfile(), postProcess.projectDefaults)
         assertNull(engine.gameSaves)
+    }
+
+    @Test
+    fun Reset_AfterAPackedGame_DropsTheSurfacesPackResolver() {
+        val resolver = AssetsResolver(Serializer(), LoggerService()).apply { initialize(Atlas(), ByteArray(0), 0) }
+        ProjectSurfaces.sync(AssetPaths().apply { pack = resolver })
+        assertSame(resolver, ProjectSurfaces.source)
+
+        runtime.reset()
+
+        assertNull(ProjectSurfaces.source)
+        assertTrue(ProjectSurfaces.current.isEmpty())
     }
 }
