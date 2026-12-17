@@ -1,6 +1,6 @@
 id: PHY-70
 title: Mobile CPU: PhysicsSystem 5.2 ms + GroundProbeSystem 1.0 ms per frame in the Showcase on the Pixel 8 Pro
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
