@@ -326,7 +326,13 @@ internal object LuaContextWrapper {
         fn("restart") { bool(scene.restart()) }
     }
 
-    private fun inputTable(input: ScriptInput): LuaTable = LuaTable().apply {
+    private fun inputTable(input: ScriptInput): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "playerCount" -> LuaValue.valueOf(input.playerCount)
+            "isConnected" -> bool(input.isConnected)
+            else -> super.get(key)
+        }
+    }.apply {
         fn("isKeyDown") { a -> bool(input.isKeyDown(a.checkint(1))) }
         fn("isKeyPressed") { a -> bool(input.isKeyPressed(a.checkint(1))) }
         fn("isKeyReleased") { a -> bool(input.isKeyReleased(a.checkint(1))) }
@@ -343,6 +349,7 @@ internal object LuaContextWrapper {
             LuaValue.valueOf(handle)
         }
         fn("popContext") { a -> bool(input.popContext(a.checkint(1))) }
+        fn("player") { a -> inputTable(input.player(a.checkint(1))) }
     }
 
     private fun eventsTable(events: ScriptEvents): LuaTable = LuaTable().apply {

@@ -207,6 +207,9 @@ globalThis.__skateHandler = function (name) {
                 ? input.pushContext(String(id))
                 : input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
             popContext: (h) => input.popContext(h),
+            player: (n) => inputOf(input.player(n)),
+            get playerCount() { return input.getPlayerCount(); },
+            get isConnected() { return input.isConnected(); },
         };
     }
     function eventsOf(events) {
