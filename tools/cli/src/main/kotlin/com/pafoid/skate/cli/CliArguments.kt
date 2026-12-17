@@ -45,6 +45,11 @@ sealed interface CliCommand {
     ) : CliCommand
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
+
+    /** `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones. */
+    data class Test(val project: String, val scenarios: List<String> = emptyList(), val windowed: Boolean = false) :
+        CliCommand
+
     /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
@@ -61,6 +66,7 @@ object CliArguments {
     const val DEFAULT_DT = 1f / 60f
     const val DRY_RUN = "--dry-run"
     const val BUNDLE = "--bundle"
+    const val WINDOWED = "--windowed"
 
     val usage: String = """
         Usage: skate <command> [options]
@@ -91,6 +97,12 @@ object CliArguments {
                                                     the game's Code/ or a script does not compile or throws;
                                                     --input presses project input actions by frame; --track
                                                     prints entities' end positions
+          test <project> [<scenario>...] [--windowed]
+                                                    Run scenario files and check their expectations (scenario.run,
+                                                    docs/scenarios.md); default every Scenarios/*.scenario.json;
+                                                    prints a JSON report and each failure as file:line: message,
+                                                    exits 1 on any failure; windowed scenarios are skipped unless
+                                                    --windowed
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -105,9 +117,9 @@ object CliArguments {
           version, --version                        Print the engine version and exit
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
-        ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-        scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
+        and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+        scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
         warnings). See docs/cli.md.
     """.trimIndent()
 
@@ -123,6 +135,7 @@ object CliArguments {
             "pack" -> parseArgs(name, rest, emptySet(), flags = setOf("--stats")).let { CliCommand.Pack(it.positional(), "--stats" in it.flags) }
             "export" -> parseExport(rest)
             "run" -> parseRun(rest)
+            "test" -> parseTest(rest)
             "sample" -> parseSample(rest)
             "ops" -> parseOps(rest)
             "ai" -> parseAi(rest)
@@ -143,6 +156,12 @@ object CliArguments {
         val query = grep?.let { (listOf(it) + parsed.positionals).joinToString(" ") }
         if (query != null && OperationSearch.words(query).isEmpty()) throw CliParseException("--grep needs at least one word")
         return CliCommand.Ops(parsed.options["--area"], query)
+    }
+
+    private fun parseTest(rest: List<String>): CliCommand.Test {
+        val parsed = parseArgs("test", rest, emptySet(), flags = setOf(WINDOWED))
+        if (parsed.positionals.isEmpty()) throw CliParseException("'test' expects <project> [<scenario>...]")
+        return CliCommand.Test(parsed.positionals.first(), parsed.positionals.drop(1), WINDOWED in parsed.flags)
     }
 
     private fun parseAi(rest: List<String>): CliCommand {

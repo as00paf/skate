@@ -85,6 +85,7 @@ class CliMcpParityGuardTest {
     private val designedOperations: Map<String, String> = mapOf(
         "code.build" to "TLG-93",
         "code.status" to "TLG-93",
+        "scenario.run" to "CLI-18",
     )
 
     @Test
