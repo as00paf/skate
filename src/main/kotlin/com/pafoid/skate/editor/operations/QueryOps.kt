@@ -71,7 +71,9 @@ object QueryOps {
         override fun parse(args: OpArgs) = EntityRef(args.string("scene"), args.string("path"))
         override fun run(session: EditorSession, args: EntityRef): OpResult {
             val entity = session.entity(session.scene(args.scene), args.path)
-            return OpResult.Ok(Json.parseToJsonElement(session.engine.serializer.encode(entity)))
+            val serializer = session.engine.serializer
+            // Asset paths as the scene file stores them (project-relative, engine:), the form the edit operations take.
+            return OpResult.Ok(serializer.assetPaths.relativizeJson(Json.parseToJsonElement(serializer.encode(entity))))
         }
     }
 
