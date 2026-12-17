@@ -16,6 +16,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
+
+private val ZERO: Vector3fc = Vector3f()
 
 @Serializable
 open class RigidBody3D(
@@ -96,13 +99,32 @@ open class RigidBody3D(
             rawBody?.gravityScale = value
         }
 
-    /** The backend body; a new one (added or rebuilt by the world) gets this component's [gravityScale]. */
+    /**
+     * The backend body; a new one (added or rebuilt by the world) gets this component's [gravityScale] and any
+     * velocity set before it existed (a script spawning and throwing an object on the same frame).
+     */
     @Transient
     var rawBody: IRigidBodyHandle? = null
         set(value) {
             field = value
-            if (value != null && value.gravityScale != gravityScale) value.gravityScale = gravityScale
+            if (value == null) return
+            if (value.gravityScale != gravityScale) value.gravityScale = gravityScale
+            pendingLinearVelocity?.let { value.linearVelocity = it }
+            pendingAngularVelocity?.let { value.angularVelocity = it }
+            clearPendingVelocity()
         }
+
+    /** Velocities set while [rawBody] is null, applied when the body is created. */
+    @Transient
+    private var pendingLinearVelocity: Vector3f? = null
+
+    @Transient
+    private var pendingAngularVelocity: Vector3f? = null
+
+    private fun clearPendingVelocity() {
+        pendingLinearVelocity = null
+        pendingAngularVelocity = null
+    }
 
     @Transient
     private val position: Vector3f = Vector3f()
@@ -112,15 +134,17 @@ open class RigidBody3D(
     private val centerOffset: Vector3f = Vector3f()
 
     override var linearVelocity: Vector3f
-        get() = rawBody?.linearVelocity ?: Vector3f()
+        get() = rawBody?.linearVelocity ?: Vector3f(pendingLinearVelocity ?: ZERO)
         set(value) {
-            rawBody?.linearVelocity = value
+            val body = rawBody
+            if (body != null) body.linearVelocity = value else pendingLinearVelocity = Vector3f(value)
         }
 
     override var angularVelocity: Vector3f
-        get() = rawBody?.angularVelocity ?: Vector3f()
+        get() = rawBody?.angularVelocity ?: Vector3f(pendingAngularVelocity ?: ZERO)
         set(value) {
-            rawBody?.angularVelocity = value
+            val body = rawBody
+            if (body != null) body.angularVelocity = value else pendingAngularVelocity = Vector3f(value)
         }
 
     override fun init(gameObject: GameObject) {
@@ -137,8 +161,10 @@ open class RigidBody3D(
         linearDamping = 0f
         angularDamping = 0f
         gravityScale = 1f
-        linearVelocity = Vector3f()
-        angularVelocity = Vector3f()
+        // Stops a live body; a body not created yet starts at rest instead of storing a zero velocity
+        clearPendingVelocity()
+        rawBody?.linearVelocity = Vector3f()
+        rawBody?.angularVelocity = Vector3f()
 
         rotateAroundYOnly()
         rawBody?.setLocation(position)
