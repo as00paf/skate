@@ -306,7 +306,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
-        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem, SceneScriptNavigation(navigationSystem::navigationAt))
+        val input = ReaderScriptInput(inputSystem.reader, inputSystem.players)
+        val navigation = SceneScriptNavigation(navigationSystem::navigationAt)
+        return scriptServices(input, physics, teleport, inputSystem, navigation)
     }
 
     internal fun scriptServices(

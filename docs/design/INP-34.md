@@ -88,6 +88,10 @@ ctx.input.playerCount                         // players with a connected pad
   scope as `ctx.input` (shared stack, popped with the script).
 - `ctx.input` itself is unchanged (the single-player reader).
 - Default members keep other `ScriptInput` implementations compiling (inert player: never connected, all 0).
+- As built: `playerCount` and `isConnected` are read-only properties (live in Lua and TypeScript too, like
+  `Health.current`), and the three members sit in `ScriptLocalPlayers`, which `ScriptInput` extends (they are still
+  `ctx.input` members; the split keeps the interface under detekt's function limit). Lua and TypeScript expose them
+  with the same names.
 - The kit's `script-api.md` is regenerated from the API (`NEEDS CLI` only if the generator does not pick the members up).
 
 ### 2.5 Headless input: `player` in timelines
