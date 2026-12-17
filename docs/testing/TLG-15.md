@@ -105,4 +105,5 @@ Only **new** showcase projects get these changes. An existing project keeps its 
   and loaded, it still has the player, the pickups, the prompt and the chest's `open` interactable, which are what an
   export ships.
 - `FeatureShowcaseCombatTest`: the turret hurts the Mannequin, and the hammer and the mine break their crates (GPL-28).
-- `FeatureShowcaseDrivingTest`: the car brakes on N.
+- The Feature Showcase's `Scenarios/areas/vehicle-brake.scenario.json` (`skate test <project>`): `showcase.brake` (N)
+  stops the car well short of where coasting would take it.
