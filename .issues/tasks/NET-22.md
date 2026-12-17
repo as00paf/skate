@@ -1,8 +1,8 @@
 id: NET-22
 title: Online play for game makers: user doc and script API (host, join, lobby, replicated script state), online leaderboard
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-online
 deps: 
 note: 
 created: 2026-12-17
