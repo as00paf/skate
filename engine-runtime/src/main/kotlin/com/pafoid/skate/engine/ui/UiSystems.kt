@@ -29,17 +29,22 @@ class UiLayoutSystem(
         if (size.width <= 0 || size.height <= 0) return
         UiRequirements.repairTree(canvasGo)
         val dpi = dpiScale()
-        val signature = 31 * UiTree.layoutSignature(canvasGo, size.width, size.height) + dpi.toRawBits()
+        val safe = if (canvas.useSafeArea) size.safe else UiInsets.NONE
+        val tree = UiTree.layoutSignature(canvasGo, size.width, size.height)
+        val signature = 31 * (31 * tree + dpi.toRawBits()) + safe.hashCode()
         if (signatures[canvasGo.uId] == signature) return
         signatures[canvasGo.uId] = signature
 
-        canvas.scale = UiCanvasScaler.scale(
-            canvas.scaleMode, canvas.referenceWidth, canvas.referenceHeight,
-            size.width.toFloat(), size.height.toFloat(), canvas.match, dpi,
+        // The reference size fits the area the root uses, so EXPAND keeps a reference panel clear of the notch too.
+        val area = UiCanvasScaler.rootArea(
+            size.width.toFloat(), size.height.toFloat(), safe, canvas.minAspect, canvas.maxAspect,
         )
-        canvas.width = size.width / canvas.scale
-        canvas.height = size.height / canvas.scale
-        val rects = UiLayout.resolve(UiTree.spec(canvasGo), canvas.width, canvas.height, UiTree.hasRootElement(canvasGo))
+        canvas.scale = UiCanvasScaler.scale(canvas, area.w, area.h, dpi)
+        val s = canvas.scale
+        canvas.width = size.width / s
+        canvas.height = size.height / s
+        canvas.rootRect = UiRectF(area.x / s, area.y / s, area.w / s, area.h / s)
+        val rects = UiLayout.resolve(UiTree.spec(canvasGo), canvas.rootRect, UiTree.hasRootElement(canvasGo))
         canvasGo.getComponent<UIElementComponent>()?.let { e -> rects[canvasGo.uId]?.let { e.rect = it } }
         assign(canvasGo, rects)
     }

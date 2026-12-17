@@ -29,9 +29,13 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `scaleMode` | UiScaleMode | `SCALE_WITH_SCREEN` | How canvas units map to screen pixels: constant pixel size, scale with screen or constant physical size. |
 | `referenceWidth` | Float | `1920` | Screen width in pixels the UI was designed for, used by scale with screen mode. |
 | `referenceHeight` | Float | `1080` | Screen height in pixels the UI was designed for, used by scale with screen mode. |
-| `match` | Float | `0.5` | Blends scaling between matching the reference width (0) and height (1); 0.5 balances both. |
+| `match` | Float | `0.5` | With the Blend screen match: blends scaling between matching the reference width (0) and height (1); 0.5 balances both. |
 | `visible` | Boolean | `true` | Shows or hides this UI and all of its children. |
 | `modal` | Boolean | `false` | When on, this canvas captures all navigation input and keeps focus inside it. |
+| `screenMatch` | UiScreenMatch | `BLEND` | How scale with screen fits the reference size to another screen ratio: Blend mixes width and height by Match, Expand always fits the whole reference size (extra space on one side), Shrink always fills the screen (parts may go off screen). |
+| `useSafeArea` | Boolean | `true` | Keeps the canvas clear of phone notches, rounded corners and system bars. Turn off for a full-screen background. |
+| `minAspect` | Float | `0` | Narrowest width-to-height ratio the canvas uses (0.75 for 3:4); a taller screen gets a centred, shorter canvas. 0 turns it off. |
+| `maxAspect` | Float | `0` | Widest width-to-height ratio the canvas uses (2.33 for 21:9); a wider screen gets a centred, narrower canvas so a HUD stays near the centre. 0 turns it off. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UICanvasComponent"` |  |
 

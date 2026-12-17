@@ -116,6 +116,7 @@ import com.pafoid.skate.engine.ui.PauseMenuSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UiActions
+import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
@@ -199,6 +200,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     /** Set by the editor: UI is being edited, so modal canvases only react while the scene runs. */
     @Volatile
     var uiAuthoring = false
+
+    /** Safe area and DPI scale of the display; the host writes them, the UI layout reads them each frame. */
+    val uiDisplay = UiDisplay()
     val screens: MutableList<Screen> = CopyOnWriteArrayList()
     lateinit var renderer: Renderer
 
@@ -533,7 +537,12 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             ),
             // Map markers are placed before layout.
             UiMapSystem(),
-            UiLayoutSystem(screen = { framebuffer?.let { UiScreenSize(it.width, it.height) } ?: HEADLESS_SCREEN }),
+            UiLayoutSystem(
+                screen = {
+                    framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
+                },
+                dpiScale = { uiDisplay.dpiScale },
+            ),
             UiInputSystem(
                 ReaderUiInputSource(inputSystem.reader)
             ).also {

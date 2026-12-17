@@ -28,9 +28,28 @@ class UICanvasComponent(
     /** A modal canvas takes all navigation input and traps focus. */
     var modal: Boolean = false,
 ) : Component() {
+    /** How a screen of another ratio than the reference is fitted. Canvases the editor creates use EXPAND. */
+    var screenMatch: UiScreenMatch = UiScreenMatch.BLEND
+
+    /** Keeps the root inside the display's safe area (clear of notches and system bars). */
+    var useSafeArea: Boolean = true
+
+    /** Narrowest root ratio (width / height); a taller screen centres a shorter root. 0 = no bound. */
+    @Range(min = 0.0)
+    var minAspect: Float = 0f
+
+    /** Widest root ratio (width / height), e.g. 2.33 keeps a HUD inside 21:9 on a 32:9 screen. 0 = no bound. */
+    @Range(min = 0.0)
+    var maxAspect: Float = 0f
+
     @Transient @JvmTransient var scale: Float = 1f
+
+    /** The whole screen in canvas units. */
     @Transient @JvmTransient var width: Float = 0f
     @Transient @JvmTransient var height: Float = 0f
+
+    /** Where the root is laid out, in canvas units: the screen minus the safe area, bounded by the aspect limits. */
+    @Transient @JvmTransient var rootRect: UiRectF = UiRectF(0f, 0f, 0f, 0f)
     /** Invoked when the cancel action fires while this canvas is the top input target. */
     @Transient @JvmTransient var onCancel: (() -> Unit)? = null
 }
