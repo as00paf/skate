@@ -169,6 +169,19 @@ fun isMine(entity: ScriptEntity): Boolean  // owned by the local player (offline
 - On clients, replicated entities that the client does not own get their rigid bodies switched to kinematic and are
   driven by interpolation. Scripts on them still run, and `isMine` tells them apart.
 
+### 3.6 Built in 22a (NET-25)
+
+`engine/net/session/`: `NetSession` (facade: status, failure, code, `host`/`join`/`joinAddress`/`leave`, `loadScene`,
+`time`, `addresses`, `acceptingPlayers`, `addListener` for the `net.*` events), `NetPlayers`, `SharedState`,
+`NetMessages`, `SceneSync` (20 s ready timeout, a player whose load fails is dropped), `SessionHost`/`SessionClient`
+on `ReplicationServer`/`ReplicationClient`, `SessionCodes` (publish on `host(visibility = "code")`, resolve on
+`join(code)`, candidates tried in order), `NetSessionSystem` (fixed step) and `NetSessionFrameSystem` (interpolation),
+registered on the engine's systems so they survive scene loads. `engine/net/NetValueCodec.kt`. Session traffic rides
+the replication event channel (engine types 8..17); clients gained `ReplicationClient.sendEvent`, the server
+`onEvent(type) { clientId, r }`, `admission`, `kick`, `rttMs` and `netIds`. Protocol version 3. Player ids follow join
+order (host 0). `findGames`/`joinGame`, Steam codes (22b), spawning (22c) and input (22d) are not in this slice. The
+wiring into the editor's Play mode, the exported game and `ctx.net` belongs to 22h.
+
 ## 4. Authority: owner-authoritative movement (decision Q1)
 
 Bullet is not deterministic across machines (NET-01 §2), so a vehicle cannot be predicted with NET-03. Proposal:

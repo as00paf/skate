@@ -60,6 +60,17 @@ class ReplicationClient(
     /** Handles server events of [type] ([ReplicationServer.sendEvent]); one handler per type, the last wins. */
     fun onEvent(type: Int, handler: (NetReader) -> Unit) { eventHandlers[type] = handler }
 
+    /** Sends a game event to the server, reliably and in order; false when not connected. */
+    fun sendEvent(type: Int, payload: ByteArray): Boolean {
+        val c = connection?.takeIf { state == State.CONNECTED } ?: return false
+        c.send(Channel.RELIABLE_ORDERED, NetEventCodec.encode(type, payload))
+        return true
+    }
+
+    /** The server's tick as this client estimates it: the newest snapshot, plus local time and half the round trip. */
+    val estimatedServerTick: Double
+        get() = if (clock.latestSnapshotTick == 0) 0.0 else clock.estimatedServerTick + rttMs / 2000.0 * serverTickRate
+
     /**
      * Stops replicating [netId] without calling the despawner and returns its object, now the caller's (a broken prop
      * the local destruction system removes itself). Later snapshots and its despawn message are ignored.

@@ -135,6 +135,8 @@ object JoinMessages {
 
     fun codeNotFound(code: String): String = "No game has the code $code. It may have ended."
 
+    const val HOST_LEFT = "The host left the game."
+
     fun protocolMismatch(host: Int, local: Int): String =
         "The host runs another version of the game (protocol $host, this game $local)."
 }

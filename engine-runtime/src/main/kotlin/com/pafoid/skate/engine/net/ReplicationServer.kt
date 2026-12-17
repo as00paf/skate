@@ -35,6 +35,9 @@ class ReplicationServer(
     var onClientJoined: (clientId: Int, name: String) -> Unit = { _, _ -> }
     var onClientLeft: (clientId: Int) -> Unit = {}
 
+    /** Asked when a client says hello: a reason refuses it, null admits it. */
+    var admission: (name: String) -> String? = { null }
+
     /** Per-tick states kept for lag compensation ([NetConfig.lagCompensationMs]). */
     val stateHistory = StateHistory(schema, maxOf(1, config.lagCompensationMs * config.tickRate / 1000 + 1))
     private val rewinder = Rewinder(schema)
@@ -84,6 +87,27 @@ class ReplicationServer(
         val msg = NetEventCodec.encode(type, payload)
         slots.values.filter { it.ready && (toClientId == null || it.clientId == toClientId) }
             .forEach { it.connection.send(Channel.RELIABLE_ORDERED, msg) }
+    }
+
+    private val clientEventHandlers = HashMap<Int, (clientId: Int, NetReader) -> Unit>()
+
+    /** Handles client events of [type] ([ReplicationClient.sendEvent]) from joined clients; the last handler wins. */
+    fun onEvent(type: Int, handler: (clientId: Int, NetReader) -> Unit) { clientEventHandlers[type] = handler }
+
+    /** Network ids of the replicated objects, in spawn order. */
+    val netIds: List<Int> get() = objects.keys.toList()
+
+    fun rttMs(clientId: Int): Float = slotOf(clientId)?.connection?.rttMs ?: 0f
+
+    /**
+     * Refuses a joined client: it gets [reason] as a rejection and closes its connection, and this server stops
+     * replicating to it now ([onClientLeft] runs).
+     */
+    fun kick(clientId: Int, reason: String) {
+        val slot = slotOf(clientId)?.takeIf { it.ready } ?: return
+        slot.ready = false
+        reject(slot, reason)
+        onClientLeft(clientId)
     }
 
     fun ownedBy(clientId: Int): List<GameObject> = // objects is in spawn order = net id order
@@ -184,6 +208,7 @@ class ReplicationServer(
                 MessageType.HELLO -> onHello(slot, r)
                 MessageType.SNAPSHOT_ACK -> if (slot.ready) slot.lastAckedTick = maxOf(slot.lastAckedTick, r.readVarInt())
                 MessageType.INPUT -> if (slot.ready) slot.inputs.receive(InputCodec.read(r))
+                MessageType.EVENT -> if (slot.ready) clientEventHandlers[r.readVarInt()]?.invoke(slot.clientId, r)
             }
         } catch (_: IllegalArgumentException) {
             // malformed message from a client: ignore
@@ -197,6 +222,7 @@ class ReplicationServer(
         val name = r.readString()
         if (version != config.protocolVersion) return reject(slot, "protocol mismatch (server ${config.protocolVersion}, client $version)")
         if (clientCount >= config.maxPlayers) return reject(slot, "server full")
+        admission(name)?.let { return reject(slot, it) }
         slot.name = name
         slot.ready = true
         val w = NetWriter(16)
