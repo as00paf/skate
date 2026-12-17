@@ -140,7 +140,8 @@ class InputSystemTimelineTest {
     @Test
     fun InputSystem_SimulatedStepCapsLongFrames() {
         assertEquals(1f / 60f, InputSystem.simulatedStep(1f / 60f, InputSystem.DEFAULT_MAX_TIMELINE_STEP))
-        assertEquals(InputSystem.DEFAULT_MAX_TIMELINE_STEP, InputSystem.simulatedStep(5.3f, InputSystem.DEFAULT_MAX_TIMELINE_STEP))
+        val max = InputSystem.DEFAULT_MAX_TIMELINE_STEP
+        assertEquals(max, InputSystem.simulatedStep(5.3f, max))
         assertEquals(0f, InputSystem.simulatedStep(-1f, 0.1f))
         assertEquals(0f, InputSystem.simulatedStep(0.5f, -1f))
     }
