@@ -17,7 +17,7 @@ internal interface GpuQueryApi {
  * result.
  *
  * `GL_GPU_DISJOINT_EXT` is not honoured: Mali (Pixel 8 Pro) raises it nearly every frame, so dropping the results in
- * flight left a timer on one sample from the loading frames for a whole run (a ShadowPass shown at 26 ms GPU while it
+ * flight left a timer on one early sample for a whole run (a ShadowPass shown at 26 ms GPU while it
  * cost about 3). A sample across a real disjoint event is one wrong frame in a mean; desktop GL has no such flag.
  */
 internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int = 3) {

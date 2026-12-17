@@ -473,7 +473,8 @@ local shadow budget, so compare runs by their `Showcase device` line and repeat 
 | AND-27 valid runs (thermal 0, power save off, app in front), before REN-109 | 30.4, 28.6 | | none: first runs gated by `FpsPreconditions` |
 | REN-109 baseline, same session (USB charging, thermal 1 by the record) | 22.4 | 42.1 ms / – | ShadowPass 7.7 ms CPU / 8.7 GPU |
 | REN-109: `MOBILE_SHADOWS`, sun shadows only out to 30 m (not charging, thermal 0) | **34.3** | 28.5 / 35.6 ms | local light shadow faces: ShadowPass 2.5 ms CPU / 1.5 GPU; update 28.3 ms |
-| AND-29 confirmation, master 447c83950 + AND-26 (valid run: thermal 0, headroom 0.79, power save off, not charging, 53%) | 27.0 (FAILED the 30 fps check) | 33.9 / 45.3 ms | none; update 36.1 ms, ShadowPass 2.7 ms CPU / 26.1 GPU, GeometryPass 7.2 / 8.8, WaterPass 0.9 / 7.5; physics 16% and animation 8% of the frame thread |
+| AND-29 confirmation, master 447c83950 + AND-26 (valid run: thermal 0, headroom 0.79, power save off, not charging, 53%) | 27.0 (FAILED the 30 fps check) | 33.9 / 45.3 ms | none; update 36.1 ms, ShadowPass 2.7 ms CPU / 26.1 GPU (a stale timer sample, see REN-112 below), GeometryPass 7.2 / 8.8, WaterPass 0.9 / 7.5; physics 16% and animation 8% of the frame thread |
+| REN-112, master + REN-110/111/113/114, same session, valid throughout (thermal 0, headroom 0.77 to 0.79, power save off, not charging, player in front) | 36.2, 32.9, 34.2 down to 25.4 in 4 s rounds; 31.6 over 15 s | | none; update 26.9 to 38.3 ms, all CPU (passes 11 to 17 ms, systems 15 to 22 ms); GPU passes 21 to 29 ms in all, ShadowPass 2.2 to 3.0 ms CPU / 0.8 to 3.2 GPU |
 
 After AND-20, left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
 8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
@@ -484,6 +485,21 @@ under REN-109's 34.3 on the same code path, with the phone shared by four agents
 jobs just before, and thermal headroom was already 0.79). Its ShadowPass GPU time (26.1 ms against 1.5) does not match
 its 2.7 ms CPU time: Mali's timer queries may count time spent waiting on earlier work. One valid run is not enough
 to call this a regression; repeat it with the phone idle first.
+
+REN-112 (job `20261216-215858-render-f40d`, 2026-12-16) explains both numbers. The 26.1 ms was not a shadow cost:
+`GL_GPU_DISJOINT_EXT` is one flag per context and each read clears it, and every pass timer read it. On Mali it is
+raised nearly every frame, so the first timer to read it (the iteration order differs per run; ShadowPass in AND-29)
+dropped every result and kept one early sample (most likely a loading frame) for the whole run. The other timers read the
+flag already cleared and kept working. Honouring the flag on every timer froze them all: identical GPU values for
+40 s, through rounds with 1400 and 511 draws and through a `glFinish` round. The timers now keep their samples across
+the flag (a mean can absorb a bad frame, not a frozen timer). With live timers, ShadowPass costs 0.8 to 3.2 ms GPU and
+all passes together 21 to 29 ms, under the frame time: the GPU is not the limit.
+
+The 34.3 vs 27.0 fps gap is the CPU, not a code change. In one valid session the same master build moved between
+25.4 and 36.2 fps from one 4 s round to the next, and the update time moved with it (26.9 to 38.3 ms, passes and
+systems together), while the CPU clocks sampled at each round jumped (big cores 0.4 to 2.4 GHz, the prime core 0.5 to
+2.6 GHz). AND-29's 36.1 ms update and REN-109's 28.3 ms both sit inside that spread. A single 15 s record cannot tell
+a 20% change from this scheduling noise: compare builds in alternating rounds in one session.
 
 ### Closing the player (AND-19)
 
