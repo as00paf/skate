@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -17,13 +19,27 @@ class Pose(val boneCount: Int) {
         other.scales.copyInto(scales)
     }
 
-    fun setBone(index: Int, local: Matrix4f) {
-        val t = local.getTranslation(Vector3f())
-        val r = local.getUnnormalizedRotation(Quaternionf()).normalize()
-        val s = local.getScale(Vector3f())
+    fun setBone(index: Int, local: Matrix4f) = setBone(index, local, Vector3f(), Quaternionf(), Vector3f())
+
+    /** [t], [r] and [s] are scratch, so a loop over the bones allocates nothing. */
+    fun setBone(index: Int, local: Matrix4f, t: Vector3f, r: Quaternionf, s: Vector3f) {
+        local.getTranslation(t)
+        local.getUnnormalizedRotation(r).normalize()
+        local.getScale(s)
         translations[index * 3] = t.x; translations[index * 3 + 1] = t.y; translations[index * 3 + 2] = t.z
         rotations[index * 4] = r.x; rotations[index * 4 + 1] = r.y; rotations[index * 4 + 2] = r.z; rotations[index * 4 + 3] = r.w
         scales[index * 3] = s.x; scales[index * 3 + 1] = s.y; scales[index * 3 + 2] = s.z
+    }
+
+    /** Every bone of [skeleton] below [boneCount], from its [Bone.localTransform] or, with [bind], its bind pose. */
+    fun setBones(skeleton: Skeleton, bind: Boolean = false) {
+        val t = Vector3f()
+        val r = Quaternionf()
+        val s = Vector3f()
+        for (bone in skeleton.bones) {
+            if (bone == null || bone.index >= boneCount) continue
+            setBone(bone.index, if (bind) bone.bindLocalTransform else bone.localTransform, t, r, s)
+        }
     }
 
     fun toMatrix(index: Int, out: Matrix4f): Matrix4f = out.translationRotateScale(
