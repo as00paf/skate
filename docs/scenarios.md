@@ -52,11 +52,52 @@ timelines a scenario names are found next to it.
 | `noErrors` | Default `true`: no `ERROR` log line and no log line holding the word `FAIL` during the run. `false` turns it off |
 | `pass` | For each text: a log line holds the word `PASS` and the text, such as a test script's `TEST BallFalls: PASS` for `"TEST BallFalls"` |
 | `fpsLow1` | The 1% low frame rate (`project.play`'s `fps.low1`) is at least this. Windowed only |
-| `images` | Reported as skipped: image comparison arrives with CLI-b |
+| `images` | Shots of the scene match their baseline images (below). Headless only; needs a display |
 
 A script or module error, a missing scene or entity, a crash or a timeout fails the scenario at its `scene` line
 (else `frames` or `seconds`); its expectations are then reported as skipped. A file that is not a valid scenario
 fails at the line of the bad key.
+
+## Image expectations
+
+`expect.images` captures the scene with `scene.capture` (a second fixed-step play of the same scene, input and `dt`,
+in deterministic capture mode) and holds each shot against a baseline PNG. Each shot is its own check,
+`images[<frame>]`, reported at the `images` line.
+
+```json
+"images": {
+  "at": [0, 180],
+  "camera": "ShotCam",
+  "width": 640, "height": 360,
+  "tolerance": 2,
+  "perceptual": 0,
+  "maxDiff": 0,
+  "masks": [[0, 0, 200, 40]]
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `at` | Frames to shoot, from 0 (the loaded state) to the scenario's `frames` (default: the last frame) |
+| `camera` | Entity path of a camera to draw from (default: the game camera) |
+| `width`, `height` | Shot size in pixels (default 640 x 360) |
+| `ui` | Draw the game UI (default `true`) |
+| `tolerance` | Levels (0-255) a pixel's channel may be off and still match (default 2) |
+| `perceptual` | 0-1: when above 0, a pixel over `tolerance` still matches if its perceived colour distance (YIQ, as pixelmatch; about 0.97 black to white, 0.01 a barely visible tint) is at most this (default 0, off) |
+| `maxDiff` | Share (0-1) of the compared pixels allowed to differ (default 0) |
+| `masks` | Regions left out, `[x, y, width, height]` in pixels from the top-left (a clock, a frame counter) |
+| `baselines` | Baseline folder, relative to the scenario (default `<scenario file name>.baselines` next to it, such as `Scenarios/jump.baselines/frame-0180.png`) |
+
+A shot that differs fails with the count (`5321 of 230400 pixels differ (2.310%), largest channel difference 120`)
+and leaves two images in the run's folder `Captures/scenarios/<name>-<time>/`: `diff-<frame>.png` (differing pixels
+red on the faded baseline, masks blue) and `compare.png` (baseline, shot and diff side by side, one row per failed
+shot; the MCP tool returns it as an image). A missing baseline fails too, naming the shot to look at.
+
+`skate test . --update-baselines` (operation option `updateBaselines`) writes this run's shots as the baselines
+instead of comparing them; look at them, then commit them with the scenario. Run it after an intended visual change.
+
+Scenes that stream terrain are not yet repeatable to the pixel (chunks draw in load order until REN-115): keep image
+expectations to scenes without streamed terrain, or give them a `maxDiff`.
 
 ## Running
 
@@ -64,6 +105,7 @@ fails at the line of the bad key.
 skate test .                                   # every Scenarios/**/*.scenario.json, headless; windowed ones skipped
 skate test . Scenarios/jump.scenario.json      # some scenarios (relative to the working directory or the project)
 skate test . --windowed                        # windowed ones too (a desktop session and a GPU)
+skate test . --update-baselines                # write expect.images shots as the new baselines
 skate op scenario.run . --scenarios a.scenario.json,b.scenario.json
 ```
 
@@ -74,4 +116,5 @@ lists each as `Scenarios/fall.scenario.json:9: positions.Ball: Ball at [0.000, 5
 and the exit code is 1.
 
 Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene, so none
-sees another's end state. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.
+sees another's end state. Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden
+window); without one their shots fail with the capture's error. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.

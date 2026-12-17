@@ -100,8 +100,10 @@ Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malform
 
 ## Scenario files: `skate test`
 
-Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors;
-see `scenario.run` in the references). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`.
+Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors,
+images; see `scenario.run` in the references). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`.
+`expect.images` holds shots against baseline PNGs and leaves a diff image and a compare sheet on a failure; after an
+intended visual change, `skate test . --update-baselines`, look at the new baselines, commit them.
 
 ## Prove the check can fail
 

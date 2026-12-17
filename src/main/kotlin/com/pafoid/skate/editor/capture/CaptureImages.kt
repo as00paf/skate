@@ -42,12 +42,13 @@ object CaptureImages {
     const val MAX_CELL_WIDTH = 480
 
     /**
-     * Near-square grids up to [MAX_COLUMNS] wide; cells keep the frames' aspect, at most [MAX_CELL_WIDTH] wide (never
-     * enlarged).
+     * Near-square grids up to [MAX_COLUMNS] wide, or [columns] wide when given; cells keep the frames' aspect, at most
+     * [MAX_CELL_WIDTH] wide (never enlarged).
      */
-    fun layout(count: Int, frameWidth: Int, frameHeight: Int): SheetLayout {
+    fun layout(count: Int, frameWidth: Int, frameHeight: Int, columns: Int? = null): SheetLayout {
         require(count > 0 && frameWidth > 0 && frameHeight > 0) { "empty sheet: $count frames of $frameWidth x $frameHeight" }
-        val columns = min(MAX_COLUMNS, ceil(sqrt(count.toDouble())).toInt())
+        require(columns == null || columns > 0) { "columns must be positive: $columns" }
+        val columns = min(count, columns ?: min(MAX_COLUMNS, ceil(sqrt(count.toDouble())).toInt()))
         val rows = (count + columns - 1) / columns
         val cellWidth = min(frameWidth, MAX_CELL_WIDTH)
         val cellHeight = maxOf(1, (frameHeight.toLong() * cellWidth / frameWidth).toInt())
@@ -56,11 +57,16 @@ object CaptureImages {
 
     fun writePng(frame: CapturedFrame, file: File) = write(image(frame), file)
 
-    fun writeSheet(cells: List<Cell>, file: File) = write(sheet(cells), file)
+    fun writeSheet(cells: List<Cell>, file: File, columns: Int? = null) = write(sheet(cells, columns), file)
 
-    fun sheet(cells: List<Cell>): BufferedImage {
+    fun write(image: BufferedImage, file: File) {
+        file.absoluteFile.parentFile?.mkdirs()
+        if (!ImageIO.write(image, "png", file)) throw IOException("no PNG writer")
+    }
+
+    fun sheet(cells: List<Cell>, columns: Int? = null): BufferedImage {
         val first = cells.firstOrNull()?.frame ?: throw IllegalArgumentException("a contact sheet needs at least one frame")
-        val layout = layout(cells.size, first.width, first.height)
+        val layout = layout(cells.size, first.width, first.height, columns)
         val out = BufferedImage(layout.width, layout.height, BufferedImage.TYPE_INT_RGB)
         val g = out.createGraphics()
         try {
@@ -121,11 +127,25 @@ object CaptureImages {
         return out
     }
 
+    /** [image] as an opaque RGBA frame (alpha 255). */
+    fun frame(image: BufferedImage): CapturedFrame {
+        val w = image.width
+        val rgba = ByteArray(w * image.height * CapturedFrame.BYTES_PER_PIXEL)
+        val row = IntArray(w)
+        var i = 0
+        for (y in 0 until image.height) {
+            image.getRGB(0, y, w, 1, row, 0, w)
+            for (p in row) {
+                rgba[i] = (p shr 16).toByte()
+                rgba[i + 1] = (p shr 8).toByte()
+                rgba[i + 2] = p.toByte()
+                rgba[i + 3] = -1
+                i += CapturedFrame.BYTES_PER_PIXEL
+            }
+        }
+        return CapturedFrame(w, image.height, rgba)
+    }
+
     private fun encode(image: BufferedImage): ByteArray =
         ByteArrayOutputStream().also { if (!ImageIO.write(image, "png", it)) throw IOException("no PNG writer") }.toByteArray()
-
-    private fun write(image: BufferedImage, file: File) {
-        file.absoluteFile.parentFile?.mkdirs()
-        if (!ImageIO.write(image, "png", file)) throw IOException("no PNG writer")
-    }
 }
