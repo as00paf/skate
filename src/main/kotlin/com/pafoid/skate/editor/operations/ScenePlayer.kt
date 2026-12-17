@@ -83,17 +83,38 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
         engine.update(0f)
     }
 
-    /** Source scripts compile on the engine's compiler thread (a headless engine compiles at once): frame 1 runs them. */
+    /** Source scripts compile on the engine's compiler thread (a headless engine compiles at once): frame 1 runs them ([start]). */
     fun waitForScripts() {
         val scripting = engine.systemManager.getSystem<ScriptingSystem>() ?: return
         val deadline = System.nanoTime() + SCRIPT_COMPILE_TIMEOUT_NANOS
         while (scripting.isCompiling && System.nanoTime() < deadline) Thread.sleep(20)
     }
 
+    /**
+     * The copy runs from frame 1: as the exported game, the engine runs the current scene once runtimePlaying is set
+     * (no Scene.start). [Engine.update] only marks the scene running after its systems ran, so it is marked here, and
+     * the scripts are created (compiled, `onCreate`) before frame 1, whatever their compile thread took: frame 1 runs
+     * them on every run, not frame 2 or 3 depending on when the compile came back.
+     */
     override fun start() {
         engine.random.restart()
-        // As the exported game: the engine runs the current scene once runtimePlaying is set (no Scene.start).
         engine.runtimePlaying = true
+        copy.isRunning = true
+        startScripts()
+    }
+
+    /**
+     * Updates the scripting system alone at dt 0 until no script is compiling: the first update creates the scripts
+     * and asks for their compiles (cached by [waitForScripts]), a later one applies them. Nothing else simulates.
+     */
+    private fun startScripts() {
+        val scripting = engine.systemManager.getSystem<ScriptingSystem>() ?: return
+        val deadline = System.nanoTime() + SCRIPT_COMPILE_TIMEOUT_NANOS
+        scripting.update(0f)
+        while (scripting.isCompiling && System.nanoTime() < deadline) {
+            Thread.sleep(SCRIPT_POLL_MILLIS)
+            scripting.update(0f)
+        }
     }
 
     override fun step(dt: Float) = engine.update(dt)
@@ -106,6 +127,7 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
 
     companion object {
         private const val SCRIPT_COMPILE_TIMEOUT_NANOS = 120_000_000_000L
+        private const val SCRIPT_POLL_MILLIS = 5L
 
         /**
          * [snapshot] (the session's scene as it is now, unsaved edits included) decoded into [engine] as its current
