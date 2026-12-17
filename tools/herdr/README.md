@@ -110,6 +110,7 @@ tools/herdr/build.sh gpu [--allow-wide]                                # whole t
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
+tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
@@ -162,6 +163,20 @@ tools/herdr/build.sh dist                                                       
   Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
   alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
   it (TLG-104).
+- Local lint (TLG-129) and lint --fix (TLG-108): `build.sh lint --local` runs the detekt CLI in your own shell, not
+  in the queue: WSL's JDK 17 on the `.kt`/`.kts` files changed since the merge base with `--base` (default `master`;
+  commits, working tree and untracked), one detekt per module at once, each with its `detekt-baseline.xml`, the repo's
+  `config/detekt/detekt.yml` and the formatting rule set: the same detekt version and rules as the queued `lint`, so
+  a file gets the same findings, in seconds (about 4 s for a 10-file change). `FILE...` names files instead;
+  `--all` lints every source file of the module(s); `--module M` keeps one. Files outside a module's detekt sources
+  (build scripts, `android/src/sharedTest`) are skipped, as the queued run skips them. `build.sh lint --fix` first
+  autocorrects the formatting (ktlint) rules, with ktlint's `Indentation` off (its autocorrect crashes on the root
+  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. Exit 0 clean, 1 findings or
+  a file detekt cannot parse, 2 refused, 70 no JDK or no jars. The jars (`detekt-cli-<v>-all.jar`,
+  `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
+  against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
+  The queued `build.sh lint` stays the DONE gate: run the local one while you work, the queued one once before DONE.
+  Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and

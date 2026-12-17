@@ -37,6 +37,8 @@ prints the selection without queueing a job.
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
 :android on the android lane (-Pskate.android=true, ANDROID_HOME); plain lint leaves :android out, as Gradle does.
+`build.sh lint --local|--fix` (TLG-129, TLG-108) runs the detekt CLI in the caller's shell instead, outside the queue:
+see lint_local.py.
 
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
@@ -2445,6 +2447,12 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       project but :android, or in one with --module (root: the root project alone; android: :android on the android
       lane); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
+  lint    --local [--module M] [--base B] [--all] [FILE]...   (TLG-129) detekt CLI in your shell, outside the queue,
+      on the Kotlin files changed since the merge base with B (default master; commits, working tree, untracked), or
+      on FILEs, or with --all on every source file of the module(s): the same config, baselines and rules as lint,
+      seconds instead of a queued job. Not the DONE gate: run the queued lint before DONE
+  lint    --fix [same options]   (TLG-108) --local after an autocorrect pass (ktlint formatting rules, Indentation
+      off); lists the files it changed, then the findings left
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -2480,15 +2488,18 @@ def client(argv: list[str], out=print) -> int:
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
     affected, list_only = "", False
+    lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     i = 0
     while i < len(rest):
         a = rest[i]
         if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot", "--project",
-                 "--scene", "--affected") and i + 1 < len(rest):
+                 "--scene", "--affected", "--base") and i + 1 < len(rest):
             v = rest[i + 1]
             if a == "--affected":
                 affected = v
+            elif a == "--base":
+                lint_base = v
             elif a == "--bin":
                 run["bin"] = v
             elif a in ("--project", "--scene"):
@@ -2537,6 +2548,12 @@ def client(argv: list[str], out=print) -> int:
             allow_wide = True
         elif a == "--list":
             list_only = True
+        elif a == "--local":
+            lint_local = True
+        elif a == "--fix":
+            lint_fix = True
+        elif a == "--all":
+            lint_all = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -2574,6 +2591,14 @@ def client(argv: list[str], out=print) -> int:
             out(f"refused: android takes one command ({', '.join(ANDROID_VERBS)}).\n{USAGE}")
             return EXIT_USAGE
         android = positional.pop()
+    if (lint_all or lint_base) and not (lint_local or lint_fix):
+        out("refused: --all and --base apply to lint --local and lint --fix")
+        return EXIT_USAGE
+    if lint_local or lint_fix:
+        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide:
+            out("refused: lint --local and --fix take only --module, --base, --all and file paths")
+            return EXIT_USAGE
+        return local_lint(verb, module, positional, lint_fix, lint_all, lint_base or "master", baseline, root, out)
     if verb == "run":
         if len(positional) != 1:
             out(f"refused: run takes one target ({' or '.join(RUN_TARGETS)}).\n{USAGE}")
@@ -2634,6 +2659,45 @@ def client(argv: list[str], out=print) -> int:
     job_id = submit(root, req)
     out(f"job {job_id} submitted")
     return wait_for(root, job_id, wait_max, out)
+
+
+def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,
+               root: Path, out=print) -> int:
+    """`build.sh lint --local|--fix` (TLG-129, TLG-108): detekt CLI on the changed files, in this shell."""
+    import lint_local
+    if verb != "lint":
+        out("refused: --local and --fix apply to lint only")
+        return EXIT_USAGE
+    if baseline:
+        out("refused: --baseline rewrites the baselines through the queue (build.sh lint --baseline); it has no "
+            "--local or --fix form")
+        return EXIT_USAGE
+    if all_files and files:
+        out("refused: --all lints every source file of the module(s); name files or --all, not both")
+        return EXIT_USAGE
+    if module and module not in lint_local.MODULES:
+        out(f"refused: unknown module '{module}' (allowed: {', '.join(lint_local.MODULES)})")
+        return EXIT_USAGE
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if top.returncode != 0:
+        out("build.sh must run inside the repo or a worktree")
+        return EXIT_USAGE
+    worktree = Path(top.stdout.strip())
+    changed: list[str] = []
+    scope = "(--all)" if all_files else "(named)"
+    if not all_files and not files:
+        try:
+            mb, changed = lint_local.changed_kotlin(worktree, base)
+        except ValueError as e:
+            out(f"refused: {e}")
+            return EXIT_USAGE
+        scope = f"changed since {base} ({mb[:9]})"
+    groups, refusals = lint_local.select_files(worktree, changed, files, module, all_files)
+    if refusals:
+        for r in refusals:
+            out(f"refused: {r}")
+        return EXIT_USAGE
+    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out)
 
 
 def request_restart(root: Path, out=print) -> int:
