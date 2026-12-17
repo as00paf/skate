@@ -490,6 +490,7 @@ engine/physics3d/BulletJointCreationTest.kt
 engine/physics3d/BulletNativeFlavourTest.kt
 engine/physics3d/CharacterScenes.kt
 engine/physics3d/CharacterSyncTest.kt
+engine/physics3d/ClosestQueriesTest.kt
 engine/physics3d/CollisionLayerTableTest.kt
 engine/physics3d/CollisionLayersTest.kt
 engine/physics3d/CompoundAndMeshColliderTest.kt
@@ -499,6 +500,7 @@ engine/physics3d/CookedCollisionMeshTest.kt
 engine/physics3d/EditModePhysicsHarness.kt
 engine/physics3d/EditModePhysicsHarnessTest.kt
 engine/physics3d/FakeBodyHandle.kt
+engine/physics3d/ForceAndTorqueTest.kt
 engine/physics3d/FrictionPropagationTest.kt
 engine/physics3d/GravityScaleTest.kt
 engine/physics3d/HeightfieldCollider3DTest.kt

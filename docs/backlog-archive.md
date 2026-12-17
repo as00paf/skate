@@ -425,6 +425,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-109) on the Pixel 8 Pro, game systems plus render submission take 43.7 ms of a 44.6 ms frame while GPU passes sum to ~24 ms. Profile the CPU side on device (per-system and per-pass CPU times), name the top costs, fix what is render's and file NEEDS for other owners' systems.
   - Done when: a CPU cost table per system/pass is in docs/testing/<ID>.md; render's top CPU cost is reduced with an A/B in one session; other owners' costs are filed.
   - AND-27 (2026-12-16): valid runs without the shadow cut gave 30.4 and 28.6 fps; 30 fps has no margin.
+- [x] **REN-111** `P2` Automatic instancing of repeated static meshes (Showcase: ~1,270 draws per frame)
+  - Do: (REN-110 follow-up) batch repeated static meshes with the same mesh and material into instanced draws, on GL, GL ES and Vulkan.
+  - Done when: Showcase draw calls drop substantially (stats); GPU parity tests green; a same-session device A/B shows the CPU gain.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1701,6 +1704,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-32** `P2` Cleanup: INP dead and test-only code from the QA-50 report
   - Do: the INP rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each INP row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **INP-33** `P2` Input action recorder (resolved project actions per frame and per second)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 INP-a) record resolved actions from InputSystem in both InputTimeline forms.
+  - Done when: round-trip test record -> timeline -> playback gives the same action stream.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -3597,6 +3603,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: with four agents queueing, the builder is rarely idle, so 'restart between jobs' (TLG-78) needs the lead to poll for a gap. Add a drain-and-restart: builder.sh restart (or a flag in state.json) stops taking new jobs, lets running ones finish, re-execs on master's builder.py and keeps the queue.
   - Done when: builder tests cover drain + re-exec with a non-empty queue; README stale-builder section updated.
   - Also (TLG-107 NEEDS TLG): add exit 5 (still working after AWAIT_TIMEOUT_MS, 3 h default; wait again with herdr agent wait <agent> --until done --until blocked) beside exits 3 and 4 in the dispatch step of .github/agents/skate-lead.agent.md, then sync-agents.sh.
+- [x] **TLG-127** `P1` Builder enforces the test policy: no unfiltered GPU, guards note, integrate.sh skips full by default
+  - Do: (docs/audit/2026-12-16-testing-load.md §2, TLG-a; human-approved 2026-12-16) build.sh gpu without --tests is refused (exit 2, policy text) for every requester except skate-integrator, and skate-render with --allow-wide; build.sh test prints a note when architecture.* rides along with a package run; integrate.sh no longer runs build.sh full unless asked (FULL=1), per docs/audit/2026-12-16-prompt-audit.md F-full-suite.
+  - Done when: offline tests in tools/herdr/*.test.sh cover the refusal and the integrate.sh default; README updated.
+- [x] **TLG-128** `P1` build.sh gpu --affected <base>: GPU classes for the changed files plus a smoke set
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 TLG-e) map changed files to GPU test classes (package match and graphify affected) plus a fixed smoke set; the integrator uses it per round; whole testGpu once a day.
+  - Done when: on round 60b-37's diff it picks under 40% of testGpu including the classes that failed in that round's history; integrate-round skill names it.
+  - Follow-up (lead, after agents/qa QA-66 and agents/tooling merge): skate-integrator.agent.md step 3 and Testing tiers -> build.sh gpu --affected master per round; whole testGpu once a day and before human testing; sync-agents.sh.
+  - Deps: TLG-127
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3822,6 +3836,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-60 NEEDS EDT/SMP/...) lead-assigned to QA as a fix across owners (mechanical import deletion only): ProjectSettingsWindow.kt:39-40, EditorSettingsWindow.kt:34, FeatureShowcase.kt:17 (Assets), engine-desktop Window.kt:24-26, SteamPlatformServices.kt:4, engine-runtime Project.kt:4 (resolveSeed); list in docs/audit/cleanup-report.md QA-60 section. Remove their baseline entries.
   - Done when: build.sh lint clean on all modules with the entries gone; unused imports 0 in the report.
   - Deps: QA-60
+- [x] **QA-66** `P1` Agent files: leaner test policy and the prompt-audit fixes
+  - Do: (docs/audit/2026-12-16-testing-load.md §2 QA-d + docs/audit/2026-12-16-prompt-audit.md, all findings; human-approved 2026-12-16) rewrite the Build & test / testing tiers of .github/agents/*.agent.md and the integrate-round and herdr-dispatch skills (.github/skills) to the per-agent policy table in §2; apply every prompt-audit finding (stale src/main/... owned paths to unrooted form, app/** removed, 'never merge other branches' corrected, integrator SKIP_TESTS/full wording, stale 'once X lands' lines); then tools/herdr/sync-agents.sh. Lead-assigned across files: text only, no tool changes (builder enforcement is TLG-127).
+  - Done when: grep -rn 'src/main/kotlin/com/pafoid/skate/engine/' .claude/agents prints nothing; the guards, GPU and device rules read as in §2 in all agent files; sync-agents.test.sh passes.
+  - Integration: merge with agents/tooling TLG-127 in the same round (else integrate.sh on master still runs build.sh full while the text says it doesn't).
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

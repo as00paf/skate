@@ -40,6 +40,20 @@ dependencies {
     implementation(libs.lwjgl)
     implementation(libs.lwjgl.stb)
     implementation(libs.lwjgl.assimp)
+
+    // Tests: the engine's tests move here from the root project. The test setup itself (JUnit, gpu tag, forks, shards,
+    // testGpu) is shared by the root build.gradle.kts.
+    testImplementation(kotlin("test"))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    // Natives for the tests that load them (Bullet, Jolt, LWJGL's stb and assimp); a game gets them from :engine-desktop
+    val lwjglNatives = "natives-windows"
+    testRuntimeOnly(libs.lwjgl) { artifact { classifier = lwjglNatives } }
+    testRuntimeOnly(libs.lwjgl.stb) { artifact { classifier = lwjglNatives } }
+    testRuntimeOnly(libs.lwjgl.assimp) { artifact { classifier = lwjglNatives } }
+    testRuntimeOnly(libs.libbulletjme) { artifact { classifier = "SpRelease" } }
+    testRuntimeOnly(libs.joltjni) { artifact { classifier = "ReleaseSp" } }
 }
 
 kotlin {

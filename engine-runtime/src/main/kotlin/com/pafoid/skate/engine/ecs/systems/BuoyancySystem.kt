@@ -43,6 +43,8 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
     private val relative = Vector3f()
     private val force = Vector3f()
     private val pointVelocity = Vector3f()
+    private val totalForce = Vector3f()
+    private val totalTorque = Vector3f()
     private var displacedBy = FloatArray(0)
     private var volumeBy = arrayOfNulls<WaterQueries.Volume>(0)
     private val touched: MutableSet<GameObject> = Collections.newSetFromMap(IdentityHashMap())
@@ -136,6 +138,8 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
         val dragScale = minOf(1f, body.mass / (dragMass * dt))
         val linear = handle.linearVelocity
         val angular = handle.angularVelocity
+        totalForce.zero()
+        totalTorque.zero()
         for (i in 0 until n) {
             val displaced = displacedBy[i]
             if (displaced <= 0f) continue
@@ -147,8 +151,11 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
             // Drag on the water this sample displaces, at the sample's own velocity, so rocking is damped too
             pointVelocity.set(angular).cross(relative).add(linear).sub(volume.flow)
             force.fma(-volume.linearDrag * density * displaced * dragScale, pointVelocity)
-            handle.applyForce(force, relative)
+            // Summed into one force and torque: one native call per body instead of one per sample
+            totalForce.add(force)
+            totalTorque.add(relative.cross(force))
         }
+        handle.applyForceAndTorque(totalForce, totalTorque)
 
         val keep = (1f - angularDrag / submergedVolume * (submergedVolume / cached.volume) * dt).coerceIn(0f, 1f)
         if (keep < 1f) handle.angularVelocity = angular.mul(keep)
@@ -182,14 +189,22 @@ class BuoyancySystem(private val eventSystem: EventSystem? = null) {
     /** Samples built once per body; rebuilt when its scale or collider count changes. */
     private fun samplesOf(go: GameObject, body: RigidBody3D): BodySamples {
         val scale = go.getComponent<Transform>()?.scale ?: ONE
+        cache[body]?.let { if (it.scale == scale && it.colliderCount == colliderCount(go)) return it }
         val colliders = go.components.filterIsInstance<Collider3D>()
-        cache[body]?.let { if (it.scale == scale && it.colliderCount == colliders.size) return it }
         // No collider: the backends give the body a unit box, so it floats as one
         val parts = BodyDescription.parts(colliders).ifEmpty {
             if (colliders.isEmpty()) listOf(ShapePart(ColliderShape.Box(Vector3f(1f)), Vector3f())) else emptyList()
         }
         val samples = BuoyancyMath.samples(parts, scale)
         return BodySamples(samples, Vector3f(scale), colliders.size).also { cache[body] = it }
+    }
+
+    /** Counted without a list: this runs for every body on every step. */
+    private fun colliderCount(go: GameObject): Int {
+        val components = go.components
+        var count = 0
+        for (i in components.indices) if (components[i] is Collider3D) count++
+        return count
     }
 
     val bodiesInWater: Int get() = inside.size
