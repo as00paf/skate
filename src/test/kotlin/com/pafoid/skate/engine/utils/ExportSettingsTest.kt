@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -187,6 +188,16 @@ class ExportSettingsTest {
         val bin2 = File(builds, AssetsPacker.BIN_FILE).readBytes()
         val header2 = ByteBuffer.wrap(bin2, 0, 4).int + 4
         assertTrue(serializer.decode<Atlas>(bin2.copyOfRange(4, header2).toString(Charsets.UTF_8)).values.flatten().any { it.compressed })
+    }
+
+    /** project.play exports first; the export left `.meta` files beside the project's root files. */
+    @Test
+    fun Export_WritesNoSidecarBesideProjectRootFiles() {
+        val p = project()
+        val docs = listOf("AGENTS.md", "GAME.md", "tmp_batch.jsonl").map { File(dir, it).apply { writeText("x") } }
+        exporter().export(p)
+        (docs + File(p.projectPath)).forEach { assertFalse(AssetMeta.sidecarOf(it).exists(), "${it.name}.meta") }
+        assertTrue(AssetMeta.sidecarOf(File(dir, "Scenes/Main.scene")).exists(), "assets still get theirs")
     }
 
     @Test

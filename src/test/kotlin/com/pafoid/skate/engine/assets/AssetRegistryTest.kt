@@ -45,6 +45,23 @@ class AssetRegistryTest {
         assertEquals(1, reg2.size)
     }
 
+    /** project.play's export scans the project root; docs, agent files and the project file got sidecars. */
+    @Test
+    fun AssetRegistry_ScanWritesNoSidecarForProjectRootNonAssets() {
+        val names = listOf("AGENTS.md", "CLAUDE.md", "GAME.md", "Game.skateproject")
+            .plus(listOf("tmp_batch.jsonl", "notes.txt", "LICENSE"))
+        val nonAssets = names.map { file(it) }
+        val rootTexture = file("logo.png")
+        val nested = file("Assets/Data/readme.md")
+        val reg = AssetRegistry(dir).also { it.scan() }
+        nonAssets.forEach { assertFalse(AssetMeta.sidecarOf(it).exists(), "${it.name}.meta") }
+        assertNull(reg.idOf("AGENTS.md"))
+        assertNotNull(reg.idOf("logo.png"), "asset types at the root are still assets")
+        assertTrue(AssetMeta.sidecarOf(rootTexture).exists())
+        assertNotNull(reg.idOf("Assets/Data/readme.md"), "only the root is filtered")
+        assertTrue(AssetMeta.sidecarOf(nested).exists())
+    }
+
     @Test
     fun AssetRegistry_MovePreservesGuid() {
         val f = file("a.png")
