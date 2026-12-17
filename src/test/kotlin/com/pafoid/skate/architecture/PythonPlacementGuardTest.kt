@@ -11,8 +11,8 @@ import java.io.File
  *
  * Allowed, at any depth below the folder unless noted: `src/main/resources/blender` and `src/main/resources/mocap`
  * (third-party tools the editor runs), `tools/herdr` and `.github/workflows` (herd and CI tooling), directly in
- * `tools/scripts` (asset generators), directly in `android/tools`, and in a `src/test/resources` folder that holds a
- * README (fixture generators).
+ * `tools/scripts` (asset generators), directly in `android/tools`, and in a module's `src/test/resources` folder that
+ * holds a README (fixture generators).
  *
  * Dependencies: every import that is not the standard library (a third-party package or a sibling script) must be
  * named in the docstring (a module name or its package, such as `PIL` or `Pillow`). A script that imports
@@ -31,7 +31,7 @@ class PythonPlacementGuardTest {
         val problems = pythonFiles().filter { generatorPath.matches(it) }.flatMap { path ->
             val file = File(path)
             val siblings = file.parentFile.listFiles { f -> f.extension == "py" }.orEmpty().map { it.nameWithoutExtension }.toSet()
-            generatorDocstringProblems(file.name, file.readText(), siblings).map { "$path: $it" }
+            generatorDocstringProblems(file.name, SourceIndex.text(file), siblings).map { "$path: $it" }
         }
         assertEquals(emptyList<String>(), problems)
     }
@@ -45,17 +45,22 @@ class PythonPlacementGuardTest {
 
     @Test
     fun PythonPlacement_RejectsStrayFiles() {
-        val readmes = setOf("src/test/resources/audio")
+        val readmes = setOf(
+            "src/test/resources/audio", "engine-runtime/src/test/resources/audio", "docs/src/test/resources/audio",
+        )
         val allowed = { p: String -> isAllowedPythonPath(p) { it in readmes } }
         val good = listOf(
             "src/main/resources/blender/skate_export.py", "src/main/resources/mocap/mediapipe_extract.py",
             "tools/herdr/builder.py", ".github/workflows/shards/update_durations.py", "tools/scripts/metal_texture.py",
             "android/tools/make_vorbis_fixture.py", "src/test/resources/audio/make_mp3_fixtures.py",
+            "engine-runtime/src/test/resources/audio/make_mp3_fixtures.py",
         )
         val bad = listOf(
             "stray.py", "assets/Textures/sources/generate_metal.py", "tools/module-split.py", "tools/scripts/sub/x.py",
             "src/main/kotlin/com/pafoid/skate/gen.py", "src/main/resources/scripts/x.py", "src/test/resources/fbx/x.py",
             "engine-runtime/src/main/resources/blender/x.py", "android/src/x.py",
+            "engine-runtime/src/test/resources/fbx/x.py",
+            "docs/src/test/resources/audio/x.py",
         )
         assertEquals(good, good.filter(allowed))
         assertEquals(emptyList<String>(), bad.filter(allowed))
@@ -105,8 +110,11 @@ internal fun isAllowedPythonPath(path: String, folderHasReadme: (String) -> Bool
     return path.startsWith("src/main/resources/blender/") || path.startsWith("src/main/resources/mocap/") ||
         path.startsWith("tools/herdr/") || path.startsWith(".github/workflows/") ||
         generatorPath.matches(path) || dir == "android/tools" ||
-        (path.startsWith("src/test/resources/") && folderHasReadme(dir))
+        (isTestResource(path) && folderHasReadme(dir))
 }
+
+private fun isTestResource(path: String) =
+    SourceModules.all.any { path.startsWith(SourceModules.path(it, "src/test/resources/")) }
 
 /** What a `tools/scripts` generator's docstring lacks: purpose, usage line, named dependencies. Empty when complete. */
 internal fun generatorDocstringProblems(fileName: String, source: String, siblingModules: Set<String>): List<String> {

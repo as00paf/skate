@@ -1,41 +1,41 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
+import com.pafoid.skate.engine.render.rhi.BlockCompression
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
-import com.pafoid.skate.engine.render.rhi.BlockCompression
 import org.lwjgl.opengl.EXTTextureCompressionS3TC.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
 import org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT
 import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
-import org.lwjgl.opengl.GL13.glCompressedTexImage2D
-import org.lwjgl.system.MemoryUtil
-import java.lang.ref.Reference
 import org.lwjgl.opengl.GL11.GL_NONE
 import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
 import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
 import org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER
 import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S
 import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
+import org.lwjgl.opengl.GL11.GL_UNPACK_ALIGNMENT
 import org.lwjgl.opengl.GL11.glBindTexture
 import org.lwjgl.opengl.GL11.glDeleteTextures
 import org.lwjgl.opengl.GL11.glGenTextures
-import org.lwjgl.opengl.GL11.GL_UNPACK_ALIGNMENT
 import org.lwjgl.opengl.GL11.glPixelStorei
 import org.lwjgl.opengl.GL11.glTexImage2D
-import org.lwjgl.opengl.GL11.glTexSubImage2D
 import org.lwjgl.opengl.GL11.glTexParameterf
 import org.lwjgl.opengl.GL11.glTexParameteri
+import org.lwjgl.opengl.GL11.glTexSubImage2D
 import org.lwjgl.opengl.GL12.GL_TEXTURE_MAX_LEVEL
 import org.lwjgl.opengl.GL12.GL_TEXTURE_WRAP_R
 import org.lwjgl.opengl.GL12.glTexImage3D
 import org.lwjgl.opengl.GL12.glTexSubImage3D
 import org.lwjgl.opengl.GL13.GL_TEXTURE_CUBE_MAP_POSITIVE_X
+import org.lwjgl.opengl.GL13.glCompressedTexImage2D
 import org.lwjgl.opengl.GL14.GL_TEXTURE_COMPARE_FUNC
 import org.lwjgl.opengl.GL14.GL_TEXTURE_COMPARE_MODE
 import org.lwjgl.opengl.GL30.GL_COMPARE_REF_TO_TEXTURE
 import org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY
 import org.lwjgl.opengl.GL30.glGenerateMipmap
+import org.lwjgl.system.MemoryUtil
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /**

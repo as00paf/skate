@@ -226,6 +226,18 @@ class StreamingCoreTest {
     }
 
     @Test
+    fun UploadQueue_Unbudgeted_DrainsEverything_WhateverTheClockAndBytes() {
+        var now = 0L
+        val q = StreamingUploadQueue<Int>(timeBudgetNs = 1000, byteBudget = 100) { now }
+        repeat(10) { q.add(it, 60) }
+        val done = ArrayList<Int>()
+        val drained = q.drain(budgeted = false) { done += it; now += 5000 }
+        assertEquals(10, drained, "a deterministic capture uploads every queued item")
+        assertEquals((0 until 10).toList(), done)
+        assertEquals(0, q.size)
+    }
+
+    @Test
     fun Budget_ShrinksTheDetailRingDownToItsMinimum_NeverThePhysicsRing() {
         val r = StreamingRings(physics = 128f, detail = 512f)
         assertEquals(512f, StreamingBudget.fit(r, 64f, 70_000, 1L shl 30).detail)

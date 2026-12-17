@@ -1,17 +1,17 @@
 package com.pafoid.skate.engine.assets.defaults
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -101,9 +101,11 @@ class EngineDefaultsResolutionTest {
     @Test
     fun UnchangedShaderCopy_FollowsTheEngine_ModifiedCopyOverrides() {
         val source = engineFile("Shaders/skydome.glsl", "// engine")
-        val copy = override("Shaders/skydome.glsl", text = "// engine", copiedSha = Hashing.sha256("// engine".toByteArray()))
+        val copy = override("Shaders/skydome.glsl", text = "// engine",
+            copiedSha = Hashing.sha256("// engine".toByteArray()))
         val paths = paths()
-        assertEquals(source.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"), "unchanged copy is not an override")
+        assertEquals(source.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"),
+            "unchanged copy is not an override")
 
         copy.writeText("// mine")
         assertEquals(copy.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"))

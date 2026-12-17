@@ -60,5 +60,19 @@ class EditorLayoutStore(
 
         fun isCurrentFormat(ini: String): Boolean = ini.contains("[Window][") && ini.contains("${ImGuiIds.STABLE}window.")
 
+        /** Windows that belong to the no-project state and are never restored once a project is open. */
+        val NOT_RESTORED_WITH_PROJECT = setOf("window.project_wizard")
+
+        /**
+         * The saved windows to reopen once a project is open, or null when there is no saved list or none of them is
+         * a window the editor can restore (a layout saved on the project wizard alone, names of removed windows): the
+         * caller then shows the default windows instead of a blank editor.
+         */
+        fun windowsToRestore(saved: Set<String>?, restorable: Collection<String>): Set<String>? {
+            if (saved == null) return null
+            val known = restorable.toSet() - NOT_RESTORED_WITH_PROJECT
+            return saved.filterTo(LinkedHashSet()) { it in known }.ifEmpty { null }
+        }
+
     }
 }

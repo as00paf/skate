@@ -116,6 +116,31 @@ FAKE_GRADLE = textwrap.dedent(r'''
         (d / "android-release-unsigned.apk").write_bytes(b"PK")
         (wt / "build/libs").mkdir(parents=True, exist_ok=True)
         (wt / "build/libs/skate-player.apk").write_bytes(b"PK"); record(); sys.exit(0)
+    if kind == "install":
+        # TLG-109: installDist's folder (launchers, the engine jar with the AI kit) and gameJar's jar. The fake skate
+        # answers --version unless FAKE_SKATE is "no-version" (a CLI without it) or "broken" (does not start).
+        import zipfile
+        inst = wt / "build/install/skate"
+        (inst / "bin").mkdir(parents=True, exist_ok=True)
+        (inst / "lib").mkdir(parents=True, exist_ok=True)
+        mode = os.environ.get("FAKE_SKATE", "")
+        (inst / "bin/skate").write_text(
+            "#!/usr/bin/env bash\n# " + ("com.pafoid.skate.MainKt" if mode == "editor" else "com.pafoid.skate.cli.SkateCliKt") +
+            "\n" + ("exit 3\n" if mode == "broken" else "") + ("sleep 30\n" if mode == "hangs" else "") +
+            ('[ "$1" = --version ] && { echo "Unknown command --version"; exit 2; }\n' if mode == "no-version" else
+             '[ "$1" = --version ] && { echo "skate ' + (arg or "v0.46") + '"; exit 0; }\n') +
+            'echo "usage: skate <command>"\n')
+        (inst / "bin/skate.bat").write_text("@echo off\r\n")
+        (inst / "bin/skate-mcp").write_text("#!/usr/bin/env bash\n")
+        (inst / "bin/skate-mcp.bat").write_text("@echo off\r\n")
+        with zipfile.ZipFile(inst / "lib/skate.jar", "w") as z:
+            for n in ("templates/ai/", "templates/ai/AGENTS.md", "templates/ai/skills/scene/SKILL.md", "Main.class"):
+                z.writestr(n, "x")
+        with zipfile.ZipFile(inst / "lib/lwjgl.jar", "w") as z:
+            z.writestr("templates/ai/NOT-OURS.md", "x")
+        (wt / "build/libs").mkdir(parents=True, exist_ok=True)
+        (wt / "build/libs/skate-game.jar").write_bytes(b"PK")
+        record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
     if kind == "touch":
@@ -249,13 +274,16 @@ class BuilderTest(unittest.TestCase):
             "SKATE_BUILDER_RUN_HOST": f"{sys.executable} {t / 'runhost-fake.py'}", "SKATE_BUILDER_RUN_POLL": "0.05",
             # TLG-96: the fake app's screenshots show a rendered (one lit pixel) 320x200 frame unless a test says otherwise.
             "FAKE_LIT_PNG": png_bytes([bytes(320 * 4)] * 199 + [b"\x40\x80\xc0\xff" + bytes(319 * 4)], 320).hex(),
+            # TLG-109: dist installs under the test's folder; the installed launchers are bash scripts.
+            "SKATE_BUILDER_DIST": str(t / "dist"), "SKATE_BUILDER_DIST_SHELL": "bash",
         }
         self.saved = {k: os.environ.get(k) for k in self.env}
         os.environ.update(self.env)
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
-                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S"):
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
+                  "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -340,6 +368,103 @@ class BuilderTest(unittest.TestCase):
             builder.build_request("compile", wt, tests=["a.*"])
         with self.assertRaises(ValueError):
             builder.build_request("test", wt, tests=["a.*; rm -rf /"])
+
+    # ---- test routing per project (TLG-112, TLG-106 phase A)
+    def write_test_sources(self, wt: Path, files: dict) -> None:
+        for rel, text in files.items():
+            f = wt / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text)
+
+    def test_with_only_root_tests_a_job_is_the_request_it_was_before_routing(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {"src/test/kotlin/a/FooTest.kt": "class FooTest"})
+        req = builder.build_request("test", wt, tests=["a.*", "Missing"], rerun=True)
+        self.assertEqual(([":test"], ["a.*", "Missing"]), (req["tasks"], req["tests"]))
+        self.assertNotIn("task_tests", req)  # an older builder still takes it
+        self.assertEqual([":testGpu"], builder.build_request("gpu", wt, tests=["a.*"])["tasks"])
+        self.assertEqual([":compileKotlin", ":compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+
+    def test_each_pattern_goes_to_the_projects_whose_test_sources_match_it(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/editor/PanelTest.kt": "class PanelTest",
+            "src/test/kotlin/com/x/engine/physics/EditorBodyTest.kt": "class EditorBodyTest",
+            "engine-runtime/src/test/kotlin/com/x/engine/physics/BodyTest.kt": "class BodyTest",
+            "engine-runtime/src/test/java/com/x/engine/net/WireTest.java": "class WireTest {}",
+            "engine-desktop/src/test/kotlin/com/x/engine/launcher/GameMainTest.kt": "class GameMainTest",
+        })
+        req = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "com.x.editor.*", "BodyTest.works",
+                                                       "com.x.engine.net.WireTest", "*Main*", "com.x.nothing.*"])
+        self.assertEqual([":test", ":engine-runtime:test", ":engine-desktop:test"], req["tasks"])
+        self.assertEqual({":test": ["com.x.engine.physics.*", "com.x.editor.*", "com.x.nothing.*"],
+                          ":engine-runtime:test": ["com.x.engine.physics.*", "BodyTest.works", "com.x.engine.net.WireTest"],
+                          ":engine-desktop:test": ["*Main*"]}, req["task_tests"])
+        # Gradle applies --tests and --rerun to the task right before them
+        rerun = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "*Main*"], rerun=True)
+        self.assertEqual([":test", "--tests", "com.x.engine.physics.*", "--rerun",
+                          ":engine-runtime:test", "--tests", "com.x.engine.physics.*", "--rerun",
+                          ":engine-desktop:test", "--tests", "*Main*", "--rerun"],
+                         builder.gradle_args(rerun, {})[2:])
+        self.assertEqual([":clean", ":engine-desktop:clean", ":engine-runtime:clean"],
+                         [a for a in builder.gradle_args(rerun, {"clean_first": True}) if a.endswith("clean")])
+        # Unfiltered: every project with tests; compile builds their test sources too
+        self.assertEqual([":test", ":engine-runtime:test", ":engine-desktop:test"],
+                         builder.build_request("test", wt)["tasks"])
+        self.assertEqual([":compileKotlin", ":compileTestKotlin", ":engine-runtime:compileTestKotlin",
+                          ":engine-desktop:compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+        # --module picks one project and routes nothing
+        one = builder.build_request("test", wt, module="engine-runtime", tests=["com.x.editor.*"])
+        self.assertEqual(([":engine-runtime:test"], None), (one["tasks"], one.get("task_tests")))
+        self.assertEqual([":test"], builder.build_request("test", wt, module="root", tests=["*Body*"])["tasks"])
+        self.assertEqual([":engine-desktop:testGpu"], builder.build_request("gpu", wt, module="engine-desktop")["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("gpu", wt, module="tools:cli")
+
+    def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/r/ShadowGpuTest.kt": "import x.GpuTest\n\n@GpuTest\nclass ShadowGpuTest",
+            "src/test/kotlin/r/MixedTest.kt": "class MixedTest {\n    @GpuTest\n    @Test\n    fun draws() {}\n}",
+            "engine-runtime/src/test/kotlin/r/ShadowMathTest.kt": "class ShadowMathTest",
+        })
+        unit = builder.build_request("test", wt, tests=["r.Shadow*", "r.*"])
+        self.assertEqual({":engine-runtime:test": ["r.Shadow*", "r.*"], ":test": ["r.*"]},
+                         {k: v for k, v in unit["task_tests"].items()})
+        self.assertEqual([":test", ":engine-runtime:test"], unit["tasks"])
+        gpu = builder.build_request("gpu", wt, tests=["r.Shadow*", "r.*"])
+        self.assertEqual(([":testGpu"], None), (gpu["tasks"], gpu.get("task_tests")))
+        # Only one project matches: it gets the pattern whatever the lane, and Gradle reports it as before
+        self.assertEqual([":test"], builder.build_request("test", wt, tests=["r.ShadowGpuTest"])["tasks"])
+
+    def test_patterns_match_like_gradles_test_filter(self):
+        m = builder.pattern_matches
+        self.assertTrue(m("com.x.FooTest", "com.x.FooTest"))
+        self.assertTrue(m("com.x.*", "com.x.y.FooTest"))
+        self.assertTrue(m("*FooTest", "com.x.FooTest"))
+        self.assertTrue(m("FooTest", "com.x.FooTest"))  # upper case: the simple name
+        self.assertTrue(m("Foo*", "com.x.FooTest"))
+        self.assertTrue(m("com.x.FooTest.works", "com.x.FooTest"))  # a method
+        self.assertTrue(m("FooTest.Inner.does a thing", "com.x.FooTest"))  # a nested class and a method
+        self.assertTrue(m("com.x.FooTest$Inner", "com.x.FooTest"))  # a nested class by its binary name
+        self.assertTrue(m("FooTest$Inner.works", "com.x.FooTest"))
+        self.assertFalse(m("com.x.BarTest", "com.x.FooTest"))
+        self.assertFalse(m("FooTest", "com.x.MyFooTest"))
+        self.assertFalse(m("com.y.*", "com.x.FooTest"))
+        self.assertFalse(m("*.Missing", "com.x.FooTest"))  # never stripped down to a bare wildcard
+        self.assertFalse(m("com.x", "com.x.FooTest"))
+
+    def test_results_count_every_projects_junit_xml(self):
+        wt = self.worktree("tooling")
+        case = '<testsuite tests="{n}" failures="0" errors="0" skipped="0"><testcase classname="a.T" name="t"/></testsuite>'
+        for i, rel in enumerate(("build/test-results/test", "engine-runtime/build/test-results/test",
+                                 "engine-desktop/build/test-results/testGpu", "guards/build/test-results/test",
+                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest")):
+            d = wt / rel
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "TEST-a.T.xml").write_text(case.format(n=i + 1))
+        totals, failed = builder.junit_results(str(wt), 0)
+        self.assertEqual((21, []), (totals["tests"], failed))
 
     def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
         wt = self.worktree("tooling")
@@ -526,6 +651,185 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual({"SKATE_RHI": "vulkan", "CI": "true"},
                          {k: v for k, v in self.calls("tooling")[0]["env"].items() if k != "WSLENV"})
         self.assertEqual(2, self.cli("test", "--rhi", "metal").returncode)
+
+    # ---- TLG-127: the test policy
+    def test_unfiltered_gpu_from_a_domain_agent_is_refused_with_the_policy_and_queues_nothing(self):
+        self.start_server()
+        for args in (("gpu",), ("gpu", "--module", "engine-runtime"), ("gpu", "--tests", "com.pafoid.skate.*"),
+                     ("gpu", "--tests", "*"), ("gpu", "--allow-wide")):
+            r = self.cli(*args)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+            self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout, args)
+            self.assertIn("whole testGpu", r.stdout, args)
+        self.assertEqual([], self.calls("tooling"))
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_unfiltered_gpu_refusal_needs_no_running_builder(self):
+        r = self.cli("gpu")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("Test policy", r.stdout)
+
+    def test_a_filtered_gpu_run_from_a_domain_agent_still_runs(self):
+        self.start_server()
+        self.worktree("tooling", ["pass"])
+        r = self.cli("gpu", "--tests", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_the_integrator_runs_the_whole_gpu_suite(self):
+        self.start_server()
+        wt = self.worktree("integration", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("integration")))
+
+    def test_render_runs_the_whole_gpu_suite_only_with_allow_wide(self):
+        self.start_server()
+        wt = self.worktree("render", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide", r.stdout)
+        self.assertEqual([], self.calls("render"))
+        r = self.cli("gpu", "--allow-wide", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("render")))
+
+    def test_allow_wide_applies_to_gpu_only(self):
+        r = self.cli("test", "--allow-wide", cwd=self.worktree("render"))
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide applies to gpu only", r.stdout)
+
+    # ---- TLG-128: affected GPU selection
+    MAIN = "engine-runtime/src/main/kotlin/com/x/render/"
+    TESTS = "src/test/kotlin/com/x/render/"
+    SMOKE = "src/test/kotlin/com/pafoid/skate/engine/render/RuntimeMeshGpuTest.kt"
+
+    def affected_repo(self, name="integration", graph=True):
+        """A worktree whose base commit (returned) holds GPU classes, the main files they use and a code graph; the
+        working tree then changes some of them (see the comments)."""
+        wt = self.worktree(name)
+        gpu = lambda cls, pkg="com.x.render": f"package {pkg}\n\n@GpuTest\nclass {cls} {{\n    fun draws() {{}}\n}}\n"
+        self.write_test_sources(wt, {
+            ".gitignore": "build/\ngraphify-out/\n",
+            "src/test/kotlin/com/x/testing/GpuTest.kt": '@Tag("gpu")\nannotation class GpuTest\n',
+            **{self.TESTS + f"{c}GpuTest.kt": gpu(f"{c}GpuTest") for c in "ABCDEH"},
+            self.TESTS + "MixedTest.kt": "class MixedTest {\n    @GpuTest\n    fun draws() {}\n    fun plain() {}\n}\n",
+            "src/test/kotlin/com/x/lost/FGpuTest.kt": gpu("FGpuTest", "com.x.lost"),
+            self.SMOKE: gpu("RuntimeMeshGpuTest", "com.pafoid.skate.engine.render"),
+            **{self.MAIN + f"{m}.kt": f"package com.x.render\n\nfun {m.lower()}() = 1\n"
+               for m in ("Foo", "Bar", "Baz", "Hub", "User1", "User2")},
+            self.MAIN + "Water.kt": 'package com.x.render\n\nval WATER = "water.glsl"\n',
+            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 1\n",
+            "assets/Shaders/water.glsl": "void main() {}\n",
+        })
+        if graph:
+            edges = [("AGpuTest", "Foo", "EXTRACTED"), ("BGpuTest", "Bar", "EXTRACTED"),
+                     ("CGpuTest", "Foo", "INFERRED"), ("DGpuTest", "Baz", "EXTRACTED"),
+                     ("EGpuTest", "Water", "EXTRACTED"), ("HGpuTest", "Hub", "EXTRACTED"),
+                     ("User1", "Hub", "EXTRACTED"), ("User2", "Hub", "EXTRACTED")]
+            path = lambda n: (self.TESTS if n.endswith("GpuTest") else self.MAIN) + n + ".kt"
+            names = {n for e in edges for n in e[:2]}
+            g = {"nodes": [{"id": n, "label": n, "source_file": path(n)} for n in sorted(names)] +
+                          [{"id": "kotlin.check", "label": "check", "source_file": ""}],
+                 "links": [{"source": a, "target": b, "relation": "imports", "confidence": c} for a, b, c in edges] +
+                          [{"source": "AGpuTest", "target": "kotlin.check", "relation": "calls",
+                            "confidence": "EXTRACTED"}]}
+            (wt / "graphify-out").mkdir(exist_ok=True)
+            (wt / "graphify-out" / "graph.json").write_text(json.dumps(g))
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "base"], check=True)
+        base = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        self.write_test_sources(wt, {
+            self.MAIN + "Foo.kt": "package com.x.render\n\nfun foo() = 2\n",                     # A uses it; C only by guess
+            self.MAIN + "Baz.kt": "package com.x.render\n\nimport a.B\n// why\nfun baz() = 1\n",  # imports and comments only
+            self.MAIN + "Hub.kt": "package com.x.render\n\nfun hub() = 2\n",                     # 3 users: a hub
+            "assets/Shaders/water.glsl": "void main() { discard; }\n",                            # Water.kt names it; E uses it
+            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 2\n",  # not in graph
+            self.TESTS + "NewGpuTest.kt": gpu("NewGpuTest"),                                      # untracked
+        })
+        return wt, base
+
+    def test_affected_picks_the_gpu_classes_the_changes_reach_plus_the_smoke_set(self):
+        wt, base = self.affected_repo()
+        with unittest.mock.patch.object(builder, "GRAPH_HUB_FANIN", 3), \
+                unittest.mock.patch.object(builder, "GPU_SMOKE", ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",)):
+            sel = builder.affected_gpu(wt, base)
+        self.assertEqual({"com.x.render.AGpuTest": ["uses Foo.kt"],
+                          "com.x.render.EGpuTest": ["uses Water.kt (names water.glsl)"],
+                          "com.x.lost.FGpuTest": ["same package as Lost.kt"],
+                          "com.x.render.NewGpuTest": ["changed"],
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest": ["smoke"]}, sel["classes"])
+        self.assertEqual(10, sel["total"])  # A-E, H, F, New, RuntimeMesh, MixedTest's method; not the annotation
+        self.assertEqual([self.MAIN + "Hub.kt"], sel["hubs"])
+        self.assertEqual(1, sel["trivial"])  # Baz.kt
+        self.assertEqual(base, sel["merge_base"])
+        self.assertTrue(sel["graph"])
+        text = "\n".join(builder.format_affected(sel))
+        self.assertIn("affected: 5 of 10 GPU classes (50%)", text)
+        self.assertIn("hubs changed", text)
+        self.assertIn("Hub.kt", text)
+
+    def test_affected_without_a_code_graph_picks_by_package(self):
+        wt, base = self.affected_repo(graph=False)
+        sel = builder.affected_gpu(wt, base)
+        self.assertFalse(sel["graph"])
+        # Foo, Hub and Lost changed in packages com.x.render and com.x.lost; Baz changed only imports
+        self.assertEqual({"com.x.lost.FGpuTest", "com.x.render.MixedTest", "com.x.render.NewGpuTest",
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest",
+                          *(f"com.x.render.{c}GpuTest" for c in "ABCDEH")}, set(sel["classes"]))
+        self.assertIn("no code graph", "\n".join(builder.format_affected(sel)))
+
+    def test_affected_list_prints_the_selection_and_queues_nothing(self):
+        wt, base = self.affected_repo()
+        r = self.cli("gpu", "--affected", base, "--list", cwd=wt)  # no builder running: --list needs none
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("com.x.render.AGpuTest: uses Foo.kt", r.stdout)
+        self.assertIn("com.pafoid.skate.engine.render.RuntimeMeshGpuTest: smoke", r.stdout)
+        self.assertNotIn("BGpuTest", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_affected_runs_the_selection_as_test_filters(self):
+        self.start_server()
+        wt, base = self.affected_repo("tooling")
+        (self.fake_dir / "tooling").mkdir(parents=True, exist_ok=True)
+        r = self.cli("gpu", "--affected", base, "--tests", "com.x.render.BGpuTest", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        args = self.calls("tooling")[0]["args"]
+        tests = {args[i + 1] for i, a in enumerate(args) if a == "--tests"}
+        # Hub.kt's 3 users are far under GRAPH_HUB_FANIN here, so HGpuTest is picked too
+        self.assertEqual({"com.x.render.BGpuTest", "com.x.render.AGpuTest", "com.x.render.EGpuTest",
+                          "com.x.render.HGpuTest", "com.x.lost.FGpuTest", "com.x.render.NewGpuTest",
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"}, tests)
+        self.assertIn(":testGpu", args)
+
+    def test_affected_is_refused_outside_gpu_and_for_an_unknown_base(self):
+        wt, _ = self.affected_repo()
+        for args in (("test", "--affected", "master"), ("gpu", "--list")):
+            r = self.cli(*args, cwd=wt)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+        r = self.cli("gpu", "--affected", "no-such-branch", "--list", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("no merge base", r.stdout)
+
+    def test_wide_patterns_name_no_package_below_the_engine_root(self):
+        for p in ("*", "com.*", "com.pafoid.*", "com.pafoid.skate.*", "com.pafoid.skate"):
+            self.assertTrue(builder.wide_pattern(p), p)
+        for p in ("com.pafoid.skate.engine.*", "*GpuTest", "a.B", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"):
+            self.assertFalse(builder.wide_pattern(p), p)
+
+    def test_guards_riding_along_with_a_package_run_get_a_note_and_still_run(self):
+        self.start_server()
+        self.worktree("tooling", ["pass", "pass", "pass"])
+        r = self.cli("test", "--tests", "com.pafoid.skate.engine.ecs.*", "--tests", "com.pafoid.skate.architecture.*")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("note: the architecture guards ride along", r.stdout)
+        self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout)
+        for alone in (("--tests", "com.pafoid.skate.architecture.*"), ("--tests", "com.pafoid.skate.engine.ecs.*")):
+            r = self.cli("test", *alone)
+            self.assertEqual(0, r.returncode, r.stdout)
+            self.assertNotIn("note:", r.stdout)
+        self.assertEqual(3, len(self.calls("tooling")))
 
     # ---- results
     def test_passing_run_reports_totals_from_fresh_junit_xml(self):
@@ -807,6 +1111,44 @@ class BuilderTest(unittest.TestCase):
         plain = builder.run_capture_env(Path("/x/job"), {"shots": [1]}, base={})
         self.assertFalse(any(k.startswith("SKATE_EDITOR_") for k in plain), plain)
 
+    def test_run_editor_keeps_its_settings_in_the_job_with_a_copy_of_the_humans_config_and_no_layout(self):
+        human = Path(self.tmp.name) / "appdata" / "Skate"
+        human.mkdir(parents=True)
+        (human / "editor.config").write_text('{"last": "p"}')
+        for name in ("imgui.ini", "imgui.windows", "imgui.toolbars"):
+            (human / name).write_text("window.project_wizard")
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = str(human)
+        job = Path(self.tmp.name) / "job"
+        folder = builder.prepare_run_user_data(job, {"target": "editor"})
+        self.assertEqual(job / "userdata", folder)
+        self.assertEqual(["editor.config"], sorted(p.name for p in folder.iterdir()))
+        self.assertEqual('{"last": "p"}', (folder / "editor.config").read_text())
+        self.assertIsNone(builder.prepare_run_user_data(Path(self.tmp.name) / "game", {"target": "game"}))
+        self.assertFalse((Path(self.tmp.name) / "game").exists())
+        env = builder.run_capture_env(job, {"target": "editor", "shots": [1]}, base={"JAVA_TOOL_OPTIONS": "-Xss2m"})
+        self.assertEqual(f"-Xss2m -Dskate.userDataDir={folder}", env["JAVA_TOOL_OPTIONS"])
+        self.assertIn("JAVA_TOOL_OPTIONS", env["WSLENV"].split(":"))
+        game = builder.run_capture_env(job, {"target": "game", "shots": [1]}, base={})
+        self.assertNotIn("JAVA_TOOL_OPTIONS", game)
+        # Without the human's folder the editor still gets its own, empty one.
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = ""
+        empty = builder.prepare_run_user_data(Path(self.tmp.name) / "job2", {"target": "editor"})
+        self.assertEqual([], list(empty.iterdir()))
+
+    def test_a_run_editor_session_never_writes_the_humans_user_data(self):
+        human = Path(self.tmp.name) / "appdata" / "Skate"
+        human.mkdir(parents=True)
+        (human / "editor.config").write_text("{}")
+        os.environ["SKATE_BUILDER_EDITOR_USER_DATA"] = str(human)
+        job_id = self.run_job("tooling", seconds=1, shots=[1])
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        env = self.calls("tooling")[0]["env"]
+        own = self.spool / "jobs" / job_id / "userdata"
+        self.assertEqual(f"-Dskate.userDataDir={own}", env["JAVA_TOOL_OPTIONS"])
+        self.assertTrue((own / "editor.config").is_file())
+        self.assertEqual(["editor.config"], sorted(p.name for p in human.iterdir()))
+
     def test_a_builder_without_the_launch_fields_refuses_a_run_with_them_but_not_a_plain_run(self):
         wt = self.worktree("tooling")
         (wt / "proj").mkdir()
@@ -968,6 +1310,144 @@ class BuilderTest(unittest.TestCase):
             self.assertEqual((b"00dc", 0x10, len(jpeg)), (ckid, kflags, size))
             self.assertEqual(jpeg, data[movi + off + 8: movi + off + 8 + size])
 
+    # ---- dist (TLG-109)
+    def dist_job(self, name, plan=("install",)):
+        return builder.submit(self.spool, builder.build_request("dist", self.worktree(name, plan)))
+
+    def test_dist_runs_install_dist_and_game_jar_on_the_unit_lane_and_takes_no_options(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("dist", wt)
+        self.assertEqual(("unit", [":installDist", ":gameJar"], True), (req["lane"], req["tasks"], req["dist"]))
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+        self.assertNotIn("--tests", builder.gradle_args({**req, "id": "x"}, {}))
+        compile_ = builder.build_request("compile", wt)
+        self.assertNotEqual(builder.request_key(req), builder.request_key(compile_))
+        for kw in ({"module": "tools:cli"}, {"tests": ["a.*"]}, {"rerun": True}, {"rhi": "vulkan"}, {"ci": True},
+                   {"profile": True}, {"serial": "x"}, {"baseline": True}):
+            with self.assertRaises(ValueError, msg=str(kw)):
+                builder.build_request("dist", wt, **kw)
+
+    def test_a_builder_without_dist_refuses_it_before_queueing(self):
+        req = builder.build_request("dist", self.worktree("tooling"))
+        older = sorted(builder.REQUEST_FIELDS - {"dist"})
+        self.assertIn("would drop dist", builder.server_refusal({"fields": older}, req))
+
+    def test_dist_installs_into_its_worktrees_folder_with_the_game_jar_and_lists_the_kit(self):
+        res, = self.run_all(self.dist_job("tooling"))
+        self.assertEqual(("passed", 0), (res["status"], res["exit"]), builder.format_result(res))
+        dest = Path(self.env["SKATE_BUILDER_DIST"]) / "tooling"
+        dist = res["dist"]
+        self.assertEqual(str(dest), dist["dir"])
+        self.assertTrue((dest / "bin" / "skate").is_file() and (dest / "bin" / "skate-mcp").is_file())
+        self.assertTrue((dest / "lib" / "skate-game.jar").is_file(), "an installed CLI exports with the game jar")
+        self.assertFalse((self.trees / "tooling" / "build/install/skate").exists(), "the install is moved, not copied")
+        self.assertEqual(("skate v0.46", True), (dist["version"], dist["starts"]))
+        self.assertEqual(["AGENTS.md", "skills/scene/SKILL.md"], dist["kit"], "only the engine's jars, no folders")
+        self.assertEqual(str(dest / "bin" / "skate"), dist["skate_wsl"])
+        self.assertTrue(dist["skate"].endswith("skate.bat") and dist["skate_mcp"].endswith("skate-mcp.bat"), dist)
+        self.assertEqual(dist, builder.read_json(dest / "dist.json"), "the install says what it was built from")
+        text = builder.format_result(res)
+        for line in (f"skate: {dist['skate']}", f"skate-mcp: {dist['skate_mcp']}", "skate --version: skate v0.46",
+                     "AI kit (2 files", "  skills/scene/SKILL.md"):
+            self.assertIn(line, text)
+        self.assertEqual([":installDist", ":gameJar"], [a for a in self.calls("tooling")[0]["args"] if a.startswith(":")])
+
+    def test_dist_replaces_the_last_install_and_each_worktree_has_its_own(self):
+        self.run_all(self.dist_job("tooling", ["install v1"]))
+        dest = Path(self.env["SKATE_BUILDER_DIST"]) / "tooling"
+        (dest / "stale.txt").write_text("from the last run")
+        res, other = self.run_all(self.dist_job("tooling", ["install v2"]), self.dist_job("render", ["install v3"]))
+        self.assertEqual(("passed", "skate v2"), (res["status"], res["dist"]["version"]))
+        self.assertFalse((dest / "stale.txt").exists(), "each run replaces the folder")
+        self.assertEqual([], [p.name for p in dest.parent.iterdir() if p.name.startswith(".")], "no staging left")
+        self.assertEqual((str(dest.parent / "render"), "skate v3"), (other["dist"]["dir"], other["dist"]["version"]))
+
+    def test_dist_on_a_cli_without_version_passes_with_a_warning(self):
+        os.environ["FAKE_SKATE"] = "no-version"
+        res, = self.run_all(self.dist_job("tooling"))
+        self.assertEqual(("passed", "", True), (res["status"], res["dist"]["version"], res["dist"]["starts"]))
+        self.assertIn("this CLI has no 'skate --version'", builder.format_result(res))
+
+    def test_dist_whose_skate_does_not_start_fails(self):
+        os.environ["FAKE_SKATE"] = "broken"
+        res, = self.run_all(self.dist_job("tooling"))
+        self.assertEqual(("failed", 1, False), (res["status"], res["exit"], res["dist"]["starts"]))
+        self.assertIn("the installed skate did not start: skate help failed (3)", builder.format_result(res))
+
+    def test_dist_never_runs_a_bin_skate_that_is_not_the_cli(self):
+        os.environ["FAKE_SKATE"] = "editor"
+        res, = self.run_all(self.dist_job("tooling"))
+        self.assertEqual(("failed", False), (res["status"], res["dist"]["starts"]))
+        self.assertIn("bin/skate does not start the CLI", builder.format_result(res))
+
+    def test_skate_that_hangs_is_stopped_with_its_windows_jvm(self):
+        os.environ["FAKE_SKATE"] = "hangs"
+        os.environ["SKATE_BUILDER_DIST_SMOKE_S"] = "0.5"
+        self.addCleanup(os.environ.pop, "SKATE_BUILDER_DIST_SMOKE_S", None)
+        res, = self.run_all(self.dist_job("tooling"))
+        self.assertEqual(("failed", False), (res["status"], res["dist"]["starts"]))
+        self.assertIn("no answer within 0.5 s", res["dist"]["start_error"])
+        dest = str(Path(self.env["SKATE_BUILDER_DIST"]) / "tooling")
+        self.assertEqual([dest, dest], self.kills.read_text().splitlines(), "--version and help, each stopped")
+
+    def test_failed_build_keeps_the_last_install(self):
+        self.run_all(self.dist_job("tooling"))
+        dest = Path(self.env["SKATE_BUILDER_DIST"]) / "tooling"
+        res, = self.run_all(self.dist_job("tooling", ["compile-error"]))
+        self.assertEqual("failed", res["status"])
+        self.assertNotIn("dist", res)
+        self.assertTrue((dest / "bin" / "skate").is_file())
+
+    def test_install_held_open_stays_as_it_was_and_the_job_says_why(self):
+        wt = self.worktree("tooling")
+        dest = Path(self.tmp.name) / "dist" / "tooling"
+        (dest / "bin").mkdir(parents=True)
+        (dest / "bin" / "skate").write_text("old")
+        for d in ("bin", "lib"):
+            (wt / "build/install/skate" / d).mkdir(parents=True, exist_ok=True)
+        real = os.rename
+
+        def rename(a, b):
+            if Path(a) == dest:
+                raise PermissionError(13, "Permission denied")
+            return real(a, b)
+        with unittest.mock.patch.object(builder.os, "rename", side_effect=rename):
+            with self.assertRaises(OSError) as e:
+                builder.install_dist(wt, dest)
+        self.assertIn("skate-mcp started from it may still run", str(e.exception))
+        self.assertEqual("old", (dest / "bin" / "skate").read_text())
+        self.assertEqual(["tooling"], [p.name for p in dest.parent.iterdir()], "the new copy is removed")
+        report = Path(self.tmp.name) / "job"
+        report.mkdir()
+        with unittest.mock.patch.object(builder, "install_dist", side_effect=OSError("held open")):
+            self.assertEqual(1, builder.dist_install(report, ["true"], wt, say=lambda m: None))
+        self.assertIn("held open", builder.format_dist(builder.read_json(report / "dist.json"))[0])
+
+    def test_dist_root_is_the_override_else_local_app_data_else_the_spool(self):
+        self.assertEqual(Path(self.tmp.name) / "dist" / "my_wt", builder.dist_dir(Path("/x/my wt")))
+        os.environ.pop("SKATE_BUILDER_DIST")
+        with unittest.mock.patch.object(builder, "local_app_data", return_value="C:\\Users\\me\\AppData\\Local"), \
+                unittest.mock.patch.object(builder, "wsl_path", side_effect=lambda w: "/mnt/c/" + w[3:].replace("\\", "/")):
+            self.assertEqual(Path("/mnt/c/Users/me/AppData/Local/skate-builder/dist"), builder.dist_root())
+        with unittest.mock.patch.object(builder, "local_app_data", return_value=""):
+            self.assertEqual(self.spool / "dist", builder.dist_root())
+
+    def test_installed_launchers_run_through_cmd_unless_a_shell_is_set(self):
+        self.assertEqual(["bash", "/d/bin/skate"], builder.dist_launcher(Path("/d"), "skate"))
+        os.environ.pop("SKATE_BUILDER_DIST_SHELL")
+        with unittest.mock.patch.object(builder, "windows_path", side_effect=lambda p: "W:" + p):
+            self.assertEqual(["cmd.exe", "/c", "W:/d/bin/skate.bat"], builder.dist_launcher(Path("/d"), "skate"))
+
+    def test_client_runs_dist_and_refuses_its_options(self):
+        for args in (("dist", "--module", "tools:cli"), ("dist", "editor"), ("dist", "--rerun")):
+            self.assertEqual(2, self.cli(*args).returncode, args)
+        self.start_server()
+        self.worktree("tooling", ["install"])
+        r = self.cli("dist")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("skate --version: skate v0.46", r.stdout)
+        self.assertIn("skate-mcp: ", r.stdout)
+
     # ---- Android lane (AND-1)
     def android(self, name, sub, plan=(), **kw):
         wt = self.worktree(name, plan)
@@ -1015,6 +1495,41 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("ANDROID_HOME", env["WSLENV"].split(":"))
         self.assertEqual(1, res["totals"]["tests"])
         self.assertNotIn("ANDROID_HOME", builder.android_env({"lane": "unit", "env": {}}, sdk=lambda: "C:\\Sdk"))
+
+    def test_lint_module_android_runs_detekt_on_the_android_lane_with_the_module_and_the_sdk(self):
+        # TLG-111: --module android lints :android only; the android lane includes it and gives the job ANDROID_HOME.
+        wt = self.worktree("android")
+        req = builder.build_request("lint", wt, module="android")
+        self.assertEqual(("android", [":android:detekt"]), (req["lane"], req["tasks"]))
+        self.assertNotIn("task_tests", req)
+        self.assertEqual([":android:detektBaseline"],
+                         builder.build_request("lint", wt, module="android", baseline=True)["tasks"])
+        args = builder.gradle_args(req, {})
+        self.assertIn("-Pskate.android=true", args)
+        self.assertIn("--continue", args)
+        self.assertEqual(":android:detekt", args[-1])
+        self.assertEqual([":android:clean", ":android:detekt"], builder.gradle_args(req, {"clean_first": True})[-2:])
+        # Plain lint still leaves :android out: no android lane, no -Pskate.android, so Gradle does not include it.
+        plain = builder.build_request("lint", wt)
+        self.assertEqual(("unit", ["detekt"]), (plain["lane"], plain["tasks"]))
+        self.assertNotIn("-Pskate.android=true", builder.gradle_args(plain, {}))
+        for verb in ("test", "gpu", "compile", "clean"):
+            with self.assertRaisesRegex(ValueError, "lint only", msg=verb):
+                builder.build_request(verb, wt, module="android")
+        for kw in ({"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}, {"ci": True}, {"profile": True}):
+            with self.assertRaises(ValueError, msg=str(kw)):
+                builder.build_request("lint", wt, module="android", **kw)
+        with self.assertRaisesRegex(ValueError, "android \\(lint only\\)"):
+            builder.build_request("lint", wt, module="nope")
+        res, = self.run_all(builder.submit(self.spool, req))
+        self.assertEqual("passed", res["status"])
+        call, = self.calls("android")
+        self.assertEqual("C:\\Sdk", call["env"]["ANDROID_HOME"])
+        self.assertEqual(":android:detekt", call["args"][-1])
+
+    def test_lint_module_android_failure_lists_the_findings(self):
+        res, = self.run_all(self.submit("android", "lint", plan=["lint-fail"], module="android"))
+        self.assertEqual(("failed", 1, 3), (res["status"], res["exit"], res["lint_count"]))
 
     def test_android_job_without_an_sdk_is_a_host_failure(self):
         self.assertEqual({}, builder.android_env({"lane": "apk", "env": {}}, sdk=lambda: ""))
@@ -1517,6 +2032,82 @@ class BuilderTest(unittest.TestCase):
         w = self.cli("wait", job)
         self.assertEqual(0, w.returncode, w.stdout)
         self.assertIn("passed", w.stdout)
+
+    # ---- drain and restart (TLG-126)
+    def test_restart_drains_the_running_jobs_and_keeps_the_queue(self):
+        first = self.submit("a", plan=["sleep 1"])
+        self.run_until(lambda: first in self.server.running)
+        (self.spool / builder.RESTART_MARKER).touch()
+        queued = self.submit("b")
+        for _ in range(5):
+            self.server.tick()
+            time.sleep(0.02)
+        self.assertNotIn(queued, self.server.running, "a job started while the builder drained")
+        out = []
+        builder.print_status(self.spool, None, out.append)
+        self.assertIn("restarting", "\n".join(out))
+        self.run_until(lambda: self.server.restart_due)
+        self.assertEqual("passed", self.result(first)["status"])
+        self.assertEqual("queued", builder.job_phase(self.spool, queued))
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_restart_re_execs_on_the_new_builder_py_and_runs_the_kept_queue(self):
+        code = Path(self.tmp.name) / "code"
+        code.mkdir()
+        for name in ("builder.py", "builder.sh"):
+            (code / name).write_bytes((HERE / name).read_bytes())
+        proc = subprocess.Popen(["bash", str(code / "builder.sh"), "serve"], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.STDOUT)
+        self.addCleanup(lambda: (proc.terminate(), proc.wait()))
+        end = time.time() + 10
+        while not builder.server_alive(self.spool):
+            self.assertLess(time.time(), end, "builder did not start")
+            time.sleep(0.05)
+        old = builder.read_json(self.spool / "state.json")
+        first = self.submit("a", plan=["sleep 1.5"])
+        end = time.time() + 10
+        while builder.job_phase(self.spool, first) != "running":
+            self.assertLess(time.time(), end, "the first job did not start")
+            time.sleep(0.05)
+        queued = [self.submit("a", "compile"), self.submit("a", "clean")]  # one worktree: they wait behind it
+        r = subprocess.run(["bash", str(code / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("2 queued job(s) are kept", r.stdout)
+        new_code = (code / "builder.py").read_bytes() + b"\n# TLG-126: master moved on\n"
+        (code / "builder.py").write_bytes(new_code)
+        end = time.time() + 30
+        while (builder.read_json(self.spool / "state.json") or {}).get("code_sha256") != builder.code_sha256(new_code):
+            self.assertLess(time.time(), end, "the builder did not re-exec on the new builder.py")
+            self.assertIsNone(proc.poll(), "the builder exited instead of re-executing")
+            time.sleep(0.05)
+        self.assertEqual("passed", self.result(first)["status"], "the restart did not wait for the running job")
+        state = builder.read_json(self.spool / "state.json")
+        self.assertEqual(old["pid"], state["pid"])  # exec keeps the process: herdr's builder tab stays attached
+        self.assertGreater(state["started"], old["started"])
+        self.assertFalse(state["draining"])
+        out = []
+        for job in queued:
+            self.assertEqual(0, builder.wait_for(self.spool, job, 20, out.append), out)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_restart_is_lead_only_and_needs_a_running_builder(self):
+        r = self.cli("restart")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("only skate-lead", r.stdout)
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(69, r.returncode, r.stdout)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+        self.write_state(os.getpid(), age=0)  # a builder older than TLG-126 publishes no "draining"
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("predates TLG-126", r.stdout)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_a_restart_marker_left_from_before_a_start_is_spent(self):
+        (self.spool / builder.RESTART_MARKER).touch()
+        self.start_server()
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+        self.assertEqual(0, self.cli("test").returncode)
 
     def test_second_builder_on_the_same_spool_refuses_to_start(self):
         self.start_server()

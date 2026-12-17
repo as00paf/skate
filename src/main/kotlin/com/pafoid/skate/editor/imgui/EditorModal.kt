@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -96,6 +97,7 @@ object DialogFooter {
         ImGui.beginDisabled(!button.enabled)
         val pressed = ImGui.button(strings.label(button.labelKey), width, 0f)
         if (strings.hasString(Tooltips.keyFor(button.labelKey))) Tooltips.text(strings.getString(Tooltips.keyFor(button.labelKey)))
+        UiProbe.item(button.labelKey, strings.getString(button.labelKey))
         ImGui.endDisabled()
         colors?.let { ImGui.popStyleColor() }
         return pressed
@@ -159,8 +161,10 @@ abstract class EditorModal(
                 ImGui.endChild()
             }
         }
-        content()
-        val clicked = DialogFooter.render(strings, buttons())
+        val clicked = UiProbe.scope(key, strings.getString(key)) {
+            content()
+            DialogFooter.render(strings, buttons())
+        }
         if (clicked?.closes == true) ImGui.closeCurrentPopup()
         ImGui.endPopup()
     }

@@ -1,20 +1,11 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
-import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
@@ -22,8 +13,11 @@ import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.traversal.BoxWorld
 import com.pafoid.skate.engine.gameplay.traversal.LedgeRefusal
 import com.pafoid.skate.engine.gameplay.traversal.LedgeTuning
@@ -33,12 +27,8 @@ import com.pafoid.skate.engine.gameplay.traversal.TraversalEvent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalInput
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.traversal.TraversalStep
-import com.pafoid.skate.engine.gameplay.WaterResponse
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
-import io.mockk.every
-import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -65,12 +55,8 @@ class ParkourTemplateTest {
     private val tuning = LedgeTuning()
 
     private fun scene(): Scene {
-        val assets = mockk<AssetsManager>(relaxed = true).also {
-            every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-            every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        }
-        val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        val assets = pathEchoAssets()
+        val prefabs = prefabsOver(assets)
         return ParkourTemplate.course(prefabs, "course.kts")
     }
 

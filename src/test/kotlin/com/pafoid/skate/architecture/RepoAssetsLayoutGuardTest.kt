@@ -11,10 +11,17 @@ class RepoAssetsLayoutGuardTest {
 
     @Test
     fun NoSourceNamesAnOldAssetsFolder() {
-        val hits = listOf("src/main", "engine-runtime/src/main", "engine-desktop/src/main", "src/test", "tools").map(::File).filter { it.isDirectory }.flatMap { root ->
-            root.walkTopDown().onEnter { it.name != "build" && it.name != ".gradle" }
-                .filter { it.isFile && it.extension in setOf("kt", "kts", "sh", "py", "json", "properties") && it.name != "RepoAssetsLayoutGuardTest.kt" }
-                .flatMap { file -> file.readLines().mapIndexedNotNull { i, line -> if (oldFolder.containsMatchIn(line)) "${file.invariantSeparatorsPath}:${i + 1}" else null } }
+        val roots = SourceModules.product
+            .flatMap { m -> listOf("src/main", "src/test").map { SourceModules.path(m, it) } } + "tools"
+        val extensions = setOf("kt", "kts", "sh", "py", "json", "properties")
+        val hits = roots.map(::File).filter { it.isDirectory }.flatMap { root ->
+            SourceIndex.files(root, setOf("build", ".gradle"))
+                .filter { it.extension in extensions && it.name != "RepoAssetsLayoutGuardTest.kt" }
+                .flatMap { file ->
+                    val rel = file.relativeTo(SourceModules.repo).invariantSeparatorsPath
+                    SourceIndex.lines(file).withIndex()
+                        .filter { oldFolder.containsMatchIn(it.value) }.map { "$rel:${it.index + 1}" }
+                }
                 .toList()
         }
         assertEquals(emptyList<String>(), hits)

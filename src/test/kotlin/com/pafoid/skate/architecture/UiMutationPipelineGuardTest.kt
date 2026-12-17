@@ -5,9 +5,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.readLines
 
 class UiMutationPipelineGuardTest {
 
@@ -26,11 +24,7 @@ class UiMutationPipelineGuardTest {
         val guardedFiles = guardedRoots
             .flatMap { root ->
                 assertTrue(Files.exists(root), "Expected guarded path to exist: ${projectRoot.relativize(root).invariantSeparatorsPathString}")
-                Files.walk(root).use { paths ->
-                    paths
-                        .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                        .toList()
-                }
+                SourceIndex.kotlinFiles(root)
             }
             .sortedBy { projectRoot.relativize(it).invariantSeparatorsPathString }
 
@@ -38,7 +32,7 @@ class UiMutationPipelineGuardTest {
 
         val violations = mutableListOf<String>()
         guardedFiles.forEach { file ->
-            file.readLines().forEachIndexed { index, line ->
+            SourceIndex.lines(file).forEachIndexed { index, line ->
                 val trimmed = line.trimStart()
                 val isComment = trimmed.startsWith("//") || trimmed.startsWith("*")
                 if (!isComment && executeCommandPattern.containsMatchIn(line)) {
@@ -76,11 +70,7 @@ class UiMutationPipelineGuardTest {
         val guardedFiles = guardedRoots
             .flatMap { root ->
                 assertTrue(Files.exists(root), "Expected guarded path to exist: ${projectRoot.relativize(root).invariantSeparatorsPathString}")
-                Files.walk(root).use { paths ->
-                    paths
-                        .filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-                        .toList()
-                }
+                SourceIndex.kotlinFiles(root)
             }
             .sortedBy { projectRoot.relativize(it).invariantSeparatorsPathString }
 
@@ -88,7 +78,7 @@ class UiMutationPipelineGuardTest {
 
         val violations = mutableListOf<String>()
         guardedFiles.forEach { file ->
-            file.readLines().forEachIndexed { index, line ->
+            SourceIndex.lines(file).forEachIndexed { index, line ->
                 val trimmed = line.trimStart()
                 val isComment = trimmed.startsWith("//") || trimmed.startsWith("*")
                 if (isComment) return@forEachIndexed

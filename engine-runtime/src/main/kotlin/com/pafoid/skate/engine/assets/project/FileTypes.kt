@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.assets.project
 
 import org.lwjgl.assimp.Assimp.aiImportFile
-import org.lwjgl.assimp.Assimp.aiReleaseImport
 import org.lwjgl.assimp.Assimp.aiProcess_GenSmoothNormals
 import org.lwjgl.assimp.Assimp.aiProcess_JoinIdenticalVertices
 import org.lwjgl.assimp.Assimp.aiProcess_Triangulate
+import org.lwjgl.assimp.Assimp.aiReleaseImport
 import java.io.File
 
 object FileTypes {

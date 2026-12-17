@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.components.InspectorDrafts
@@ -63,7 +64,7 @@ class WindowManager(
         windowRegistry.windows.forEach { window ->
             if (!window.isOpen.get()) return@forEach
             if (!MaximizeSession.drawsWhileMaximized(window, full)) return@forEach
-            window.imgui()
+            UiProbe.scope(window.name, window.title(stringManager)) { window.imgui() }
             // A docked window's corner buttons are painted over its content.
             WindowHeader.drawCornerOverlay(window)
         }

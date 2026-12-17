@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.engine.render.rhi.IntRect
-
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

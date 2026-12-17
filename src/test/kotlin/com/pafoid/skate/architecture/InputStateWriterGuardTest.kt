@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.readText
 
 /**
  * Only `InputSampleSystem` writes the per-frame fields of `InputStateComponent`. Textual check: an assignment through a
@@ -32,9 +31,9 @@ class InputStateWriterGuardTest {
         assertTrue(Files.exists(MainSources.path(writer)), "The input writer moved; update the guard: $writer")
         val files = MainSources.paths()
             .filter { rel(it) != writer && rel(it) != component }
-            .filter { it.readText().contains("InputStateComponent") }
+            .filter { SourceIndex.text(it).contains("InputStateComponent") }
         val violations = files.flatMap { f ->
-            f.readText().lines().mapIndexedNotNull { i, line ->
+            SourceIndex.text(f).lines().mapIndexedNotNull { i, line ->
                 val code = line.substringBefore("//")
                 if (patterns.any { it.containsMatchIn(code) }) "${rel(f)}:${i + 1}: ${line.trim()}" else null
             }

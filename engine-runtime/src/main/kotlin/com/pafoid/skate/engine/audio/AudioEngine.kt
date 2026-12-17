@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.assets.data.SoundSource
 
 interface AlcApi {
     fun openDevice(): Long

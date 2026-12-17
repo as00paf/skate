@@ -1,48 +1,48 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
-import com.pafoid.skate.engine.animation.ik.CarrySide
+import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.RootTrack
-import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.WarpLimits
 import com.pafoid.skate.engine.animation.WarpPoint
 import com.pafoid.skate.engine.animation.WarpRun
 import com.pafoid.skate.engine.animation.WarpWindow
-import org.joml.Vector3f
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.sin
 import com.pafoid.skate.engine.animation.graph.AnimParameters
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.ik.IkRig
-import com.pafoid.skate.engine.animation.procedural.HumanoidPoseBuilder
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.BoneMask
 import com.pafoid.skate.engine.animation.graph.ClipMotion
-import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.FittedMotion
 import com.pafoid.skate.engine.animation.graph.Motion
+import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.RestMotion
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.animation.ik.CarrySide
+import com.pafoid.skate.engine.animation.ik.IkRig
+import com.pafoid.skate.engine.animation.procedural.HumanoidPoseBuilder
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.loaders.BoneNameMapper
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.SkeletonMath
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import org.joml.Vector3f
 import java.io.File
 import java.util.IdentityHashMap
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.sin
 
 @Serializable
 data class Animator(
@@ -241,9 +241,9 @@ data class Animator(
         if (clip != null && isPlaying) {
             currentTime += dt
             clip.update(currentTime, skeleton)
-            for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.localTransform)
+            out.setBones(skeleton)
         } else {
-            for (bone in skeleton.getAllBones()) if (bone.index < out.boneCount) out.setBone(bone.index, bone.bindLocalTransform)
+            out.setBones(skeleton, bind = true)
         }
     }
 

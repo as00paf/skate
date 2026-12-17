@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer
 import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.RenderResources
@@ -10,13 +11,12 @@ import com.pafoid.skate.engine.render.cache.GpuResources
 import com.pafoid.skate.engine.render.capture.CaptureCameraRig
 import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.graph.RenderGraph
-import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
-import com.pafoid.skate.engine.platform.memory.NativeMemory
-import com.pafoid.skate.engine.render.fog.FogUniforms
+import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.vegetation.ImpostorBaker
 
 class Renderer(
@@ -36,6 +36,8 @@ class Renderer(
     /**
      * While set, every frame draws [CaptureView]: its camera, the game UI or not, and no editor overlays. For offscreen
      * captures (the CLI and MCP render host); the scene and the active camera are left as they were.
+     * Capture frames are deterministic: vegetation LODs show settled (no wall-clock cross-fade) and streamed
+     * terrain uploads ignore the frame's time budget, so the same steps give the same pixels.
      */
     var capture: CaptureView? = null
 
@@ -83,12 +85,17 @@ class Renderer(
         passes.debug.isEnabled = false
         passes.selectionOutline.isEnabled = false
         passes.picking.isEnabled = false
+        // Deterministic: no wall-clock LOD fades, no time-budgeted streaming uploads
+        passes.vegetation.settleFades = true
+        passes.terrain.unbudgetedUploads = true
         try {
             renderResources.renderGraph.execute(scene)
         } finally {
             passes.debug.isEnabled = debugOn
             passes.selectionOutline.isEnabled = outlineOn
             passes.picking.isEnabled = pickingOn
+            passes.vegetation.settleFades = false
+            passes.terrain.unbudgetedUploads = false
             // The skipped debug pass did not age this frame's lines: age them here, or they pile up over a recording
             if (debugOn) renderResources.renderers.debug.beginFrame()
             cameraManager.camera = gameCamera

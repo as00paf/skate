@@ -1,23 +1,18 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -27,11 +22,7 @@ import org.junit.jupiter.api.Test
 
 /** The showcase ball on a named layer lands while the matrix lets it hit Default, and falls through once unticked. */
 class PhysicsSystemShowcaseLayersTest {
-    private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-        every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
-        every { it.getTexture(any()) } returns Texture()
-    }
+    private val assetsManager = blankAssets()
     private val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assetsManager }
 
     @AfterEach

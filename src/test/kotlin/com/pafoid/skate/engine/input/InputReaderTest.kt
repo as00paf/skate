@@ -2,34 +2,15 @@ package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.architecture.MainSources
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import kotlin.io.path.readText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.io.path.readText
 
 class InputReaderTest {
 
-    private class FakeRaw : RawInput {
-        val keys = mutableSetOf<Int>()
-        val pads = mutableSetOf<Int>()
-        val axes = FloatArray(6)
-        override fun isKeyDown(key: Int) = key in keys
-        override fun wasKeyPressed(key: Int) = key in keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = 0f
-        override fun mouseDeltaY() = 0f
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = true
-        override fun gamepadAxis(axis: Int, pad: Int) = axes[axis]
-        override fun isGamepadButtonDown(button: Int, pad: Int) = button in pads
-        override fun wasGamepadButtonPressed(button: Int, pad: Int) = button in pads
-    }
-
-    private fun reader(raw: FakeRaw, vararg defs: ActionDefinition): ActionInputReader {
+    private fun reader(raw: FakeRawInput, vararg defs: ActionDefinition): ActionInputReader {
         val map = ActionMap()
         defs.forEach { map.define(it) }
         return ActionInputReader(raw, map)
@@ -40,18 +21,18 @@ class InputReaderTest {
 
     @Test
     fun InputReader_ActionReadsKeyAndGamepadSources() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("jump", ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(0)))
         assertFalse(reader.isActionDown("jump"))
         raw.keys.add(Keys.SPACE)
         assertTrue(reader.isActionDown("jump"))
-        raw.keys.clear(); raw.pads.add(0)
+        raw.keys.clear(); raw.buttons.add(0)
         assertEquals(1f, reader.actionValue("jump"))
     }
 
     @Test
     fun InputReader_AxisAppliesDeadZoneAndScale() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("moveY", ActionBinding.GamepadAxis(1, scale = -1f)))
         raw.axes[1] = 0.1f
         assertEquals(0f, reader.actionValue("moveY"))
@@ -61,7 +42,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_StrongestBindingWinsAndUnknownActionIsZero() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("moveX", ActionBinding.Key(Keys.D), ActionBinding.GamepadAxis(0)))
         raw.keys.add(Keys.D); raw.axes[0] = -0.4f
         assertEquals(1f, reader.actionValue("moveX"))
@@ -71,7 +52,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_WasActionPressedFiresOncePerPress() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("jump", ActionBinding.Key(Keys.SPACE)))
         reader.update()
         assertFalse(reader.wasActionPressed("jump"))
@@ -87,7 +68,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_FirstQueryOfHeldActionIsNotAPress() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("mount", ActionBinding.Key(Keys.E)))
         raw.keys.add(Keys.E) // held when Play starts
         reader.update()
@@ -102,7 +83,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_InactiveContextReadsZero() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("gizmo", ActionBinding.Key(Keys.W), context = InputContext.EDITOR))
         raw.keys.add(Keys.W)
         assertFalse(reader.isActionDown("gizmo"))
@@ -114,26 +95,26 @@ class InputReaderTest {
 
     @Test
     fun InputReader_HigherContextConsumesSharedSourceUntilPopped() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val vehicle = InputContext("vehicle")
         val reader = reader(raw,
             def("jump", ActionBinding.Key(Keys.SPACE), ActionBinding.GamepadButton(0)),
             def("horn", ActionBinding.GamepadButton(0), context = vehicle))
-        raw.pads.add(0)
+        raw.buttons.add(0)
         val h = reader.contexts.push(vehicle, priority = 10)
         assertTrue(reader.isActionDown("horn"))
         assertFalse(reader.isActionDown("jump"), "pad A belongs to the vehicle")
-        raw.pads.clear(); raw.keys.add(Keys.SPACE)
+        raw.buttons.clear(); raw.keys.add(Keys.SPACE)
         assertTrue(reader.isActionDown("jump"), "unshared sources still reach gameplay")
         reader.contexts.pop(h)
-        raw.keys.clear(); raw.pads.add(0)
+        raw.keys.clear(); raw.buttons.add(0)
         assertTrue(reader.isActionDown("jump"))
         assertFalse(reader.isActionDown("horn"))
     }
 
     @Test
     fun InputReader_ConsumedAxisHidesBothDirections() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val menu = InputContext("menu")
         val reader = reader(raw,
             def("moveX", ActionBinding.GamepadAxis(0)),
@@ -145,7 +126,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_ModalContextSilencesGameplay() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("jump", ActionBinding.Key(Keys.SPACE)))
         raw.keys.add(Keys.SPACE)
         val h = reader.contexts.push(InputContext("pause"), priority = 100, blocking = ContextBlocking.ALL)
@@ -156,7 +137,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_PressHeldAcrossContextChangeNeedsNewPress() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val reader = reader(raw, def("jump", ActionBinding.Key(Keys.SPACE)))
         reader.update(); reader.wasActionPressed("jump"); reader.update()
         val h = reader.contexts.push(InputContext("pause"), priority = 100, blocking = ContextBlocking.ALL)
@@ -174,7 +155,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_CharacterPresetKeyboardAndTrigger() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
         val reader = ActionInputReader(raw, map)
         raw.keys.add(Keys.A)
@@ -187,7 +168,7 @@ class InputReaderTest {
 
     @Test
     fun InputReader_RebindTakesEffectImmediately() {
-        val raw = FakeRaw()
+        val raw = FakeRawInput()
         val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
         val reader = ActionInputReader(raw, map)
         map.rebind(CharacterActions.JUMP, 0, ActionBinding.Key(Keys.Q))

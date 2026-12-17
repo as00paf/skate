@@ -2,12 +2,12 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.assetimport.osm.CityGenerator
 import com.pafoid.skate.editor.assetimport.osm.CityResult
+import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.editor.events.CityImportAction
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene

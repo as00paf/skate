@@ -31,54 +31,69 @@ class Animation(
         return out[0].coerceIn(0f, 1f)
     }
 
-    /** [channels] by target bone, grouped once: they never change after loading. Delegated, so never serialized. */
-    private val channelsByBone: List<Pair<String, List<AnimationChannel>>> by lazy {
-        channels.groupBy { it.targetNodeName }.toList()
+    /**
+     * [channels] by target bone, grouped once: they never change after loading. Each group knows which of the bone's
+     * translation, rotation and scale its channels write, so only the others are read back from the bone's matrix.
+     */
+    private class BoneGroup(val boneName: String, val channels: Array<AnimationChannel>) {
+        val writesTranslation = writes(AnimationPath.TRANSLATION)
+        val writesRotation = writes(AnimationPath.ROTATION)
+        val writesScale = writes(AnimationPath.SCALE)
+
+        // A sampler without keys leaves its component as it was.
+        private fun writes(path: AnimationPath) = channels.any { it.path == path && it.sampler.times.isNotEmpty() }
+    }
+
+    /** Delegated, so never serialized. */
+    private val channelsByBone: Array<BoneGroup> by lazy {
+        channels.groupBy { it.targetNodeName }
+            .map { (name, group) -> BoneGroup(name, group.toTypedArray()) }
+            .toTypedArray()
     }
 
     /** Per skeleton, the bone each group of [channelsByBone] targets: a name search per bone per frame added up. */
     @Transient
     private val boundBones = WeakHashMap<Skeleton, Array<Bone?>>()
 
-    private fun bone(skeleton: Skeleton, group: Int, name: String): Bone? {
-        val bound = boundBones.getOrPut(skeleton) { arrayOfNulls(channelsByBone.size) }
+    private fun bone(skeleton: Skeleton, bound: Array<Bone?>, group: Int, name: String): Bone? {
         val cached = bound[group]
-        // Still that skeleton's bone of that name (bones can be renamed or replaced in the editor)
-        if (cached != null && cached.name == name && skeleton.bones.getOrNull(cached.index) === cached) return cached
+        // Still that skeleton's bone (bones can be replaced in the editor); a bone's name never changes.
+        if (cached != null && skeleton.bones.getOrNull(cached.index) === cached) return cached
         return skeleton.getBoneByName(name).also { bound[group] = it }
     }
 
+    /**
+     * Writes each animated bone's `localTransform = bindLocal * TRS(channels)`; a missing channel keeps that component.
+     */
     fun update(time: Float, skeleton: Skeleton) {
         val loopTime = time % duration
 
         val groups = channelsByBone
+        if (groups.isEmpty()) return
+        val bound = boundBones.getOrPut(skeleton) { arrayOfNulls(groups.size) }
+        val pos = Vector3f()
+        val rot = Quaternionf()
+        val scale = Vector3f()
+        val nextKey = Quaternionf()
+        val animatedLocal = Matrix4f()
         for (group in groups.indices) {
-            val (boneName, boneChannels) = groups[group]
-            val bone = bone(skeleton, group, boneName) ?: continue
+            val g = groups[group]
+            val bone = bone(skeleton, bound, group, g.boneName) ?: continue
+            val local = bone.localTransform
 
-            val pos = Vector3f()
-            val rot = Quaternionf()
-            val scale = Vector3f()
+            if (!g.writesTranslation) local.getTranslation(pos)
+            if (!g.writesRotation) local.getUnnormalizedRotation(rot)
+            if (!g.writesScale) local.getScale(scale)
 
-            bone.localTransform.getTranslation(pos)
-            bone.localTransform.getUnnormalizedRotation(rot)
-            bone.localTransform.getScale(scale)
-
-            for (channel in boneChannels) {
+            for (channel in g.channels) {
                 when (channel.path) {
                     AnimationPath.TRANSLATION -> channel.sampler.sampleVector3f(loopTime, pos)
-                    AnimationPath.ROTATION -> channel.sampler.sampleQuaternionf(loopTime, rot)
+                    AnimationPath.ROTATION -> channel.sampler.sampleQuaternionf(loopTime, rot, nextKey)
                     AnimationPath.SCALE -> channel.sampler.sampleVector3f(loopTime, scale)
                 }
             }
 
-            val animatedLocal = Matrix4f()
-            animatedLocal.translationRotateScale(pos, rot, scale)
-
-            bone.localTransform
-                .set(bone.bindLocalTransform)
-                .mul(animatedLocal)
-
+            bone.bindLocalTransform.mul(animatedLocal.translationRotateScale(pos, rot, scale), local)
         }
     }
 

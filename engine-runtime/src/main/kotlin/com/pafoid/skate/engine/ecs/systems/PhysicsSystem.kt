@@ -1,54 +1,54 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.physics3d.BodyFreezer
-import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
-import com.pafoid.skate.engine.physics3d.ScatterCollider3D
-import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
-import com.pafoid.skate.engine.environment.WaterQueries
-import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
-import com.pafoid.skate.engine.ecs.components.SkeletonComponent
-import com.pafoid.skate.engine.ecs.components.VehicleComponent
-import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
-import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
-import com.pafoid.skate.engine.physics3d.VehicleWheelVisuals
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.CharacterBody3D
-import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
 import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
-import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ALL_LAYERS
+import com.pafoid.skate.engine.physics3d.BodyFreezer
+import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.physics3d.ColliderShape
-import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.physics3d.ContactSurfaces
+import com.pafoid.skate.engine.physics3d.HeightfieldCollider3D
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
-import com.pafoid.skate.engine.physics3d.PhysicsContactListener
-import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsContactListener
+import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
+import com.pafoid.skate.engine.physics3d.ScatterCollider3D
+import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.VehicleWheelVisuals
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.utils.toDegreesF
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Matrix4f
@@ -228,10 +228,14 @@ class PhysicsSystem(
         fun poseMatches() = WorldPose.of(go, current).matches(synced)
         fun scaleMatches() = WorldPose.of(go, current).scaleMatches(synced)
 
+        /** Set while the body is static: its pose only changes through [restartAt], so steps skip reading it back. */
+        var staticHandle: IRigidBodyHandle? = null
+
         /** Restarts interpolation at the body's current pose so a teleport does not blend from the old one. */
         fun restartAt(handle: IRigidBodyHandle) {
             initialized = false
             push(handle)
+            staticHandle = handle.takeIf { it.mass <= 0f && !it.isKinematic }
         }
 
         fun push(handle: IRigidBodyHandle) {
@@ -434,8 +438,7 @@ class PhysicsSystem(
         if (freezer.size == 0 && terrainColliders.keys.none { it.runtime.streamed }) return
         freezeSeen.clear()
         bodies.forEach { go ->
-            val handle = go.getComponent<RigidBody3D>()?.rawBody ?: return@forEach
-            if (handle.mass <= 0f || (handle.isKinematic && !freezer.isFrozen(handle))) return@forEach
+            val handle = freezable(go.getComponent<RigidBody3D>()) ?: return@forEach
             handle.getLocation(tempPos)
             var missing = false
             for (colliders in terrainColliders.values) {
@@ -451,6 +454,12 @@ class PhysicsSystem(
         }
         if (freezer.size != freezeSeen.size) freezer.retainOnly(freezeSeen::contains)
         freezer.hold()
+    }
+
+    /** A massive body that is not kinematic, or one frozen earlier. A static body is skipped before native calls. */
+    private fun freezable(rb: RigidBody3D?): IRigidBodyHandle? {
+        val handle = rb?.rawBody?.takeIf { rb.bodyType != BodyType.Static } ?: return null
+        return handle.takeIf { it.mass > 0f && (!it.isKinematic || freezer.isFrozen(it)) }
     }
 
     /** Index of the chunk of a streamed terrain under [point] when it has no collider; -1 otherwise. */
@@ -531,7 +540,7 @@ class PhysicsSystem(
             val handle = body.rawBody
             if (handle == null) {
                 teleport(go) // object or body added while running
-            } else {
+            } else if (handle !== state.staticHandle) {
                 state.push(handle)
             }
 

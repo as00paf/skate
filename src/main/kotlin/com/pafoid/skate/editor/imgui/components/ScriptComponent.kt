@@ -1,11 +1,11 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.events.ScriptEditorAction
-import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ScriptComponent

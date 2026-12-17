@@ -14,8 +14,8 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.render.shader.ShaderUploads
+import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.mockk
 import io.mockk.verify
@@ -76,10 +76,27 @@ class VegetationRendererTest {
         return go
     }
 
-    private fun frame(camera: Vector3f, now: Float) {
+    private fun frame(camera: Vector3f, now: Float, settleFades: Boolean = false) {
         val vp = Matrix4f().perspective(fov, 1f, 0.1f, 2000f).lookAt(camera, Vector3f(0f, 1f, 0f), Vector3f(0f, 1f, 0f))
         renderer.collect(scene)
+        renderer.settleFades = settleFades
         renderer.update(vp, camera, fov, now)
+    }
+
+    @Test
+    fun SettledFades_LodChangesLandAtOnce_AndAFadeInProgressCompletes() {
+        patch()
+        frame(Vector3f(0f, 2f, 15f), 0f)
+        // A capture frame: the trees switch to LOD 1 at once, whatever the clock says
+        val far = Vector3f(0f, 2f, 100f)
+        frame(far, 0.1f, settleFades = true)
+        assertEquals(listOf("drawIndexed 12 from 0 x4"), colourDraws(far), "no cross-fade while settling")
+        // A fade started by a normal frame finishes on the next settled one
+        val near = Vector3f(0f, 2f, 15f)
+        frame(near, 0.2f)
+        assertEquals(2, colourDraws(near).filter { "x4" in it }.size, "the normal frame cross-fades both tree LODs")
+        frame(near, 0.2f, settleFades = true)
+        assertEquals(listOf("drawIndexed 36 from 0 x4"), colourDraws(near).filter { "x4" in it }, "settled at LOD 0")
     }
 
     private fun colourDraws(camera: Vector3f): List<String> {

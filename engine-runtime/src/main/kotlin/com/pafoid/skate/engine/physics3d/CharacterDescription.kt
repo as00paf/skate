@@ -1,13 +1,13 @@
 package com.pafoid.skate.engine.physics3d
 
-import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_LAYER
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_LAYER
 import com.pafoid.skate.engine.utils.toRadiansF
-import kotlin.math.atan2
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.atan2
 import kotlin.math.max
 
 /** [position] is the feet (the object's world position); the capsules stand on it. */

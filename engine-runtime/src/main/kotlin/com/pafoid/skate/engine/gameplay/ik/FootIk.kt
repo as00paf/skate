@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.gameplay.ik
 import com.pafoid.skate.engine.animation.ik.BoneOffsetConstraint
 import com.pafoid.skate.engine.animation.ik.IkDebugSink
 import com.pafoid.skate.engine.animation.ik.IkPass
-import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.ik.IkRig
+import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.animation.ik.IkSpace
 import com.pafoid.skate.engine.animation.ik.TwoBoneIkConstraint
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
@@ -15,11 +15,11 @@ import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import java.util.logging.Logger
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sqrt
-import org.joml.Vector3fc
 
 /** A bone is a [HumanoidBone] slot name, resolved per rig, or a raw bone name. Mutable: the inspector edits it in place. */
 @Serializable

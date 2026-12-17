@@ -5,8 +5,6 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
@@ -33,7 +31,7 @@ class BigIslandOceanTest {
             every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
             every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
         }
-        val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        val prefabs = prefabsOver(assets)
             .apply { projectAssetsDir = "P\\Assets\\" }
         BigIslandTemplate.island(prefabs)
     }

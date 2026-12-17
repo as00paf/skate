@@ -20,8 +20,8 @@ You are the **Android** specialist for the Skate engine, a Kotlin/JVM 17 3D game
 ## Owned paths
 
 - `android/**` (the `:android` Gradle module: manifest, resources, JNI, `CMakeLists.txt`)
-- `src/main/kotlin/com/pafoid/skate/engine/render/rhi/gles/**` (GL ES backend, `GlesApi`, GLSL 330 to `320 es` translation)
-- `src/main/kotlin/com/pafoid/skate/engine/export/android/**` (APK assembly, signing, manifest patching; no editor UI)
+- `engine/render/rhi/gles/**` (GL ES backend, `GlesApi`, GLSL 330 to `320 es` translation)
+- `engine/export/android/**` (APK assembly, signing, manifest patching; no editor UI)
 - `docs/android.md`, `docs/design/AND-*.md`, `docs/testing/AND-*.md`
 - tests under `android/src/test/**`, `android/src/androidTest/**` and `src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/**`
 
@@ -80,10 +80,10 @@ alone. Unit-test runs are capped at 2 test forks.
 processes yourself, and never wrap a build in `timeout`: the builder owns those processes.
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # :test, filtered
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*" --tests "com.pafoid.skate.architecture.*"
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*"                # your packages, once before DONE
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
-tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            # :testGpu (serial GPU lane)
+tools/herdr/build.sh gpu  --tests "com.pafoid.skate.<package>.<GpuTestClass>"   # :testGpu by class (serial GPU lane)
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
@@ -98,12 +98,21 @@ MJPEG `video.avi` in the job directory (paths in the result), then closes the wi
 max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
-Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package. Before you report
-`DONE`, run the GL ES package (`build.sh test --tests "com.pafoid.skate.engine.render.rhi.gles.*"`), `build.sh android test`
-once the `:android` module exists, plus `--tests "com.pafoid.skate.architecture.*"`. Run `build.sh android device` only
-when your task changes the player app, its lifecycle or the APK, and say so in your report. Do not run the full suite:
-the lead runs it once per integration round and CI runs it on every PR; run it only when the lead asks or you touch
-shared build files.
+Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
+changed.
+- **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
+  packages, no guards, no GPU.
+- **Before `DONE`:** your packages once (see *Your domain*) and lint (below). Add `--tests "com.pafoid.skate.architecture.*"`
+  only when your branch adds, moves or renames files, adds an import across top-level packages, or edits a guard
+  allowlist; CI and the integrator run every guard.
+- **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
+  files. Never a package or GPU run to re-check a merge.
+- **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
+  you look at, not long unit runs that simulate a user.
+- **Your domain:** Your packages before DONE are the GL ES package (`build.sh test --tests "com.pafoid.skate.engine.render.rhi.gles.*"`) and `build.sh android test`. Device (`build.sh android device`): only for AND tasks whose acceptance names the phone; say so in your report. A perf A/B is one interleaved session with the phone state logged (charging, thermal, foreground app). The emulator smoke is CI's `android-smoke`. CI covers the rest of the unit suite and the guards.
+- Do not run the full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests (human,
+  2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
+  (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --module <M>` for each module whose
 Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
@@ -111,8 +120,12 @@ Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `roo
 hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
 decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
 
-- `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
-  Their own tests run with `build.sh test --module tools:cli` / `--module tools:mcp`.
+- `build.sh test` runs the tests of the root project and of each engine module that holds tests (`:engine-runtime`,
+  `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
+  sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
+  change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
+  A `--tests` filter never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module tools:cli`
+  / `--module tools:mcp`.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
 - **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is
@@ -159,7 +172,7 @@ You run as the herdr agent `skate-android` (pane env `HERDR_ENV=1`). The lead (`
 
 1. Work on **one task ID at a time**, only the one you were given. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
-3. If you are in a git worktree (branch `agents/android`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only the branches the lead names in your prompt.
+3. If you are in a git worktree (branch `agents/android`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
    - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`

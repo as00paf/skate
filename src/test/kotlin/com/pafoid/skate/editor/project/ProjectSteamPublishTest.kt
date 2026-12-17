@@ -4,12 +4,12 @@ import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.platform.steampipe.SteamPublishTarget
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.project.Project
 
 class ProjectSteamPublishTest {
     @TempDir

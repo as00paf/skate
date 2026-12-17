@@ -68,10 +68,10 @@ alone. Unit-test runs are capped at 2 test forks.
 processes yourself, and never wrap a build in `timeout`: the builder owns those processes.
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # :test, filtered
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*" --tests "com.pafoid.skate.architecture.*"
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*"                # your packages, once before DONE
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
-tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            # :testGpu (serial GPU lane)
+tools/herdr/build.sh gpu  --tests "com.pafoid.skate.<package>.<GpuTestClass>"   # :testGpu by class (serial GPU lane)
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
@@ -86,11 +86,21 @@ MJPEG `video.avi` in the job directory (paths in the result), then closes the wi
 max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
-Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package
-(`build.sh test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus
-`--tests "com.pafoid.skate.architecture.*"` (and `build.sh gpu` when you touch rendering). Do not run the full suite:
-CI runs the unit suite on every PR and the integrator runs the GPU tests once per round (human, 2026-12-15). Run it yourself (`build.sh full`) only when
-the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
+Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
+changed.
+- **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
+  packages, no guards, no GPU.
+- **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Add `--tests "com.pafoid.skate.architecture.*"`
+  only when your branch adds, moves or renames files, adds an import across top-level packages, or edits a guard
+  allowlist; CI and the integrator run every guard.
+- **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
+  files. Never a package or GPU run to re-check a merge.
+- **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
+  you look at, not long unit runs that simulate a user.
+- **Your domain:** No GPU, unless your change touches the builder's GPU lane; then one small named GPU class as a smoke (about 60 s), never the whole `testGpu`. The offline `tools/herdr/*.test.sh` stay (Domain rules). CI covers the unit suite.
+- Do not run the full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests (human,
+  2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
+  (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --module <M>` for each module whose
 Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
@@ -98,8 +108,12 @@ Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `roo
 hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
 decision). Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
 
-- `build.sh test` is the root project's `:test`, so a `--tests` filter never runs in `tools:cli` or `tools:mcp`.
-  Their own tests run with `build.sh test --module tools:cli` / `--module tools:mcp`.
+- `build.sh test` runs the tests of the root project and of each engine module that holds tests (`:engine-runtime`,
+  `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
+  sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
+  change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
+  A `--tests` filter never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module tools:cli`
+  / `--module tools:mcp`.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
 - **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is
@@ -146,7 +160,7 @@ You run as the herdr agent `skate-tooling` (pane env `HERDR_ENV=1`). The lead (`
 
 1. Work on **one task ID at a time**, only the one you were given. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
-3. If you are in a git worktree (branch `agents/tooling`), commit your work there with a message prefixed by the task ID. Never push, rebase or merge other branches.
+3. If you are in a git worktree (branch `agents/tooling`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
    - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`

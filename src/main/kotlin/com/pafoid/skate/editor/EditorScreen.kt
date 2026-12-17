@@ -16,8 +16,20 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
     /** [launch]: the project, scene and Play from the command line (EditorLaunch); otherwise the last project opens. */
     fun init(launch: EditorLaunch = EditorLaunch.NONE) {
         editor.init(window)
+        script = launch.script
         if (startLaunchProject(launch)) return
-        if (!startLoadingLastProject()) engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+        if (startLoadingLastProject()) return
+        engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
+        startScript()
+    }
+
+    /** The launch's UI script, started once the start-up project has opened (or failed to). */
+    private var script: String? = null
+
+    private fun startScript() {
+        val path = script ?: return
+        script = null
+        editor.imGuiLayer.runScript(path)
     }
 
     private fun startLaunchProject(launch: EditorLaunch): Boolean {
@@ -49,6 +61,7 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
             !opened -> engine.eventSystem.publish(WindowAction.Show("window.project_wizard"))
             !editor.imGuiLayer.restoreWindowState() -> engine.eventSystem.publish(WindowAction.ShowDefault)
         }
+        startScript()
     }
 
     override fun update(dt: Float) {

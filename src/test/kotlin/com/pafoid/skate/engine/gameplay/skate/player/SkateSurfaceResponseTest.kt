@@ -3,21 +3,24 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.gameplay.ground.GroundQueries
-import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
-import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.SkateGroundSurface
+import com.pafoid.skate.engine.ecs.systems.SkateSurfaceSystem
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
-import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,9 +30,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.abs
-import com.pafoid.skate.engine.ecs.systems.SkateGroundSurface
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.systems.SkateSurfaceSystem
 
 class SkateSurfaceResponseTest {
     private val cfg = SkateControllerConfig()

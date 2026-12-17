@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import kotlinx.serialization.serializer
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.reflect.KClass
-import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 
 /**
  * The engine cannot name game-defined components (engine/game layering), so the `Serializer` adds every registered one

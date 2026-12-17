@@ -3,10 +3,8 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.readText
 
 /**
  * EditorModal is AlwaysAutoResize: a fill-width (0f) child placed beside another item depends on the window width,
@@ -19,11 +17,12 @@ class AutoResizeModalGuardTest {
 
     @Test
     fun EditorModals_HaveNoFillWidthChildrenBesideOtherItems() {
-        val violations = Files.walk(root.resolve("src/main/kotlin/com/pafoid/skate/editor")).use { s ->
-            s.filter { it.toString().endsWith(".kt") }.toList()
-        }.sorted().filter { it.readText().contains("EditorModal(") }.flatMap { file ->
-            findViolations(file.readText()).map { "${root.relativize(file).invariantSeparatorsPathString}:$it" }
-        }
+        val violations = SourceIndex.kotlinFiles(root.resolve("src/main/kotlin/com/pafoid/skate/editor"))
+            .sorted().filter { SourceIndex.text(it).contains("EditorModal(") }
+            .flatMap { file ->
+                val rel = root.relativize(file).invariantSeparatorsPathString
+                findViolations(SourceIndex.text(file)).map { "$rel:$it" }
+            }
         assertTrue(violations.isEmpty(), "Fill-width children in an auto-resize modal:\n" + violations.joinToString("\n"))
     }
 

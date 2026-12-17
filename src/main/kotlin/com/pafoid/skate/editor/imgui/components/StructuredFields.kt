@@ -14,7 +14,6 @@ import imgui.type.ImDouble
 import imgui.type.ImInt
 import imgui.type.ImLong
 import imgui.type.ImString
-import java.lang.reflect.Array as JArray
 import kotlinx.serialization.json.JsonNull
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -23,6 +22,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.lang.reflect.Type
 import java.util.Collections
+import java.lang.reflect.Array as JArray
 
 /**
  * The generic inspector's widgets for saved fields that are not plain values: lists (add, remove, reorder),

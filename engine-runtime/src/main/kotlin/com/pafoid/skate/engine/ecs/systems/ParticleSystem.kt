@@ -18,6 +18,7 @@ class ParticleSystem : System(priority = ExecutionPriority.LATE) {
         emitters.forEach { go ->
             val emitter = go.getComponent<ParticleEmitter>() ?: return@forEach
             val runtime = emitter.runtime
+            runtime.seedSource = random
             if (!running || !go.isEnabled || !emitter.enabled) {
                 if (runtime.started || runtime.pool.count > 0) runtime.reset()
                 return@forEach

@@ -142,4 +142,24 @@ class WaterQueriesTest {
         assertTrue(queries.volumes.isEmpty())
         assertNull(queries.ocean)
     }
+
+    @Test
+    fun refresh_DoesNotWalkTheSceneEachStep_AndReResolvesTheOceanAfterRemovalAndAdd() {
+        val ocean = GameObject("Ocean").apply { addComponent(OceanComponent(seaLevel = -2f, waves = mutableListOf())) }
+        val root = GameObject("Root").apply { addChild(ocean) }
+        repeat(50) { queries.refresh(emptyList(), null, root) }
+        assertSame(ocean, queries.ocean?.source)
+        assertEquals(1, queries.sceneLookup.walks, "the ocean and terrain are cached between fixed steps")
+
+        root.removeChild(ocean)
+        queries.refresh(emptyList(), null, root)
+        assertNull(queries.ocean, "removed")
+
+        val next = GameObject("Ocean 2").apply { addComponent(OceanComponent(seaLevel = 3f, waves = mutableListOf())) }
+        root.addChild(next)
+        repeat(50) { queries.refresh(emptyList(), null, root) }
+        assertSame(next, queries.ocean?.source, "added")
+        assertEquals(3f, queries.ocean!!.seaLevel, 1e-5f)
+        assertEquals(3, queries.sceneLookup.walks)
+    }
 }

@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.settings
 
+import com.pafoid.skate.editor.assetimport.osm.OverpassClient
 import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.imgui.MaximizeMode
 import com.pafoid.skate.editor.imgui.theme.EditorTheme
+import com.pafoid.skate.editor.project.ExportPreferences
+import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.engine.utils.UnitSystem
 import kotlinx.serialization.Serializable
 import java.io.File
-import com.pafoid.skate.editor.assetimport.osm.OverpassClient
-import com.pafoid.skate.editor.project.ExportPreferences
-import com.pafoid.skate.editor.vcs.VcsSettings
 
 @Serializable
 data class EditorSettings(

@@ -1,16 +1,16 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.editor.events.ViewportAction
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.TrailingButtons
-import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.animation.AnimatorControls
-import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.animation.controllereditor.OpenAnimatorController
 import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.editor.events.ViewportAction
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.MaskPreset

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.net
 
 import com.pafoid.skate.engine.platform.LobbyVisibility
-import java.lang.Long as JLong
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import java.lang.Long as JLong
 
 /**
  * Networking tunables, saved in the project and edited in Project Settings > Network.

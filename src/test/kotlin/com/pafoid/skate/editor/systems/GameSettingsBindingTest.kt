@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.DEFAULT_GAME_LOCALE
 import com.pafoid.skate.engine.ui.GameLocale
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -14,8 +16,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.ui.DEFAULT_GAME_LOCALE
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 class GameSettingsBindingTest {
 

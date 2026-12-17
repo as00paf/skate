@@ -30,11 +30,11 @@ import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import java.io.File

@@ -1,13 +1,13 @@
 package com.pafoid.skate.editor.ui.windows.debug
 
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.commands.CommandNames
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui

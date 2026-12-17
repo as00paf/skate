@@ -2,22 +2,24 @@ package com.pafoid.skate.engine.render.instancing
 
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import org.joml.Matrix4f
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.FloatBuffer
 
 /**
  * One mesh part × material × instance buffer, drawn with one instanced call. The staging array is reused and uploaded
- * only when it changed; the GPU buffer grows by doubling, so steady frames allocate nothing.
+ * only when a record differs from what the GPU holds; the GPU buffer grows by doubling, so steady frames allocate
+ * nothing.
  */
 class InstanceBatch(
     val part: MeshPart,
-    val material: Material = part.material,
+    /** May change between draws (a group drawn with the current value of an edited material). */
+    var material: Material = part.material,
     private val device: () -> RhiDevice = RhiContext::require,
 ) : AutoCloseable {
     var count = 0
@@ -34,29 +36,36 @@ class InstanceBatch(
     private var staging: FloatBuffer? = null
     private var dirty = false
 
+    /** Records 0 until this match [data] on the GPU while not [dirty]. */
+    private var uploaded = 0
+    private val record = FloatArray(InstancePacking.FLOATS)
+
     var onRelease: ((RhiBuffer) -> Unit)? = null
 
     fun clear() {
-        if (count != 0) dirty = true
         count = 0
     }
 
     fun add(world: Matrix4f, tint: Float = 0f, random: Float = 0f, windPhase: Float = 0f, lodFade: Float = 1f) {
-        val needed = (count + 1) * InstancePacking.FLOATS
-        if (needed > data.size) data = data.copyOf(maxOf(needed, data.size * 2))
-        InstancePacking.put(world, data, count * InstancePacking.FLOATS, tint, random, windPhase, lodFade)
-        count++
-        dirty = true
+        InstancePacking.put(world, record, 0, tint, random, windPhase, lodFade)
+        addRecord(record, 0)
     }
 
     fun addRecord(src: FloatArray, offset: Int, lodFade: Float = src[offset + InstancePacking.FLOATS - 1]) {
         val needed = (count + 1) * InstancePacking.FLOATS
         if (needed > data.size) data = data.copyOf(maxOf(needed, data.size * 2))
         val o = count * InstancePacking.FLOATS
-        System.arraycopy(src, offset, data, o, InstancePacking.FLOATS)
-        data[o + InstancePacking.FLOATS - 1] = lodFade
+        val last = InstancePacking.FLOATS - 1
+        if (!dirty && (count >= uploaded || !sameRecord(src, offset, o, lodFade))) dirty = true
+        System.arraycopy(src, offset, data, o, last)
+        data[o + last] = lodFade
         count++
-        dirty = true
+    }
+
+    private fun sameRecord(src: FloatArray, offset: Int, o: Int, lodFade: Float): Boolean {
+        val last = InstancePacking.FLOATS - 1
+        for (i in 0 until last) if (data[o + i] != src[offset + i]) return false
+        return data[o + last] == lodFade
     }
 
     /** Returns null when empty. */
@@ -76,6 +85,7 @@ class InstanceBatch(
         s.flip()
         gpu.update(0L, s)
         dirty = false
+        uploaded = count
         return gpu
     }
 
@@ -86,6 +96,8 @@ class InstanceBatch(
         staging = null
         gpuCapacity = 0
         count = 0
+        uploaded = 0
+        dirty = false
     }
 }
 

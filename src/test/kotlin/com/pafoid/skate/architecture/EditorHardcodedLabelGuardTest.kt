@@ -3,12 +3,9 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * Editor UI text comes from the StringManager: an ImGui call that gets a string literal whose visible part (before
@@ -21,10 +18,10 @@ class EditorHardcodedLabelGuardTest {
     @Test
     fun EditorUi_HasNoHardcodedImGuiLabels() {
         val violations = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
+            SourceIndex.kotlinFiles(root.resolve(dir))
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString
-            findViolations(file.readText()).map { (line, text) -> "$rel:$line -> \"$text\"" }
+            findViolations(SourceIndex.text(file)).map { (line, text) -> "$rel:$line -> \"$text\"" }
         }
         assertTrue(violations.isEmpty(), "Hardcoded UI text (add a key to src/main/resources/editor/strings/<area>.properties + _fr):\n" +
             violations.joinToString("\n"))

@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.utils.WORLD_UP
-import java.util.Collections
 import org.joml.Vector3f
+import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -128,6 +128,9 @@ class WaterQueries {
 
     private val cache = IdentityHashMap<WaterComponent, Bounded>()
     private var oceanVolume: Ocean? = null
+
+    /** Each fixed step would otherwise walk the whole scene twice. */
+    val sceneLookup = OceanSceneLookup()
     private val list = ArrayList<Volume>()
 
     /** Bounded waters in scene order, then the ocean. */
@@ -164,11 +167,11 @@ class WaterQueries {
     }
 
     private fun refreshOcean(scene: GameObject?, environment: EnvironmentComponent?, awaitMask: Boolean) {
-        val component = scene?.let(OceanRuntime::find)
+        val component = scene?.let(sceneLookup::ocean)
         val go = component?.gameObject
         if (component == null || go == null) { oceanVolume = null; return }
         val volume = oceanVolume?.takeIf { it.ocean === component } ?: Ocean(go, component).also { oceanVolume = it }
-        component.runtime.refresh(component, OceanRuntime.findTerrain(scene), environment)
+        component.runtime.refresh(component, sceneLookup.terrain(scene), environment)
         if (awaitMask) component.runtime.awaitMask()
         volume.flow.set(component.current.x, 0f, component.current.y)
         volume.cuts.clear()

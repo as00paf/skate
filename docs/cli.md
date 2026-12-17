@@ -41,6 +41,12 @@ Commands:
                                             the game's Code/ or a script does not compile or throws;
                                             --input presses project input actions by frame; --track
                                             prints entities' end positions
+  test <project> [<scenario>...] [--windowed]
+                                            Run scenario files and check their expectations (scenario.run,
+                                            docs/scenarios.md); default every Scenarios/*.scenario.json;
+                                            prints a JSON report and each failure as file:line: message,
+                                            exits 1 on any failure; windowed scenarios are skipped unless
+                                            --windowed
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -52,11 +58,12 @@ Commands:
   ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                             this engine's kit; files you changed are kept, with the new
                                             version beside them as <file>.new, unless --force
+  version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
-<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run and
-ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-scene.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
+and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
+scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
 warnings). See docs/cli.md.
 ```
 
@@ -1097,6 +1104,17 @@ Raises the scene camera's far plane to 4000 m (ocean, streamed terrain)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
+
+### scenario
+
+#### `scenario.run` (file)
+
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scenarios` | string | no | Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project) |
+| `--windowed` | bool | no | Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
 
 ### scene
 

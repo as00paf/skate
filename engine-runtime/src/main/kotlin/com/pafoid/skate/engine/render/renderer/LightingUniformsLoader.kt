@@ -15,7 +15,8 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 
 /**
- * Sun, ambient, shadow, fog and tone curve; point and spot lights go through [com.pafoid.skate.engine.render.lighting.LightBuffer].
+ * Sun, ambient, shadow, fog and tone curve; point and spot lights go through
+ * [com.pafoid.skate.engine.render.lighting.LightBuffer].
  */
 class LightingUniformsLoader {
 

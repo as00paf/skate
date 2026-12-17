@@ -23,11 +23,11 @@ import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.render.terrain.SurfaceTintUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.utils.TextureSlots
-import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.util.IdentityHashMap
 
 class ModelRenderer(
     private val debugRenderer: DebugRenderer,
@@ -35,6 +35,8 @@ class ModelRenderer(
     /** Null disables instancing. */
     private val vaoLoader: VAOLoader? = null,
 ) {
+    /** The parts a component draws: same-material parts merged when it hides or overrides none. */
+    val parts = PartMerger { vaoLoader }
 
     private val materialBinder = MaterialBinder { slot, texture -> device().commandList().setTexture(slot, texture.rhi) }
     private val sinks = IdentityHashMap<Shader, ShaderUniformSink>()
@@ -86,7 +88,9 @@ class ModelRenderer(
         if (skeletonComponent != null) SkinningUbo.bind(shader, skeletonComponent)
 
         if (renderComponent.renderMode == RenderMode.MESH || renderComponent.renderMode == RenderMode.BOTH) {
-            for (part in model.mesh) {
+            val parts = parts.partsOf(renderComponent, model)
+            for (i in parts.indices) {
+                val part = parts[i]
                 if (!PartOverrides.isVisible(renderComponent, part)) continue
                 when {
                     mask -> renderMeshPartSimple(part, shader, maskPipeline)
@@ -190,6 +194,7 @@ class ModelRenderer(
     private val shadowPipelines = PipelineCache(PipelineStates.SHADOW, device)
 
     fun destroy() {
+        parts.destroy()
         pipelines.forEach { it.close() }
         shadowPipelines.close()
         maskPipeline.close()

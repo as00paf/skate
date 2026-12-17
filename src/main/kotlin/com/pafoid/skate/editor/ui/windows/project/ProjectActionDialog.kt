@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.events.KeyBindingsAction
+import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.input.ActionBinding
@@ -19,7 +20,6 @@ import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImInt
 import imgui.type.ImString
-import com.pafoid.skate.editor.ui.windows.input.ActionBindingsModel
 
 class ProjectActionDialog(
     private val strings: StringManager,

@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.RawInput
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -17,25 +17,8 @@ import org.junit.jupiter.api.Test
 
 /** The pause menu has its own action (Esc, gamepad Start); gamepad B only backs out of menus. */
 class PauseActionTest {
-    private class FakeRaw : RawInput {
-        val keys = mutableSetOf<Int>()
-        val pads = mutableSetOf<Int>()
-        override fun isKeyDown(key: Int) = key in keys
-        override fun wasKeyPressed(key: Int) = key in keys
-        override fun isMouseButtonDown(button: Int) = false
-        override fun wasMouseButtonPressed(button: Int) = false
-        override fun mouseX() = 0f
-        override fun mouseY() = 0f
-        override fun mouseDeltaX() = 0f
-        override fun mouseDeltaY() = 0f
-        override fun scrollY() = 0f
-        override fun isGamepadConnected(pad: Int) = true
-        override fun gamepadAxis(axis: Int, pad: Int) = 0f
-        override fun isGamepadButtonDown(button: Int, pad: Int) = button in pads
-        override fun wasGamepadButtonPressed(button: Int, pad: Int) = button in pads
-    }
 
-    private val raw = FakeRaw()
+    private val raw = FakeRawInput()
     private val reader = ActionInputReader(raw).also { UiActions.bindDefaults(it.actions) }
     private val manager = SystemManager()
     private val pause = PauseMenuSystem(setFrozen = { manager.paused = it })
@@ -56,9 +39,9 @@ class PauseActionTest {
     }
 
     private fun tap(button: Int) {
-        raw.pads += button
+        raw.buttons += button
         frame()
-        raw.pads -= button
+        raw.buttons -= button
         frame()
     }
 

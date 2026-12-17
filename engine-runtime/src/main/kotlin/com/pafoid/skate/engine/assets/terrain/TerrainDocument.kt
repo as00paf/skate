@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.terrain
 
+import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.TerrainSource
@@ -12,7 +13,6 @@ import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import kotlinx.serialization.Serializable
-import com.pafoid.skate.engine.assets.serialization.engineJson
 
 /**
  * Everything a terrain's heights and look depend on except chunk data, which lives in the region files. No migrations

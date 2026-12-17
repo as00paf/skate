@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import org.joml.Vector3f
+import org.joml.Vector3fc
 import java.util.Random
 import kotlin.jvm.Transient as JvmTransient
 
@@ -117,6 +119,8 @@ private const val PLAYER_PREFAB = "player"
  * Test bench for client-side prediction: in Play, runs a [LoopbackPredictionSession] with model [modelId] and mirrors
  * the server, predicted and interpolated views of the player onto scene objects placed relative to this object.
  * Changing [latencyMs], [lossPercent] or the project's [NetSettings] in Play restarts the session.
+ * The session (a whole simulated server and two clients) runs only while the camera is within [activeRadius] of this
+ * object, so a single-player scene that only shows the demo pays nothing elsewhere.
  */
 @Serializable
 class LoopbackPredictionComponent(
@@ -130,6 +134,10 @@ class LoopbackPredictionComponent(
     @GameObjectRef var predictedView: String = "",
     @GameObjectRef var interpolatedView: String = "",
 ) : Component() {
+    /** Meters from the camera within which the session runs; farther away it stops. 0 runs it at any distance. */
+    @Range(min = 0.0, max = 1000.0)
+    var activeRadius: Float = DEFAULT_LOOPBACK_ACTIVE_RADIUS
+
     @Transient @JvmTransient var session: LoopbackPredictionSession? = null
 
     /** Live readouts (inspector): meters from the prediction to the server state, and from the interpolated copy to it. */
@@ -137,16 +145,25 @@ class LoopbackPredictionComponent(
     @Transient @Readout var interpolationLag = 0f
 }
 
-/** Drives every [LoopbackPredictionComponent] while the scene runs; sessions stop with the scene. */
-class LoopbackPredictionSystem : System() {
+/**
+ * Drives every [LoopbackPredictionComponent] while the scene runs; sessions stop with the scene. [viewerPosition] is
+ * where the scene is seen from (the active camera); a demo farther than its [LoopbackPredictionComponent.activeRadius]
+ * stops its session. Null (the default, for headless runs) runs every demo whatever the distance.
+ */
+class LoopbackPredictionSystem(
+    private val viewerPosition: () -> Vector3fc? = { null },
+) : System() {
     override val phase: SystemPhase get() = SystemPhase.FIXED_UPDATE
 
     private val demos = query(LoopbackPredictionComponent::class, Transform::class)
+    private val anchorPosition = Vector3f()
 
     override fun fixedUpdate(fixedDt: Float) {
+        if (demos.entities.isEmpty()) return
+        val viewer = viewerPosition()
         for (go in demos.entities) {
             val demo = go.getComponent<LoopbackPredictionComponent>() ?: continue
-            if (!scene.isRunning) { stop(demo); continue }
+            if (!scene.isRunning || !inRange(go, demo, viewer)) { stop(demo); continue }
             val session = sessionFor(demo) ?: continue
             if (session.advance(fixedDt) > 0) show(go, demo, session)
         }
@@ -162,9 +179,18 @@ class LoopbackPredictionSystem : System() {
         return LoopbackPredictionSession(model, latency, loss, config).also { demo.session = it }
     }
 
+    private fun inRange(go: GameObject, demo: LoopbackPredictionComponent, viewer: Vector3fc?): Boolean {
+        val radius = demo.activeRadius
+        val transform = go.getComponent<Transform>()
+        if (viewer == null || radius <= 0f || transform == null) return true
+        return transform.worldMatrix.getTranslation(anchorPosition).distanceSquared(viewer) <= radius * radius
+    }
+
     private fun stop(demo: LoopbackPredictionComponent) {
-        demo.session?.close()
+        demo.session?.close() ?: return
         demo.session = null
+        demo.predictionError = 0f
+        demo.interpolationLag = 0f
     }
 
     private fun show(anchor: GameObject, demo: LoopbackPredictionComponent, session: LoopbackPredictionSession) {
@@ -194,3 +220,4 @@ class LoopbackPredictionSystem : System() {
 
 const val MAX_LOOPBACK_LATENCY_MS = 1000
 const val MAX_LOOPBACK_LOSS_PERCENT = 90
+const val DEFAULT_LOOPBACK_ACTIVE_RADIUS = 25f

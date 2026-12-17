@@ -87,7 +87,7 @@ Engine stabilization comes before any new feature: no new P2/P3 feature work and
 | `CLI` | CLI, MCP and the editor operation framework (2026-12-13) | `skate-cli` | `tools/cli/**`, `tools/mcp/**`, `editor/operations` framework (Operation, EditorSession, EditorOperations; area operation files belong to the area owner), `CliMcpParityGuardTest` |
 | `SMP` | Sample projects and game templates (2026-12-13) | `skate-samples` | `templates/**` (incl. `templates/showcase/**`, the Feature Showcase), `assets/Data/strings/game/showcase*.properties`, `docs/samples.md` |
 | `TLG` | Tooling: herd tools, build and module structure | `skate-tooling` | `tools/herdr/**`, Gradle modules and build files, `engine/launcher/**` (game player entry point) |
-| `QA` | Cross-cutting quality: bug triage, unit tests, standards | `skate-qa` | `src/test/**`, any file for fixes it is assigned |
+| `QA` | Cross-cutting quality: bug triage, unit tests, standards | `skate-qa` | `src/test/**`, `engine-runtime/src/test/**`, `engine-desktop/src/test/**`, any file for fixes it is assigned |
 | — | Planning, dispatch, integration, the task tracker | `skate-lead` | `GameEngine.md`, `.issues/**`, `docs/**` |
 
 Paths are relative to `src/main/kotlin/com/pafoid/skate/` unless they start at the repo root.

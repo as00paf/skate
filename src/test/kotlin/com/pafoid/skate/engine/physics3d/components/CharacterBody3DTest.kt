@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.physics3d.components
 
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.CharacterDescription
 import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
 import com.pafoid.skate.engine.utils.toRadiansF

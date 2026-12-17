@@ -16,10 +16,10 @@ import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import java.util.Collections
-import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * With [windShadows] casters sway and the cascades re-render every frame; without it they cast their rest pose and stay
@@ -58,6 +58,9 @@ class VegetationPass(
     private var frame = 0L
     private var updatedFrame = -1L
 
+    /** Deterministic captures: LOD changes land at once, with no wall-clock cross-fade. */
+    var settleFades = false
+
     override fun prepare() {
         frame++
     }
@@ -67,6 +70,7 @@ class VegetationPass(
         if (updatedFrame == frame) return
         updatedFrame = frame
         renderer.grassFadeEnd = grassDistance().coerceAtLeast(1f)
+        renderer.settleFades = settleFades
         renderer.collect(root)
         if (renderer.draws.isEmpty()) return
         val camera = cameraManager.camera

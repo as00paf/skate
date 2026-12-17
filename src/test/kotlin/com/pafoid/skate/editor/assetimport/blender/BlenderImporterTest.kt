@@ -5,8 +5,8 @@ import com.pafoid.skate.editor.tools.external.BlenderSource
 import com.pafoid.skate.editor.tools.external.BlenderVersion
 import com.pafoid.skate.editor.tools.external.FakeRunner
 import com.pafoid.skate.editor.tools.external.ProcessResult
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

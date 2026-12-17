@@ -2,14 +2,14 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify

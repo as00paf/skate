@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.project.Project
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test

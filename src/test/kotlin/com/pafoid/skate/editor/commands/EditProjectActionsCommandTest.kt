@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.input.EditProjectActionsCommand
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectAction
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
-import com.pafoid.skate.engine.input.BindingProfile
 
 class EditProjectActionsCommandTest {
     private val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))

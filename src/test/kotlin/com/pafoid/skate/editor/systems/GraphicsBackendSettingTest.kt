@@ -1,18 +1,19 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.editor.loading.LoadingRunner
-import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
+import com.pafoid.skate.editor.loading.LoadingRunner
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.project.ProjectWizard
+import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.editor.ui.handlers.ProjectActionHandler
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.templates.NewProjectSettings
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -41,11 +42,11 @@ class GraphicsBackendSettingTest {
 
     init {
         // Loading steps run inline, so a create request has finished when publish returns.
-        val inline = object : StepExecutor {
-            override fun background(block: () -> Unit) = block()
-            override fun main(block: () -> Unit) = block()
-        }
-        ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))
+        val session = EditorSession(engine, projects, undo)
+        ProjectActionHandler(
+            engine, projects, settings, undo, mockk(relaxed = true),
+            LoadingRunner(events, InlineSteps), session = session,
+        )
     }
 
     @AfterEach

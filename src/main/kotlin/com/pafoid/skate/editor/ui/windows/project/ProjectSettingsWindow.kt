@@ -1,41 +1,43 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.TargetFpsChoices
+import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.imgui.DialogFooter
+import com.pafoid.skate.editor.imgui.EditorDialog
+import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.FooterButton
+import com.pafoid.skate.editor.imgui.GraphicsBackendField
+import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
+import com.pafoid.skate.editor.ui.windows.settings.SettingsCategoryPanes
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.random.SEED_SYSTEM_PROPERTY
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.ecs.random.parseSeed
-import com.pafoid.skate.engine.physics3d.SolverIterations
-import com.pafoid.skate.editor.commands.project.PhysicsRates
-import com.pafoid.skate.editor.commands.project.TargetFpsChoices
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.editor.imgui.GraphicsBackendField
-import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.engine.physics3d.SolverIterations
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.settings.GraphicsSettings
-import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
-import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.imgui.EditorDialog
-import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.DialogFooter
-import com.pafoid.skate.editor.imgui.FooterButton
-import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.systems.EditorSettingsManager
-import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.internal.ImGui.beginChild
 import imgui.internal.ImGui.button
-import imgui.internal.ImGui.endChild
-import imgui.internal.ImGui.inputText
-import imgui.internal.ImGui.sameLine
 import imgui.internal.ImGui.combo
+import imgui.internal.ImGui.sameLine
 import imgui.type.ImInt
 import imgui.type.ImString
 import java.io.File
@@ -44,9 +46,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
-import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
-import com.pafoid.skate.editor.ui.windows.settings.SettingsCategoryPanes
 
 class ProjectSettingsWindow(
     engine: Engine,
@@ -156,14 +155,17 @@ class ProjectSettingsWindow(
 
     private fun renderTargetFps(project: Project) {
         val tooltip = stringManager.getString("lbl.export.target_fps.tooltip")
-        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip) {
+        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip, key = "lbl.export.target_fps") {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)
             val shown = if (custom) stringManager.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
+            UiProbe.rowValue(shown)
             if (ImGui.beginCombo("##project_target_fps", shown)) {
                 TargetFpsChoices.PRESETS.forEach { fps ->
-                    if (ImGui.selectable(fpsLabel(fps), !custom && fps == project.targetFps)) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                    if (MImGui.comboItem(fpsLabel(fps), !custom && fps == project.targetFps)) {
+                        eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                    }
                 }
-                if (ImGui.selectable(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
+                if (MImGui.comboItem(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
                     eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(ExportWizardWindow.CUSTOM_FPS_START))
                 }
                 ImGui.endCombo()

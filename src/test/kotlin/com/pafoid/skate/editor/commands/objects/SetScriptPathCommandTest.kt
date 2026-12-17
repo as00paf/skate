@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.events.ScriptEditorAction
+import com.pafoid.skate.editor.operations.mockEditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ScriptEditorActionHandler
 import com.pafoid.skate.engine.core.EventSystem

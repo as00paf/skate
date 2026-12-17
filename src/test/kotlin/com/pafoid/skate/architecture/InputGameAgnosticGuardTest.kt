@@ -26,13 +26,15 @@ class InputGameAgnosticGuardTest {
 
     @Test
     fun InputLayering_DoesNotImportGame() {
-        val offenders = files.filter { it.readText().contains("com.pafoid.skate.game.") }.map(::rel)
+        val offenders = files.filter { SourceIndex.text(it).contains("com.pafoid.skate.game.") }.map(::rel)
         assertTrue(offenders.isEmpty(), "engine input must not reference the game package: $offenders")
     }
 
     @Test
     fun InputLayering_HasNoSkateVocabulary() {
-        val violations = files.flatMap { f -> words(f.readText()).filter { it in DENY }.distinct().map { "${rel(f)}: $it" } }
+        val violations = files.flatMap { f ->
+            words(SourceIndex.text(f)).filter { it in DENY }.distinct().map { "${rel(f)}: $it" }
+        }
         assertTrue(violations.isEmpty(), "Skateboarding concepts belong in game/** (INP-10): $violations")
     }
 

@@ -1,8 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
+import com.pafoid.skate.editor.imgui.EditorToast
+import com.pafoid.skate.editor.systems.ScreenshotFolder
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
-import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -16,12 +19,9 @@ import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import com.pafoid.skate.editor.imgui.EditorToast
-import com.pafoid.skate.editor.systems.ScreenshotFolder
-import com.pafoid.skate.engine.core.StringManager
+import org.junit.jupiter.api.Test
 import java.io.File
 
 class ViewportRendererScreenshotTest {

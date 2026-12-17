@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.input.glfw
 import com.pafoid.skate.engine.input.CursorMode
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.KeyAction
-import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.MouseButtons
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame

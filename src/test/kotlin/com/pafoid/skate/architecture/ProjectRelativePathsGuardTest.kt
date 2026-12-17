@@ -1,14 +1,13 @@
 package com.pafoid.skate.architecture
 
-import com.pafoid.skate.templates.createDefaultScenes
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import kotlin.io.path.readText
 
 /** Saved scenes reference assets relative to the project, so projects can move and be exported. */
 class ProjectRelativePathsGuardTest {
@@ -78,9 +77,9 @@ class ProjectRelativePathsGuardTest {
     @Test
     fun PathKeys_CoverEverySerializableAssetPathField() {
         val scanned = listOf("engine/ecs", "engine/assets/data", "engine/ui", "engine/render/material", "engine/project/Project.kt")
-        val found = scanned.flatMap { rel -> MainSources.paths(rel) }.map { it to it.readText() }.filter { (_, text) -> text.contains("@Serializable") }.flatMap { (file, text) ->
-            pathFields(text).map { it to MainSources.relative(file) }
-        }
+        val found = scanned.flatMap { rel -> MainSources.texts(rel) }
+            .filter { (_, text) -> text.contains("@Serializable") }
+            .flatMap { (file, text) -> pathFields(text).map { it to MainSources.relative(file) } }
         val missing = found.filter { (name, _) -> name !in AssetPaths.PATH_KEYS }
         assertTrue(found.isNotEmpty())
         assertTrue(missing.isEmpty(), "serialized path fields not in AssetPaths.PATH_KEYS (add them, or make them @Transient): $missing")

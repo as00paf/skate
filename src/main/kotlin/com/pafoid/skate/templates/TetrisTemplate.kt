@@ -1,26 +1,26 @@
 package com.pafoid.skate.templates
 
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.ecs.SceneSun
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.*
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
-import org.joml.Vector3f
-import org.joml.Vector4f
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import org.joml.Vector3f
+import org.joml.Vector4f
 import java.io.File
 
 object TetrisTemplate : ProjectTemplate {

@@ -16,6 +16,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `serverView` | String | `""` | Scene object that shows the server's authoritative player, placed relative to this object. Empty hides this view. |
 | `predictedView` | String | `""` | Scene object that shows the player as its owning client predicts it. Empty hides this view. |
 | `interpolatedView` | String | `""` | Scene object that shows the player as another client sees it, interpolated between snapshots. Empty hides this view. |
+| `activeRadius` | Float | `25` | The session runs only while the camera is within this many meters of this object, and stops farther away. 0 runs it at any distance. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"LoopbackPredictionComponent"` |  |
 

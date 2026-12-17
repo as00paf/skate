@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -12,8 +13,8 @@ import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.water.WaterRenderer
 import com.pafoid.skate.engine.render.shader.ShaderUploads
+import com.pafoid.skate.engine.render.water.WaterRenderer
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import io.mockk.every
 import io.mockk.mockk
@@ -28,7 +29,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.ecs.components.OceanComponent
 
 class WaterPassTest {
     private val device = FakeRhiDevice()

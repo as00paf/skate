@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.audio
 
 import com.pafoid.skate.engine.assets.data.SourceApi
+import org.joml.Vector3f
 import org.lwjgl.openal.AL10.AL_BUFFER
 import org.lwjgl.openal.AL10.AL_BUFFERS_PROCESSED
 import org.lwjgl.openal.AL10.AL_BUFFERS_QUEUED
@@ -15,7 +16,6 @@ import org.lwjgl.openal.AL10.AL_SOURCE_RELATIVE
 import org.lwjgl.openal.AL10.AL_SOURCE_STATE
 import org.lwjgl.openal.AL10.AL_STOPPED
 import org.lwjgl.openal.AL10.AL_TRUE
-import org.joml.Vector3f
 
 /**
  * In-memory OpenAL for tests, a fake `AudioDevice`: `AudioEngine(logger, FakeAudioBackend().backend)` runs the real engine and

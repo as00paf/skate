@@ -1,7 +1,7 @@
 package com.pafoid.skate.build
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.GameJarLocator
 import com.pafoid.skate.engine.utils.ProjectExporter
 import io.mockk.mockk

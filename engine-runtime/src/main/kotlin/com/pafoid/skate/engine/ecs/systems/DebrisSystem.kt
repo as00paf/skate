@@ -2,10 +2,13 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -13,8 +16,8 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
-import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.DEFAULT_LAYER_BIT
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_BUDGET_HIGH
 import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_CULL_DISTANCE
 import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_LAYER
@@ -25,20 +28,17 @@ import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_REST_TIME
 import com.pafoid.skate.engine.physics3d.destruction.DEBRIS_SHRINK_TIME
 import com.pafoid.skate.engine.physics3d.destruction.DebrisMath
 import com.pafoid.skate.engine.physics3d.destruction.DebrisSpawner
-import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
-import com.pafoid.skate.engine.utils.toDegreesF
-import com.pafoid.skate.engine.assets.data.models.Material
-import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeBreakMath
+import com.pafoid.skate.engine.physics3d.destruction.ShatterRequest
 import com.pafoid.skate.engine.physics3d.destruction.SpawnedPiece
 import com.pafoid.skate.engine.physics3d.fracture.FractureMesh
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.utils.toDegreesF
+import org.joml.Vector3f
 import java.util.IdentityHashMap
 import kotlin.math.abs
-import org.joml.Vector3f
 
 /**
  * - **Spawn caps:** at most [DEBRIS_PIECES_PER_BREAK] pieces of one break and [DEBRIS_PIECES_PER_STEP] in all spawn per

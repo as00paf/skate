@@ -9,9 +9,9 @@ import com.pafoid.skate.editor.commands.objects.SetRenderModelCommand
 import com.pafoid.skate.editor.commands.project.SaveMaterialFileCommand
 import com.pafoid.skate.editor.operations.QueryOps.EntityRef
 import com.pafoid.skate.engine.assets.data.Texture
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent

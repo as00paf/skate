@@ -1,6 +1,5 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -10,6 +9,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
 import com.pafoid.skate.engine.scripting.api.ScriptParameterType

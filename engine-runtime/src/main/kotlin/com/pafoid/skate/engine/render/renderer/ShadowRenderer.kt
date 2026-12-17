@@ -9,11 +9,11 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.state.PipelineCache
-import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.render.shadow.CascadeFit
 import com.pafoid.skate.engine.render.shadow.ShadowCulling
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
+import com.pafoid.skate.engine.render.state.PipelineCache
+import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.utils.TextureSlots
 import org.joml.Matrix4f
@@ -49,6 +49,7 @@ class ShadowCaster {
 class ShadowRenderer(
     private val shadowShader: Shader,
     private val alphaTestShader: Shader = shadowShader,
+    private val merger: PartMerger? = null,
 ) {
     val sources = ArrayList<ShadowCasterSource>()
 
@@ -171,7 +172,9 @@ class ShadowRenderer(
         var prepared = false
         val cmd = RhiContext.require().commandList()
         val rc = caster.renderComponent
-        for (part in model.mesh) {
+        val parts = merger?.partsOf(rc, model) ?: model.mesh
+        for (i in parts.indices) {
+            val part = parts[i]
             val input = part.input ?: continue
             if (!PartOverrides.isVisible(rc, part)) continue
             val material = PartOverrides.materialOf(rc, part)

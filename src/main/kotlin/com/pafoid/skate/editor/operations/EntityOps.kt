@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.commands.commandForEach
@@ -23,6 +22,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UiKind

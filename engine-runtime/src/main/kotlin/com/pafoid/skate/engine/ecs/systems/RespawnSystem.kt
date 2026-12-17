@@ -7,20 +7,20 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SwimComponent
-import com.pafoid.skate.engine.gameplay.swim.SwimBreath
-import com.pafoid.skate.engine.gameplay.CharacterBodies
-import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.WaterEntered
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.RespawnParticipant
 import com.pafoid.skate.engine.gameplay.WaterRespawns
+import com.pafoid.skate.engine.gameplay.swim.SwimBreath
 import com.pafoid.skate.engine.getComponent
-import java.util.WeakHashMap
-import java.util.concurrent.CopyOnWriteArrayList
+import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import java.util.WeakHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.reflect.KClass
 
 /**
