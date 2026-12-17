@@ -1,6 +1,6 @@
 id: PHY-71
 title: VehicleComponent.maxPitchRollAngle has no effect on Bullet (BUG-040)
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 
