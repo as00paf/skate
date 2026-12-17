@@ -87,6 +87,7 @@
     <ID>ComplexCondition:TerrainFoliage.kt$TerrainFoliage$entry == null || entry.source !== chunk.scatter || entry.stateVersion != stateVersion || entry.position != position || entry.rules != rules</ID>
     <ID>ComplexCondition:TerrainRenderer.kt$TerrainRenderer$origin[0] != p.builtX || origin[1] != p.builtZ || runtime.version != p.builtVersion || resident.uploadCount != p.builtUploads</ID>
     <ID>ComplexCondition:TerrainScatterEntitySystem.kt$TerrainScatterEntitySystem$!item.isRecording || store.generation != item.generation || spawned.go.isDead || spawned.go.parent !== go</ID>
+    <ID>ComplexCondition:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$from.y &lt; 0f || to.y &gt; 0f || kotlin.math.abs(from.x) &gt;= 8f || kotlin.math.abs(from.z) &gt;= 8f</ID>
     <ID>ComplexCondition:TrailStore.kt$TrailStore$!(radius &gt; 0f) || !(strength &gt; 0f) || !ax.isFinite() || !az.isFinite() || !bx.isFinite() || !bz.isFinite()</ID>
     <ID>ComplexCondition:TransformSystem.kt$TransformSystem$parent != null &amp;&amp; cached != null &amp;&amp; parent === transform.cachedParentObject &amp;&amp; transform.cachedParentVersion == EcsChanges.version &amp;&amp; parent.components.getOrNull(transform.cachedParentIndex) === cached</ID>
     <ID>ComplexCondition:TraversalStep.kt$TraversalStep$!(c.vault || c.ledge || c.stepUp || c.wallRun || c.climb)</ID>
@@ -268,6 +269,7 @@
     <ID>CyclomaticComplexMethod:VehicleDrivetrainModel.kt$TransmissionState$fun update(t: VehicleTransmission, dt: Float, rpm: Float, forwardInput: Float, canShiftUp: Boolean)</ID>
     <ID>CyclomaticComplexMethod:WorkMesh.kt$internal fun WorkMesh.islands(): List&lt;WorkMesh&gt;</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:GeometryPass.kt$GeometryPass.Companion$val (go, renderComponent, transform, program) = queue.itemAt(i)</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:PhysicsSystemFixedStepTest.kt$PhysicsSystemFixedStepTest$val (_, transform, _, physics) = fallingBodyWorld()</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:SpriteAtlas.kt$SpriteAtlas$val (u0, v0, u1, v1) = uv(name).let { listOf(it[0], it[1], it[2], it[3]) }</ID>
     <ID>EmptyClassBlock:CameraFocusComponent.kt$CameraFocusTarget${ }</ID>
     <ID>EmptyClassBlock:EngineAction.kt$EngineAction.ApplyMappings${}</ID>
@@ -390,6 +392,7 @@
     <ID>LongMethod:JoltVehicle.kt$JoltVehicle.Companion$fun settingsFor(vehicle: VehicleComponent): VehicleConstraintSettings</ID>
     <ID>LongMethod:MeshClipper.kt$MeshClipper$fun clip(nx: Double, ny: Double, nz: Double, c: Double, eps: Double, capMaterial: Int): Outcome</ID>
     <ID>LongMethod:MeshClipper.kt$MeshClipper$private fun cap(nx: Double, ny: Double, nz: Double, capMaterial: Int)</ID>
+    <ID>LongMethod:NavAgentRampBulletTest.kt$NavAgentRampBulletTest$@Test fun AWalker_FollowsItsPath_UpARamp_OntoAPlatform()</ID>
     <ID>LongMethod:ProjectExporter.kt$ProjectExporter$fun export(project: Project, options: ExportOptions = ExportOptions(), onProgress: (ExportProgress) -&gt; Unit = {}): ExportResult</ID>
     <ID>LongMethod:RaycastVehicleSolver.kt$RaycastVehicleSolver$private fun postCollide(vehicle: VehicleComponent, state: VehicleSimState, dt: Float)</ID>
     <ID>LongMethod:RaycastVehicleSolver.kt$RaycastVehicleSolver$private fun solveVelocities(vehicle: VehicleComponent, state: VehicleSimState, handle: IRigidBodyHandle, invMass: Float, dt: Float)</ID>
@@ -440,10 +443,12 @@
     <ID>LongParameterList:Debris.kt$DebrisMath$( linear: Vector3f, angular: Vector3f, propCenter: Vector3f, center: Vector3f, point: Vector3f, breakImpulse: Float, dest: Vector3f = Vector3f(), )</ID>
     <ID>LongParameterList:Debris.kt$ShatterRequest$( /** The prop that broke (already marked broken); its name names the remains. */ val prop: GameObject, /** Where anchored pieces (the remains) go: the prop's parent. */ val parent: GameObject, val fracture: FractureData, /** The `.skfracture` reference, the pool key of its pieces. */ val fractureRef: String, /** The fractured model, its mesh parts the pieces' looks; null spawns pieces without a look (tests, missing model). */ val model: `3dModel`?, /** The prop's render settings (material, shadows) the pieces copy; null for the defaults. */ val render: RenderComponent?, val position: Vector3f, val rotation: Quaternionf, val scale: Vector3f, val linearVelocity: Vector3f, val angularVelocity: Vector3f, /** The prop's mass in kilograms; 0 or less uses [DEBRIS_FALLBACK_DENSITY]. */ val mass: Float, val point: Vector3f, /** Outward speed added to every piece, in m/s (`DestructibleComponent.breakImpulse`, N·s per kg). */ val breakImpulse: Float, val collidesWithCharacters: Boolean, /** Runtime pieces' own meshes, in [fracture]'s frame, uploaded as their looks; null for pre-fractured pieces. */ val meshes: List&lt;FractureMesh&gt;? = null, /** The material of each material slot of [meshes] (the prop's, by name); null for the default material. */ val slotMaterials: (Int) -&gt; Material? = { null }, /** A `DestructibleComponent` for piece i so it can break again, or null for none. */ val pieceDestructible: ((Int) -&gt; DestructibleComponent?)? = null, /** Spawn only the anchored pieces: the remains of a broken prop rebuilt on load. */ val anchoredOnly: Boolean = false, /** Anchored pieces are kinematic instead of static (the prop was kinematic). */ val anchoredKinematic: Boolean = false, /** The original prop the pieces descend from (its GUID), for the family piece budget. */ val family: String = "", /** The original prop's volume in cubic metres, for the re-fracture size limit. */ val familyVolume: Float = 0f, )</ID>
     <ID>LongParameterList:Debris.kt$SpawnedPiece$( /** The piece's own mesh in its prop's frame (runtime pieces), or null (pre-fractured pieces). */ val mesh: FractureMesh?, /** The piece's centre in that frame: the piece object sits there. */ val center: Vector3f, /** Where it came from: the request's `fractureRef` (a fracture key) and its index there. */ val source: String, val index: Int, val family: String, val familyVolume: Float, /** World volume (scaled), in cubic metres. */ val volume: Float, val slotMaterials: (Int) -&gt; Material?, )</ID>
+    <ID>LongParameterList:DebrisSystemTest.kt$DebrisSystemTest$( fracture: FractureData, ref: String = "crate.skfracture", position: Vector3f = Vector3f(), rotation: Quaternionf = Quaternionf(), scale: Vector3f = Vector3f(1f), linear: Vector3f = Vector3f(), point: Vector3f = Vector3f(position), breakImpulse: Float = 0f, characters: Boolean = false, parent: GameObject = scene, )</ID>
     <ID>LongParameterList:DebugRenderer.kt$DebugRenderer$( center: Vector3f, rotation: Quaternionf, radius: Float, height: Float, axis: Int, color: Vector3f )</ID>
     <ID>LongParameterList:DebugRenderer.kt$DebugRenderer$( from: Vector3f, to: Vector3f, color: Vector3f = Vector3f(0f, 1f, 0f), thickness: Float = 0.08f, lifetime: Int = 1, ground: Boolean = false, )</ID>
     <ID>LongParameterList:DeckFeet.kt$DeckFeet$(board: Matrix4f, frame: Quaternionf, along: Float, deckHeight: Float, ankleHeight: Float, out: Vector3f = Vector3f())</ID>
     <ID>LongParameterList:DeformationField.kt$DeformationField.Target$(x: Int, y: Int, width: Int, height: Int, data: ByteArray, offset: Int, stride: Int)</ID>
+    <ID>LongParameterList:DestructionExplosionTest.kt$DestructionExplosionTest$(name: String, at: Vector3f, integrity: Float = 100f, radius: Float = 4f, damage: Float = 200f, impulse: Float = 8f)</ID>
     <ID>LongParameterList:DestructionService.kt$DestructionService$( position: Vector3f, radius: Float, damage: Float, impulse: Float, type: String = DAMAGE_TYPE_EXPLOSION, layerMask: Int = ALL_LAYERS, )</ID>
     <ID>LongParameterList:DestructionSystem.kt$DestructionSystem$( private val eventSystem: EventSystem? = null, private val prefabs: (String) -&gt; GameObject? = { null }, private val warn: (String) -&gt; Unit = {}, private val queries: () -&gt; ScenePhysicsQueries? = { null }, /** Spawns SHATTER pieces (the scene's `DebrisSystem`); null breaks SHATTER props like REMOVE. */ private val debris: DebrisSpawner? = null, private val fractures: (String) -&gt; FractureData? = { FractureAssets.get(it) }, /** Models by GUID or path, for a fractured model the prop doesn't render itself. */ private val models: (String) -&gt; `3dModel`? = { null }, private val settings: () -&gt; DestructionSettings = { DestructionSettings() }, fractureService: RuntimeFractureService = RuntimeFractureService(settings), cpuMeshes: (String) -&gt; CpuMesh? = { ModelCpuMeshes.get(it) }, )</ID>
     <ID>LongParameterList:DestructionSystem.kt$DestructionSystem$( target: GameObject, destructible: DestructibleComponent, amount: Float, point: Vector3f, type: String, impulse: Float, attacker: GameObject?, )</ID>
@@ -777,6 +782,10 @@
     <ID>MaxLineLength:ActionMap.kt$ActionMap$BindingProfile(name, overrides = LinkedHashMap&lt;String, List&lt;ActionBinding&gt;&gt;(pending).apply { putAll(overrides) })</ID>
     <ID>MaxLineLength:ActionPlaceholders.kt$ActionPlaceholders$return PATTERN.replace(text) { m -&gt; cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }</ID>
     <ID>MaxLineLength:AiDebugDraw.kt$AiDebugDraw$if (tuning.hearing) circle(Vector3f(eye.x, eye.y - tuning.eyeHeight + LIFT, eye.z), HEARING_REFERENCE * tuning.hearingRange, HEARING, lines)</ID>
+    <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$assertTrue(health.current &lt; health.max, "a character capsule is seen and shot: state ${ai.state}, sees ${ai.seesTarget}")</ID>
+    <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$assertTrue(hurt.current &lt; hurt.max, "the rusher reached the player and hit it: closest ${"%.2f".format(closest)} m, state ${ai.state}")</ID>
+    <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$val fists = AttackComponent(kind = AttackKind.MELEE, range = 1.5f, radius = 0.4f, damage = 5f, cooldown = 0.5f, height = 1.2f)</ID>
+    <ID>MaxLineLength:AiFightBulletTest.kt$AiFightBulletTest$val shooter = enemy("Shooter", Vector3f(0f, 0.05f, -6f), AiProfile(reactionTime = 0.3f, preferredRange = 12f, aimError = 1f, burstShots = 3, burstPause = 0.5f), gun)</ID>
     <ID>MaxLineLength:AiFlee.kt$AiFlee$/** Floods the walkable floor connected to [position] out to [radius] (m) and takes the cell farthest from [threat]. */</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$fun</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$return clear(queries, eye, chest, target, tuning.sightLayers, own) || clear(queries, eye, head, target, tuning.sightLayers, own)</ID>
@@ -819,6 +828,10 @@
     <ID>MaxLineLength:AnimationLoader.kt$AnimationLoader$if (isRoot) rootOffsets(aiChannel, ticksPerSecond, metresPerUnit)?.let { rootOffsets = it; rootOffsetsBone = nodeName }</ID>
     <ID>MaxLineLength:AnimationLoader.kt$AnimationLoader$return Animation(name, channels, durationInSeconds, filePath, rootOffsets = rootOffsets, rootOffsetsBone = rootOffsetsBone)</ID>
     <ID>MaxLineLength:AnimationLoader.kt$const val ANIMATION_IMPORT_FLAGS = aiProcess_Triangulate or aiProcess_JoinIdenticalVertices or aiProcess_LimitBoneWeights</ID>
+    <ID>MaxLineLength:AnimationRuntimeStateSerializationTest.kt$AnimationRuntimeStateSerializationTest$assertEquals(Vector3f(0f, 1f, 0f), translation(loaded.pose.localTransforms[0]), "a loaded pose starts at the bind pose")</ID>
+    <ID>MaxLineLength:AnimationRuntimeStateSerializationTest.kt$AnimationRuntimeStateSerializationTest$assertEquals(Vector3f(0f, 1f, 0f), translation(loadedHips.localTransform), "a loaded bone starts at its bind pose")</ID>
+    <ID>MaxLineLength:AnimationRuntimeStateSerializationTest.kt$AnimationRuntimeStateSerializationTest$assertTrue(loadedHips.children.single() === loaded.pose.skeleton.bones[1], "the index lookup is rebuilt from the bone tree")</ID>
+    <ID>MaxLineLength:AnimationRuntimeStateSerializationTest.kt$AnimationRuntimeStateSerializationTest$val animator = Animator(isPlaying = true, currentTime = 3f, blendTime = 0.1f, blendDuration = 0.5f, previousTime = 2f)</ID>
     <ID>MaxLineLength:AnimationSampler.kt$AnimationSampler$/** glTF 2.0 STEP, LINEAR (SLERP for rotations) and CUBIC_SPLINE sampling. [values] holds [componentsPerValue] floats per key. */</ID>
     <ID>MaxLineLength:AnimationSampler.kt$AnimationSampler$// Per key: [in-tangent, value, out-tangent]. P0/M0 are key index's value and out-tangent, P1/M1 the next key's value and in-tangent.</ID>
     <ID>MaxLineLength:AnimationSampler.kt$AnimationSampler$dest.set(v0x + (v1x - v0x) * interpolationFactor, v0y + (v1y - v0y) * interpolationFactor, v0z + (v1z - v0z) * interpolationFactor)</ID>
@@ -907,6 +920,19 @@
     <ID>MaxLineLength:ApiIndex.kt$ScriptScene::class</ID>
     <ID>MaxLineLength:ApiIndex.kt$if (t.toString().startsWith("kotlin.collections.MutableMap")) "MutableMap" else (t.classifier as? KClass&lt;*&gt;)?.simpleName</ID>
     <ID>MaxLineLength:ApiIndex.kt$members += ApiMember("put", CompletionKind.METHOD, null, "fun put(key: String, value: Any?): Any?", Docs.of("Map", "put"))</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$"jacket.glb" to `3dModel`("jacket.glb", listOf(part("Jacket", "cloth", 0, 1)), skeleton("Spine", "Hips", "Head"))</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$assertArrayEquals(intArrayOf(0, 1, 0, 0), models.getValue("jacket.glb").mesh.single().joints, "the shared model is untouched")</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$assertEquals(1f, child("HEAD")!!.getComponent&lt;RenderComponent&gt;()!!.materialOverrides.getValue("felt").metallicFactor, "rigid items too")</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$assertEquals(Vector4f(0f, 0f, 1f, 1f), models.getValue("jacket.glb").mesh.single().material.baseColor, "the model keeps its own")</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$assertNull(MaterialOverride(baseColorTexture = "gone.png").applyTo(base) { null }.baseColorTexture, "a missing texture keeps the base's")</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$materialOverrides = mapOf("cloth" to MaterialOverride(baseColor = Vector4f(1f, 0f, 0f, 1f), roughness = 0.9f))</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$private val appearance = AppearanceSystem(events, items, { if (it == "print.png") texture else null }, meshes, loadModel = models::get)</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$register(ItemDef("hat", equip = EquipDef("HEAD", model = "hat.obj", materialOverrides = mapOf("felt" to MaterialOverride(metallic = 1f)))))</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$register(ItemDef("vest", equip = EquipDef("NECK", model = "vest.glb", skinned = true, hidesParts = listOf("torso"))))</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$register</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$val base = Material(baseColor = Vector4f(0.2f, 0.3f, 0.4f, 1f), roughnessFactor = 0.25f, metallicFactor = 0.5f, name = "m")</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$val tex = MaterialOverride(baseColorTexture = "print.png").applyTo(base) { if (it == "print.png") texture else null }</ID>
+    <ID>MaxLineLength:AppearanceClothesTest.kt$AppearanceClothesTest$vertices = floatArrayOf(0f, 0f, 0f)</ID>
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$(generateSequence(go) { it.parent }.last() !== scene).also { gone -&gt; if (gone) w.composites.values.forEach(TextureComposite::release) }</ID>
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$(w.composites.keys - wanted.filterValues { it.tattoos.isNotEmpty() }.keys).forEach { w.composites.remove(it)?.release() }</ID>
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$.</ID>
@@ -916,6 +942,15 @@
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$if (name.isBlank()) return@forEach logger.warning("Tattoos ${list.map { it.id }} have no material: set Skin Material")</ID>
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$is JointRemapResult.Refused -&gt; return null.also { logger.warning("Cannot wear '$itemId' on '${owner.name}': ${result.reason}") }</ID>
     <ID>MaxLineLength:AppearanceSystem.kt$AppearanceSystem$val child = if (equip.skinned) skinnedChild(owner, slotId, stack.itemId, equip) else rigidChild(owner, slotId, stack.itemId, equip)</ID>
+    <ID>MaxLineLength:AppearanceSystemTest.kt$AppearanceSystemTest$.</ID>
+    <ID>MaxLineLength:AppearanceSystemTest.kt$AppearanceSystemTest$assertEquals("broken", hero.getComponent&lt;EquipmentComponent&gt;()!!.equipped["HEAD"]!!.itemId, "still worn, just not drawn")</ID>
+    <ID>MaxLineLength:AppearanceSystemTest.kt$AppearanceSystemTest$assertEquals("hat", saved.getComponent&lt;EquipmentComponent&gt;()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")</ID>
+    <ID>MaxLineLength:AppearanceSystemTest.kt$AppearanceSystemTest$private val appearance = AppearanceSystem(events, items) { path -&gt; if (path == "missing.obj") null else `3dModel`(path).also { loaded += path } }</ID>
+    <ID>MaxLineLength:AppearanceTattoosTest.kt$AppearanceTattoosTest$assertEquals(listOf("heart.png", "star.png"), composite.layers.map { it.texture.filePath }, "the later one on top")</ID>
+    <ID>MaxLineLength:AppearanceTattoosTest.kt$AppearanceTattoosTest$assertTrue(hero.getComponent&lt;RenderComponent&gt;()!!.materialOverrides.getValue("skin").baseColorTexture !== skinTexture)</ID>
+    <ID>MaxLineLength:AppearanceTattoosTest.kt$AppearanceTattoosTest$private val hero = GameObject("Hero").addComponent(Transform()).addComponent(rc).addComponent(look).also(scene::addChild)</ID>
+    <ID>MaxLineLength:AppearanceTattoosTest.kt$AppearanceTattoosTest$private</ID>
+    <ID>MaxLineLength:AppearanceTattoosTest.kt$AppearanceTattoosTest$val defs = listOf("star", "heart", "ghost").map { files.getValue("$it.tattoo.json") } + TattooDef("hidden", "star.png", opacity = 0f)</ID>
     <ID>MaxLineLength:AssetCodec.kt$AssetCodec$/** `decode*` is CPU only and safe on a worker; `upload`/`build` run on the main thread. Each decoded value goes to exactly one of `upload`/`build` or `discard*`. */</ID>
     <ID>MaxLineLength:AssetCodec.kt$LoaderAssetCodec$CookedModels.readFile(path)?.let { builder.decode(CookedModels.model(it, path), path) } ?: models.decodeModel(path)</ID>
     <ID>MaxLineLength:AssetCodec.kt$LoaderAssetCodec$override fun buildModel(decoded: DecodedModel, path: String): `3dModel`</ID>
@@ -1020,7 +1055,14 @@
     <ID>MaxLineLength:AttributionLedger.kt$AttributionLedger.Companion$require(schema &lt;= CURRENT_SCHEMA) { "Attribution ledger schema $schema is newer than supported $CURRENT_SCHEMA" }</ID>
     <ID>MaxLineLength:AttributionLedger.kt$LedgerEntry$/** Project-relative with `/`: item folders and single files. Undo and re-import find the files through them, without the registry. */</ID>
     <ID>MaxLineLength:AttributionLedger.kt$UnsupportedLedgerException$IOException("Attribution ledger schema $schema is from before typed asset folders and is not supported; remove .skate/attribution.json to import again")</ID>
+    <ID>MaxLineLength:AudioDopplerTest.kt$AudioDopplerTest$private fun pitchOf(go: GameObject)</ID>
+    <ID>MaxLineLength:AudioDopplerTest.kt$AudioDopplerTest$private val system = AudioSystem(AudioEngine(logger, al.backend), logger, assets, cameraManager).also { it.init(scene) }</ID>
+    <ID>MaxLineLength:AudioDopplerTest.kt$AudioDopplerTest$rawBody = object : IRigidBodyHandle by mockk(relaxed = true) { override var linearVelocity = Vector3f(velocity) }</ID>
+    <ID>MaxLineLength:AudioDopplerTest.kt$AudioDopplerTest$val go = GameObject(name).addComponent(Transform(at)).addComponent(AudioComponent(clip, is3D = true, loops = true, bus = bus))</ID>
+    <ID>MaxLineLength:AudioImportSettingsTest.kt$AudioImportSettingsTest$private</ID>
     <ID>MaxLineLength:AudioListener.kt$AudioListener$*</ID>
+    <ID>MaxLineLength:AudioStreamDecoderSeamTest.kt$AudioStreamDecoderSeamTest$private val system = AudioSystem(AudioEngine(logger, al.backend), logger, assets, cameraManager).also { it.init(scene) }</ID>
+    <ID>MaxLineLength:AudioStreamDecoderSeamTest.kt$AudioStreamDecoderSeamTest.FakeStream$private</ID>
     <ID>MaxLineLength:AudioSystem.kt$AudioSystem$* OpenAL refuses to change a buffer's loop points while another source holds it; it is tried again on the next play.</ID>
     <ID>MaxLineLength:AudioSystem.kt$AudioSystem$EngineSound(sound, hit.position, volume, EngineSoundKind.DESTRUCTION, clip, config.minDistance, config.maxDistance)</ID>
     <ID>MaxLineLength:AudioSystem.kt$AudioSystem$audioEngine.effects.applySource(source.sourceId, bus.effectiveLowPassGainHF * zoneLowPass, audioEngine.mixer.reverbSend(BusId.SFX, zoneSend))</ID>
@@ -1094,6 +1136,8 @@
     <ID>MaxLineLength:BuoyancyMath.kt$BuoyancyMath$out += BuoyancySample(Vector3f(cell(x, half.x), cell(y, half.y), cell(z, half.z)).add(center), radius, share)</ID>
     <ID>MaxLineLength:BuoyancySystem.kt$BuoyancySystem$applyWater(body, samples, waters, time, dt, gravity, applyForces = mode == BuoyancyMode.AUTO &amp;&amp; simulated)</ID>
     <ID>MaxLineLength:BuoyancySystem.kt$BuoyancySystem$val fraction = BuoyancyMath.sphereCapFraction(volume.surfaceY(world.x, world.z, time) - world.y, sample.radius)</ID>
+    <ID>MaxLineLength:BuoyancySystemTest.kt$BuoyancySystemTest$assertTrue(crate.handle().linearVelocity.length() &lt; 0.1f, "$backend: settled, v=${crate.handle().linearVelocity}")</ID>
+    <ID>MaxLineLength:BuoyancySystemTest.kt$BuoyancySystemTest$private</ID>
     <ID>MaxLineLength:ButtonStates.kt$ButtonStates$/** Advances one frame; buttons beyond [pressed]'s length read as released, extras beyond [maxButtons] are ignored. */</ID>
     <ID>MaxLineLength:Bvh.kt$Bvh$fun expect(s: String)</ID>
     <ID>MaxLineLength:Bvh.kt$Bvh$pos[j]?.add(SkKey(t, listOf(p.x - j.offset.x * scale, p.y - j.offset.y * scale, p.z - j.offset.z * scale)))</ID>
@@ -1108,6 +1152,18 @@
     <ID>MaxLineLength:CameraControlSystem.kt$ReaderFlyInputSource$private fun axis(plus: Int, minus: Int)</ID>
     <ID>MaxLineLength:CameraCycleSystem.kt$CameraCycleSystem$c.getComponent&lt;CameraCycleComponent&gt;()?.takeIf { it.buttonName.isNotEmpty() &amp;&amp; it.buttonName == go.name }</ID>
     <ID>MaxLineLength:CameraCycleSystem.kt$CameraCycleSystem$val looking = running &amp;&amp; camera.look &amp;&amp; go.getComponent&lt;CameraComponent&gt;().let { it != null &amp;&amp; it === activeCamera() }</ID>
+    <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$// Skater at (2, 0, 0) facing +Z: eyes 1.6 m up, 0.25 m ahead; camera yaw 180 looks along +Z ([Transform.lookAt]).</ID>
+    <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$private val activeName get() = listOf(third, firstPerson, fixed).singleOrNull { it.getComponent&lt;CameraComponent&gt;() === active }?.name</ID>
+    <ID>MaxLineLength:CameraCycleSystemTest.kt$CameraCycleSystemTest$private val firstPerson = camera("FirstPersonCamera").addComponent(FirstPersonCameraComponent(targetName = "Skater"))</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest$assertNotEquals(before, ComponentSettings.of(component, setOf("state")), "${component.javaClass.simpleName}.${field.name}")</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest$assertTrue(expected.rotation.equals(actual.rotation, 1e-3f), "$what: rotation ${actual.rotation} != ${expected.rotation}")</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest$assertTrue(expected.translation.equals(actual.translation, 1e-4f), "$what: position ${actual.translation} != ${expected.translation}")</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest$else -&gt; error("${component.javaClass.simpleName}.${field.name}: add a case for ${old?.javaClass}")</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest$val eye = FirstPersonCameraRig.eye(rig.cam.getComponent&lt;FirstPersonCameraComponent&gt;()!!, followTarget(rig.skater))</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest.Rig$val other = GameObject("Other").addComponent(Transform(Vector3f(-6f, 1f, 4f), rotation = Vector3f(0f, -90f, 0f)))</ID>
+    <ID>MaxLineLength:CameraEditsReachTransformTest.kt$CameraEditsReachTransformTest.Rig$val skater = GameObject("Skater").addComponent(Transform(Vector3f(2f, 0f, 0f), rotation = Vector3f(0f, 30f, 0f)))</ID>
+    <ID>MaxLineLength:CameraFocusComponentTest.kt$CameraFocusComponentTest$val system = com.pafoid.skate.engine.ecs.systems.CameraControlSystem { com.pafoid.skate.engine.ecs.systems.FlyInput() }</ID>
+    <ID>MaxLineLength:CameraFocusComponentTest.kt$CameraFocusComponentTest$val system = com.pafoid.skate.engine.ecs.systems.CameraControlSystem { com.pafoid.skate.engine.ecs.systems.FlyInput(forward = 1f) }</ID>
     <ID>MaxLineLength:CameraMotion.kt$CameraMotion$/** Keyboard motion and transitions scale by the real frame time; mouse look uses input deltas, which do not depend on it. */</ID>
     <ID>MaxLineLength:CameraShake.kt$CameraShake$fun decay(trauma: Float, rate: Float, dt: Float): Float</ID>
     <ID>MaxLineLength:CapTriangulator.kt$CapTriangulator$if (contains(outers[o], px[hole[0]], py[hole[0]], px, py) &amp;&amp; (best &lt; 0 || outerAreas[o] &lt; outerAreas[best])) best = o</ID>
@@ -1123,16 +1179,25 @@
     <ID>MaxLineLength:CarryArm.kt$CarryArm$Rig</ID>
     <ID>MaxLineLength:CarryArm.kt$CarryArm$return frame(parents, locals, rig).transform(out.set(GRIP).mul(mirror(side), 1f, 1f)).add(hips.getTranslation(Vector3f()))</ID>
     <ID>MaxLineLength:CarryArm.kt$CarryArm$val</ID>
+    <ID>MaxLineLength:CarryArmSystemTest.kt$CarryArmSystemTest$animator.animations += listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }</ID>
+    <ID>MaxLineLength:CarryArmSystemTest.kt$CarryArmSystemTest$private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!</ID>
     <ID>MaxLineLength:Cascades.kt$CascadeFitter$for (sy in SIGNS) for (sx in SIGNS) inverseView.transformPosition(sx * halfWidth, sy * halfHeight, -d, corners[i++])</ID>
     <ID>MaxLineLength:Cascades.kt$CascadeFitter$fun</ID>
     <ID>MaxLineLength:Cascades.kt$CascadeSplits$fun</ID>
     <ID>MaxLineLength:CharacterActions.kt$CharacterActions$def(MOVE_Y, "Movement", ActionBinding.Key(Keys.W), ActionBinding.Key(Keys.S, -1f), ActionBinding.GamepadAxis(1, -1f))</ID>
     <ID>MaxLineLength:CharacterAnimationDriver.kt$CharacterAnimationDriver$/** For the Animator window's "Written by the character" suggestions. Empty without a [WritesAnimationParameters]. */</ID>
     <ID>MaxLineLength:CharacterAnimationDriver.kt$CharacterAnimationDriver$return go.components.firstNotNullOfOrNull { it as? WritesAnimationParameters }?.animationParameters ?: emptyList()</ID>
+    <ID>MaxLineLength:CharacterAnimationSystemTest.kt$CharacterAnimationSystemTest$animations = listOf("idle", "walking", "ride").map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()</ID>
+    <ID>MaxLineLength:CharacterAnimationSystemTest.kt$CharacterAnimationSystemTest$assertEquals("idle", animator.currentAnimation?.name, "getting on swaps clip sets even with the same state name")</ID>
+    <ID>MaxLineLength:CharacterAnimationSystemTest.kt$CharacterAnimationSystemTest$private</ID>
+    <ID>MaxLineLength:CharacterAnimationSystemTest.kt$CharacterAnimationSystemTest$val back = json.decodeFromString(Component.serializer(), json.encodeToString(Component.serializer(), animation)) as CharacterAnimationComponent</ID>
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$*</ID>
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$fun</ID>
     <ID>MaxLineLength:CharacterBodies.kt$CharacterBodies$return if (go.parent == null || go.parent is Scene) Vector3f(transform.translation) else transform.worldMatrix.getTranslation(Vector3f())</ID>
     <ID>MaxLineLength:CharacterBody3D.kt$CharacterBody3D$rawCharacter?.getPosition(Vector3f()) ?: Vector3f(gameObject?.getComponent&lt;Transform&gt;()?.translation ?: Vector3f())</ID>
+    <ID>MaxLineLength:CharacterBodyGameplayTest.kt$CharacterBodyGameplayTest$assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")</ID>
+    <ID>MaxLineLength:CharacterBodyGameplayTest.kt$CharacterBodyGameplayTest$assertEquals(backend == PhysicsBackend.JOLT, CharacterBodies.isNative(r.body), "$backend: Jolt's character is native")</ID>
+    <ID>MaxLineLength:CharacterBodyGameplayTest.kt$CharacterBodyGameplayTest$assertEquals(r.locomotion.walkSpeed * r.locomotion.crouchSpeedScale, r.speed, 0.35f, "$backend: crouched walk speed")</ID>
     <ID>MaxLineLength:CharacterConfigs.kt$CharacterConfigs$return CharacterConfigs::class.java.classLoader.getResourceAsStream(path.trimStart('/'))?.use { it.readBytes().toString(Charsets.UTF_8) }</ID>
     <ID>MaxLineLength:CharacterConfigs.kt$ConfigProperties$fun</ID>
     <ID>MaxLineLength:CharacterHandle.kt$ICharacterHandle$/** The rigid body that rays, shape casts and overlaps see for this character (Jolt's inner body, or the capsule). */</ID>
@@ -1197,6 +1262,16 @@
     <ID>MaxLineLength:CombatSystem.kt$CombatSystem$val at = target.getComponent&lt;Transform&gt;()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f(request.origin)</ID>
     <ID>MaxLineLength:CombatSystem.kt$CombatSystem$val direction = Vector3f(request.direction).let { if (it.lengthSquared() &lt; 1e-8f) it.set(0f, 0f, 1f) else it.normalize() }</ID>
     <ID>MaxLineLength:CombatSystem.kt$CombatSystem$val normal = Vector3f(at).sub(request.origin).let { if (it.lengthSquared() &lt; 1e-8f) it.set(0f, 1f, 0f) else it.normalize() }</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$.</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$assertEquals(0f, combat.requestOf(shooter, AttackComponent(kind = AttackKind.MELEE))!!.direction.x, 1e-6f, "a swing follows the body")</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$assertEquals(listOf(low), hits.map { it.target }, "aimed 45 degrees down it hits the target at the shooter's feet ahead")</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$hero.getComponent&lt;InputStateComponent&gt;()!!.sampled.getOrPut(Combat.AREA) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = true</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$input.sampled.getOrPut(Combat.RANGED) { com.pafoid.skate.engine.ecs.components.ActionValue() }.pressed = down</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest$private</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$/** Objects on the +Z axis, each a 0.5 m sphere at its position; answers rays, sweeps and overlaps from that list. */</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$along(from, to, 0f).firstOrNull()?.let { (go, f) -&gt; PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$override</ID>
+    <ID>MaxLineLength:CombatSystemTest.kt$CombatSystemTest.FakeQueries$return along(from, to, r).firstOrNull()?.let { (go, f) -&gt; PhysicsHit(go, Vector3f(pos(go)), Vector3f(0f, 0f, -1f), f) }</ID>
     <ID>MaxLineLength:Combo.kt$SkateComboComponent.Companion$fun of(config: SkateControllerConfig = SkateControllerConfig())</ID>
     <ID>MaxLineLength:Completion.kt$SignatureHelp$/** Parameter hint: [label] is the whole signature, [parameters] its parameters, [activeParameter] the caret's one (0-based). */</ID>
     <ID>MaxLineLength:Completion.kt$return EditResult(text.substring(0, start) + insertText + text.substring(end), start + cursorOffset.coerceIn(0, insertText.length))</ID>
@@ -1213,9 +1288,12 @@
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$if (!scene.isRunning || who.getComponent&lt;InventoryComponent&gt;() == null || container.getComponent&lt;InventoryComponent&gt;() == null) return</ID>
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$modalInput = inputContexts()?.push(InputContext.UI, MODAL_PRIORITY, ContextBlocking.CONSUME_BOUND, owner = "container-screen")</ID>
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$val</ID>
+    <ID>MaxLineLength:ContainerTransferTest.kt$ContainerTransferTest$// The player's last free slot takes the hat; then the coins can only top up its 9 coins to 10 (the stack limit).</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER))</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$private</ID>
     <ID>MaxLineLength:ControlTuning.kt$ControlTuning$ControlSchemes.all.associate { scheme -&gt; scheme.id to (tuning[scheme.id]?.let { scheme.copy(tricks = it.sanitized()) } ?: scheme) }</ID>
+    <ID>MaxLineLength:ControlledCharacterTest.kt$ControlledCharacterTest$assertEquals(listOf(driven), interacts.map { it.interactor }, "both are in reach; only the driven one interacts")</ID>
+    <ID>MaxLineLength:ControlledCharacterTest.kt$ControlledCharacterTest$assertTrue(isControlledCharacter(GameObject("Plain").addComponent(PlayerController())), "nothing else drives it")</ID>
     <ID>MaxLineLength:ControllerEditor.kt$ControllerEditor$copy(parameters = if (parameters.any { it.name == name }) parameters.map { if (it.name == name) next else it } else parameters + next)</ID>
     <ID>MaxLineLength:ControllerEditor.kt$ControllerEditor$edit { copy(states = states + StateDef(name, motion), layout = if (pos != null) layout + (name to pos) else layout) }</ID>
     <ID>MaxLineLength:ControllerEditor.kt$ControllerEditor$fun</ID>
@@ -1257,6 +1335,7 @@
     <ID>MaxLineLength:DamageTypes.kt$DamageTypes$fun</ID>
     <ID>MaxLineLength:DatagramTransport.kt$DatagramTransport$ACCEPT</ID>
     <ID>MaxLineLength:DayNightCycleSystem.kt$fun</ID>
+    <ID>MaxLineLength:DayNightCycleSystemTest.kt$DayNightCycleSystemTest$assertTrue(noon.x &lt; -0.3f &amp;&amp; noon.z &lt; -0.3f, "noon light falls back-left like the default light (-1, -1, -1): $noon")</ID>
     <ID>MaxLineLength:Debris.kt$DebrisMath$/** Mass of [piece] for a prop of [propMass] kg (or, with none, [DEBRIS_FALLBACK_DENSITY] times its scaled volume). */</ID>
     <ID>MaxLineLength:Debris.kt$DebrisMath$fun</ID>
     <ID>MaxLineLength:Debris.kt$DebrisMath$val mass = if (propMass &gt; 0f) fracture.massOf(piece, propMass) else piece.volume * volumeScale * DEBRIS_FALLBACK_DENSITY</ID>
@@ -1268,6 +1347,12 @@
     <ID>MaxLineLength:DebrisSystem.kt$DebrisSystem$val first = DebrisMath.evictionOrder(live.size, { live[it].frozen }, { live[it].spawnOrder }, { live[it].volume }).first()</ID>
     <ID>MaxLineLength:DebrisSystem.kt$DebrisSystem.Look$private</ID>
     <ID>MaxLineLength:DebrisSystem.kt$PieceMeshUploads.Companion.&lt;no name provided&gt;$RuntimeMeshPool.shared.tryUpload(mesh.positions, mesh.normals, mesh.uvs, mesh.indices, material ?: Material())</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$debris.shatter(request(fracture(4, spacing = 0.6f), ref = "b", position = Vector3f(0f, 3f, 0f), breakImpulse = 1f))</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$private fun model(fracture: FractureData)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$private</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$request(single, position = Vector3f(10f, 0f, 0f), rotation = turned, scale = Vector3f(2f), linear = Vector3f(1f, 0f, 0f), breakImpulse = 3f)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$return FracturePiece("part$index", index, hull, Vector3f(center), volume = 0.008f, anchored = anchored, persistent = persistent)</ID>
+    <ID>MaxLineLength:DebrisSystemTest.kt$DebrisSystemTest$val hull = listOf(-h, h).flatMap { x -&gt; listOf(-h, h).flatMap { y -&gt; listOf(-h, h).map { z -&gt; Vector3f(center).add(x, y, z) } } }</ID>
     <ID>MaxLineLength:DebugPass.kt$DebugPass$val pixelAngle = GroundDepthPull.pixelAngle(Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom, targetHeight())</ID>
     <ID>MaxLineLength:DebugRenderer.kt$DebugRenderer$if (!warnedLines) { warnedLines = true; log.warning("DebugRenderer: over $maxLines lines queued; further lines are dropped") }</ID>
     <ID>MaxLineLength:DebugRenderer.kt$DebugRenderer$if (!warnedTriangles) { warnedTriangles = true; log.warning("DebugRenderer: over $maxTriangles triangles queued; further triangles are dropped") }</ID>
@@ -1279,7 +1364,23 @@
     <ID>MaxLineLength:DecodedModel.kt$DecodedModel$/** Decoded on a worker with every material texture, so the main thread only uploads. Build or discard it exactly once. */</ID>
     <ID>MaxLineLength:DeformationField.kt$DeformationField$if (v.originX != s.originX || v.originZ != s.originZ || v.revision &lt; s.store.resetRevision) refreshAll = true</ID>
     <ID>MaxLineLength:DestructibleComponent.kt$DestructibleComponent$((explosionDamage.isFinite() &amp;&amp; explosionDamage &gt; 0f) || (explosionImpulse.isFinite() &amp;&amp; explosionImpulse &gt; 0f))</ID>
+    <ID>MaxLineLength:DestructionExplosionTest.kt$DestructionExplosionTest$private</ID>
+    <ID>MaxLineLength:DestructionExplosionTest.kt$DestructionExplosionTest$val barrels = (0..2).map { barrel("Barrel $it", Vector3f(2f * it, 0f, 0f), integrity = 50f, radius = 3f, impulse = 0f) }</ID>
+    <ID>MaxLineLength:DestructionHealthTest.kt$DestructionHealthTest$addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 30f, impactThreshold = 10f, impactDamagePerNs = 1f))</ID>
+    <ID>MaxLineLength:DestructionHealthTest.kt$DestructionHealthTest$assertFalse(system.damage(door, 30f, Vector3f(), DAMAGE_TYPE_EXPLOSION), "a dead or queued prop takes no more damage")</ID>
+    <ID>MaxLineLength:DestructionPhysicsTest.kt$DestructionPhysicsTest$assertTrue(replacement.getComponent&lt;Transform&gt;()!!.translation.x &gt; 0f, "starts where the crate was and keeps moving")</ID>
+    <ID>MaxLineLength:DestructionPhysicsTest.kt$DestructionPhysicsTest$crate.addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 50f, impactThreshold = 20f, impactDamagePerNs = 1f))</ID>
     <ID>MaxLineLength:DestructionReplication.kt$DestructionReplicationClient$/** Takes a broken prop out of the scene when the destruction service can't break or show it (not destructible here). */</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest$ScatterItem.of(prop("Remove", DestructionMode.REMOVE, parent = terrain)).bind(key, "rock.prefab", 0f, 0f, null, store) { 0f }</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest$listOf("Shatter", "Swap", "Remove").forEach { before.destruction.breakNow(before.named(it).single(), Vector3f(0f, 1f, 0f)) }</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest$val hull = listOf(-0.2f, 0.2f).flatMap { dx -&gt; listOf(-0.2f, 0.2f).flatMap { dy -&gt; listOf(-0.2f, 0.2f).map { dz -&gt; Vector3f(x + dx, dy, dz) } } }</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest.World$addComponent(RenderComponent(model = `3dModel`("crate.glb", listOf(MeshPart(name = "shard0"), MeshPart(name = "shard1")))))</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest.World$fun</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest.World$mode = mode</ID>
+    <ID>MaxLineLength:DestructionSaveTest.kt$DestructionSaveTest.World$prefabs = { ref -&gt; if (ref == "broken.prefab") GameObject("Broken crate").apply { addComponent(Transform()) } else null }</ID>
+    <ID>MaxLineLength:DestructionShatterTest.kt$DestructionShatterTest$addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, fracture = fracture, fractureSource = source, breakImpulse = 2f))</ID>
+    <ID>MaxLineLength:DestructionShatterTest.kt$DestructionShatterTest$assertEquals(listOf("Crate", "Crate (remains)", "Crate piece 1"), scene.children.map { it.name }.filter { it.startsWith("Crate") })</ID>
+    <ID>MaxLineLength:DestructionShatterTest.kt$DestructionShatterTest$val hull = listOf(-0.2f, 0.2f).flatMap { dx -&gt; listOf(-0.2f, 0.2f).flatMap { dy -&gt; listOf(-0.2f, 0.2f).map { dz -&gt; Vector3f(x + dx, dy, dz) } } }</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$/** A weapon's or script's hit: lowers a health-less destructible's integrity (health props are `HealthSystem`'s). */</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$DestructibleDamaged(target, event.applied, event.remaining, Vector3f(last?.point ?: positionOf(target)), last?.type ?: DEFAULT_HIT_TYPE)</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$PendingBreak</ID>
@@ -1308,11 +1409,13 @@
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$warnOnce("parts:$reference", "The model of fracture '$reference' lacks some of its pieces' mesh parts: '${target.name}' was removed instead of shattering")</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$warnOnce("runtime:${target.name}", "'${target.name}' has no .skfracture to shatter into: it was removed instead")</ID>
     <ID>MaxLineLength:DestructionSystem.kt$SavedDestructible.Companion$guid</ID>
+    <ID>MaxLineLength:DestructionSystemTest.kt$DestructionSystemTest$private</ID>
     <ID>MaxLineLength:DestructionWiringTest.kt$DestructionWiringTest$PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate_broken", broken), File(project, "Prefabs/crate_broken.prefab"))</ID>
     <ID>MaxLineLength:DestructionWiringTest.kt$DestructionWiringTest$crate.addComponent(RenderComponent(model = `3dModel`("crate.glb", (0 until 6).map { MeshPart(name = "shard$it") })))</ID>
     <ID>MaxLineLength:DestructionWiringTest.kt$DestructionWiringTest$mode = DestructionMode.SHATTER</ID>
     <ID>MaxLineLength:DestructionWiringTest.kt$DestructionWiringTest$mode = DestructionMode.SWAP</ID>
     <ID>MaxLineLength:DestructionWiringTest.kt$DestructionWiringTest$val hull = listOf(-0.1f, 0.1f).flatMap { dx -&gt; listOf(-0.1f, 0.1f).flatMap { dy -&gt; listOf(-0.1f, 0.1f).map { dz -&gt; Vector3f(x + dx, dy, dz) } } }</ID>
+    <ID>MaxLineLength:DirectionalLightSystemTest.kt$DirectionalLightSystemTest$scene.addChild(SceneSun.create(DirectionalLightComponent(direction = Vector3f(0f, -1f, 0f), castShadows = true, autoCalculateBounds = true)))</ID>
     <ID>MaxLineLength:DustPresets.kt$DustPresets$"plywood" to "wood"</ID>
     <ID>MaxLineLength:DustPresets.kt$DustPresets$"rock" to "stone"</ID>
     <ID>MaxLineLength:DustPresets.kt$DustPresets$count = 30</ID>
@@ -1369,6 +1472,7 @@
     <ID>MaxLineLength:EngineWiringTest.kt$EngineWiringTest$assertEquals("hat.obj", items["t.hat"]!!.equip!!.model, "the item database reloads from the project on scene init")</ID>
     <ID>MaxLineLength:EngineWiringTest.kt$EngineWiringTest$assertEquals("t.hat", saved.getComponent&lt;EquipmentComponent&gt;()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")</ID>
     <ID>MaxLineLength:EngineWiringTest.kt$EngineWiringTest$listOf(InventorySystem::class, AppearanceSystem::class, BoneAttachmentSystem::class, HealthSystem::class, InteractionSystem::class)</ID>
+    <ID>MaxLineLength:EnvironmentAmbientTest.kt$EnvironmentAmbientTest$val scene = Scene("S").addComponent(EnvironmentComponent(ambientColor = Vector3f(0.2f, 0.4f, 0.8f), ambientIntensity = 0.6f)) as Scene</ID>
     <ID>MaxLineLength:EnvironmentBake.kt$EnvironmentBake.Companion$fun</ID>
     <ID>MaxLineLength:EnvironmentBake.kt$EnvironmentBake.Companion$out.set(x, y, channel(0, tint.x, fogColor.x), channel(1, tint.y, fogColor.y), channel(2, tint.z, fogColor.z))</ID>
     <ID>MaxLineLength:EnvironmentBake.kt$EnvironmentBake.Companion$val image = if (level == 0) base else IblMath.prefilter(pyramid, width(level), height(level), roughnessOf(level), SAMPLES)</ID>
@@ -1586,6 +1690,9 @@
     <ID>MaxLineLength:FirstPersonCameraRig.kt$FirstPersonCameraRig$val delta = Math.toDegrees(MotionMath.wrapAngle(Math.toRadians((yaw - s.yaw).toDouble()).toFloat()).toDouble()).toFloat()</ID>
     <ID>MaxLineLength:FlickRecognizer.kt$FlickSettings$/** Degrees between two samples above which it is a move straight across (keys jumping from K to I+J), not a circle. */</ID>
     <ID>MaxLineLength:FlickSystem.kt$FlickSystem$val character = if (flick.characterName.isBlank()) go else scene.findFirstByName(flick.characterName, exclude = go)</ID>
+    <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$private fun step(flick: FlickComponent, state: String, frames: Int = 1)</ID>
+    <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$val c = FlickComponent(characterName = "Skater", states = listOf("RUN"), profile = FlickProfile(lift = 0.07f, repeat = true))</ID>
+    <ID>MaxLineLength:FlickSystemTest.kt$FlickSystemTest$val flick = FlickComponent(profile = FlickProfile(durationSec = 0.2f, peak = 0.5f, lift = 0.1f, forward = 0.2f, rollDeg = 10f))</ID>
     <ID>MaxLineLength:FogCycle.kt$FogCycle$Step.HEIGHT -&gt; { env.fogMode = FogMode.EXP2; env.fogDensity = 0.06f; env.fogHeight = 0f; env.fogHeightFalloff = 0.35f }</ID>
     <ID>MaxLineLength:FogCycle.kt$FogCycle$Step.LINEAR -&gt; { env.fogMode = FogMode.LINEAR; env.fogStart = 5f; env.fogEnd = 45f; env.fogHeightFalloff = 0f }</ID>
     <ID>MaxLineLength:FoliageColliders.kt$FoliageColliders$return cache.computeIfAbsent(reference) { Optional.ofNullable(runCatching { source(it) }.getOrNull()) }.orElse(null)</ID>
@@ -1593,6 +1700,13 @@
     <ID>MaxLineLength:FoliageMasks.kt$FoliageMasks$fun maskPath(scenePath: String, entityGuid: String, layer: Int): String</ID>
     <ID>MaxLineLength:FoliageMasks.kt$FoliageMasks$fun placementPath(scenePath: String, entityGuid: String): String</ID>
     <ID>MaxLineLength:FoliageMasks.kt$FoliageMasks$return DensityMask(image.width, image.height, ByteArray(image.width * image.height).also { image.pixels.duplicate().get(it) })</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$assertTrue(points.all { abs(it.y) &lt; 0.01f || abs(it.y - 4f) &lt; 0.01f }, "only the floor and the platform top: ${points.map { it.y }.distinct()}")</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$assertTrue(points.any { abs(it.x + 2f) &lt; 0.4f &amp;&amp; abs(it.z + 2f) &lt; 0.4f &amp;&amp; abs(it.y) &lt; 0.01f }, "under the crate, on the floor")</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$assertTrue(points.filter { onPlatform(it, -3f) }.all { abs(it.y - 4f) &lt; 0.01f } &amp;&amp; points.any { onPlatform(it, -3f) })</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$assertTrue(under.any { abs(it.y - 4f) &lt; 0.01f } &amp;&amp; under.any { abs(it.y) &lt; 0.01f }, "both the platform top and the floor under it")</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$private fun FoliageCell.points()</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$val foliage = FoliageSystem(physicsQueries = { counted(physics.queries) }, warn = { warnings += it }).apply { cacheStore = cache }</ID>
+    <ID>MaxLineLength:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:FoliagePlacementCache.kt$FoliagePlacementCache$for (v in floatArrayOf(cell.minX, cell.minY, cell.minZ, cell.maxX, cell.maxY, cell.maxZ)) out.writeFloat(v)</ID>
     <ID>MaxLineLength:FoliagePlacer.kt$FoliagePlacer$InstancePacking.put(world, target.data, offset, tint = tintR * 2f - 1f, random = r, windPhase = phase, lodFade = 1f)</ID>
     <ID>MaxLineLength:FoliagePlacer.kt$FoliagePlacer$align.identity().rotationTo(WORLD_UP, normal.normalize()).nlerp(identity, 1f - layer.alignToNormal.coerceIn(0f, 1f))</ID>
@@ -1665,6 +1779,8 @@
     <ID>MaxLineLength:FractureGenerator.kt$FractureGenerator$sb.append("vn ").append(f(mesh.normals[v * 3])).append(' ').append(f(mesh.normals[v * 3 + 1])).append(' ')</ID>
     <ID>MaxLineLength:FractureGenerator.kt$FractureGenerator$val anchor = if (settings.keepBase) RuntimeBreakMath.anchor(mesh.positions, impact, Vector3f(0f, -1f, 0f)) else null</ID>
     <ID>MaxLineLength:FreeFlyCameraComponent.kt$FreeFlyCameraComponent$transform.rotation.x = (transform.rotation.x + dy * lookSensitivity).coerceIn(-FREE_FLY_MAX_PITCH, FREE_FLY_MAX_PITCH)</ID>
+    <ID>MaxLineLength:FreeFlyCameraComponentTest.kt$FreeFlyCameraComponentTest$listOf(Vector3f(), Vector3f(30f, 0f, 0f), Vector3f(-20f, 90f, 0f), Vector3f(45f, -135f, 0f), Vector3f(10f, 200f, 0f))</ID>
+    <ID>MaxLineLength:FreeFlyCameraComponentTest.kt$FreeFlyCameraComponentTest$return inv.transformDirection(Vector3f(0f, 0f, -1f)).normalize() to inv.transformDirection(Vector3f(1f, 0f, 0f)).normalize()</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$/** `main` class folders of the root project and its direct modules (`&lt;root&gt;/&lt;module&gt;/build/classes/&lt;lang&gt;/main`). */</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$if (folder.name == "libs" &amp;&amp; folder.parentFile?.name == "build") gradleRoot(folder)?.let { return File(it, "build/libs") }</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$val dirs = (listOf(source) + gradleRoot(source)?.let { mainClassDirs(it) }.orEmpty()).map { it.absoluteFile.normalize() }.distinct()</ID>
@@ -1786,6 +1902,7 @@
     <ID>MaxLineLength:GroundDepthPull.kt$GroundDepthPull$fun</ID>
     <ID>MaxLineLength:GuidAssetCache.kt$GuidAssetCache$editorFile(path, paths)?.let { file -&gt; synchronized(this) { reloader.watch(reference, file) { invalidate(reference) } } }</ID>
     <ID>MaxLineLength:HealthSystem.kt$HealthSystem$val amount = DamageMath.resolve(hit.amount, hit.type, health.resistances, DamageMath.equipmentStats(worn, items))</ID>
+    <ID>MaxLineLength:HealthSystemTest.kt$HealthSystemTest$assertEquals(listOf(30f, 20f), damaged.map { it.applied }, "the killing hit reports only what was left; later hits none")</ID>
     <ID>MaxLineLength:HeightFieldSurfaceProbe.kt$HeightFieldSurfaceProbe$override</ID>
     <ID>MaxLineLength:HeightGrid.kt$HeightGrid$forEachTriangle</ID>
     <ID>MaxLineLength:HeightGrid.kt$HeightGrid$if (distance &gt; 1e-6f) normal.set(sphereCenter).sub(best).div(distance) else heightAt(best.x, best.z, normal) ?: normal.set(0f, 1f, 0f)</ID>
@@ -1822,6 +1939,14 @@
     <ID>MaxLineLength:IkChains.kt$IkSetupBinder$IkChainKind.LIMB -&gt; Bound(def, limb = rig.addTwoBone(TwoBoneIkConstraint(r.names[0], r.names[1], r.names[2], space = IkSpace.WORLD)))</ID>
     <ID>MaxLineLength:IkChains.kt$IkSetupBinder$IkChainKind.LOOK -&gt; Bound(def, look = rig.addLookAt(LookAtConstraint(r.names.last(), space = IkSpace.WORLD, axis = Vector3f(def.axis), maxAngleDegrees = def.maxAngleDegrees)))</ID>
     <ID>MaxLineLength:IkChains.kt$IkSetupBinder$val wanted = if (setup.enabled &amp;&amp; def.enabled &amp;&amp; found &amp;&amp; b.hasTarget) def.weight * (goal?.weight ?: 1f) else 0f</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$animator.stateMachine = AnimationStateMachine(asset, mapOf("reach" to ClipMotion("reach", 2f, clip.ikWeights) { _, _ -&gt; }), 1).apply { update(1f) }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val animator = Animator(animations = mutableListOf(clip), isPlaying = true).apply { currentAnimation = clip; currentTime = 0.25f }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val animator = Animator(animations = mutableListOf(clip), isPlaying = true).apply { currentAnimation = clip; currentTime = 0.5f }</ID>
+    <ID>MaxLineLength:IkClipCurveWeightTest.kt$IkClipCurveWeightTest$val chain = IkChainDef("Left hand", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND), target = "Grip", rampSeconds = 0f)</ID>
+    <ID>MaxLineLength:IkEditPreviewTest.kt$IkEditPreviewTest$addChild(GameObject("Hero").addComponent(Transform()).addComponent(skeleton).addComponent(Animator()).addComponent(setup).also { it.addChild(target) })</ID>
+    <ID>MaxLineLength:IkEditPreviewTest.kt$IkEditPreviewTest$assertTrue(setup.gameObject!!.getComponent&lt;Animator&gt;()!!.ik.twoBone.isEmpty(), "no IK in edit mode without preview")</ID>
+    <ID>MaxLineLength:IkEditPreviewTest.kt$IkEditPreviewTest$private val leg = IkChainDef("Left foot", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = "Foot target", rampSeconds = 0f)</ID>
+    <ID>MaxLineLength:IkEditPreviewTest.kt$IkEditPreviewTest$private val target = GameObject("Foot target").addComponent(Transform(translation = Vector3f(0.1f, 0.4f, 0.3f))).addComponent(IkTarget())</ID>
     <ID>MaxLineLength:IkPass.kt$IkPass$fun</ID>
     <ID>MaxLineLength:IkPass.kt$IkPass$if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++</ID>
     <ID>MaxLineLength:IkPass.kt$IkPass$if (IkSolvers.solveLookSpread(parents, locals, bones.toIntArray(), c.shares.toFloatArray(), c.axis, target, c.weight, maxAngle)) solved++</ID>
@@ -1835,6 +1960,8 @@
     <ID>MaxLineLength:IkProbes.kt$IkProbes.Companion$/** A sphere for [ScenePhysicsQueries.shapeCast]: a capsule with no length, as `PhysicsSystem.sphereCast` uses. */</ID>
     <ID>MaxLineLength:IkSetupSystem.kt$IkSetupSystem$/** With [skipCharacters], characters with their own [IkSetup] are skipped: two skaters never share a "front foot". */</ID>
     <ID>MaxLineLength:IkSetupSystem.kt$IkSetupSystem$val target = findIn(character, name, skipCharacters = false) ?: findIn(scene, name, skipCharacters = true) ?: return null</ID>
+    <ID>MaxLineLength:IkSetupSystemTest.kt$IkSetupSystemTest$private val chain = IkChainDef("Left hand", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND), target = "Grip", rampSeconds = 0f)</ID>
+    <ID>MaxLineLength:IkSetupSystemTest.kt$IkSetupSystemTest$private</ID>
     <ID>MaxLineLength:IkSolvers.kt$IkSolvers$*</ID>
     <ID>MaxLineLength:IkSolvers.kt$IkSolvers$any = solveLookAt(parents, locals, bones[i], axis, target, weight * own, maxAngleRad * s[i] / total / own) || any</ID>
     <ID>MaxLineLength:IkSolvers.kt$IkSolvers$for (i in 1 until n) require(parents[bones[i]] == bones[i - 1]) { "IK chain bones must be parent-child, root first" }</ID>
@@ -1857,7 +1984,10 @@
     <ID>MaxLineLength:InputScheme.kt$InputSchemeTracker$InputSchemeMode.AUTO -&gt; if (lastUsed == InputScheme.GAMEPAD &amp;&amp; padConnected) InputScheme.GAMEPAD else InputScheme.KEYBOARD_MOUSE</ID>
     <ID>MaxLineLength:InputStateComponent.kt$InputStateComponent$/** Input context ids held while this object is enabled and the scene plays (project contexts use their priority). */</ID>
     <ID>MaxLineLength:InputStateComponent.kt$InputStateComponent$fun</ID>
+    <ID>MaxLineLength:InputStateDriveAiTest.kt$InputStateDriveAiTest$assertEquals(InputSource.AI, TakeControl.releasedSource(InputSource.AI, InputSource.NONE, stopping = false), "None: back to what it had")</ID>
     <ID>MaxLineLength:InputSystem.kt$InputSystem$ProviderRawInput(inputProvider)</ID>
+    <ID>MaxLineLength:InputSystemTimelineTest.kt$InputSystemTimelineTest$private</ID>
+    <ID>MaxLineLength:InputSystemTimelineTest.kt$InputSystemTimelineTest$val unknown = system.playTimeline(InputTimeline.parse("""[{"frame":0,"action":"jump","press":true},{"frame":0,"action":"fly","tap":true}]"""))</ID>
     <ID>MaxLineLength:InputTimeline.kt$InputTimeline.Companion$frame.takeUnless { it.isString }?.intOrNull?.takeIf { it &gt;= 0 } ?: fail("'frame' must be an integer &gt;= 0")</ID>
     <ID>MaxLineLength:InputTimeline.kt$InputTimeline.Companion$obj[key]?.let { it as? JsonPrimitive ?: fail("'$key' must be a ${if (key == "action") "string" else "number or boolean"}") }</ID>
     <ID>MaxLineLength:InputTimeline.kt$InputTimeline.Companion$primitive("press")?.takeUnless { it.isString }?.booleanOrNull ?: fail("'press' must be true or false")</ID>
@@ -1873,6 +2003,8 @@
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$live.filter { it.getComponent&lt;PickupComponent&gt;()?.autoPickup == true &amp;&amp; inReach(from, it) }.forEach { pickUp(interactor, it) }</ID>
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$return required.isEmpty() || interactor.getComponent&lt;InventoryComponent&gt;()?.inventory?.contains(required) == true</ID>
     <ID>MaxLineLength:InteractionSystem.kt$InteractionSystem$val candidates = choices.map { FocusCandidate(positionOf(it), it.getComponent&lt;InteractableComponent&gt;()!!.radius) }</ID>
+    <ID>MaxLineLength:InteractionSystemTest.kt$InteractionSystemTest$private</ID>
+    <ID>MaxLineLength:InteractionSystemTest.kt$InteractionSystemTest$val door = thing("Door", Vector3f(0f, 0f, 1f), InteractableComponent("open", "prompt.open", 1.5f, requiresItem = "key"))</ID>
     <ID>MaxLineLength:Interpolation.kt$ClientClock$estimatedServerTick = minOf(estimatedServerTick + dtSeconds * config.tickRate, latestSnapshotTick + config.snapshotIntervalTicks.toDouble())</ID>
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreen$)</ID>
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreen$/** Panel height without the grid: padding, titles, equipment row, details, status, Close and the spacing between. */</ID>
@@ -1898,6 +2030,8 @@
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreenSystem$val gridHeight = (rows * (InventoryScreen.CELL_HEIGHT + InventoryScreen.SPACING) - InventoryScreen.SPACING).coerceAtLeast(0f)</ID>
     <ID>MaxLineLength:InventorySystem.kt$InventorySystem$if (old != null &amp;&amp; stack.count &gt; 1 &amp;&amp; inventory.slots.none { it == null }) return refuse(r, InventoryRefusals.INVENTORY_FULL)</ID>
     <ID>MaxLineLength:InventorySystem.kt$InventorySystem$val target = r.to.getComponent&lt;InventoryComponent&gt;()?.inventory ?: return refuse(r, InventoryRefusals.NO_INVENTORY)</ID>
+    <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(unknown, InventoryRefusals.UNKNOWN_ITEM), InventoryRefused(bare, InventoryRefusals.NO_INVENTORY)), log)</ID>
+    <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(wax, InventoryRefusals.NOT_EQUIPPABLE), InventoryRefused(tail, InventoryRefusals.NO_SLOT)), log)</ID>
     <ID>MaxLineLength:ItemDatabase.kt$ItemDatabase$fun</ID>
     <ID>MaxLineLength:ItemSets.kt$ItemSets$fun</ID>
     <ID>MaxLineLength:ItemSets.kt$ItemSets$paths.packedFiles("${ProjectLayout.ASSETS_DIR}/${AssetFolder.ITEMS.dirName}").filter { it.endsWith(ItemDatabase.EXTENSION) }</ID>
@@ -2022,6 +2156,7 @@
     <ID>MaxLineLength:LocalShadows.kt$LocalShadows$.</ID>
     <ID>MaxLineLength:LocalShadows.kt$LocalShadows$fun</ID>
     <ID>MaxLineLength:LocalShadows.kt$LocalShadows$fun texelWorldSize(distance: Float, tanHalfFov: Float, resolution: Int): Float</ID>
+    <ID>MaxLineLength:LocomotionComponentTest.kt$LocomotionComponentTest$listOf("walkSpeed", "runSpeed", "acceleration", "rotationSpeed", "jumpHeight", "takeOffTime", "coyoteTime", "jumpBufferTime", "minAirTime")</ID>
     <ID>MaxLineLength:LocomotionPresets.kt$LocomotionPresets$/** A file is a [LocomotionConfig] or a game config with one in its `onFoot` section; saving keeps the rest of the file. */</ID>
     <ID>MaxLineLength:LocomotionStep.kt$LocomotionMath$LocomotionState.TAKEOFF, LocomotionState.AIR -&gt; if (runs(magnitude, sprint, c, digital)) c.runSpeed else c.walkSpeed</ID>
     <ID>MaxLineLength:LocomotionStep.kt$LocomotionMath$fun</ID>
@@ -2168,6 +2303,8 @@
     <ID>MaxLineLength:MountFollowSystem.kt$MountFollowSystem$val mount = findMountObject(scene, mountRider.mountTargetName, go)?.getComponent&lt;Transform&gt;() ?: return@forEach</ID>
     <ID>MaxLineLength:MountFollowSystem.kt$MountFollowSystem$val mountRider = go.getComponent&lt;MountRiderComponent&gt;()?.takeIf { it.enabled &amp;&amp; (it.mounted || it.carried) } ?: return@forEach</ID>
     <ID>MaxLineLength:MountRiderComponent.kt$MountRiderComponent$val hoverHeight: Float get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER))</ID>
+    <ID>MaxLineLength:MountSpinTest.kt$MountSpinTest$assertEquals(-1f, axis(flip, Vector3f(0f, 1f, 0f)).y, 1e-4f, "half way through the flip the board is upside down")</ID>
+    <ID>MaxLineLength:MountSpinTest.kt$MountSpinTest$return</ID>
     <ID>MaxLineLength:MountSystem.kt$MountSystem$MountCarry.place(mount, MountMath.mountPosition(character.getWorldPosition(), yaw, rider.mountOffset), Quaternionf().rotateY(yaw))</ID>
     <ID>MaxLineLength:MountSystem.kt$MountSystem$override</ID>
     <ID>MaxLineLength:MountSystem.kt$if</ID>
@@ -2202,6 +2339,9 @@
     <ID>MaxLineLength:NativeLauncher.kt$JPackageLauncher.Companion$return parts.mapIndexed { i, p -&gt; p.toBigInteger().min(limits[i].toBigInteger()).toString() }.joinToString(".")</ID>
     <ID>MaxLineLength:NativeLauncher.kt$JPackageLauncher.Companion$signed.isFile &amp;&amp; signed.canonicalFile != file.canonicalFile &amp;&amp; run { signed.copyTo(file, overwrite = true); true }</ID>
     <ID>MaxLineLength:NativeLibraryLoader.kt$NativeLibraryLoader.Companion$val</ID>
+    <ID>MaxLineLength:NavAgentRampBulletTest.kt$NavAgentRampBulletTest$addChild(box("Ramp", rampCenter, Vector3f(1.5f, thickness, length / 2f), pitchDeg = -Math.toDegrees(angle.toDouble()).toFloat()))</ID>
+    <ID>MaxLineLength:NavAgentRampBulletTest.kt$NavAgentRampBulletTest$trace.append("| settled ${body.getWorldPosition()} ground ${walker.getComponent&lt;GroundStateComponent&gt;()!!.ground}")</ID>
+    <ID>MaxLineLength:NavAgentRampBulletTest.kt$NavAgentRampBulletTest$val rampCenter = Vector3f(0f, rise / 2f - thickness * cos(angle), 6f - length / 2f * cos(angle) + thickness * sin(angle))</ID>
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$NavAgentMode.CHARACTER -&gt; me.go.getComponent&lt;LocomotionComponent&gt;()?.let { if (me.agent.run) it.runSpeed else it.walkSpeed } ?: me.agent.speed</ID>
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$NavDebugDraw.agent(it.position, it.agent.radius, it.agent.state.path, it.agent.state.corner, it.agent.state.velocity, lines)</ID>
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$if (rotation != null) transform.rotation.y = Math.toDegrees(atan2(velocity.x, velocity.z).toDouble()).toFloat()</ID>
@@ -2209,6 +2349,8 @@
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$private fun positionOfNavigation(go: GameObject)</ID>
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$val neighbors = all.filter { it !== me &amp;&amp; flat(it.position, position) &lt;= agent.neighborDistance }.map { it.avoidance }</ID>
     <ID>MaxLineLength:NavAgentSystem.kt$NavAgentSystem$val rotation = if (velocity.lengthSquared() &gt; 1e-6f) Quaternionf().rotationY(atan2(velocity.x, velocity.z)) else null</ID>
+    <ID>MaxLineLength:NavAgentSystemTest.kt$NavAgentSystemTest$.</ID>
+    <ID>MaxLineLength:NavAgentSystemTest.kt$NavAgentSystemTest$for (i in movers.indices) for (j in i + 1 until movers.size) closest = minOf(closest, movers[i].at.distance(movers[j].at))</ID>
     <ID>MaxLineLength:NavBaker.kt$NavBaker$*</ID>
     <ID>MaxLineLength:NavBaker.kt$NavBaker$/** 8-connected distance in cells to the nearest border span; walkable when its centre is [radius] from the floor's edge. */</ID>
     <ID>MaxLineLength:NavBaker.kt$NavBaker$NavGrid(min.x, min.z, cellSize, sizeX, sizeZ, stepHeight, columnStart, spanY, erode(candidates, agentRadius), sourceHash)</ID>
@@ -2229,6 +2371,7 @@
     <ID>MaxLineLength:NavigationBindings.kt$NavAgentFacade$get() = if (agent.state.hasDestination &amp;&amp; agent.targetName.isBlank()) Vector3f(agent.state.destination) else null</ID>
     <ID>MaxLineLength:NavigationSystem.kt$NavigationSystem$navigations.forEach { go -&gt; go.getComponent&lt;NavigationComponent&gt;()?.takeIf { it.enabled }?.let { budget = maxOf(budget, it.maxExpansionsPerFrame) } }</ID>
     <ID>MaxLineLength:NavigationSystem.kt$NavigationSystem$val nanos = measureNanoTime { grid = NavBaker.bake(settings, q, NavSources::isStatic, NavSources.hash(scene, settings)) }</ID>
+    <ID>MaxLineLength:NavigationSystemTest.kt$NavigationSystemTest$val pier = GameObject("Pier").addComponent(Transform()).addComponent(RigidBody3D(0f).also { it.bodyType = BodyType.Static })</ID>
     <ID>MaxLineLength:NetBuffer.kt$NetWriter$val bigger = ByteBuffer.allocate(maxOf(buf.capacity() * 2, buf.position() + extra)).order(ByteOrder.LITTLE_ENDIAN)</ID>
     <ID>MaxLineLength:NetConfigEdits.kt$fun NetConfig.withInputRedundancy(count: Int): NetConfig</ID>
     <ID>MaxLineLength:NetConfigEdits.kt$fun NetConfig.withInterpolationDelayMs(ms: Int): NetConfig</ID>
@@ -2289,6 +2432,7 @@
     <ID>MaxLineLength:PackedStrings.kt$PackedStrings$packPath.startsWith("$PACK_DIR/") &amp;&amp; '/' !in packPath.removePrefix("$PACK_DIR/") &amp;&amp; packPath.endsWith(".properties")</ID>
     <ID>MaxLineLength:ParkourClips.kt$ParkourClips$private val HANDS_ON_LEDGE = listOf(SkWeightKey(0f, 0f), SkWeightKey(0.15f, 1f), SkWeightKey(0.7f, 1f), SkWeightKey(0.9f, 0f))</ID>
     <ID>MaxLineLength:ParkourClips.kt$ParkourClips$windows = listOf(SkWarpWindow(LEDGE, 0f, 0.3f, vertical = true), SkWarpWindow(TOP, 0.3f, 0.8f, vertical = true))</ID>
+    <ID>MaxLineLength:ParticleSystemTest.kt$ParticleSystemTest$val original = ParticleEmitter(shape = EmissionShape.SPHERE, emissionRate = 3f, texturePath = "fx/smoke.png", atlasColumns = 4)</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenu$addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent&lt;UIElementComponent&gt;()!!.height = 48f })</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenu$addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenu$fun optionButton(option: GameOption, value: String): GameObject</ID>
@@ -2315,7 +2459,19 @@
     <ID>MaxLineLength:PhysicsSystem.kt$PhysicsSystem$val transform = state.transform ?: state.go.getComponent&lt;Transform&gt;()?.also { state.transform = it } ?: continue</ID>
     <ID>MaxLineLength:PhysicsSystem.kt$PhysicsSystem$world.shapeCast(ColliderShape.Capsule(radius, SPHERE_CAPSULE_HEIGHT, 1), from, to, ALL_LAYERS, exclude)?.fraction</ID>
     <ID>MaxLineLength:PhysicsSystem.kt$PhysicsSystem.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:PhysicsSystemFixedStepTest.kt$PhysicsSystemFixedStepTest$World</ID>
+    <ID>MaxLineLength:PhysicsSystemProjectSettingsTest.kt$PhysicsSystemProjectSettingsTest$private fun Scene.rawBody(name: String): IRigidBodyHandle?</ID>
+    <ID>MaxLineLength:PhysicsSystemRagdollTest.kt$PhysicsSystemRagdollTest.Rig$HingeConstraint3D(upper, lower, Vector3f(0f, -0.25f, 0f), Vector3f(0f, 0.25f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 0f), -3f, 3f)</ID>
+    <ID>MaxLineLength:PhysicsSystemRagdollTest.kt$PhysicsSystemRagdollTest.Rig$val lower = backend.createRigidBody(shape, 5f).also { it.isKinematic = true; it.setLocation(Vector3f(0f, 9.5f, 0f)) }</ID>
+    <ID>MaxLineLength:PhysicsSystemRagdollTest.kt$PhysicsSystemRagdollTest.Rig$val upper = backend.createRigidBody(shape, 5f).also { it.isKinematic = true; it.setLocation(Vector3f(0f, 10f, 0f)) }</ID>
+    <ID>MaxLineLength:PhysicsSystemStreamedTerrainTest.kt$PhysicsSystemStreamedTerrainTest$assertTrue(outside.getComponent&lt;RigidBody3D&gt;()!!.rawBody!!.getLocation(Vector3f()).y &lt; 0f, "$backend: outside the bounds it falls")</ID>
+    <ID>MaxLineLength:PhysicsSystemStreamedTerrainTest.kt$PhysicsSystemStreamedTerrainTest$val</ID>
     <ID>MaxLineLength:PickingTexture.kt$PickingTexture.Companion$val encoded = (low.toInt() and 0xFF) or ((middle.toInt() and 0xFF) shl 8) or ((high.toInt() and 0xFF) shl 16)</ID>
+    <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$.</ID>
+    <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$if (it &gt; 20) assertEquals(0f, pose.globalTransforms[root.index].getTranslation(Vector3f()).distance(rest), 0.01f, "frame $it")</ID>
+    <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!</ID>
+    <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$val go = GameObject("Skater").addComponent(Transform()).addComponent(SkeletonComponent(SkeletonPose(james))).addComponent(animator).also(scene::addChild)</ID>
+    <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$val</ID>
     <ID>MaxLineLength:PipelineCache.kt$PipelineCache$return entry.byLayout[layout] ?: device().createPipeline(state.desc(program, layout)).also { entry.byLayout[layout] = it }</ID>
     <ID>MaxLineLength:PipelineStates.kt$PipelineStates$val SELECTION_OUTLINE = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)</ID>
     <ID>MaxLineLength:PipelineStates.kt$PipelineStates$val UI = PipelineState(depth = DepthState.DISABLED, blend = BlendState.ALPHA_KEEP_TARGET_OPAQUE, cull = CullMode.NONE)</ID>
@@ -2356,6 +2512,11 @@
     <ID>MaxLineLength:PostProcessPass.kt$PostProcessPass$shader.uploadVec2f(Uniforms.FXAA_TEXEL_SIZE, texelSize.set(1f / frameBuffer.width, 1f / frameBuffer.height))</ID>
     <ID>MaxLineLength:PostProcessQuality.kt$PostProcessQuality.Companion$fun</ID>
     <ID>MaxLineLength:PostProcessResolver.kt$PostProcessResolver$fun</ID>
+    <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$assertTrue(angle(RagdollMotorTargets.target(parent, parent, offset, offset, frame, frame)) &lt; 1e-5f, "same pose: identity")</ID>
+    <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$private fun angle(q: Quaternionf): Float</ID>
+    <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$ragdoll.motorTargets.filterNotNull().forEach { assertTrue(angle(it) &lt; 1e-3f, "bind pose target ${angle(it)} rad") }</ID>
+    <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$val joint = ragdoll.joints.indexOfFirst { it is ConeTwistConstraint3D &amp;&amp; it.bodyB === ragdoll.boneBodies["LeftForeArm"] }</ID>
+    <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$val manager = SystemManager().apply { addSystem(physics); addSystem(RagdollSystem()); loadScene(scene); start() }</ID>
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledKotlinScriptHost$?:</ID>
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledKotlinScriptHost.&lt;no name provided&gt;$?:</ID>
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledKotlinScriptHost.&lt;no name provided&gt;$else</ID>
@@ -2387,8 +2548,16 @@
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$park(PrefabType.STAIRS_3, PrefabCategory.STREET, Assets.Models.STAIRS_3, EngineDefaults.Models.STAIRS_3, parkSurfaces)</ID>
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$park(PrefabType.STAIRS_5, PrefabCategory.STREET, Assets.Models.STAIRS_5, EngineDefaults.Models.STAIRS_5, parkSurfaces)</ID>
     <ID>MaxLineLength:PrefabCatalog.kt$PrefabCatalog$private</ID>
+    <ID>MaxLineLength:PrefabLibraryTest.kt$PrefabLibraryTest$return File(ProjectLayout.typeDir(project, AssetFolder.PREFABS), file).also { store.save(service.createAsset(id, source), it) }</ID>
+    <ID>MaxLineLength:PrefabLibraryTest.kt$PrefabLibraryTest$store.save(service.createAsset("lamp", GameObject("Lamp")), File(ProjectLayout.assetsDir(project), "Props/lamp.prefab"))</ID>
     <ID>MaxLineLength:PrefabService.kt$PrefabService$return JsonObject(node - OBJECT_IGNORED + mapOf("components" to JsonArray(comps), "children" to JsonArray(kids)))</ID>
     <ID>MaxLineLength:PrefabService.kt$PrefabService$return PrefabRefreshResult(content(instance) != before || result.droppedOverrides.isNotEmpty(), result.droppedOverrides)</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$.</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertEquals("Post › Light#1 › color", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0", "Light#1", "color")))</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertEquals("Post › Post#1 › Transform › scale", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0/Post#1", "Transform#0", "scale")))</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$fun</ID>
+    <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$val inst = service.instantiate(asset, mapOf(scaleKey to ser.json.parseToJsonElement("{\"x\":7.0,\"y\":1.0,\"z\":1.0}")))</ID>
     <ID>MaxLineLength:PrefabStore.kt$PrefabConflictException$IllegalStateException("$fileName has unresolved Git conflict markers; resolve it in Version Control (Keep mine or Take theirs) first")</ID>
     <ID>MaxLineLength:PrefabStore.kt$PrefabStore$val template = root["template"]?.jsonObject ?: throw IllegalStateException("Prefab '${file.name}' has no template")</ID>
     <ID>MaxLineLength:PrefabsGenerator.kt$PrefabsGenerator$.</ID>
@@ -2547,6 +2716,11 @@
     <ID>MaxLineLength:RagdollBuilder.kt$RagdollBuilder$return RagdollProfile(bodies.toMutableList(), mixamo.joints.filterTo(ArrayList()) { it.parent in names &amp;&amp; it.child in names })</ID>
     <ID>MaxLineLength:RagdollBuilder.kt$RagdollBuilder$swingSpan1 = limits.swing1.toRadiansF()</ID>
     <ID>MaxLineLength:RagdollBuilder.kt$RagdollBuilder$val legs = listOfNotNull(length("LeftUpLeg", "LeftLeg", "LeftFoot"), length("RightUpLeg", "RightLeg", "RightFoot"))</ID>
+    <ID>MaxLineLength:RagdollJamesSettleTest.kt$RagdollJamesSettleTest$assertEquals(bindLength, now, 0.05f + 0.25f * bindLength, "${parent.name} -&gt; ${bone.name} stretched from $bindLength to $now m")</ID>
+    <ID>MaxLineLength:RagdollJamesSettleTest.kt$RagdollJamesSettleTest$val a = bodyMatrix(ragdoll, ragdoll.boneBodies.entries.first { it.value === joint.bodyA }.key).transformPosition(Vector3f(joint.pivotA))</ID>
+    <ID>MaxLineLength:RagdollJamesSettleTest.kt$RagdollJamesSettleTest$val b = bodyMatrix(ragdoll, ragdoll.boneBodies.entries.first { it.value === joint.bodyB }.key).transformPosition(Vector3f(joint.pivotB))</ID>
+    <ID>MaxLineLength:RagdollJamesSettleTest.kt$RagdollJamesSettleTest$val now = pose.globalTransforms[bone.index].getTranslation(Vector3f()).distance(pose.globalTransforms[parent.index].getTranslation(Vector3f()))</ID>
+    <ID>MaxLineLength:RagdollJamesSettleTest.kt$RagdollJamesSettleTest.Rig$private</ID>
     <ID>MaxLineLength:RagdollProfile.kt$RagdollBody$/** Share of the ragdoll's total mass, relative to the other bodies (shares are normalised, so they need not sum to 1). */</ID>
     <ID>MaxLineLength:RagdollProfile.kt$RagdollJoint$/** One joint of a [RagdollProfile]: a cone-twist joint at [child]'s origin, between the bodies of [parent] and [child]. */</ID>
     <ID>MaxLineLength:RagdollSystem.kt$RagdollSystem$/** Animation-pose globals, rebuilt from the pose's local transforms (its globals hold the physics pose when powered). */</ID>
@@ -2722,6 +2896,21 @@
     <ID>MaxLineLength:ScatterItem.kt$ScatterItem$internal</ID>
     <ID>MaxLineLength:ScatterItem.kt$ScatterItem.Companion$.</ID>
     <ID>MaxLineLength:ScatterItem.kt$ScatterItem.Companion$t.rotation.set(Math.toDegrees(euler.x.toDouble()).toFloat(), Math.toDegrees(euler.y.toDouble()).toFloat(), Math.toDegrees(euler.z.toDouble()).toFloat())</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertEquals(ScatterRecordKind.DESTROYED, rig.store.record(key)?.kind, "the loaded record is not overwritten by the live push")</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertEquals(ScatterRecordKind.TAKEN, rig.store.record(key)?.kind, "once taken, the terrain no longer tracks it")</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertEquals(Vector3f(-8f, 0.5f, -8f), after.inChunk(1, 1).single { after.keyOf(it) == key }.getComponent&lt;Transform&gt;()!!.translation)</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertEquals(Vector3f(20f, 0f, 20f), foreign.getComponent&lt;Transform&gt;()!!.translation, "it rests where it landed")</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertEquals(otherPlaced, rig.spawned.single { rig.keyOf(it) == otherKey }.getComponent&lt;Transform&gt;()!!.translation, "it is back where the save had it")</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertTrue(after.inChunk(1, 1).filter { after.keyOf(it) != key }.none { it.getComponent&lt;DestructibleComponent&gt;()!!.broken })</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$assertTrue(rotation.equals(Matrix4f().rotationY(Math.toRadians(120.0).toFloat()), 1e-4f), "terrain 90° + crate 30° about Y: $r")</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$val crate = GameObject("Crate").addComponent(Transform()).addComponent(DestructibleComponent(mode = DestructionMode.SWAP))</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$val crate = GameObject("Crate").addComponent(Transform()).addComponent(PickupComponent(itemId = "crate", count = 1))</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$val other = mapOf(ScatterStateStore.pack(2, 2) to ChunkStateDelta().also { it.records["crates"] = linkedMapOf() })</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest$val rotation = Matrix4f().rotateXYZ(Math.toRadians(r.x.toDouble()).toFloat(), Math.toRadians(r.y.toDouble()).toFloat(), Math.toRadians(r.z.toDouble()).toFloat())</ID>
+    <ID>MaxLineLength:ScatterItemStateTest.kt$ScatterItemStateTest.Rig$id = "crates"</ID>
+    <ID>MaxLineLength:ScatterPickupTest.kt$ScatterPickupTest$player.getComponent&lt;Transform&gt;()!!.translation.set(coin.getComponent&lt;Transform&gt;()!!.worldMatrix.getTranslation(Vector3f()))</ID>
+    <ID>MaxLineLength:ScatterPickupTest.kt$ScatterPickupTest$private fun inChunk(cx: Int, cz: Int)</ID>
     <ID>MaxLineLength:ScatterPlacer.kt$ScatterPlacer$fun entries(biomes: List&lt;Biome&gt;): List&lt;Entry&gt;</ID>
     <ID>MaxLineLength:ScatterPlacer.kt$ScatterPlacer$out += ScatterInstance(index, gz * cells + gx, x, y, z, yaw, scale, normal.x, normal.y, normal.z, dither)</ID>
     <ID>MaxLineLength:ScatterPlacer.kt$ScatterPlacer$val i = (fi + 0.5f).toInt().coerceIn(0, chunk.chunkQuads)</ID>
@@ -2750,6 +2939,10 @@
     <ID>MaxLineLength:Scene.kt$Scene$if (root != null &amp;&amp; child !== root &amp;&amp; !child.isRuntimeOnly) root.addChild(child) else super.addChild(child, index)</ID>
     <ID>MaxLineLength:SceneAction.kt$SceneAction.SaveFailed$data</ID>
     <ID>MaxLineLength:SceneAssetCollector.kt$SceneAssetCollector$obj.getComponent&lt;Animator&gt;()?.animations?.forEach { a -&gt; a.path.takeIf { it.isNotBlank() }?.let(animations::add) }</ID>
+    <ID>MaxLineLength:SceneCameraTest.kt$SceneCameraTest$assertEquals(listOf(SceneCamera.NAME), saved.getAllChildren().filter { it.getComponent&lt;CameraComponent&gt;() != null }.map { it.name })</ID>
+    <ID>MaxLineLength:SceneCameraTest.kt$SceneCameraTest$val manager = SceneManager(mockk&lt;AssetsManager&gt;(relaxed = true), EventSystem(logger), serializer, SystemManager(), logger)</ID>
+    <ID>MaxLineLength:SceneCameraTest.kt$SceneCameraTest$val scene = Scene("s").apply { addChild(GameObject("Mine").addComponent(own).addComponent(Transform(Vector3f(0f, 0f, 5f)))) }</ID>
+    <ID>MaxLineLength:SceneCheckSystemTest.kt$SceneCheckSystemTest$assertTrue("2 Oceans" in warnings.single() &amp;&amp; "on 'Sea'" in warnings.single() &amp;&amp; "'Sea 2'" in warnings.single(), warnings.single())</ID>
     <ID>MaxLineLength:SceneChecks.kt$SceneChecks$return</ID>
     <ID>MaxLineLength:SceneFrame.kt$SceneFrame$DrawItem</ID>
     <ID>MaxLineLength:SceneFrame.kt$SceneFrame$scene</ID>
@@ -2758,10 +2951,25 @@
     <ID>MaxLineLength:SceneManager.kt$SceneManager$*</ID>
     <ID>MaxLineLength:SceneManager.kt$SceneManager$private fun sceneOf(go: GameObject): Scene?</ID>
     <ID>MaxLineLength:SceneManager.kt$SceneManager$refreshPrefabInstances(scene, paths.projectRoot, PrefabService(own), PrefabLibrary(own, ::warnUnreadablePrefab))</ID>
+    <ID>MaxLineLength:SceneManagerBackgroundSaveTest.kt$SceneManagerBackgroundSaveTest$assertTrue(failure.reason.contains("Level.scene") &amp;&amp; failure.reason.contains("Access is denied"), failure.reason)</ID>
+    <ID>MaxLineLength:SceneManagerBackgroundSaveTest.kt$SceneManagerBackgroundSaveTest$manager.sceneWriter = SceneWriter { file, text -&gt; release.await(5, TimeUnit.SECONDS); SceneWriter.writeAtomically(file, text) }</ID>
+    <ID>MaxLineLength:SceneManagerBackgroundSaveTest.kt$SceneManagerBackgroundSaveTest$private val failures = mutableListOf&lt;SceneAction.SaveFailed&gt;().also { list -&gt; events.subscribe&lt;SceneAction.SaveFailed&gt; { list += it } }</ID>
+    <ID>MaxLineLength:SceneManagerBindPoseTest.kt$SceneManagerBindPoseTest$assertEquals(SkeletonPose(skeleton).localTransforms.toList(), component.pose.localTransforms.toList(), go.name)</ID>
+    <ID>MaxLineLength:SceneManagerBindPoseTest.kt$SceneManagerBindPoseTest$private val manager = SceneManager(assets, EventSystem(), Serializer(), mockk(relaxed = true), mockk(relaxed = true))</ID>
+    <ID>MaxLineLength:SceneManagerPrefabTest.kt$SceneManagerPrefabTest$private val manager by lazy { SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), logger) }</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$Thread { runCatching { scene.addChild(GameObject("Late")) }.onFailure { failure = it } }.apply { start(); join() }</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$assertEquals(Vector3f(0.5f), loaded.lid().getComponent&lt;Transform&gt;()!!.scale, "the instance follows its edited prefab")</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$loaded.children.single { it.name == "Parent" }.children.single().components.removeAll { it is NativeScriptComponent }</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$node.components.forEach { assertSame(node, it.gameObject, "${node.name}.${it.name}"); assertNotEquals(-1, it.uId) }</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$private fun manager()</ID>
+    <ID>MaxLineLength:SceneManagerPrepareTest.kt$SceneManagerPrepareTest$s.addChild(GameObject("Parent").addComponent(Transform()).also { it.addChild(GameObject("Child").addComponent(Transform())) })</ID>
     <ID>MaxLineLength:ScenePhysicsQueries.kt$ScenePhysicsQueries$fun</ID>
     <ID>MaxLineLength:ScenePhysicsQueries.kt$ScenePhysicsQueries.Companion$internal</ID>
     <ID>MaxLineLength:ScenePhysicsQueries.kt$ScenePhysicsQueries.Companion.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:ScenePlaySnapshotTest.kt$ScenePlaySnapshotTest$val manager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:SceneScripts.kt$SceneScripts$ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes, hosts = hosts)</ID>
+    <ID>MaxLineLength:SceneWriterTest.kt$SceneWriterTest$SceneWriter.writeAtomically(file, "new", failing(1) { FileSystemException(file.path, null, "in use") }, sleeps::add)</ID>
+    <ID>MaxLineLength:SceneWriterTest.kt$SceneWriterTest$SceneWriter.writeAtomically(file, "new", { from, _ -&gt; throw NoSuchFileException(from.toString()) }, sleeps::add)</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$OutdatedSchemaException$"This ${kind.label} was saved by an older Skate version (format $found, current ${kind.currentSchema}) and can no "</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$OutdatedSchemaException$/** No upgrade-on-load code while the engine is a work in progress (GameEngine.md rule 8). The message is shown to the user as is. */</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$SchemaMigrations.Companion$// v0 -&gt; v1 only adds the schema field. Later layout changes bump the schema without a migration (rule 8), so older</ID>
@@ -3116,6 +3324,9 @@
     <ID>MaxLineLength:SystemOrdering.kt$SystemOrdering$system.runsAfter.forEach { declared -&gt; matches(declared).filter { it !== system }.forEach { after.getValue(system).add(it) } }</ID>
     <ID>MaxLineLength:SystemOrdering.kt$SystemOrdering$system.runsBefore.forEach { declared -&gt; matches(declared).filter { it !== system }.forEach { after.getValue(it).add(system) } }</ID>
     <ID>MaxLineLength:SystemOrdering.kt$SystemOrdering$val</ID>
+    <ID>MaxLineLength:SystemOrderingTest.kt$SystemOrderingTest$A : Probe</ID>
+    <ID>MaxLineLength:SystemOrderingTest.kt$SystemOrderingTest$B : Probe</ID>
+    <ID>MaxLineLength:SystemOrderingTest.kt$SystemOrderingTest$C : Probe</ID>
     <ID>MaxLineLength:TakeControl.kt$TakeControl$map.define(ActionDefinition(ACTION, InputContext.GAMEPLAY, "Camera", defaults = listOf(ActionBinding.Key('T'.code))))</ID>
     <ID>MaxLineLength:TakeControlSystem.kt$TakeControlSystem$.</ID>
     <ID>MaxLineLength:TakeControlSystem.kt$TakeControlSystem$c.heldFlyCameras = flyCameras.entities.mapNotNull { it.getComponent&lt;FreeFlyCameraComponent&gt;()?.takeIf { f -&gt; f.enabled } }</ID>
@@ -3123,6 +3334,9 @@
     <ID>MaxLineLength:TakeControlSystem.kt$TakeControlSystem$if (c.actionId.isNotEmpty() &amp;&amp; c.actionId !in pressed &amp;&amp; reader?.wasActionPressed(c.actionId) == true) pressed += c.actionId</ID>
     <ID>MaxLineLength:TakeControlSystem.kt$TakeControlSystem$t.getComponent&lt;TakeControlComponent&gt;()?.takeIf { it.buttonName.isNotEmpty() &amp;&amp; it.buttonName == go.name }</ID>
     <ID>MaxLineLength:TakeControlSystem.kt$TakeControlSystem$val sharing = characters.entities.filter { go -&gt; go.getComponent&lt;TakeControlComponent&gt;()?.let { it.enabled &amp;&amp; it.actionId == action } == true }</ID>
+    <ID>MaxLineLength:TakeControlSystemTest.kt$TakeControlSystemTest$listOf(free, walker, skater, walkerCamera, skaterCamera, GameObject("HUD").also { it.addChild(button) }).forEach { scene.addChild(it) }</ID>
+    <ID>MaxLineLength:TakeControlSystemTest.kt$TakeControlSystemTest$private val skaterCamera = camera("SkaterCamera", Vector3f(40f, 2f, 4f)).addComponent(FollowCameraComponent(targetName = "Skater"))</ID>
+    <ID>MaxLineLength:TakeControlSystemTest.kt$TakeControlSystemTest$private val walkerCamera = camera("WalkerCamera", Vector3f(1f, 2f, 4f)).addComponent(FollowCameraComponent(targetName = "Walker"))</ID>
     <ID>MaxLineLength:Tattoos.kt$Tattoos$fun</ID>
     <ID>MaxLineLength:TerrainAssetStore.kt$TerrainAssetStore$*</ID>
     <ID>MaxLineLength:TerrainAssetStore.kt$TerrainAssetStore$fun</ID>
@@ -3158,6 +3372,7 @@
     <ID>MaxLineLength:TerrainChunkData.kt$TerrainChunkData$return heights.size * 4L + (splat?.size ?: 0) + (biomeIds?.size ?: 0) + (paintedBiomeIds?.size ?: 0) + scatter.size * 64L</ID>
     <ID>MaxLineLength:TerrainComponent.kt$TerrainComponent$private fun quads(): Int</ID>
     <ID>MaxLineLength:TerrainComponent.kt$fun</ID>
+    <ID>MaxLineLength:TerrainComponentRegistrationTest.kt$TerrainComponentRegistrationTest$stamps.add(TerrainStamp(footprint = StampFootprint.CIRCLE, x = 10f, y = 3f, z = -20f, radius = 12f, mode = StampMode.RAISE_TO))</ID>
     <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$assertEquals(0.2f, TerrainGenerator.curve(listOf(CurvePoint(0f, 0f), CurvePoint(0.4f, 0.2f), CurvePoint(1f, 1f)), 0.4f), 1e-6f)</ID>
     <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$runtime.ensureBuilt(TerrainKey(128f, 1f, 32, 40f, TerrainPreset.ISLAND.recipe(), emptyList(), seed, "terrain/T", 0), parallel = false)</ID>
     <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$terrain.stamps += TerrainStamp(footprint = StampFootprint.CIRCLE, radius = 8f, y = 2f, mode = StampMode.RAISE_TO, priority = 2)</ID>
@@ -3266,6 +3481,10 @@
     <ID>MaxLineLength:TerrainScatterEntitySystem.kt$TerrainScatterEntitySystem$val record = if (store.chunkCount == 0) null else store.record(ScatterItemKey(entries[key.entry].rule.id, key.cx, key.cz, key.key))</ID>
     <ID>MaxLineLength:TerrainScatterEntitySystem.kt$TerrainScatterEntitySystem$val transform = floatArrayOf(t.translation.x, t.translation.y, t.translation.z, q.x, q.y, q.z, q.w, t.scale.x, t.scale.y, t.scale.z)</ID>
     <ID>MaxLineLength:TerrainScatterEntitySystem.kt$TerrainScatterEntitySystem.Spawn$val item: ScatterInstance?</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$assertTrue(actual.equals(org.joml.Matrix4f().rotationY(item.yaw), 1e-4f), "rotation for yaw ${item.yaw}: $r")</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$assertTrue(all.count { it &lt;= near } in 1 until cap &amp;&amp; cap &lt; all.size, "near ${all.count { it &lt;= near }}, cap $cap, all ${all.size}")</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$fun nearItems()</ID>
+    <ID>MaxLineLength:TerrainScatterEntitySystemTest.kt$TerrainScatterEntitySystemTest$val model = Rig(maxEntities = 5).apply { setRule(rule(maxEntities = 5, prefab = "", model = "Models/rock.obj")) }</ID>
     <ID>MaxLineLength:TerrainScatterRenderer.kt$TerrainScatterRenderer$chunkMin: Vector3f</ID>
     <ID>MaxLineLength:TerrainScatterRenderer.kt$TerrainScatterRenderer$for (batch in r.batches) if (modelRenderer.drawInstanced(batch, shader, simple, count)) instancesDrawn += count</ID>
     <ID>MaxLineLength:TerrainScatterRenderer.kt$TerrainScatterRenderer$for (batch in r.batches) modelRenderer.drawInstanced(batch, shader, simple = true, count = count, shadow = true)</ID>
@@ -3344,6 +3563,12 @@
     <ID>MaxLineLength:TrailPatchMesh.kt$TrailPatchMesh$if (indices.size &lt; indexCapacity) indices = indices.copyOf(maxOf(indexCapacity, indices.size * 2, QUADS * QUADS * 6))</ID>
     <ID>MaxLineLength:TrailPatchMesh.kt$TrailPatchMesh.Companion$fun</ID>
     <ID>MaxLineLength:TrailStampSystem.kt$TrailStampSystem$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest$com.pafoid.skate.engine.gameplay.trails.TrailWriters.crater(skater.getComponent&lt;TrailWriterComponent&gt;()!!, Vector3f(0f, 0f, -6f), Vector3f(0f, 0f, 1f), 8f)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$if (from.x in 2f..4f &amp;&amp; from.y &gt;= 0.5f &amp;&amp; to.y &lt;= 0.5f) return PhysicsHit(ramp, Vector3f(from.x, 0.5f, from.z), Vector3f(0f, 1f, 0f), 0f)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
+    <ID>MaxLineLength:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$return PhysicsHit(terrainObject, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), from.y / (from.y - to.y))</ID>
     <ID>MaxLineLength:TrailStateService.kt$TrailStateService$fun</ID>
     <ID>MaxLineLength:TrailStateService.kt$TrailStateService$fun header(bytes: ByteArray): Header</ID>
     <ID>MaxLineLength:TrailStore.kt$TrailStore$if (!(radius &gt; 0f) || !(strength &gt; 0f) || !ax.isFinite() || !az.isFinite() || !bx.isFinite() || !bz.isFinite()) return false</ID>
@@ -3361,6 +3586,7 @@
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$c.pending += TrailStampRequest(at.x, at.z, at.x + d.x * length, at.z + d.z * length, at.y, c.bodyRadius, strength, TrailStampKind.BODY)</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$c.pending += TrailStampRequest(cx - f.x * half, cz - f.z * half, cx + f.x * half, cz + f.z * half, feet.y, c.footRadius, c.footStrength, TrailStampKind.FOOT)</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$if (last != null) c.pending += TrailStampRequest(last.x, last.z, p.x, p.z, p.y, c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL)</ID>
+    <ID>MaxLineLength:TransformSystemParentCacheTest.kt$TransformSystemParentCacheTest$assertEquals(Matrix4f(parent.transform.worldMatrix).mul(child.transform.localMatrix), child.transform.worldMatrix)</ID>
     <ID>MaxLineLength:TraversalSensor.kt$TraversalBands$/** An inspector edit can break the band order: positive reaches, steps under vaults under ledges, nothing negative. */</ID>
     <ID>MaxLineLength:TraversalSensor.kt$TraversalBands$ledgeMaxHeight = ledgeMaxHeight.coerceAtLeast(vaultMax)</ID>
     <ID>MaxLineLength:TraversalSensor.kt$TraversalBands$reach = reach.coerceAtLeast(MIN_BAND)</ID>
@@ -3484,6 +3710,7 @@
     <ID>MaxLineLength:VegetationRenderer.kt$VegetationRenderer.Draw$class</ID>
     <ID>MaxLineLength:VehicleComponent.kt$VehicleComponent$return pairs.map { pair -&gt; VehicleDifferential(pair[0], pair.getOrElse(1) { -1 }, engineTorqueRatio = 1f / pairs.size) }</ID>
     <ID>MaxLineLength:VehicleComponent.kt$VehicleComponent$val</ID>
+    <ID>MaxLineLength:VehicleComponentSerializationTest.kt$VehicleComponentSerializationTest$assertEquals(WheelConfig(Vector3f(wheel.offset), radius = 0.4f, steerable = true), wheel, "new wheel fields take their defaults")</ID>
     <ID>MaxLineLength:VehicleDrivetrain.kt$TransmissionMode.AUTO$/** Shifts by itself at [VehicleTransmission.shiftUpRpm] and [VehicleTransmission.shiftDownRpm]; a negative throttle selects reverse. */</ID>
     <ID>MaxLineLength:VehicleDrivetrain.kt$VehicleDifferential$/** Faster / slower wheel speed ratio at which all torque goes to the slower wheel (above 1; large for an open differential). */</ID>
     <ID>MaxLineLength:VehicleDrivetrain.kt$VehicleEngine$val</ID>
@@ -3494,6 +3721,7 @@
     <ID>MaxLineLength:WarpWindows.kt$WarpEditing$fun remove(clip: SkClip, name: String): SkClip</ID>
     <ID>MaxLineLength:WarpWindows.kt$WarpEditing$fun retime(windows: List&lt;SkWarpWindow&gt;, factor: Float)</ID>
     <ID>MaxLineLength:WarpWindows.kt$WarpEditing$return clip.mapWarpWindow(name) { it.copy(start = a, end = b) }.let { it.copy(warpWindows = it.warpWindows.sortedBy { w -&gt; w.start }) }</ID>
+    <ID>MaxLineLength:WaterComponentRegistrationTest.kt$WaterComponentRegistrationTest$assertSame(component, go.components.single { it.type == type }, "no component of type $type found for ${component.javaClass.simpleName}")</ID>
     <ID>MaxLineLength:WaterLod.kt$WaterLod$LodSettings.biased(ScreenErrorLod.select(errors, distance, projectionScale, MAX_PIXEL_ERROR * settings.pixelErrorScale), settings.bias, errors.size)</ID>
     <ID>MaxLineLength:WaterLod.kt$WaterLod$fun</ID>
     <ID>MaxLineLength:WaterMaterial.kt$WaterMaterial.Companion$fun</ID>
@@ -3813,6 +4041,7 @@
     <ID>NestedBlockDepth:NavGrid.kt$NavGrid$fun nearestSpan(position: Vector3f, maxDistance: Float): Int</ID>
     <ID>NestedBlockDepth:NavPathQuery.kt$NavPathQuery$fun step(budget: Int): Int</ID>
     <ID>NestedBlockDepth:PhysicsSystem.kt$PhysicsSystem$private fun syncRagdolls(fixedDt: Float)</ID>
+    <ID>NestedBlockDepth:PhysicsSystemSurfaceTest.kt$PhysicsSystemSurfaceTest$@ParameterizedTest @MethodSource("backends") fun contactFriction_FollowsTheSplat_AtARockIceBorder(backend: PhysicsBackend)</ID>
     <ID>NestedBlockDepth:ProjectExporter.kt$ProjectExporter$fun export(project: Project, options: ExportOptions = ExportOptions(), onProgress: (ExportProgress) -&gt; Unit = {}): ExportResult</ID>
     <ID>NestedBlockDepth:RagdollSystem.kt$RagdollSystem$override fun update(dt: Float)</ID>
     <ID>NestedBlockDepth:ReferenceCollector.kt$ReferenceCollector$fun collect(roots: Collection&lt;File&gt;): Set&lt;File&gt;</ID>
@@ -3854,6 +4083,7 @@
     <ID>NoBlankLineBeforeRbrace:Sprite.kt$Sprite$ </ID>
     <ID>NoConsecutiveBlankLines:Animation.kt$ </ID>
     <ID>NoConsecutiveBlankLines:BoneNameMapper.kt$BoneNameMapper$ </ID>
+    <ID>NoConsecutiveBlankLines:EnvironmentSystemTest.kt$EnvironmentSystemTest$ </ID>
     <ID>NoConsecutiveBlankLines:RenderBatch2D.kt$ </ID>
     <ID>NoConsecutiveBlankLines:SkateTrickInput.kt$ </ID>
     <ID>NoEmptyClassBody:CameraFocusComponent.kt$CameraFocusTarget${ }</ID>
@@ -3872,6 +4102,7 @@
     <ID>NoSemicolons:Transport.kt$Channel.UNRELIABLE$;</ID>
     <ID>NoTrailingSpaces:AnimationSampler.kt$AnimationSampler$ </ID>
     <ID>NoTrailingSpaces:AudioComponent.kt$AudioComponent$ </ID>
+    <ID>NoTrailingSpaces:AudioComponentTest.kt$AudioComponentTest$ </ID>
     <ID>NoTrailingSpaces:DebugRenderer.kt$DebugRenderer$ </ID>
     <ID>NoTrailingSpaces:DirectionalLightSystem.kt$DirectionalLightSystem$ </ID>
     <ID>NoTrailingSpaces:StringManagerTest.kt$StringManagerTest$ </ID>
@@ -4260,6 +4491,7 @@
     <ID>ReturnCount:TextureLoader.kt$TextureLoader$private fun cookedBlocks(filePath: String): TextureData?</ID>
     <ID>ReturnCount:TextureLoader.kt$TextureLoader$private fun cookedFile(filePath: String): File?</ID>
     <ID>ReturnCount:TrailStampSystem.kt$TrailStampSystem$fun onMarker(go: GameObject, marker: String)</ID>
+    <ID>ReturnCount:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
     <ID>ReturnCount:TrailStore.kt$TrailStore$fun changesSince(since: Long, changed: MutableList&lt;TrailTile&gt;, removed: MutableList&lt;Long&gt;): Boolean</ID>
     <ID>ReturnCount:TrailStore.kt$TrailStore$fun near(t: TrailTile): Boolean</ID>
     <ID>ReturnCount:TrailWriters.kt$TrailWriters$fun stride(c: TrailWriterComponent, feet: Vector3f, forward: Vector3f, grounded: Boolean, dt: Float, now: Float)</ID>
@@ -4335,6 +4567,7 @@
     <ID>SpacingBetweenDeclarationsWithAnnotations:HeightfieldCollider3D.kt$HeightfieldCollider3D.Pending$@Volatile var dropped = false</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:LoopbackPrediction.kt$LoopbackPredictionComponent$@Transient @Readout var interpolationLag = 0f</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:OceanRuntime.kt$OceanRuntime$@Volatile private var generation = 0L</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:PhysicsSystemWaterTest.kt$PhysicsSystemWaterTest$@Test fun runningScene_FloatsACrateOnTheOcean_NotOnLandNorInACutOut_AndPublishesWaterEvents()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:PlatformDecoders.kt$PlatformDecoders$@Volatile private var audioOverride: AudioDecoder? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:PlatformDecoders.kt$PlatformDecoders$@Volatile private var fontsOverride: FontSource? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ProjectSurfaceTypesTest.kt$ProjectSurfaceTypesTest$@AfterEach fun tearDown()</ID>
@@ -4496,6 +4729,7 @@
     <ID>SpacingBetweenDeclarationsWithComments:PhysicsSystem.kt$PhysicsSystem$/** Static world anchors created for joints with no connected body; removed with their joint. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PhysicsSystem.kt$PhysicsSystem$// Identity-keyed: joint/ragdoll components are data classes, so a reloaded scene's copy would equal the old one</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PhysicsSystem.kt$PhysicsSystem.TerrainColliders$/** Chunk indices with bodies frozen over them: their colliders are added first. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:PhysicsSystemWaterTest.kt$PhysicsSystemWaterTest$/** * A crate floats on the ocean; crates over land and inside a raised tank's rectangle fall; water events are * published. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PrefabsGenerator.kt$PrefabsGenerator$// The surface sets the board's roll and landing sounds.</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PrefabsGenerator.kt$PrefabsGenerator.Companion$/** Below the floor's top (y = 0), so the coping is a climbable edge. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:PrefabsGenerator.kt$PrefabsGenerator.Companion$/** Follows the skater from the nearest zone spot. */</ID>
@@ -4638,6 +4872,8 @@
     <ID>SpreadOperator:TerrainStreamingSystem.kt$TerrainStreamingSystem$(*futures.toTypedArray())</ID>
     <ID>SpreadOperator:UiRenderSystem.kt$UiRenderSystem$(key, *args.toTypedArray())</ID>
     <ID>SpreadOperator:UiRenderSystem.kt$UiRenderSystem$(key, quantity, *args.toTypedArray())</ID>
+    <ID>StringTemplate:BuoyancySystemTest.kt$BuoyancySystemTest$${backend}</ID>
+    <ID>StringTemplate:PoweredRagdollTest.kt$PoweredRagdollTest$${powered}</ID>
     <ID>StringTemplate:ProjectExporter.kt$ProjectExporter.Companion$${flags}</ID>
     <ID>StringTemplate:ScatterStateStore.kt$ScatterStateStore$${budgetBytes}</ID>
     <ID>StringTemplate:SteamLogFilterTest.kt$SteamLogFilterTest$${REDACTED}</ID>
@@ -4870,6 +5106,13 @@
     <ID>UnusedParameter:KeyListener.kt$KeyListener$window: Long</ID>
     <ID>UnusedParameter:MouseListener.kt$MouseListener$mods: Int</ID>
     <ID>UnusedParameter:MouseListener.kt$MouseListener$window: Long</ID>
+    <ID>UnusedPrivateProperty:AppearanceSystemTest.kt$AppearanceSystemTest$private val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf)</ID>
+    <ID>UnusedPrivateProperty:ContainerTransferTest.kt$ContainerTransferTest$private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }</ID>
+    <ID>UnusedPrivateProperty:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$// The floor's top is at y = 0, the platform's at y = 4 (x 1..5, z −2..2), the dynamic crate's at y = 1 private val floor = box("Floor", Vector3f(0f, -0.5f, 0f), Vector3f(10f, 0.5f, 10f), 0f)</ID>
+    <ID>UnusedPrivateProperty:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$private val crate = box("Crate", Vector3f(-2f, 0.5f, -2f), Vector3f(0.5f), 5f)</ID>
+    <ID>UnusedPrivateProperty:HealthSystemTest.kt$HealthSystemTest$private val system = HealthSystem(events, items)</ID>
+    <ID>UnusedPrivateProperty:InventorySystemTest.kt$InventorySystemTest$private val system = InventorySystem(events, db, slotsOf = { setOf("HEAD", "EYES") })</ID>
+    <ID>UnusedPrivateProperty:NavAgentSystemTest.kt$NavAgentSystemTest$val target = GameObject("Player").addComponent(Transform(Vector3f(3f, 0f, 0f))).also { scene.addChild(it) }</ID>
     <ID>UseCheckOrError:AssetsManager.kt$AssetsManager$throw IllegalStateException("attachAsyncLoading() was not called")</ID>
     <ID>UseCheckOrError:AudioSystem.kt$AudioSystem$throw IllegalStateException("sound buffer not loaded")</ID>
     <ID>UseCheckOrError:FakeAssetCodec.kt$FakeAssetCodec$throw IllegalStateException("bad $path")</ID>
