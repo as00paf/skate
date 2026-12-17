@@ -36,8 +36,6 @@ import imgui.flag.ImGuiCol
 import imgui.internal.ImGui.beginChild
 import imgui.internal.ImGui.button
 import imgui.internal.ImGui.combo
-import imgui.internal.ImGui.endChild
-import imgui.internal.ImGui.inputText
 import imgui.internal.ImGui.sameLine
 import imgui.type.ImInt
 import imgui.type.ImString

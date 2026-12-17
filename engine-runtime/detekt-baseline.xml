@@ -78,7 +78,6 @@
     <ID>ComplexCondition:ScatterItem.kt$ScatterItem$s != null &amp;&amp; k != null &amp;&amp; !released &amp;&amp; s.generation == generation</ID>
     <ID>ComplexCondition:ScriptParameters.kt$ScriptParameters$s.length &gt;= 2 &amp;&amp; (s[0] == '"' || s[0] == '\'') &amp;&amp; s.last() == s[0]</ID>
     <ID>ComplexCondition:SelectionOutline.kt$SelectionOutline$renderComponent != null &amp;&amp; renderComponent.enabled &amp;&amp; renderComponent.model != null &amp;&amp; go.getComponent&lt;Transform&gt;()?.enabled == true</ID>
-    <ID>ComplexCondition:SplashRenderer.kt$SplashTimeline.Companion$imageWidth &lt;= 0 || imageHeight &lt;= 0 || targetWidth &lt;= 0 || targetHeight &lt;= 0</ID>
     <ID>ComplexCondition:SteamPublishTarget.kt$pattern.startsWith("/") || pattern.startsWith("\\") || (pattern.length &gt; 1 &amp;&amp; pattern[1] == ':')</ID>
     <ID>ComplexCondition:SwimSystem.kt$SwimSystem$(entering || leaving) &amp;&amp; water.present &amp;&amp; (fast || after == SwimState.DIVE_IN)</ID>
     <ID>ComplexCondition:TerrainAssets.kt$TerrainAssets$!rebuilt &amp;&amp; last != null &amp;&amp; last.first == ref &amp;&amp; last.second == v</ID>
@@ -200,7 +199,6 @@
     <ID>CyclomaticComplexMethod:PhysicsSystem.kt$PhysicsSystem$fun onFrame(dt: Float, alpha: Float)</ID>
     <ID>CyclomaticComplexMethod:PhysicsSystem.kt$PhysicsSystem$private fun syncRagdolls(fixedDt: Float)</ID>
     <ID>CyclomaticComplexMethod:PoseSolver.kt$PoseSolver$fun solve(seq: LandmarkSequence, name: String, options: SolveOptions = SolveOptions()): SolvedMotion</ID>
-    <ID>CyclomaticComplexMethod:PostProcessProfile.kt$PostProcessProfile$fun writeParam(param: PostProcessParam, out: PostProcessSettings)</ID>
     <ID>CyclomaticComplexMethod:PrefabCatalog.kt$PrefabCatalog$fun shape(type: PrefabType): ObstacleShape?</ID>
     <ID>CyclomaticComplexMethod:PrefabsGenerator.kt$PrefabsGenerator$fun spawn(type: PrefabType, position: Vector3f? = null, material: MaterialType? = null): GameObject</ID>
     <ID>CyclomaticComplexMethod:ProjectExporter.kt$ProjectExporter$fun export(project: Project, options: ExportOptions = ExportOptions(), onProgress: (ExportProgress) -&gt; Unit = {}): ExportResult</ID>
@@ -556,7 +554,6 @@
     <ID>LongParameterList:OceanRuntime.kt$OceanRuntime.Companion$( layout: TerrainLayout, overview: TerrainOverview?, heightAt: (Float, Float) -&gt; Float, x: Float, y: Float, z: Float, seaLevel: Float, )</ID>
     <ID>LongParameterList:ParticleEmitter.kt$ParticleEmitter$( var playOnStart: Boolean = true, var looping: Boolean = true, var duration: Float = 5f, var maxParticles: Int = 256, var emissionRate: Float = 20f, var burstCount: Int = 0, var shape: EmissionShape = EmissionShape.CONE, var shapeRadius: Float = 0.2f, var coneAngle: Float = 20f, @Contextual val boxSize: Vector3f = Vector3f(1f, 1f, 1f), var lifetimeMin: Float = 1f, var lifetimeMax: Float = 2f, var speedMin: Float = 1f, var speedMax: Float = 2f, /** 1 = constant speed, 0 = slows to a stop. */ var endSpeedScale: Float = 1f, /** World space. */ @Contextual val gravity: Vector3f = Vector3f(0f, 0f, 0f), var startSize: Float = 0.3f, var endSize: Float = 0.1f, @Contextual val startColor: Vector4f = Vector4f(1f, 1f, 1f, 1f), @Contextual val endColor: Vector4f = Vector4f(1f, 1f, 1f, 0f), /** Empty draws a soft round dot. */ var texturePath: String = "", var atlasColumns: Int = 1, var atlasRows: Int = 1, var animateFrames: Boolean = true, /** Otherwise alpha blending. */ var additive: Boolean = false, /** 0 picks a random one each start. */ var seed: Int = 0, )</ID>
     <ID>LongParameterList:PauseMenu.kt$PauseMenuSystem$( private val setFrozen: (Boolean) -&gt; Unit, val actions: PauseMenuActions = PauseMenuActions(), private val toggleLanguage: () -&gt; Unit = {}, private val volume: () -&gt; Float = { 1f }, private val setVolume: (Float) -&gt; Unit = {}, private val defer: (() -&gt; Unit) -&gt; Unit = { it() }, private val options: GameOptions = GameOptions(), /** Where option choices are saved (null: kept for this session only). */ private val settings: () -&gt; GameSettingsStore? = { null }, private val inputContexts: () -&gt; InputContextStack? = { null }, )</ID>
-    <ID>LongParameterList:PickingPass.kt$PickingPass$( private val pickingTexture: PickingTexture, private val pickingShader3D: Shader, private val renderer2D: Renderer2D, private val pickingShader: Shader, private val modelRenderer: ModelRenderer, private val cameraManager: CameraManager, /** Extra id draws after the meshes (water surfaces). */ private val extraPicking: (Scene) -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:PostProcessPass.kt$PostProcessPass$( private val frameBuffer: FrameBuffer, private val useFbo: Boolean, private val bloomShader: Shader, private val tonemapShader: Shader, private val gammaShader: Shader, private val fxaaShader: Shader, private val ssaoShader: Shader, private val vaoLoader: VAOLoader, private val settings: PostProcessSettings = PostProcessSettings(), val config: PostProcessConfig = PostProcessConfig(), )</ID>
     <ID>LongParameterList:PrefabsGenerator.kt$PrefabsGenerator$( name: String, type: PrefabType, position: Vector3f, material: MaterialType?, hulls: List&lt;List&lt;Vector3f&gt;&gt;, friction: Float, )</ID>
     <ID>LongParameterList:ProjectCodeCompiler.kt$ProjectCodeCompiler$( root: File, sources: List&lt;File&gt;, compileClasspath: List&lt;File&gt;, plugin: File, cacheDir: File, jar: File, key: String, start: Long, )</ID>
@@ -601,7 +598,6 @@
     <ID>LongParameterList:SocketMath.kt$SocketMath$( boneGlobal: Matrix4f, socket: Socket, offset: Vector3f, rotationDeg: Vector3f, scale: Vector3f, out: Matrix4f = Matrix4f(), )</ID>
     <ID>LongParameterList:SpatialAudio.kt$SpatialAudio$( listenerPos: Vector3f, listenerVel: Vector3f, sourcePos: Vector3f, sourceVel: Vector3f, dopplerFactor: Float = 1f, speedOfSound: Float = DEFAULT_SPEED_OF_SOUND )</ID>
     <ID>LongParameterList:SpawnLoading.kt$SpawnLoadingSystem$( /** Whether the host is in Play (the engine's runtime flag; `Scene.isRunning` lags it by one frame). */ private val playing: () -&gt; Boolean, private val setFrozen: (Boolean) -&gt; Unit, /** Starts loading the spawn area; null when nothing streams. */ private val prefetch: () -&gt; CompletableFuture&lt;Unit&gt;?, private val clock: () -&gt; Long = JSystem::nanoTime, private val showDelayNanos: Long = SHOW_DELAY_NANOS, private val timeoutNanos: Long = TIMEOUT_NANOS, private val report: (String) -&gt; Unit = {}, )</ID>
-    <ID>LongParameterList:SplashRenderer.kt$SplashRenderer$( private val vaoLoader: VAOLoader, private val shader: () -&gt; Shader, private val loadTexture: (String) -&gt; Texture, private val bindTarget: () -&gt; Unit = {}, private val endTarget: () -&gt; Unit = {}, private val targetSize: () -&gt; Pair&lt;Int, Int&gt; = { 0 to 0 }, private val clock: () -&gt; Double = { System.nanoTime() / NANOS_PER_SECOND }, )</ID>
     <ID>LongParameterList:SteamCmdManager.kt$SteamCmdManager$( install: SteamCmdInstall, username: String, target: SteamPublishTarget, contentRoot: File, stagingDir: File, values: BuildDescriptionValues, preview: Boolean, cancel: SteamCmdCancel = SteamCmdCancel(), onLine: (String) -&gt; Unit = {}, )</ID>
     <ID>LongParameterList:StreamingRings.kt$Focus$(x: Float, z: Float, vx: Float = 0f, vz: Float = 0f, physics: Boolean = true, radiusScale: Float = 1f, priority: Int = 0)</ID>
     <ID>LongParameterList:SurfaceProbe.kt$SurfaceProbe$(x: Float, z: Float, top: Float, bottom: Float, layerMask: Int, mode: SurfaceHitMode, out: SurfaceHits)</ID>
@@ -767,7 +763,6 @@
     <ID>MaxLineLength:ActionMap.kt$ActionMap$.</ID>
     <ID>MaxLineLength:ActionMap.kt$ActionMap$BindingProfile(name, overrides = LinkedHashMap&lt;String, List&lt;ActionBinding&gt;&gt;(pending).apply { putAll(overrides) })</ID>
     <ID>MaxLineLength:ActionPlaceholders.kt$ActionPlaceholders$return PATTERN.replace(text) { m -&gt; cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }</ID>
-    <ID>MaxLineLength:ActionQuery.kt$ActionQuery.Companion$fun</ID>
     <ID>MaxLineLength:AiDebugDraw.kt$AiDebugDraw$if (tuning.hearing) circle(Vector3f(eye.x, eye.y - tuning.eyeHeight + LIFT, eye.z), HEARING_REFERENCE * tuning.hearingRange, HEARING, lines)</ID>
     <ID>MaxLineLength:AiFlee.kt$AiFlee$/** Floods the walkable floor connected to [position] out to [radius] (m) and takes the cell farthest from [threat]. */</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$fun</ID>
@@ -1144,7 +1139,6 @@
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$private fun climbableOf(go: GameObject?): ClimbableComponent?</ID>
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$return Plan(ClipMove(pinAfterWindows(path, clip, target.y), clip.duration, Vector3f(dir).mul(speed.coerceAtLeast(0f))), null)</ID>
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$return path.map { p -&gt; if (p.time &gt; end) WarpPoint(p.time, Vector3f(p.position.x, y, p.position.z), p.yaw) else p }</ID>
-    <ID>MaxLineLength:Climb.kt$ClimbPlanner$val</ID>
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$val floor = queries.raycast(Vector3f(before.x, reading.edge.y - TOP_INSET, before.z), Vector3f(before.x, feet.y - TOP_BELOW, before.z), layerMask, exclude)</ID>
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$val hit = queries.raycast(Vector3f(feet).add(0f, GROUND_ABOVE, 0f), Vector3f(feet).sub(0f, below, 0f), layerMask, exclude) ?: return null</ID>
     <ID>MaxLineLength:Climb.kt$ClimbPlanner$val hit = queries.raycast(from, Vector3f(from).fma(-(tuning.wallGap + WALL_PROBE), hold.normal), layerMask, exclude)</ID>
@@ -1265,7 +1259,6 @@
     <ID>MaxLineLength:DecodedModel.kt$DecodedModel$/** Decoded on a worker with every material texture, so the main thread only uploads. Build or discard it exactly once. */</ID>
     <ID>MaxLineLength:DeformationField.kt$DeformationField$if (v.originX != s.originX || v.originZ != s.originZ || v.revision &lt; s.store.resetRevision) refreshAll = true</ID>
     <ID>MaxLineLength:DestructibleComponent.kt$DestructibleComponent$((explosionDamage.isFinite() &amp;&amp; explosionDamage &gt; 0f) || (explosionImpulse.isFinite() &amp;&amp; explosionImpulse &gt; 0f))</ID>
-    <ID>MaxLineLength:DestructionDustSystem.kt$DestructionDustSystem$val done = l.go.parent == null || (l.age &gt; MIN_AGE &amp;&amp; l.emitter.runtime.isFinished) || l.age &gt; l.emitter.lifetimeMax + GRACE</ID>
     <ID>MaxLineLength:DestructionReplication.kt$DestructionReplicationClient$/** Takes a broken prop out of the scene when the destruction service can't break or show it (not destructible here). */</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$/** A weapon's or script's hit: lowers a health-less destructible's integrity (health props are `HealthSystem`'s). */</ID>
     <ID>MaxLineLength:DestructionSystem.kt$DestructionSystem$DestructibleDamaged(target, event.applied, event.remaining, Vector3f(last?.point ?: positionOf(target)), last?.type ?: DEFAULT_HIT_TYPE)</ID>
@@ -1488,7 +1481,6 @@
     <ID>MaxLineLength:Filters.kt$Filters$fun resample(clip: SkClip, fps: Float = clip.fps): SkClip</ID>
     <ID>MaxLineLength:FirstPersonCameraRig.kt$FirstPersonCameraRig$fun</ID>
     <ID>MaxLineLength:FirstPersonCameraRig.kt$FirstPersonCameraRig$val delta = Math.toDegrees(MotionMath.wrapAngle(Math.toRadians((yaw - s.yaw).toDouble()).toFloat()).toDouble()).toFloat()</ID>
-    <ID>MaxLineLength:FlickRecognizer.kt$FlickRecognizer$times.indices.filter { end - times[it] &lt;= settings.windowSec }.forEach { add(times[it], points[it].x, points[it].y) }</ID>
     <ID>MaxLineLength:FlickRecognizer.kt$FlickSettings$/** Degrees between two samples above which it is a move straight across (keys jumping from K to I+J), not a circle. */</ID>
     <ID>MaxLineLength:FlickSystem.kt$FlickSystem$val character = if (flick.characterName.isBlank()) go else scene.findFirstByName(flick.characterName, exclude = go)</ID>
     <ID>MaxLineLength:FogCycle.kt$FogCycle$Step.HEIGHT -&gt; { env.fogMode = FogMode.EXP2; env.fogDensity = 0.06f; env.fogHeight = 0f; env.fogHeightFalloff = 0.35f }</ID>
@@ -1898,11 +1890,9 @@
     <ID>MaxLineLength:Ledge.kt$LedgePlanner$private</ID>
     <ID>MaxLineLength:Ledge.kt$LedgePlanner$return (hold.offset + stick.coerceIn(-1f, 1f) * tuning.shimmySpeed * dt).coerceIn(range.start, range.endInclusive)</ID>
     <ID>MaxLineLength:Ledge.kt$LedgePlanner$return queries.overlap(shape, center, Quaternionf().rotateY(yaw), layerMask, exclude).any { !ignoreObstacle || it !== obstacle }</ID>
-    <ID>MaxLineLength:Ledge.kt$LedgePlanner$val</ID>
     <ID>MaxLineLength:Ledge.kt$LedgePlanner$val top = queries.raycast(Vector3f(overTop).add(0f, PROBE, 0f), Vector3f(overTop).sub(0f, PROBE, 0f), layerMask, exclude) ?: return false</ID>
     <ID>MaxLineLength:LightBuffer.kt$LightBuffer$BufferDesc(BufferUsage.UNIFORM, LightPacking.MAX_LIGHTS.toLong() * LightPacking.BYTES_PER_LIGHT, BufferUpdate.DYNAMIC)</ID>
     <ID>MaxLineLength:LightCulling.kt$LightCulling$fun</ID>
-    <ID>MaxLineLength:LightingUniformsLoader.kt$LightingUniformsLoader$* Sun, ambient, shadow, fog and tone curve; point and spot lights go through [com.pafoid.skate.engine.render.lighting.LightBuffer].</ID>
     <ID>MaxLineLength:LightingUniformsLoader.kt$LightingUniformsLoader$for (s in 0 until local) localLayers = maxOf(localLayers, frame.localSlots[s].baseLayer + frame.localSlots[s].layerCount)</ID>
     <ID>MaxLineLength:LightingUniformsLoader.kt$LightingUniformsLoader$shader.uploadFloat(LIGHT_TEXEL_NAMES[s], LocalShadows.texelWorldSize(1f, slot.tanHalfFov, frame.localResolution))</ID>
     <ID>MaxLineLength:LightingUniformsLoader.kt$LightingUniformsLoader.Companion$private val LIGHT_TEXEL_NAMES = Array(LocalShadows.MAX_SHADOWED_LIGHTS) { "${Uniforms.SHADOW_LIGHT_TEXEL}[$it]" }</ID>
@@ -1946,14 +1936,7 @@
     <ID>MaxLineLength:MaterialAsset.kt$MaterialAsset.Companion$if (p.name == MaterialSchema.Companion.Param.ALPHA_MODE || p.name == MaterialSchema.Companion.Param.ALPHA_CUTOFF) continue</ID>
     <ID>MaxLineLength:MaterialAsset.kt$MaterialAsset.Companion$require(asset.version &lt;= CURRENT_VERSION) { "Material version ${asset.version} is newer than supported $CURRENT_VERSION" }</ID>
     <ID>MaxLineLength:MaterialAsset.kt$MaterialAsset.Companion$return MaterialAsset(name, s.id, out, tex, material.doubleSided, material.alphaMode, material.alphaCutoff, material.shader, material.surface)</ID>
-    <ID>MaxLineLength:MaterialBinder.kt$MaterialBinder.Snapshot$values.contentEquals(o.values) &amp;&amp; textureIds.contentEquals(o.textureIds) &amp;&amp; textureSrgb.contentEquals(o.textureSrgb)</ID>
     <ID>MaxLineLength:MaterialOverride.kt$MaterialOverride$baseColorTexture = baseColorTexture?.takeIf { it.isNotBlank() }?.let { runCatching { loadTexture(it) }.getOrNull() } ?: base.baseColorTexture</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialParamDef$/** [srgbColor]: an authored colour (sRGB, as a colour picker shows it), uploaded converted to linear; alpha stays as is. */</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialParamDef$require(!srgbColor || type == ParamType.VEC3 || type == ParamType.VEC4) { "Colour param '$name' must be a VEC3 or VEC4" }</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialSchema.Companion$MaterialParamDef(Param.BASE_COLOR, ParamType.VEC4, Uniforms.BASE_COLOR, listOf(1f, 1f, 1f, 1f), srgbColor = true)</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialSchema.Companion$MaterialParamDef(Param.EMISSIVE_FACTOR, ParamType.VEC3, Uniforms.EMISSIVE_FACTOR, listOf(0f, 0f, 0f), srgbColor = true)</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialSchema.Companion$TextureSlotDef(Tex.BASE_COLOR, TextureSlots.BASE_COLOR, Uniforms.BASE_COLOR_TEXTURE, Uniforms.HAS_BASE_COLOR_TEXTURE, Uniforms.BASE_COLOR_TEXTURE_SRGB)</ID>
-    <ID>MaxLineLength:MaterialSchema.kt$MaterialSchema.Companion$TextureSlotDef(Tex.EMISSIVE, TextureSlots.EMISSIVE, Uniforms.EMISSIVE_TEXTURE, Uniforms.HAS_EMISSIVE_TEXTURE, Uniforms.EMISSIVE_TEXTURE_SRGB)</ID>
     <ID>MaxLineLength:MaterialSchema.kt$MaterialSchema.Companion$TextureSlotDef(Tex.METALLIC_ROUGHNESS, TextureSlots.METALLIC_ROUGHNESS, Uniforms.METALLIC_ROUGHNESS_TEXTURE, Uniforms.HAS_METALLIC_ROUGHNESS_TEXTURE)</ID>
     <ID>MaxLineLength:MaterialShaders.kt$MaterialShaders$val wanted = schema.params.map { it.uniform } + schema.textures.flatMap { listOfNotNull(it.samplerUniform, it.hasUniform) }</ID>
     <ID>MaxLineLength:MeshBuilder.kt$MeshBuilder$*</ID>
@@ -1997,9 +1980,7 @@
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.12f to 1f, 0.3f to 1f, 0.4f to 0f), RIGHT_HAND to keys(0f to 0f, 0.12f to 1f, 0.3f to 1f, 0.4f to 0f))</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f), RIGHT_HAND to keys(0f to 0f, 0.4f to 0f, 0.48f to 1f, 0.7f to 1f, 0.8f to 0f))</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f), RIGHT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f))</ID>
-    <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$ikCurves = spec.curves.map { (chain, keys) -&gt; SkIkCurve(chain, smooth = true, keys = keys.map { it.copy(time = it.time * d) }) }</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$private val ON_WALL = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to HOLDING, RIGHT_FOOT to HOLDING)</ID>
-    <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$val kept = if (start == 0f &amp;&amp; spec.keep.endInclusive == 1f) baked else ClipEditing.trim(baked, start, spec.keep.endInclusive * baked.duration)</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true))</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$windows = listOf(SkWarpWindow(PLANT, 0f, 0.2f, vertical = true), SkWarpWindow(LAND, 0.2f, 0.8f, vertical = true))</ID>
     <ID>MaxLineLength:MixamoParkourClips.kt$MixamoParkourClips$windows = listOf(SkWarpWindow(PLANT, 0f, 0.3f, vertical = true), SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true))</ID>
@@ -2176,7 +2157,6 @@
     <ID>MaxLineLength:PackedImportSettings.kt$PackedImportSettings$/** The pack stores a trimmed `.meta` under `&lt;pack path&gt;.meta`; `AssetPaths.localPath` extracts it beside the asset, so settings read as in the editor. */</ID>
     <ID>MaxLineLength:PackedImportSettings.kt$PackedImportSettings$return PackInput(AssetMeta.sidecarOf(asset).absolutePath, sidecarPath(packPath), TYPE, AssetMeta.encode(packed).toByteArray(Charsets.UTF_8))</ID>
     <ID>MaxLineLength:PackedStrings.kt$PackedStrings$packPath.startsWith("$PACK_DIR/") &amp;&amp; '/' !in packPath.removePrefix("$PACK_DIR/") &amp;&amp; packPath.endsWith(".properties")</ID>
-    <ID>MaxLineLength:ParkourClips.kt$ParkourClips$ikCurves = spec.curves.map { (chain, keys) -&gt; SkIkCurve(chain, smooth = true, keys = keys.map { it.copy(time = it.time * d) }) }</ID>
     <ID>MaxLineLength:ParkourClips.kt$ParkourClips$private val HANDS_ON_LEDGE = listOf(SkWeightKey(0f, 0f), SkWeightKey(0.15f, 1f), SkWeightKey(0.7f, 1f), SkWeightKey(0.9f, 0f))</ID>
     <ID>MaxLineLength:ParkourClips.kt$ParkourClips$windows = listOf(SkWarpWindow(LEDGE, 0f, 0.3f, vertical = true), SkWarpWindow(TOP, 0.3f, 0.8f, vertical = true))</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenu$addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent&lt;UIElementComponent&gt;()!!.height = 48f })</ID>
@@ -2185,7 +2165,6 @@
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuActions$/** Save and Load use [slot] of the engine's shared `gameSaves` (the slots scripts' `ctx.saves` see) current at each click. */</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent&lt;UIButtonComponent&gt;()?.labelKey = option.labelKey(value)</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent&lt;UIButtonComponent&gt;()?.labelKey = option.labelKey(valueOf(option))</ID>
-    <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$if (builtOptions == options.revision &amp;&amp; builtHidden == hidden &amp;&amp; builtHiddenEntries == hiddenEntries) return false</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$modalInput = inputContexts()?.push(InputContext.UI, MODAL_PRIORITY, ContextBlocking.ALL, owner = "pause-menu")</ID>
     <ID>MaxLineLength:Physics3DFactory.kt$Physics3DFactory$internal</ID>
     <ID>MaxLineLength:PhysicsBindings.kt$SceneScriptPhysics$return RaycastHitImpl(hit.gameObject?.let { ScriptEntityImpl(it, env) }, Vector3f(hit.point), Vector3f(hit.normal), hit.fraction * from.distance(to))</ID>
@@ -2698,7 +2677,6 @@
     <ID>MaxLineLength:SkateBailCraterSystem.kt$SkateBailCraterSystem$private val skaters = query(SkateStateComponent::class, TrailWriterComponent::class, Transform::class, topLevelOnly = true)</ID>
     <ID>MaxLineLength:SkateCharacter.kt$SkateCharacter$skate.intent = SkateIntent.read(input, skate.input, scheme, move, if (riding) tricks else SkateTrickInput.Frame())</ID>
     <ID>MaxLineLength:SkateCharacter.kt$SkateCharacter$val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)</ID>
-    <ID>MaxLineLength:SkateCharacter.kt$SkateCharacter.Companion$listOf(it.skate, it.comboState, it.trickInput, it.rider, it.locomotion, CharacterAnimationComponent(config.blendTimes))</ID>
     <ID>MaxLineLength:SkateFeature.kt$SkateFeature$systems.addSystem(SkateSurfaceParticlesSystem(physics.groundQueries, { hit -&gt; synchronized(surfaces) { surfaces.surfaceOf(hit) } }))</ID>
     <ID>MaxLineLength:SkateIntent.kt$SkateIntent.Companion$(if (actions.isDown(SkateActions.PUSH)) 1f else 0f) - (if (actions.isDown(SkateActions.BRAKE)) 1f else 0f)</ID>
     <ID>MaxLineLength:SkateIntent.kt$SkateIntent.Companion$*</ID>
@@ -2718,13 +2696,11 @@
     <ID>MaxLineLength:SkateSurfaceAudio.kt$SkateSurfaceAudioSystem$val hit = queries.raycast(Vector3f(origin).add(0f, PROBE_UP, 0f), Vector3f(origin).sub(0f, PROBE_DOWN, 0f), body.collisionMask, body)</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticles$/** The terrain's macro colour (pale beach sand, red desert sand); null when the hit is not a terrain with a macro map. */</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticles$if (impact &lt; t.landingParticleImpact) 0f else (impact * t.particleScalePerImpact).coerceIn(MIN_SCALE, t.maxParticleScale)</ID>
-    <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$Live(GameObject("SurfaceParticles").addComponent(Transform()).addComponent(emitter).also { it.isRuntimeOnly = true }, emitter)</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$SkateBailCrater.entered(before, state) -&gt; burst(go, skater, SkateSurfaceParticles.Kind.BAIL, t.bailParticleScale)</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$Track</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$if (burst(go, skater, SkateSurfaceParticles.Kind.TURN, t.turnParticleScale)) track.cooldown = t.turnParticleInterval</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val anchor = (if (skater.mounted &amp;&amp; kind != SkateSurfaceParticles.Kind.BAIL) findMountObject(scene, skater.rider.mountTargetName, go) else null) ?: go</ID>
-    <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val done = l.go.parent == null || (l.age &gt; MIN_AGE &amp;&amp; l.emitter.runtime.isFinished) || l.age &gt; l.emitter.lifetimeMax + GRACE</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem$val lateral = if (velocity != null &amp;&amp; track.moved &gt; 1) SkateSurfaceParticles.lateralAccel(track.velocity, velocity, dt) else 0f</ID>
     <ID>MaxLineLength:SkateSurfaceParticles.kt$SkateSurfaceParticlesSystem.Burst$data</ID>
     <ID>MaxLineLength:SkateSurfaceResponse.kt$SkateSurfaceResponse$/** On a slippery surface the travel turns from [current] toward [wanted] at a grip-scaled rate, so a carve slides. */</ID>
@@ -2769,7 +2745,6 @@
     <ID>MaxLineLength:SoundImportSettings.kt$SoundImportSettings$var end = if (s.loopEnd &gt; 0f) (s.loopEnd.toDouble() * sampleRate).roundToLong() else totalFrames ?: Long.MAX_VALUE</ID>
     <ID>MaxLineLength:SoundImportSettings.kt$fun readSoundImportSettings(sound: File): SoundImportSettings</ID>
     <ID>MaxLineLength:SoundLoader.kt$SoundLoader$"SoundBuffer: Loaded '${file.path}' - ${audio.channels} channels, ${audio.sampleRate}Hz, ${audio.bitsPerSample} bits"</ID>
-    <ID>MaxLineLength:SplashRenderer.kt$SplashTimeline$fun alpha(elapsed: Float): Float</ID>
     <ID>MaxLineLength:SpotFollow.kt$SpotFollow$/** Stands at the spot nearest the target, then follows it from that side within a distance range, at the spot's height. */</ID>
     <ID>MaxLineLength:SpotFollow.kt$SpotFollow$fun</ID>
     <ID>MaxLineLength:SpriteAtlas.kt$SpriteAtlas$require</ID>
@@ -3046,7 +3021,6 @@
     <ID>MaxLineLength:TextureLoader.kt$TextureLoader.Companion$TextureType.TEXTURE_2D</ID>
     <ID>MaxLineLength:TextureSampling.kt$TextureQualityLevel.Companion$fun</ID>
     <ID>MaxLineLength:TextureSampling.kt$TextureSampling.Companion$val filter = if (level == TextureQualityLevel.LOW) MinFilter.NEAREST_MIPMAP_LINEAR else MinFilter.LINEAR_MIPMAP_LINEAR</ID>
-    <ID>MaxLineLength:ToneUniforms.kt$ToneUniforms$ToneCurve.of(PostProcessResolver.authoredBoolean(config.projectDefaults, overrides, PostProcessParam.SCENE_FILMIC_CURVE))</ID>
     <ID>MaxLineLength:TrailFieldTexture.kt$TrailFieldTexture$class</ID>
     <ID>MaxLineLength:TrailPatchMesh.kt$TrailPatchMesh$chunk.normal(ci, cj, n00)</ID>
     <ID>MaxLineLength:TrailPatchMesh.kt$TrailPatchMesh$fun</ID>
@@ -3562,11 +3536,6 @@
     <ID>NoTrailingSpaces:AudioComponent.kt$AudioComponent$ </ID>
     <ID>NoTrailingSpaces:DebugRenderer.kt$DebugRenderer$ </ID>
     <ID>NoTrailingSpaces:DirectionalLightSystem.kt$DirectionalLightSystem$ </ID>
-    <ID>NoUnusedImports:PrefabsGenerator.kt$com.pafoid.skate.engine.assets.prefab.PrefabsGenerator.kt</ID>
-    <ID>NoUnusedImports:Project.kt$com.pafoid.skate.engine.project.Project.kt</ID>
-    <ID>NoUnusedImports:SkateControllerConfig.kt$com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig.kt</ID>
-    <ID>NoUnusedImports:SkateSystems.kt$com.pafoid.skate.engine.ecs.systems.SkateSystems.kt</ID>
-    <ID>NoUnusedImports:SpotCameraTuning.kt$com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning.kt</ID>
     <ID>ReturnCount:ActionMap.kt$ActionMap$fun rebind( id: String, index: Int?, binding: ActionBinding, resolution: ConflictResolution = ConflictResolution.REJECT ): RebindResult</ID>
     <ID>ReturnCount:ActionPlaceholders.kt$ActionPlaceholders$fun expand(text: String): String</ID>
     <ID>ReturnCount:AiPerception.kt$AiPerception$fun inView(eye: Vector3f, yaw: Float, tuning: AiProfile, point: Vector3f): Boolean</ID>
@@ -3817,7 +3786,6 @@
     <ID>ReturnCount:OrientedBox.kt$OrientedBox$override fun sphereContact(sphereCenter: Vector3f, radius: Float): BoxContact?</ID>
     <ID>ReturnCount:PackedImportSettings.kt$PackedImportSettings$fun input(asset: File, packPath: String): PackInput?</ID>
     <ID>ReturnCount:PauseMenu.kt$PauseMenu$fun find(root: GameObject, name: String): GameObject?</ID>
-    <ID>ReturnCount:PauseMenu.kt$PauseMenuSystem$private fun syncOptions(): Boolean</ID>
     <ID>ReturnCount:PhysicsBindings.kt$SceneScriptPhysics$override fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?</ID>
     <ID>ReturnCount:PhysicsSurfaceProbe.kt$PhysicsSurfaceProbe.Companion$fun isStaticSurface(go: GameObject?): Boolean</ID>
     <ID>ReturnCount:PhysicsSystem.kt$PhysicsSystem$private fun buildRagdoll(go: GameObject, ragdoll: RagdollComponent): Boolean</ID>
@@ -3904,7 +3872,6 @@
     <ID>ReturnCount:SkinningUbo.kt$SkinningUbo$fun bind(shader: Shader, skeleton: SkeletonComponent): Boolean</ID>
     <ID>ReturnCount:SoundImportSettings.kt$SoundImportSettingsCache$fun get(path: String): SoundImportSettings</ID>
     <ID>ReturnCount:SpawnLoading.kt$SpawnLoadingSystem$override fun update(dt: Float)</ID>
-    <ID>ReturnCount:SplashRenderer.kt$SplashRenderer$fun drawFrame()</ID>
     <ID>ReturnCount:SplashRenderer.kt$SplashRenderer$fun render(shader: Shader, texture: Texture, progress: Float, alpha: Float)</ID>
     <ID>ReturnCount:SpotCameraSystem.kt$SpotCameraSystem$override fun update(dt: Float)</ID>
     <ID>ReturnCount:SteamCmdInstaller.kt$SteamCmdInstaller$fun install( cancel: SteamCmdCancel = SteamCmdCancel(), onStep: (SteamCmdInstallStep, Float) -&gt; Unit = { _, _ -&gt; }, onLine: (String) -&gt; Unit = {}, ): SteamCmdInstallResult</ID>
@@ -4311,7 +4278,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:WaterWaves.kt$WaterWaves$/** Horizontal displacement is Q × amplitude. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:WaterWaves.kt$WaterWaves.Companion$/** A breeze. */</ID>
     <ID>SpreadOperator:BulletPhysics3D.kt$BulletPhysics3D$(*points.map { it.toJme() }.toTypedArray())</ID>
-    <ID>SpreadOperator:Engine.kt$Engine$( gameObjectManager, // Core TransformSystem(), SceneCheckSystem { logger.log(it, LogLevel.WARN) }, // ECS-45: setup mistakes such as a second Ocean, in the Console cameraManager, inputSystem, inputSampleSystem, InputContextSystem(inputSystem.contexts, inputSystem.projectActions::context), if (headless) null else createAudioSystem(physicsSystem), EnvironmentSystem(), EnvironmentClockSystem(), // wind/water clock, before physics (REN-29 §5.3) TerrainSystem({ logger.log(it, LoggerService.LogLevel.ERROR) }), // builds terrain chunks before physics and rendering read them (REN-28 task 3) FoliageSystem(physicsQueries = { physicsSystem.queries }, assetPaths = { assetsManager.paths }).also { foliageSystem = it }, // places foliage patches' cells before rendering reads them (REN-29 §4.4) TerrainStreamingSystem( cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) }, source = ::storedChunks, report = { logger.log(it, LoggerService.LogLevel.WARN) }, ), // streams terrain chunks around the camera and StreamingFocus entities (REN-28 §15) TerrainScatterEntitySystem( PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e -&gt; logger.logError("Scatter prefab '$ref' could not be loaded", e) }, cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) }, ), physicsSystem, // Right after the physics step: impacts and explosions damage and break destructible props. destructionSystem, debrisSystem, combatSystem, navigationSystem, AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines), GroundProbeSystem(physicsSystem.groundQueries), TrailStampSystem(physicsSystem.queries, physicsSystem.surfaceQueries, eventSystem), PhysicsFrameSystem(physicsSystem), DayNightCycleSystem(), DirectionalLightSystem(cameraManager), // Water bails and respawns, before the players move. respawnSystem, // Parkour moves start before on-foot movement and place the body while they play. TraversalSystem(cameraManager, inputSampleSystem, physicsSystem.queries), SwimSystem(cameraManager, inputSampleSystem, { physicsSystem.waterQueries }, events = eventSystem, outOfBreath = { respawnSystem.forceBail(it) }, splash = { point -&gt; destructionDust.burst(point, SwimSystem.splashPreset()) }), NavAgentSystem(navigationSystem, debugLines) { out -&gt; cameraManager.transform.worldMatrix.getTranslation(out) }, LocomotionSystem(cameraManager, inputSampleSystem, eventSystem), CharacterAnimationSystem(), CharacterMotionSystem(), MountSystem(eventSystem) { point -&gt; destructionDust.burst(point, "dirt") }, MountFollowSystem(), // Flicks go on top of the poses the systems above and the cameras set. FlickRestoreSystem(), FlickSystem(), FollowCameraSystem( CameraProbe { from, to, radius, exclude -&gt; physicsSystem.sphereCast(from, to, radius, exclude.getComponent&lt;RigidBody3D&gt;()) }, eventSystem, waterQueries = { physicsSystem.waterQueries }, ), // After gameplay sets goals, before animation solves. IkSetupSystem(), AnimationSystem(FrustumVisibility { cameraManager.camera.projection to cameraManager.camera.view }).also { it.eventSystem = eventSystem it.ikDebugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -&gt; debugRenderer?.addLine3D(from, to, color) }) }, // Probes the ground under the animated feet (LATE_UPDATE) for the next solve. FootIkSystem(physicsSystem.groundQueries).also { it.debugSink = DebugDrawSettings.sink(IkDebugSink { from, to, color -&gt; debugRenderer?.addLine3D(from, to, color) }) }, RagdollSystem(), destructionDust, ParticleSystem(), *EngineWiring.itemSystems( eventSystem, items, loadModel = assetsManager::loadModel, projectRoot = { assetsManager.paths.projectRoot }, interactPressed = { inputSystem.reader.wasActionPressed(Interaction.ACTION) }, packedItems = { ItemSets.packedItems(assetsManager.paths) }, loadTexture = assetsManager::getTexture, clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader), ).toTypedArray(), LoopbackPredictionSystem(), // Look only while a right-button press that started in the game view is held. CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)), CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform -&gt; eventSystem.publish(CameraAction.SetCamera(camera, transform)) }, TakeControlSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform -&gt; eventSystem.publish(CameraAction.SetCamera(camera, transform)) }, ScriptingSystem( logger, eventSystem, scriptServices(inputSystem, physicsSystem, navigationSystem), sceneManager = sceneManager, projectRoot = { serializer.assetPaths.projectRoot }, readBytes = serializer.assetPaths::readBytes, compileExecutor = if (headless) Executor(Runnable::run) else compileThread, ), )</ID>
     <ID>SpreadOperator:JoltShapes.kt$JoltShapes$(*points.map { vec(it) }.toTypedArray())</ID>
     <ID>SpreadOperator:JoltShapes.kt$JoltShapes$(vertices, *triangles.map { IndexedTriangle(it[0], it[1], it[2]) }.toTypedArray())</ID>
     <ID>SpreadOperator:JoltShapes.kt$JoltShapes$(vertices, *triangles.map { IndexedTriangle(it[0], it[2], it[1]) }.toTypedArray())</ID>
