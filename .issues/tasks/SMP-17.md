@@ -1,6 +1,6 @@
 id: SMP-17
 title: docs/samples.md Vehicle row: point to the vehicle scenarios, not the deleted FeatureShowcaseDrivingTest
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: QA-69
