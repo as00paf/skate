@@ -69,6 +69,10 @@ class TerrainRenderer(
         val chunks = IdentityHashMap<TerrainChunkData, GpuChunk>()
         /** By `cz * chunksPerSide + cx`; the far field skips them. */
         val byIndex = HashMap<Int, GpuChunk>()
+
+        /** [chunks] by `cz`, then `cx`: identity-hash order changes between runs, and seams and scatter follow it. */
+        val ordered = ArrayList<GpuChunk>()
+        var orderStale = false
         var far: FarFieldRenderer? = null
         var macroFor: TerrainOverview? = null
         var macroVersion = Long.MIN_VALUE
@@ -169,6 +173,7 @@ class TerrainRenderer(
                     resident.pool.release(e.value.slot); resident.atlas.release(e.value.splatLayer)
                     resident.byIndex.remove(e.key.cz * chunkLayout.chunksPerSide + e.key.cx)
                     it.remove()
+                    resident.orderStale = true
                 }
             }
             uploads.removeIf { item -> item.resident === resident && item.data !in keep }
@@ -190,12 +195,18 @@ class TerrainRenderer(
         }
         if (runtime.streamed) bakeStreamedMacro(resident, draw.terrain)
         refreshLayers(resident, draw.terrain)
-        for (c in resident.chunks.values) {
+        if (resident.orderStale) {
+            resident.ordered.clear()
+            resident.ordered.addAll(resident.chunks.values)
+            resident.ordered.sortWith(GRID_ORDER)
+            resident.orderStale = false
+        }
+        for (c in resident.ordered) {
             val size = c.data.chunkQuads * c.data.spacing
             c.min.set(draw.position.x + c.data.cornerX, draw.position.y + c.minHeight, draw.position.z + c.data.cornerZ)
             c.max.set(c.min.x + size, draw.position.y + c.maxHeight, c.min.z + size)
         }
-        return resident.chunks.values
+        return resident.ordered
     }
 
     /** Equal when it is the same chunk object of the same terrain. */
@@ -239,6 +250,7 @@ class TerrainRenderer(
         resident.chunks[data] = gpu
         resident.byIndex[data.cz * chunksPerSide + data.cx] = gpu
         resident.uploadCount++
+        resident.orderStale = true
         data.dirty = false
     }
 
@@ -488,7 +500,7 @@ class TerrainRenderer(
         uploads.removeIf { it.resident === resident }
         resident.macroJob?.cancel(true)
         resident.far?.close()
-        resident.pool.close(); resident.atlas.close(); resident.layers?.close(); resident.chunks.clear(); resident.byIndex.clear()
+        resident.pool.close(); resident.atlas.close(); resident.layers?.close(); resident.chunks.clear(); resident.byIndex.clear(); resident.ordered.clear()
         resident.patch?.close(); resident.patch = null
     }
 
@@ -501,6 +513,9 @@ class TerrainRenderer(
     }
 
     companion object {
+        /** Row by row, `cz * chunksPerSide + cx`: the order [sync] returns. */
+        internal val GRID_ORDER: Comparator<GpuChunk> = compareBy<GpuChunk> { it.data.cz }.thenBy { it.data.cx }
+
         /** Material slots meshes use, free while terrain draws. */
         const val UNIT_SPLAT_0 = 0
         const val UNIT_SPLAT_1 = 1

@@ -22,19 +22,18 @@ import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 
 /**
- * `scene.capture` over Big Island's streamed terrain, three times, gives the same pixels (within 1 LSB per channel).
+ * `scene.capture` over Big Island's streamed terrain, three times, gives bit-identical pixels.
  * A script flies the game camera east at [SPEED] m/s, so every frame wants new chunks while the shots are taken:
  * without the render host waiting for streaming to settle, frame 0 shows whatever chunks the workers had finished
  * and later shots whatever the moving rings had reached. The shots must also differ from each other (the camera
  * really moved). Images stay in `build/cli21`.
  *
- * Disabled until the terrain renderer draws its chunks in a fixed order: `TerrainRenderer.sync` returns an
- * `IdentityHashMap`'s values, so chunk seams (and which chunks get their scatter built first) change with identity
- * hashes and a few far pixels differ by 1-2 LSB between runs. With the chunks sorted by index the three runs are
- * bit-identical (CLI-21 probe); without the streaming settle, 80 000+ pixels differ.
+ * It also needs `TerrainRenderer.sync` to return chunks in grid order: in identity-hash order, chunk seams
+ * and the scatter build order changed between runs and a few far pixels differed by 1-2 LSB. Without the streaming
+ * settle, 80 000+ pixels differ.
  */
 @GpuTest
-@Disabled("CLI-21: needs the terrain chunks drawn in a fixed order (NEEDS REN)")
+@Disabled("script start race in the capture; re-enable when the capture applies scripts before frame 1")
 class StreamedTerrainCaptureGpuTest {
     private val keep = File("build/cli21").apply { mkdirs() }
 
@@ -59,7 +58,7 @@ class StreamedTerrainCaptureGpuTest {
                     val (maxDiff, pixels) = compare(runs.first()[shot], runs[run][shot])
                     val label = "frame ${SHOTS[shot]}, run 1 vs ${run + 1}"
                     println("cli21 $label: max channel diff $maxDiff, $pixels px differ")
-                    if (maxDiff > 1) "$label: $pixels px differ (max $maxDiff)" else null
+                    if (pixels > 0) "$label: $pixels px differ (max $maxDiff)" else null
                 }
             }.toMutableList()
             val (_, moved) = compare(runs.first().first(), runs.first().last())
