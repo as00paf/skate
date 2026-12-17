@@ -1,6 +1,6 @@
 id: ECS-60
 title: GUI-38b: camera fovAxis (VERTICAL/HORIZONTAL/FIT), referenceAspect, orthoSize
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 

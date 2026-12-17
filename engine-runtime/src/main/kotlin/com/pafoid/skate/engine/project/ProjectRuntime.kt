@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
@@ -135,5 +136,7 @@ class ProjectRuntime(
         TerrainAssets.source = TerrainAssetSource.NONE
         FractureAssets.source = FractureAssetSource.NONE
         ModelCpuMeshes.source = CpuMeshSource.NONE
+        // Its source would keep the closed pack's resolver, and with it the engine, reachable.
+        ProjectSurfaces.reset()
     }
 }

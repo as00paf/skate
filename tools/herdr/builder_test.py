@@ -184,6 +184,12 @@ FAKE_GRADLE = textwrap.dedent(r'''
         f.write_text("changed\n"); record(); sys.exit(0)
     if kind == "xml-pass":
         xml(False); record(); sys.exit(0)
+    if kind == "fail-first-task":
+        # TLG-137: like Gradle, the first test task fails and the later ones run only with --continue
+        tasks = [a for a in sys.argv[1:] if a.split(":")[-1] in ("test", "testGpu")]
+        for i, t in enumerate(tasks if "--continue" in sys.argv else tasks[:1]):
+            print(f"> Task {t}" + (" FAILED" if i == 0 else ""))
+        xml(True); record(); sys.exit(1)
     if kind == "fail":
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
@@ -437,7 +443,7 @@ class BuilderTest(unittest.TestCase):
                           ":engine-desktop:test": ["*Main*"]}, req["task_tests"])
         # Gradle applies --tests and --rerun to the task right before them
         rerun = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "*Main*"], rerun=True)
-        self.assertEqual([":test", "--tests", "com.x.engine.physics.*", "--rerun",
+        self.assertEqual(["--continue", ":test", "--tests", "com.x.engine.physics.*", "--rerun",
                           ":engine-runtime:test", "--tests", "com.x.engine.physics.*", "--rerun",
                           ":engine-desktop:test", "--tests", "*Main*", "--rerun"],
                          builder.gradle_args(rerun, {})[2:])
@@ -455,6 +461,28 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":engine-desktop:testGpu"], builder.build_request("gpu", wt, module="engine-desktop")["tasks"])
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="tools:cli")
+
+    def test_a_pattern_matching_root_and_engine_runtime_runs_both_even_when_root_fails(self):
+        # TLG-137: com.x.engine.physics3d.* matched classes in both; root :test failed and Gradle stopped before
+        # :engine-runtime:test, so the job counted only root's tests
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/engine/physics3d/NativeLoadTest.kt": "class NativeLoadTest",
+            "engine-runtime/src/test/kotlin/com/x/engine/physics3d/PitchRollTest.kt": "class PitchRollTest",
+        })
+        res, = self.run_all(self.submit("tooling", plan=["fail-first-task"], tests=["com.x.engine.physics3d.*"]))
+        self.assertEqual([":test", ":engine-runtime:test"], res["tasks"])
+        args = self.calls("tooling")[0]["args"]
+        self.assertIn("--continue", args)
+        log = Path(res["log"]).read_text()
+        self.assertIn("> Task :test FAILED", log)
+        self.assertIn("> Task :engine-runtime:test", log)
+        # One project only: no --continue, Gradle stops at the failure as before
+        self.write_test_sources(wt, {"engine-runtime/src/test/kotlin/com/x/engine/net/WireTest.kt": "class WireTest"})
+        one = builder.build_request("test", wt, tests=["com.x.engine.net.*"])
+        self.assertEqual([":engine-runtime:test"], one["tasks"])
+        self.assertNotIn("--continue", builder.gradle_args(one, {}))
+        self.assertIn("--continue", builder.gradle_args(builder.build_request("gpu", wt), {}))  # root and engine-runtime
 
     def test_guards_module_tests_compile_and_lint_alone_and_a_guard_only_pattern_routes_only_there(self):
         # TLG-114: the source-only guards live in :guards; the class-loading ones stay in root
