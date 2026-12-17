@@ -14,6 +14,7 @@ class GameScriptSaves(
     private val current: () -> GameSaves?,
     private val sceneRoot: () -> GameObject,
     private val warn: (String) -> Unit,
+    override val data: MutableMap<String, Any?> = mutableMapOf(),
 ) : ScriptSaves {
     override fun save(slot: String): Boolean = guarded("save", slot) {
         val saves = saves() ?: return@guarded false

@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptAi
@@ -31,6 +32,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
@@ -55,6 +57,7 @@ import org.joml.Vector4f
 import kotlin.reflect.KClass
 
 /** Engine-side providers the runtime needs. Defaults are inert so the runtime works without them. */
+@Suppress("LongParameterList") // One defaulted provider per engine service the script API reaches.
 class ScriptServices(
     val input: ScriptInput = NoOpScriptInput,
     val physics: ScriptPhysics = NoOpScriptPhysics,
@@ -70,6 +73,10 @@ class ScriptServices(
     val noise: (NoiseEvent) -> Unit = {},
     /** Restarts the running scene as the pause menu does (deferred to the end of the frame); null when unavailable. */
     val restart: (() -> Unit)? = null,
+    /** `ctx.game`: master volume, language and quitting. */
+    val game: ScriptGameControls = ScriptGameControls(),
+    /** `ctx.saves.data`, shared by every script; the engine registers it with the game's saves. */
+    val saveData: ScriptSaveData = ScriptSaveData(),
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -344,6 +351,8 @@ class ScriptTimeImpl(
     override var elapsed: Float = 0f,
 ) : ScriptTime
 
+// One parameter per `ctx` member of the script API.
+@Suppress("LongParameterList")
 class ScriptContextImpl(
     override val entity: ScriptEntity,
     override val scene: ScriptScene,
@@ -358,6 +367,7 @@ class ScriptContextImpl(
     override val random: ScriptRandom,
     override val saves: ScriptSaves = NoScriptSaves,
     override val navigation: ScriptNavigation = NoScriptNavigation,
+    override val game: ScriptGame = NoScriptGame,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {
