@@ -1,8 +1,8 @@
 id: PHY-72
 title: Vehicle wheels: document terrain surface friction; runner/ski wheel option for sleds
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-17

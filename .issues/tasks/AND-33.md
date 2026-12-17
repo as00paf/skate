@@ -1,6 +1,6 @@
 id: AND-33
 title: REN-118 review notes: contentsLost order in GlesCommandList.beginPass; one program name in GlesShader
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: AND-31

@@ -82,7 +82,7 @@ Engine stabilization comes before any new feature: no new P2/P3 feature work and
 | `GPL` | Gameplay: player/skate controllers, camera, prefabs, skateboarding as an engine feature (TLG-85) | `skate-gameplay` | `engine/gameplay/**` (incl. `engine/gameplay/skate/**`, the skate components and systems), `PlayerController.kt`, `engine/assets/prefab/PrefabsGenerator.kt`, `assets/Data/strings/game/hud*.properties` |
 | `GUI` | In-game (runtime) UI | `skate-gameui` | new `engine/ui/**` |
 | `SCR` | Scripting (Kotlin Script, then TypeScript / Lua) | `skate-scripting` | `ScriptingSystem.kt`, `NativeScriptComponent.kt`, new `engine/scripting/**` (incl. `engine/scripting/modules/**`), `engine/modules/**` (TLG-93) |
-| `NET` | Multiplayer & Steam | `skate-online` | `engine/net/**`, `engine/platform/**` (platform services, Steam) |
+| `NET` | Multiplayer & Steam | `skate-online` | `engine/net/**`, `engine/platform/**` (platform services, Steam), `services/online/**` and the root `render.yaml` (Skate online service, NET-22) |
 | `EDT` | Editor (ImGui, viewport, gizmos, UX, i18n, theming) | `skate-editor` | `editor/**`, `app/**`, `assets/strings/**` |
 | `CLI` | CLI, MCP and the editor operation framework (2026-12-13) | `skate-cli` | `tools/cli/**`, `tools/mcp/**`, `editor/operations` framework (Operation, EditorSession, EditorOperations; area operation files belong to the area owner), `CliMcpParityGuardTest` |
 | `SMP` | Sample projects and game templates (2026-12-13) | `skate-samples` | `templates/**` (incl. `templates/showcase/**`, the Feature Showcase), `assets/Data/strings/game/showcase*.properties`, `docs/samples.md` |
