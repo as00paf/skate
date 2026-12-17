@@ -428,6 +428,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-111** `P2` Automatic instancing of repeated static meshes (Showcase: ~1,270 draws per frame)
   - Do: (REN-110 follow-up) batch repeated static meshes with the same mesh and material into instanced draws, on GL, GL ES and Vulkan.
   - Done when: Showcase draw calls drop substantially (stats); GPU parity tests green; a same-session device A/B shows the CPU gain.
+- [x] **REN-112** `P2` ShadowPass reads 26.1 ms GPU on the Pixel 8 Pro (1.5 ms in REN-109's run); Showcase at 27 fps
+  - Do: (AND-29 NEEDS REN) AND-29's valid confirmation run (thermal 0, power-save off, app in front; e3eb05593 on agents/android) gave 27.0 fps with ShadowPass 2.7 ms CPU / 26.1 ms GPU, against 1.5 ms GPU in REN-109's 34.3 fps run. Check whether the GL ES GPU timer reads this pass correctly on Mali (query placement, disjoint flag) and whether REN-109's gain holds on master with REN-110 and the other device jobs before it.
+  - Done when: the GPU timer is shown correct (or fixed), and a same-session device A/B on master explains the 34.3 vs 27.0 fps gap; docs/android.md row corrected if needed.
+- [x] **REN-113** `P3` WaterQueries.refreshOcean walks the scene tree every fixed step (OceanRuntime.find, findTerrain)
+  - Do: (PHY-70 NEEDS REN) cache the ocean component and terrain lookups used by WaterQueries.refreshOcean (invalidate on scene structure change) instead of OceanRuntime.find/findTerrain each fixed step; ~0.35 ms/frame on the Pixel 8 Pro.
+  - Done when: a test shows no per-step scene walk with a cached ocean/terrain and a correct re-resolve after removal/add; water and buoyancy tests green.
+- [x] **REN-114** `P2` Deterministic capture mode for scene.capture and scenario shots
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 REN-a) fixed dt, reseeded RNG, no time-based shader noise, stable exposure for captures.
+  - Done when: the same capture three times is identical (or within 1 LSB) on the dev GPU.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -3169,6 +3178,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-203** `P2` A saved layout listing only the project wizard leaves a blank editor after a project opens
   - Do: (TLG-100 NEEDS EDT) when imgui.windows lists only window.project_wizard, the editor restores it after a project opens (it is an EditorWindow, not an EditorDialog), so the human gets the wizard and no panels or viewport. After a project opens, a wizard-only saved layout falls back to the default windows (ImGuiLayer.restoreWindowState, EditorScreen.showWindowsAfterStartupLoad).
   - Done when: a test with a wizard-only saved layout shows the default windows after a project opens; the human's current layout file opens normally.
+- [x] **EDT-204** `P2` Record input in Play (toolbar button, Captures/input/*.jsonl)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 EDT-b) a Play-toolbar button records the session's input actions to Captures/input/<scene>-<time>.jsonl.
+  - Done when: a recorded 10 s session replays through project.play --input to the same tracked end position within tolerance.
+  - INP-33's InputActionRecorder is on agents/input 08e6226fb (not on master until the next round): merge it into agents/editor first if dispatched before.
+  - Deps: INP-33
+- [x] **EDT-205** `P2` Editor UI automation driver (test-only, by window and label path)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 EDT-a) a test-only driver that finds ImGui items by window/label path and clicks, types, drags with a frame between steps; read by build.sh run editor --script <jsonl> and the CLI ops; inert unless a script is set.
+  - Done when: a script opens Project Settings, changes target FPS, closes and reopens it, and the shot shows the new value.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3611,6 +3628,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: on round 60b-37's diff it picks under 40% of testGpu including the classes that failed in that round's history; integrate-round skill names it.
   - Follow-up (lead, after agents/qa QA-66 and agents/tooling merge): skate-integrator.agent.md step 3 and Testing tiers -> build.sh gpu --affected master per round; whole testGpu once a day and before human testing; sync-agents.sh.
   - Deps: TLG-127
+- [x] **TLG-108** `P2` build.sh lint --fix (detekt autocorrect)
+  - Do: (QA-61 NEEDS TLG) add a lint --fix verb that runs detekt with autoCorrect on the requested module(s), with ktlint Indentation off (its autocorrect crashes on the root Main.kt), and reports the files it changed.
+  - Done when: builder tests cover the verb; README documents it; one run on a planted import-order finding fixes it.
+- [x] **TLG-113** `P1` TLG-106 A1: testFixtures and probe move of small engine packages
+  - Do: slice A1 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): shared helpers into :engine-runtime testFixtures; move the tests of procedural, modules, events, settings, project, core and the six top-level Engine*Test; check build, builder, CI shards, coverage, lint baselines and the Android test lane end to end; game jar holds no test or fixture classes; write measured gains into §3.5.
+  - Done when: same test totals before/after; §3.5 has measured numbers.
+  - From QA-64: (1) skate-move.py must delete each moved file's line from src/test/resources/architecture/root-engine-tests.txt (paths relative to com/pafoid/skate/), or ModuleLayoutGuardTest fails after every move slice (QA-64 NEEDS TLG; do it in this slice). (2) ci.yml needs -x compileTestFixturesKotlin once testFixtures exist: QA adds that line in the same round as this slice (lead dispatches it alongside).
+  - Before dispatch: TLG-112 (2c2886f26) must be on master and skate-builder restarted (routed requests use the new task_tests field; the old builder refuses them with exit 2).
+  - Integration note: lands together with the QA one-liner in .github/workflows/ci.yml job test step Test: add '-x compileTestFixturesKotlin' after '-x compileTestKotlin' (lead: integrator applies it in the round). Optional QA follow-up: config/detekt/detekt.yml treat **/testFixtures/** as test code.
+  - Deps: TLG-112, QA-64
+- [x] **TLG-129** `P2` build.sh lint --local: detekt on the branch's changed files outside the queue
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 TLG-b) detekt CLI on changed Kotlin files with the module's baseline and config, outside the queue, optional autocorrect; queued lint stays the DONE gate. Coordinate with TLG-108 (lint --fix): one verb family.
+  - Done when: under 30 s on a 10-file change; same findings as the queued run on a fixture.
+- [x] **TLG-133** `P2` build.sh guards [--changed]: architecture guards with less fixed cost
+  - Do: (QA-67 NEEDS TLG, spec docs/design/QA-67.md on agents/qa) a guards verb that runs com.pafoid.skate.architecture.* with lower fixed cost (warm daemon for this lane, or the JUnit console launcher on the built test classpath); --changed skips when every changed path (master...HEAD + working tree) is a docs/*.md or .issues/ file, else runs all guards.
+  - Done when: builder tests cover the verb and --changed; a guards run takes under 20 s of wall time on a warm lane; README and agent policy line updated.
+  - Lead decision 2026-12-16: accept the Gradle guards lane (~55 s expected after QA-67 + builder restart); measure after round 60b-44, then decide on the console-launcher + parallel-guards options (docs/design/TLG-133.md). Lead follow-up after QA-66 merges: integrator round check -> tools/herdr/build.sh guards (with TLG-128's gpu --affected line).
+  - Deps: QA-67
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3840,6 +3875,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/2026-12-16-testing-load.md §2 QA-d + docs/audit/2026-12-16-prompt-audit.md, all findings; human-approved 2026-12-16) rewrite the Build & test / testing tiers of .github/agents/*.agent.md and the integrate-round and herdr-dispatch skills (.github/skills) to the per-agent policy table in §2; apply every prompt-audit finding (stale src/main/... owned paths to unrooted form, app/** removed, 'never merge other branches' corrected, integrator SKIP_TESTS/full wording, stale 'once X lands' lines); then tools/herdr/sync-agents.sh. Lead-assigned across files: text only, no tool changes (builder enforcement is TLG-127).
   - Done when: grep -rn 'src/main/kotlin/com/pafoid/skate/engine/' .claude/agents prints nothing; the guards, GPU and device rules read as in §2 in all agent files; sync-agents.test.sh passes.
   - Integration: merge with agents/tooling TLG-127 in the same round (else integrate.sh on master still runs build.sh full while the text says it doesn't).
+- [x] **QA-67** `P2` Fast architecture guards: shared parsed-source index, build.sh guards --changed
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 QA-a) profile the ~158 guard tests (140-650 s), build one shared parsed-source index per JVM, add a changed-scope selection (builder verb via NEEDS TLG if needed).
+  - Done when: all guards under 60 s; --changed on a one-package change under 20 s.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4118,6 +4156,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-17** `P1` skate --version
   - Do: (TLG-109 NEEDS CLI) skate --version prints the engine version (the existing build version constant) and exits 0; build.sh dist and QA-53 read it.
   - Done when: a CLI test covers --version; skate help lists it.
+- [x] **CLI-18** `P2` Scenario files and skate test (headless, MCP scenario_run)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 CLI-a) scenario file: scene, frames|seconds, dt, input timeline, track, expect {positions in boxes, no ERROR logs, script PASS lines, fps.low1 (windowed), images}; skate test <project> [scenario...] reports pass/fail per expectation; MCP scenario_run; parity guard.
+  - Done when: a failing expectation exits non-zero naming the line; a sample scenario runs in CI-like headless mode.
+- [x] **CLI-21** `P2` Capture waits for terrain streaming to settle before each shot
+  - Do: (REN-114 NEEDS CLI) in GlRenderHost's capture, after settle() wait until the terrain streamers have no loads pending, and again before each shot when the camera moves, so background chunk loading can't change a shot.
+  - Done when: a capture test over streamed terrain gives identical shots across three runs; capture timeouts reported if streaming never settles.
+  - Deps: REN-114
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4161,3 +4206,6 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: the SMP rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged), after the TLG-90 package move. Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each row is deleted or kept with a reason; templates tests green.
   - Deps: TLG-90
+- [x] **SMP-13** `P3` AI-kit CLAUDE.md files load game-project rules into the engine repo
+  - Do: (prompt audit F6, docs/audit/2026-12-16-prompt-audit.md) docs/ai-kit/CLAUDE.md and src/main/resources/templates/ai/CLAUDE.md (@AGENTS.md) reach any engine-repo session working under those folders ('no Gradle build', 'write to GAME.md'). Ship them under another name and rename at project generation (CLI generator: NEEDS CLI if needed).
+  - Done when: no CLAUDE.md/AGENTS.md under the engine repo's docs/ or resources loads in engine sessions; generated projects still get CLAUDE.md and AGENTS.md (test).
