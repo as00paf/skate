@@ -1,6 +1,6 @@
 id: GPL-98
 title: SkateLandingLookSystem reads linearVelocity on a kinematic skater during swim climb-out (Bullet assertion under -ea)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: 
