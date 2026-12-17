@@ -114,16 +114,22 @@ class CaptureOpsTest {
         val languages = project.supportedLanguages
         try {
             project.supportedLanguages = listOf("en", "fr")
-            assertEquals("en", ok(buildJsonObject { put("frames", 0) }).data.jsonObject["language"]!!.jsonPrimitive.content)
+            fun shownLanguage() =
+                ok(buildJsonObject { put("frames", 0) }).data.jsonObject["language"]!!.jsonPrimitive.content
+            assertEquals("en", shownLanguage())
             assertEquals("en", host.requests.last().language, "a new project's game language")
 
-            assertTrue(ProjectSettingsOps.setGameLanguage.invoke(session, buildJsonObject { put("locale", "fr") }) is OpResult.Ok)
-            assertEquals("fr", ok(buildJsonObject { put("frames", 0) }).data.jsonObject["language"]!!.jsonPrimitive.content)
+            val french = ProjectSettingsOps.setGameLanguage.invoke(session, buildJsonObject { put("locale", "fr") })
+            assertTrue(french is OpResult.Ok, "$french")
+            assertEquals("fr", shownLanguage())
             assertEquals("fr", host.requests.last().language, "project.setGameLanguage is what editor Play shows")
 
             ok(buildJsonObject { put("frames", 0); put("language", "en") })
             assertEquals("en", host.requests.last().language)
-            val recorded = CaptureOps.record.invoke(session, buildJsonObject { put("frames", 2); put("format", "frames"); put("language", "en") })
+            val recorded = CaptureOps.record.invoke(
+                session,
+                buildJsonObject { put("frames", 2); put("format", "frames"); put("language", "en") },
+            )
             assertTrue(recorded is OpResult.Ok, "$recorded")
             assertEquals("en", host.requests.last().language, "scene.record takes it too")
 

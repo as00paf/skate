@@ -127,9 +127,10 @@ data class GameAutomationConfig(
 
 /**
  * Runs [config] in the game: [start] creates the log file (the acknowledgement `project.play` waits for), each
- * [frame] writes its dt, plays the timeline on the first one (and checks its action names on the second), copies new [LoggerService] entries to the log file and
- * requests a clean close [GameAutomationConfig.seconds] after the first frame, writing the tracked entities' world
- * positions to [GameAutomationConfig.trackFile] first; [crash] logs an uncaught exception (source `crash`).
+ * [frame] writes its dt, plays the timeline on the first one (and checks its action names on the second), copies
+ * new [LoggerService] entries to the log file and requests a clean close [GameAutomationConfig.seconds] after the
+ * first frame, writing the tracked entities' world positions to [GameAutomationConfig.trackFile] first; [crash]
+ * logs an uncaught exception (source `crash`).
  */
 class GameAutomation(
     val config: GameAutomationConfig,
@@ -163,8 +164,9 @@ class GameAutomation(
     /**
      * One game frame of [dt] seconds, before the engine updates: [playTimeline] starts the input timeline on the first
      * frame and [undefinedActions] names the actions it uses that the game does not define on the second, once the
-     * engine has updated (and loaded the project's actions); [requestClose] is called once, on the first frame at or past the automation's seconds, after the tracked
-     * entities' positions ([positionOf]: a path's world position, null when it is not in the scene) are written.
+     * engine has updated (and loaded the project's actions); [requestClose] is called once, on the first frame at or
+     * past the automation's seconds, after the tracked entities' positions ([positionOf]: a path's world position,
+     * null when it is not in the scene) are written.
      */
     fun frame(
         dt: Float,
@@ -197,7 +199,9 @@ class GameAutomation(
     private fun checkNames(unknown: List<String>) {
         this.unknownActions = unknown
         if (unknown.isNotEmpty()) {
-            logger.logGame("The input timeline names actions this game does not define: ${unknown.joinToString()}", LoggerService.LogLevel.WARN)
+            val names = unknown.joinToString()
+            val message = "The input timeline names actions this game does not define: $names"
+            logger.logGame(message, LoggerService.LogLevel.WARN)
         }
     }
 

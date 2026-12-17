@@ -311,7 +311,11 @@ object CaptureOps {
         OpParam("width", OpParamType.INT, required = false, doc = "$subject width in pixels (default $DEFAULT_WIDTH)"),
         OpParam("height", OpParamType.INT, required = false, doc = "$subject height in pixels (default $DEFAULT_HEIGHT)"),
         OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
-        OpParam("language", OpParamType.STRING, required = false, doc = "Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage)"),
+        OpParam(
+            "language", OpParamType.STRING, required = false,
+            doc = "Locale of the game UI text, one of the project's supported languages, e.g. fr " +
+                "(default: the game language editor Play shows, project.setGameLanguage)",
+        ),
     )
 
     /**
@@ -322,12 +326,14 @@ object CaptureOps {
         val supported = session.project.supportedLanguages
         if (requested != null) {
             if (supported.isNotEmpty() && requested !in supported) {
-                throw OpFailure("'language' must be one of the project's languages (${supported.joinToString()}), not '$requested'")
+                val languages = supported.joinToString()
+                throw OpFailure("'language' must be one of the project's languages ($languages), not '$requested'")
             }
             return requested
         }
         val settings = session.engine.gameLocale.store?.settings
-            ?: GameSettingsStore(gameSettingsFileIn(session.project.getProjectDirectory()), session.engine.logger).settings
+            ?: GameSettingsStore(gameSettingsFileIn(session.project.getProjectDirectory()), session.engine.logger)
+                .settings
         return settings.locale
     }
 

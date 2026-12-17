@@ -146,7 +146,9 @@ private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = ob
         automation?.frame(
             dt,
             playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it) },
-            undefinedActions = { timeline -> engine.systemManager.getSystem<InputSystem>()?.let { timeline.unknownActions(it.actionMap) }.orEmpty() },
+            undefinedActions = { timeline ->
+                engine.systemManager.getSystem<InputSystem>()?.let { timeline.unknownActions(it.actionMap) }.orEmpty()
+            },
             // As the pause menu's Quit (engine.pauseActions.quit is host::requestClose).
             requestClose = host::requestClose,
             positionOf = { path -> engine.sceneManager.currentScene?.let { GameAutomation.worldPosition(it, path) } },

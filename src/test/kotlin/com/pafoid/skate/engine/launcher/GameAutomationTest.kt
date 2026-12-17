@@ -311,16 +311,19 @@ class GameAutomationTest {
     }
 
     @Test
-    fun `the timeline's action names are checked after the first engine update loads the project's actions (BUG-038)`(@TempDir dir: File) {
+    fun `action names are checked after the first engine update loads the project's actions`(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         // The exported game sets the mappings before it opens the pack: the actions file is not readable yet.
         var packOpen = false
         val input = inputSystem(logger) { packOpen }
         packOpen = true
-        val timeline = InputTimeline.parse("""[{"t": 0, "action": "steer", "value": 1}, {"t": 0, "action": "nope", "tap": true}]""")
+        val timeline = InputTimeline.parse(
+            """[{"t": 0, "action": "steer", "value": 1}, {"t": 0, "action": "nope", "tap": true}]""",
+        )
         val automation = GameAutomation(config(dir, seconds = 10.0, input = timeline), logger, clock = { 0.0 })
         automation.start()
-        assertTrue(timeline.unknownActions(input.actionMap).contains("steer"), "steer is not defined before the first update")
+        val before = timeline.unknownActions(input.actionMap)
+        assertTrue("steer" in before, "steer is not defined before the first update")
 
         repeat(3) {
             automation.frame(1f / 60, { input.playTimeline(it) }, { it.unknownActions(input.actionMap) }) {}
@@ -328,9 +331,10 @@ class GameAutomationTest {
         }
         automation.finish()
 
-        assertEquals(listOf("nope"), automation.unknownActions, "steer is the project's action, defined by the first update")
+        assertEquals(listOf("nope"), automation.unknownActions, "steer is the project's, defined by the first update")
         val warnings = logger.logs.filter { it.level == LoggerService.LogLevel.WARN && "does not define" in it.message }
-        assertEquals(listOf("The input timeline names actions this game does not define: nope"), warnings.map { it.message })
+        val expected = "The input timeline names actions this game does not define: nope"
+        assertEquals(listOf(expected), warnings.map { it.message })
         assertEquals(1f, input.reader.actionValue("steer"), "the timeline plays the project's action")
     }
 

@@ -45,8 +45,9 @@ class EntityGetPathsTest {
             writeText("{}")
         }
         // In memory, as a loaded scene holds them: absolute files.
-        session.scenes.single().addChild(GameObject("Engine").addComponent(RenderComponent(materialPath = engineFile.absolutePath)))
-        session.scenes.single().addChild(GameObject("Project").addComponent(RenderComponent(materialPath = projectFile.absolutePath)))
+        val scene = session.scenes.single()
+        scene.addChild(GameObject("Engine").addComponent(RenderComponent(materialPath = engineFile.absolutePath)))
+        scene.addChild(GameObject("Project").addComponent(RenderComponent(materialPath = projectFile.absolutePath)))
     }
 
     @AfterAll
@@ -56,14 +57,17 @@ class EntityGetPathsTest {
     }
 
     private fun materialPath(entity: String): String {
-        val result = QueryOps.entityGet.invoke(session, buildJsonObject { put("scene", session.scenes.single().name); put("path", entity) })
+        val args = buildJsonObject { put("scene", session.scenes.single().name); put("path", entity) }
+        val result = QueryOps.entityGet.invoke(session, args)
         assertTrue(result is OpResult.Ok, "$result")
         return values((result as OpResult.Ok).data, "materialPath").single()
     }
 
     /** Every string under [key], anywhere in [element]. */
     private fun values(element: JsonElement, key: String): List<String> = when (element) {
-        is JsonObject -> element.flatMap { (k, v) -> if (k == key && v is JsonPrimitive) listOf(v.content) else values(v, key) }
+        is JsonObject -> element.flatMap { (k, v) ->
+            if (k == key && v is JsonPrimitive) listOf(v.content) else values(v, key)
+        }
         is JsonArray -> element.flatMap { values(it, key) }
         else -> emptyList()
     }
@@ -84,7 +88,9 @@ class EntityGetPathsTest {
         })
         assertTrue(result is OpResult.Ok, "$result")
         val entity = session.scenes.single().children.single { it.name == "Engine" }
-        assertEquals(engineFile.absolutePath, entity.getComponent<RenderComponent>()!!.materialPath, "resolved as a loaded scene holds it")
-        assertEquals(false, (result as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content?.toBoolean(), "$result")
+        val held = entity.getComponent<RenderComponent>()!!.materialPath
+        assertEquals(engineFile.absolutePath, held, "resolved as a loaded scene holds it")
+        val changed = (result as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content
+        assertEquals("false", changed, "$result")
     }
 }
