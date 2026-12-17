@@ -235,6 +235,7 @@ globalThis.__skateHandler = function (name) {
         const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
         const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
         const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
+        const game = c.getGame();
 
         return {
             entity: entity(c.getEntity()),
@@ -284,6 +285,17 @@ globalThis.__skateHandler = function (name) {
                 exists: (slot) => saves.exists(String(slot)),
                 slots: () => Array.from(saves.slots()),
                 delete: (slot) => saves.delete(String(slot)),
+                // ctx.saves.data (SCR-40): kept in every save slot, put back by load.
+                get: (k) => saves.getData().get(String(k)),
+                set: (k, v) => { saves.getData().put(String(k), v); },
+                remove: (k) => { saves.getData().remove(String(k)); },
+            },
+            game: {
+                get masterVolume() { return game.getMasterVolume(); },
+                set masterVolume(v) { game.setMasterVolume(v); },
+                get language() { return game.getLanguage(); },
+                setLanguage: (language) => game.setLanguage(String(language)),
+                quit: () => game.quit(),
             },
         };
     };

@@ -20,6 +20,8 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.log` (`info`, `warn`, `error`) | Writes to the console Engine tab |
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
+| `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
+| `ctx.game` (`masterVolume`, `language`, `setLanguage(code)`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -172,6 +174,50 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Menus, settings and saved state (SCR-40)
+
+A main menu sets the volume and language, starts or continues the game, and quits. Values the game must find again
+(coins, the player's position) go in `ctx.saves.data`; read them back after `ctx.saves.load` or on `saves.loaded`
+(the pause menu's Load sends it too).
+
+```kotlin
+onCreate { ctx ->
+    ctx.events.on("ui.clicked") { click ->
+        when ((click as ScriptUiClick).entity.name) {
+            "VolumeDown" -> ctx.game.masterVolume -= 0.1f
+            "French" -> ctx.game.setLanguage("fr")
+            "Continue" -> if (ctx.saves.load("slot1")) ctx.scene.load("Level1")
+            "Quit" -> ctx.game.quit()
+        }
+    }
+}
+```
+
+```kotlin
+// In the level: save the coins and the player's position, and put the player back after a load.
+onCreate { ctx ->
+    ctx.events.on("saves.loaded") {
+        (ctx.saves.data["at"] as? Vector3f)?.let { ctx.entity.getComponent<ScriptRigidBody>()?.teleport(it) }
+    }
+}
+onUpdate { ctx, _ ->
+    if (ctx.input.wasActionPressed("save")) {
+        ctx.saves.data["at"] = Vector3f(ctx.entity.transform.position)
+        ctx.saves.save("slot1")
+    }
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("save") then
+    ctx.saves.set("coins", (ctx.saves.get("coins") or 0) + 1)
+    ctx.saves.save("slot1")
+  end
+  if ctx.input.wasActionPressed("quit") then ctx.game.quit() end
+end
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -190,6 +236,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
+| `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
@@ -197,7 +244,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
-| `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete. |
+| `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -294,6 +341,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `emit` | `fun emit(name: String, payload: Any?): Unit` | Raises a custom event with an optional payload. |
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
+
+## `ScriptGame`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
+| `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored. |
+| `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
+| `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 
 ## `ScriptHealth`
 
@@ -423,6 +479,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `data` | `val data: MutableMap<String, Any?>` | The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts. |
 | `delete` | `fun delete(slot: String): Boolean` | Deletes the slot; false when it held nothing. |
 | `exists` | `fun exists(slot: String): Boolean` | True when the slot holds a save. |
 | `load` | `fun load(slot: String): Boolean` | Loads the slot into the running scene; false when empty, from another engine version, or unreadable. |

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
+import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
@@ -213,14 +215,25 @@ internal object LuaContextWrapper {
             fn("reseed") { a -> c.random.reseed(a.checklong(1)); LuaValue.NIL }
         })
         ctx.set("reloadCount", LuaValue.valueOf(c.reloadCount))
-        ctx.set("saves", LuaTable().apply {
-            fn("save") { a -> bool(c.saves.save(a.checkjstring(1))) }
-            fn("load") { a -> bool(c.saves.load(a.checkjstring(1))) }
-            fn("exists") { a -> bool(c.saves.exists(a.checkjstring(1))) }
-            fn("slots") { list(c.saves.slots().map { LuaValue.valueOf(it) }) }
-            fn("delete") { a -> bool(c.saves.delete(a.checkjstring(1))) }
-        })
+        ctx.set("saves", savesTable(c.saves))
+        ctx.set("game", gameTable(c.game))
         return ctx
+    }
+
+    /** `ctx.saves`; its `data` map as get/set/remove, like `ctx.state`. A table with x, y and z is kept as a vector. */
+    private fun savesTable(saves: ScriptSaves): LuaTable = LuaTable().apply {
+        fn("save") { a -> bool(saves.save(a.checkjstring(1))) }
+        fn("load") { a -> bool(saves.load(a.checkjstring(1))) }
+        fn("exists") { a -> bool(saves.exists(a.checkjstring(1))) }
+        fn("slots") { list(saves.slots().map { LuaValue.valueOf(it) }) }
+        fn("delete") { a -> bool(saves.delete(a.checkjstring(1))) }
+        fn("get") { a -> toLua(saves.data[a.checkjstring(1)]) }
+        fn("set") { a ->
+            val value = a.arg(2)
+            saves.data[a.checkjstring(1)] = if (value.istable() && isVector(value)) toVector(value) else fromLua(value)
+            LuaValue.NIL
+        }
+        fn("remove") { a -> saves.data.remove(a.checkjstring(1)); LuaValue.NIL }
     }
 
     /**
@@ -605,6 +618,29 @@ internal object LuaContextWrapper {
             }
         }
     }
+
+    /** `ctx.game`: `masterVolume` reads and writes the volume, `language` reads the language. */
+    private fun gameTable(g: ScriptGame): LuaTable = object : LuaTable() {
+        init {
+            fn("setLanguage") { a -> bool(g.setLanguage(a.checkjstring(1))) }
+            fn("quit") { bool(g.quit()) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "masterVolume" -> num(g.masterVolume.toDouble())
+            "language" -> LuaValue.valueOf(g.language)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    private fun isVector(v: LuaValue) = listOf("x", "y", "z").all { v.get(it).isnumber() }
 
     /** Table whose x/y/z read and write the vector; [commit] is called with the vector after each write. */
     private fun vectorProxy(v: Vector3f, commit: ((Vector3f) -> Unit)? = null): LuaTable = object : LuaTable() {

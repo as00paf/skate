@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
@@ -211,7 +212,7 @@ private fun buildHostAccess(): HostAccess {
         .allowAccessInheritance(true)
     listOf(
         ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptWheel::class, ScriptScatterItem::class,
-        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
+        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptGame::class, ScriptEvents::class,
         ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,

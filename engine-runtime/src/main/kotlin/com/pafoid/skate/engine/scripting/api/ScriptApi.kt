@@ -38,6 +38,45 @@ interface ScriptContext {
     val saves: ScriptSaves get() = NoScriptSaves
 
     val navigation: ScriptNavigation get() = NoScriptNavigation
+
+    /** The running game's player settings (master volume, language) and quitting. */
+    val game: ScriptGame get() = NoScriptGame
+}
+
+/**
+ * `ctx.game`: what a game's own menus change, as the pause menu does. Nothing here throws: a bad value returns false
+ * (or is ignored) and is logged in the console.
+ */
+interface ScriptGame {
+    /**
+     * Volume of everything the game plays, 0 (silent) to 1, as the pause menu's slider. Values are clamped to [0, 1];
+     * NaN or infinite values are ignored.
+     */
+    var masterVolume: Float
+
+    /** Language of the game's UI text, e.g. `en` or `fr`. */
+    val language: String
+
+    /**
+     * Switches the game's UI text to [language] (e.g. `fr`, `pt-BR`) at once, and keeps the choice for the next run.
+     * False for a malformed code or when switching is unavailable.
+     */
+    fun setLanguage(language: String): Boolean
+
+    /**
+     * Quits once this frame is done, as the pause menu's Quit: the exported game closes its window, editor Play stops.
+     * False when quitting is unavailable.
+     */
+    fun quit(): Boolean
+}
+
+object NoScriptGame : ScriptGame {
+    override var masterVolume: Float
+        get() = 1f
+        set(value) = Unit
+    override val language: String get() = "en"
+    override fun setLanguage(language: String) = false
+    override fun quit() = false
 }
 
 interface ScriptTransform {
@@ -373,6 +412,20 @@ interface ScriptSaves {
 
     /** Deletes [slot]; false when it held nothing. */
     fun delete(slot: String): Boolean
+
+    /**
+     * The game's own values, kept in every slot [save] writes and put back by [load] (the pause menu's Save and Load
+     * too); [ScriptSaveEvents.LOADED] follows a load. Shared by every script of the game, across scenes, and emptied
+     * when Play starts. Values: null, Boolean, Int, Long, Float, Double, String, Vector3f (copied), and lists and
+     * string-keyed maps of these; a value of another type is left out of the save with a console warning.
+     */
+    val data: MutableMap<String, Any?> get() = mutableMapOf()
+}
+
+/** Save events scripts receive through [ScriptEvents.on], sent before the scripts' next update. */
+object ScriptSaveEvents {
+    /** A save slot was loaded (by a script or the pause menu) and [ScriptSaves.data] holds its values; no payload. */
+    const val LOADED = "saves.loaded"
 }
 
 object NoScriptSaves : ScriptSaves {

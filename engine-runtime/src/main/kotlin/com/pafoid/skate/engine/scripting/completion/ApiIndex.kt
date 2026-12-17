@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
+import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
@@ -66,7 +67,7 @@ class ApiIndex(types: Collection<ApiType>, val roots: Map<String, String> = mapO
 
 private val API: List<KClass<*>> = listOf(
     ScriptContext::class, ScriptTransform::class, ScriptEntity::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptWheel::class, ScriptScatterItem::class,
-    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptEvents::class,
+    ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptGame::class, ScriptEvents::class,
     ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class,
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
@@ -136,6 +137,8 @@ private fun mapType(name: String, mutable: Boolean): ApiType {
 }
 
 internal object Docs {
+    // The baseline keys this finding on the whole map's text, so every added doc would be reported anew.
+    @Suppress("MemberNameEqualsClassName")
     private val docs = mapOf(
         "ScriptContext.entity" to "The entity this script is attached to.",
         "ScriptContext.scene" to "Find other entities in the running scene.",
@@ -240,12 +243,24 @@ internal object Docs {
         "ScriptRandom.seed" to "The game's random seed (project setting unless overridden).",
         "ScriptRandom.stream" to "The named stream shared by every script using that name.",
         "ScriptRandom.reseed" to "Switches the game to a new seed and rewinds every stream.",
-        "ScriptContext.saves" to "Save slots of the running game: save, load, exists, slots, delete.",
+        "ScriptContext.saves" to
+            "Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save.",
         "ScriptSaves.save" to "Saves the running scene in the slot (letters, digits, '-', '_'); false on failure.",
         "ScriptSaves.load" to "Loads the slot into the running scene; false when empty, from another engine version, or unreadable.",
         "ScriptSaves.exists" to "True when the slot holds a save.",
         "ScriptSaves.slots" to "Names of the slots that hold a save, sorted.",
         "ScriptSaves.delete" to "Deletes the slot; false when it held nothing.",
+        "ScriptSaves.data" to
+            "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
+            "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
+        "ScriptContext.game" to "The game's player settings and quitting: masterVolume, language, setLanguage, quit.",
+        "ScriptGame.masterVolume" to
+            "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored.",
+        "ScriptGame.language" to "Language of the game's UI text, e.g. en or fr.",
+        "ScriptGame.setLanguage" to
+            "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
+        "ScriptGame.quit" to
+            "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",
         "ScriptEvents.publishNoise" to "Makes a noise at a position that AIs hear within loudness (m) times their hearing range.",
         "ScriptNavigation.findPath" to "Path from one point to another over the baked floor (searched now); no points when off the floor.",

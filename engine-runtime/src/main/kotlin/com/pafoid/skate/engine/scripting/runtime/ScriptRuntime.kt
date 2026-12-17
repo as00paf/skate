@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
 import com.pafoid.skate.engine.scripting.api.ScriptParameters
+import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -87,7 +88,7 @@ class ScriptRuntime(
     private val pendingDestroy = EntityDestroyQueue(sceneRoot) { logSink(LogLevel.ERROR, it) }
 
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
-    private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any>>()
+    private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any?>>()
 
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
@@ -152,6 +153,11 @@ class ScriptRuntime(
             else -> null
         }
         mapped?.let(engineEvents::add)
+    }
+
+    /** Queues the script event [name] (e.g. [ScriptSaveEvents.LOADED]) with [payload], sent like [post]. */
+    fun postScriptEvent(name: String, payload: Any? = null) {
+        engineEvents.add(name to payload)
     }
 
     /** Queues [ScriptUiEvents.CLICKED] for the clicked [button], sent like [post]. */
@@ -411,8 +417,9 @@ class ScriptRuntime(
             state = owner.state,
             reloadCount = owner.reloads,
             random = ScriptRandomImpl(services.random, path),
-            saves = GameScriptSaves(services.saves, sceneRoot, log::warn),
+            saves = GameScriptSaves(services.saves, sceneRoot, log::warn, services.saveData.values),
             navigation = services.navigation,
+            game = GameScriptGame(services.game, log::warn),
         )
     }
 }

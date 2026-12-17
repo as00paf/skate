@@ -22,7 +22,9 @@ import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
+import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -48,14 +50,21 @@ class ScriptSavesTest {
         })
     }
 
-    private class Run(host: ScriptHost, source: String, path: String, saves: GameSaves?) {
+    private class Run(
+        host: ScriptHost,
+        source: String,
+        path: String,
+        saves: GameSaves?,
+        game: ScriptGameControls = ScriptGameControls(),
+        data: ScriptSaveData = ScriptSaveData(),
+    ) {
         val scene = Scene("Island")
         val errors = mutableListOf<ScriptError>()
         val logs = mutableListOf<Pair<LogLevel, String>>()
         val component = ScriptComponent(path).also { scene.addChild(GameObject("Saver").addComponent(Transform()).addComponent(it)) }
         val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(host) },
-            services = ScriptServices(saves = { saves }),
+            services = ScriptServices(saves = { saves }, game = game, saveData = data),
             sceneRoot = { scene },
             onError = { errors += it },
             logSink = { level, m -> logs += level to m },
@@ -203,6 +212,46 @@ class ScriptSavesTest {
             assertEquals(emptyList(), run.errors)
             assertEquals(9, score.value)
             assertEquals(listOf("save true", "load true ts true"), run.infos().map { it.substringAfter("] ") })
+        } finally {
+            host.close()
+        }
+    }
+
+    /** `ctx.game` and the save data (`ctx.saves.get/set`) reach TypeScript, whose host lets only the script API in. */
+    @Test
+    fun TypeScript_SetsVolumeAndLanguage_QuitsAndRestoresSaveData() {
+        val source = """
+            let saved = false;
+            export function onUpdate(ctx: any, dt: number) {
+              if (!saved) {
+                ctx.game.masterVolume = 0.5;
+                ctx.saves.set("coins", 7);
+                ctx.log.info("set " + ctx.game.setLanguage("fr") + " " + ctx.game.language + " " + ctx.game.masterVolume + " " + ctx.saves.save("ts"));
+                saved = true;
+              } else {
+                ctx.saves.set("coins", 0);
+                ctx.log.info("load " + ctx.saves.load("ts") + " " + ctx.saves.get("coins") + " " + ctx.game.quit());
+              }
+            }
+        """.trimIndent()
+        var volume = 1f
+        var language = "en"
+        var quits = 0
+        val data = ScriptSaveData()
+        val host = TypeScriptHost()
+        try {
+            val run = Run(
+                host, source, "menu.ts", GameSaves(SaveGameStore(dir)).apply { register(data) },
+                ScriptGameControls({ volume }, { volume = it }, { language }, { language = it }, { quits++ }), data,
+            )
+
+            run.tick()
+            run.tick()
+
+            assertEquals(emptyList(), run.errors)
+            val said = run.infos().map { it.substringAfter("] ") }
+            assertEquals(listOf("set true fr 0.5 true", "load true 7 true"), said)
+            assertEquals(1, quits)
         } finally {
             host.close()
         }
