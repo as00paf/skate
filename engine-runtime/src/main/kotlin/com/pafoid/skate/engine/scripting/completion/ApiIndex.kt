@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
+import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -75,7 +76,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -200,6 +201,10 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",
+        "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
+        "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
+        "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
         "ScriptAudioSource.volume" to "Playback volume, clamped to [0, 1].",
         "ScriptAudioSource.loops" to "True to restart the clip when it ends.",
         "ScriptAudioSource.isPlaying" to "True while the clip plays (false when stopped or paused).",

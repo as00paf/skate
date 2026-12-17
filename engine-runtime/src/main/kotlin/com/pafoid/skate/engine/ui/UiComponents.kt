@@ -50,11 +50,23 @@ class UIElementComponent(
     var opacity: Float = 1f,
     var zOrder: Int = 0,
 ) : Component() {
+    /**
+     * A button, slider or list that takes the keyboard/gamepad focus each time it shows: when the scene starts, or
+     * when its panel or canvas is shown. So a menu opens focused and `ui.confirm` alone activates it.
+     */
+    var initialFocus: Boolean = false
+
     /** Resolved rect in canvas units; written by the layout system. */
     @Transient @JvmTransient var rect: UiRectF = UiRectF(0f, 0f, 0f, 0f)
 
     /** Set by the input system. */
     @Transient @JvmTransient var focused: Boolean = false
+
+    /** Set by [requestFocus]; the input system gives this widget the focus the next frame it shows, then clears it. */
+    @Transient @JvmTransient var focusRequested: Boolean = false
+
+    /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
+    fun requestFocus() { focusRequested = true }
 
     fun anchors(minX: Float, minY: Float, maxX: Float, maxY: Float) = apply {
         anchorMinX = minX; anchorMinY = minY; anchorMaxX = maxX; anchorMaxY = maxY

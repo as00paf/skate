@@ -93,6 +93,9 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         private set
 
     private var pressedId: Int? = null
+
+    /** Widgets shown last frame, so an [UIElementComponent.initialFocus] widget that just appeared takes the focus. */
+    private var shownIds: Set<Int> = emptySet()
     private var sliderId: Int? = null
     private var lastPointer: Pair<Float, Float>? = null
 
@@ -120,6 +123,7 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
     /** Clears transient widget state so nothing stays hovered/pressed after Play stops. */
     fun reset(canvasObjects: List<GameObject>) {
         consumedInput = false
+        shownIds = emptySet()
         if (pressedId == null && sliderId == null && lastPointer == null && focusedId == null) return
         for (n in canvasObjects.flatMap { UiTree.elements(it) }) {
             n.element.focused = false
@@ -154,6 +158,7 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
         if (moved || f.pointerPressed) pointerActive = true
         if (f.navigate.isNotEmpty() || f.next || f.previous || f.confirm) pointerActive = false
         if (hit != null && moved) focusedId = hit.go.uId
+        applyFocusRequests(widgets)
         if (focusedId == null && modal) focusedId = UiFocusNavigator.navigate(null, focusables(widgets), UiDirection.DOWN)
 
         handlePointer(hit, byId, f)
@@ -167,6 +172,22 @@ class UiInputSystem(private val source: UiInputSource) : System(priority = Execu
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
         publishFocus(byId)
+    }
+
+    /**
+     * An [UIElementComponent.initialFocus] widget that was not shown last frame, then a [UIElementComponent.requestFocus]
+     * call, takes the focus (the last one in draw order wins) and shows the focus outline even after mouse use.
+     */
+    private fun applyFocusRequests(widgets: List<UiNodeRef>) {
+        val shown = widgets.mapTo(HashSet()) { it.go.uId }
+        val target = widgets.lastOrNull { it.element.focusRequested }
+            ?: widgets.lastOrNull { it.element.initialFocus && it.go.uId !in shownIds }
+        widgets.forEach { it.element.focusRequested = false }
+        shownIds = shown
+        if (target != null) {
+            focusedId = target.go.uId
+            pointerActive = false
+        }
     }
 
     /** Compares against the last frame's end, so a focus that moves and comes back within one frame publishes nothing. */

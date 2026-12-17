@@ -10,14 +10,14 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `labelKey` | String | `""` |  |
-| `normalColor` | Vector4f | `(0.2, 0.2, 0.25, 0.9)` |  |
-| `hoverColor` | Vector4f | `(0.3, 0.45, 0.8, 0.95)` |  |
-| `pressedColor` | Vector4f | `(0.12, 0.2, 0.45, 1)` |  |
-| `disabledColor` | Vector4f | `(0.15, 0.15, 0.15, 0.5)` |  |
-| `focusColor` | Vector4f | `(1, 0.8, 0.2, 1)` |  |
-| `labelColor` | Vector4f | `(1, 1, 1, 1)` |  |
-| `fontSize` | Float | `32` |  |
+| `labelKey` | String | `""` | Localization key of the text shown centered on the button. |
+| `normalColor` | Vector4f | `(0.2, 0.2, 0.25, 0.9)` | Button background color when idle, not hovered or pressed. |
+| `hoverColor` | Vector4f | `(0.3, 0.45, 0.8, 0.95)` | Button background color while the pointer is over it. |
+| `pressedColor` | Vector4f | `(0.12, 0.2, 0.45, 1)` | Button background color while it is being clicked or activated. |
+| `disabledColor` | Vector4f | `(0.15, 0.15, 0.15, 0.5)` | Button background color while the element is not interactable. |
+| `focusColor` | Vector4f | `(1, 0.8, 0.2, 1)` | Color of the highlight drawn around the button when it has keyboard or gamepad focus. |
+| `labelColor` | Vector4f | `(1, 1, 1, 1)` | Color of the label text drawn centered on the button, in every state. |
+| `fontSize` | Float | `32` | Line height of the text in canvas units. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIButtonComponent"` |  |
 
@@ -25,13 +25,13 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `sortOrder` | Int | `0` |  |
-| `scaleMode` | UiScaleMode | `SCALE_WITH_SCREEN` |  |
-| `referenceWidth` | Float | `1920` |  |
-| `referenceHeight` | Float | `1080` |  |
-| `match` | Float | `0.5` |  |
-| `visible` | Boolean | `true` |  |
-| `modal` | Boolean | `false` |  |
+| `sortOrder` | Int | `0` | Drawing order between canvases; higher values are drawn on top and receive input first. |
+| `scaleMode` | UiScaleMode | `SCALE_WITH_SCREEN` | How canvas units map to screen pixels: constant pixel size, scale with screen or constant physical size. |
+| `referenceWidth` | Float | `1920` | Screen width in pixels the UI was designed for, used by scale with screen mode. |
+| `referenceHeight` | Float | `1080` | Screen height in pixels the UI was designed for, used by scale with screen mode. |
+| `match` | Float | `0.5` | Blends scaling between matching the reference width (0) and height (1); 0.5 balances both. |
+| `visible` | Boolean | `true` | Shows or hides this UI and all of its children. |
+| `modal` | Boolean | `false` | When on, this canvas captures all navigation input and keeps focus inside it. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UICanvasComponent"` |  |
 
@@ -39,21 +39,22 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `anchorMinX` | Float | `0` |  |
-| `anchorMinY` | Float | `0` |  |
-| `anchorMaxX` | Float | `0` |  |
-| `anchorMaxY` | Float | `0` |  |
-| `pivotX` | Float | `0` |  |
-| `pivotY` | Float | `0` |  |
-| `x` | Float | `0` |  |
-| `y` | Float | `0` |  |
-| `width` | Float | `100` |  |
-| `height` | Float | `100` |  |
-| `layout` | UiLayoutGroup |  |  |
-| `visible` | Boolean | `true` |  |
-| `interactable` | Boolean | `true` |  |
-| `opacity` | Float | `1` |  |
-| `zOrder` | Int | `0` |  |
+| `anchorMinX` | Float | `0` | Left anchor as a fraction of the parent width, from 0 (left edge) to 1 (right edge). |
+| `anchorMinY` | Float | `0` | Top anchor as a fraction of the parent height, from 0 (top edge) to 1 (bottom edge). |
+| `anchorMaxX` | Float | `0` | Right anchor as a fraction of the parent width, from 0 (left edge) to 1 (right edge). |
+| `anchorMaxY` | Float | `0` | Bottom anchor as a fraction of the parent height, from 0 (top edge) to 1 (bottom edge). |
+| `pivotX` | Float | `0` | Horizontal pivot as a fraction of the element width: 0 left, 0.5 center, 1 right. |
+| `pivotY` | Float | `0` | Vertical pivot as a fraction of the element height: 0 top, 0.5 center, 1 bottom. |
+| `x` | Float | `0` | Horizontal offset from the anchor point in canvas units; positive values move right. |
+| `y` | Float | `0` | Vertical offset from the anchor point in canvas units; positive values move down. |
+| `width` | Float | `100` | Element width in canvas units, added to the span between the horizontal anchors. |
+| `height` | Float | `100` | Element height in canvas units, added to the span between the vertical anchors. |
+| `layout` | UiLayoutGroup |  | Automatic layout applied to this element's children: padding, spacing, alignment and grid cells. |
+| `visible` | Boolean | `true` | Shows or hides this UI and all of its children. |
+| `interactable` | Boolean | `true` | When off, the element ignores clicks and focus and buttons use their disabled color. |
+| `opacity` | Float | `1` | Transparency of the element and its children, from 0 (invisible) to 1 (opaque). |
+| `zOrder` | Int | `0` | Drawing order among sibling elements; higher values are drawn on top. |
+| `initialFocus` | Boolean | `false` | Buttons, sliders and lists only: takes the keyboard and gamepad focus each time it shows (scene start, or its panel or canvas shown), so Enter or gamepad A activates it at once. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIElementComponent"` |  |
 
@@ -61,12 +62,12 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `texturePath` | String | `null` |  |
-| `tint` | Vector4f | `(1, 1, 1, 1)` |  |
-| `sliceLeft` | Int | `0` |  |
-| `sliceTop` | Int | `0` |  |
-| `sliceRight` | Int | `0` |  |
-| `sliceBottom` | Int | `0` |  |
+| `texturePath` | String | `null` | Image file drawn in the element; leave empty to draw a solid rectangle in the tint color. |
+| `tint` | Vector4f | `(1, 1, 1, 1)` | Color multiplied with the texture, or the fill color when no texture is set. |
+| `sliceLeft` | Int | `0` | Left 9-slice border in texture pixels; that strip does not stretch when resized. |
+| `sliceTop` | Int | `0` | Top 9-slice border in texture pixels; that strip does not stretch when resized. |
+| `sliceRight` | Int | `0` | Right 9-slice border in texture pixels; that strip does not stretch when resized. |
+| `sliceBottom` | Int | `0` | Bottom 9-slice border in texture pixels; that strip does not stretch when resized. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIImageComponent"` |  |
 
@@ -74,12 +75,12 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `items` | List<UiListItem> | `[]` |  |
-| `itemHeight` | Float | `40` |  |
-| `selectedIndex` | Int | `0` |  |
-| `scroll` | Float | `0` |  |
-| `selectionColor` | Vector4f | `(0.9, 0.6, 0.1, 0.6)` |  |
-| `textColor` | Vector4f | `(1, 1, 1, 1)` |  |
+| `items` | List<UiListItem> | `[]` | Rows shown by the list, each with a localization key and optional arguments. |
+| `itemHeight` | Float | `40` | Height of each list row in canvas units. |
+| `selectedIndex` | Int | `0` | Zero-based index of the currently selected row. |
+| `scroll` | Float | `0` | Current vertical scroll offset of the list in canvas units. |
+| `selectionColor` | Vector4f | `(0.9, 0.6, 0.1, 0.6)` | Color of the highlight behind the selected row. |
+| `textColor` | Vector4f | `(1, 1, 1, 1)` | Color of the text drawn in each list row, selected or not. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIListComponent"` |  |
 
@@ -87,15 +88,15 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `minX` | Float | `-50` |  |
-| `minZ` | Float | `-50` |  |
-| `maxX` | Float | `50` |  |
-| `maxZ` | Float | `50` |  |
-| `follow` | Boolean | `false` |  |
-| `viewSize` | Float | `30` |  |
-| `target` | String | `""` |  |
-| `openButton` | String | `""` |  |
-| `closeButton` | String | `""` |  |
+| `minX` | Float | `-50` | West edge of the world area the map shows, in metres (world X). Ignored when Follow is on. |
+| `minZ` | Float | `-50` | North (top) edge of the world area the map shows, in metres (world Z). Ignored when Follow is on. |
+| `maxX` | Float | `50` | East edge of the world area the map shows, in metres (world X). Must be greater than Min X. Ignored when Follow is on. |
+| `maxZ` | Float | `50` | South (bottom) edge of the world area the map shows, in metres (world Z). Must be greater than Min Z. Ignored when Follow is on. |
+| `follow` | Boolean | `false` | When on, the map is a minimap: a square of View size metres centred on the target, instead of the fixed area. |
+| `viewSize` | Float | `30` | Width of the square the minimap shows around the target, in metres (used when Follow is on). |
+| `target` | String | `""` | Object the map follows and that tracking markers show. Empty: the first object with a Player Controller. |
+| `openButton` | String | `""` | Button anywhere in the scene that shows this map's canvas (for a full-screen map). Empty: none. |
+| `closeButton` | String | `""` | Button that hides this map's canvas. Cancel (Esc or gamepad B) hides it too. Empty: none. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIMapComponent"` |  |
 
@@ -103,11 +104,11 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `worldX` | Float | `0` |  |
-| `worldZ` | Float | `0` |  |
-| `worldWidth` | Float | `0` |  |
-| `worldDepth` | Float | `0` |  |
-| `tracksTarget` | Boolean | `false` |  |
+| `worldX` | Float | `0` | World X position of this marker, in metres. Ignored when Tracks target is on. |
+| `worldZ` | Float | `0` | World Z position of this marker, in metres. Ignored when Tracks target is on. |
+| `worldWidth` | Float | `0` | Width of the world area this marker covers, in metres. 0 keeps the marker's own UI size. |
+| `worldDepth` | Float | `0` | Depth (Z) of the world area this marker covers, in metres. 0 keeps the marker's own UI size. |
+| `tracksTarget` | Boolean | `false` | When on, the marker follows the map's target (the player) instead of staying at World X and Z. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIMapMarkerComponent"` |  |
 
@@ -115,10 +116,10 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `value` | Float | `0` |  |
-| `direction` | UiFillDirection | `LEFT_TO_RIGHT` |  |
-| `backgroundColor` | Vector4f | `(0.1, 0.1, 0.1, 0.8)` |  |
-| `fillColor` | Vector4f | `(0.2, 0.8, 0.3, 1)` |  |
+| `value` | Float | `0` | Current value; for a slider it stays between min and max, for a progress bar between 0 and 1. |
+| `direction` | UiFillDirection | `LEFT_TO_RIGHT` | Direction in which the progress bar fills as its value goes from 0 to 1. |
+| `backgroundColor` | Vector4f | `(0.1, 0.1, 0.1, 0.8)` | Color of the empty part of the progress bar behind the fill. |
+| `fillColor` | Vector4f | `(0.2, 0.8, 0.3, 1)` | Color of the filled part of the bar, from the minimum up to the current value. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIProgressBarComponent"` |  |
 
@@ -126,12 +127,12 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `min` | Float | `0` |  |
-| `max` | Float | `1` |  |
-| `value` | Float | `0` |  |
-| `step` | Float | `0` |  |
-| `trackColor` | Vector4f | `(0.15, 0.15, 0.15, 0.9)` |  |
-| `fillColor` | Vector4f | `(0.9, 0.6, 0.1, 1)` |  |
+| `min` | Float | `0` | Value of the slider at its left end; the current value never goes below it. |
+| `max` | Float | `1` | Value of the slider at its right end; the current value never goes above it. |
+| `value` | Float | `0` | Current value; for a slider it stays between min and max, for a progress bar between 0 and 1. |
+| `step` | Float | `0` | Increment the slider value snaps to; 0 allows any value between min and max. |
+| `trackColor` | Vector4f | `(0.15, 0.15, 0.15, 0.9)` | Color of the slider track behind the filled part. |
+| `fillColor` | Vector4f | `(0.9, 0.6, 0.1, 1)` | Color of the filled part of the bar, from the minimum up to the current value. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UISliderComponent"` |  |
 
@@ -139,13 +140,13 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `key` | String | `""` |  |
-| `args` | List<String> | `[]` |  |
-| `color` | Vector4f | `(1, 1, 1, 1)` |  |
-| `fontSize` | Float | `32` |  |
-| `alignX` | Float | `0` |  |
-| `alignY` | Float | `0.5` |  |
-| `quantity` | Int | `null` |  |
-| `fontPath` | String | `null` |  |
+| `key` | String | `""` | Localization key of the displayed text, resolved for the current language at runtime. |
+| `args` | List<String> | `[]` | Values inserted into the placeholders of the localized string, in order. |
+| `color` | Vector4f | `(1, 1, 1, 1)` | Text color (RGBA); the alpha channel controls its transparency. |
+| `fontSize` | Float | `32` | Line height of the text in canvas units. |
+| `alignX` | Float | `0` | Horizontal alignment from 0 (left) to 1 (right); 0.5 centers the content. |
+| `alignY` | Float | `0.5` | Vertical alignment from 0 (top) to 1 (bottom); 0.5 centers the content. |
+| `quantity` | Int | `null` | Count used to pick the plural form of the key for the current language; leave empty for none. |
+| `fontPath` | String | `null` | Font file for this text, for example the bundled Victor Mono; leave empty for the default UI font. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UITextComponent"` |  |
