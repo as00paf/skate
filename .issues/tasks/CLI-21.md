@@ -1,8 +1,8 @@
 id: CLI-21
 title: Capture waits for terrain streaming to settle before each shot
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: REN-114
 note: 
 created: 2026-12-16
