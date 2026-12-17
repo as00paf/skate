@@ -1,6 +1,6 @@
 id: CLI-25
 title: A session saves only the scenes it changed (BUG-035)
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 

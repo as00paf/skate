@@ -1,6 +1,6 @@
 id: SMP-14
 title: AI kit text fixes from the eval: vehicle example, player recipe, report length, one-session-per-scene, dry-run advice
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 

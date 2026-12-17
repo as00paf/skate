@@ -121,7 +121,7 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Cause: AST-15 §5 planned "`GameMain` draws `splashPath` … for `splashSeconds` with `SplashRenderer`" (owner `GameMain`: TLG/GPL, REN reviews); that step was never wired. `RenderResourcesFactory` still builds the renderer (and a quad) at startup.
 - Fix: wire the splash in the game launcher as AST-15 §5 describes, or drop the splash settings and `SplashRenderer` together. Cleanup report: docs/audit/cleanup-report.md (REN).
 
-### BUG-034 — `skate op --dry-run`, `skate batch --dry-run` and a failed batch all save their edits (P1, owner: CLI) — OPEN (QA-53)
+### BUG-034 — `skate op --dry-run`, `skate batch --dry-run` and a failed batch all save their edits (P1, owner: CLI) — FIXED (CLI-24, a80ec6df2)
 - Found by QA-53 (AI kit eval): all 7 fresh-agent runs duplicated their level or HUD this way; the kit tells agents to try every batch with `--dry-run` first (skate-operations SKILL "`--dry-run` runs it and saves nothing", skate-scenes "nothing is saved", skate-level-designer step 3).
 - Repro (install v0.46.0.1.19): `skate create probe`, then in it `echo '{"op":"entity.create","args":{"scene":"MainScene","name":"DryProbe"}}' > dry.jsonl; skate batch . dry.jsonl --dry-run; grep -c DryProbe Scenes/MainScene.scene` prints 1 (expected 0). Same with `skate op entity.create . --scene MainScene --name DryProbe2 --dry-run`.
 - Cause: `OperationRunner.withSession` skips `session.save()` on dry runs and failures, but its `finally` calls `EditorSession.close()` → `ProjectManager.closeProject()`, which saves every dirty open scene (`ProjectManager.kt` `closeProject`, the `scene.isDirty` loop).
