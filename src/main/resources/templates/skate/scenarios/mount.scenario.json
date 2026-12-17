@@ -1,0 +1,41 @@
+{
+  "name": "MainScene mount: toggle_mount puts the skater on the board",
+  "scene": "MainScene",
+  "frames": 120,
+  "input": [
+    {
+      "frame": 10,
+      "action": "toggle_mount",
+      "tap": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "at": [
+          0,
+          0.09,
+          1
+        ],
+        "within": [
+          0.1,
+          0.06,
+          0.1
+        ]
+      },
+      "Skateboard": {
+        "at": [
+          0,
+          0.04,
+          1
+        ],
+        "within": [
+          0.1,
+          0.03,
+          0.1
+        ]
+      }
+    }
+  }
+}

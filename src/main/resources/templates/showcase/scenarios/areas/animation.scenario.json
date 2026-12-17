@@ -1,0 +1,50 @@
+{
+  "name": "Showcase Animation: root motion moves its character, the in-place one stays, the warp walks on",
+  "scene": "FeatureShowcase",
+  "frames": 300,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Animation] Character": {
+        "at": [
+          13.5,
+          0,
+          14.5
+        ],
+        "within": 0.02
+      },
+      "[Animation] Root motion (walks on the spot)": {
+        "at": [
+          18.9,
+          0,
+          17
+        ],
+        "within": 0.05
+      },
+      "[Animation] Root motion moves the object (Play: walks forward)": {
+        "min": [
+          19.5,
+          -0.1,
+          21
+        ],
+        "max": [
+          21.5,
+          0.1,
+          28
+        ]
+      },
+      "[Animation] Motion warp (Play: first step lands on the marker)": {
+        "min": [
+          22,
+          -0.1,
+          20
+        ],
+        "max": [
+          27,
+          0.1,
+          28
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "MainScene brake: skate.brake stops the board short of the coasting distance",
+  "scene": "MainScene",
+  "frames": 240,
+  "input": [
+    {
+      "frame": 10,
+      "action": "toggle_mount",
+      "tap": true
+    },
+    {
+      "frame": 60,
+      "action": "skate.push",
+      "press": true
+    },
+    {
+      "frame": 150,
+      "action": "skate.push",
+      "press": false
+    },
+    {
+      "frame": 150,
+      "action": "skate.brake",
+      "press": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          -0.5,
+          null,
+          6
+        ],
+        "max": [
+          0.5,
+          null,
+          8
+        ]
+      }
+    }
+  }
+}

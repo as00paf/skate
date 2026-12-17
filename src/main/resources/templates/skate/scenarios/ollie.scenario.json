@@ -1,0 +1,56 @@
+{
+  "name": "MainScene ollie: skate.ollie pops skater and board into the air",
+  "scene": "MainScene",
+  "frames": 150,
+  "input": [
+    {
+      "frame": 10,
+      "action": "toggle_mount",
+      "tap": true
+    },
+    {
+      "frame": 60,
+      "action": "skate.push",
+      "press": true
+    },
+    {
+      "frame": 130,
+      "action": "skate.ollie",
+      "press": true
+    },
+    {
+      "frame": 136,
+      "action": "skate.ollie",
+      "press": false
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          -0.5,
+          0.3,
+          3
+        ],
+        "max": [
+          0.5,
+          1.2,
+          7
+        ]
+      },
+      "Skateboard": {
+        "min": [
+          -0.5,
+          0.3,
+          3
+        ],
+        "max": [
+          0.5,
+          1.2,
+          7
+        ]
+      }
+    }
+  }
+}

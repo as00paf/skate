@@ -27,6 +27,15 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     const val ID = "feature-showcase"
     const val SCENE_NAME = FeatureShowcase.SCENE_NAME
 
+    /** Its scenarios' resource folder ([TemplateScenarios]): one per area in `areas/`, image shots in `shots/`. */
+    const val SCENARIOS = "showcase"
+
+    /**
+     * Every showcase project has this seed (others get a random one), so its procedural island and scatter come out the
+     * same and the shots in its scenarios match their baselines in any new showcase.
+     */
+    const val RANDOM_SEED = 1_066_973_973L
+
     override val id = ID
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.STAR
@@ -64,6 +73,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         FeatureShowcase.writeScripts(ctx.assetsDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
         FeatureShowcase.writeCode(ctx.projectDir)
+        TemplateScenarios.write(SCENARIOS, ctx.projectDir)
         musicCopy(ctx.projectDir)?.let(FeatureShowcase::writeMusicSettings)
     }
 
@@ -94,6 +104,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
 
     override fun configure(project: Project) {
         project.description = "One labelled area per engine feature; manual regression suite"
+        project.randomSeed = RANDOM_SEED
         project.gameplaySettings.inputMappings.actionsPath = ProjectActionSet.DEFAULT_PATH
     }
 }

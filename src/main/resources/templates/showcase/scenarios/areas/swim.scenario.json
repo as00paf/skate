@@ -1,0 +1,26 @@
+{
+  "name": "Showcase Swim: the basin water and wade-out slope load",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Swim] Basin water": {
+        "at": [
+          -35,
+          -0.3,
+          28.5
+        ],
+        "within": 0.02
+      },
+      "[Swim] Wade-out slope": {
+        "at": [
+          -34.911,
+          -2.134,
+          32
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

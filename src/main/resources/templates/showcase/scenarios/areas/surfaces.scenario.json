@@ -1,0 +1,38 @@
+{
+  "name": "Showcase Surfaces: the skater waits at the start line beside its board",
+  "scene": "FeatureShowcase",
+  "frames": 120,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Surfaces] Skater": {
+        "at": [
+          14.5,
+          0,
+          33.5
+        ],
+        "within": [
+          0.05,
+          0.08,
+          0.05
+        ]
+      },
+      "[Surfaces] Skateboard": {
+        "at": [
+          14.5,
+          0.05,
+          32.5
+        ],
+        "within": 0.05
+      },
+      "[Surfaces] Coping ledge": {
+        "at": [
+          12.85,
+          0.18,
+          26.25
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

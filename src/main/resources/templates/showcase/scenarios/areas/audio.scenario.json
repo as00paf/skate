@@ -1,0 +1,26 @@
+{
+  "name": "Showcase Audio: the 3D emitter and reverb zone play without errors",
+  "scene": "FeatureShowcase",
+  "frames": 120,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Audio] Emitter3D": {
+        "at": [
+          22,
+          1,
+          2
+        ],
+        "within": 0.02
+      },
+      "[Audio] Reverb zone": {
+        "at": [
+          22,
+          1,
+          2
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}
