@@ -64,6 +64,13 @@ class ScriptingSystem(
     private val sourceScripts = query(ScriptComponent::class)
     private var wasRunning = false
     private var pendingScene: Scene? = null
+    private var pendingLoad: String? = null
+
+    /**
+     * The scenes `ctx.scene.load` can open when they are not open yet: the exported game's pack (set by
+     * `ProjectRuntime`), which opens only its start scene. Null in the editor, where the project's scenes are open.
+     */
+    var sceneSource: SceneSource? = null
     private var pendingRestart: (() -> Unit)? = null
 
     /** Switches through [sceneManager] when there is one, else through the given services' switcher. */
@@ -73,8 +80,15 @@ class ScriptingSystem(
 
         override fun request(name: String): Boolean {
             if (sceneManager == null) return services.scenes.request(name)
-            val target = sceneManager.openScenes.firstOrNull { it.name == name } ?: return false
-            pendingScene = target
+            val target = sceneManager.openScenes.firstOrNull { it.name == name }
+            if (target != null) {
+                pendingScene = target
+                pendingLoad = null
+                return true
+            }
+            if (sceneSource?.has(name) != true) return false
+            pendingLoad = name
+            pendingScene = null
             return true
         }
 
@@ -168,6 +182,10 @@ class ScriptingSystem(
                 pendingScene = null
                 sceneManager?.switchScene(target)
             }
+            pendingLoad?.let { name ->
+                pendingLoad = null
+                openFromSource(name)
+            }
             // Once per frame however many scripts asked; the restart itself runs once the frame is done.
             pendingRestart?.let { restart ->
                 pendingRestart = null
@@ -179,12 +197,32 @@ class ScriptingSystem(
         }
     }
 
+    /** The loaded scene replaces the open ones: a level loaded again starts fresh, and old ones free their memory. */
+    private fun openFromSource(name: String) {
+        val loaded = runCatching { sceneSource?.load(name) }
+            .onFailure { logger?.logError("Could not load scene '$name'", it) }
+            .getOrElse { return }
+        if (loaded == null) {
+            logger?.log("Could not load scene '$name'", LoggerService.LogLevel.ERROR, source = "engine")
+            return
+        }
+        sceneManager?.openScene(loaded, forceSingle = true)
+    }
+
     override fun destroy() {
         runtime.stop()
         // Releases the hosts' engines (the TypeScript host's GraalJS engine); `scene.run` builds a system per run.
         if (ownsHosts) hosts.closeAll()
         super.destroy()
     }
+}
+
+/** Scenes by name that are not open: the exported game's pack. */
+interface SceneSource {
+    fun has(name: String): Boolean
+
+    /** A fresh scene, decoded and with its assets resolved; null when it cannot be read. */
+    fun load(name: String): Scene?
 }
 
 const val SCRIPT_CACHE_DIR = ".skate/cache/scripts"
