@@ -111,4 +111,37 @@ class InputSystemTimelineTest {
         assertEquals(recorded, run())
         assertEquals(listOf("steer", "jump"), take.events.map { it.action }.distinct(), "only actions that changed")
     }
+
+    @Test
+    fun InputSystem_LongFirstFrameKeepsPressAndReleaseOnSeparateFrames() {
+        // The jump timeline used in the editor: the first Play frame after a project load lasts seconds.
+        system.playTimeline(
+            InputTimeline.parse(
+                """
+                {"t": 1.0, "action": "jump", "press": true}
+                {"t": 1.2, "action": "jump", "press": false}
+                """.trimIndent()
+            )
+        )
+        val presses = ArrayList<Int>()
+        val down = ArrayList<Int>()
+        for (frame in 0 until 120) {
+            system.update(if (frame == 0) 5.3f else 1f / 60f)
+            if (system.reader.wasActionPressed("jump")) presses.add(frame)
+            if (system.reader.isActionDown("jump")) down.add(frame)
+        }
+
+        assertEquals(1, presses.size, "one press")
+        assertEquals(presses.first() until presses.first() + 12, down.first()..down.last(), "held 0.2 s (12 frames)")
+        assertEquals(12, down.size)
+        assertTrue(system.timeline!!.isFinished)
+    }
+
+    @Test
+    fun InputSystem_SimulatedStepCapsLongFrames() {
+        assertEquals(1f / 60f, InputSystem.simulatedStep(1f / 60f, InputSystem.DEFAULT_MAX_TIMELINE_STEP))
+        assertEquals(InputSystem.DEFAULT_MAX_TIMELINE_STEP, InputSystem.simulatedStep(5.3f, InputSystem.DEFAULT_MAX_TIMELINE_STEP))
+        assertEquals(0f, InputSystem.simulatedStep(-1f, 0.1f))
+        assertEquals(0f, InputSystem.simulatedStep(0.5f, -1f))
+    }
 }

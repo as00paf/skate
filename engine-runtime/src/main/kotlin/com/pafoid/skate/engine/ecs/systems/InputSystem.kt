@@ -81,6 +81,13 @@ class InputSystem(
         return timeline.unknownActions(actionMap)
     }
 
+    /**
+     * The most simulated seconds one [update] advances the timeline by: the fixed loop's catch-up limit
+     * (SystemManager `maxFixedSteps` x `fixedTimeStep` by default). A long real frame (the first Play frame after a
+     * project load takes seconds) then cannot make a press and its release due on the same frame.
+     */
+    var maxTimelineStep: Float = DEFAULT_MAX_TIMELINE_STEP
+
     /** Stops the timeline and lets go of every scripted action. */
     fun stopTimeline() {
         timeline = null
@@ -162,7 +169,7 @@ class InputSystem(
     override fun update(dt: Float) {
         syncStartContexts()
         inputProvider.refreshGamepadState()
-        timeline?.step(dt)
+        timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
         recording.frame(dt, actionReader)
         time += dt
@@ -215,5 +222,13 @@ class InputSystem(
             else if (!down && was) eventSystem.publish(ActionEvent(id, ActionPhase.CANCELED, 0f))
             eventDown[id] = down
         }
+    }
+
+    companion object {
+        /** SystemManager's default catch-up limit: 5 fixed steps of 1/60 s. */
+        const val DEFAULT_MAX_TIMELINE_STEP = 5f / 60f
+
+        /** The simulated seconds a frame of real length [dt] advances by: [dt] capped to [max], never negative. */
+        fun simulatedStep(dt: Float, max: Float): Float = dt.coerceIn(0f, max.coerceAtLeast(0f))
     }
 }
