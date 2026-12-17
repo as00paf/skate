@@ -1,6 +1,6 @@
 id: SMP-16
 title: Three scenarios for QA-69: vehicle brake, vehicle steer, MainScene swim
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
