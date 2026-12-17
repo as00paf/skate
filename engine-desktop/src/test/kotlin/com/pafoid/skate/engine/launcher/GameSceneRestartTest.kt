@@ -1,0 +1,163 @@
+package com.pafoid.skate.engine.launcher
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
+import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.project.PackedScenes
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import io.mockk.mockk
+import org.joml.Vector3f
+import java.util.concurrent.Executor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Restart in a packed two-scene game restores the scene that is current, as it was when it became current. */
+class GameSceneRestartTest {
+
+    /**
+     * The exported game, without a window: the pack holds Menu and Level as scene files, only Menu is open, and
+     * Menu's script loads Level. [levelRestarts] gives Level a script that calls `ctx.scene.restart()` once.
+     */
+    private class Game(levelRestarts: Boolean) {
+        val serializer = Serializer(AssetPaths())
+        val events = EventSystem()
+        val errors = ArrayList<ScriptErrorEvent>()
+        val scenes = manager(events, serializer)
+        private val afterFrame = ArrayDeque<() -> Unit>()
+        private val packFiles = mapOf(
+            "Assets/Scenes/Menu.scene" to encode(menu()),
+            "Assets/Scenes/Level.scene" to encode(level(levelRestarts)),
+        )
+        private val pack = PackedScenes(packFiles.keys.toList()) { path ->
+            packFiles[path]?.let { serializer.decodeFile<Scene>(FileKind.SCENE, it) }
+        }
+        lateinit var restart: GameSceneRestart
+        private val scripting = ScriptingSystem(
+            LoggerService(), events,
+            // As Engine: the restart runs once the frame is done.
+            services = ScriptServices(restart = { afterFrame.addLast { restart.restart() } }),
+            sceneManager = scenes,
+            compileExecutor = Executor(Runnable::run),
+            readBytes = { SCRIPTS[it]?.toByteArray() },
+            hosts = ScriptHostRegistry().apply { register(LuaScriptHost()) },
+        ).also { it.sceneSource = pack }
+
+        init {
+            events.subscribe<ScriptErrorEvent> { errors += it }
+            // As SystemManager.loadScene in the game: the current scene's systems start over, and the game is playing.
+            events.subscribe<SceneAction.Changed> { start(it.scene) }
+            val start = pack.load("Menu")!!
+            scenes.openScene(start)
+            start(start)
+            restart = GameSceneRestart(scenes, serializer, events)
+        }
+
+        private fun start(scene: Scene) {
+            scripting.init(scene)
+            scene.isRunning = true
+        }
+
+        fun frame() {
+            scripting.update(1f / 60f)
+            while (afterFrame.isNotEmpty()) afterFrame.removeFirst()()
+            assertEquals(emptyList(), errors.map { it.error })
+        }
+
+        fun current(): Scene = scenes.currentScene!!
+
+        fun box(): Vector3f = current().children.first { it.name == "Box" }.getComponent<Transform>()!!.translation
+
+        /** Gameplay in Level: the box moves and an object spawns. */
+        fun play() {
+            current().children.first { it.name == "Box" }.getComponent<Transform>()!!.translation.set(9f, 9f, 9f)
+            current().addChild(GameObject("Spawned"))
+        }
+
+        private fun encode(scene: Scene) = serializer.encodeFile(FileKind.SCENE, scene)
+    }
+
+    @Test
+    fun ScriptRestart_AfterSwitchingScenes_RestoresTheSecondScene() {
+        val game = Game(levelRestarts = true)
+        game.frame() // Menu loads Level from the pack
+        assertEquals("Level", game.current().name)
+        game.play()
+
+        game.frame() // Level's script restarts
+
+        assertEquals(listOf("Level"), game.scenes.openScenes.map { it.name }, "Level restored, not Menu's launch state")
+        assertEquals(Vector3f(1f, 2f, 3f), game.box())
+        assertTrue(game.current().children.none { it.name == "Spawned" })
+    }
+
+    @Test
+    fun PauseMenuRestart_AfterSwitchingScenes_RestoresTheSecondScene_EveryTime() {
+        val game = Game(levelRestarts = false)
+        game.frame()
+        game.play()
+
+        assertTrue(game.restart.restart())
+        assertEquals(listOf("Level"), game.scenes.openScenes.map { it.name })
+        assertEquals(Vector3f(1f, 2f, 3f), game.box())
+
+        game.play()
+        game.restart.restart()
+        assertEquals(Vector3f(1f, 2f, 3f), game.box(), "a second restart goes back to the same point")
+        assertEquals(1, game.current().children.count { it.name == "Box" })
+        assertTrue(game.current().children.none { it.name == "Spawned" })
+    }
+
+    @Test
+    fun Restart_WithoutSwitching_RestoresTheStartScene() {
+        val events = EventSystem()
+        assertEquals(false, GameSceneRestart(manager(events), Serializer(), events).restart(), "no scene open")
+
+        val gameEvents = EventSystem()
+        val scenes = manager(gameEvents)
+        val start = Scene("Start").apply { addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f)))) }
+        scenes.openScene(start)
+        val gameRestart = GameSceneRestart(scenes, Serializer(), gameEvents)
+        start.children[0].getComponent<Transform>()!!.translation.set(5f, 5f, 5f)
+
+        assertTrue(gameRestart.restart())
+
+        assertEquals("Start", scenes.currentScene!!.name)
+        assertEquals(Vector3f(1f, 2f, 3f), scenes.currentScene!!.children[0].getComponent<Transform>()!!.translation)
+    }
+
+    private companion object {
+        const val MENU_SCRIPT = "Assets/Scripts/Menu.lua"
+        const val LEVEL_SCRIPT = "Assets/Scripts/Level.lua"
+        val SCRIPTS = mapOf(
+            MENU_SCRIPT to "function onCreate(ctx) ctx.scene.load('Level') end",
+            LEVEL_SCRIPT to "function onCreate(ctx) ctx.scene.restart() end",
+        )
+
+        fun manager(events: EventSystem, serializer: Serializer = Serializer()) =
+            SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+
+        fun menu() = Scene("Menu").apply {
+            addChild(GameObject("Director").addComponent(Transform()).addComponent(ScriptComponent(MENU_SCRIPT)))
+        }
+
+        fun level(restarts: Boolean) = Scene("Level").apply {
+            addChild(GameObject("Box").addComponent(Transform(Vector3f(1f, 2f, 3f))))
+            if (restarts) addChild(GameObject("Director").addComponent(ScriptComponent(LEVEL_SCRIPT)))
+        }
+    }
+}
