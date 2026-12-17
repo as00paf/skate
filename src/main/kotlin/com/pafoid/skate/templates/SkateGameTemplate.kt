@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.project.Project
 import org.joml.Vector3f
 
 /** The skater prefab already carries the full skate kit (tricks, combos, foot IK, inventory, equipment). */
@@ -55,6 +56,11 @@ object SkateGameTemplate : ProjectTemplate {
 
     override fun writeFiles(ctx: TemplateContext) {
         TemplateScenarios.write(SCENARIOS, ctx.projectDir)
+    }
+
+    /** The skate splash art; a splash image picked in the new-project wizard wins. */
+    override fun configure(project: Project) {
+        if (project.splashPath.isBlank()) project.splashPath = EngineDefaults.Textures.SPLASH_SKATE
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
