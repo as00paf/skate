@@ -109,6 +109,41 @@ class CaptureOpsTest {
     }
 
     @Test
+    fun Capture_Language_DefaultsToTheGameLanguage_TakesAnyProjectLanguage_AndRejectsOthers() {
+        val project = session.project
+        val languages = project.supportedLanguages
+        try {
+            project.supportedLanguages = listOf("en", "fr")
+            fun shownLanguage() =
+                ok(buildJsonObject { put("frames", 0) }).data.jsonObject["language"]!!.jsonPrimitive.content
+            assertEquals("en", shownLanguage())
+            assertEquals("en", host.requests.last().language, "a new project's game language")
+
+            val french = ProjectSettingsOps.setGameLanguage.invoke(session, buildJsonObject { put("locale", "fr") })
+            assertTrue(french is OpResult.Ok, "$french")
+            assertEquals("fr", shownLanguage())
+            assertEquals("fr", host.requests.last().language, "project.setGameLanguage is what editor Play shows")
+
+            ok(buildJsonObject { put("frames", 0); put("language", "en") })
+            assertEquals("en", host.requests.last().language)
+            val recorded = CaptureOps.record.invoke(
+                session,
+                buildJsonObject { put("frames", 2); put("format", "frames"); put("language", "en") },
+            )
+            assertTrue(recorded is OpResult.Ok, "$recorded")
+            assertEquals("en", host.requests.last().language, "scene.record takes it too")
+
+            val requests = host.requests.size
+            val wrong = capture(buildJsonObject { put("language", "de") })
+            assertTrue(wrong is OpResult.Failed && "en, fr" in wrong.message, "$wrong")
+            assertEquals(requests, host.requests.size, "no render for a language the project does not have")
+        } finally {
+            ProjectSettingsOps.setGameLanguage.invoke(session, buildJsonObject { put("locale", "en") })
+            project.supportedLanguages = languages
+        }
+    }
+
+    @Test
     fun Capture_OneShot_SendsTheScenesStateToTheHost_AndAttachesThePng() {
         val scene = session.scenes.single()
         val result = ok(buildJsonObject { put("frames", 5); put("width", 320); put("height", 200) })
