@@ -7,8 +7,10 @@ import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.ui.windows.scene.ComponentCategory
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.scripting.completion.ApiIndex
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f
@@ -95,6 +97,24 @@ object AiKitReferences {
             appendLine()
             append("| `${f.name}` | ${typeName(f)} | ${default.let { if (it.isEmpty()) "" else "`$it`" }} | ${OperationDocs.cell(doc)} |")
         }
+        allowedValues[name]?.forEach { (field, values) ->
+            appendLine()
+            appendLine()
+            append("`$field` values: $values")
+        }
+    }
+
+    /** Allowed values of nested string fields the table cannot show, per component, read from the engine registry. */
+    private val allowedValues: Map<String, List<Pair<String, String>>> by lazy {
+        val roles = (0..4).map { SurfaceTypes.forLayerRole(it).id }
+        mapOf(
+            TerrainComponent::class.java.simpleName to listOf(
+                "layers[].surface" to SurfaceTypes.BUILT_IN.joinToString(", ") { "`\"${it.id}\"`" } +
+                    ", or the id of a project `.sksurface`. Empty (`\"\"`) uses the layer's default by index: " +
+                    roles.dropLast(1).joinToString(", ") + ", then ${roles.last()} for the rest. " +
+                    "Unknown ids read as concrete.",
+            ),
+        )
     }
 
     private val PACKAGE = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z0-9])")

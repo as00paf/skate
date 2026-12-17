@@ -168,6 +168,8 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"TerrainComponent"` |  |
 
+`layers[].surface` values: `"concrete"`, `"asphalt"`, `"wood"`, `"metal"`, `"grass"`, `"dirt"`, `"gravel"`, `"sand"`, `"snow"`, `"ice"`, `"mud"`, `"rock"`, `"water"`, `"park_concrete"`, `"coping"`, `"plywood"`, `"brick"`, `"tile"`, `"carpet"`, or the id of a project `.sksurface`. Empty (`""`) uses the layer's default by index: sand, grass, rock, snow, then grass for the rest. Unknown ids read as concrete.
+
 ### `WaterComponent` (Water)
 
 | Field | Type | Default | Description |
