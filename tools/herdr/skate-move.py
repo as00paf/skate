@@ -38,6 +38,8 @@ import sys
 BASE = "com/pafoid/skate/"
 MAIN = "engine-runtime/src/main/kotlin/" + BASE
 TEST = "src/test/kotlin/" + BASE
+# TLG-112: test sources in every module that holds tests (TLG-106 moves the engine's tests out of the root project)
+TESTS = tuple(m + TEST for m in ("", "engine-runtime/", "engine-desktop/"))
 SUBS = ("player", "input", "net", "skateboard", "items", "prefabs")
 ECS_COMPONENTS = {"SkateStateComponent.kt", "SkateTrickInputComponent.kt"}
 ECS_SYSTEMS = {"SkateSystems.kt", "SkateSurfaceSystem.kt", "SkateBailCraterSystem.kt"}
@@ -66,7 +68,7 @@ def tracked():
 
 def target_dir(rel):
     """New repo path of an old `game/<sub>/<File>.kt` main or test path, or None when it does not move."""
-    for root, is_main in ((MAIN, True), (TEST, False)):
+    for root, is_main in ((MAIN, True), *((t, False) for t in TESTS)):
         if not rel.startswith(root + "game/"):
             continue
         parts = rel[len(root + "game/"):].split("/")
@@ -92,7 +94,7 @@ def target_dir(rel):
 
 
 def package_of_path(rel):
-    for root in (MAIN, TEST):
+    for root in (MAIN, *TESTS):
         if rel.startswith(root):
             return "com.pafoid.skate." + os.path.dirname(rel[len(root):]).replace("/", ".")
     return None
@@ -119,7 +121,7 @@ def planned_moves(files):
     for rel in sorted(files):
         if rel in seen:
             continue
-        for root in (MAIN, TEST):
+        for root in (MAIN, *TESTS):
             for old_sub in SUBS + ("ui",):
                 old = root + "game/" + old_sub + "/" + os.path.basename(rel)
                 if rel not in seen and target_dir(old) == rel:
@@ -270,7 +272,7 @@ class Table:
             text = read(m.current(files))
             for name in top_level_names(text):
                 key = (m.old_pkg, name)
-                if m.old.startswith(TEST):
+                if m.old.startswith(TESTS):
                     self.test_only.add(key)
                 prev = self.by_name.get(key)
                 if prev and prev != m.new_pkg:

@@ -98,7 +98,8 @@ PROTOCOL = 1
 # A new request field goes here, in the same commit that teaches the server to apply it.
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist"})
+                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist",
+                            "task_tests"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
@@ -132,6 +133,14 @@ DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp"}
+# TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
+# project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
+# sources hold a class it matches. tools:cli and tools:mcp run only with --module.
+TEST_PROJECTS = (("", "src/test"), (":engine-runtime", "engine-runtime/src/test"),
+                 (":engine-desktop", "engine-desktop/src/test"), (":guards", "guards/src/test"))
+# A file whose top-level class carries the gpu tag (@GpuTest at column 0) holds only testGpu's tests
+GPU_CLASS_RE = re.compile(r'^@(?:GpuTest\b|Tag\("gpu"\))', re.M)
+GPU_ANY_RE = re.compile(r'@(?:GpuTest\b|Tag\("gpu"\))')
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
 # Where the Vulkan loader finds explicit layers on Windows (LunarG SDK and driver installs register their manifests here).
@@ -266,14 +275,27 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
     prefix = MODULES[module]
     tests = tests or []
-    if verb == "test":
-        lane, tasks = "unit", [f"{prefix}:test"]
-    elif verb == "gpu":
-        if module:
-            raise ValueError("gpu runs the root project's testGpu only")
-        lane, tasks = "gpu", [":testGpu"]
+    task_tests: dict[str, list[str]] = {}
+    for t in tests:
+        if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
+            raise ValueError(f"bad --tests pattern '{t}'")
+    if verb in ("test", "gpu"):
+        task = "test" if verb == "test" else "testGpu"
+        lane = "unit" if verb == "test" else "gpu"
+        if verb == "gpu" and module.startswith("tools:"):
+            raise ValueError(f"{module} has no GPU tests (testGpu: root, engine-runtime, engine-desktop)")
+        if module or root_only:
+            tasks = [f"{prefix}:{task}"]
+        else:
+            routes = route_tests(worktree, tests, gpu=verb == "gpu")
+            tasks = [f"{p}:{task}" for p in routes]
+            if list(routes) != [""]:
+                task_tests = {f"{p}:{task}": pats for p, pats in routes.items()}
     elif verb == "compile":
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
+        if not module and not root_only:
+            # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
+            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
     elif verb == "lint":
@@ -290,9 +312,6 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         raise ValueError("--rerun applies to test and gpu")
     if tests and verb not in ("test", "gpu"):
         raise ValueError("--tests only applies to test and gpu")
-    for t in tests:
-        if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
-            raise ValueError(f"bad --tests pattern '{t}'")
     env: dict[str, str] = {}
     if rhi:
         if rhi not in RHI_VALUES:
@@ -306,9 +325,81 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         if verb == "full":
             raise ValueError("--profile records one filtered run: use it with test or gpu")
         rerun = True  # an up-to-date test task records nothing
-    return {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
-            "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
-            "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+    req = {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
+           "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
+           "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+    if task_tests:
+        # Only when a job runs another project's tests: a root-only job stays the request an older builder takes
+        req["task_tests"] = task_tests
+    return req
+
+
+def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
+    """[project]'s test classes as (fully qualified name, file), named after their files (one class per file, as the
+    repo writes them). Empty when the project has no test sources."""
+    src = dict(TEST_PROJECTS)[project]
+    found: list[tuple[str, Path]] = []
+    for lang, ext in (("kotlin", ".kt"), ("java", ".java")):
+        base = Path(worktree) / src / lang
+        if not base.is_dir():
+            continue
+        for d, _, files in os.walk(base):
+            for f in files:
+                if f.endswith(ext):
+                    path = Path(d) / f
+                    rel = path.relative_to(base).with_suffix("")
+                    found.append((".".join(rel.parts), path))
+    return found
+
+
+def pattern_matches(pattern: str, fqcn: str) -> bool:
+    """Whether Gradle's `--tests [pattern]` can select tests of class [fqcn]. `*` matches anything; a pattern that
+    starts with an upper-case letter matches the simple class name; up to two trailing segments may be a method or a
+    nested class (`a.FooTest.works`, `FooTest.Inner.works`, `FooTest$Inner`)."""
+    name = fqcn.rsplit(".", 1)[-1] if pattern[:1].isupper() else fqcn
+    candidate = re.sub(r"\$[^.*]*", "", pattern)  # a nested class by its binary name (Outer$Inner) is in Outer's file
+    for _ in range(3):
+        if re.fullmatch(".*".join(re.escape(part) for part in candidate.split("*")), name):
+            return True
+        if "." not in candidate:
+            return False
+        candidate = candidate.rsplit(".", 1)[0]
+        if not re.search(r"[A-Za-z]", candidate):
+            return False
+    return False
+
+
+def lane_holds(path: Path, gpu: bool) -> bool:
+    """Whether the test file can hold tests for testGpu ([gpu]) or for test (a file tagged gpu at class level cannot)."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    return bool(GPU_ANY_RE.search(text)) if gpu else not GPU_CLASS_RE.search(text)
+
+
+def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[str, list[str]]:
+    """TLG-112: the projects (TEST_PROJECTS prefixes, "" for root) a test or gpu job runs, each with the --tests
+    patterns it gets. Unfiltered: root plus every project with test sources. Filtered: each pattern goes to the
+    projects whose test classes it matches; when it matches in several, a project where every match belongs to the
+    other lane (gpu-only files for test, untagged ones for gpu) is left out, so Gradle does not fail it with "no
+    matching tests". A pattern that matches nothing goes to root, where Gradle reports it as today."""
+    others = {p: test_classes(worktree, p) for p, _ in TEST_PROJECTS if p}
+    if not any(others.values()):
+        return {"": list(patterns)}  # only root holds tests: no need to list its 1,400 files (WSL reads /mnt/c slowly)
+    classes = {"": test_classes(worktree, ""), **others}
+    if not patterns:
+        return {p: [] for p, found in classes.items() if not p or found}
+    routes: dict[str, list[str]] = {}
+    for pattern in patterns:
+        hits = {p: [path for name, path in found if pattern_matches(pattern, name)] for p, found in classes.items()}
+        hits = {p: paths for p, paths in hits.items() if paths}
+        if len(hits) > 1:
+            for_lane = {p: paths for p, paths in hits.items() if any(lane_holds(f, gpu) for f in paths)}
+            hits = for_lane or hits
+        for p in [p for p, _ in TEST_PROJECTS if p in hits] or [""]:
+            routes.setdefault(p, []).append(pattern)
+    return {p: routes[p] for p, _ in TEST_PROJECTS if p in routes}
 
 
 def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
@@ -400,6 +491,7 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
 
 def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
+            json.dumps(req.get("task_tests") or {}, sort_keys=True),
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
             json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")))
 
@@ -439,6 +531,18 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         if req["tests"]:
             args.append("-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(req["tests"]))
         return args  # connected tests never count as up to date: no --rerun
+    if req.get("task_tests"):
+        # TLG-112: Gradle applies --tests and --rerun to the task right before them, so each test task gets its own
+        routed = req["task_tests"]
+        args = args[:len(args) - len(tasks)]
+        for task in tasks:
+            args.append(task)
+            if task in routed:
+                for t in routed[task]:
+                    args += ["--tests", t]
+                if req["rerun"]:
+                    args.append("--rerun")
+        return args
     for t in req["tests"]:
         args += ["--tests", t]
     if req["rerun"]:
@@ -591,8 +695,9 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
     failed: list[dict] = []
     root = Path(worktree)
-    files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("tools/*/build/test-results/*/*.xml"))
-    files += list(root.glob("android/build/test-results/*/*.xml"))
+    # Every project's: root, the top-level modules (engine-runtime, engine-desktop, android, ...) and tools/*
+    files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("*/build/test-results/*/*.xml"))
+    files += list(root.glob("tools/*/build/test-results/*/*.xml"))
     files += list(root.glob("android/build/outputs/androidTest-results/connected/**/*.xml"))
     for f in sorted(files):
         try:
@@ -2046,8 +2151,10 @@ def finish_gradle(proc: subprocess.Popen, code: int) -> int:
 
 
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
-  test    [--module tools:cli|tools:mcp] [--tests PATTERN]... [--rerun]   unit tests (:test)
-  gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
+  test    [--module M] [--tests PATTERN]... [--rerun]   unit tests: test in root and each engine module holding
+      tests, each pattern sent to the modules whose test sources match it; --module M: that module only
+      (root, engine-runtime, engine-desktop, tools:cli, tools:mcp)
+  gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every

@@ -103,9 +103,9 @@ skipped when `build.sh ping` finds one running). It is a plain Python script, no
 Agents never run Gradle themselves, and never `--stop`:
 
 ```bash
-tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # :test with filters, from the agent's worktree
-tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test
-tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # :testGpu, one GPU job at a time
+tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # test in the module(s) holding them (TLG-112)
+tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
+tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project (TLG-95)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -118,6 +118,17 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
+- Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
+  `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
+  projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
+  hold a class it matches, by file name, in one Gradle call (`:test --tests P :engine-runtime:test --tests P ...`:
+  Gradle applies `--tests` and `--rerun` to the task before them). When a pattern matches in several projects, one
+  whose matches all belong to the other lane (classes tagged `@GpuTest` for `test`, untagged ones for `gpu`) is left
+  out, so Gradle does not fail it for "no matching tests". A pattern that matches nothing goes to root, where Gradle
+  fails it as before. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
+  `--module root|engine-runtime|engine-desktop` picks one project and routes nothing. While only root holds tests
+  the request is exactly the pre-routing one (no `task_tests` field), so an older builder still takes it. The
+  result counts every project's JUnit XML (`*/build/test-results`, `tools/*/build/test-results`).
 - Lint (TLG-95): `build.sh lint` runs `detekt` (with ktlint's rules) in every project on the unit lane, or in one
   with `--module`, with `--continue` so every module reports. A finding a module's `detekt-baseline.xml` does not
   hold fails the job (exit 1); the result lists the findings (`lint findings (N, ...)`, the first 40) and each

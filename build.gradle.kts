@@ -160,22 +160,11 @@ val testImguiNatives = tasks.register<Sync>("testImguiNatives") {
     into(layout.buildDirectory.dir("natives/imgui"))
 }
 
+// imgui-java's DLL: the root's tests only (the engine modules do not use ImGui)
 tasks.withType<Test>().configureEach {
-    maxHeapSize = "2G"
     dependsOn(testImguiNatives)
     val imguiNatives = testImguiNatives.map { it.destinationDir.absolutePath }
     jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dimgui.library.path=${imguiNatives.get()}") }
-    // Compiled .kts jars shared by every test JVM, so only the first fork pays the Kotlin compiler's warm-up. Passed
-    // as a JVM argument, not a task input: the folder's path and content never change a test's result.
-    val ktsCache = layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
-    jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
-    // Failures only, with their stack traces; passed tests and test output stay in build/reports and test-results
-    testLogging {
-        events("failed")
-        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-        showStandardStreams = false
-    }
-    extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested }
 }
 
 /**
@@ -210,39 +199,70 @@ fun testShardAssignment(count: Int): (String) -> Int {
     return { name -> known[name] ?: (Math.floorMod(name.hashCode(), count) + 1) }
 }
 
-// Unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
-// heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork).
-tasks.test {
-    useJUnitPlatform { excludeTags("gpu") }
-    // The herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so four concurrent agent runs fit in RAM.
-    maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
-        ?: (Runtime.getRuntime().availableProcessors() / 2)).coerceAtLeast(1)
-    forkEvery = 100
-    testShard?.let { (index, count) ->
-        val shardOf = testShardAssignment(count)
-        exclude { element ->
-            val path = element.relativePath.pathString
-            !element.isDirectory && path.endsWith(".class") &&
-                shardOf(path.removeSuffix(".class").substringBefore('$').replace('/', '.')) != index
+// One test setup for every module that holds the engine's and the editor's tests, so a test runs the same wherever
+// it lives. Unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
+// heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork). Tests tagged gpu (@GpuTest: a real OpenGL/Vulkan context) run alone in one fork in each
+// module's testGpu, after its unit tests; on CI they are disabled by @GpuTest (no GPU) but the task still runs.
+// tools:cli and tools:mcp keep their own setup (one fork, no gpu tag).
+val testModules = listOf(rootProject) + engineModules
+configure(testModules) {
+    apply(plugin = "jacoco")
+    extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    pluginManager.withPlugin("java") {
+        tasks.withType<Test>().configureEach {
+            maxHeapSize = "2G"
+            // Tests read assets/, docs/ and src/ by paths relative to the repository root, wherever their module is
+            // (set inside withPlugin: the java plugin's own default, the module directory, would win otherwise)
+            workingDir = rootDir
+            // Compiled .kts jars shared by every test JVM, so only the first fork pays the Kotlin compiler's warm-up.
+            // Passed as a JVM argument, not a task input: the folder's path and content never change a test's result.
+            val ktsCache = rootProject.layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
+            jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
+            // Failures only, with their stack traces; passed tests and test output stay in build/reports and test-results
+            testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                showStandardStreams = false
+            }
+            extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested }
+            // End-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
+            providers.gradleProperty("skate.gameJarToken").orNull?.let { systemProperty("skate.gameJarToken", it) }
+            // CDS off, else the JVM warns once mockk's agent appends to the boot classpath
+            jvmArgs("-Xshare:off")
         }
+        val unitTests = tasks.named<Test>("test") {
+            useJUnitPlatform { excludeTags("gpu") }
+            // The herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so four concurrent agent runs
+            // fit in RAM.
+            maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
+                ?: (Runtime.getRuntime().availableProcessors() / 2)).coerceAtLeast(1)
+            forkEvery = 100
+            testShard?.let { (index, count) ->
+                val shardOf = testShardAssignment(count)
+                exclude { element ->
+                    val path = element.relativePath.pathString
+                    !element.isDirectory && path.endsWith(".class") &&
+                        shardOf(path.removeSuffix(".class").substringBefore('$').replace('/', '.')) != index
+                }
+            }
+        }
+        val test = the<SourceSetContainer>()["test"]
+        val gpuTests = tasks.register<Test>("testGpu") {
+            description = "Runs the tests tagged gpu (OpenGL/Vulkan context) serially."
+            group = "verification"
+            testClassesDirs = test.output.classesDirs
+            classpath = test.runtimeClasspath
+            useJUnitPlatform { includeTags("gpu") }
+            maxParallelForks = 1
+            // Vulkan GPU tests run with the Khronos validation layer (a message fails the test); SKATE_VK_VALIDATION=0
+            // (the build queue sets it on a host without the layer) turns it off.
+            systemProperty("skate.vk.validation", System.getenv("SKATE_VK_VALIDATION") ?: "true")
+            shouldRunAfter(unitTests)
+        }
+        tasks.named("check") { dependsOn(gpuTests) }
     }
 }
-
-// Tests tagged gpu (@GpuTest: a real OpenGL/Vulkan context) run alone in one fork, after the unit tests. On CI they are
-// disabled by @GpuTest (no GPU) but the task still runs.
-val testGpu = tasks.register<Test>("testGpu") {
-    description = "Runs the tests tagged gpu (OpenGL/Vulkan context) serially."
-    group = "verification"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-    useJUnitPlatform { includeTags("gpu") }
-    maxParallelForks = 1
-    // Vulkan GPU tests run with the Khronos validation layer (a message fails the test); SKATE_VK_VALIDATION=0
-    // (the build queue sets it on a host without the layer) turns it off.
-    systemProperty("skate.vk.validation", System.getenv("SKATE_VK_VALIDATION") ?: "true")
-    shouldRunAfter(tasks.test)
-}
-tasks.check { dependsOn(testGpu) }
+val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
     toolVersion = "0.8.12"
@@ -310,13 +330,6 @@ allprojects {
         tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
         tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
     }
-}
-
-tasks.withType<Test>().configureEach {
-    // End-to-end check (tools/scripts/verify-game-jar.sh): token of the probe class built into the game jar
-    providers.gradleProperty("skate.gameJarToken").orNull?.let { systemProperty("skate.gameJarToken", it) }
-    // CDS off, else the JVM warns once mockk's agent appends to the boot classpath
-    jvmArgs("-Xshare:off")
 }
 
 // Standalone game jar (build/libs/skate-game.jar), copied by the editor's export (ProjectExporter).

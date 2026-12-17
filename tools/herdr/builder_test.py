@@ -369,6 +369,103 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("test", wt, tests=["a.*; rm -rf /"])
 
+    # ---- test routing per project (TLG-112, TLG-106 phase A)
+    def write_test_sources(self, wt: Path, files: dict) -> None:
+        for rel, text in files.items():
+            f = wt / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text)
+
+    def test_with_only_root_tests_a_job_is_the_request_it_was_before_routing(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {"src/test/kotlin/a/FooTest.kt": "class FooTest"})
+        req = builder.build_request("test", wt, tests=["a.*", "Missing"], rerun=True)
+        self.assertEqual(([":test"], ["a.*", "Missing"]), (req["tasks"], req["tests"]))
+        self.assertNotIn("task_tests", req)  # an older builder still takes it
+        self.assertEqual([":testGpu"], builder.build_request("gpu", wt, tests=["a.*"])["tasks"])
+        self.assertEqual([":compileKotlin", ":compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+
+    def test_each_pattern_goes_to_the_projects_whose_test_sources_match_it(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/editor/PanelTest.kt": "class PanelTest",
+            "src/test/kotlin/com/x/engine/physics/EditorBodyTest.kt": "class EditorBodyTest",
+            "engine-runtime/src/test/kotlin/com/x/engine/physics/BodyTest.kt": "class BodyTest",
+            "engine-runtime/src/test/java/com/x/engine/net/WireTest.java": "class WireTest {}",
+            "engine-desktop/src/test/kotlin/com/x/engine/launcher/GameMainTest.kt": "class GameMainTest",
+        })
+        req = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "com.x.editor.*", "BodyTest.works",
+                                                       "com.x.engine.net.WireTest", "*Main*", "com.x.nothing.*"])
+        self.assertEqual([":test", ":engine-runtime:test", ":engine-desktop:test"], req["tasks"])
+        self.assertEqual({":test": ["com.x.engine.physics.*", "com.x.editor.*", "com.x.nothing.*"],
+                          ":engine-runtime:test": ["com.x.engine.physics.*", "BodyTest.works", "com.x.engine.net.WireTest"],
+                          ":engine-desktop:test": ["*Main*"]}, req["task_tests"])
+        # Gradle applies --tests and --rerun to the task right before them
+        rerun = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "*Main*"], rerun=True)
+        self.assertEqual([":test", "--tests", "com.x.engine.physics.*", "--rerun",
+                          ":engine-runtime:test", "--tests", "com.x.engine.physics.*", "--rerun",
+                          ":engine-desktop:test", "--tests", "*Main*", "--rerun"],
+                         builder.gradle_args(rerun, {})[2:])
+        self.assertEqual([":clean", ":engine-desktop:clean", ":engine-runtime:clean"],
+                         [a for a in builder.gradle_args(rerun, {"clean_first": True}) if a.endswith("clean")])
+        # Unfiltered: every project with tests; compile builds their test sources too
+        self.assertEqual([":test", ":engine-runtime:test", ":engine-desktop:test"],
+                         builder.build_request("test", wt)["tasks"])
+        self.assertEqual([":compileKotlin", ":compileTestKotlin", ":engine-runtime:compileTestKotlin",
+                          ":engine-desktop:compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+        # --module picks one project and routes nothing
+        one = builder.build_request("test", wt, module="engine-runtime", tests=["com.x.editor.*"])
+        self.assertEqual(([":engine-runtime:test"], None), (one["tasks"], one.get("task_tests")))
+        self.assertEqual([":test"], builder.build_request("test", wt, module="root", tests=["*Body*"])["tasks"])
+        self.assertEqual([":engine-desktop:testGpu"], builder.build_request("gpu", wt, module="engine-desktop")["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("gpu", wt, module="tools:cli")
+
+    def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/r/ShadowGpuTest.kt": "import x.GpuTest\n\n@GpuTest\nclass ShadowGpuTest",
+            "src/test/kotlin/r/MixedTest.kt": "class MixedTest {\n    @GpuTest\n    @Test\n    fun draws() {}\n}",
+            "engine-runtime/src/test/kotlin/r/ShadowMathTest.kt": "class ShadowMathTest",
+        })
+        unit = builder.build_request("test", wt, tests=["r.Shadow*", "r.*"])
+        self.assertEqual({":engine-runtime:test": ["r.Shadow*", "r.*"], ":test": ["r.*"]},
+                         {k: v for k, v in unit["task_tests"].items()})
+        self.assertEqual([":test", ":engine-runtime:test"], unit["tasks"])
+        gpu = builder.build_request("gpu", wt, tests=["r.Shadow*", "r.*"])
+        self.assertEqual(([":testGpu"], None), (gpu["tasks"], gpu.get("task_tests")))
+        # Only one project matches: it gets the pattern whatever the lane, and Gradle reports it as before
+        self.assertEqual([":test"], builder.build_request("test", wt, tests=["r.ShadowGpuTest"])["tasks"])
+
+    def test_patterns_match_like_gradles_test_filter(self):
+        m = builder.pattern_matches
+        self.assertTrue(m("com.x.FooTest", "com.x.FooTest"))
+        self.assertTrue(m("com.x.*", "com.x.y.FooTest"))
+        self.assertTrue(m("*FooTest", "com.x.FooTest"))
+        self.assertTrue(m("FooTest", "com.x.FooTest"))  # upper case: the simple name
+        self.assertTrue(m("Foo*", "com.x.FooTest"))
+        self.assertTrue(m("com.x.FooTest.works", "com.x.FooTest"))  # a method
+        self.assertTrue(m("FooTest.Inner.does a thing", "com.x.FooTest"))  # a nested class and a method
+        self.assertTrue(m("com.x.FooTest$Inner", "com.x.FooTest"))  # a nested class by its binary name
+        self.assertTrue(m("FooTest$Inner.works", "com.x.FooTest"))
+        self.assertFalse(m("com.x.BarTest", "com.x.FooTest"))
+        self.assertFalse(m("FooTest", "com.x.MyFooTest"))
+        self.assertFalse(m("com.y.*", "com.x.FooTest"))
+        self.assertFalse(m("*.Missing", "com.x.FooTest"))  # never stripped down to a bare wildcard
+        self.assertFalse(m("com.x", "com.x.FooTest"))
+
+    def test_results_count_every_projects_junit_xml(self):
+        wt = self.worktree("tooling")
+        case = '<testsuite tests="{n}" failures="0" errors="0" skipped="0"><testcase classname="a.T" name="t"/></testsuite>'
+        for i, rel in enumerate(("build/test-results/test", "engine-runtime/build/test-results/test",
+                                 "engine-desktop/build/test-results/testGpu", "guards/build/test-results/test",
+                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest")):
+            d = wt / rel
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "TEST-a.T.xml").write_text(case.format(n=i + 1))
+        totals, failed = builder.junit_results(str(wt), 0)
+        self.assertEqual((21, []), (totals["tests"], failed))
+
     def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
         wt = self.worktree("tooling")
         lint = builder.build_request("lint", wt)
