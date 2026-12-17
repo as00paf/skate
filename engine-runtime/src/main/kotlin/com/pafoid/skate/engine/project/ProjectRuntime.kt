@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssetSource
 import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.assets.pack.PackSource
 import com.pafoid.skate.engine.assets.pack.PackedGuids
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
@@ -16,6 +17,8 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.ecs.systems.SceneSource
+import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
@@ -29,8 +32,23 @@ import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.ui.ProjectStrings
+import com.pafoid.skate.engine.utils.Atlas
+
+/** The pack's scene paths (`Assets/Scenes/Level.scene`). */
+fun packedScenePaths(atlas: Atlas): List<String> =
+    FileType.SCENE.extensions.flatMap { atlas[it].orEmpty() }.map { it.path }
+
+/** The pack's scenes by file name (`Level` for `Assets/Scenes/Level.scene`), which is the scene's name. */
+class PackedScenes(scenePaths: List<String>, private val load: (path: String) -> Scene?) : SceneSource {
+    private val byName = scenePaths.associateBy { path ->
+        path.replace('\\', '/').substringAfterLast('/').substringBeforeLast('.')
+    }
+
+    override fun has(name: String) = name in byName
+
+    override fun load(name: String): Scene? = byName[name]?.let(load)
+}
 
 /** The part of opening a project the editor and the exported game share, so the game needs no `ProjectManager`. */
 class ProjectRuntime(
@@ -73,10 +91,20 @@ class ProjectRuntime(
         FractureAssets.source = FractureAssetSource.forPack(assetPaths)
         ModelCpuMeshes.source = CpuMeshSource.forPack(assetPaths)
 
-        val scene = assets.resolve<Scene>(project.defaultScene) ?: run {
+        val scene = loadPackedScene(project.defaultScene) ?: run {
             engine.logger.logEngine("Failed to load scene", LogLevel.ERROR)
             return false
         }
+        // The game opens only its start scene; scripts' ctx.scene.load opens the others from the pack.
+        val scripting = engine.systemManager.getSystem<ScriptingSystem>()
+        scripting?.sceneSource = PackedScenes(packedScenePaths(assetAtlas), ::loadPackedScene)
+        engine.sceneManager.openScene(scene)
+        return true
+    }
+
+    private fun loadPackedScene(path: String): Scene? {
+        val assets = engine.assetsManager
+        val scene = assets.resolve<Scene>(path) ?: return null
         scene.getComponent<EnvironmentComponent>()?.let { env ->
             env.skyTexture?.filePath?.let { env.skyTexture = assets.resolveTexture(it) }
         }
@@ -88,8 +116,7 @@ class ProjectRuntime(
                 animator.animations.addAll(resolved)
             }
         }
-        engine.sceneManager.openScene(scene)
-        return true
+        return scene
     }
 
     /** On project close. */
@@ -102,6 +129,7 @@ class ProjectRuntime(
         NetSettings.config = NetConfig()
         PlatformSettings.steam = SteamSettings()
         engine.closeGameSaves()
+        engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
         TerrainAssets.source = TerrainAssetSource.NONE

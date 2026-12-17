@@ -309,6 +309,7 @@ internal object LuaContextWrapper {
         fn("find") { a -> scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
         fn("findAll") { a -> list(scene.findAll(a.checkjstring(1)).map { entity(it) }) }
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
+        fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
     }
 
