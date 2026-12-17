@@ -155,6 +155,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     private val inputBackend = InputBackends.create()
     val inputProvider = InputProvider(logger, inputBackend)
     val cameraManager = CameraManager(eventSystem)
+
+    /** The active camera's world position, written each fixed step for LoopbackPredictionSystem (no allocation). */
+    private val cameraEye = org.joml.Vector3f()
     val systemManager = SystemManager()
     val sceneManager = SceneManager(assetsManager, eventSystem, serializer, systemManager, logger).also { manager ->
         // Scene files are written on a worker; the result comes back on the main thread.
@@ -425,7 +428,8 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             loadTexture = assetsManager::getTexture,
             clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
         ) + listOfNotNull(
-            LoopbackPredictionSystem(),
+            // The Netcode demo runs only near the active camera.
+            LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
             // Look only while a right-button press that started in the game view is held.
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->

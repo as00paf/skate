@@ -5,9 +5,8 @@ That cost 1.0 ms per frame on the Pixel 8 Pro wherever the player was. Now the s
 within the component's new **Active Radius** (default 25 m) of `[Netcode] Session`. Farther away the session stops.
 Set the radius to 0 to run the demo at any distance (the old behavior).
 
-**Prerequisite:** the editor and game must pass the active camera to `LoopbackPredictionSystem`. That one-line change
-is in `Engine.kt`, which belongs to ECS, so it is filed as a NEEDS. Until it lands, the demo still runs at any distance,
-as before.
+**Wiring:** the editor and the game pass the active camera to `LoopbackPredictionSystem` (`Engine.kt`, ECS-59;
+`EngineLoopbackCameraTest` plays these steps headless through the real engine).
 
 Start the editor the way you usually do (IntelliJ `PAFSK8`). Use a **new project**, so it gets the current Showcase scene.
 
@@ -24,6 +23,6 @@ Start the editor the way you usually do (IntelliJ `PAFSK8`). Use a **new project
 5. Stop Play, set **Active Radius** to 0, press Play, and repeat step 3.
    - The readouts keep changing while the camera is far away: the demo runs at any distance.
 
-Not run by the agent: the Pixel 8 Pro frame-time check. After the Engine wiring lands, capture the Android Showcase from
+Not run by the agent: the Pixel 8 Pro frame-time check. Capture the Android Showcase from
 a station away from Netcode. `LoopbackPredictionSystem` should drop from about 1.0 ms to about 0 in the REN-110 CPU
 cost table.
