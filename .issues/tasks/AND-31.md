@@ -1,6 +1,6 @@
 id: AND-31
 title: REN-107c: GL ES classes use the glcommon helpers
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: REN-117
