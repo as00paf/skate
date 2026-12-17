@@ -1,6 +1,6 @@
 id: SMP-12
 title: Scenarios for every Feature Showcase area and MainScene skate feature
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: CLI-18, CLI-19
