@@ -933,8 +933,10 @@ object FeatureShowcase {
     const val COOP_X_ACTION = "showcase.coop.x"
     const val COOP_Y_ACTION = "showcase.coop.y"
     const val COOP_CUBE_HALF = 0.4f
+
     /** Area-local x of each cube's start. */
     val COOP_START_X = listOf(-1.5f, 1.5f)
+
     /** GLFW gamepad left stick axes; up reads negative. */
     private const val GAMEPAD_LEFT_X = 0
     private const val GAMEPAD_LEFT_Y = 1
@@ -1080,6 +1082,7 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" }
 
     const val OVERVIEW = "overview"
+
     /** 23 rows (overview + 22 areas) stay above the minimap at 1080p: 210 + 23 x 26 = 808 <= 1080 - 20 - 240. */
     const val LEGEND_ROW = 26f
     /** Fits a [LEGEND_ROW] - 6 high button. */
@@ -1813,7 +1816,8 @@ object FeatureShowcase {
             }
             // A signpost at the pad's back edge: post and board (the board's name says what it needs).
             val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Co-op] Sign post", EngineDefaults.Models.CUBE, at("coop", 0f, 0.6f, -1.8f), Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
+            add(mesh("[Co-op] Sign post", EngineDefaults.Models.CUBE, at("coop", 0f, 0.6f, -1.8f), Vector3f(0.05f, 0.6f, 0.05f),
+                Material(baseColor = post)))
             add(mesh(COOP_SIGN, EngineDefaults.Models.CUBE, at("coop", 0f, 1.35f, -1.8f), Vector3f(0.7f, 0.25f, 0.03f),
                 Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }

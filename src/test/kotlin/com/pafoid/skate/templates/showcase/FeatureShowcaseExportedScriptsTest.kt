@@ -68,7 +68,11 @@ class FeatureShowcaseExportedScriptsTest {
             val scene = serializer.decodeFile<Scene>(FileKind.SCENE, paths.readText(packedProject.defaultScene)!!)
             val components = scripted(scene)
             assertEquals(
-                setOf(FeatureShowcase.SEED_SCRIPT, FeatureShowcase.INPUT_SCRIPT, FeatureShowcase.VEHICLE_SCRIPT, FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.COOP_SCRIPT, Instructions.SCRIPT_FILE),
+                setOf(
+                    FeatureShowcase.SEED_SCRIPT, FeatureShowcase.INPUT_SCRIPT, FeatureShowcase.VEHICLE_SCRIPT,
+                    FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.COOP_SCRIPT,
+                    Instructions.SCRIPT_FILE,
+                ),
                 components.map { File(it.path).name }.toSet(),
             )
 

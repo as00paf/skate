@@ -453,7 +453,11 @@ class FeatureShowcaseTest {
         val legendButtons = (listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }).map { FeatureShowcase.focusButtonName(it) }
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
-        assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL), group(FeatureShowcase.TOOLBAR))
+        val toolbar = listOf(
+            FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL,
+            FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL,
+        )
+        assertEquals(toolbar, group(FeatureShowcase.TOOLBAR))
         assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))
         assertEquals(listOf(FeatureShowcase.MINIMAP, FeatureShowcase.MAP_BUTTON), group(FeatureShowcase.MAP_CORNER))
         val labels = listOf(

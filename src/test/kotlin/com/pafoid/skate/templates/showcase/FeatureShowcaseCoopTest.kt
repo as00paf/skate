@@ -1,14 +1,13 @@
 package com.pafoid.skate.templates.showcase
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ProjectActionSet
@@ -20,6 +19,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.UITextComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import kotlin.test.Test
@@ -29,7 +29,8 @@ import kotlin.test.assertTrue
 /** The Co-op station's script moves each cube from its own player's gamepad only. */
 class FeatureShowcaseCoopTest {
 
-    private val source = FeatureShowcase::class.java.getResourceAsStream("/templates/showcase/${FeatureShowcase.COOP_SCRIPT}")!!
+    private val source = FeatureShowcase::class.java
+        .getResourceAsStream("/templates/showcase/${FeatureShowcase.COOP_SCRIPT}")!!
         .bufferedReader().use { it.readText() }
 
     /** One device's action values; a player view never reads keys. */
@@ -56,7 +57,8 @@ class FeatureShowcaseCoopTest {
         private val station = GameObject(FeatureShowcase.COOP_STATION).addComponent(Transform())
         private val component = ScriptComponent(FeatureShowcase.COOP_SCRIPT).also { station.addComponent(it) }
         private val input = object : ScriptInput by Pad(singlePlayer) {
-            override fun player(index: Int): ScriptInput = pads.getOrElse(index) { Pad(emptyMap(), isConnected = false) }
+            override fun player(index: Int): ScriptInput =
+                pads.getOrElse(index) { Pad(emptyMap(), isConnected = false) }
             override val playerCount get() = pads.count { it.isConnected }
             override val isConnected get() = true
         }
@@ -108,7 +110,8 @@ class FeatureShowcaseCoopTest {
 
     @Test
     fun CoopScript_CubesStayOnThePad() {
-        val rig = Rig(emptyMap(), listOf(Pad(mapOf(x to -1f, y to -1f)), Pad(mapOf(x to 1f, y to 1f)))).apply { run(source, 3f) }
+        val pads = listOf(Pad(mapOf(x to -1f, y to -1f)), Pad(mapOf(x to 1f, y to 1f)))
+        val rig = Rig(emptyMap(), pads).apply { run(source, 3f) }
 
         assertEquals(Vector3f(-2.6f, 0.4f, 1.6f), rig.cube(0))
         assertEquals(Vector3f(2.6f, 0.4f, -1.6f), rig.cube(1))
@@ -116,7 +119,8 @@ class FeatureShowcaseCoopTest {
 
     @Test
     fun CoopScript_UnpluggedPad_TurnsItsCubeGreyAndKeepsTheOtherColoured() {
-        val rig = Rig(emptyMap(), listOf(Pad(emptyMap(), isConnected = false), Pad(emptyMap()))).apply { run(source, 0.1f) }
+        val pads = listOf(Pad(emptyMap(), isConnected = false), Pad(emptyMap()))
+        val rig = Rig(emptyMap(), pads).apply { run(source, 0.1f) }
 
         assertEquals(emptyList(), rig.errors)
         assertEquals(Vector4f(0.45f, 0.45f, 0.45f, 1f), rig.materials[0].baseColor)
