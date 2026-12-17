@@ -1,6 +1,6 @@
 id: CLI-24
 title: Dry-run and failed batches must not save (BUG-034)
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
