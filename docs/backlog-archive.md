@@ -437,6 +437,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-114** `P2` Deterministic capture mode for scene.capture and scenario shots
   - Do: (docs/audit/2026-12-16-testing-load.md §3 REN-a) fixed dt, reseeded RNG, no time-based shader noise, stable exposure for captures.
   - Done when: the same capture three times is identical (or within 1 LSB) on the dev GPU.
+- [x] **REN-107** `P3` Design: share more of the GL and GLES backends through rhi/glcommon
+  - Do: item 12 of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged): a short note (with AND) on moving the ~300 common lines of the desktop GL and GLES backends behind a small GL function table in rhi/glcommon; no code.
+  - Done when: the lead approves or rejects the note.
+  - Result: approved (lead, P3). Slices: 107a REN-116, 107b REN-117, 107c AND-31.
+- [x] **REN-115** `P2` TerrainRenderer.sync returns resident chunks in a fixed order (deterministic captures)
+  - Do: (CLI-21 NEEDS REN) return resident chunks sorted by cz * chunksPerSide + cx instead of IdentityHashMap order, so chunk seams and the per-frame scatter build order repeat across runs; then remove @Disabled from StreamedTerrainCaptureGpuTest (agents/cli). Optional: let a capture's free camera drive the streaming focus.
+  - Done when: StreamedTerrainCaptureGpuTest enabled and bit-identical across three runs.
+  - Render part done (fixed chunk order); the residual one-frame race is CLI-23; the test is re-disabled with a pointer to CLI-23 to keep the GPU lane stable.
+  - Deps: CLI-21
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -3878,6 +3887,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-67** `P2` Fast architecture guards: shared parsed-source index, build.sh guards --changed
   - Do: (docs/audit/2026-12-16-testing-load.md §3 QA-a) profile the ~158 guard tests (140-650 s), build one shared parsed-source index per JVM, add a changed-scope selection (builder verb via NEEDS TLG if needed).
   - Done when: all guards under 60 s; --changed on a one-package change under 20 s.
+- [x] **QA-53** `P1` CLI-5 QA: AI kit eval with fresh agents before CrashBang!
+  - Do: slice QA of docs/design/CLI-5.md (approved 2026-12-14; on master after round 60b-30, meanwhile ../skate-worktrees/cli/docs/design/CLI-5.md): three briefs (marble run, small racer, menu with saves), with and without the kit's agents; record where agents got stuck; gaps become tasks.
+  - Done when: the eval report exists and its gaps are filed.
+  - Lead 2026-12-15: dispatch only once the AI-kit work (CLI-10, CLI-11, CLI-16, TLG-102, EDT-202) is merged to master.
+  - Deps: TLG-109
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4163,6 +4177,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (REN-114 NEEDS CLI) in GlRenderHost's capture, after settle() wait until the terrain streamers have no loads pending, and again before each shot when the camera moves, so background chunk loading can't change a shot.
   - Done when: a capture test over streamed terrain gives identical shots across three runs; capture timeouts reported if streaming never settles.
   - Deps: REN-114
+- [x] **CLI-19** `P2` Scenario image expectations against baselines (diff PNG, --update-baselines)
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 CLI-b) expect.images compares capture shots with baselines (tolerance, masks, perceptual threshold), writes diff PNG and sheet; skate test --update-baselines.
+  - Done when: a one-material colour change fails with a diff image; an unchanged scene passes three runs in a row.
+  - Also depends on CLI-21 (terrain streaming settle).
+  - Deps: CLI-18, REN-114
+- [x] **CLI-22** `P3` project.play --track: report tracked entities' end positions from the game process
+  - Do: (EDT-204 NEEDS CLI) project.play gains a track option like scene.run: the game child process reports the tracked entities' end world positions in the result, so a recorded take (EDT-204) can be checked in the real game window.
+  - Done when: a project.play run with --input and --track returns end positions; EDT-204's 10 s take replays to the same end position within tolerance in the windowed run.
+  - Deps: EDT-204
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
