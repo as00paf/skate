@@ -46,6 +46,13 @@ dependencies {
     implementation("org.graalvm.polyglot:js-community:24.1.1")
     implementation("org.webjars.npm:typescript:5.6.3")
     implementation(libs.imageio.webp)
+
+    // Tests: the desktop tests move here from the root project (the natives are above). The test setup itself (JUnit,
+    // gpu tag, forks, shards, testGpu) is shared by the root build.gradle.kts.
+    testImplementation(kotlin("test"))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 kotlin {

@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.platform
 
 import com.codedisaster.steamworks.SteamAPI
-import com.codedisaster.steamworks.SteamAPICall
 import com.codedisaster.steamworks.SteamAuth
 import com.codedisaster.steamworks.SteamAuthTicket
 import com.codedisaster.steamworks.SteamFriends

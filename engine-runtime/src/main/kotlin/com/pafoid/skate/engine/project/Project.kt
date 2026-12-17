@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
-import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend

@@ -90,6 +90,14 @@ package com.pafoid.skate.game.ui
 
 class PauseMenuParityTest
 EOF
+# A test already in an engine module's test sources (TLG-106 phase A) moves inside that module
+RT=engine-runtime/src/test/kotlin/com/pafoid/skate
+mkdir -p $RT/game/player
+cat > $RT/game/player/SkateInputTest.kt <<'EOF'
+package com.pafoid.skate.game.player
+
+class SkateInputTest
+EOF
 cat > $M/game/prefabs/Skater.kt <<'EOF'
 package com.pafoid.skate.game.prefabs
 
@@ -124,7 +132,7 @@ mkdir -p tools/herdr && cp "$script" tools/herdr/
 git add -A && git commit -qm fixture
 
 python3 tools/herdr/skate-move.py plan > $tmp/plan.txt
-check "plan lists 9 moves and no errors" 'grep -q "^9 moves, .* 0 errors" $tmp/plan.txt'
+check "plan lists 10 moves and no errors" 'grep -q "^10 moves, .* 0 errors" $tmp/plan.txt'
 check "plan writes nothing" '[[ -z "$(git status --porcelain -- engine-runtime src docs)" ]]'
 check "rewrite refuses before mv" '! python3 tools/herdr/skate-move.py rewrite >/dev/null'
 
@@ -163,6 +171,8 @@ g=$T/architecture/EngineGameBoundaryGuardTest.kt
 check "guard: moved files leave the allowlist, fixtures and samples stay" \
   '! grep -q SkateSystems.kt $g && grep -q "game/samples/FeatureShowcase.kt" $g && grep -q "import com.pafoid.skate.game.player.SkateState" $g'
 check "the game/ui test moves and its package follows" 'grep -q "^package com.pafoid.skate.engine.gameplay.skate$" $T/engine/gameplay/skate/PauseMenuParityTest.kt'
+check "a module's tests move within the module" \
+  'grep -q "^package com.pafoid.skate.engine.gameplay.skate.player$" $RT/engine/gameplay/skate/player/SkateInputTest.kt'
 check "guard: moved engine files still using game join ENGINE_TO_GAME_ALLOWED" \
   'grep -q "\"$M/engine/gameplay/skate/prefabs/Skater.kt\"," $g && grep -q "PrefabsGenerator.kt" $g'
 git add -A && git commit -qm rewrite

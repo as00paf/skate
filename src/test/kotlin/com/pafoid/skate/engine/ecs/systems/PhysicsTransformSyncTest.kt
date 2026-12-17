@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.EditModePhysicsHarness
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -164,6 +165,31 @@ class PhysicsTransformSyncTest {
         assertEquals(2, physics.worldBodyCount)
         repeat(10) { physics.fixedUpdate(dt) }
         assertTrue(crateBody.rawBody!!.getLocation(Vector3f()).y < 10f, "the spawned body is simulated")
+    }
+
+    /** Steps skip reading static bodies back; a teleport still moves one, and dynamic bodies still follow. */
+    @Test
+    fun running_AStaticBodyTeleportedInPlay_KeepsItsNewPose_WhileDynamicBodiesStillMove() {
+        val ledge = GameObject("Ledge").apply {
+            addComponent(Transform().apply { translation.set(0f, -3f, 0f) })
+            addComponent(RigidBody3D(0f, BodyType.Static))
+            addComponent(BoxCollider3D(Vector3f(0.5f)))
+        }
+        harness.add(ledge)
+        val ledgeTransform = ledge.components.filterIsInstance<Transform>().first()
+        harness.play(frames = 5)
+        assertVec(Vector3f(0f, -3f, 0f), ledgeTransform.translation)
+        val boxY = transform.translation.y
+        assertTrue(boxY < 1f, "the dynamic box falls ($boxY)")
+
+        ledgeTransform.translation.set(3f, -3f, 0f)
+        physics.teleport(ledge)
+        repeat(5) { harness.frame(dt) }
+
+        val ledgeBody = ledge.components.filterIsInstance<RigidBody3D>().first()
+        assertVec(Vector3f(3f, -3f, 0f), ledgeBody.rawBody!!.getLocation(Vector3f()))
+        assertVec(Vector3f(3f, -3f, 0f), ledgeTransform.translation)
+        assertTrue(transform.translation.y < boxY, "the dynamic box is still read back (${transform.translation.y})")
     }
 
     @Test

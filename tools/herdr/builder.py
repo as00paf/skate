@@ -27,7 +27,8 @@ the Vulkan GPU tests ask for validation by default and fail without the layer. W
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
-on the unit lane with --continue; the result lists the findings the log printed.
+on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
+:android on the android lane (-Pskate.android=true, ANDROID_HOME); plain lint leaves :android out, as Gradle does.
 
 Android lane (AND-1, docs/design/TLG-12.md §5): `build.sh android compile|test|assemble|template|device|clean` runs the
 `:android` module, which Gradle includes only with -Pskate.android=true (the builder passes it). Android jobs get
@@ -98,7 +99,8 @@ PROTOCOL = 1
 # A new request field goes here, in the same commit that teaches the server to apply it.
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
-                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist"})
+                            "profile", "priority", "run", "run.project", "run.scene", "run.play", "dist",
+                            "task_tests"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
@@ -132,6 +134,14 @@ DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp"}
+# TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
+# project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
+# sources hold a class it matches. tools:cli and tools:mcp run only with --module.
+TEST_PROJECTS = (("", "src/test"), (":engine-runtime", "engine-runtime/src/test"),
+                 (":engine-desktop", "engine-desktop/src/test"), (":guards", "guards/src/test"))
+# A file whose top-level class carries the gpu tag (@GpuTest at column 0) holds only testGpu's tests
+GPU_CLASS_RE = re.compile(r'^@(?:GpuTest\b|Tag\("gpu"\))', re.M)
+GPU_ANY_RE = re.compile(r'@(?:GpuTest\b|Tag\("gpu"\))')
 RHI_VALUES = {"vulkan": "vulkan", "gl": "opengl", "opengl": "opengl"}
 PROFILE_DIR = "build/jfr"
 # Where the Vulkan loader finds explicit layers on Windows (LunarG SDK and driver installs register their manifests here).
@@ -141,6 +151,7 @@ HEARTBEAT_STALE_S = 15     # older than this: the builder may be busy; the clien
 HEARTBEAT_DEAD_S = 300     # older than this, or no live pid: the builder is down
 HEARTBEAT_PERIOD_S = 2     # the heartbeat thread rewrites state.json this often, whatever tick() is doing
 RESULT_TTL_S = 24 * 3600
+RESTART_MARKER = "restart"  # in the spool: drain and re-exec (TLG-126)
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
@@ -262,18 +273,44 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
                 "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
     if serial:
         raise ValueError("--serial applies to android device only")
+    if module == "android":
+        # TLG-111: lint only; the android lane passes -Pskate.android=true and gives the job ANDROID_HOME (android_env)
+        if verb != "lint":
+            raise ValueError("--module android applies to lint only (build.sh android <command> runs the rest)")
+        if rerun or rhi or ci or profile:
+            raise ValueError("--rerun, --rhi, --ci and --profile do not apply to lint")
+        if tests:
+            raise ValueError("--tests only applies to test and gpu")
+        who = requester_for(worktree)
+        return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "android",
+                "tasks": [":android:" + ("detektBaseline" if baseline else "detekt")], "tests": [], "rerun": False,
+                "env": {}, "profile": False, "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
     if module not in MODULES:
-        raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)})")
+        raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)}"
+                         + (", android (lint only)" if verb == "lint" else "") + ")")
     prefix = MODULES[module]
     tests = tests or []
-    if verb == "test":
-        lane, tasks = "unit", [f"{prefix}:test"]
-    elif verb == "gpu":
-        if module:
-            raise ValueError("gpu runs the root project's testGpu only")
-        lane, tasks = "gpu", [":testGpu"]
+    task_tests: dict[str, list[str]] = {}
+    for t in tests:
+        if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
+            raise ValueError(f"bad --tests pattern '{t}'")
+    if verb in ("test", "gpu"):
+        task = "test" if verb == "test" else "testGpu"
+        lane = "unit" if verb == "test" else "gpu"
+        if verb == "gpu" and module.startswith("tools:"):
+            raise ValueError(f"{module} has no GPU tests (testGpu: root, engine-runtime, engine-desktop)")
+        if module or root_only:
+            tasks = [f"{prefix}:{task}"]
+        else:
+            routes = route_tests(worktree, tests, gpu=verb == "gpu")
+            tasks = [f"{p}:{task}" for p in routes]
+            if list(routes) != [""]:
+                task_tests = {f"{p}:{task}": pats for p, pats in routes.items()}
     elif verb == "compile":
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
+        if not module and not root_only:
+            # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
+            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
     elif verb == "clean":
         lane, tasks = "unit", [f"{prefix}:clean"]
     elif verb == "lint":
@@ -290,9 +327,6 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         raise ValueError("--rerun applies to test and gpu")
     if tests and verb not in ("test", "gpu"):
         raise ValueError("--tests only applies to test and gpu")
-    for t in tests:
-        if not re.fullmatch(r"[A-Za-z0-9_.*$ -]+", t):
-            raise ValueError(f"bad --tests pattern '{t}'")
     env: dict[str, str] = {}
     if rhi:
         if rhi not in RHI_VALUES:
@@ -306,9 +340,81 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         if verb == "full":
             raise ValueError("--profile records one filtered run: use it with test or gpu")
         rerun = True  # an up-to-date test task records nothing
-    return {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
-            "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
-            "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+    req = {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
+           "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
+           "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+    if task_tests:
+        # Only when a job runs another project's tests: a root-only job stays the request an older builder takes
+        req["task_tests"] = task_tests
+    return req
+
+
+def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
+    """[project]'s test classes as (fully qualified name, file), named after their files (one class per file, as the
+    repo writes them). Empty when the project has no test sources."""
+    src = dict(TEST_PROJECTS)[project]
+    found: list[tuple[str, Path]] = []
+    for lang, ext in (("kotlin", ".kt"), ("java", ".java")):
+        base = Path(worktree) / src / lang
+        if not base.is_dir():
+            continue
+        for d, _, files in os.walk(base):
+            for f in files:
+                if f.endswith(ext):
+                    path = Path(d) / f
+                    rel = path.relative_to(base).with_suffix("")
+                    found.append((".".join(rel.parts), path))
+    return found
+
+
+def pattern_matches(pattern: str, fqcn: str) -> bool:
+    """Whether Gradle's `--tests [pattern]` can select tests of class [fqcn]. `*` matches anything; a pattern that
+    starts with an upper-case letter matches the simple class name; up to two trailing segments may be a method or a
+    nested class (`a.FooTest.works`, `FooTest.Inner.works`, `FooTest$Inner`)."""
+    name = fqcn.rsplit(".", 1)[-1] if pattern[:1].isupper() else fqcn
+    candidate = re.sub(r"\$[^.*]*", "", pattern)  # a nested class by its binary name (Outer$Inner) is in Outer's file
+    for _ in range(3):
+        if re.fullmatch(".*".join(re.escape(part) for part in candidate.split("*")), name):
+            return True
+        if "." not in candidate:
+            return False
+        candidate = candidate.rsplit(".", 1)[0]
+        if not re.search(r"[A-Za-z]", candidate):
+            return False
+    return False
+
+
+def lane_holds(path: Path, gpu: bool) -> bool:
+    """Whether the test file can hold tests for testGpu ([gpu]) or for test (a file tagged gpu at class level cannot)."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return True
+    return bool(GPU_ANY_RE.search(text)) if gpu else not GPU_CLASS_RE.search(text)
+
+
+def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[str, list[str]]:
+    """TLG-112: the projects (TEST_PROJECTS prefixes, "" for root) a test or gpu job runs, each with the --tests
+    patterns it gets. Unfiltered: root plus every project with test sources. Filtered: each pattern goes to the
+    projects whose test classes it matches; when it matches in several, a project where every match belongs to the
+    other lane (gpu-only files for test, untagged ones for gpu) is left out, so Gradle does not fail it with "no
+    matching tests". A pattern that matches nothing goes to root, where Gradle reports it as today."""
+    others = {p: test_classes(worktree, p) for p, _ in TEST_PROJECTS if p}
+    if not any(others.values()):
+        return {"": list(patterns)}  # only root holds tests: no need to list its 1,400 files (WSL reads /mnt/c slowly)
+    classes = {"": test_classes(worktree, ""), **others}
+    if not patterns:
+        return {p: [] for p, found in classes.items() if not p or found}
+    routes: dict[str, list[str]] = {}
+    for pattern in patterns:
+        hits = {p: [path for name, path in found if pattern_matches(pattern, name)] for p, found in classes.items()}
+        hits = {p: paths for p, paths in hits.items() if paths}
+        if len(hits) > 1:
+            for_lane = {p: paths for p, paths in hits.items() if any(lane_holds(f, gpu) for f in paths)}
+            hits = for_lane or hits
+        for p in [p for p, _ in TEST_PROJECTS if p in hits] or [""]:
+            routes.setdefault(p, []).append(pattern)
+    return {p: routes[p] for p, _ in TEST_PROJECTS if p in routes}
 
 
 def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
@@ -400,6 +506,7 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
 
 def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
+            json.dumps(req.get("task_tests") or {}, sort_keys=True),
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
             json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")))
 
@@ -439,6 +546,18 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         if req["tests"]:
             args.append("-Pandroid.testInstrumentationRunnerArguments.class=" + ",".join(req["tests"]))
         return args  # connected tests never count as up to date: no --rerun
+    if req.get("task_tests"):
+        # TLG-112: Gradle applies --tests and --rerun to the task right before them, so each test task gets its own
+        routed = req["task_tests"]
+        args = args[:len(args) - len(tasks)]
+        for task in tasks:
+            args.append(task)
+            if task in routed:
+                for t in routed[task]:
+                    args += ["--tests", t]
+                if req["rerun"]:
+                    args.append("--rerun")
+        return args
     for t in req["tests"]:
         args += ["--tests", t]
     if req["rerun"]:
@@ -591,8 +710,9 @@ def junit_results(worktree: str, since: float) -> tuple[dict, list[dict]]:
     totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
     failed: list[dict] = []
     root = Path(worktree)
-    files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("tools/*/build/test-results/*/*.xml"))
-    files += list(root.glob("android/build/test-results/*/*.xml"))
+    # Every project's: root, the top-level modules (engine-runtime, engine-desktop, android, ...) and tools/*
+    files = list(root.glob("build/test-results/*/*.xml")) + list(root.glob("*/build/test-results/*/*.xml"))
+    files += list(root.glob("tools/*/build/test-results/*/*.xml"))
     files += list(root.glob("android/build/outputs/androidTest-results/connected/**/*.xml"))
     for f in sorted(files):
         try:
@@ -680,6 +800,9 @@ class Server:
         # every other job's start and result; workers take them, and [finishing] holds the results being written.
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
         self.finishing: dict[str, tuple[str, Future]] = {}
+        # TLG-126: `builder.sh restart` drops a RESTART_MARKER; the server then admits nothing new, lets the running
+        # jobs end and re-execs on the builder.py now on disk, keeping the queue.
+        self.restart_due = False
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -719,15 +842,41 @@ class Server:
         stop = {"flag": False}
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.update(flag=True))
+        # A marker left from before this start is spent: this start is the restart it asked for.
+        (self.root / RESTART_MARKER).unlink(missing_ok=True)
         self.start_heartbeat(stop)  # before recover(): its Windows kills can take a while
         self.recover()
         self.log(f"skate-builder serving {self.root} with {self.slots} slots")
         poll = env_float("SKATE_BUILDER_POLL", 1.0)
         while not stop["flag"]:
             self.tick()
+            if self.restart_due:
+                self.reexec()  # returns only when the exec failed: then it keeps serving on the old code
+                continue
             time.sleep(poll)
         self.log("skate-builder stopping: running jobs are left for the next builder to recover")
         return 0
+
+    def draining(self) -> bool:
+        return (self.root / RESTART_MARKER).exists()
+
+    def reexec(self) -> None:
+        """Replaces this process with `builder.py serve` read from disk again (TLG-126). Same pid; the queue stays
+        on disk; the lock is released by the exec (Python opens files non-inheritable) and taken by the new code."""
+        path = Path(__file__).resolve()
+        self.log(f"skate-builder restarting on {path} (sha256 {code_sha256()[:12]}); queue kept")
+        self.workers.shutdown(wait=True)
+        if self.lock_fd:
+            self.lock_fd.close()
+            self.lock_fd = None
+        try:
+            os.execv(sys.executable, [sys.executable, str(path), "serve"])
+        except OSError as e:
+            self.log(f"ALERT  restart failed ({e!r}): still serving on the old code")
+            self.restart_due = False
+            self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
+            if not self.acquire_lock():
+                raise SystemExit("skate-builder: lost the spool lock during a failed restart") from e
 
     # ---- one scheduling step
     def tick(self) -> None:
@@ -736,7 +885,11 @@ class Server:
         self.handle_cancels()
         for r in list(self.running.values()):
             self.step_running(r, now)
-        self.admit(now)
+        if not self.draining():
+            self.admit(now)
+        elif not self.running and not self.finishing:
+            (self.root / RESTART_MARKER).unlink(missing_ok=True)
+            self.restart_due = True
         self.write_state(now)
         if now - self.last_gc > 600:
             self.gc(now)
@@ -1021,6 +1174,7 @@ class Server:
             # over the heartbeat thread's fresh one.
             "v": PROTOCOL, "pid": os.getpid(), "heartbeat": time.time(), "slots": self.slots,
             "code_sha256": self.code_sha, "started": self.started, "fields": sorted(REQUEST_FIELDS),
+            "code_path": str(Path(__file__).resolve()), "draining": self.draining() or self.restart_due,
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
                          "attempt": r.job["attempts"], "running_s": round(now - r.started)}
                         for r in self.running.values()],
@@ -1097,7 +1251,8 @@ def server_alive(root: Path) -> bool:
 # A builder older than TLG-78 publishes no "fields": it reads these (the set when TLG-78 landed). Never extend it.
 LEGACY_REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun",
                                    "env", "profile", "priority"})
-RESTART_HINT = "skate-lead restarts it with tools/herdr/builder.sh serve in the builder tab"
+RESTART_HINT = ("skate-lead restarts it with tools/herdr/builder.sh restart (drains, keeps the queue), or with "
+                "tools/herdr/builder.sh serve in the builder tab when it predates TLG-126")
 
 
 def stale_server_note(unknown: list[str]) -> str:
@@ -1125,7 +1280,7 @@ def server_drift(state: dict, master_sha: str) -> str:
         return ""
     what = f"builder.py {running[:12]}" if running else "a builder.py older than TLG-78"
     return (f"warning: skate-builder runs {what}, not master's ({master_sha[:12]}): it was started before master "
-            f"changed, so newer builder fixes are missing; {RESTART_HINT} between jobs")
+            f"changed, so newer builder fixes are missing; {RESTART_HINT}")
 
 
 def server_refusal(state: dict, req: dict) -> str:
@@ -1335,6 +1490,8 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
         return EXIT_DOWN
     busy = f" (busy: heartbeat {time.time() - state['heartbeat']:.0f} s old)" if health == "busy" else ""
     out(f"skate-builder pid {state['pid']}, {len(state['running'])}/{state['slots']} slots busy{busy}")
+    if state.get("draining"):
+        out("  restarting: no new job starts until the running ones end; the queue is kept (TLG-126)")
     for r in state["running"]:
         out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s")
     for i, j in enumerate(state["queue"], 1):
@@ -2046,12 +2203,15 @@ def finish_gradle(proc: subprocess.Popen, code: int) -> int:
 
 
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
-  test    [--module tools:cli|tools:mcp] [--tests PATTERN]... [--rerun]   unit tests (:test)
-  gpu     [--tests PATTERN]... [--rerun]                                 GPU tests (:testGpu, one at a time)
+  test    [--module M] [--tests PATTERN]... [--rerun]   unit tests: test in root and each engine module holding
+      tests, each pattern sent to the modules whose test sources match it; --module M: that module only
+      (root, engine-runtime, engine-desktop, tools:cli, tools:mcp)
+  gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
-      project, or in one with --module (root: the root project alone); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
+      project but :android, or in one with --module (root: the root project alone; android: :android on the android
+      lane); fails on a finding its detekt-baseline.xml does not hold. --baseline runs
       detektBaseline instead: it rewrites the baselines (a QA decision, never to make your change pass)
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]...    the :android module (AND-1):
@@ -2212,9 +2372,34 @@ def client(argv: list[str], out=print) -> int:
     return wait_for(root, job_id, wait_max, out)
 
 
+def request_restart(root: Path, out=print) -> int:
+    """`builder.sh restart` (TLG-126, lead only): asks the running builder to drain and re-exec on the builder.py now
+    on disk. Returns at once; the builder restarts when its running jobs end."""
+    if not server_alive(root):
+        out("skate-builder is not running: start it with tools/herdr/builder.sh serve in the builder tab")
+        return EXIT_DOWN
+    state = read_json(root / "state.json") or {}
+    if "draining" not in state:
+        out(f"refused: skate-builder pid {state.get('pid')} predates TLG-126 and would ignore the request: stop it and "
+            "start tools/herdr/builder.sh serve in the builder tab between jobs (once; later restarts drain)")
+        return EXIT_USAGE
+    (root / RESTART_MARKER).write_text(f"{time.time()}\n")
+    running, queued = len(state.get("running", [])), len(state.get("queue", []))
+    out(f"restart requested: skate-builder pid {state.get('pid')} starts no new job, lets {running} running job(s) "
+        f"end, then re-execs on {state.get('code_path') or 'its builder.py'}; {queued} queued job(s) are kept. "
+        "`tools/herdr/build.sh status` shows 'restarting' until then.")
+    return EXIT_OK
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "serve":
         return Server(spool()).serve()
+    if argv and argv[0] == "restart":
+        # Lead only: builder.sh sets the variable, so `build.sh restart` from an agent is refused.
+        if os.environ.get("SKATE_BUILDER_ADMIN") != "1":
+            print("refused: only skate-lead restarts the builder (tools/herdr/builder.sh restart)")
+            return EXIT_USAGE
+        return request_restart(spool())
     if argv and argv[0] == "device-run":
         # Internal: the device lane's job command, `device-run <job dir> -- <gradle command...>`.
         if len(argv) < 4 or argv[2] != "--":

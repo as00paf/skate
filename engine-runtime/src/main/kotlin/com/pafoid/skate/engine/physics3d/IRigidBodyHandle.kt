@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.physics3d
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import kotlin.math.abs
 
 /** Backend-agnostic handle to a rigid body living inside an [IPhysics3D] world. */
 interface IRigidBodyHandle {
@@ -49,6 +50,25 @@ interface IRigidBodyHandle {
         return out.scaling(inverseMass)
     }
     fun applyForce(force: Vector3f, relPos: Vector3f)
+
+    /**
+     * A force through the centre of mass and a torque for this step, the sum of many [applyForce] calls in one: a
+     * native backend crosses into native code once instead of once per force. The default applies the torque as a
+     * couple of two opposite forces.
+     */
+    fun applyForceAndTorque(force: Vector3f, torque: Vector3f) {
+        applyCentralForce(force)
+        val length = torque.length()
+        if (length <= 0f || !length.isFinite()) return
+        // r is a unit arm perpendicular to the torque; f at r and -f at -r give 2 r x f = torque
+        val arm = Vector3f(torque)
+        if (abs(torque.x) < abs(torque.y)) arm.cross(1f, 0f, 0f) else arm.cross(0f, 1f, 0f)
+        arm.normalize()
+        val half = Vector3f(torque).cross(arm).mul(0.5f)
+        applyForce(half, arm)
+        applyForce(half.negate(), arm.negate())
+    }
+
     fun getLocation(out: Vector3f): Vector3f
     fun setLocation(location: Vector3f)
     fun getRotation(out: Quaternionf): Quaternionf
