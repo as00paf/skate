@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.operations.ExportOps
 import com.pafoid.skate.editor.operations.ProjectAiFilesOps
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.templates.NewProjectSettings
@@ -40,6 +41,10 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
         put("dt", dt)
         input?.let { put("input", it) }
         track?.let { put("track", it) }
+    })
+    is CliCommand.Test -> OperationCall(ScenarioOps.run.id, project, buildJsonObject {
+        if (scenarios.isNotEmpty()) put("scenarios", scenarios.joinToString(","))
+        if (windowed) put("windowed", true)
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null

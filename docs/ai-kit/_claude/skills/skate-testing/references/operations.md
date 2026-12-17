@@ -43,6 +43,17 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 
 Checks the project file, its scenes and assets folders; missing asset references are warnings
 
+## scenario
+
+### `scenario.run` (file)
+
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scenarios` | string | no | Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project) |
+| `--windowed` | bool | no | Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
+
 ## scene
 
 ### `scene.capture` (file, needs display)

@@ -46,9 +46,7 @@ session, so it does not run in CI. Use it to check what the player sees: a camer
 fits the screen, a level that looks right.
 
 ```
-skate op scene.capture . --frames 60
-skate op scene.capture . --at 0,60,120 --width 1920 --height 1080
-skate op scene.capture . --view 0,20,20 --lookAt Player --ui false
+skate op scene.capture . --at 0,60,120 --width 1920 --height 1080 --view 0,20,20 --lookAt Player --ui false
 ```
 
 `--at` takes several shots in one run and writes `sheet.png`, a contact sheet of them: open that one image instead
@@ -63,7 +61,6 @@ and time) and, when `ffmpeg` is on the PATH, `video.mp4`. Without ffmpeg the fra
 `videoNote` says the mp4 needs ffmpeg. Read the sheet: you cannot watch the mp4, it is for people.
 
 ```
-skate op scene.record . --seconds 5
 skate op scene.record . --seconds 3 --fps 60 --input jump.jsonl --sheet 16 --view 0,10,15 --lookAt Player
 ```
 
@@ -100,6 +97,11 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 ```
 
 Each event has `action`, `frame` and one of `value`, `press` or `tap`. A malformed line fails with its line number.
+
+## Scenario files: `skate test`
+
+Keep a check as `Scenarios/<name>.scenario.json` (scene, frames or seconds, input, expect: positions, pass, noErrors;
+see `scenario.run` in the references). `skate test .` runs all, exits 1 naming each failure `<file>:<line>: <why>`.
 
 ## Prove the check can fail
 
@@ -158,8 +160,7 @@ ran or failed, and the errors.
 ## Reading results
 
 - `skate op`, `skate run` and each `skate batch` line print one JSON value on stdout (`skate validate` prints its
-  errors and warnings as text); engine log lines go to stderr. A non-zero exit code is a failure
-  even when the JSON looks fine.
+  errors and warnings as text); engine log lines go to stderr. A non-zero exit is a failure even if the JSON looks fine.
 - `logs.list` entries have `level` (`INFO`, `ACTION`, `WARN`, `ERROR`), `source` (`engine`, `editor`, `game`) and
   `message`. Script log lines start with the script's path in brackets.
 - A script that throws fails the run, but a test's `FAIL` and an engine `ERROR` are only log lines: the run can
@@ -169,9 +170,9 @@ ran or failed, and the errors.
 
 ## Worked example
 
-Adds a smoke test and a falling ball to the default scene, then plays it in one session
-(`skate batch . test.jsonl`): the log must hold `TEST Smoke: PASS` and the tracked ball must end below its start of
-y = 6. In a real game, put tests in a test scene with the entities they check.
+Adds a smoke test and a falling ball to the default scene, then plays it in one session (`skate batch . test.jsonl`):
+the log must hold `TEST Smoke: PASS` and the tracked ball must end below its start of y = 6.
+In a real game, put tests in a test scene with the entities they check.
 
 ```jsonl
 {"op": "script.save", "args": {"path": "Assets/Scripts/Tests/SmokeTest.kts", "text": "onCreate { ctx -> ctx.log.info(\"TEST Smoke: started\") }\nonUpdate { ctx, dt -> if (ctx.time.elapsed > 0.5f) ctx.log.info(\"TEST Smoke: PASS\") }\n"}}
@@ -186,8 +187,7 @@ y = 6. In a real game, put tests in a test scene with the entities they check.
 ```
 
 Then look for `TEST Smoke: PASS` and no `ERROR` in the last result, and a `tracked` `Ball` y below 6 in the
-`scene.run` result. `skate batch` saves the scene at the end; use
-`--dry-run` to try the same lines without keeping the test entity.
+`scene.run` result. `skate batch` saves the scene at the end; `--dry-run` tries the lines without keeping them.
 
 ## Hand-off report
 
