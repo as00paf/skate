@@ -68,7 +68,7 @@ class AndroidExportCliTest {
      * `skate export --target android --bundle` writes `<name>.aab` signed by jarsigner with the project's upload key (a
      * throwaway keytool key). The CLI's arguments go through `project.export` as the CLI runs it; only what a test JVM
      * cannot give it is injected: the password (the CLI reads it from the environment), the player bundle template
-     * (made from the release bundle's `.pb` files under src/test/resources/export/android) and d8 (no scripts to dex).
+     * (made from the release bundle's `.pb` files under engine-desktop/src/test/resources/export/android) and d8 (no scripts to dex).
      */
     @Test
     fun Export_AndroidBundle_WritesAnAabSignedWithTheUploadKey() {
@@ -125,7 +125,7 @@ class AndroidExportCliTest {
 
     /** The player's release bundle reduced to what the assembler reads: its manifest, resource table and config. */
     private fun bundleTemplate(file: File): File {
-        val fixtures = File("src/test/resources/export/android")
+        val fixtures = File("engine-desktop/src/test/resources/export/android")
         ZipOutputStream(file.outputStream()).use { zip ->
             fun put(name: String, bytes: ByteArray) {
                 zip.putNextEntry(ZipEntry(name))

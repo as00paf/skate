@@ -38,6 +38,13 @@ for f in "$src"/*.agent.md; do
     grep -q 'build.sh lint' <<<"$build" || missing+=("$(basename "$f"): '## Build & test' does not run build.sh lint before DONE")
     grep -q '`DONE <TASK-ID>:.*lint:' "$f" || missing+=("$(basename "$f"): the DONE line does not report lint")
   fi
+  # TLG-139: after TLG-106 a package's tests may sit under any of the three test roots, so an agent that owns paths
+  # names all of them.
+  if grep -q '^## Owned paths' "$f"; then
+    for root in src/test/kotlin engine-runtime/src/test/kotlin engine-desktop/src/test/kotlin; do
+      grep -q "\`$root\`" "$f" || missing+=("$(basename "$f"): '## Owned paths' does not name the test root $root")
+    done
+  fi
 done
 if ((${#missing[@]})); then
   printf 'sync-agents: %s\n' "${missing[@]}" >&2

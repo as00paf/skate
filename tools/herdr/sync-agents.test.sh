@@ -57,4 +57,13 @@ sync
 check "an agent without a DONE-with-tests line needs no lint" '[[ $code == 0 ]]'
 rm "$agents/skate-e.agent.md"
 
+# TLG-139: an agent with owned paths names the three test roots (src, engine-runtime, engine-desktop).
+sed 's/, `engine-runtime\/src\/test\/kotlin`//' "$src" > "$agents/skate-f.agent.md"
+sync
+check "owned paths without the engine-runtime test root are refused" '[[ $code == 1 && "$out" == *"skate-f.agent.md: '"'"'## Owned paths'"'"' does not name the test root engine-runtime/src/test/kotlin"* ]]'
+awk '/^## Owned paths/ {skip = 1; next} /^## / {skip = 0} !skip' "$src" | grep -v 'test roots' > "$agents/skate-f.agent.md"
+sync
+check "an agent without owned paths needs no test roots" '[[ $code == 0 ]]'
+rm "$agents/skate-f.agent.md"
+
 ((fails == 0)) && echo "sync-agents.test.sh: all passed" || { echo "sync-agents.test.sh: $fails failed"; exit 1; }
