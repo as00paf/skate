@@ -127,7 +127,7 @@ data class GameAutomationConfig(
 
 /**
  * Runs [config] in the game: [start] creates the log file (the acknowledgement `project.play` waits for), each
- * [frame] writes its dt, plays the timeline on the first one, copies new [LoggerService] entries to the log file and
+ * [frame] writes its dt, plays the timeline on the first one (and checks its action names on the second), copies new [LoggerService] entries to the log file and
  * requests a clean close [GameAutomationConfig.seconds] after the first frame, writing the tracked entities' world
  * positions to [GameAutomationConfig.trackFile] first; [crash] logs an uncaught exception (source `crash`).
  */
@@ -141,10 +141,14 @@ class GameAutomation(
     private var frameTimes: Writer? = null
     private var firstFrameAt: Double? = null
     private var closeRequested = false
+    private var namesChecked = false
     private val written: MutableSet<LoggerService.LogEntry> = Collections.newSetFromMap(IdentityHashMap())
     private val lock = Any()
 
-    /** The timeline's unknown actions (logged as warnings), once the first frame played it. */
+    /**
+     * The timeline's unknown actions (logged as warnings), checked on the second frame: the exported game loads the
+     * project's actions during the first engine update, after the timeline started.
+     */
     var unknownActions: List<String> = emptyList()
         private set
 
@@ -158,12 +162,14 @@ class GameAutomation(
 
     /**
      * One game frame of [dt] seconds, before the engine updates: [playTimeline] starts the input timeline on the first
-     * frame; [requestClose] is called once, on the first frame at or past the automation's seconds, after the tracked
+     * frame and [undefinedActions] names the actions it uses that the game does not define on the second, once the
+     * engine has updated (and loaded the project's actions); [requestClose] is called once, on the first frame at or past the automation's seconds, after the tracked
      * entities' positions ([positionOf]: a path's world position, null when it is not in the scene) are written.
      */
     fun frame(
         dt: Float,
-        playTimeline: (InputTimeline) -> List<String>,
+        playTimeline: (InputTimeline) -> Unit,
+        undefinedActions: (InputTimeline) -> List<String>,
         positionOf: (String) -> Vector3f? = { null },
         requestClose: () -> Unit,
     ) {
@@ -171,13 +177,12 @@ class GameAutomation(
         val first = firstFrameAt
         if (first == null) {
             firstFrameAt = now
-            config.input?.let { timeline ->
-                unknownActions = playTimeline(timeline)
-                if (unknownActions.isNotEmpty()) {
-                    logger.logGame("The input timeline names actions this game does not define: ${unknownActions.joinToString()}", LoggerService.LogLevel.WARN)
-                }
-            }
-        } else if (!closeRequested && now - first >= config.seconds) {
+            config.input?.let(playTimeline)
+        } else if (!namesChecked) {
+            namesChecked = true
+            config.input?.let { timeline -> checkNames(undefinedActions(timeline)) }
+        }
+        if (first != null && !closeRequested && now - first >= config.seconds) {
             closeRequested = true
             writeTracked(now - first, positionOf)
             logger.logGame("Automation: ${formatSeconds(config.seconds)} s played; quitting")
@@ -186,6 +191,13 @@ class GameAutomation(
         synchronized(lock) {
             frameTimes?.run { write(formatMs(dt * 1000.0)); write("\n"); flush() }
             drainLogs()
+        }
+    }
+
+    private fun checkNames(unknown: List<String>) {
+        this.unknownActions = unknown
+        if (unknown.isNotEmpty()) {
+            logger.logGame("The input timeline names actions this game does not define: ${unknown.joinToString()}", LoggerService.LogLevel.WARN)
         }
     }
 
