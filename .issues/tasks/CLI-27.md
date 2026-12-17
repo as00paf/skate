@@ -1,6 +1,6 @@
 id: CLI-27
 title: Headless ctx.scene.restart() works (BUG-037); test runs use their own save folder
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
