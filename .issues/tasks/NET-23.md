@@ -1,0 +1,12 @@
+id: NET-23
+title: NET-22e: Skate online service (Ktor, Postgres, leaderboards, join codes, render.yaml)
+status: todo
+priority: P1
+assignee: 
+deps: TLG-140
+note: 
+created: 2026-12-17
+updated: 2026-12-17
+---
+- Do: slice 22e of docs/design/NET-22.md §9 (approved 2026-12-17). Human: render.com free tier for a trial (the service sleeps after 15 min idle and the free Postgres is deleted after 30 days): document both in docs/online-service.md and make the setup steps clear; the human creates the Blueprint and holds ADMIN_TOKEN.
+- Done when: service routes tested in-process with MemoryStore and against Postgres in a container if the builder allows, Dockerfile builds, render.yaml and docs/online-service.md written.
