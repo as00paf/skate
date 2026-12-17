@@ -114,7 +114,16 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents) as plain objects, by event name;
+    function collision(c) {
+        return { self: entity(c.getSelf()), other: entity(c.getOther()), point: c.getPoint(), normal: c.getNormal(), impulse: c.getImpulse() };
+    }
+
+    // The argument of a contact callback (onCollisionEnter: a collision, the others: an entity).
+    globalThis.__skateValue = function (v) {
+        return typeof v.getImpulse === 'function' ? collision(v) : entity(v);
+    };
+
+    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents, ScriptPhysicsEvents) as plain objects, by event name;
     // anything else (a script's own payload) as is.
     function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
@@ -131,6 +140,12 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
             case 'ui.focus_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
+            case 'physics.collision':
+                return has('getSelf', 'getOther', 'getPoint', 'getNormal', 'getImpulse') ? collision(p) : p;
+            case 'physics.collision_ended':
+            case 'physics.trigger_entered':
+            case 'physics.trigger_exited':
+                return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
             default:
                 return p;
         }

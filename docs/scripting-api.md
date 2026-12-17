@@ -110,6 +110,40 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Collisions and triggers (SCR-45)
+
+An entity's script gets four contact callbacks: `onCollisionEnter(ctx, hit)` when its body starts touching another
+(`hit.other`, `hit.impulse`, `hit.point`, `hit.normal`, which points away from `other`), `onCollisionExit(ctx, other)`
+when they part, and `onTriggerEnter(ctx, other)` / `onTriggerExit(ctx, other)` when it enters or leaves a trigger, or
+when something enters or leaves its own trigger. `impulse` is the closing speed times the reduced mass, the same on
+every physics backend: 0 for a resting touch, larger the harder the hit. Destroying either entity sends no
+`onCollisionExit`.
+
+Any script can also listen to every contact: `ctx.events.on("physics.collision")` (payload `ScriptCollision`, sent
+once for each of the two entities), `"physics.collision_ended"`, `"physics.trigger_entered"` and
+`"physics.trigger_exited"` (payload `ScriptContact`: `self`, the trigger for trigger events, and `other`). Project
+scripts use `hooks.on` with the same names. Callbacks and handlers run before the scripts' next update; one that
+throws disables its script and the console shows the file and line.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse > 20f) ctx.log.info("Snowball smashed into ${hit.other.name}")
+}
+onTriggerEnter { ctx, other -> if (other.name == "Gate") ctx.log.info("Through the gate") }
+```
+
+```lua
+function onCollisionEnter(ctx, hit)
+  if hit.other.name == "Player" then ctx.scene.destroy(ctx.entity) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("physics.trigger_entered", (c: any) => ctx.log.info(c.other.name + " passed " + c.self.name));
+}
+```
+
 ## Navigation and enemy AI (SCR-20)
 
 These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
@@ -375,6 +409,23 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
+
+## `ScriptCollision`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `impulse` | `val impulse: Float` | Strength of the hit: closing speed times reduced mass; 0 for a resting touch. |
+| `normal` | `val normal: Vector3f` | World-space contact normal, pointing away from other. |
+| `other` | `val other: ScriptEntity` | The entity it hit. |
+| `point` | `val point: Vector3f` | World-space contact point. |
+| `self` | `val self: ScriptEntity` | The entity this report is for (event physics.collision, onCollisionEnter). |
+
+## `ScriptContact`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `other` | `val other: ScriptEntity` | The other entity. |
+| `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
 
 ## `ScriptEntity`
 

@@ -224,8 +224,13 @@ class SimplePhysics3D : IPhysics3D {
         }
         rolling.clear()
         for (pair in touching) {
-            if (pair !in current && (pair.first.isTrigger || pair.second.isTrigger)) {
+            if (pair in current) continue
+            if (pair.first.isTrigger || pair.second.isTrigger) {
                 notifyTrigger(pair.first, pair.second, enter = false)
+            } else {
+                val ga = pair.first.owner
+                val gb = pair.second.owner
+                if (ga != null && gb != null) contactListener?.onCollisionEnded(ga, gb)
             }
         }
         touching.clear()

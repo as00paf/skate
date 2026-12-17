@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -53,7 +55,8 @@ import org.luaj.vm2.lib.jse.JseMathLib
 import java.io.File
 
 /**
- * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions.
+ * Lua host on LuaJ. Scripts define global `onCreate/onUpdate/onFixedUpdate/onDestroy(ctx[, dt])` functions, and
+ * `onCollisionEnter(ctx, hit)`, `onCollisionExit/onTriggerEnter/onTriggerExit(ctx, other)`.
  * The Lua environment is sandboxed: no io, os, debug, luajava, require, dofile or loadfile, and no Java
  * objects are ever handed to scripts (only tables and closures), so reflection is unreachable.
  */
@@ -96,6 +99,7 @@ class LuaScriptHost : ScriptHost {
 
     override fun close() = synchronized(cache) { cache.clear() }
 
+    @Suppress("TooManyFunctions") // One override per lifecycle callback of Script.
     private class LuaScript(private val path: String, private val text: String) : Script {
         private val globals = newGlobals()
         private var wrapped: LuaTable? = null
@@ -106,21 +110,29 @@ class LuaScriptHost : ScriptHost {
 
         private fun wrapper(ctx: ScriptContext): LuaTable = wrapped ?: LuaContextWrapper.wrap(ctx).also { wrapped = it }
 
-        private fun invoke(name: String, ctx: ScriptContext, vararg args: Float) {
+        private fun invoke(name: String, ctx: ScriptContext, arg: () -> LuaValue? = { null }) {
             val fn = globals.get(name)
             if (!fn.isfunction()) return
             guard(path) {
-                when (args.size) {
-                    0 -> fn.call(wrapper(ctx))
-                    else -> fn.call(wrapper(ctx), LuaValue.valueOf(args[0].toDouble()))
-                }
+                val value = arg()
+                if (value == null) fn.call(wrapper(ctx)) else fn.call(wrapper(ctx), value)
             }
         }
 
         override fun onCreate(ctx: ScriptContext) = invoke("onCreate", ctx)
-        override fun onUpdate(ctx: ScriptContext, dt: Float) = invoke("onUpdate", ctx, dt)
-        override fun onFixedUpdate(ctx: ScriptContext, dt: Float) = invoke("onFixedUpdate", ctx, dt)
+        override fun onUpdate(ctx: ScriptContext, dt: Float) =
+            invoke("onUpdate", ctx) { LuaValue.valueOf(dt.toDouble()) }
+        override fun onFixedUpdate(ctx: ScriptContext, dt: Float) =
+            invoke("onFixedUpdate", ctx) { LuaValue.valueOf(dt.toDouble()) }
         override fun onDestroy(ctx: ScriptContext) = invoke("onDestroy", ctx)
+        override fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) =
+            invoke("onCollisionEnter", ctx) { LuaContextWrapper.value(collision) }
+        override fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onCollisionExit", ctx) { LuaContextWrapper.value(other) }
+        override fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onTriggerEnter", ctx) { LuaContextWrapper.value(other) }
+        override fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) =
+            invoke("onTriggerExit", ctx) { LuaContextWrapper.value(other) }
 
         override fun onRegister(hooks: ScriptHooks) {
             val fn = globals.get("register")
@@ -240,6 +252,9 @@ internal object LuaContextWrapper {
      * The `hooks` table of a project script's `register(hooks)`. Callbacks it stores (systems, options, handlers) run
      * later, outside `register`, so each call goes through [guard] to report the script's file and line.
      */
+    /** [v] as scripts see it: script types become tables, maps tables, vectors vector proxies. */
+    fun value(v: Any?): LuaValue = toLua(v)
+
     fun hooks(h: ScriptHooks, guard: (() -> Unit) -> Unit): LuaTable = LuaTable().apply {
         fn("component") { a -> bool(h.component(a.checkjstring(1), fields(a.checktable(2)))) }
         fn("system") { a ->
@@ -742,6 +757,17 @@ internal object LuaContextWrapper {
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)
             set("to", v.to?.let { entity(it) } ?: LuaValue.NIL)
+        }
+        is ScriptCollision -> LuaTable().apply {
+            set("self", entity(v.self))
+            set("other", entity(v.other))
+            set("point", vectorProxy(v.point))
+            set("normal", vectorProxy(v.normal))
+            set("impulse", num(v.impulse.toDouble()))
+        }
+        is ScriptContact -> LuaTable().apply {
+            set("self", entity(v.self))
+            set("other", entity(v.other))
         }
         // Engine event payloads (GameplayEventBindings): maps of script types.
         is ScriptEntity -> entity(v)

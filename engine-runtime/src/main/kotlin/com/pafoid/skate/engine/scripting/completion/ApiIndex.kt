@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptCollision
+import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -75,7 +77,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class, ScriptCollision::class, ScriptContact::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -232,6 +234,13 @@ internal object Docs {
         "ScriptRaycastHit.point" to "World-space hit position.",
         "ScriptRaycastHit.normal" to "World-space surface normal at the hit.",
         "ScriptRaycastHit.distance" to "Distance from the ray start to the hit.",
+        "ScriptCollision.self" to "The entity this report is for (event physics.collision, onCollisionEnter).",
+        "ScriptCollision.other" to "The entity it hit.",
+        "ScriptCollision.point" to "World-space contact point.",
+        "ScriptCollision.normal" to "World-space contact normal, pointing away from other.",
+        "ScriptCollision.impulse" to "Strength of the hit: closing speed times reduced mass; 0 for a resting touch.",
+        "ScriptContact.self" to "The entity this report is for; for trigger events, the trigger.",
+        "ScriptContact.other" to "The other entity.",
         "ScriptPhysics.overlapBox" to "Entities touching a box (center, halfExtents, yaw degrees), nearest first.",
         "ScriptScatterItem.ruleId" to "Id of the scatter rule that placed the item.",
         "ScriptScatterItem.isRecording" to "True while the terrain remembers what happens to the item (Play, exported game).",

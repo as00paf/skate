@@ -737,6 +737,7 @@ class BulletPhysics3D(
     private var overlapsNow = LongSet()
     private var overlapsPrev = LongSet()
     private val overlapObjects = HashMap<Long, Pair<GameObject, GameObject>>()
+    private val collisionObjects = HashMap<Long, Pair<GameObject, GameObject>>()
 
     // Updated per contactTest so a single listener instance serves every body
     private var testBody: PhysicsRigidBody? = null
@@ -761,6 +762,7 @@ class BulletPhysics3D(
         } else {
             val key = (minOf(self.uId, otherGo.uId).toLong() shl 32) or maxOf(self.uId, otherGo.uId).toLong()
             if (collisionsNow.add(key) && !collisionsPrev.contains(key)) {
+                collisionObjects[key] = self to otherGo
                 val contact = queue(PENDING_COLLISION, self, otherGo)
                 event.getPositionWorldOnB(tempContactVec)
                 contact.point.set(tempContactVec.x, tempContactVec.y, tempContactVec.z)
@@ -808,6 +810,10 @@ class BulletPhysics3D(
         overlapsPrev.forEach { key ->
             if (!overlapsNow.contains(key)) overlapObjects.remove(key)?.let { queue(PENDING_TRIGGER_EXIT, it.first, it.second) }
         }
+        collisionsPrev.forEach { key ->
+            if (collisionsNow.contains(key)) return@forEach
+            collisionObjects.remove(key)?.let { queue(PENDING_COLLISION_END, it.first, it.second) }
+        }
 
         // Dispatch last: listeners may add or remove bodies, which touches the sets above
         for (i in 0 until pendingCount) {
@@ -815,6 +821,7 @@ class BulletPhysics3D(
             when (c.kind) {
                 PENDING_COLLISION -> listener.onCollisionStarted(c.a, c.b, c.point, c.normal, c.impulse)
                 PENDING_TRIGGER_ENTER -> listener.onTriggerEnter(c.a, c.b)
+                PENDING_COLLISION_END -> listener.onCollisionEnded(c.a, c.b)
                 else -> listener.onTriggerExit(c.a, c.b)
             }
         }
@@ -830,6 +837,7 @@ class BulletPhysics3D(
             if (pair.second === go) contactListener?.onTriggerExit(pair.first, go)
         }
         collisionsNow.retainWhere { (it shr 32).toInt() != go.uId && (it and 0xFFFFFFFFL).toInt() != go.uId }
+        collisionObjects.values.removeAll { it.first === go || it.second === go }
     }
 
     override fun debugDraw(dt: Float) {
@@ -984,6 +992,7 @@ class BulletPhysics3D(
 private const val PENDING_COLLISION = 0
 private const val PENDING_TRIGGER_ENTER = 1
 private const val PENDING_TRIGGER_EXIT = 2
+private const val PENDING_COLLISION_END = 3
 
 /** Probe shapes kept by [BulletPhysics3D.shapeCast]; gameplay uses a handful, so the cap only bounds misuse. */
 private const val MAX_CAST_SHAPES = 64

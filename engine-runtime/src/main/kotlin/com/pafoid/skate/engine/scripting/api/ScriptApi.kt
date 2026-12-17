@@ -10,6 +10,18 @@ interface Script {
     fun onFixedUpdate(ctx: ScriptContext, dt: Float) {}
     fun onDestroy(ctx: ScriptContext) {}
 
+    /** The script's entity started touching another body ([ScriptPhysicsEvents.COLLISION]). */
+    fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) {}
+
+    /** The script's entity stopped touching [other] ([ScriptPhysicsEvents.COLLISION_ENDED]). */
+    fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) {}
+
+    /** The script's entity entered the trigger [other], or [other] entered the script's trigger. */
+    fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) {}
+
+    /** The script's entity left the trigger [other], or [other] left the script's trigger. */
+    fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) {}
+
     /** Project scripts only (`Code/`): registers components, systems, presets and options when the project loads. */
     fun onRegister(hooks: ScriptHooks) {}
 }
@@ -627,19 +639,29 @@ interface ScriptLog {
  * ```
  * onCreate { ctx -> ctx.log.info("hello") }
  * onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }
+ * onCollisionEnter { ctx, hit -> ctx.log.info("hit ${'$'}{hit.other.name} with ${'$'}{hit.impulse}") }
  * ```
  */
+@Suppress("TooManyFunctions") // A registration function and an override per lifecycle callback of Script.
 abstract class SkateScript : Script {
     private var create: ((ScriptContext) -> Unit)? = null
     private var update: ((ScriptContext, Float) -> Unit)? = null
     private var fixedUpdate: ((ScriptContext, Float) -> Unit)? = null
     private var destroy: ((ScriptContext) -> Unit)? = null
+    private var collisionEnter: ((ScriptContext, ScriptCollision) -> Unit)? = null
+    private var collisionExit: ((ScriptContext, ScriptEntity) -> Unit)? = null
+    private var triggerEnter: ((ScriptContext, ScriptEntity) -> Unit)? = null
+    private var triggerExit: ((ScriptContext, ScriptEntity) -> Unit)? = null
     private var register: ((ScriptHooks) -> Unit)? = null
 
     fun onCreate(block: (ScriptContext) -> Unit) { create = block }
     fun onUpdate(block: (ScriptContext, Float) -> Unit) { update = block }
     fun onFixedUpdate(block: (ScriptContext, Float) -> Unit) { fixedUpdate = block }
     fun onDestroy(block: (ScriptContext) -> Unit) { destroy = block }
+    fun onCollisionEnter(block: (ScriptContext, ScriptCollision) -> Unit) { collisionEnter = block }
+    fun onCollisionExit(block: (ScriptContext, ScriptEntity) -> Unit) { collisionExit = block }
+    fun onTriggerEnter(block: (ScriptContext, ScriptEntity) -> Unit) { triggerEnter = block }
+    fun onTriggerExit(block: (ScriptContext, ScriptEntity) -> Unit) { triggerExit = block }
 
     /** Project scripts (the `.kts` files in `Code/`): registers hooks when the project loads. */
     fun onRegister(block: (ScriptHooks) -> Unit) { register = block }
@@ -648,5 +670,11 @@ abstract class SkateScript : Script {
     override fun onUpdate(ctx: ScriptContext, dt: Float) { update?.invoke(ctx, dt) }
     override fun onFixedUpdate(ctx: ScriptContext, dt: Float) { fixedUpdate?.invoke(ctx, dt) }
     override fun onDestroy(ctx: ScriptContext) { destroy?.invoke(ctx) }
+    override fun onCollisionEnter(ctx: ScriptContext, collision: ScriptCollision) {
+        collisionEnter?.invoke(ctx, collision)
+    }
+    override fun onCollisionExit(ctx: ScriptContext, other: ScriptEntity) { collisionExit?.invoke(ctx, other) }
+    override fun onTriggerEnter(ctx: ScriptContext, other: ScriptEntity) { triggerEnter?.invoke(ctx, other) }
+    override fun onTriggerExit(ctx: ScriptContext, other: ScriptEntity) { triggerExit?.invoke(ctx, other) }
     override fun onRegister(hooks: ScriptHooks) { register?.invoke(hooks) }
 }

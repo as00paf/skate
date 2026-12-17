@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
+import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
@@ -150,8 +151,10 @@ class ScriptingSystem(
     init {
         eventSystem?.subscribe<SceneAction.Opened> { precompile(it.scene) }
         eventSystem?.subscribe<SceneAction.Saved> { precompile(it.scene) }
-        // EventSystem dispatches on the exact class: one subscription per bound GameplayEvent type.
-        GameplayEventBindings.types.forEach { type -> eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }
+        // EventSystem dispatches on the exact class: one subscription per bound event type.
+        (GameplayEventBindings.types + PhysicsEventBindings.types).forEach { type ->
+            eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
+        }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }

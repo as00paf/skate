@@ -107,6 +107,23 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
+## `ScriptCollision`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `impulse` | `val impulse: Float` | Strength of the hit: closing speed times reduced mass; 0 for a resting touch. |
+| `normal` | `val normal: Vector3f` | World-space contact normal, pointing away from other. |
+| `other` | `val other: ScriptEntity` | The entity it hit. |
+| `point` | `val point: Vector3f` | World-space contact point. |
+| `self` | `val self: ScriptEntity` | The entity this report is for (event physics.collision, onCollisionEnter). |
+
+## `ScriptContact`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `other` | `val other: ScriptEntity` | The other entity. |
+| `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
