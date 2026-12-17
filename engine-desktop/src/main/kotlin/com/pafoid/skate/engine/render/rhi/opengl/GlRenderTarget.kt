@@ -4,7 +4,8 @@ import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.TextureDesc
-import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.engine.render.rhi.glcommon.GlFramebuffer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlTarget
 
 /**
  * MSAA uses plain 2D textures: multisampled FBOs need GL extensions this LWJGL configuration does not bind.
@@ -15,18 +16,16 @@ internal class GlRenderTarget(
     desc: RenderTargetDesc,
     private val anisotropyAvailable: Boolean,
     val msaaSamples: Int = desc.msaaSamples,
-) : RhiRenderTarget {
+) : RhiRenderTarget, GlTarget {
     override var desc: RenderTargetDesc = desc
         private set
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
 
-    private val api = device.api
-    var fbo = 0
-        private set
+    private val framebuffer = GlFramebuffer(device.api, desc.layered)
+    override val fbo: Int get() = framebuffer.fbo
     private var colors: List<GlTexture> = emptyList()
     private var depth: GlTexture? = null
-    private var attachedLayer = 0
     private var closed = false
 
     init {
@@ -44,53 +43,23 @@ internal class GlRenderTarget(
         allocate()
     }
 
-    fun attachLayer(layer: Int) {
-        if (!desc.layered || layer == attachedLayer) return
+    override fun attachLayer(layer: Int) {
+        if (!desc.layered || layer == framebuffer.attachedLayer) return
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
-        attachAll(layer)
+        framebuffer.attachLayer(layer)
     }
 
     private fun allocate() {
         colors = desc.colors.indices.map { i -> storage(desc.colorTexture(i)) }
         depth = desc.depthTexture()?.let { storage(it) }
-
-        fbo = api.genFramebuffer()
-        api.bindFramebuffer(Gl.FRAMEBUFFER, fbo)
-        attachAll(0)
-        when {
-            colors.isEmpty() -> {
-                // glDrawBuffers with one GL_NONE is glDrawBuffer(GL_NONE), which GL ES lacks
-                api.drawBuffers(intArrayOf(Gl.NONE))
-                api.readBuffer(Gl.NONE)
-            }
-            colors.size > 1 -> api.drawBuffers(IntArray(colors.size) { Gl.COLOR_ATTACHMENT0 + it })
-        }
-        val status = api.checkFramebufferStatus(Gl.FRAMEBUFFER)
-        api.bindFramebuffer(Gl.FRAMEBUFFER, 0)
-        check(status == Gl.FRAMEBUFFER_COMPLETE) { "Framebuffer for $desc is not complete. Status: $status" }
+        framebuffer.create(IntArray(colors.size) { colors[it].id }, depth?.id ?: 0, desc)
     }
 
     private fun storage(texture: TextureDesc) =
         GlTexture(device, texture, anisotropyAvailable).also { it.upload(0, 0, null) }
 
-    /** Needs [fbo] bound to GL_FRAMEBUFFER. */
-    private fun attachAll(layer: Int) {
-        colors.forEachIndexed { i, t -> attach(Gl.COLOR_ATTACHMENT0 + i, t, layer) }
-        depth?.let { attach(Gl.DEPTH_ATTACHMENT, it, layer) }
-        attachedLayer = layer
-    }
-
-    private fun attach(attachment: Int, texture: GlTexture, layer: Int) {
-        if (desc.layered) {
-            api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, texture.id, 0, layer)
-        } else {
-            api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, texture.id, 0)
-        }
-    }
-
     private fun release() {
-        if (fbo != 0) api.deleteFramebuffer(fbo)
-        fbo = 0
+        framebuffer.delete()
         colors.forEach { it.close() }
         depth?.close()
         colors = emptyList()

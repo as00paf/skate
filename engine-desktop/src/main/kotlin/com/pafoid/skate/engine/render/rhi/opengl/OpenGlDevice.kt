@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.opengl
 
-import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -26,6 +25,9 @@ import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.BindingCache
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlApi
+import com.pafoid.skate.engine.render.rhi.glcommon.GlApiStateOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlPassOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlProgramTracker
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateCache
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTimer
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuTimerRing
@@ -50,14 +52,9 @@ class OpenGlDevice internal constructor(
     var isClosed = false
         private set
 
-    internal val state = GlStateCache(OpenGlStateOps(api))
-    internal val bindings = BindingCache(
-        glBindVao = { api.bindVertexArray(it) },
-        glActiveTexture = { api.activeTexture(Gl.TEXTURE0 + it) },
-        glBindTexture = { kind, id -> api.bindTexture(TEXTURE_TARGETS[kind], id) },
-        onStateChange = { EngineStats.stateChanges.incrementAndGet() },
-    )
-    internal val programs = GlPrograms(api)
+    internal val state = GlStateCache(GlApiStateOps(api))
+    internal val bindings: BindingCache = GlPassOps.bindings(api)
+    internal val programs = GlProgramTracker(api)
     private val commands = GlCommandList(this)
 
     /** ImGui and the window system change them between frames. */
@@ -119,12 +116,6 @@ class OpenGlDevice internal constructor(
 
     companion object {
         const val BACKEND = "OpenGL 3.3 core"
-
-        /** [BindingCache] texture kinds, indexed like [TEXTURE_TARGETS]. */
-        internal const val KIND_2D = 0
-        internal const val KIND_2D_ARRAY = 1
-        internal const val KIND_CUBE = 2
-        private val TEXTURE_TARGETS = intArrayOf(Gl.TEXTURE_2D, Gl.TEXTURE_2D_ARRAY, Gl.TEXTURE_CUBE_MAP)
 
         /**
          * @param debugOutput Receives KHR_debug messages (debug contexts only)

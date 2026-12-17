@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.lwjgl.opengl.GL11
@@ -31,9 +32,13 @@ class GlFormatsTest {
 
     @Test
     fun TargetsFiltersWrapsAndCompareFunctions() {
-        assertEquals(listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP), TextureType.entries.map(GlFormats::textureTarget))
-        assertEquals(listOf(GL11.GL_NEAREST, GL11.GL_LINEAR, GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_LINEAR_MIPMAP_LINEAR), Filter.entries.map(GlFormats::filter))
-        assertEquals(listOf(GL11.GL_REPEAT, GL12.GL_CLAMP_TO_EDGE), Wrap.entries.map(GlFormats::wrap))
-        assertEquals((0..7).map { GL11.GL_NEVER + it }, CompareFunc.entries.map(GlFormats::compare))
+        val targets = listOf(GL11.GL_TEXTURE_2D, GL30.GL_TEXTURE_2D_ARRAY, GL13.GL_TEXTURE_CUBE_MAP)
+        assertEquals(targets, TextureType.entries.map(GlEnums::textureTarget))
+        val filters = listOf(
+            GL11.GL_NEAREST, GL11.GL_LINEAR, GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_LINEAR_MIPMAP_LINEAR,
+        )
+        assertEquals(filters, Filter.entries.map(GlEnums::filter))
+        assertEquals(listOf(GL11.GL_REPEAT, GL12.GL_CLAMP_TO_EDGE), Wrap.entries.map(GlEnums::wrap))
+        assertEquals((0..7).map { GL11.GL_NEVER + it }, CompareFunc.entries.map(GlEnums::compare))
     }
 }
