@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -57,6 +58,7 @@ object Tooltips {
 }
 
 fun StringManager.tipped(clicked: Boolean, labelKey: String, shortcut: EditorShortcut? = null): Boolean {
+    UiProbe.item(labelKey, getString(labelKey))
     Tooltips.show(this, Tooltips.keyFor(labelKey), shortcut)
     return clicked
 }

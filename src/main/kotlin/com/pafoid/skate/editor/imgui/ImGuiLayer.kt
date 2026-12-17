@@ -1,6 +1,11 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
+import com.pafoid.skate.editor.automation.EditorScript
+import com.pafoid.skate.editor.automation.ImGuiUiInput
+import com.pafoid.skate.editor.automation.ScriptableImGuiGlfw
+import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.automation.UiScriptRunner
 import com.pafoid.skate.editor.events.EditorEvent
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.WindowAction
@@ -22,7 +27,6 @@ import imgui.flag.ImGuiDockNodeFlags
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 import imgui.gl3.ImGuiImplGl3
-import imgui.glfw.ImGuiImplGlfw
 import imgui.internal.ImGui
 import imgui.internal.ImGui.begin
 import imgui.internal.ImGui.createContext
@@ -69,7 +73,10 @@ class ImGuiLayer(
     private val renderer = engine.renderer
     private val inputProvider = engine.inputProvider
 
-    private val imGuiGlfw = ImGuiImplGlfw()
+    // The real mouse and keys are ignored while a UI script drives the editor.
+    private val imGuiGlfw = ScriptableImGuiGlfw { script != null }
+    private var script: UiScriptRunner? = null
+    private var glfwWindow = 0L
     private val imGuiGl3 = ImGuiImplGl3()
     private val glslVersion = "#version 330"
 
@@ -125,6 +132,7 @@ class ImGuiLayer(
             fontsByteArray?.let { loadFonts(it) }
         }
 
+        glfwWindow = windowController.glfwWindow
         imGuiGlfw.init(windowController.glfwWindow, true)
         imGuiGl3.init(glslVersion)
 
@@ -255,8 +263,32 @@ class ImGuiLayer(
         // A theme switch (settings window or saved setting) applies between frames.
         ImGuiStyleManager.sync(settingsManager.editorSettings.theme)
         imGuiGlfw.newFrame()
+        stepScript()
         imGuiGl3.newFrame()
         newFrame()
+    }
+
+    /**
+     * Starts the UI script at [path] (`--script`): from the next frame it drives the editor through ImGui's
+     * input queue, and the real mouse and keys are ignored until it ends.
+     */
+    fun runScript(path: String) {
+        val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, glfwWindow)
+        script = EditorScript.load(path, input) { message, error ->
+            val level = if (error) LoggerService.LogLevel.ERROR else LoggerService.LogLevel.INFO
+            logger.log("${UiScriptRunner.LOG_TAG} $message", level, source = "editor", outputToConsole = true)
+        }
+    }
+
+    /** One frame of the running script, with the items of the frame just drawn; before ImGui's new frame. */
+    private fun stepScript() {
+        val runner = script ?: return
+        UiProbe.endFrame()
+        runner.frame(getIO().deltaTime)
+        if (runner.state != UiScriptRunner.State.RUNNING) {
+            script = null
+            UiProbe.active = false
+        }
     }
 
     fun endFrame() {

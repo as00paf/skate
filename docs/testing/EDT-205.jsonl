@@ -1,0 +1,13 @@
+// EDT-205 acceptance: open Project Settings, set Target FPS to 30, close with OK, reopen, check the value.
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"click","path":"window.project_settings/settings.project.game"}
+{"op":"click","path":"window.project_settings/lbl.export.target_fps"}
+{"op":"click","path":"popup/30 FPS"}
+{"op":"expect","path":"window.project_settings/lbl.export.target_fps","text":"30 FPS"}
+{"op":"click","path":"window.project_settings/btn.ok"}
+{"op":"expect","path":"window.project_settings/lbl.export.target_fps","visible":false}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"click","path":"window.project_settings/settings.project.game"}
+{"op":"expect","path":"window.project_settings/lbl.export.target_fps","text":"30 FPS"}
