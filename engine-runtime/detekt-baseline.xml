@@ -66,6 +66,8 @@
     <ID>ComplexCondition:NavFormat.kt$NavFormat$sizeX &lt;= 0 || sizeZ &lt;= 0 || sizeX.toLong() * sizeZ &gt; MAX_COLUMNS || spanCount !in 0..MAX_COLUMNS * 8</ID>
     <ID>ComplexCondition:OceanMask.kt$OceanMask$fx &lt; 0f || fz &lt; 0f || fx &gt; side - 1 || fz &gt; side - 1</ID>
     <ID>ComplexCondition:OceanMask.kt$OceanMask$i &lt; 0 || j &lt; 0 || i &gt;= side || j &gt;= side</ID>
+    <ID>ComplexCondition:OceanMaskTest.kt$OceanMaskTest$i == 0 || (i == 2 &amp;&amp; j == 2) || (i == 1 &amp;&amp; j == 1)</ID>
+    <ID>ComplexCondition:OceanMaskTest.kt$OceanMaskTest$i == 0 || j == 0 || (i == 1 &amp;&amp; j == 1)</ID>
     <ID>ComplexCondition:OceanMeshBuilder.kt$OceanMeshBuilder$hole &gt;= 0 &amp;&amp; x0 &gt;= -hole &amp;&amp; x0 + 1 &lt;= hole &amp;&amp; z0 &gt;= -hole &amp;&amp; z0 + 1 &lt;= hole</ID>
     <ID>ComplexCondition:OceanRuntime.kt$OceanRuntime$hasKey &amp;&amp; keyTerrain === runtime &amp;&amp; keyOverview === overview &amp;&amp; keyOverviewVersion == runtime.overviewVersion &amp;&amp; keyTerrainVersion == runtime.version &amp;&amp; keyX == x &amp;&amp; keyY == y &amp;&amp; keyZ == z &amp;&amp; keySeaLevel == ocean.seaLevel</ID>
     <ID>ComplexCondition:PhysicsSystem.kt$PhysicsSystem$after &gt;= 0f &amp;&amp; ragdoll.state == RagdollState.ANIMATED &amp;&amp; ragdoll.playTime &gt;= after &amp;&amp; ragdoll.playTime - fixedDt &lt; after</ID>
@@ -615,6 +617,7 @@
     <ID>LongParameterList:SwimStep.kt$SwimWater$( present: Boolean, fraction: Float, headDepth: Float, flow: Vector3f? = null, depth: Float = Float.POSITIVE_INFINITY, surfaceY: Float = 0f, )</ID>
     <ID>LongParameterList:SwimSystem.kt$SwimSystem$( private val cameraManager: CameraManager?, private val inputSample: InputSampleSystem?, private val waterQueries: () -&gt; WaterQueries?, private val waveTime: (() -&gt; Float)? = null, private val events: EventSystem? = null, private val outOfBreath: ((GameObject) -&gt; Unit)? = null, private val splash: ((Vector3f) -&gt; Unit)? = null, )</ID>
     <ID>LongParameterList:TerrainChunkData.kt$TerrainChunkData$( val cx: Int, val cz: Int, val chunkQuads: Int, val spacing: Float, val cornerX: Float, val cornerZ: Float, val heights: FloatArray, )</ID>
+    <ID>LongParameterList:TerrainDataTest.kt$TerrainDataTest$( recipe: TerrainRecipe = TerrainPreset.ISLAND.recipe(), stamps: List&lt;TerrainStamp&gt; = emptyList(), size: Float = 128f, spacing: Float = 1f, quads: Int = 32, seed: Long = this.seed, name: String = "terrain/T", )</ID>
     <ID>LongParameterList:TerrainGenerator.kt$TerrainGenerator$( recipe: TerrainRecipe, val stamps: List&lt;TerrainStamp&gt;, val layout: TerrainLayout, val heightScale: Float, val projectSeed: Long, val seedName: String, val seedOffset: Int = 0, /** Empty: no splat weights or scatter. */ val biomes: List&lt;Biome&gt; = emptyList(), climate: BiomeClimate = BiomeClimate(), val biomeSource: BiomeSource = BiomeSource.PROCEDURAL, )</ID>
     <ID>LongParameterList:TerrainPass.kt$TerrainPass$( private val shader: () -&gt; Shader?, private val pickingShader: () -&gt; Shader?, private val depthShader: () -&gt; Shader?, private val renderer: TerrainRenderer, private val frameBuffer: FrameBuffer, private val sceneFrame: SceneFrame, private val cameraManager: CameraManager, private val useFbo: Boolean = true, private val device: () -&gt; RhiDevice = RhiContext::require, /** Null draws no scatter. */ private val scatter: TerrainScatterRenderer? = null, private val scatterShader: () -&gt; Shader? = { null }, private val scatterPickingShader: () -&gt; Shader? = { null }, private val scatterShadowShader: () -&gt; Shader? = { null }, )</ID>
     <ID>LongParameterList:TerrainRenderer.kt$TerrainRenderer$( shader: Shader, draw: Draw, chunks: Collection&lt;GpuChunk&gt;, camera: Vector3f, projectionScale: Float, lodBias: Int = 0, fixedLod: Int = -1, shadow: Boolean = false, )</ID>
@@ -624,6 +627,7 @@
     <ID>LongParameterList:TextureLoader.kt$TextureData$( val width: Int, val height: Int, val pixels: ByteBuffer, val flip: Boolean, val filePath: String?, val settings: TextureImportSettings = TextureImportSettings(), val blocks: Ktx2.Image? = null, )</ID>
     <ID>LongParameterList:TrailFieldTexture.kt$TrailFieldTexture$(x: Int, y: Int, width: Int, height: Int, data: ByteArray, offset: Int, stride: Int)</ID>
     <ID>LongParameterList:TrailStore.kt$TrailStore$( ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind, time: Float, surfaces: TrailSurfaceLookup, )</ID>
+    <ID>LongParameterList:TrailStoreTest.kt$TrailStoreTest$(x: Float, z: Float, radius: Float = 0.2f, kind: TrailStampKind = TrailStampKind.FOOT, time: Float = 0f, lookup: TrailSurfaceLookup = sand)</ID>
     <ID>LongParameterList:TrailWriterComponent.kt$TrailWriterComponent$( var wheels: Boolean = false, @Range(min = 0.0) var wheelHalfTrack: Float = 0.08f, /** Half the distance between the front and back wheels (0: one axle). */ @Range(min = 0.0) var wheelHalfBase: Float = 0.23f, /** Local height of the wheels' ground contact below the object's origin (negative: below). */ @Range(min = -5.0, max = 5.0) var wheelHeight: Float = 0f, @Range(min = 0.01) var wheelRadius: Float = 0.035f, @Range(min = 0.0, max = 1.0) var wheelStrength: Float = 0.5f, /** Footprints while walking on the ground (the object's origin at the feet). */ var feet: Boolean = false, @Range(min = 0.01) var footRadius: Float = 0.06f, @Range(min = 0.02) var footLength: Float = 0.26f, @Range(min = 0.0) var footSpacing: Float = 0.11f, @Range(min = 0.0, max = 1.0) var footStrength: Float = 1f, @Range(min = 0.1) var strideLength: Float = 0.7f, /** Seconds after a footstep marker during which automatic prints wait (the markers plant the feet). */ @Range(min = 0.0) var markerTimeout: Float = 1f, /** Slowest walk (m/s) that leaves automatic prints. */ @Range(min = 0.0) var minFootSpeed: Float = 0.3f, @Range(min = 0.05) var bodyRadius: Float = 0.28f, @Range(min = 0.1) var bodyLength: Float = 1.5f, @Range(min = 0.0, max = 1.0) var bodyStrength: Float = 1f, /** Bail speed (m/s) that presses a crater to [bodyStrength]; slower bails press less (down to 40 %). */ @Range(min = 0.1) var bodyFullSpeed: Float = 6f, @Range(min = 0.0) var contactDistance: Float = 0.12f, )</ID>
     <ID>LongParameterList:TrailWriters.kt$TrailStampSink$(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind)</ID>
     <ID>LongParameterList:TrailWriters.kt$TrailWriters$(c: TrailWriterComponent, feet: Vector3f, forward: Vector3f, grounded: Boolean, dt: Float, now: Float)</ID>
@@ -1055,6 +1059,9 @@
     <ID>MaxLineLength:BiomeMap.kt$BiomeMap$private val moisture: NoiseField = ProceduralSeeds.field(climate.moisture, projectSeed, "$seedName/climate/m", seedOffset)</ID>
     <ID>MaxLineLength:BiomeMap.kt$BiomeMap$private val temperature: NoiseField = ProceduralSeeds.field(climate.temperature, projectSeed, "$seedName/climate/t", seedOffset)</ID>
     <ID>MaxLineLength:BiomeMap.kt$TerrainWeights$fun</ID>
+    <ID>MaxLineLength:BlendNotPackedTest.kt$BlendNotPackedTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:BlendNotPackedTest.kt$BlendNotPackedTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = dir.absoluteFile }).encodeFile(FileKind.SCENE, scene))</ID>
+    <ID>MaxLineLength:BlendNotPackedTest.kt$BlendNotPackedTest$val scene = Scene("Main").apply { addChild(GameObject("Cap").addComponent(RenderComponent(`3dModel`(glb.absolutePath)))) }</ID>
     <ID>MaxLineLength:BlendWeights.kt$BlendWeights$is Blend2DDef -&gt; blend2D(FloatArray(def.children.size) { def.children[it].x }, FloatArray(def.children.size) { def.children[it].y }, x, y)</ID>
     <ID>MaxLineLength:BlockCompression.kt$BlockCompression$private fun rgb565(c: IntArray)</ID>
     <ID>MaxLineLength:BlockCompression.kt$BlockCompression$val palette = arrayOf(e0, e1, IntArray(3) { (2 * e0[it] + e1[it]) / 3 }, IntArray(3) { (e0[it] + 2 * e1[it]) / 3 })</ID>
@@ -1347,6 +1354,13 @@
     <ID>MaxLineLength:EngineDefaults.kt$EngineDefaults.Shaders$DEFAULT_3D</ID>
     <ID>MaxLineLength:EngineDefaults.kt$EngineDefaults.Shaders$val INTERNAL = listOf(EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE, SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE)</ID>
     <ID>MaxLineLength:EngineDefaults.kt$EngineDefaults.Textures$val ALL = listOf(ASPHALT, CONCRETE_SIMPLE, METAL, WOOD_BROWN, WOOD_LIGHT, WOOD_TAN, WOOD_DARK, SKY_HDRI, APP_ICON, SPLASH_SCREEN)</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$AssetMeta.write(override, AssetMeta(guid = AssetId.generate(), settings = mapOf(EngineDefaults.META_SOURCE to "Models/sphere.obj")))</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$File(modelDir, "crate.mtl").writeText("newmtl wood\nmap_Kd textures/wood.png\nmap_Bump -bm 0.5 textures/wood_n.png\n")</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$assertFalse("input.actions.json" in packer().selectFiles(base).map { it.name }, "not packed without a reference")</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$listOf(a, b).forEach { assertTrue(PackBuilder.extract(result.data, it.position, it.storedSize, it.compressed).contentEquals(bytes)) }</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$private fun engineFile(logical: String, text: String)</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$val actions = File(assets, "Data/input.actions.json").apply { parentFile.mkdirs(); writeText("""{"version":1}""") }</ID>
+    <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$val file = File(projectDir, "Game.skateproject").apply { writeText("""{"iconPath":"${EngineDefaults.Textures.APP_ICON}"}""") }</ID>
     <ID>MaxLineLength:EngineExtensionsTraversalTest.kt$EngineExtensionsTraversalTest$private fun go(name: String, vararg children: GameObject)</ID>
     <ID>MaxLineLength:EngineRoot.kt$EngineRoot$*</ID>
     <ID>MaxLineLength:EngineWiring.kt$EngineWiring$InventorySystem(eventSystem, items, slotsOf = SkeletonConfigs::slotsOf, reload = { ItemSets.load(it, projectRoot(), packed = packedItems()) })</ID>
@@ -1367,6 +1381,51 @@
     <ID>MaxLineLength:EulerCurves.kt$EulerCurves$EulerCurves(times, x.copyOf().also { it[i] = deg.x }, y.copyOf().also { it[i] = deg.y }, z.copyOf().also { it[i] = deg.z })</ID>
     <ID>MaxLineLength:EulerCurves.kt$out.rotationXYZ(Math.toRadians(deg.x.toDouble()).toFloat(), Math.toRadians(deg.y.toDouble()).toFloat(), Math.toRadians(deg.z.toDouble()).toFloat())</ID>
     <ID>MaxLineLength:EulerCurves.kt$return Vector3f(Math.toDegrees(r.x.toDouble()).toFloat(), Math.toDegrees(r.y.toDouble()).toFloat(), Math.toDegrees(r.z.toDouble()).toFloat())</ID>
+    <ID>MaxLineLength:ExportEditorChoicesTest.kt$ExportEditorChoicesTest$GameSettingsStore(gameSettingsFileIn(out), logger).update { it.copy(options = mapOf("engine.frameRate" to "144")) }</ID>
+    <ID>MaxLineLength:ExportEditorChoicesTest.kt$ExportEditorChoicesTest$it.copy(locale = "fr", localeChosen = true, options = mapOf("skate.controls" to "thps", "engine.frameRate" to "60"))</ID>
+    <ID>MaxLineLength:ExportEditorChoicesTest.kt$ExportEditorChoicesTest$return ProjectExporter(logger, launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList(), stale = false) }</ID>
+    <ID>MaxLineLength:ExportLauncherTest.kt$ExportLauncherTest$ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings"), launcherBuilder = launcher) { GameJarSearch(jar, emptyList()) }</ID>
+    <ID>MaxLineLength:ExportLauncherTest.kt$ExportLauncherTest$assertEquals("@ECHO OFF\r\ncd /d \"%~dp0\"\r\n\"Skate Park.exe\"\r\nif errorlevel 1 pause\r\n", File(builds, ProjectExporter.DEBUG_LAUNCHER).readText())</ID>
+    <ID>MaxLineLength:ExportLauncherTest.kt$ExportLauncherTest$return Project(name = "Skate: Park", version = "2.1.0-beta", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath), iconPath = iconPath)</ID>
+    <ID>MaxLineLength:ExportLauncherTest.kt$ExportLauncherTest$val result = exporter(TestLaunchers.fakeExe(calls)).export(project(), ExportOptions(target = ExportTarget.PACK_ONLY))</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$JarFile(File(out, "Skate Park.jar")).use { assertTrue(it.getEntry(EmbeddedPack.INDEX) != null, "the pack is inside the jar") }</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$JarFile(File(out, ProjectExporter.GAME_JAR)).use { assertEquals(GameJarLocator.LINUX_NAME, it.getInputStream(it.getEntry("platform.txt")).readBytes().decodeToString()) }</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$assertEquals("#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec java -XstartOnFirstThread -jar \"Skate Park.jar\"\n", File(out, ProjectExporter.UNIX_LAUNCHER).readText())</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$assertEquals("#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec java -jar \"skate-game.jar\"\n", result.launcher!!.readText())</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$assertEquals(listOf(ExportTarget.WINDOWS, ExportTarget.LINUX, ExportTarget.MACOS, ExportTarget.ANDROID, ExportTarget.PACK_ONLY), ExportTarget.entries)</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$assertEquals(macos, GameJarLocator.jarIn(configured, GameJarLocator.MACOS_NAME), "next to a configured jar file")</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$assertTrue("java -XstartOnFirstThread -jar \"Game.jar\"\n" in embedded, "the pack index turns debug on: $embedded")</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$private</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$return Project(name = "Skate: Park", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))</ID>
+    <ID>MaxLineLength:ExportPlatformsTest.kt$ExportPlatformsTest$val locator = GameJarLocator(editorCodeSource = File(dir, "build/classes/kotlin/main"), systemProperty = { null }, editorBuildTime = { null })</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$/** A saved project (the export saves it first) with one scene and the engine icon, as new projects get; [configure] runs before saving. */</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$assertEquals(listOf(ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("Assets/Textures/gone.png"))), result.warnings)</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$assertFalse(File(builds, AssetsPacker.REPORT_FILE).exists(), "release lists no packed paths, even after a debug build")</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$assertTrue(exporter(launcher = TestLaunchers.unavailable).export(p, ExportOptions(mode = BuildMode.DEBUG)).success)</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$assertTrue(exporter(launcher = TestLaunchers.unavailable).export(p, ExportOptions(mode = BuildMode.RELEASE)).success)</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$assertTrue(serializer.decode&lt;Atlas&gt;(bin2.copyOfRange(4, header2).toString(Charsets.UTF_8)).values.flatten().any { it.compressed })</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$return ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = launcher) { GameJarSearch(jar, emptyList(), stale = stale) }</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$return serializer.decode&lt;Atlas&gt;(bin.copyOfRange(4, header).toString(Charsets.UTF_8)).values.flatten().map { it.path }</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val p = Project(name = "Game", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath), iconPath = EngineDefaults.Textures.APP_ICON)</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val result = exporter().export(project { iconPath = icon.absolutePath; splashPath = splash.absolutePath; splashSeconds = 3.5f })</ID>
+    <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val text = serializer.encodeFile(FileKind.PROJECT, project { splashPath = "x.png"; splashSeconds = 4f; targetFps = 60; physicsBackend = PhysicsBackend.JOLT })</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$assertFalse(AssimpLoader(TextureLoader(), VAOLoader()).loadModel(hat).mesh.isEmpty(), "the hat mesh loads from the pack")</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings")).export(saveProject(equip), ExportOptions(target = ExportTarget.PACK_ONLY)).success)</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$if (equip) wearer.addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack("skate.hat", 1), "EYES" to ItemStack("skate.glasses", 1))))</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = project.absoluteFile }).encodeFile(FileKind.SCENE, scene))</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$val expected = EngineDefaults.Items.ALL + listOf("engine:Models/cylinder.obj", "engine:Models/cube.obj", "Assets/Items/crown.item.json", "Assets/Models/crown.obj")</ID>
+    <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$"Assets/Controllers/skater.controller.json"</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$assertArrayEquals(byteArrayOf(5), paths.readBytes(scene.getComponent&lt;EnvironmentComponent&gt;()!!.skyTexture!!.filePath!!))</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$assertNull(render.resolveMaterialAsset(paths::readText) { p -&gt; paths.readBytes(p)?.let { textures += p; Texture(filePath = p) } })</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings")).export(saveProject(), options).success)</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$assertTrue(model.isFile &amp;&amp; File(model.parentFile, "board.mtl").isFile, "a model is extracted with its companions")</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$assertTrue(resolver.assetsAtlas.values.flatten().none { AssetPaths.isAbsolute(it.path) }, "the pack holds no machine paths")</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$private fun write(rel: String, bytes: ByteArray)</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(dir, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ExportedReferencesTest.kt$ExportedReferencesTest$val scene = Serializer(paths).decodeFile&lt;Scene&gt;(FileKind.SCENE, resolver.resolveBytes("Scenes/Main.scene")!!.toString(Charsets.UTF_8))</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$fun decodeThreads(): Set&lt;String&gt;</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$fun ops(op: String): List&lt;Pair&lt;String, String&gt;&gt;</ID>
     <ID>MaxLineLength:FakeAssetCodec.kt$FakeAssetCodec$override fun buildModel(decoded: DecodedModel, path: String)</ID>
@@ -1611,6 +1670,15 @@
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$val dirs = (listOf(source) + gradleRoot(source)?.let { mainClassDirs(it) }.orEmpty()).map { it.absoluteFile.normalize() }.distinct()</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$val jars = candidate.listFiles { f -&gt; f.isFile &amp;&amp; f.name.endsWith(SUFFIX) &amp;&amp; f.name !in PLATFORM_NAMES }.orEmpty()</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$val projects = listOf(root) + root.listFiles { f -&gt; f.isDirectory &amp;&amp; !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertEquals(installedApk.absoluteFile, locator(installed).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile)</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertEquals(newestMain.lastModified(), GameJarLocator.buildTimeOf(editorClasses), "from the editor's class folder")</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertEquals(newestMain.lastModified(), GameJarLocator.buildTimeOf(engineClasses), "from a module's class folder")</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertEquals(template.absoluteFile, locator(engineJar).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar?.absoluteFile)</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertEquals</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertNull(locator(classes).locate(GameJarLocator.ANDROID_TEMPLATE_NAME).jar, "no template until :android:playerTemplate ran")</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertTrue</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))</ID>
+    <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$val result = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings"), launcherBuilder = TestLaunchers.fakeExe(), gameJarSearch = search).export(project)</ID>
     <ID>MaxLineLength:GameModule.kt$HookConflictException$IllegalStateException("$kind '$key' from '$owner' is already registered by ${if (holder == ENGINE) "the engine" else "'$holder'"}")</ID>
     <ID>MaxLineLength:GameObjectRef.kt$GameObjectRef$*</ID>
     <ID>MaxLineLength:GameSaves.kt$GameSaves$into.put(SaveSections.terrainTime(id), ByteBuffer.allocate(Float.SIZE_BYTES).putFloat(runtime.stateTime).array())</ID>
@@ -1844,6 +1912,12 @@
     <ID>MaxLineLength:JarAppender.kt$JarAppender$val oldCentral = ByteBuffer.allocate(Math.toIntExact(cd.size)).also { readFully(input, it, cd.offset) }.array()</ID>
     <ID>MaxLineLength:JarAppender.kt$JarAppender$val record = ByteBuffer.allocate(56).order(ByteOrder.LITTLE_ENDIAN).also { readFully(channel, it, zip64EndAt) }</ID>
     <ID>MaxLineLength:JarAppender.kt$JarAppender$val tail = ByteBuffer.allocate(tailLength).order(ByteOrder.LITTLE_ENDIAN).also { readFully(channel, it, size - tailLength) }</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$JarAddition.deflated("skate-pack/index.json") { o -&gt; "{\"at\":${o.getValue("skate-pack/game.bin")}}".toByteArray() }</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$JarAppender.append(source, File(dir, "out.jar"), listOf(JarAddition.deflated("com/example/Main.class", ByteArray(1))))</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$ZipOutputStream(source.outputStream().buffered()).use { zip -&gt; repeat(70_000) { i -&gt; zip.putNextEntry(ZipEntry("e/$i")); zip.closeEntry() } }</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$assertArrayEquals(ByteArray(300) { it.toByte() }, jar.getInputStream(jar.getEntry("com/example/Main.class")).readBytes())</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$jar.putNextEntry(ZipEntry("com/example/Main.class"))</ID>
+    <ID>MaxLineLength:JarAppenderTest.kt$JarAppenderTest$private fun payload(size: Int)</ID>
     <ID>MaxLineLength:JointMotors.kt$JointMotors$fun</ID>
     <ID>MaxLineLength:JointRemap.kt$JointRemap$fun</ID>
     <ID>MaxLineLength:JointRemap.kt$JointRemap$private</ID>
@@ -2173,6 +2247,8 @@
     <ID>MaxLineLength:NoiseSettings.kt$CellularReturn</ID>
     <ID>MaxLineLength:NoiseSettings.kt$NoiseSettings$if (warp != WarpKind.NONE &amp;&amp; (!(warpFrequency &gt; 0f) || !warpFrequency.isFinite())) add("warpFrequency must be &gt; 0 (was $warpFrequency)")</ID>
     <ID>MaxLineLength:OceanMask.kt$OceanMask.Companion$fun</ID>
+    <ID>MaxLineLength:OceanMaskTest.kt$OceanMaskTest$val diagonal = OceanMask.build(0f, 0f, 1f, 5, 0f) { i, j -&gt; if (i == 0 || (i == 2 &amp;&amp; j == 2) || (i == 1 &amp;&amp; j == 1)) -1f else 1f }</ID>
+    <ID>MaxLineLength:OceanMaskTest.kt$OceanMaskTest$val m = OceanRuntime.buildMask(layout, null, { x, z -&gt; if (max(kotlin.math.abs(x), kotlin.math.abs(z)) &lt; 20f) 10f else -5f }, 100f, 2f, -50f, 0f)</ID>
     <ID>MaxLineLength:OceanMeshBuilder.kt$OceanMeshBuilder$fun</ID>
     <ID>MaxLineLength:OceanMeshBuilder.kt$OceanMeshBuilder$if ((i + j) % 2 == 0) perQuadrant[q] += listOf(a, c, d, a, d, b) else perQuadrant[q] += listOf(a, c, b, b, c, d)</ID>
     <ID>MaxLineLength:OceanMeshBuilder.kt$OceanMeshBuilder.Mesh$class</ID>
@@ -2203,6 +2279,10 @@
     <ID>MaxLineLength:PackedGuids.kt$PackedGuids$/** An exported game has no `.meta` sidecars, so saved GUID references resolve through this table. Engine defaults' GUIDs are derived instead. */</ID>
     <ID>MaxLineLength:PackedGuids.kt$PackedGuids$fun decode(bytes: ByteArray): Map&lt;String, String&gt;</ID>
     <ID>MaxLineLength:PackedGuids.kt$PackedGuids$fun encode(table: Map&lt;String, String&gt;): ByteArray</ID>
+    <ID>MaxLineLength:PackedGuidsTest.kt$PackedGuidsTest$assertEquals(EngineDefaults.Models.CUBE, PackedGuids.resolve(table, EngineDefaults.idOf(EngineDefaults.Models.CUBE).value))</ID>
+    <ID>MaxLineLength:PackedGuidsTest.kt$PackedGuidsTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project(scene), outputDir = out))</ID>
+    <ID>MaxLineLength:PackedGuidsTest.kt$PackedGuidsTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:PackedGuidsTest.kt$PackedGuidsTest$val scene = Scene("Main").apply { addChild(GameObject("Chunk").addComponent(meshColliderFromModel(guid.value))) }</ID>
     <ID>MaxLineLength:PackedImportSettings.kt$PackedImportSettings$/** Keeps only the GUID, importer and import settings (no engine copy hashes). Null when the asset uses the defaults. */</ID>
     <ID>MaxLineLength:PackedImportSettings.kt$PackedImportSettings$/** The pack stores a trimmed `.meta` under `&lt;pack path&gt;.meta`; `AssetPaths.localPath` extracts it beside the asset, so settings read as in the editor. */</ID>
     <ID>MaxLineLength:PackedImportSettings.kt$PackedImportSettings$return PackInput(AssetMeta.sidecarOf(asset).absolutePath, sidecarPath(packPath), TYPE, AssetMeta.encode(packed).toByteArray(Charsets.UTF_8))</ID>
@@ -2242,7 +2322,19 @@
     <ID>MaxLineLength:PlatformDecoders.kt$PlatformDecoders$/** Each decoder is the first `java.util.ServiceLoader` service registered for it. Tests may set their own and [reset]. */</ID>
     <ID>MaxLineLength:PlatformHost.kt$PlatformHost$/** The surface in the units pointer positions arrive in (desktop: window coordinates, fewer than pixels on HiDPI). */</ID>
     <ID>MaxLineLength:PlatformRuntime.kt$PlatformRuntime$private</ID>
+    <ID>MaxLineLength:PlatformRuntimeTest.kt$PlatformRuntimeTest$PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it }) { settings -&gt; created += settings; services(steam(settings)) }</ID>
+    <ID>MaxLineLength:PlatformRuntimeTest.kt$PlatformRuntimeTest$PlatformServicesFactory.create(settings, steamEnabled = true, steam = { null }, writeAppIdFile = { factoryWarning }, onWarning = { warned += it })</ID>
     <ID>MaxLineLength:PlatformServices.kt$Leaderboards$fun</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$PlatformServicesFactory.create(SteamSettings(), steam = never, writeAppIdFile = { never() }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$PlatformServicesFactory.create(SteamSettings(enabled = true), steam = never, writeAppIdFile = { never() }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$assertSame(steam, PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, steam = { steam }, writeAppIdFile = { written += it; null }))</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$assertSame(steam, PlatformServicesFactory.create(steamEnabled = true, steam = { steam }, writeAppIdFile = { null }))</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$listOf(off, none, noClass, noLink).forEach { assertFalse(it.isPlatformAvailable); assertEquals("None", it.name) }</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$val noClass = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { throw NoClassDefFoundError("com/codedisaster/steamworks/SteamAPI") }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$val noLink = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { throw UnsatisfiedLinkError("steamworks4j") }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$val none = PlatformServicesFactory.create(STEAM_ON, steamEnabled = true, writeAppIdFile = { null }, steam = { null }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$val off = PlatformServicesFactory.create(steamEnabled = false, steam = { error("must not be called") }, onFallback = { reasons += it })</ID>
+    <ID>MaxLineLength:PlatformServicesTest.kt$PlatformServicesTest$var created: LobbyInfo? = LobbyInfo(1, 1, 1)</ID>
     <ID>MaxLineLength:PlayerController.kt$PlayerController$/** Pitch the player aims at (degrees, + down; NaN: level), set by a first-person camera's look; ranged rays follow it. */</ID>
     <ID>MaxLineLength:PluralRules.kt$PluralCategory$enum</ID>
     <ID>MaxLineLength:Pose.kt$Pose$rotations[index * 4] = r.x</ID>
@@ -2379,6 +2471,42 @@
     <ID>MaxLineLength:ProjectExporter.kt$ProjectExporter.Companion$fun</ID>
     <ID>MaxLineLength:ProjectExporter.kt$ProjectExporter.Companion$if (e.authors.isNotEmpty()) append(" By: ").append(e.authors.joinToString { a -&gt; a.url?.let { "${a.name} ($it)" } ?: a.name }).append("\r\n")</ID>
     <ID>MaxLineLength:ProjectExporter.kt$ProjectExporter.Companion$options.outputDir?.takeIf { it.isNotBlank() }?.let(::File)</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings"), launcherBuilder = launchers) { GameJarSearch(gameJar, emptyList()) }</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$ZipOutputStream(f.outputStream()).use { zip -&gt; zip.putNextEntry(ZipEntry("Main.class")); zip.write(ByteArray(64) { 3 }); zip.closeEntry() }</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$assertEquals(listOf("Game.jar"), names(builds), "no loose pack, settings or run-game.bat is left to shadow the jar")</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$assertEquals(listOf("Game.jar", AssetsPacker.REPORT_FILE, ProjectExporter.DEBUG_LAUNCHER).sorted(), names(builds))</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$assertTrue(exporter().export(project(), ExportOptions(target = ExportTarget.PACK_ONLY, embedPack = true)).success)</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$assetIds = listOf(TEX_ID)</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$val cmd = JPackageLauncher.command(File("jpackage.exe"), "Game", "1.0.0", File("in"), File("out"), null, BuildMode.RELEASE, embeddedPack = true)</ID>
+    <ID>MaxLineLength:ProjectExporterSingleJarTest.kt$ProjectExporterSingleJarTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), EmbeddedPack.entry(jar, EmbeddedPack.MANIFEST)!!.toString(Charsets.UTF_8))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$ExportFailure.entries.forEach { assertTrue(table.containsKey("lbl.export.failure.${it.name.lowercase()}"), "$it ($locale)") }</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$File(p.projectPath).writeText(Serializer().encodeFile(com.pafoid.skate.engine.assets.serialization.FileKind.PROJECT, p))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText()).entries.map { it.path }</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertEquals(ExportDetail.GAME_JAR_NOT_BUILT, ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(null, emptyList()) }.export(p).detail)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertEquals(ExportStep.entries - ExportStep.ASSEMBLING_APK, seen.map { it.step }.distinct(), "the editor reports the APK step")</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertEquals(stringsDir.list { _, n -&gt; n.endsWith(".properties") }!!.sorted().map { "strings/game/$it" }, shipped.sorted())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertEquals(vulkan, com.pafoid.skate.engine.render.rhi.GraphicsBackend.resolve(packed.graphicsBackend, settings.graphicsBackend, property = null))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true)).export(p.copy(projectPath = viaDetour.path), options).success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true)).export(project(), ExportOptions(target = ExportTarget.PACK_ONLY)).success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "none"), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }.export(project()).success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), engineStrings, launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }.export(p, ExportOptions(onlyReferenced = false)).success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }.export(project()) { seen += it }.success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), stringsDir, launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }.export(project()).success)</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$serializer.decodeFile&lt;Project&gt;(com.pafoid.skate.engine.assets.serialization.FileKind.PROJECT, old).graphicsBackend</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val exporter = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val m = Serializer().json.decodeFromString(PackManifest.serializer(), File(dir, "builds/manifest.json").readText())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(dir, "builds/manifest.json").readText())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val ok = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.unavailable) { GameJarSearch(jar, emptyList()) }.export(project())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val result = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true)).export(p, ExportOptions(target = ExportTarget.PACK_ONLY))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val result = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(null, emptyList()) }.export(project())</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val result = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(null, emptyList()) }.export(project(), ExportOptions(target = ExportTarget.PACK_ONLY))</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val scenes = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true)).sceneFiles(p).map { it.relativeTo(dir).invariantSeparatorsPath }</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val settings = com.pafoid.skate.engine.ui.GameSettingsStore(File(builds, "game.settings.json"), mockk(relaxed = true)).settings</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val settings = com.pafoid.skate.engine.ui.GameSettingsStore(File(dir, "builds/game.settings.json"), mockk(relaxed = true)).settings</ID>
+    <ID>MaxLineLength:ProjectExporterTest.kt$ProjectExporterTest$val</ID>
     <ID>MaxLineLength:ProjectModuleHost.kt$ProjectModuleHost$/** Errors that must stop a Play: the module's last build and the failed project scripts ([CodeStatus.loadErrors]). */</ID>
     <ID>MaxLineLength:ProjectModuleHost.kt$ProjectModuleHost$Module</ID>
     <ID>MaxLineLength:ProjectModuleHost.kt$ProjectModuleHost$c is MissingComponent -&gt; out += Saved(go, c, JsonObject(mapOf(TYPE_KEY to JsonPrimitive(c.typeName)) + c.rawJson))</ID>
@@ -2406,6 +2534,7 @@
     <ID>MaxLineLength:ProjectScripts.kt$ProjectScripts.RegisterHooks$val system = ProjectScriptSystem(name, required, systemPhase, update, services, log, events(entry)) { failAtRun(entry, it) }</ID>
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$.</ID>
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$return</ID>
+    <ID>MaxLineLength:ProjectSurfaceTypesTest.kt$ProjectSurfaceTypesTest$for (j in 0 until TrailStore.TILE_TEXELS) for (i in 0 until TrailStore.TILE_TEXELS) t.surfaceAt(i, j)?.let { seen += it.id }</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$else -&gt; { stamps = emptyMap(); val had = current.isNotEmpty() || failures.isNotEmpty(); if (had) load(emptyList()); had }</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$if</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$paths.packedFiles(ProjectLayout.ASSETS_DIR).filter { it.endsWith(".${SurfaceAsset.EXTENSION}", ignoreCase = true) }</ID>
@@ -2608,6 +2737,16 @@
     <ID>MaxLineLength:ScatterStateStore.kt$ScatterStateStore$fun record(key: ScatterItemKey): ScatterRecord?</ID>
     <ID>MaxLineLength:ScatterStateStore.kt$ScatterStateStore$if (b &gt; budgetBytes) { warned = true; warn("Terrain scatter state is $b bytes, over its ${budgetBytes} byte budget (nothing is dropped)") }</ID>
     <ID>MaxLineLength:ScatterStateStore.kt$ScatterStateStore$if (o == null || hypot((o[0] - r.originX).toDouble(), (o[1] - r.originZ).toDouble()) &gt; MATCH_DISTANCE) { it.remove(); dropped++ }</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$TerrainStateService.restore(sections, listOf(TerrainStateService.Terrain("terrain/C", 5L, 0L, loaded.scatterState)))</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$assertEquals("terrain/a", back.terrainId)</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$assertFalse(TerrainScatter.hidden(rt, chunk, chunk.scatter.last()) &amp;&amp; chunk.scatter.size &gt; 1 &amp;&amp; chunk.scatter.last() !== item)</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$assertThrows&lt;IllegalArgumentException&gt; { TerrainStateSnapshot.decode(java.io.ByteArrayOutputStream().also { java.util.zip.DeflaterOutputStream(it).use { d -&gt; d.write(ByteArray(16)) } }.toByteArray()) }</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$assertTrue(TerrainScatter.hidden(rt, reloaded, reloaded.scatter.first { it.key == item.key &amp;&amp; it.rule == item.rule }))</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$private</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$s.change(k, 5f, 6f, t, mapOf("|Crate#0|health" to "3"))</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$val chunk = rt.chunks.first { it.scatter.isNotEmpty() &amp;&amp; kotlin.math.abs(it.cornerX) &lt; 64f &amp;&amp; kotlin.math.abs(it.cornerZ) &lt; 64f }</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$val dropped = s.validate(2, 3, mapOf("crates" to 222L)) { _, ordinal -&gt; if (ordinal == 17) floatArrayOf(5.1f, 6f) else floatArrayOf(10f, 9f) }</ID>
+    <ID>MaxLineLength:ScatterStateTest.kt$ScatterStateTest$val sections = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain("terrain/C", 5L, ScatterFingerprint.ofWorld(rt.key!!), rt.scatterState)))</ID>
     <ID>MaxLineLength:Scene.kt$Scene$if (root != null &amp;&amp; child !== root &amp;&amp; !child.isRuntimeOnly) root.addChild(child) else super.addChild(child, index)</ID>
     <ID>MaxLineLength:SceneAction.kt$SceneAction.SaveFailed$data</ID>
     <ID>MaxLineLength:SceneAssetCollector.kt$SceneAssetCollector$obj.getComponent&lt;Animator&gt;()?.animations?.forEach { a -&gt; a.path.takeIf { it.isNotBlank() }?.let(animations::add) }</ID>
@@ -2655,6 +2794,9 @@
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$Compiled</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }</ID>
+    <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = dir.absoluteFile }).encodeFile(FileKind.SCENE, scene))</ID>
+    <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$val scene = Scene("Main").apply { addChild(GameObject("Picker").addComponent(ScriptComponent(picker.absolutePath))) }</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$/** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$/** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$GameplayEventBindings.types.forEach { type -&gt; eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }</ID>
@@ -2790,6 +2932,12 @@
     <ID>MaxLineLength:SkinningUbo.kt$SkinningUbo$log.warning("A skeleton has $boneCount joints; $backend skins at most $limit, so joints past $limit do not move their vertices")</ID>
     <ID>MaxLineLength:SkinningUbo.kt$SkinningUbo$warnIfOverLimit(skeleton.pose.skeleton.boneCount, device.caps.shaderLimit(ShaderLimits.MAX_BONES, MAX_BONES), device.caps.backend)</ID>
     <ID>MaxLineLength:Snapshots.kt$NetConfig$require(snapshotRate in 1..tickRate &amp;&amp; tickRate % snapshotRate == 0) { "tickRate must be a multiple of snapshotRate" }</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$assertEquals(1f, SnowCover.weight(1f, 0f, 64f, 1f), 1e-6f, "snowed in: flat ground at the terrain's origin is white")</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$assertEquals(3, SnowCover.snowLayer(listOf(SurfaceTypes.SAND, SurfaceTypes.GRASS, SurfaceTypes.ROCK, SurfaceTypes.SNOW)))</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$if (f == frames - 1) assertTrue(queries.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT), "a track made just before the ramp ends")</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$val older = saved.replace(Regex(""",?\s*"snowCover"\s*:\s*0\.7"""), "").replace(Regex(""",?\s*"freshSnowResetsTrails"\s*:\s*true"""), "")</ID>
+    <ID>MaxLineLength:SnowCoverTest.kt$SnowCoverTest$val saved = json.encodeToString(Component.serializer(), EnvironmentComponent(snowCover = 0.7f, freshSnowResetsTrails = true))</ID>
     <ID>MaxLineLength:SocketMath.kt$SocketMath$.</ID>
     <ID>MaxLineLength:SocketMath.kt$SocketMath$// Columns are divided by their scale (JOML's getNormalizedRotation is wrong for non-uniform scale); mCR = column C, row R.</ID>
     <ID>MaxLineLength:SocketMath.kt$SocketMath$rotationDeg.set(Math.toDegrees(a.toDouble()).toFloat(), Math.toDegrees(b.toDouble()).toFloat(), Math.toDegrees(c.toDouble()).toFloat())</ID>
@@ -2806,17 +2954,61 @@
     <ID>MaxLineLength:SteamCmdInstaller.kt$SteamCmdInstallResult$data</ID>
     <ID>MaxLineLength:SteamCmdInstaller.kt$SteamCmdInstaller$if (again.exitCode != 0) return SteamCmdInstallResult(null, SteamCmdInstallFailure.SELF_UPDATE_FAILED, "exit ${again.exitCode}")</ID>
     <ID>MaxLineLength:SteamCmdInstaller.kt$SteamCmdInstaller$onStep(SteamCmdInstallStep.DOWNLOADING, if (total != null &amp;&amp; total &gt; 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f)</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$ZipOutputStream(out).use { zip -&gt; entries.forEach { (name, text) -&gt; zip.putNextEntry(ZipEntry(name)); zip.write(text.toByteArray()); zip.closeEntry() } }</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$assertEquals(listOf(SteamCmdInstallStep.DOWNLOADING, SteamCmdInstallStep.EXTRACTING, SteamCmdInstallStep.UPDATING, SteamCmdInstallStep.DONE), steps)</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$private</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val evil = SteamCmdInstaller(managed, downloader(zipBytes("../evil.exe" to "x", "steamcmd.exe" to "exe")), FakeRunner(mutableListOf())).install()</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val failing = SteamCmdInstaller(managed, downloader(zipBytes("steamcmd.exe" to "exe")), FakeRunner(mutableListOf(7, 7))).install()</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val garbage = SteamCmdInstaller(managed, downloader("not a zip".toByteArray()), FakeRunner(mutableListOf())).install()</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val noExe = SteamCmdInstaller(managed, downloader(zipBytes("readme.txt" to "hi")), FakeRunner(mutableListOf())).install()</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val offline = SteamCmdInstaller(managed, { _, _, _ -&gt; throw IOException("offline") }, FakeRunner(mutableListOf())).install()</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest$val result = SteamCmdInstaller(managed, downloader(zipBytes("steamcmd.exe" to "exe")), FakeRunner(mutableListOf())).install(cancel)</ID>
+    <ID>MaxLineLength:SteamCmdInstallerTest.kt$SteamCmdInstallerTest.FakeRunner$override</ID>
     <ID>MaxLineLength:SteamCmdLocator.kt$SteamCmdLocator$managedSteamCmdExecutable(managedDir).takeIf { it.isFile }?.let { return SteamCmdInstall(it, SteamCmdSource.MANAGED) }</ID>
     <ID>MaxLineLength:SteamCmdLocator.kt$SteamCmdLocator$pathDirs().map { File(it, STEAMCMD_EXECUTABLE) }.firstOrNull { it.isFile }?.let { return SteamCmdInstall(it, SteamCmdSource.PATH) }</ID>
+    <ID>MaxLineLength:SteamCmdLocatorTest.kt$SteamCmdLocatorTest$assertNull(SteamCmdLocator(setting = { " " }, managedDir = File(dir, "managed"), pathDirs = { listOf(dir) }).locate())</ID>
+    <ID>MaxLineLength:SteamCmdLocatorTest.kt$SteamCmdLocatorTest$private fun exeIn(name: String): File</ID>
+    <ID>MaxLineLength:SteamCmdLocatorTest.kt$SteamCmdLocatorTest$val locator = SteamCmdLocator(setting = { sdk.parentFile.path }, managedDir = File(dir, "managed"), pathDirs = { emptyList() })</ID>
+    <ID>MaxLineLength:SteamCmdLocatorTest.kt$SteamCmdLocatorTest$val noManaged = SteamCmdLocator(setting = { File(dir, "missing.exe").path }, managedDir = File(dir, "managed"), pathDirs = { listOf(File(dir, "nope"), onPath.parentFile) })</ID>
     <ID>MaxLineLength:SteamCmdManager.kt$StagedBuild$data</ID>
     <ID>MaxLineLength:SteamCmdManager.kt$SteamCmdManager$if (!isValidSteamUsername(username)) return SteamUploadRun(StagedBuild(null, listOf(SteamUploadIssue.USERNAME_INVALID)), null)</ID>
     <ID>MaxLineLength:SteamCmdManager.kt$SteamCmdManager$val run = runner.run(steamUploadCommand(install.executable, username, script), workingDir, cancel) { onLine(filter.filter(it)) }</ID>
     <ID>MaxLineLength:SteamCmdManager.kt$fun</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$SteamCmdManager(runner).upload(install, "builder_bot", target, content, staging, values, preview = true, onLine = { lines += it })</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$assertEquals(listOf(SteamUploadIssue.CONTENT_MISSING), manager.stage(target, File(dir, "none"), staging, values, true).issues)</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$assertEquals(listOf(listOf(exe.executable.absolutePath, "+login", "builder_bot", "+run_app_build", script.absolutePath, "+quit")), runner.commands)</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$private val install get() = SteamCmdInstall(File(dir, "steamcmd/steamcmd.exe").apply { parentFile.mkdirs(); writeText("x") }, SteamCmdSource.MANAGED)</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$private val target = SteamPublishTarget(appId = 1234560, depotId = 1234561, descriptionTemplate = "{project} {version} ({date})")</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest$val text = SteamCmdManager(RecordingRunner()).stage(target, content, staging, values, preview = false).script!!.readText()</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest.RecordingRunner$override</ID>
+    <ID>MaxLineLength:SteamCmdManagerTest.kt$SteamCmdManagerTest.RecordingRunner$private</ID>
+    <ID>MaxLineLength:SteamLogFilterTest.kt$SteamLogFilterTest$assertEquals("Logging in user 'bu***' to Steam Public...", filter.filter("Logging in user 'Builder_Bot' to Steam Public..."))</ID>
     <ID>MaxLineLength:SteamPublishTarget.kt$SteamPublishIssue$enum</ID>
     <ID>MaxLineLength:SteamPublishTarget.kt$fun</ID>
+    <ID>MaxLineLength:SteamPublishTargetTest.kt$SteamPublishTargetTest$assertEquals(listOf(SteamPublishIssue.APP_ID_INVALID), SteamPublishTarget(appId = 0x1_0000_0000L, depotId = 481).issues())</ID>
+    <ID>MaxLineLength:SteamPublishTargetTest.kt$SteamPublishTargetTest$assertEquals(listOf(SteamPublishIssue.APP_ID_INVALID, SteamPublishIssue.DEPOT_ID_INVALID), SteamPublishTarget().issues())</ID>
+    <ID>MaxLineLength:SteamPublishTargetTest.kt$SteamPublishTargetTest$assertEquals(listOf(SteamPublishIssue.DEPOT_ID_SAME_AS_APP_ID), SteamPublishTarget(appId = 480, depotId = 480).issues())</ID>
     <ID>MaxLineLength:SteamSettings.kt$/** [text] as the app ID: digits only, blank or unreadable gives 0 (not set). Out-of-range values stay so [SteamSettings.issues] reports them. */</ID>
     <ID>MaxLineLength:SteamSettings.kt$fun</ID>
     <ID>MaxLineLength:SteamSettings.kt$fun SteamSettings.withAchievementAdded(): SteamSettings</ID>
+    <ID>MaxLineLength:SteamSettingsTest.kt$SteamSettingsTest$assertEquals(listOf(SteamSettingsIssue.ACHIEVEMENT_ID_INVALID, SteamSettingsIssue.ACHIEVEMENT_ID_DUPLICATE), bad.issues())</ID>
+    <ID>MaxLineLength:SteamSettingsTest.kt$SteamSettingsTest$assertEquals(listOf(SteamSettingsIssue.APP_ID_INVALID), SteamSettings(enabled = true, appId = 1L shl 32).issues())</ID>
+    <ID>MaxLineLength:SteamSettingsTest.kt$SteamSettingsTest$val bad = SteamSettings(achievements = listOf(SteamAchievement("OK_1"), SteamAchievement("bad name"), SteamAchievement("OK_1")))</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$ChunkStreamingPlanner(layout).apply { plan(listOf(focus), 1, rings, resident, BooleanArray(layout.chunkCount), pinned) }</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$assertEquals(TerrainChunkBuilder.build(rt.generator!!, 16, 16).heights.toList(), c.heights.toList(), "chunks of the new seed")</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$assertTrue(rt.chunks.all { ChunkStreamingPlanner(layout).distance(it.cx, it.cz, 0f, 0f) &lt;= rings.detail * rings.unloadFactor })</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$for (cz in t.tz * span until minOf((t.tz + 1) * span, 32)) for (cx in t.tx * span until minOf((t.tx + 1) * span, 32)) covered.merge(cx to cz, 1, Int::plus)</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$fun rank(p: ChunkStreamingPlanner, cx: Int, cz: Int)</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$private fun generator(l: TerrainLayout = layout)</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$private fun streamedKey(size: Float = 1024f)</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$private</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$val kept = (0 until layout.chunkCount).filter { val d = p.distance(it % n, it / n, 0f, 0f); d &gt; rings.detail &amp;&amp; d &lt;= unload }</ID>
+    <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$val resident = BooleanArray(layout.chunkCount)</ID>
+    <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$private fun streamedKey()</ID>
+    <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$stamps = mutableListOf(TerrainStamp(x = 0f, y = 12f, z = 400f, width = 160f, depth = 120f, falloff = 40f, priority = 10))</ID>
+    <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$val scene = Scene("S").also { it.addChild(GameObject("W").addComponent(Transform().apply { worldMatrix.translation(100f, 0f, 0f) }).addComponent(t)) }</ID>
+    <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$val small = TerrainRuntime().apply { ensureBuilt(streamedKey().copy(size = 128f, streamed = false), parallel = false) }</ID>
+    <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$val t = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())</ID>
     <ID>MaxLineLength:StreamingRings.kt$Focus$fun</ID>
     <ID>MaxLineLength:StreamingRings.kt$Focus$this.x = x</ID>
     <ID>MaxLineLength:StringManager.kt$StringManager$if (added.baseTables().isEmpty()) logger.log("No string tables found at ${added.label}", LogLevel.ERROR, source = logSource)</ID>
@@ -2869,6 +3061,14 @@
     <ID>MaxLineLength:SurfaceQueries.kt$SurfaceQueries$val local = if (chunk != null) chunk.height(sampleIndex(lx - chunk.cornerX, chunk), sampleIndex(lz - chunk.cornerZ, chunk)) else farHeight(runtime, lx, lz)</ID>
     <ID>MaxLineLength:SurfaceQueries.kt$SurfaceQueries$val o = (sampleIndex(lz - chunk.cornerZ, chunk) * n + sampleIndex(lx - chunk.cornerX, chunk)) * TerrainWeights.LAYERS</ID>
     <ID>MaxLineLength:SurfaceQueries.kt$SurfaceQueries.TerrainSource$for (l in 0 until TerrainWeights.LAYERS) surfaces[l] = layers.getOrNull(l)?.surfaceType(l) ?: SurfaceTypes.forLayerRole(l)</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$assertEquals(listOf("sand", "grass", "rock", "snow", "grass", "grass"), layers.mapIndexed { i, l -&gt; l.surfaceType(i).id })</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$assertSame(SurfaceTypes.SAND, tracker.update(SurfaceTypes.SAND, 0.1f, 0f), "back on sand: the candidate is dropped")</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$assertSame(SurfaceTypes.SNOW, queries.surfaceAt(-4f, -4f), "far away the overview rules give the same layer, not layer 0")</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$assertSame(SurfaceTypes.TILE, queries.surfaceOf(PhysicsHit(floor, Vector3f(0f, 2f, 0f), Vector3f(0f, 1f, 0f), 0f)))</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$assertSame(SurfaceTypes.WATER, queries.surfaceOf(PhysicsHit(floor, Vector3f(0f, 0.5f, 0f), Vector3f(0f, 1f, 0f), 0f)))</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$private fun TerrainComponent.add(at: Vector3f = Vector3f())</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$private</ID>
+    <ID>MaxLineLength:SurfaceQueriesTest.kt$SurfaceQueriesTest$val water = WaterQueries().apply { refresh(listOf(pool(Vector3f(0f, 0.5f, 0f)), pool(Vector3f(5f, -3f, 5f))), null) }</ID>
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$)</ID>
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$Resolved</ID>
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$val DIRT = s("dirt", 0.65f, 0.15f, 0.6f, true, 0x825A32, sink = 0.02f, deform = SurfaceDeform.PRINT, recovery = 300f, particles = "dirt_kick")</ID>
@@ -2877,10 +3077,26 @@
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$val MUD = s("mud", 0.4f, 0.4f, 0.3f, false, 0x503C1E, sink = 0.08f, deform = SurfaceDeform.TRAIL, recovery = 900f, particles = "dirt_kick", wetness = 0.8f)</ID>
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$val SAND = s("sand", 0.55f, 0.35f, 0.3f, false, 0xF0D282, sink = 0.04f, deform = SurfaceDeform.TRAIL, recovery = 600f, particles = "sand_puff")</ID>
     <ID>MaxLineLength:SurfaceType.kt$SurfaceTypes$val SNOW = s("snow", 0.12f, 0.08f, 0.15f, false, 0xFFFFFF, sink = 0.12f, deform = SurfaceDeform.TRAIL, recovery = SurfaceType.NEVER, particles = "snow_spray", sparkle = 0.3f)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$"brick" to listOf(0.7f, 0.06f, 0.9f)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$"park_concrete" to listOf(0.65f, 0.010f, 1.0f)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$SurfaceTypes.ALL.map { "component.TerrainComponent.surface.${it.id}" }.filter { t.getProperty(it).isNullOrBlank() }.map { "$f $it" }</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(0.12f, friction)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(0.55f, friction)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(SurfaceType.NEVER, trailRecoverySeconds)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(SurfaceTypes.ALL.size, SurfaceTypes.ALL.map { it.debugColor }.toSet().size, "the debug view tells every surface apart")</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(listOf("park_concrete", "coping", "plywood", "brick", "tile", "carpet"), SurfaceTypes.SKATE.map { it.id })</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertEquals(s.deform != SurfaceDeform.NONE, s.trailRecoverySeconds &gt; 0f, "${s.id}: deformable surfaces recover")</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertTrue(SurfaceTypes.ICE.friction &lt; SurfaceTypes.SNOW.friction &amp;&amp; SurfaceTypes.SNOW.friction &lt; SurfaceTypes.SAND.friction)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$assertTrue(s.friction in 0f..1f &amp;&amp; s.rollingResistance in 0f..1f &amp;&amp; s.skateGrip in 0f..1f &amp;&amp; s.sinkDepth &gt;= 0f, s.id)</ID>
+    <ID>MaxLineLength:SurfaceTypesTest.kt$SurfaceTypesTest$listOf("concrete", "asphalt", "wood", "metal", "grass", "dirt", "gravel", "sand", "snow", "ice", "mud", "rock", "water")</ID>
     <ID>MaxLineLength:SwimBreath.kt$SwimBreath$/** [last] NaN counts as full. Published by [STEP] or more, across [warning] either way, or reaching empty or full. */</ID>
     <ID>MaxLineLength:SwimComponent.kt$SwimComponent$/** The dive-in's root movement, from the Animator's `swim_dive_in` (set by `SwimSystem`); null: the built-in arc. */</ID>
     <ID>MaxLineLength:SwimDive.kt$SwimDive$/** Follows `swim_dive_in`'s root movement from its highest point: the body is already in the air when it reaches the water. */</ID>
     <ID>MaxLineLength:SwimDive.kt$SwimDive$/** `swim_dive_in`'s measurements (1.2 s, 4.04 m forward, 1.6 m down, highest at a quarter), for when no clip loads. */</ID>
+    <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings"), engineRoot = engineRoot).pack(p, outputDir = out))</ID>
+    <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$return Serializer().decode&lt;Atlas&gt;(bin.copyOfRange(4, header).toString(Charsets.UTF_8)).values.flatten().map { it.path }.toSet()</ID>
+    <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$val p = Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:SwimPackingTest.kt$SwimPackingTest$val sceneFile = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply { writeText(ser.encodeFile(FileKind.SCENE, scene)) }</ID>
     <ID>MaxLineLength:SwimStep.kt$SwimStep$if (water.headDepth &lt;= 0f &amp;&amp; c.velocity.y &gt;= 0f &amp;&amp; !input.crouchHeld) SwimState.SURFACING else under(moving)</ID>
     <ID>MaxLineLength:SwimStep.kt$SwimStep$input.crouchHeld || (moving &amp;&amp; input.move.y &gt; 0f &amp;&amp; lookPitch(input) &lt; -c.diveLookPitch) -&gt; SwimState.DIVE</ID>
     <ID>MaxLineLength:SwimStep.kt$SwimStep$return forward.mul(stick.y).add(right.mul(stick.x)).let { if (it.length() &gt; 1f) it.normalize() else it }.mul(speed)</ID>
@@ -2924,6 +3140,14 @@
     <ID>MaxLineLength:TerrainAssets.kt$TerrainAssets$/** Safe from worker threads. With ranged reads (the pack) only the region header and the chunk's record are read. */</ID>
     <ID>MaxLineLength:TerrainAssets.kt$TerrainAssets$fun</ID>
     <ID>MaxLineLength:TerrainAssets.kt$TerrainAssets$val bytes = source.read(reference, TerrainAssetStore.DOCUMENT) ?: error("no ${TerrainAssetStore.DOCUMENT}")</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$TerrainGenerator(TerrainPreset.ISLAND.recipe(), stamps, TerrainLayout(128f, 1f, 32), 40f, seed, "terrain/B", 0, biomes, BiomeClimate(), source)</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$assertEquals(1f, rule.weightAt(0f, 40f))</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$assertTrue(TerrainChunkBuilder.build(generator(listOf(rocks()), listOf(stamp)), 1, 1).scatter.isEmpty(), "no rocks on stamped ground")</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$assertTrue(sharp.weightsForClimate(-0.25f, 0f, FloatArray(3))[0] &gt; map.weightsForClimate(-0.25f, 0f, w)[0], "sharper borders")</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$private</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$val field = ChunkedHeightField(TerrainLayout(128f, 1f, 32), { cx, cz -&gt; if (cx == 1 &amp;&amp; cz == 1) chunk else null })</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$val more = generator(listOf(rocks().copy(scatter = rocks().scatter + ScatterRule(id = "bushes", model = "b", densityPer100m2 = 8f, minSpacing = 2f))))</ID>
+    <ID>MaxLineLength:TerrainBiomeScatterTest.kt$TerrainBiomeScatterTest$val none = TerrainWeights.layerWeights(listOf(Biome(layerRules = emptyList())), floatArrayOf(1f), 0f, 0f, FloatArray(8))</ID>
     <ID>MaxLineLength:TerrainChunkBuilder.kt$TerrainChunkBuilder$chunk.scatter</ID>
     <ID>MaxLineLength:TerrainChunkBuilder.kt$TerrainChunkBuilder$if (biomes.isEmpty() || map == null) { chunk.splat = null; chunk.biomeIds = null; chunk.scatter = emptyList(); return }</ID>
     <ID>MaxLineLength:TerrainChunkBuilder.kt$TerrainChunkBuilder$if (painted != null) paintedWeights(painted, n, i, j, biomeWeights) else map.weightsAt(x, z, h, biomeWeights)</ID>
@@ -2934,6 +3158,12 @@
     <ID>MaxLineLength:TerrainChunkData.kt$TerrainChunkData$return heights.size * 4L + (splat?.size ?: 0) + (biomeIds?.size ?: 0) + (paintedBiomeIds?.size ?: 0) + scatter.size * 64L</ID>
     <ID>MaxLineLength:TerrainComponent.kt$TerrainComponent$private fun quads(): Int</ID>
     <ID>MaxLineLength:TerrainComponent.kt$fun</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$assertEquals(0.2f, TerrainGenerator.curve(listOf(CurvePoint(0f, 0f), CurvePoint(0.4f, 0.2f), CurvePoint(1f, 1f)), 0.4f), 1e-6f)</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$runtime.ensureBuilt(TerrainKey(128f, 1f, 32, 40f, TerrainPreset.ISLAND.recipe(), emptyList(), seed, "terrain/T", 0), parallel = false)</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$terrain.stamps += TerrainStamp(footprint = StampFootprint.CIRCLE, radius = 8f, y = 2f, mode = StampMode.RAISE_TO, priority = 2)</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$val clamped = generator(TerrainRecipe(listOf(TerrainStep.Noise("n", NoiseSettings(), 0f, 2f), TerrainStep.Clamp(0f, 1f))))</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$val t = TerrainComponent(sizeMetres = 1e6f, sampleSpacing = 0.9f, chunkQuads = 100, seedName = "terrain/X", streaming = com.pafoid.skate.engine.ecs.components.TerrainStreaming.OFF)</ID>
+    <ID>MaxLineLength:TerrainDataTest.kt$TerrainDataTest$val</ID>
     <ID>MaxLineLength:TerrainDocument.kt$TerrainDocument.Companion$"This terrain was saved with format ${doc.schema} (current $CURRENT_SCHEMA) and can't be opened; recreate it."</ID>
     <ID>MaxLineLength:TerrainFoliage.kt$TerrainFoliage$InstancePacking.put(world, layer.data, offset, tint = hash(id, 0x5bd1e995) * 2f - 1f, random = item.random, windPhase = hash(id, 0x27d4eb2d), lodFade = 1f)</ID>
     <ID>MaxLineLength:TerrainFoliage.kt$TerrainFoliage$entry = Entry(chunk.scatter, stateVersion, Vector3f(position), rules, cell?.also { offset(it, position) }, nextVersion++)</ID>
@@ -3007,6 +3237,12 @@
     <ID>MaxLineLength:TerrainRenderer.kt$TerrainRenderer${ cx, cz -&gt; resident.byIndex.containsKey(cz * chunkLayout.chunksPerSide + cx) }</ID>
     <ID>MaxLineLength:TerrainRenderer.kt$TerrainRenderer.GpuChunk$/** The uploaded heights' range, read once per upload: scanning every sample per sync cost a mobile frame ~6 ms. */</ID>
     <ID>MaxLineLength:TerrainRenderer.kt$TerrainRenderer.GpuChunk$class</ID>
+    <ID>MaxLineLength:TerrainRerollButtonTest.kt$TerrainRerollButtonTest$assertTrue(TerrainComponent::class.java.getDeclaredField("rerollButton").isAnnotationPresent(GameObjectRef::class.java))</ID>
+    <ID>MaxLineLength:TerrainRerollButtonTest.kt$TerrainRerollButtonTest$private</ID>
+    <ID>MaxLineLength:TerrainRerollButtonTest.kt$TerrainRerollButtonTest$val scene = scene(terrain, other, buttonName = "Other").also { it.addChild(GameObject("Reroll").addComponent(taken)) }</ID>
+    <ID>MaxLineLength:TerrainReviewFixesTest.kt$TerrainReviewFixesTest$assertEquals(before, json.encodeToString(Component.serializer(), terrain), "building changes nothing that is saved")</ID>
+    <ID>MaxLineLength:TerrainReviewFixesTest.kt$TerrainReviewFixesTest$assertTrue(terrainSamplesFor(t.effectiveSize(), t.effectiveSpacing()) &lt;= TERRAIN_MAX_RESIDENT_SAMPLES, "$size @ $spacing")</ID>
+    <ID>MaxLineLength:TerrainReviewFixesTest.kt$TerrainReviewFixesTest$recipe = TerrainRecipe(listOf(TerrainStep.Noise(settings = com.pafoid.skate.engine.procedural.NoiseSettings(frequency = Float.NaN))))</ID>
     <ID>MaxLineLength:TerrainRuntime.kt$TerrainRuntime$chunk.scatter.firstOrNull { entries.getOrNull(it.rule)?.rule?.id == ruleId &amp;&amp; it.key == ordinal }?.let { floatArrayOf(it.x, it.z) }</ID>
     <ID>MaxLineLength:TerrainRuntime.kt$TerrainRuntime$for (e in entries) fingerprints[e.rule.id] = ScatterFingerprint.of(g.projectSeed, g.seedName, g.seedOffset, e.rule, chunk)</ID>
     <ID>MaxLineLength:TerrainRuntime.kt$TerrainRuntime$key = null</ID>
@@ -3042,6 +3278,9 @@
     <ID>MaxLineLength:TerrainScatterRenderer.kt$TerrainScatterRenderer$val visible = if (runtime == null) chunk.scatter else chunk.scatter.filterNot { TerrainScatter.hidden(runtime, chunk, it) }</ID>
     <ID>MaxLineLength:TerrainScatterRenderer.kt$TerrainScatterRenderer$while (it.hasNext()) { val e = it.next(); if (e.key !in keep) { e.value.rules.forEach { r -&gt; r.batches.forEach { b -&gt; b.close() } }; it.remove() } }</ID>
     <ID>MaxLineLength:TerrainStamp.kt$TerrainStamp$val weight = if (d &lt;= 0f) 1f else if (falloff &lt;= 0f || d &gt;= falloff) return height else 1f - smoothstep(d / falloff)</ID>
+    <ID>MaxLineLength:TerrainStampTest.kt$TerrainStampTest$assertEquals(TerrainChunkBuilder.build(plain, 0, 0).heights.toList(), corner.heights.toList(), "far chunks are untouched")</ID>
+    <ID>MaxLineLength:TerrainStampTest.kt$TerrainStampTest$val g = TerrainGenerator(TerrainPreset.ROLLING_HILLS.recipe(), listOf(stamp), TerrainLayout(128f, 1f, 32), 30f, 7L, "terrain/S")</ID>
+    <ID>MaxLineLength:TerrainStampTest.kt$TerrainStampTest$val plain = TerrainGenerator(TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), TerrainLayout(128f, 1f, 32), 30f, 7L, "terrain/S")</ID>
     <ID>MaxLineLength:TerrainStateSnapshot.kt$ScatterFingerprint$mix(mix(-3750763034362895579L, key.recipe.hashCode().toLong()), (key.stamps.hashCode().toLong() shl 1) xor key.projectSeed xor key.seedName.hashCode().toLong() xor key.seedOffset.toLong())</ID>
     <ID>MaxLineLength:TerrainStateSnapshot.kt$TerrainStateService$terrains.associate { t -&gt; t.id to TerrainStateSnapshot(t.id, t.worldSeed, t.worldFingerprint, t.store.snapshot()).encode() }</ID>
     <ID>MaxLineLength:TerrainStateSnapshot.kt$TerrainStateSnapshot.Companion$private</ID>
@@ -3060,14 +3299,23 @@
     <ID>MaxLineLength:TerrainStreamingSystem.kt$TerrainStreamingSystem$report("Terrain streaming: detail radius reduced from ${activeRings.detail} m to ${fitted.detail} m to fit the memory budget")</ID>
     <ID>MaxLineLength:TerrainStreamingSystem.kt$TerrainStreamingSystem$terrains.forEach { go -&gt; go.getComponent&lt;TerrainComponent&gt;()?.let { stateBytes += it.runtime.scatterState.bytes() } }</ID>
     <ID>MaxLineLength:TerrainStreamingSystem.kt$TerrainStreamingSystem$val terrain = go.getComponent&lt;TerrainComponent&gt;()?.takeIf { it.enabled &amp;&amp; it.runtime.streamed } ?: return@forEach</ID>
+    <ID>MaxLineLength:TerrainStreamingSystemTest.kt$TerrainStreamingSystemTest$TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, recipe = TerrainPreset.ROLLING_HILLS.recipe(), streaming = streaming, biomes = mutableListOf())</ID>
+    <ID>MaxLineLength:TerrainStreamingSystemTest.kt$TerrainStreamingSystemTest$scene.addChild(GameObject("World").addComponent(Transform().apply { worldMatrix.translation(1000f, 0f, 0f) }).addComponent(t))</ID>
+    <ID>MaxLineLength:TerrainStreamingSystemTest.kt$TerrainStreamingSystemTest$val player = GameObject("Player").addComponent(Transform().apply { worldMatrix.translation(1000f + 300f, 0f, 0f) }).addComponent(StreamingFocus())</ID>
     <ID>MaxLineLength:TerrainSystem.kt$TerrainSystem$report("Terrain '${terrain.gameObject?.name}': the world changed, remembered scatter state was cleared")</ID>
     <ID>MaxLineLength:TerrainSystem.kt$TerrainSystem$val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false</ID>
     <ID>MaxLineLength:TerrainTextures.kt$SplatAtlas$for (p in 0 until samples * samples) for (c in 0 until 4) staging.put(splat[p * TerrainWeights.LAYERS + half * 4 + c])</ID>
     <ID>MaxLineLength:TerrainTextures.kt$TerrainLayerArrays$class</ID>
+    <ID>MaxLineLength:TerrainTrailsTest.kt$TerrainTrailsTest$assertEquals(TrailDecay.NEVER, (json.decodeFromString(Component.serializer(), saved) as EnvironmentComponent).trailDecay)</ID>
+    <ID>MaxLineLength:TerrainTrailsTest.kt$TerrainTrailsTest$assertEquals(TrailDecay.SURFACE, (json.decodeFromString(Component.serializer(), older) as EnvironmentComponent).trailDecay)</ID>
+    <ID>MaxLineLength:TerrainTrailsTest.kt$TerrainTrailsTest$assertTrue(queries.stamp(-2.975f, -2.975f, 0.2f, 1f, TrailStampKind.FOOT), "far away, the biome rules still say sand")</ID>
+    <ID>MaxLineLength:TerrainTrailsTest.kt$TerrainTrailsTest$private</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$Bone(next++, "mixamorig:$name", Matrix4f().translation(x, y, z)).also { b -&gt; children.forEach { b.addChild(it) } }</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("${side}Arm", 0.1f * s, 0f, 0f, bone("${side}ForeArm", 0.25f * s, 0f, 0f, bone("${side}Hand", 0.25f * s, 0f, 0f)))</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("${side}Leg", 0f, -0.45f, 0f, bone("${side}Foot", 0f, -0.45f, 0f, bone("${side}ToeBase", 0f, -0.05f, 0.12f)))</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("Spine2", 0f, 0.12f, 0f, bone("Neck", 0f, 0.15f, 0f, bone("Head", 0f, 0.1f, 0f)), arm("Left", 1f), arm("Right", -1f))</ID>
+    <ID>MaxLineLength:TestLaunchers.kt$TestLaunchers$/** Writes a placeholder of jpackage's layout (`&lt;name&gt;.exe`, `app/`, `runtime/`) and records each request in [calls]. */</ID>
+    <ID>MaxLineLength:TestLaunchers.kt$TestLaunchers$fun</ID>
     <ID>MaxLineLength:TextureCompositor.kt$TextureCompositor$draw(cmd, program, input, layerPipelines, texture, layer.baseToLayer(transform), layer.opacity.coerceAtMost(1f), clip = true)</ID>
     <ID>MaxLineLength:TextureCompositor.kt$TextureCompositor.Companion$blend = BlendState(true, BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ZERO, BlendFactor.ONE)</ID>
     <ID>MaxLineLength:TextureCooker.kt$TextureCooker$fun</ID>
@@ -3100,6 +3348,13 @@
     <ID>MaxLineLength:TrailStateService.kt$TrailStateService$fun header(bytes: ByteArray): Header</ID>
     <ID>MaxLineLength:TrailStore.kt$TrailStore$if (!(radius &gt; 0f) || !(strength &gt; 0f) || !ax.isFinite() || !az.isFinite() || !bx.isFinite() || !bz.isFinite()) return false</ID>
     <ID>MaxLineLength:TrailStore.kt$TrailStore$report("Trails: the ${budgetBytes / (1024 * 1024)} MB trail budget is full; dropping the oldest trails far from the player ($dropped tiles now)")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$assertEquals(SurfaceTypes.SAND.sinkDepth * 0.5f, store.depthAt(2.03f, 2.03f), 2e-4f, "a tile is revisited after the decay interval only")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$assertEquals(SurfaceTypes.SAND.sinkDepth * 0.5f, store.depthAt(2.03f, 2.03f), 2e-4f, "half of sand's 600 s recovery")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$assertFalse(store.changesSince(seen, ArrayList(), ArrayList()), "a consumer from before the clear refreshes everything")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$assertFalse(store.stamp(2.025f, 2.025f, 2.025f, 2.025f, 0.2f, 0.3f, TrailStampKind.FOOT, 1f, sand), "a lighter stamp does not raise the ground")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$assertNotNull(TrailStore().apply { disc(-0.025f, -0.025f) }.tile(-1, -1), "negative coordinates use floor division")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$for (x in listOf(1f, 3f, 5f, 8.9f)) assertEquals(SurfaceTypes.SAND.sinkDepth * 0.5f, store.depthAt(x + 0.025f, 2.025f), 0.004f, "along the wheel line at $x")</ID>
+    <ID>MaxLineLength:TrailStoreTest.kt$TrailStoreTest$private</ID>
     <ID>MaxLineLength:TrailWriterComponent.kt$TrailWriterComponent$for</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailStampRequest$/** A capsule from ([ax], [az]) to ([bx], [bz]) at world height [y], pressed to [strength] of the surface's sink depth. */</ID>
     <ID>MaxLineLength:TrailWriters.kt$TrailWriters$/** A bail at [speed] m/s presses `speed / bodyFullSpeed` of the body strength, at least [MIN_CRATER_SHARE] of it. */</ID>
@@ -3245,6 +3500,13 @@
     <ID>MaxLineLength:WaterMaterial.kt$WaterMaterial.Companion$require(asset.schema == WaterSchema.ID) { "Material '${asset.name}' has schema '${asset.schema}', not '${WaterSchema.ID}'" }</ID>
     <ID>MaxLineLength:WaterMaterial.kt$WaterMaterial.Companion$val</ID>
     <ID>MaxLineLength:WaterMaterial.kt$WaterMaterial.Companion$val def = schema.param(key) ?: throw IllegalArgumentException("Unknown param '$key' for schema '${schema.id}'")</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$assertTrue(EngineDefaults.Sounds.WATER.all { File(engineRoot, "assets/" + EngineDefaults.logicalPath(it)).isFile })</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$if (ref != WaterMaterials.DEFAULT) assertFalse(resolved.name == expected.name, "$ref falls back to its own preset, not the default")</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$private fun packer()</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$return Serializer().decode&lt;Atlas&gt;(bin.copyOfRange(4, header).toString(Charsets.UTF_8)).values.flatten().map { it.path }.toSet()</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$val p = Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$val pool = GameObject("Pool").addComponent(Transform()).addComponent(WaterComponent(material = WaterMaterials.POOL))</ID>
+    <ID>MaxLineLength:WaterPackingTest.kt$WaterPackingTest$val sceneFile = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply { writeText(ser.encodeFile(FileKind.SCENE, scene)) }</ID>
     <ID>MaxLineLength:WaterPass.kt$WaterPass$if (debugRenderer != null &amp;&amp; SelectionHighlight.stateOf(draw.go, scene) == SelectionHighlight.SELECTED) drawVolume(draw)</ID>
     <ID>MaxLineLength:WaterPass.kt$WaterPass$private</ID>
     <ID>MaxLineLength:WaterPass.kt$WaterPass$sceneFrame.selectObjectLights(program, boxCenter, 0.5f * sqrt(water.sizeX * water.sizeX + water.sizeZ * water.sizeZ))</ID>
@@ -3252,10 +3514,16 @@
     <ID>MaxLineLength:WaterQueries.kt$WaterQueries$fun</ID>
     <ID>MaxLineLength:WaterQueries.kt$WaterQueries$out.fraction = if (half &lt;= 0f) (if (out.centerDepth &gt;= 0f) 1f else 0f) else (out.feetDepth / (2f * half)).coerceIn(0f, 1f)</ID>
     <ID>MaxLineLength:WaterQueries.kt$WaterQueries$volume.waves.configure(water.waves, water.windDrivenWaves, environment?.windSpeed ?: 0f, environment?.windDirection ?: 0f)</ID>
+    <ID>MaxLineLength:WaterQueriesTest.kt$WaterQueriesTest$assertSame(root.children.single { it.name == "Ocean" }, queries.volumeAt(-24f, 0f, 0f)?.source, "not cut: the ocean is there")</ID>
+    <ID>MaxLineLength:WaterQueriesTest.kt$WaterQueriesTest$private</ID>
+    <ID>MaxLineLength:WaterQueriesTest.kt$WaterQueriesTest$val pool = water(Vector3f(5f, 1f, 0f), yawDeg = 90f) { flowVelocity.set(2f, 0f); density = 1025f; linearDrag = 0.7f }</ID>
     <ID>MaxLineLength:WaterRenderer.kt$WaterRenderer$fun</ID>
     <ID>MaxLineLength:WaterRenderer.kt$WaterRenderer.Companion$shader.uploadVec4f(Uniforms.WAVE_A[i], scratch.set(waves.dirX[i], waves.dirZ[i], waves.k[i], waves.amplitude[i]))</ID>
     <ID>MaxLineLength:WaterSurfaceMesh.kt$WaterSurfaceMesh$grid.sizeX == sizeX &amp;&amp; grid.sizeZ == sizeZ &amp;&amp; grid.quadSize == quadSize.coerceAtLeast(WaterMeshBuilder.MIN_QUAD_SIZE)</ID>
     <ID>MaxLineLength:WaterSurfaceMesh.kt$WaterSurfaceMesh.GpuChunk$class</ID>
+    <ID>MaxLineLength:WaterWavesTest.kt$WaterWavesTest$val calm = WaterWaves().configure(WaterPreset.LAKE.waves(), windDriven = true, windSpeed = 0f, windDirectionDeg = 90f)</ID>
+    <ID>MaxLineLength:WaterWavesTest.kt$WaterWavesTest$val steep = WaterWaves().configure(List(4) { GerstnerWave(it * 40f, wavelength = 2f, amplitude = 0.5f, steepness = 1f) })</ID>
+    <ID>MaxLineLength:WaterWavesTest.kt$WaterWavesTest$val storm = WaterWaves().configure(WaterPreset.LAKE.waves(), windDriven = true, windSpeed = 16f, windDirectionDeg = 90f)</ID>
     <ID>MaxLineLength:WorkMesh.kt$PosMap$for (i in oldValues.indices) if (oldValues[i] &gt;= 0) getOrPut(oldKeys[i * 3], oldKeys[i * 3 + 1], oldKeys[i * 3 + 2], oldValues[i])</ID>
     <ID>MaxLineLength:WorldPose.kt$WorldPose$position.distance(other.position) &lt;= epsilon &amp;&amp; rotation.equals(other.rotation, epsilon) &amp;&amp; scale.distance(other.scale) &lt;= epsilon</ID>
     <ID>MaxLineLength:WorldPose.kt$WorldPose.Companion$/** The world pose [go]'s Transform is relative to: its parents' composed pose (identity for a top-level object). */</ID>
@@ -3607,6 +3875,7 @@
     <ID>NoTrailingSpaces:DebugRenderer.kt$DebugRenderer$ </ID>
     <ID>NoTrailingSpaces:DirectionalLightSystem.kt$DirectionalLightSystem$ </ID>
     <ID>NoTrailingSpaces:StringManagerTest.kt$StringManagerTest$ </ID>
+    <ID>NoTrailingSpaces:UnitsTest.kt$UnitsTest$ </ID>
     <ID>ReturnCount:ActionMap.kt$ActionMap$fun rebind( id: String, index: Int?, binding: ActionBinding, resolution: ConflictResolution = ConflictResolution.REJECT ): RebindResult</ID>
     <ID>ReturnCount:ActionPlaceholders.kt$ActionPlaceholders$fun expand(text: String): String</ID>
     <ID>ReturnCount:AiPerception.kt$AiPerception$fun inView(eye: Vector3f, yaw: Float, tuning: AiProfile, point: Vector3f): Boolean</ID>
@@ -4068,6 +4337,7 @@
     <ID>SpacingBetweenDeclarationsWithAnnotations:OceanRuntime.kt$OceanRuntime$@Volatile private var generation = 0L</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:PlatformDecoders.kt$PlatformDecoders$@Volatile private var audioOverride: AudioDecoder? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:PlatformDecoders.kt$PlatformDecoders$@Volatile private var fontsOverride: FontSource? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ProjectSurfaceTypesTest.kt$ProjectSurfaceTypesTest$@AfterEach fun tearDown()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:RigidBody3D.kt$RigidBody3D$@Transient private val centerOffset: Vector3f = Vector3f()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:RigidBody3D.kt$RigidBody3D$@Transient private val rotation: Quaternionf = Quaternionf()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:SkateStateComponent.kt$SkateStateComponent$/** Asked by the trick stick on entering a manual; null lets the lean pick. */ @Transient var requestedManual: ManualType? = null</ID>
@@ -4173,6 +4443,7 @@
     <ID>SpacingBetweenDeclarationsWithComments:EngineStats.kt$EngineStats$/** Deformation field texels uploaded this frame, trail tiles in memory. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:EngineStats.kt$EngineStats$/** `StreamingFocus` bodies frozen because their ground had no collider yet. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FakeAudioBackend.kt$FakeAudioBackend.Source$/** Streamed buffers waiting to play, and those already played (until unqueued). */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:FakePlatformHost.kt$FakePlatformHost.Event.Resize$/** Changes the surface (rotation, resize) before the next event. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FileType.kt$FileType.FRACTURE$/** Kept beside its model. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FirstPersonCameraComponent.kt$FirstPersonCameraState$/** Camera yaw in degrees ([Transform.lookAt] convention). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FirstPersonCameraComponent.kt$FirstPersonCameraState$/** Heading the look turned to (radians, 0 = +Z, the body's convention). */</ID>
@@ -4348,6 +4619,7 @@
     <ID>SpacingBetweenDeclarationsWithComments:WaterQueries.kt$WaterQueries.Volume$/** Of the highest crest. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:WaterQueries.kt$WaterSample$/** Rest surface minus `depth`, or the sea floor under the ocean. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:WaterQueries.kt$WaterSample$/** m/s, y = 0. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:WaterQueriesTest.kt$WaterQueriesTest$/** Sea west of x = 4 (floor 10 m down), land (5 m up) east of it. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:WaterWaves.kt$WaterWaves$/** Horizontal displacement is Q × amplitude. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:WaterWaves.kt$WaterWaves.Companion$/** A breeze. */</ID>
     <ID>SpreadOperator:BulletPhysics3D.kt$BulletPhysics3D$(*points.map { it.toJme() }.toTypedArray())</ID>
@@ -4368,6 +4640,7 @@
     <ID>SpreadOperator:UiRenderSystem.kt$UiRenderSystem$(key, quantity, *args.toTypedArray())</ID>
     <ID>StringTemplate:ProjectExporter.kt$ProjectExporter.Companion$${flags}</ID>
     <ID>StringTemplate:ScatterStateStore.kt$ScatterStateStore$${budgetBytes}</ID>
+    <ID>StringTemplate:SteamLogFilterTest.kt$SteamLogFilterTest$${REDACTED}</ID>
     <ID>StringTemplate:TerrainAssetStore.kt$TerrainAssetStore.Companion$${rz}</ID>
     <ID>SwallowedException:Animator.kt$Animator$e: Exception</ID>
     <ID>SwallowedException:Completion.kt$CompletionService$c: CancellationException</ID>
@@ -4612,6 +4885,9 @@
     <ID>VariableNaming:SkyDomeRenderer.kt$SkyDomeRenderer$val R = 1f / (rings - 1).toFloat()</ID>
     <ID>VariableNaming:SkyDomeRenderer.kt$SkyDomeRenderer$val S = 1f / (sectors - 1).toFloat()</ID>
     <ID>WildcardImport:ComponentType.kt$import com.pafoid.skate.engine.ui.*</ID>
+    <ID>WildcardImport:ExportedReferencesTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
+    <ID>WildcardImport:GameJarLocatorTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:PluralRulesTest.kt$import com.pafoid.skate.engine.core.PluralCategory.*</ID>
+    <ID>WildcardImport:ProjectExporterTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
   </CurrentIssues>
 </SmellBaseline>
