@@ -1,31 +1,32 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
-import com.pafoid.skate.editor.systems.ScreenshotFolder
-import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.Editor
+import com.pafoid.skate.editor.gizmos.GizmoTool
+import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.imgui.EditorScenesTabBar
 import com.pafoid.skate.editor.imgui.EditorWindow
+import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.WindowHeader
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
+import com.pafoid.skate.editor.systems.ScreenshotFolder
 import com.pafoid.skate.editor.ui.handlers.ViewportActionHandler
 import com.pafoid.skate.editor.ui.handlers.ViewportDragDropHandler
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
+import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportOverlays
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbar
+import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbarState
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.editor.gizmos.UiRectGizmo
-import com.pafoid.skate.editor.gizmos.GizmoTool
+import com.pafoid.skate.engine.input.ViewRect
 import imgui.ImGui
 import imgui.ImVec2
 import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiHoveredFlags
 import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiWindowFlags
-import com.pafoid.skate.engine.input.ViewRect
 import org.joml.Vector2f
-import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
 import java.io.File
 
 class GameViewWindow(
@@ -51,7 +52,10 @@ class GameViewWindow(
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
-        isFullScreen = { editor.imGuiLayer.fullScreen.on },
+        state = ViewportToolbarState(
+            isFullScreen = { editor.imGuiLayer.fullScreen.on },
+            isRecordingInput = { editor.playModeHandler.inputRecorder.isRecording },
+        ),
     )
 
     override val icon: String = Icons.CUBE

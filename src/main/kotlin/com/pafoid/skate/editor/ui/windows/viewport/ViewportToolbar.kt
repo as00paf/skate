@@ -39,7 +39,7 @@ class ViewportToolbar(
     private val gizmoSystem: GizmoSystem,
     private val playMode: PlayModeController,
     private val helpButton: (Float) -> Unit = {},
-    private val isFullScreen: () -> Boolean = { false },
+    private val state: ViewportToolbarState = ViewportToolbarState(),
 ) {
     private val eventSystem = engine.eventSystem
     private val logger = engine.logger
@@ -113,6 +113,11 @@ class ViewportToolbar(
                 }
                 if (active) ImGui.popStyleColor(2)
             }
+            // A prefab stage cannot play, so it cannot record either.
+            ToolbarButton.RECORD_INPUT -> RecordInputButton.render(
+                stringManager, eventSystem, state.isRecordingInput(),
+                canStart = scene?.prefabSource == null, size = TOOLBAR_BUTTON_HEIGHT,
+            )
             ToolbarButton.RESET -> {
                 if (stringManager.tippedWith(ImGui.button(Icons.UNDO, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.reset_scene")) {
                     eventSystem.publish(PlayModeAction.Reset)
@@ -153,7 +158,8 @@ class ViewportToolbar(
                     logger.logEditor("Screenshot requested")
                 }
             }
-            ToolbarButton.FULL_SCREEN -> FullScreenButton.render(stringManager, eventSystem, isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
+            ToolbarButton.FULL_SCREEN ->
+                FullScreenButton.render(stringManager, eventSystem, state.isFullScreen(), TOOLBAR_BUTTON_HEIGHT)
         }
     }
 
@@ -233,3 +239,9 @@ class ViewportToolbar(
         ImGui.endChild()
     }
 }
+
+/** What the toolbar shows from outside the viewport: full screen and a running Play input take. */
+class ViewportToolbarState(
+    val isFullScreen: () -> Boolean = { false },
+    val isRecordingInput: () -> Boolean = { false },
+)

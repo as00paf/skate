@@ -4,6 +4,7 @@ object Icons {
     const val PLAY = "\uf04b"
     const val PAUSE = "\uf04c"
     const val STOP = "\uf04d"
+    const val CIRCLE = "\uf111"
     const val SAVE = "\uf0c7"
     const val FOLDER_OPEN = "\uf07c"
     const val PLUS = "\uf067"

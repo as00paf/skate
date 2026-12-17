@@ -2,19 +2,29 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.PlayModeAction
 import com.pafoid.skate.editor.events.ProjectEvent
+import com.pafoid.skate.editor.systems.PlayInputRecorder
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.platform.PlatformRuntime
+import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.platform.PlatformRuntime
+import java.io.File
+import java.io.IOException
 
+/**
+ * Runs the Play actions once per frame. [projectDir] is where an input take is saved; [onInputRecorded]
+ * tells the user where a take went.
+ */
 class PlayModeHandler(
     private val engine: Engine,
     private val undoRedoManager: UndoRedoManager,
+    private val projectDir: () -> File? = { null },
+    private val onInputRecorded: (File) -> Unit = {},
 ) {
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
@@ -29,6 +39,9 @@ class PlayModeHandler(
 
     val controller = PlayModeController(EngineHost(), platform)
 
+    /** The Play input take (toolbar record button); it ends, and is saved, when Play stops or resets. */
+    val inputRecorder = PlayInputRecorder({ engine.systemManager }, { engine.runtimePlaying })
+
     fun init() {
         eventSystem.subscribe<PlayModeAction.Play> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.Pause> { pending.addLast(it) }
@@ -37,8 +50,10 @@ class PlayModeHandler(
         eventSystem.subscribe<PlayModeAction.TogglePlay> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.Reset> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.StopThen> { pending.addLast(it) }
+        eventSystem.subscribe<PlayModeAction.ToggleInputRecording> { pending.addLast(it) }
         eventSystem.subscribe<ProjectEvent.Closing> {
             pending.clear()
+            finishInputTake()
             controller.stop()
         }
     }
@@ -46,24 +61,79 @@ class PlayModeHandler(
     /** Runs the queued actions; called once per frame before the UI is drawn. */
     fun update() {
         while (pending.isNotEmpty()) run(pending.removeFirst())
+        // Play ended some other way (a scene change, a script quitting): the take ends with it.
+        if (inputRecorder.isRecording && controller.mode == PlayMode.EDIT) finishInputTake()
     }
 
     private fun run(action: PlayModeAction) = when (action) {
         PlayModeAction.Play -> controller.play()
         PlayModeAction.Pause -> controller.pause()
         PlayModeAction.TogglePause -> controller.togglePause()
-        PlayModeAction.Stop -> controller.stop()
-        PlayModeAction.TogglePlay -> controller.togglePlay()
-        PlayModeAction.Reset -> controller.reset()
+        PlayModeAction.Stop -> {
+            finishInputTake()
+            controller.stop()
+        }
+        PlayModeAction.TogglePlay -> {
+            if (controller.mode != PlayMode.EDIT) finishInputTake()
+            controller.togglePlay()
+        }
+        PlayModeAction.Reset -> {
+            // The take replays from the scene's start: a reset ends it where the scene went back.
+            if (controller.canReset) finishInputTake()
+            controller.reset()
+        }
+        PlayModeAction.ToggleInputRecording -> toggleInputTake()
         is PlayModeAction.StopThen -> {
+            finishInputTake()
             controller.stop()
             action.then()
+        }
+    }
+
+    /**
+     * Ends and saves the running take, or starts one: from edit mode it starts Play too, so the take begins on the
+     * scene's first frame, as `project.play` replays it.
+     */
+    private fun toggleInputTake() {
+        val scene = sceneManager.currentScene
+        when {
+            inputRecorder.isRecording -> finishInputTake()
+            scene != null -> startInputTake(scene.name)
+        }
+    }
+
+    private fun startInputTake(scene: String) {
+        if (controller.mode == PlayMode.EDIT) controller.play()
+        if (controller.mode == PlayMode.EDIT) return
+        if (inputRecorder.start(scene)) {
+            engine.logger.logEditor("Recording input actions in Play")
+        } else {
+            engine.logger.logEditor("Cannot record input: the engine has no input system", LogLevel.WARN)
+        }
+    }
+
+    private fun finishInputTake() {
+        if (!inputRecorder.isRecording) return
+        val saved = try {
+            Result.success(inputRecorder.stop(projectDir()))
+        } catch (e: IOException) {
+            Result.failure(e)
+        }
+        saved.onFailure { engine.logger.logError("Could not save the input recording", it, source = "editor") }
+        saved.onSuccess { file ->
+            if (file == null) {
+                engine.logger.logEditor("Input recording ended with nothing to save", LogLevel.WARN)
+            } else {
+                engine.logger.logEditor("Input recorded to ${file.path}")
+                onInputRecorded(file)
+            }
         }
     }
 
     /** Quitting: the scenes are discarded, so there is nothing to restore. */
     fun shutdown() {
         pending.clear()
+        finishInputTake()
         controller.stop(restore = false)
         // Steam stays up between Plays; it is shut down once, here.
         platform.shutdown()
