@@ -272,7 +272,6 @@
     <ID>ForEachOnRange:FeatureShowcase.kt$FeatureShowcase.Builder$0 until STAIRS_STEPS</ID>
     <ID>ForEachOnRange:FeatureShowcase.kt$FeatureShowcase.Builder$0..4</ID>
     <ID>ForEachOnRange:FeatureShowcase.kt$FeatureShowcase.Builder$1..3</ID>
-    <ID>FunctionOnlyReturningConstant:ModuleClassScanTest.kt$ScanProbeLiteral$fun text(): String</ID>
     <ID>FunctionOnlyReturningConstant:ProjectActionsModelTest.kt$ProjectActionsModelTest$private fun none(@Suppress("UNUSED_PARAMETER") key: String): String?</ID>
     <ID>FunctionStartOfBodySpacing:Main.kt$fun main(args:Array&lt;String&gt;)</ID>
     <ID>ImplicitDefaultLocale:Animator.kt$String.format("%.2f", anim.duration)</ID>
@@ -476,8 +475,6 @@
     <ID>LongParameterList:TranslateGizmo.kt$TranslateGizmo$( origin: Vector3f, axes: Array&lt;Vector3f&gt;, i: Int, size: Float, color: Vector3f, filled: Boolean, )</ID>
     <ID>LongParameterList:TraversalClimbTest.kt$TraversalClimbTest$(c: TraversalComponent, b: SlidingBody, frames: Int, move: Vector3f = Vector3f(), drop: Boolean = false, speed: Float = 0f)</ID>
     <ID>LongParameterList:TraversalLedgeTest.kt$TraversalLedgeTest$(c: TraversalComponent, b: SlidingBody, frames: Int, jump: Boolean = false, move: Vector3f = Vector3f(), drop: Boolean = false)</ID>
-    <ID>LongParameterList:UiMapTest.kt$UiMapTest$(name: String, x: Float, z: Float, w: Float = 0f, d: Float = 0f, tracks: Boolean = false)</ID>
-    <ID>LongParameterList:UiSystemsTest.kt$UiSystemsTest$(name: String, x: Float, y: Float, w: Float = 200f, h: Float = 100f, onClick: () -&gt; Unit = {})</ID>
     <ID>LongParameterList:UiViewportPickTest.kt$UiViewportPickTest$(name: String, x: Float, y: Float, w: Float, h: Float, z: Int = 0)</ID>
     <ID>LongParameterList:VcsActionHandler.kt$VcsActionHandler$( private val eventSystem: EventSystem, private val undoRedoManager: UndoRedoManager, private val session: VcsSession, private val playing: () -&gt; Boolean, private val unsavedScenes: () -&gt; Boolean, private val projectPath: () -&gt; String?, private val notify: (key: String, args: List&lt;Any&gt;) -&gt; Unit = { _, _ -&gt; }, )</ID>
     <ID>LongParameterList:VcsSession.kt$VcsSession$( private val projectRoot: () -&gt; File?, private val runner: VcsRunner, private val factory: (File) -&gt; VcsService = ::JGitVcsService, private val historyLimit: Int = 300, private val clock: () -&gt; Long = System::currentTimeMillis, val credentials: GitCredentials = GitCredentials(SessionCredentialStore()), private val settings: () -&gt; VcsSettings = { VcsSettings() }, )</ID>
@@ -511,7 +508,6 @@
     <ID>MatchingDeclarationName:FileSystemEvents.kt$FileSystemEvent : Event</ID>
     <ID>MatchingDeclarationName:Foliage.kt$FoliageLayersEdits</ID>
     <ID>MatchingDeclarationName:NewGameplayAssets.kt$NewGameplayAsset</ID>
-    <ID>MatchingDeclarationName:PauseMenuIntrospection.kt$PauseMenuEntry</ID>
     <ID>MatchingDeclarationName:ProjectEvents.kt$ProjectEvent : Event</ID>
     <ID>MatchingDeclarationName:ProjectValidation.kt$ValidationReport</ID>
     <ID>MatchingDeclarationName:RagdollInspector.kt$RagdollProfileEdits</ID>
@@ -578,9 +574,6 @@
     <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$else</ID>
     <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$val keys = keyOnLine.findAll(window).map { it.groupValues[1] }.filter { !it.endsWith(".tooltip") &amp;&amp; !it.endsWith(".desc") }.toList()</ID>
     <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$val window = if ("displayNameKey" in line) lines.subList(i, minOf(lines.size, i + 5)).joinToString(" ") else line</ID>
-    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$ActionBinding.Key(' '.code)</ID>
-    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$assertEquals(RebindResult.Success, map.rebind(UiActions.PAUSE, 0, ActionBinding.Key('P'.code), ConflictResolution.REJECT))</ID>
-    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:ActionPresetFilter.kt$ActionPresetFilter$fun resetIds(map: ActionMap): List&lt;String&gt;</ID>
     <ID>MaxLineLength:ActionPresetFilter.kt$ActionPresetFilter$selected = if (choice == PRESET_FILTER_ALL || choice == PRESET_FILTER_PROJECT || choice in presets()) choice else PRESET_FILTER_ALL</ID>
     <ID>MaxLineLength:ActionPresetFilterTest.kt$ActionPresetFilterTest$assertEquals("Interaction", presetLabel("interaction", mapOf("lbl.keybindings.preset.interaction" to "Interaction")::get))</ID>
@@ -2215,11 +2208,6 @@
     <ID>MaxLineLength:ConsoleWindow.kt$ConsoleWindow$EmptyState.nothingYet(stringManager, Icons.FILE_CODE, "lbl.console.code.empty", "lbl.console.code.empty.hint")</ID>
     <ID>MaxLineLength:ConsoleWindow.kt$ConsoleWindow$ImGui.inputTextWithHint("##ConsoleSearch", "${Icons.SEARCH} ${stringManager.getString("lbl.search")}...", searchText)</ID>
     <ID>MaxLineLength:ConsoleWindow.kt$ConsoleWindow$if</ID>
-    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$"inventory.container.full"</ID>
-    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$assertEquals(3, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.OWN))!!.children.size)</ID>
-    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$assertEquals(4, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.STORED))!!.children.size)</ID>
-    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$private val interaction = InteractionSystem(events, pressed = { pressF }, controlled = { true }).also { it.init(scene) }</ID>
-    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$val count = ContainerScreen.find(slot(ContainerSide.STORED, 0), InventoryScreen.COUNT)!!.getComponent&lt;UITextComponent&gt;()!!</ID>
     <ID>MaxLineLength:ContainerTransferTest.kt$ContainerTransferTest$// The player's last free slot takes the hat; then the coins can only top up its 9 coins to 10 (the stack limit).</ID>
     <ID>MaxLineLength:ControlSchemesTest.kt$ControlSchemesTest$SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER))</ID>
     <ID>MaxLineLength:ControlTuningTest.kt$ControlTuningTest$assertEquals(ControlSchemes.FLICK_IT.tricks.preload, ea.scheme.tricks.preload, "untouched values keep the shipped ones")</ID>
@@ -2832,7 +2820,6 @@
     <ID>MaxLineLength:ExportedGameModelsTest.kt$ExportedGameModelsTest$val clips = scene.children.flatMap { go -&gt; go.getComponent&lt;Animator&gt;()?.animations.orEmpty().map { it.path } }.distinct()</ID>
     <ID>MaxLineLength:ExportedGameModelsTest.kt$ExportedGameModelsTest$val created = projects.createProject("Repro", File(dir, "Workspace").also { it.mkdirs() }, NewProjectSettings(template = "feature-showcase", copyEngineDefaults = false))</ID>
     <ID>MaxLineLength:ExportedGameModelsTest.kt$ExportedGameModelsTest$val result = ProjectExporter(logger).export(project, ExportOptions(target = ExportTarget.PACK_ONLY, outputDir = out.path))</ID>
-    <ID>MaxLineLength:ExportedGameSettingsTest.kt$ExportedGameSettingsTest$val</ID>
     <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$assertTrue(File(local.parentFile, "textures/table_diff_1k.png").isFile, "subfolder texture extracted next to the model")</ID>
     <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings")).export(saveProject(), ExportOptions(target = ExportTarget.PACK_ONLY)).success)</ID>
     <ID>MaxLineLength:ExportedGltfModelTest.kt$ExportedGltfModelTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
@@ -3537,10 +3524,6 @@
     <ID>MaxLineLength:FrameDiff.kt$FrameDiff$fun summary(): String</ID>
     <ID>MaxLineLength:FrameDiff.kt$FrameDiff.Companion$seen += ((rgba[p * 4].toInt() and 0xFF) shl 16) or ((rgba[p * 4 + 1].toInt() and 0xFF) shl 8) or (rgba[p * 4 + 2].toInt() and 0xFF)</ID>
     <ID>MaxLineLength:FrameDiffTest.kt$FrameDiffTest$ByteArray(rgb.size / 3 * 4).also { b -&gt; for (p in 0 until rgb.size / 3) { for (c in 0 until 3) b[p * 4 + c] = rgb[p * 3 + c].toByte(); b[p * 4 + 3] = -1 } }</ID>
-    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertEquals(FrameRateOption.PROJECT, FrameRateOption.saved(GameSettings(options = mapOf(FrameRateOption.OPTION_ID to "75"))))</ID>
-    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertTrue(props.getProperty(FrameRateOption.labelKey(v)).isNullOrBlank().not(), "$table: ${FrameRateOption.labelKey(v)}")</ID>
-    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })</ID>
-    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val row = PauseMenu.find(menu.menu, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent&lt;UIButtonComponent&gt;()!!</ID>
     <ID>MaxLineLength:FrameRingTest.kt$FrameRingTest$assertTrue(tracker.submitted - tracker.completed &lt;= 2, "frame $it: ${tracker.submitted} submitted, ${tracker.completed} done")</ID>
     <ID>MaxLineLength:FrameSharpness.kt$FrameSharpness$0.299 * (rgba[p * 4].toInt() and 0xFF) + 0.587 * (rgba[p * 4 + 1].toInt() and 0xFF) + 0.114 * (rgba[p * 4 + 2].toInt() and 0xFF)</ID>
     <ID>MaxLineLength:FreeFlyCameraComponentTest.kt$FreeFlyCameraComponentTest$listOf(Vector3f(), Vector3f(30f, 0f, 0f), Vector3f(-20f, 90f, 0f), Vector3f(45f, -135f, 0f), Vector3f(10f, 200f, 0f))</ID>
@@ -3615,8 +3598,6 @@
     <ID>MaxLineLength:GameSavesTest.kt$GameSavesTest$assertThrows&lt;SaveVersionMismatchException&gt; { GameSaves(SaveGameStore(dir, engineVersion = "0.0.2")).load("old", running().first) }</ID>
     <ID>MaxLineLength:GameSavesTest.kt$GameSavesTest$store.save("s", SaveGame(mapOf("terrain/other-scene" to byteArrayOf(1, 2), SaveSections.game("score") to byteArrayOf(0))))</ID>
     <ID>MaxLineLength:GameSettingsBindingTest.kt$GameSettingsBindingTest$return Project(name = name, projectPath = File(folder, "$name.skateproject").path, defaultScene = "", scenesPath = emptyList())</ID>
-    <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("en", GameSettings(locale = "de", localeChosen = true, startupLanguage = "en").startLocale(both), "unsupported choice")</ID>
-    <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("fr", GameSettings(locale = "en", startupLanguage = "fr").startLocale(both), "a locale never chosen does not win")</ID>
     <ID>MaxLineLength:GameStartupTest.kt$GameStartupTest$GameStartup.runWithSplash(project, { path, seconds -&gt; calls += "splash $path $seconds"; true }) { calls += "run" }</ID>
     <ID>MaxLineLength:GameStartupTest.kt$GameStartupTest$GameStartup.runWithSplash(project, { path, seconds -&gt; calls += "splash '$path' $seconds"; false }) { calls += "run" }</ID>
     <ID>MaxLineLength:GameStartupTest.kt$GameStartupTest$assertEquals(LodSettings.Values(0.5f, LodSettings.defaults(PostProcessQuality.ULTRA).bias), LodSettings.current(), "each value on its own")</ID>
@@ -3634,14 +3615,6 @@
     <ID>MaxLineLength:GamepadOverlay.kt$GamepadOverlay$drawList.addCircleFilled(rsPos.x + axes[2] * stickRadius, rsPos.y + axes[3] * stickRadius, 10f * scale, ImGui.getColorU32(1f, 0.2f, 0.2f, 1.0f))</ID>
     <ID>MaxLineLength:GamepadOverlayLifecycleTest.kt$GamepadOverlayLifecycleTest$eventSystem.publish(ProjectEvent.Closed(Project(name = "AnyProject", projectPath = "AnyProject/AnyProject.skateproj", defaultScene = "Main.scene", scenesPath = emptyList())))</ID>
     <ID>MaxLineLength:GameplayCoreTest.kt$ConfigPropertiesTest$val root = Json.parseToJsonElement("""{"states":[{"name":"idle","loop":true},{"name":"jump","loop":false}],"n":null}""").jsonObject</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$JarFile(root).use { jar -&gt; jar.entries().asSequence().map { it.name }.filter { it.startsWith(prefix) &amp;&amp; it.endsWith(".class") }.toList() }</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$assertTrue(TrickCompleted::class.java in events &amp;&amp; InventoryRequest.Add::class.java in events, "the scan finds the events: $events")</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$listOf("trick ollie 100", "equipped Hero hand sword x1", "hit Hero at 2").forEach { assertTrue(it in said, "\"$it\" in $said") }</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val equipped = GameplayEventBindings.scriptEventOf(ItemEquipped(owner, "hand", ItemStack("sword", 1, durability = 3)), NoFacadeEnv)!!</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val refused = GameplayEventBindings.scriptEventOf(InventoryRefused(InventoryRequest.Add(owner, "gem", 2), "unknown_item"), NoFacadeEnv)!!</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val resolved = GameplayEventBindings.scriptEventOf(AttackResolved(attack, listOf(owner)), NoFacadeEnv)!!.second as Map&lt;*, *&gt;</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest.&lt;no name provided&gt;$(e as Map&lt;*, *&gt;).let { heard += "added ${(it["owner"] as ScriptEntity).name} ${it["itemId"]} x${it["count"]}" }</ID>
-    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest.&lt;no name provided&gt;$ctx.events.on("trick.completed") { e -&gt; (e as Map&lt;*, *&gt;).let { heard += "trick ${it["trickName"]} ${it["score"]} ${it["style"]}" } }</ID>
     <ID>MaxLineLength:GenerationWithoutAssetLoadsTest.kt$GenerationWithoutAssetLoadsTest$fun surface(name: String)</ID>
     <ID>MaxLineLength:GenerationWithoutAssetLoadsTest.kt$GenerationWithoutAssetLoadsTest$val board = spawned.single { it.name == "Skateboard" }.descendants().firstNotNullOf { it.getComponent&lt;RenderComponent&gt;() }</ID>
     <ID>MaxLineLength:GenerationWithoutAssetLoadsTest.kt$GenerationWithoutAssetLoadsTest$val models = scene.children.flatMap { it.descendants() }.mapNotNull { it.getComponent&lt;RenderComponent&gt;()?.model }</ID>
@@ -3900,9 +3873,6 @@
     <ID>MaxLineLength:HelpWindow.kt$HelpWindow$val label = "${Icons.EXTERNAL_LINK} ${strings.getString("help.window.open_window", strings.getString(name))}##help_open_$name"</ID>
     <ID>MaxLineLength:HelpWindow.kt$Thread({ runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI(url)) } }, "help-browse")</ID>
     <ID>MaxLineLength:HelpWindowModelTest.kt$HelpWindowModelTest$val topics = listOf(HelpTopic("command_history", "Historique des commandes"), HelpTopic("hierarchy", "Hiérarchie de la scène"))</ID>
-    <ID>MaxLineLength:HiddenGameOptionsTest.kt$HiddenGameOptionsTest$private fun menu()</ID>
-    <ID>MaxLineLength:HiddenGameOptionsTest.kt$HiddenGameOptionsTest$private fun row(system: PauseMenuSystem, option: GameOption)</ID>
-    <ID>MaxLineLength:HiddenPauseEntriesTest.kt$HiddenPauseEntriesTest$private fun menu()</ID>
     <ID>MaxLineLength:HierarchyCommandsTest.kt$HierarchyCommandsTest$ViewportActionHandler(engine, undo, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), com.pafoid.skate.editor.operations.EditorSession(engine, mockk(relaxed = true), undo)).init()</ID>
     <ID>MaxLineLength:HierarchyKeyNavigation.kt$HierarchyKeyNavigation$*</ID>
     <ID>MaxLineLength:HierarchyKeyNavigation.kt$HierarchyKeyNavigation$fun</ID>
@@ -4066,14 +4036,6 @@
     <ID>MaxLineLength:InteractionFocusTest.kt$InteractionFocusTest$assertEquals(2, InteractionFocus.choose(origin, forward, listOf(behind, side, ahead)), "ahead wins though farther")</ID>
     <ID>MaxLineLength:InteractionSystemTest.kt$InteractionSystemTest$private</ID>
     <ID>MaxLineLength:InteractionSystemTest.kt$InteractionSystemTest$val door = thing("Door", Vector3f(0f, 0f, 1f), InteractableComponent("open", "prompt.open", 1.5f, requiresItem = "key"))</ID>
-    <ID>MaxLineLength:InventoryScreenModelTest.kt$InventoryScreenModelTest$private</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$"inventory.title"</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$InventoryRefusals.UNKNOWN_ITEM</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals("inventory.refused.inventory_full", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent&lt;UITextComponent&gt;()!!.key)</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals("inventory.refused.not_equippable", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent&lt;UITextComponent&gt;()!!.key)</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals(InventoryScreen.HELD_COLOR, button(InventoryScreen.SLOT_PREFIX + 1).getComponent&lt;UIButtonComponent&gt;()!!.normalColor)</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$val durability = InventoryScreen.find(system.screen, InventoryScreen.DURABILITY)!!.getComponent&lt;UITextComponent&gt;()!!</ID>
-    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$val props = Properties().apply { File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(unknown, InventoryRefusals.UNKNOWN_ITEM), InventoryRefused(bare, InventoryRefusals.NO_INVENTORY)), log)</ID>
     <ID>MaxLineLength:InventorySystemTest.kt$InventorySystemTest$assertEquals(listOf(InventoryRefused(wax, InventoryRefusals.NOT_EQUIPPABLE), InventoryRefused(tail, InventoryRefusals.NO_SLOT)), log)</ID>
     <ID>MaxLineLength:IslandScenesGpuTest.kt$IslandScenesGpuTest$for (y in y0 until y1 - 1) for (x in x0 until x1 - 1) sum += abs(l(x, y) - l(x + 1, y)) + abs(l(x, y) - l(x, y + 1))</ID>
@@ -4336,7 +4298,6 @@
     <ID>MaxLineLength:LookOpsTest.kt$LookOpsTest$val project = ProjectCreator(Serializer()).create("Look", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()</ID>
     <ID>MaxLineLength:LookOpsTest.kt$LookOpsTest$val scene = session.scenes.first { s -&gt; s.getComponent&lt;EnvironmentComponent&gt;() != null || s.getAllComponents&lt;EnvironmentComponent&gt;().isNotEmpty() }</ID>
     <ID>MaxLineLength:LookOpsTest.kt$LookOpsTest$val sun = scene.getComponent&lt;DirectionalLightComponent&gt;() ?: scene.getAllComponents&lt;DirectionalLightComponent&gt;().firstOrNull()</ID>
-    <ID>MaxLineLength:LuaScriptHostTest.kt$LuaScriptHostTest$"function onCreate(ctx)\n ctx.log.info(tostring(io) .. tostring(os) .. tostring(luajava) .. tostring(require) .. tostring(debug))\nend"</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int)</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int)</ID>
@@ -4648,7 +4609,6 @@
     <ID>MaxLineLength:ModelReducerTest.kt$ModelReducerTest$assertThrows(IllegalArgumentException::class.java) { ModelReducer.reduce(source, File(File(dir, "sub"), "x.glb"), 0.5f) }</ID>
     <ID>MaxLineLength:ModelReducerTest.kt$ModelReducerTest$assertTrue(result.reducedTriangles &lt;= original / 2 &amp;&amp; result.reducedTriangles &gt;= original / 2 - 2 * result.meshes.size)</ID>
     <ID>MaxLineLength:ModelReducerTest.kt$ModelReducerTest$for (w in 0 until bone.mNumWeights()) assertTrue(bone.mWeights().get(w).mVertexId() &lt; mesh.mNumVertices())</ID>
-    <ID>MaxLineLength:ModuleClassScanTest.kt$ModuleClassScanTest$val classes = listOf(ScanProbeEntry::class.java, ScanProbeBase::class.java, ScanProbeGame::class.java, anonymous).map(::info)</ID>
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$JsonObject(mapOf("speed" to JsonPrimitive(1.5), "label" to JsonPrimitive("fast"), "tags" to JsonArray(listOf(JsonPrimitive("a")))))</ID>
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$assertEquals(listOf("speed" to "1.5", "label" to "fast", "tags" to "[\"a\"]"), ModuleComponents.missingRows(missing))</ID>
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$assertEquals(strings.getString("component.Transform.translation"), ModuleComponents.fieldLabel(strings, Transform::class.java, "translation"))</ID>
@@ -4986,24 +4946,12 @@
     <ID>MaxLineLength:ParticleSystemTest.kt$ParticleSystemTest$val original = ParticleEmitter(shape = EmissionShape.SPHERE, emissionRate = 3f, texturePath = "fx/smoke.png", atlasColumns = 4)</ID>
     <ID>MaxLineLength:PassTimingStatsTest.kt$PassTimingStatsTest$val passes = listOf(Pass("A", 1_000_000), Pass("B", 2_000_000), Pass("Picking", 500_000, onDemand = true), Pass("C", 1))</ID>
     <ID>MaxLineLength:PassTimingStatsTest.kt$PassTimingStatsTest.Pass$private</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$"${it.disabledColor} ${it.focusColor} ${it.labelColor} size=${it.fontSize} clickable=${it.onClick != null})"</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$"interactable=${it.interactable} opacity=${it.opacity} z=${it.zOrder} rect=${it.rect.x},${it.rect.y},${it.rect.w},${it.rect.h})"</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "canvas(sort=${it.sortOrder} ${it.scaleMode} ${it.referenceWidth}x${it.referenceHeight} match=${it.match} visible=${it.visible} modal=${it.modal})"</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "image(texture=${it.texturePath} tint=${it.tint} slices=${it.sliceLeft},${it.sliceTop},${it.sliceRight},${it.sliceBottom})"</ID>
-    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "text(key=${it.key}${text(it.key)} args=${it.args} color=${it.color} size=${it.fontSize} align=${it.alignX},${it.alignY} quantity=${it.quantity})"</ID>
     <ID>MaxLineLength:PauseMenuOptionsPanel.kt$PauseMenuOptionsPanel$*</ID>
     <ID>MaxLineLength:PauseMenuOptionsPanel.kt$PauseMenuOptionsPanel.Companion$fun setShown(store: GameSettingsStore, id: String, shown: Boolean)</ID>
-    <ID>MaxLineLength:PauseMenuOptionsTest.kt$PauseMenuOptionsTest$val system = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) }, settings = { attached })</ID>
     <ID>MaxLineLength:PauseMenuParityTest.kt$PauseMenuParityTest$PauseMenuEntry(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID, Kind.BUTTON, FrameRateOption.labelKey(FrameRateOption.PROJECT), 80f)</ID>
     <ID>MaxLineLength:PauseMenuParityTest.kt$PauseMenuParityTest$PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.DEVICE_OPTION_ID, Kind.BUTTON, "input.auto.keyboard", 80f)</ID>
     <ID>MaxLineLength:PauseMenuParityTest.kt$PauseMenuParityTest$private</ID>
     <ID>MaxLineLength:PauseMenuParityTest.kt$PauseMenuParityTest$val project = Project(name = "P", projectPath = File(folder, "P.skateproject").path, defaultScene = "", scenesPath = emptyList())</ID>
-    <ID>MaxLineLength:PauseMenuSaveLoadTest.kt$PauseMenuSaveLoadTest$for</ID>
-    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest$listOf(pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { engine.systemManager.addSystem(it) }</ID>
-    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest$private fun interactable(name: String)</ID>
-    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest.&lt;no name provided&gt;$override</ID>
-    <ID>MaxLineLength:PauseMenuSystemTest.kt$PauseMenuSystemTest$listOf(sim, pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { manager.addSystem(it) }</ID>
     <ID>MaxLineLength:PhysicsBackendSettingTest.kt$PhysicsBackendSettingTest$val project = Project(name = "P", projectPath = "P/P.skateproject", defaultScene = "Main.scene", scenesPath = emptyList())</ID>
     <ID>MaxLineLength:PhysicsCollidersFromDiskTest.kt$PhysicsCollidersFromDiskTest$listOf(meshBank, hullBank).forEach { assertEquals(0f, it.getComponent&lt;RigidBody3D&gt;()!!.rawBody!!.mass, it.name) }</ID>
     <ID>MaxLineLength:PhysicsOps.kt$PhysicsOps.&lt;no name provided&gt;$OpParam("fields", OpParamType.JSON, required = true, doc = "Field values to change, as entity.get shows them; other fields keep their value")</ID>
@@ -5202,11 +5150,6 @@
     <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$ragdoll.motorTargets.filterNotNull().forEach { assertTrue(angle(it) &lt; 1e-3f, "bind pose target ${angle(it)} rad") }</ID>
     <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$val joint = ragdoll.joints.indexOfFirst { it is ConeTwistConstraint3D &amp;&amp; it.bodyB === ragdoll.boneBodies["LeftForeArm"] }</ID>
     <ID>MaxLineLength:PoweredRagdollTest.kt$PoweredRagdollTest$val manager = SystemManager().apply { addSystem(physics); addSystem(RagdollSystem()); loadScene(scene); start() }</ID>
-    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$assertEquals(setOf(PrecompiledScripts.INDEX_PATH, PrecompiledScripts.artifactPath(key, "jar")), entries.keys, "one jar per distinct source")</ID>
-    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$private fun pack(result: KotlinScriptCooker.Result): Map&lt;String, ByteArray&gt;</ID>
-    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val cooked = cook("Assets/Scripts/Broken.kts" to "onUpdate { ctx, dt -&gt; notAFunction() }", "Assets/Scripts/Spinner.kts" to spinner)</ID>
-    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val cooked = cook("Assets/Scripts/Spinner.kts" to spinner, "Assets/Scripts/Copy.kts" to spinner, "Assets/Scripts/Note.lua" to "-- lua")</ID>
-    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val unsupported = androidUnsupportedScripts(listOf("Assets/Scripts/A.kts", "Assets/Scripts/B.lua", "Assets/Scripts/Hud.ts", "Assets/Scripts/Util.js"))</ID>
     <ID>MaxLineLength:PredictionModelRefPicker.kt$PredictionModelRefPicker$ImGui.textColored(1f, 0.6f, 0.2f, 1f, engine.stringManager.getString("inspector.prediction_model_ref.unknown", current.orEmpty()))</ID>
     <ID>MaxLineLength:PredictionModelRefPicker.kt$PredictionModelRefPicker$if (ImGui.selectable("${strings.getString("inspector.prediction_model_ref.none")}##none.$id", current.isNullOrEmpty())) onPick(null)</ID>
     <ID>MaxLineLength:PrefabAction.kt$PrefabAction$ApplyOverrides : PrefabAction</ID>
@@ -5565,9 +5508,6 @@
     <ID>MaxLineLength:ProjectSteamPublishTest.kt$ProjectSteamPublishTest$file.writeText(serializer.encodeFile(FileKind.PROJECT, project(file)).replace(Regex(",\\s*\"steamPublish\": null"), ""))</ID>
     <ID>MaxLineLength:ProjectSteamPublishTest.kt$ProjectSteamPublishTest$private fun project(file: File)</ID>
     <ID>MaxLineLength:ProjectSteamPublishTest.kt$ProjectSteamPublishTest$val decoded = serializer.json.decodeFromString(EditorSettings.serializer(), serializer.json.encodeToString(EditorSettings.serializer(), settings))</ID>
-    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertEquals(listOf("strings/game/strings.properties", "strings/game/strings_fr.properties"), inputs.map { it.relativePath })</ID>
-    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertTrue(packer.pack(Project(name = "Tetris", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))</ID>
-    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$val project = Project(name = "Marble", projectPath = File(projectDir, "Marble.skateproject").path, defaultScene = "", scenesPath = emptyList())</ID>
     <ID>MaxLineLength:ProjectSurfacesTest.kt$ProjectSurfacesTest$"""{ "id": "moon_dust", "base": "sand", "skateGrip": 0.2, "deform": "PRINT", "trailRecoverySeconds": -1 }"""</ID>
     <ID>MaxLineLength:ProjectSurfacesTest.kt$ProjectSurfacesTest$assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project, outputDir = out))</ID>
     <ID>MaxLineLength:ProjectSurfacesTest.kt$ProjectSurfacesTest$private fun write(name: String, text: String)</ID>
@@ -6046,12 +5986,6 @@
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$val timeline = """[{"frame": 0, "action": "$known", "press": true}, {"frame": 1, "action": "NoSuchAction", "tap": true}]"""</ID>
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$val unknown = (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }</ID>
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$withScript</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$assertEquals(setOf("Assets/Scripts/Broken.lua", "Assets/Scripts/Missing.lua"), runner.errors.map { it.path }.toSet())</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$readBytes = { "function onUpdate(ctx, dt) ctx.log.info(tostring(ctx.input.isActionDown('Jump'))) end".toByteArray() }</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Ghost").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Missing.lua")))</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Reader").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Reader.lua")))</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject(path.substringAfterLast('/')).addComponent(Transform()).addComponent(ScriptComponent(path)))</ID>
-    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$val (scene, runner) = scripts(mapOf("Assets/Scripts/Hello.lua" to "function onUpdate(ctx, dt) ctx.log.info('tick') end"))</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$cam.viewportHeight * cam.zoom</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$if (isSelected) draw(EditorVisuals.rangeSphere(pos, EditorVisuals.pointLightRange(light.constant, light.linear, light.quadratic)), selectedColor)</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$if (isSelected) draw(EditorVisuals.spotCone(pos, light.direction, light.outerCutOff, range.coerceAtMost(size * 12f)), selectedColor)</ID>
@@ -6077,15 +6011,6 @@
     <ID>MaxLineLength:ScriptAnimatorUiTest.kt$ScriptAnimatorUiTest$it.stateMachine = AnimationStateMachine(AnimationControllerAsset("hero", "Idle", listOf(StateDef("Idle", ""), StateDef("Run", ""))), emptyMap(), 1)</ID>
     <ID>MaxLineLength:ScriptAnimatorUiTest.kt$ScriptAnimatorUiTest$listOf("animator true Idle true true true true true", "anim Hero footstep Run", "click PlayButton", "focus none PlayButton")</ID>
     <ID>MaxLineLength:ScriptAnimatorUiTest.kt$ScriptAnimatorUiTest$val facade = ScriptEntityImpl(GameObject("Prop").addComponent(Transform()).addComponent(animator)).getComponent&lt;ScriptAnimator&gt;()!!</ID>
-    <ID>MaxLineLength:ScriptAsyncCompileTest.kt$ScriptAsyncCompileTest$val scene = Scene().also { it.addChild(GameObject("s").apply { addComponent(ScriptComponent(script.path)) }) }</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertContains(labels(at(kotlin, "onUpdate { ctx, dt -&gt;\n val p = ctx.entity.transform.position\n p.| }")), "normalize")</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals("info(message: string): void", at(ts, "function onCreate(ctx) { ctx.log.| }").first { it.label == "info" }.signature)</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals("info(message: string): void", reference.getValue("ScriptLog").members.first { it.name == "info" }.signature)</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals(0, assertNotNull(kotlin.signatureHelp(request("onCreate { ctx -&gt; ctx.scene.find(|"))).activeParameter)</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals(listOf("name"), lua.signatureHelp(request("function onCreate(ctx) ctx.input.action(|)"))!!.parameters)</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertTrue(at(kotlin, "onUpdate { ctx, dt -&gt; ctx.entity.transform.position.x +| }").none { it.kind == CompletionKind.PROPERTY })</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertTrue(labels(items).containsAll(listOf("entity", "scene", "input", "physics", "events", "time", "log", "state")))</ID>
-    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$val items = service.request(CompletionRequest("a.lua", text, text.indexOf("log.") + 4)).result.get(10, TimeUnit.SECONDS)</ID>
     <ID>MaxLineLength:ScriptComponent.kt$ScriptParameterCache$if (cached != null &amp;&amp; cached.modified == file.lastModified() &amp;&amp; cached.length == file.length()) return cached.parameters</ID>
     <ID>MaxLineLength:ScriptComponent.kt$fun commit(values: Map&lt;String, String&gt;)</ID>
     <ID>MaxLineLength:ScriptComponent.kt$if</ID>
@@ -6124,9 +6049,6 @@
     <ID>MaxLineLength:ScriptHealthRestartTest.kt$ScriptHealthRestartTest$val game = Game("Assets/Scripts/Director.lua", "function onCreate(ctx) ctx.log.info('restart ' .. tostring(ctx.scene.restart())) end", restart = null)</ID>
     <ID>MaxLineLength:ScriptHostDiscoveryTest.kt$ScriptHostDiscoveryTest$assertEquals(emptyList(), offenders, "get script hosts from ScriptHostRegistry.registerDiscovered (TLG-61 §1.2)")</ID>
     <ID>MaxLineLength:ScriptHostDiscoveryTest.kt$ScriptHostDiscoveryTest$assertNotSame(first.hostFor("a.ts"), second.hostFor("a.ts"), "closeAll on one registry must not close another's")</ID>
-    <ID>MaxLineLength:ScriptHostRegistrationTest.kt$ScriptHostRegistrationTest$/** A platform replaces a language's host (Android: dex scripts, no compiler); the compiler host is built only when used. */</ID>
-    <ID>MaxLineLength:ScriptHostRegistrationTest.kt$ScriptHostRegistrationTest.FakeHost$override fun load(source: ScriptSource): ScriptLoadResult</ID>
-    <ID>MaxLineLength:ScriptInputContextsTest.kt$ScriptInputContextsTest$val component = ScriptComponent("ctx.lua").also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }</ID>
     <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$private val scripts by lazy { KotlinScriptHost(cacheDir = { scriptCache }, sharedCacheDir = null, module = { module }) }</ID>
     <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$val next = loadModule(SPINNER.replace("var degreesPerSecond: Float = 90f", "var degreesPerSecond: Float = 90f, var label: String = \"x\""))</ID>
     <ID>MaxLineLength:ScriptModuleCompileTest.kt$ScriptModuleCompileTest$val runtime = ScriptRuntime(ScriptHostRegistry().apply { register(host) }, sceneRoot = { Scene() }, readSource = { "src" })</ID>
@@ -6136,19 +6058,15 @@
     <ID>MaxLineLength:ScriptOps.kt$ScriptOps.&lt;no name provided&gt;$listOf(SCENE, ENTITY, OpParam("path", OpParamType.PATH, required = true, doc = "Script asset path; empty clears it"))</ID>
     <ID>MaxLineLength:ScriptOps.kt$ScriptOps.&lt;no name provided&gt;$listOf(SCENE, ENTITY, OpParam("properties", OpParamType.JSON, required = true, doc = "{\"name\": \"value\", ...}"))</ID>
     <ID>MaxLineLength:ScriptOps.kt$ScriptOps.&lt;no name provided&gt;$val values = json.mapValues { (k, v) -&gt; (v as? JsonPrimitive)?.content ?: throw OpFailure("'properties.$k' must be a string, number or boolean") }</ID>
-    <ID>MaxLineLength:ScriptParametersTest.kt$ScriptParametersTest$assertEquals(listOf("old", "older"), ScriptParameters.undeclared(declared, linkedMapOf("old" to "1", "speed" to "2", "older" to "3")))</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$assertEquals(-1, ScriptInputScope(NoOpScriptInput, null, "script:test", ::projectContext).pushContext("vehicle"))</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$private fun hostServices(stack: InputContextStack)</ID>
     <ID>MaxLineLength:ScriptProjectContextsTest.kt$ScriptProjectContextsTest$private fun scripted(path: String)</ID>
     <ID>MaxLineLength:ScriptRandomHostsTest.kt$ScriptRandomHostsTest$"""onCreate { ctx -&gt; val d = ctx.random.stream("dice"); ctx.log.info("${'$'}{ctx.random.seed} " + List(3) { d.nextInt(1, 7) }.joinToString(" ")) }"""</ID>
     <ID>MaxLineLength:ScriptRandomHostsTest.kt$ScriptRandomHostsTest$val</ID>
     <ID>MaxLineLength:ScriptRandomHostsTest.kt$ScriptRandomHostsTest$val component = ScriptComponent(path).also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }</ID>
-    <ID>MaxLineLength:ScriptRandomTest.kt$ScriptRandomTest$assertNotEquals(List(5) { RandomService(3).stream("dice").nextInt(1000) }, List(5) { RandomService(4).stream("dice").nextInt(1000) })</ID>
     <ID>MaxLineLength:ScriptRaycastDestroyTest.kt$ScriptRaycastDestroyTest.RayQueries$override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
     <ID>MaxLineLength:ScriptRaycastDestroyTest.kt$ScriptRaycastDestroyTest.RayQueries$override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
     <ID>MaxLineLength:ScriptRaycastDestroyTest.kt$ScriptRaycastDestroyTest.RayQueries$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
-    <ID>MaxLineLength:ScriptRuntimeTest.kt$ScriptRuntimeTest$FakeHost(mapOf("bad.fake" to { Recorder("bad", calls, failOnUpdate = true) }, "ok.fake" to { Recorder("ok", calls) }))</ID>
-    <ID>MaxLineLength:ScriptRuntimeTest.kt$ScriptRuntimeTest.Recorder$private</ID>
     <ID>MaxLineLength:ScriptSavesTest.kt$ScriptSavesTest$assertEquals(listOf("save true", "load true lua true", "delete true false"), run.infos().map { it.substringAfter("] ") })</ID>
     <ID>MaxLineLength:ScriptSavesTest.kt$ScriptSavesTest$assertTrue(run.logs.any { it.first == LogLevel.WARN &amp;&amp; it.second.contains("another engine version") }, run.logs.toString())</ID>
     <ID>MaxLineLength:ScriptSavesTest.kt$ScriptSavesTest.Run$val component = ScriptComponent(path).also { scene.addChild(GameObject("Saver").addComponent(Transform()).addComponent(it)) }</ID>
@@ -6159,15 +6077,6 @@
     <ID>MaxLineLength:ScriptSyntax.kt$ScriptSyntax$while (j &lt; line.length &amp;&amp; (line[j].isLetterOrDigit() || line[j] == '.' || line[j] == '_')) j++</ID>
     <ID>MaxLineLength:ScriptTeleportTest.kt$ScriptTeleportTest$val body = assertNotNull(ScriptEntityImpl(marble, ScriptFacadeEnv { teleported += it }).getComponent&lt;ScriptRigidBody&gt;())</ID>
     <ID>MaxLineLength:ScriptUiTextTest.kt$ScriptUiTextTest$scene.addChild(GameObject("Score").apply { addComponent(Transform()); addComponent(UIElementComponent()); addComponent(text) })</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$listOf(wheel.compression, wheel.steerAngle, wheel.angularVelocity, wheel.rotationAngle, wheel.load, wheel.longitudinalSlip, wheel.lateralSlip)</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$val go = GameObject("Car").addComponent(Transform(Vector3f(), Vector3f(1f), Vector3f(0f, yawDegrees, 0f))).addComponent(vehicle)</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$vehicle.wheelStates = listOf(WheelState().apply { grounded = true; compression = 0.25f }, WheelState(), WheelState(), WheelState())</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$vehicle.wheelStates[1].apply { grounded = true; compression = 0.12f; steerAngle = 0.3f; angularVelocity = 5f; rotationAngle = 1f; load = 2500f; longitudinalSlip = 0.1f; lateralSlip = 0.05f }</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.&lt;no name provided&gt;$override</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
-    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$private</ID>
     <ID>MaxLineLength:ScriptingApiDocTest.kt$ScriptingApiDocTest$/** The reference is generated: a stale copy is rewritten here, and the test fails so the new file gets committed. */</ID>
     <ID>MaxLineLength:ScriptingApiDocTest.kt$ScriptingApiDocTest$val missing = apiIndexFromReflection().types.flatMap { t -&gt; t.members.filter { it.doc.isNullOrBlank() }.map { "${t.name}.${it.name}" } }</ID>
     <ID>MaxLineLength:ScriptingApiDocTest.kt$ScriptingApiDocTest.Companion$const</ID>
@@ -6505,9 +6414,6 @@
     <ID>MaxLineLength:SoundImportPanelTest.kt$SoundImportPanelTest$SoundImportPanel(mockk(relaxed = true)) { file, value -&gt; executed(history::executeCommand, SaveSoundImportSettingsCommand(file, value, registry)) }</ID>
     <ID>MaxLineLength:SoundsTab.kt$SoundsTab$engine.logger.logEditor("SoundsTab: Audio is unavailable - cannot preview '${file.name}'", LogLevel.WARN)</ID>
     <ID>MaxLineLength:SoundsTab.kt$SoundsTab$if</ID>
-    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$val gameplay = Simulation { detailedAtStart = terrain.runtime.heightField!!.isDetailed(300f, -200f) &amp;&amp; terrain.runtime.heightField!!.isDetailed(380f, -200f) }</ID>
-    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$val terrain = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())</ID>
-    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$world.addChild(GameObject("Player").addComponent(Transform().apply { worldMatrix.translation(300f, 0f, -200f) }).addComponent(StreamingFocus()))</ID>
     <ID>MaxLineLength:SpirvReflectionTest.kt$SpirvReflectionTest$return IntArray(padded.size / 4) { i -&gt; (0 until 4).sumOf { b -&gt; (padded[i * 4 + b].toInt() and 0xFF) shl (b * 8) } }</ID>
     <ID>MaxLineLength:SpriteRenderer.kt$textureRefRow</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (!formats.getValue("Linear").startsWith("RGBA8")) failures += "$backend: linear chart loaded as ${formats["Linear"]}"</ID>
@@ -7023,8 +6929,6 @@
     <ID>MaxLineLength:TerrainTrailFieldTest.kt$TerrainTrailFieldTest$assertTrue(uploads.vec4(Uniforms.TERRAIN_TRAIL_WINDOW).any { kotlin.math.abs(it.z - side) &lt; 1e-3f &amp;&amp; it.w &gt; 0f })</ID>
     <ID>MaxLineLength:TerrainTrailFieldTest.kt$TerrainTrailFieldTest$private fun fieldTextures()</ID>
     <ID>MaxLineLength:TerrainTrailPatchTest.kt$TerrainTrailPatchTest.Rig$renderer.setFrustum(Matrix4f().ortho(-200f, 200f, -200f, 200f, -500f, 500f).lookAt(0f, 100f, 0f, 0f, 0f, 0f, 0f, 0f, -1f))</ID>
-    <ID>MaxLineLength:TestJvmScriptCacheTest.kt$TestJvmScriptCacheTest$/** The build points every test JVM at build/kts-cache, so script tests after the first fork skip the Kotlin compiler. */</ID>
-    <ID>MaxLineLength:TestJvmScriptCacheTest.kt$TestJvmScriptCacheTest$val dir = assertNotNull(SharedScriptCache.configuredDir(), "the build sets ${SharedScriptCache.PROPERTY} for test JVMs")</ID>
     <ID>MaxLineLength:TetrisSampleOpsTest.kt$TetrisSampleOpsTest$assertEquals(mapOf("speed" to "2"), reopened.entity(game, "TetrisController").getComponent&lt;ScriptComponent&gt;()!!.properties.toMap())</ID>
     <ID>MaxLineLength:TetrisSampleOpsTest.kt$TetrisSampleOpsTest$session.ok(ScriptOps.editProperties, """{"scene":"Game","entity":"TetrisController","properties":{"speed":"2"}}""")</ID>
     <ID>MaxLineLength:TetrisSampleOpsTest.kt$TetrisSampleOpsTest$val project = ProjectCreator(Serializer()).create("Tet", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()</ID>
@@ -7263,26 +7167,12 @@
     <ID>MaxLineLength:UiComponents.kt$val</ID>
     <ID>MaxLineLength:UiComponents.kt$val chain = generateSequence(c) { it.superclass }.takeWhile { it != Component::class.java &amp;&amp; it != Any::class.java }.toList()</ID>
     <ID>MaxLineLength:UiDrawListAllocationTest.kt$UiDrawListAllocationTest$val</ID>
-    <ID>MaxLineLength:UiLayoutTest.kt$UiLayoutTest$assertEquals(1.5f, UiCanvasScaler.scale(UiScaleMode.CONSTANT_PHYSICAL, 1920f, 1080f, 800f, 600f, dpiScale = 1.5f))</ID>
-    <ID>MaxLineLength:UiLayoutTest.kt$UiLayoutTest$val group = UiLayoutGroup(UiLayoutKind.VERTICAL, paddingLeft = 10f, paddingTop = 10f, paddingRight = 10f, spacing = 5f)</ID>
-    <ID>MaxLineLength:UiManualAuthoringTest.kt$UiManualAuthoringTest$val canvas = GameObject("Canvas").apply { addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL)) }</ID>
-    <ID>MaxLineLength:UiManualAuthoringTest.kt$UiManualAuthoringTest$val outer = GameObject("Outer").apply { addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL)) }</ID>
     <ID>MaxLineLength:UiMapInspectorTest.kt$UiMapInspectorTest$private val mapFields = listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "target", "openButton", "closeButton")</ID>
-    <ID>MaxLineLength:UiMapTest.kt$UiMapTest$val close = GameObject("Close").apply { addComponent(UIElementComponent()); addComponent(UIButtonComponent("y")) }</ID>
     <ID>MaxLineLength:UiPassTest.kt$UiPassTest$listOf(passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation, passes.water, passes.transparent, passes.particles, passes.postProcess, passes.selectionOutline, passes.debug, passes.ui)</ID>
     <ID>MaxLineLength:UiRectCommand.kt$UiRectCommand$class</ID>
     <ID>MaxLineLength:UiRectCommandTest.kt$UiRectCommandTest$val e = UIElementComponent().placed(0.5f, 0.5f, 10f, 20f, 200f, 100f).also { it.rect = UiRectF(410f, 220f, 200f, 100f) }</ID>
     <ID>MaxLineLength:UiRectGizmo.kt$UiRectGizmo$ViewportAction.MultiSelectionChanged(SelectionLogic.viewportClick(scene.selectedGameObjects, picked, io.keyCtrl, io.keyShift))</ID>
     <ID>MaxLineLength:UiRectGizmo.kt$UiRectGizmo$if (minX != maxX || minY != maxY) list.addRect(sx(minX, k), sy(minY, k), sx(maxX, k), sy(maxY, k), anchorColor, 0f, 0, 1f)</ID>
-    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$UiEditing.drag(e, start, UiHandle.ANCHOR_MIN, parent.x + parent.w * 0.02f, parent.y + parent.h * 0.51f, snap = 10f)</ID>
-    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$UiNodeSpec(1, e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY, e.pivotX, e.pivotY, e.x, e.y, e.width, e.height)</ID>
-    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$assertEquals(UiHandle.ANCHOR_MAX, UiEditing.hitGizmo(offset, p, 2f, 1f, 4f))</ID>
-    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$val e = UIElementComponent().placed(0.5f, 0.5f, 0f, 0f, 200f, 100f).also { it.rect = UiRectF(400f, 200f, 200f, 100f) }</ID>
-    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$val offset = UIElementComponent().placed(0f, 0f, 300f, 300f, 50f, 50f).also { it.rect = UiRectF(300f, 300f, 50f, 50f) }</ID>
-    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$addComponent(UICanvasComponent(scaleMode = UiScaleMode.SCALE_WITH_SCREEN, referenceWidth = 500f, referenceHeight = 250f))</ID>
-    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$private</ID>
-    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$private fun nav(vararg d: UiDirection, confirm: Boolean = false)</ID>
-    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:UiViewportPickTest.kt$UiViewportPickTest$.</ID>
     <ID>MaxLineLength:UiViewportPickTest.kt$UiViewportPickTest$GameObject(name).addComponent(UICanvasComponent(sortOrder = sortOrder)).also { c -&gt; children.forEach { c.addChild(it) } }</ID>
     <ID>MaxLineLength:UiViewportPickTest.kt$UiViewportPickTest$GameObject(name).addComponent(UIElementComponent(zOrder = z).placed(0f, 0f, x, y, w, h)).addComponent(UIImageComponent())</ID>
@@ -8833,7 +8723,6 @@
     <ID>UnusedPrivateProperty:BigIslandScreenshotGpuTest.kt$BigIslandScreenshotGpuTest$frame</ID>
     <ID>UnusedPrivateProperty:ColliderGizmoTest.kt$ColliderGizmoTest$private val crate = GameObject("Crate").apply { addComponent(transform) addComponent(box) scene.addChild(this) scene.selectedGameObject = this }</ID>
     <ID>UnusedPrivateProperty:ColliderGizmoTest.kt$ColliderGizmoTest$private val fieldEdits = ComponentFieldActionHandler(events, EditorSession(engine, mockk(relaxed = true), undo))</ID>
-    <ID>UnusedPrivateProperty:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }</ID>
     <ID>UnusedPrivateProperty:ContainerTransferTest.kt$ContainerTransferTest$private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }</ID>
     <ID>UnusedPrivateProperty:EnvironmentActionHandlerTest.kt$EnvironmentActionHandlerTest$val handler = EnvironmentActionHandler(com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undoRedoManager), eventSystem)</ID>
     <ID>UnusedPrivateProperty:FoliageMeshPlacementTest.kt$FoliageMeshPlacementTest$// The floor's top is at y = 0, the platform's at y = 4 (x 1..5, z −2..2), the dynamic crate's at y = 1 private val floor = box("Floor", Vector3f(0f, -0.5f, 0f), Vector3f(10f, 0.5f, 10f), 0f)</ID>
@@ -8866,7 +8755,6 @@
     <ID>WildcardImport:AssetRegistryTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:AssetReloaderTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:ExportWizardTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
-    <ID>WildcardImport:ExportedGameSettingsTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:FbxClassifierTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GraphicsBackendTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:MaterialSystemTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
