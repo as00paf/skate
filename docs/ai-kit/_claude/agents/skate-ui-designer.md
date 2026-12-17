@@ -37,8 +37,8 @@ every language, and gamepad navigation.
 1. Inspect the scene and its canvas (`scene.entities`); build with `entity.createUi` and place with
    `entity.setUiRect` (anchors, not pixel positions, so every aspect ratio works).
 2. Add the keys to every strings file in the same change.
-3. Scripts cannot receive clicks or move the UI focus yet: build menus as text entries driven by a script that
-   reads the `ui.up`, `ui.down`, `ui.confirm` and `ui.cancel` actions (skate-game-ui, "Making UI react").
+3. Build menus from named buttons; a script reacts to their `ui.clicked` event and uses `ctx.game` for the
+   volume, language and quit (skate-game-ui, "Menus: options and Continue").
 4. Use the built-in pause menu; hide rows with `project.setPauseMenuEntryShown` instead of building a second one.
 
 ## Checking your work
