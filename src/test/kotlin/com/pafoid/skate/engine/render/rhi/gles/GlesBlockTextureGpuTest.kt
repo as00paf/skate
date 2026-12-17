@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.testing.GpuTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -135,7 +136,8 @@ class GlesBlockTextureGpuTest {
         ))
         image.levels.forEachIndexed { level, bytes ->
             texture.uploadBlocks(level, ByteBuffer.allocateDirect(bytes.size).put(bytes).flip())
-            assertEquals(Gles.NO_ERROR, LwjglGlesApi.getError(), "upload of level $level as $blocks on ${device.caps.renderer}")
+            val upload = "upload of level $level as $blocks on ${device.caps.renderer}"
+            assertEquals(Gl.NO_ERROR, LwjglGlesApi.getError(), upload)
         }
         return texture
     }

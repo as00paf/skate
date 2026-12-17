@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -15,40 +16,49 @@ import java.nio.ByteOrder
 class GlesFormatsTest {
     @Test
     fun Texture_CompressedFormatsAreStoredUncompressed_AndFloatTargetsRenderAsRgba32f() {
-        assertEquals(GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE), GlesFormats.texture(PixelFormat.COMPRESSED_RGBA))
-        assertEquals(GlesTexFormat(Gles.SRGB8_ALPHA8, Gles.RGBA, Gles.UNSIGNED_BYTE), GlesFormats.texture(PixelFormat.COMPRESSED_SRGBA))
-        assertEquals(GlesTexFormat(Gles.RGB32F, Gles.RGB, Gles.FLOAT), GlesFormats.texture(PixelFormat.RGB32F))
-        assertEquals(GlesTexFormat(Gles.RGBA32F, Gles.RGBA, Gles.FLOAT), GlesFormats.texture(PixelFormat.RGB32F, attachment = true))
-        assertEquals(GlesTexFormat(Gles.DEPTH_COMPONENT32F, Gles.DEPTH_COMPONENT, Gles.FLOAT), GlesFormats.texture(PixelFormat.DEPTH32F))
+        val bytes = Gl.UNSIGNED_BYTE
+        assertEquals(GlesTexFormat(Gl.RGBA8, Gl.RGBA, bytes), GlesFormats.texture(PixelFormat.COMPRESSED_RGBA))
+        assertEquals(GlesTexFormat(Gl.SRGB8_ALPHA8, Gl.RGBA, bytes), GlesFormats.texture(PixelFormat.COMPRESSED_SRGBA))
+        assertEquals(GlesTexFormat(Gl.RGB32F, Gl.RGB, Gl.FLOAT), GlesFormats.texture(PixelFormat.RGB32F))
+        assertEquals(
+            GlesTexFormat(Gl.RGBA32F, Gl.RGBA, Gl.FLOAT),
+            GlesFormats.texture(PixelFormat.RGB32F, attachment = true),
+        )
+        assertEquals(
+            GlesTexFormat(Gl.DEPTH_COMPONENT32F, Gl.DEPTH_COMPONENT, Gl.FLOAT),
+            GlesFormats.texture(PixelFormat.DEPTH32F),
+        )
         for (format in PixelFormat.entries) GlesFormats.texture(format)
     }
 
     @Test
     fun FallbackLoss_NamesEveryLossyFloatTarget_AndNothingElse() {
-        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA32F))
-        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.RGBA16F))
-        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA8, Gles.RGBA8))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA16F)!!.contains("2048"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gles.RGBA8)!!.contains("RGBA8"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.RGBA8)!!.contains("RGBA8"))
-        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gles.R11F_G11F_B10F)!!.contains("alpha"))
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA32F))
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.RGBA16F))
+        assertNull(GlesFormats.fallbackLoss(PixelFormat.RGBA8, Gl.RGBA8))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA16F)!!.contains("2048"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGB32F, Gl.RGBA8)!!.contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.RGBA8)!!.contains("RGBA8"))
+        assertTrue(GlesFormats.fallbackLoss(PixelFormat.RGBA16F, Gl.R11F_G11F_B10F)!!.contains("alpha"))
     }
 
     @Test
     fun Filter_DepthWithoutCompareAndUnfilterableFloats_SampleNearest() {
-        assertEquals(Gles.NEAREST, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = false, floatLinear = true))
-        assertEquals(Gles.LINEAR, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = true, floatLinear = false))
-        assertEquals(Gles.NEAREST_MIPMAP_NEAREST, GlesFormats.filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGB32F, compare = false, floatLinear = false))
-        assertEquals(Gles.LINEAR, GlesFormats.filter(Filter.LINEAR, PixelFormat.RGB32F, compare = false, floatLinear = true))
-        assertEquals(Gles.LINEAR_MIPMAP_LINEAR, GlesFormats.filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGBA16F, compare = false, floatLinear = false))
-        assertEquals(Gles.NEAREST_MIPMAP_LINEAR, GlesFormats.filter(Filter.NEAREST_MIPMAP_LINEAR, PixelFormat.RGBA8, compare = false, floatLinear = false))
+        fun filter(filter: Filter, format: PixelFormat, compare: Boolean = false, floatLinear: Boolean = false) =
+            GlesFormats.filter(filter, format, compare, floatLinear)
+        assertEquals(Gl.NEAREST, filter(Filter.LINEAR, PixelFormat.DEPTH32F, floatLinear = true))
+        assertEquals(Gl.LINEAR, filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = true))
+        assertEquals(Gl.NEAREST_MIPMAP_NEAREST, filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGB32F))
+        assertEquals(Gl.LINEAR, filter(Filter.LINEAR, PixelFormat.RGB32F, floatLinear = true))
+        assertEquals(Gl.LINEAR_MIPMAP_LINEAR, filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGBA16F))
+        assertEquals(Gl.NEAREST_MIPMAP_LINEAR, filter(Filter.NEAREST_MIPMAP_LINEAR, PixelFormat.RGBA8))
     }
 
     @Test
     fun Readback_RgbaReadsDirectly_OtherFormatsArePackedFromRgba() {
         assertTrue(GlesReadback.of(PixelFormat.RGBA8).direct)
         assertFalse(GlesReadback.of(PixelFormat.R8).direct)
-        assertEquals(Gles.FLOAT, GlesReadback.of(PixelFormat.RGB32F).type)
+        assertEquals(Gl.FLOAT, GlesReadback.of(PixelFormat.RGB32F).type)
         assertThrows<IllegalArgumentException> { GlesReadback.of(PixelFormat.DEPTH32F) }
 
         val rgba = ByteBuffer.wrap(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
