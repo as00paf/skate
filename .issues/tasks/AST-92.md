@@ -1,6 +1,6 @@
 id: AST-92
 title: Review REN-119's AssetRegistry change (folder-asset scan skipped a project root spelled <folder>/)
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
