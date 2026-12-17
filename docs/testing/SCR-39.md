@@ -13,7 +13,7 @@ What changed (found by QA-53, G7):
 
 ## Covered by headless tests (run by the agent)
 
-- `ScriptSceneLoadTest`: a Lua script in the open Menu loads `Level`, which only the scene source (the pack) has. It
+- `ScriptSceneLoadTest` (engine-runtime): a Lua script in the open Menu loads `Level`, which only the scene source (the pack) has. It
   returns true, Level becomes the current scene and the Menu is closed. An unknown name returns false and keeps the
   Menu. An open scene is switched to without reading the pack. Without a source (editor) only open scenes load. A pack
   that cannot read the scene logs "Could not load scene 'Level'" and keeps the Menu. `PackedScenes` names scenes by
