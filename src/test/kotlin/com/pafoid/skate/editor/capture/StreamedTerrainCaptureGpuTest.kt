@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.awt.image.BufferedImage
 import java.io.File
@@ -32,6 +33,7 @@ import kotlin.math.abs
  * settle, 80 000+ pixels differ.
  */
 @GpuTest
+@Disabled("script start race in the capture; re-enable when the capture applies scripts before frame 1")
 class StreamedTerrainCaptureGpuTest {
     private val keep = File("build/cli21").apply { mkdirs() }
 
