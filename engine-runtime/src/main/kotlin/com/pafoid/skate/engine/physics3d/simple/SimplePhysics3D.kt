@@ -493,6 +493,9 @@ internal class SimpleBody(override val mass: Float, val radius: Float, private v
     }
 
     override fun applyForce(force: Vector3f, relPos: Vector3f) = applyCentralForce(force)
+
+    /** No rotational dynamics: the torque is dropped, as [applyForce] drops the lever arm. */
+    override fun applyForceAndTorque(force: Vector3f, torque: Vector3f) = applyCentralForce(force)
     override fun getLocation(out: Vector3f): Vector3f = out.set(position)
     override fun setLocation(location: Vector3f) {
         position.set(location)
