@@ -107,13 +107,11 @@ intended visual change, `skate test . --update-baselines`, look at the new basel
 
 ## Prove the check can fail
 
-A check that cannot fail proves nothing. Before you trust one:
+A check that cannot fail proves nothing. Once per new kind of check, and whenever one passes suspiciously easily:
 
 1. Break the thing it checks on purpose (wrong value, deleted entity, a script that throws).
 2. Run the check and see it fail, with the error you expect.
 3. Undo the break and see it pass again.
-
-Do this once per new kind of check, and every time a check passes suspiciously easily.
 
 ## Game tests: scripts that log PASS or FAIL
 
@@ -173,8 +171,7 @@ ran or failed, and the errors.
 ## Worked example
 
 Adds a smoke test and a falling ball to the default scene, then plays it in one session (`skate batch . test.jsonl`):
-the log must hold `TEST Smoke: PASS` and the tracked ball must end below its start of y = 6.
-In a real game, put tests in a test scene with the entities they check.
+the log must hold `TEST Smoke: PASS` and the tracked ball must end below y = 6 (in a real game, use a test scene).
 
 ```jsonl
 {"op": "script.save", "args": {"path": "Assets/Scripts/Tests/SmokeTest.kts", "text": "onCreate { ctx -> ctx.log.info(\"TEST Smoke: started\") }\nonUpdate { ctx, dt -> if (ctx.time.elapsed > 0.5f) ctx.log.info(\"TEST Smoke: PASS\") }\n"}}
