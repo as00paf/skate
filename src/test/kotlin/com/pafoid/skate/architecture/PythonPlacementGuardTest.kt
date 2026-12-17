@@ -31,7 +31,7 @@ class PythonPlacementGuardTest {
         val problems = pythonFiles().filter { generatorPath.matches(it) }.flatMap { path ->
             val file = File(path)
             val siblings = file.parentFile.listFiles { f -> f.extension == "py" }.orEmpty().map { it.nameWithoutExtension }.toSet()
-            generatorDocstringProblems(file.name, file.readText(), siblings).map { "$path: $it" }
+            generatorDocstringProblems(file.name, SourceIndex.text(file), siblings).map { "$path: $it" }
         }
         assertEquals(emptyList<String>(), problems)
     }

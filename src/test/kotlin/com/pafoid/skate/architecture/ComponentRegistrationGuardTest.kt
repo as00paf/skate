@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.io.path.readText
 
 /**
  * Every concrete `@Serializable` subclass of `Component` or `SceneComponent` under `engine/` is registered in the
@@ -14,8 +13,9 @@ class ComponentRegistrationGuardTest {
 
     @Test
     fun Serialization_EveryConcreteSerializableComponentIsRegistered() {
-        val engine = MainSources.paths("engine").map { it.readText() }
-        val registered = registeredNames(MainSources.path("engine/assets/serialization/Serializer.kt").readText())
+        val engine = MainSources.texts("engine").map { it.second }
+        val serializer = MainSources.path("engine/assets/serialization/Serializer.kt")
+        val registered = registeredNames(SourceIndex.text(serializer))
         val declared = engine.flatMap { serializableComponents(it) }
 
         // A parser regression would otherwise pass vacuously.
@@ -26,8 +26,8 @@ class ComponentRegistrationGuardTest {
 
     @Test
     fun Serialization_EngineRegistersNoComponentThroughGameComponents() {
-        val offenders = MainSources.paths("engine").filter { factoryRegistrations(it.readText()) > 0 }
-            .map { MainSources.relative(it.toFile()) }
+        val offenders = MainSources.texts("engine").filter { factoryRegistrations(it.second) > 0 }
+            .map { MainSources.relative(it.first) }
         assertTrue(
             offenders.isEmpty(),
             "engine components belong in the Serializer module and ComponentType, not GameComponents: $offenders",

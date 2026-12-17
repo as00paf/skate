@@ -9,7 +9,6 @@ import java.nio.file.Paths
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readLines
 import kotlin.io.path.readText
 
 /**
@@ -72,18 +71,14 @@ class CommentRulesGuardTest {
     private fun rootBuildScripts(): List<Path> = Files.list(root).use { s -> s.filter { it.isRegularFile() && isRootBuildScript(it) }.toList() }
 
     private fun sources(): List<Path> = rootBuildScripts() + scanRoots.flatMap { r ->
-        Files.walk(r).use { s ->
-            s.filter { p -> p.isRegularFile() && (p.name.endsWith(".kt") || p.name.endsWith(".kts")) }
-                .filter { p -> r.relativize(p).none { it.toString() in skippedDirs } }
-                .toList()
-        }
+        SourceIndex.files(r, skippedDirs).filter { p -> p.name.endsWith(".kt") || p.name.endsWith(".kts") }
     }.map { it.toAbsolutePath().normalize() }.distinct()
 
     @Test
     fun Comments_NoTaskIdsBannersOrCommentedOutCode() {
         val offenders = sources().flatMap { f ->
             val rel = root.relativize(f).toString().replace('\\', '/')
-            forbidden(f.readLines()).map { "$rel:${it.line} [${it.kind}] ${it.text.take(140)}" }
+            forbidden(SourceIndex.lines(f)).map { "$rel:${it.line} [${it.kind}] ${it.text.take(140)}" }
         }
         assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))
     }
