@@ -450,6 +450,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 107a of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged): GlApi (GlesApi moved, typealias kept), shared Gl constants, LwjglGlApi, desktop state into OpenGlDevice; no helpers yet.
   - Done when: constant check vs GL33; OpenGlDevice smoke test on FakeGlesApi; desktop render GPU classes green; interleaved frame-time check shows no regression.
   - Deps: REN-107
+- [x] **REN-117** `P3` REN-107b: shared GL helpers in glcommon; desktop switches to them
+  - Do: slice 107b of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged): GlProgramTracker, GlApiStateOps, GlPassOps, GlProgramBuilder, GlUniformWriter, GlFramebuffer, GlEnums, GlSampler with unit tests on FakeGlesApi; desktop uses them.
+  - Done when: helper unit tests; desktop render GPU classes green.
+  - Deps: REN-116
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -790,6 +794,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-89** `P1` glTF colour factors: linear in files, sRGB in Material; regenerate engine-written GLBs
   - Do: (REN-108 NEEDS AST; Material base/emissive colours now mean sRGB) AssimpModelReader converts glTF baseColorFactor/emissiveFactor from linear to sRGB into Material; GlbWriter converts sRGB to linear when writing; regenerate the engine-written GLBs (skate_jacket.glb, Foliage/bush.glb, tree_pine_*, tree_round_*) with it.
   - Done when: a round-trip test (read, write, read) keeps the sRGB value; the Quaternius M_Main 0.80/0.40/0.04 reads as sRGB ~0.91/0.67/0.22; the regenerated GLBs are committed.
+- [x] **AST-90** `P3` MCP project.play writes .meta files beside non-asset root files (verify)
+  - Do: (QA-53 G15, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) .meta files appeared beside AGENTS.md, GAME.md and the .skateproject; verify and stop meta generation for non-asset files.
+  - Done when: a test shows no .meta for project root files after project.play.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1621,6 +1628,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-29** `P2` Cleanup: AUD dead and test-only code from the QA-50 report
   - Do: the AUD rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each AUD row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **AUD-30** `P2` Master volume kept between runs (game.settings.json), like the language
+  - Do: (SCR-40 NEEDS AUD) store the master volume in GameSettings / game.settings.json and apply it at startup, so ctx.game.masterVolume and the pause menu slider are remembered between runs like the language already is.
+  - Done when: a test sets the volume, restarts the game settings load, and the AudioSystem master volume is restored; the pause menu slider shows it.
 
 ## Input — `INP` (`skate-input`)
 
@@ -2377,6 +2387,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-39** `P1` ctx.scene.load works in the exported game for every scene (BUG-039)
   - Do: (QA-53 G7, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) scene switching works headless but not in the export for any scene but the start scene (verify first; the export may pack only the start scene: NEEDS AST/TLG if so). Headless runs open every scene, which hid it.
   - Done when: an exported game switches scenes from a script (test on the packed game); headless runs load scenes the way the export does (CLI follow-up if needed).
+- [x] **SCR-40** `P2` Script API: master volume, language, quit, persistent script state (saves.load restores)
+  - Do: (QA-53 G6, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) both menu runs decompiled engine jars to reach these; expose them to scripts (AUD: volume, GUI: language switch + settings kept between runs; file NEEDS for their parts).
+  - Done when: a script sets volume, switches language, quits and restores saved state, with tests; script-api.md regenerated.
+- [x] **SCR-41** `P2` ctx.scene.restart() docs: exported game restores the current scene's own snapshot
+  - Do: (TLG-136 NEEDS SCR) update the ctx.scene.restart() wording in docs/scripting-api.md:13 and ScriptApi.kt:159 to 'an exported game restores the current scene as it was when it became current'; regenerate script-api.md if generated.
+  - Done when: both texts updated; script API doc sync test green.
+  - Deps: TLG-136
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3680,6 +3697,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-205 NEEDS TLG, docs/design/EDT-205.md §6) copy the script into the job directory, set SKATE_EDITOR_SCRIPT to its Windows path, add the [editor-script] lines and 'script: done|failed at N' to the job result. Same lane change family as TLG-130 (--input).
   - Done when: builder tests cover the flag; a run-lane job with EDT-205's sample script reports 'script: done 10/10' and its shot.
   - Deps: EDT-205
+- [x] **TLG-134** `P1` builder.sh restart clears its drain flag and keeps serving: no re-exec
+  - Do: (lead, 2026-12-16) two restart requests on pid 1936863 (22:49 and 23:15): the second showed 'restarting', then new jobs started at 23:20-23:22 with the flag gone and the same pid, so the builder never re-execed on master's builder.py. Find why the drain flag is cleared (job completion path? state.json rewrite by a request?) and fix; a builder test with a request arriving during drain.
+  - Done when: builder tests cover a request arriving while draining (queued, not started) and the re-exec; one real builder.sh restart on the shared builder re-execs with the queue kept.
+  - Deps: TLG-126
+- [x] **TLG-136** `P1` Exported game: Restart restores the current scene, not the start scene's launch snapshot
+  - Do: (SCR-39 NEEDS TLG) GameMain.installGameUi captures launchState once at launch, so after a script switches scenes, Restart (pause menu and ctx.scene.restart()) restores the start scene's snapshot into the current scene. Snapshot on SceneAction.Changed, or reload the current scene from the pack (PackedScenes in ProjectRuntime loads by name).
+  - Done when: a packed two-scene game test: switch to scene 2, Restart, and scene 2 is restored (not scene 1's state).
+  - Deps: SCR-39
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3917,6 +3942,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the eval report exists and its gaps are filed.
   - Lead 2026-12-15: dispatch only once the AI-kit work (CLI-10, CLI-11, CLI-16, TLG-102, EDT-202) is merged to master.
   - Deps: TLG-109
+- [x] **QA-68** `P2` CI job runs skate test on the Feature Showcase and MainScene scenarios
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 QA-b) CI runs the headless scenarios on every PR.
+  - Done when: a PR breaking a showcase scenario fails CI with the scenario named.
+  - Deps: CLI-18, SMP-12
+- [x] **QA-70** `P2` Review TLG-114 (:guards module); detekt treats **/testFixtures/** as test code
+  - Do: (TLG-114 NEEDS QA) review commits a2f480a22, c172ef850 (agents/tooling); lead decision: yes, config/detekt/detekt.yml excludes **/testFixtures/** from the rules that skip **/test/** (also TLG-113's three TooManyFunctions suppressions), then drop the @Suppress on SourceIndex and the fixture fakes.
+  - Done when: review notes answered; detekt config changed; suppressions removed; build.sh lint clean.
+  - Deps: TLG-114
+- [x] **QA-71** `P1` ProjectLifecycleEndToEndTest export wait fails on the nightly coverage job (60 s wall-clock deadline)
+  - Do: (lead, 2026-12-17) nightly CI run 50069896919 (coverage job: jacoco, Windows, 30 min) failed Lifecycle_6 'export never finished (phase RUNNING)' at ProjectLifecycleEndToEndTest.kt:329; 7 and 8 fail on unset lateinits and 9 on 'wizard issues: []' because wizard.reset() never runs after 6 fails. The same test passes on the PR test shards and passed on the three earlier nightlies (coverage runtime crept 20 -> 30 min). Measure the PACK_ONLY export time with and without jacoco to rule out a real slowdown (ProjectExporter/AssetsPacker changed in recent rounds); replace the wall-clock deadline with one that holds under coverage (job-progress based or a generous bound), and reset the wizard in a finally so one failure does not cascade into test 9.
+  - Done when: the export wait has no load-sensitive wall-clock bound, a failure in Lifecycle_6 does not fail Lifecycle_9, the measured export time (plain vs jacoco) is in the DONE line, and the coverage job passes (gh workflow run on the integration branch or the next nightly).
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4221,6 +4257,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-26** `P1` Operation to add a scene to the project; validate reports orphan scene files (BUG-036)
   - Do: (QA-53 G3, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) no operation adds a scene to the project's scene list (agents hand-edited the project file); skate validate stays silent on scene files not in the list.
   - Done when: scene.create (or project.addScene) registers the scene, with CLI/MCP parity; validate warns on orphan scene files; tests.
+- [x] **CLI-25** `P1` A session saves only the scenes it changed (BUG-035)
+  - Do: (QA-53 G2, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) every save rewrites all open scenes, so two agents editing different scenes overwrite each other. Save only dirty scenes touched by this session.
+  - Done when: a test with two sessions editing different scenes keeps both edits.
+- [x] **CLI-29** `P1` skate test: headless run after a capture in the same session crashes (no GL context)
+  - Do: in one skate test session, a headless scenario run after a scene.capture crashes the JVM: DestructionSystem → DebrisSystem.shatter → RuntimeMeshPool.upload → glGenBuffers, 'No context is current' (SMP-12). Keep GL work on a thread with a current context, or skip GPU uploads in headless runs.
+  - Done when: a test runs a capture scenario then a headless one in one session without crashing; skate test on a fresh Feature Showcase passes all scenarios in one run.
+  - Deps: CLI-19
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4271,3 +4314,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/2026-12-16-testing-load.md §3 SMP-a) one scenario per showcase area and MainScene skate feature (input timeline, tracked checks, one baseline image); docs/testing steps name their scenario.
   - Done when: skate test templates/showcase passes; each showcase area has a scenario.
   - Deps: CLI-18, CLI-19
+- [x] **SMP-14** `P2` AI kit text fixes from the eval: vehicle example, player recipe, report length, one-session-per-scene, dry-run advice
+  - Do: (QA-53 G9, G10, G13, G14, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) worked vehicle example in skate-physics, player-character recipe, sub-agent report limit enforced or relaxed, rule that one session edits a scene at a time, drop 'dry-run saves nothing' until BUG-034 is fixed.
+  - Done when: kit files updated; AiKitSyncTest green.
+  - Also (PHY-71 NEEDS SMP): the worked vehicle example shows maxPitchRollAngle; the player-character recipe uses CharacterBody3D (no angular damping or upright script).
