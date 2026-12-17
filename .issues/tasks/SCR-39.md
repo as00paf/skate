@@ -1,6 +1,6 @@
 id: SCR-39
 title: ctx.scene.load works in the exported game for every scene (BUG-039)
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
