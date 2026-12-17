@@ -30,6 +30,8 @@ class AiKitTest {
         assertEquals(AiKit.sha256(rendered.getValue("AGENTS.md")), files.getValue("AGENTS.md").jsonPrimitive.content)
         assertTrue(File(dir, ".claude/skills/skate-physics/references/operations.md").readText().contains("`physics.editJoint`"))
         assertEquals("@AGENTS.md\n", File(dir, "CLAUDE.md").readText())
+        assertEquals(rendered.getValue("AGENTS.md"), File(dir, "AGENTS.md").readText())
+        assertTrue(File(dir, "AGENTS.md").readText().startsWith("# Demo"), "the project root gets the rendered hub")
     }
 
     @Test
