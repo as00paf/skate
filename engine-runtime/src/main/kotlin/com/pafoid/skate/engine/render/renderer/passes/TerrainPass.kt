@@ -57,9 +57,12 @@ class TerrainPass(
     /** Capped by the camera's far plane. */
     var farDistance: Float = 4000f
 
+    /** Deterministic captures: every queued chunk uploads this frame, whatever the time budget says. */
+    var unbudgetedUploads = false
+
     override fun prepare() {
         // Budgeted uploads of streamed chunks, before anything draws this frame
-        renderer.drainUploads()
+        renderer.drainUploads(budgeted = !unbudgetedUploads)
     }
 
     override fun execute(scene: Scene) {
@@ -106,6 +109,8 @@ class TerrainPass(
         program.start()
         sceneFrame.prepare(program)
         program.uploadFloat(Uniforms.SELECTED, 0f)
+        // The geometry pass's instanced meshes share this program and leave their own texture scale on it
+        program.uploadFloat(Uniforms.TEXTURE_SCALE, 1f)
         s.setFrustum(camera.projection, camera.view)
         s.resetCounters()
         for (draw in draws) {

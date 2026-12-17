@@ -145,12 +145,13 @@ class RenderResourcesFactory(
         val vaoLoader = assetsManager.vaoLoader
 
         val skyDomeRenderer = SkyDomeRenderer(shaders.skyDome, vaoLoader)
+        val debugRenderer = DebugRenderer(shaders.debug, cameraManager)
+        val modelRenderer = ModelRenderer(debugRenderer, vaoLoader = vaoLoader)
         val shadowRenderer = ShadowRenderer(
             shaders.shadow,
             assetsManager.getShaderVariant(Assets.Shaders.SHADOW, setOf(ShaderFeature.ALPHA_TEST)),
+            merger = modelRenderer.parts,
         )
-        val debugRenderer = DebugRenderer(shaders.debug, cameraManager)
-        val modelRenderer = ModelRenderer(debugRenderer, vaoLoader = vaoLoader)
         // Over the post-processed frame, like the runtime UI
         val splashViewport = PresentedViewport()
         val splashRenderer = SplashRenderer(
@@ -311,6 +312,10 @@ class RenderResourcesFactory(
             // Colour pass only; null falls back to the schema shader
             materialShader = { reference -> assetsManager.materialShader(reference) },
         )
+        val instancedMesh = setOf(ShaderFeature.INSTANCED)
+        geometryPass.instancedShader = {
+            assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, instancedMesh)
+        }
         // Debug visuals and the runtime UI draw into the presented target after post-processing
         val presentedViewport = PresentedViewport()
         val bindPresentedTarget = {

@@ -293,6 +293,12 @@ class VegetationRenderer(
         return state
     }
 
+    /**
+     * Every LOD shows settled, with no cross-fade: deterministic captures, where wall-clock fades would differ from run
+     * to run.
+     */
+    var settleFades = false
+
     /** Once per frame, before any vegetation draw. [fovY] in radians, [now] in seconds. */
     fun update(viewProjection: Matrix4f, camera: Vector3f, fovY: Float, now: Float) {
         frustum.set(this.viewProjection.set(viewProjection))
@@ -322,7 +328,9 @@ class VegetationRenderer(
                         val selected = VegetationLod.select(screen, p.minScreen, p.lods.size, p.type.cullScreenSize, lod[k])
                         if (selected != lod[k]) {
                             previous[k] = lod[k]; lod[k] = selected
-                            fade[k] = if (!state.shown) 1f else 0f
+                            fade[k] = if (!state.shown || settleFades) 1f else 0f
+                        } else if (settleFades) {
+                            fade[k] = 1f
                         } else if (fade[k] < 1f) {
                             fade[k] = (fade[k] + dt / FADE_SECONDS).coerceAtMost(1f)
                         }
