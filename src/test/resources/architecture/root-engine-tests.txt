@@ -500,6 +500,7 @@ engine/physics3d/CookedCollisionMeshTest.kt
 engine/physics3d/EditModePhysicsHarness.kt
 engine/physics3d/EditModePhysicsHarnessTest.kt
 engine/physics3d/FakeBodyHandle.kt
+engine/physics3d/ForceAndTorqueTest.kt
 engine/physics3d/FrictionPropagationTest.kt
 engine/physics3d/GravityScaleTest.kt
 engine/physics3d/HeightfieldCollider3DTest.kt
