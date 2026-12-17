@@ -215,6 +215,11 @@ internal object Docs {
         "ScriptInput.wasActionPressed" to "True on the frame the named action was pressed.",
         "ScriptInput.pushContext" to "Pushes an input context: (id) with the project's priority and blocking, or (id, priority, \"none\"|\"consume\"|\"all\"); returns a handle. Popped when the script is destroyed or reloaded.",
         "ScriptInput.popContext" to "Pops a context pushed by this script; false when already popped.",
+        "ScriptInput.player" to "Local player n's input, 0-based (0 = first gamepad): same reads, from that player's " +
+            "gamepad only; keys and mouse always false.",
+        "ScriptInput.playerCount" to "Local players whose gamepad is connected.",
+        "ScriptInput.isConnected" to "On a player(n) view: true while that player's gamepad is connected. " +
+            "ctx.input itself always is.",
         "ScriptPhysics.gravity" to "World gravity vector.",
         "ScriptPhysics.raycast" to "Distance to the closest hit along from->to, or null.",
         "ScriptPhysics.raycastHit" to "Closest hit along from->to (entity, point, normal, distance), or null.",

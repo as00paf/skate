@@ -329,7 +329,7 @@ interface ScriptUiText {
     var visible: Boolean
 }
 
-interface ScriptInput {
+interface ScriptInput : ScriptLocalPlayers {
     fun isKeyDown(key: Int): Boolean
     fun isKeyPressed(key: Int): Boolean
     fun isKeyReleased(key: Int): Boolean
@@ -363,6 +363,31 @@ interface ScriptInput {
 
     /** Pops a context pushed by this script; false when the handle is unknown or already popped. */
     fun popContext(handle: Int): Boolean = false
+}
+
+/** Local multiplayer, one gamepad per player; members of [ScriptInput] (`ctx.input.player(1)`). */
+interface ScriptLocalPlayers {
+    /**
+     * Local player [index]'s input (0-based: player 0 = first gamepad, player 1 = second): the same action reads, from
+     * that player's gamepad only. The keyboard and mouse belong to no player, so its key and mouse reads are always
+     * false. Contexts it pushes are this script's, on the shared stack. Throws for an index outside 0..3; inert (never
+     * connected, everything 0) where local players are unsupported.
+     */
+    fun player(index: Int): ScriptInput = InertPlayerInput
+
+    /** Local players whose gamepad is connected. */
+    val playerCount: Int get() = 0
+
+    /** For a [player] view, true while that player's gamepad is connected; the single-player input always is. */
+    val isConnected: Boolean get() = false
+}
+
+private object InertPlayerInput : ScriptInput {
+    override fun isKeyDown(key: Int) = false
+    override fun isKeyPressed(key: Int) = false
+    override fun isKeyReleased(key: Int) = false
+    override fun isMouseButtonDown(button: Int) = false
+    override fun action(name: String) = 0f
 }
 
 interface ScriptPhysics {

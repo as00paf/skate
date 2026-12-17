@@ -43,6 +43,8 @@ class InputSampleSystem(
     private val projectContext: (String) -> ProjectContext? = { null },
     /** Null when the reader reads every device. */
     private val activeScheme: () -> InputScheme? = { (reader as? ActionInputReader)?.schemes?.active },
+    /** Player n's gamepad input, for states with [InputStateComponent.player] n; null keeps such a state neutral. */
+    private val playerReader: (Int) -> InputReader? = { null },
 ) : System(priority = ExecutionPriority.EARLY) {
 
     override val runsAfter get() = listOf(InputSystem::class)
@@ -136,10 +138,11 @@ class InputSampleSystem(
      * in the same frame (contexts changed), so release edges still compare with the previous frame.
      */
     internal fun sample(state: InputStateComponent, look: LookTuning = LookTuning(), resample: Boolean = false) {
+        val reader = if (state.player < 0) reader else playerReader(state.player) ?: run { state.reset(); return }
         state.moveDirection.set(reader.actionValue(CharacterActions.MOVE_X), reader.actionValue(CharacterActions.MOVE_Y))
         state.worldMove = false
         state.sampledLocally = true
-        state.digitalMove = activeScheme() == InputScheme.KEYBOARD_MOUSE
+        state.digitalMove = state.player < 0 && activeScheme() == InputScheme.KEYBOARD_MOUSE
         state.cameraLook.set(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,

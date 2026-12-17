@@ -45,7 +45,16 @@ class ScriptedActions {
  * step is frame 0); second keys fire on the first step whose start time (the sum of the previous steps' `dt`) has
  * reached them. Events due on the same step apply in the file's order.
  */
-class InputTimelinePlayer(val timeline: InputTimeline, private val target: ScriptedActions) {
+class InputTimelinePlayer(
+    val timeline: InputTimeline,
+    private val target: ScriptedActions,
+    /** The scripted values of a local player's input, for events with a `player`; null drops them. */
+    players: (Int) -> ScriptedActions? = { null },
+) {
+    private val playerTargets: Map<Int, ScriptedActions> =
+        timeline.events.map { it.player }.filter { it >= 0 }.distinct()
+            .mapNotNull { p -> players(p)?.let { p to it } }.toMap()
+
     private val done = BooleanArray(timeline.events.size)
     private var remaining = timeline.events.size
 
@@ -66,6 +75,7 @@ class InputTimelinePlayer(val timeline: InputTimeline, private val target: Scrip
      */
     fun step(dt: Float) {
         target.endFrame()
+        playerTargets.values.forEach(ScriptedActions::endFrame)
         if (remaining > 0) {
             timeline.events.forEachIndexed { i, e ->
                 if (!done[i] && isDue(e.at)) {
@@ -85,10 +95,13 @@ class InputTimelinePlayer(val timeline: InputTimeline, private val target: Scrip
         is TimelineAt.Seconds -> at.seconds <= time + EPSILON
     }
 
-    private fun apply(e: TimelineEvent) = when (val input = e.input) {
-        is TimelineInput.Value -> target.set(e.action, input.value)
-        is TimelineInput.Press -> target.set(e.action, if (input.down) 1f else 0f)
-        TimelineInput.Tap -> target.tap(e.action)
+    private fun apply(e: TimelineEvent) {
+        val to = if (e.player < 0) target else playerTargets[e.player] ?: return
+        when (val input = e.input) {
+            is TimelineInput.Value -> to.set(e.action, input.value)
+            is TimelineInput.Press -> to.set(e.action, if (input.down) 1f else 0f)
+            TimelineInput.Tap -> to.tap(e.action)
+        }
     }
 
     private companion object {

@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.events.GamepadDisconnected
+import com.pafoid.skate.engine.events.PlayerDeviceConnected
+import com.pafoid.skate.engine.events.PlayerDeviceLost
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -28,6 +30,7 @@ import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelinePlayer
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.LocalPlayers
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProviderRawInput
@@ -77,14 +80,23 @@ class InputSystem(
      */
     fun playTimeline(timeline: InputTimeline): List<String> {
         scripted.clear()
-        this.timeline = InputTimelinePlayer(timeline, scripted)
+        players.clearScripted()
+        this.timeline = InputTimelinePlayer(timeline, scripted) { player -> players.readerOrNull(player)?.scripted }
         return timeline.unknownActions(actionMap)
     }
+
+    /**
+     * The most simulated seconds one [update] advances the timeline by: the fixed loop's catch-up limit
+     * (SystemManager `maxFixedSteps` x `fixedTimeStep` by default). A long real frame (the first Play frame after a
+     * project load takes seconds) then cannot make a press and its release due on the same frame.
+     */
+    var maxTimelineStep: Float = DEFAULT_MAX_TIMELINE_STEP
 
     /** Stops the timeline and lets go of every scripted action. */
     fun stopTimeline() {
         timeline = null
         scripted.clear()
+        players.clearScripted()
     }
 
     /**
@@ -93,7 +105,11 @@ class InputSystem(
      */
     val recording = ActionRecording(actionMap)
 
+    /** The single-player input: keyboard/mouse or the first pad. Menus and the pause menu read it in every game. */
     val reader: InputReader get() = actionReader
+
+    /** Local multiplayer: each player's gamepad input (`players.reader(1)` is the second gamepad's). */
+    val players = LocalPlayers(inputProvider, actionMap, actionReader.contexts) { mappings.deadZones }
 
     /** The base stack is `gameplay` with `ui` above it. */
     val contexts: InputContextStack get() = actionReader.contexts
@@ -155,6 +171,14 @@ class InputSystem(
                     eventSystem.publish(GamepadDisconnected(e.jid))
                 }
             }
+            inputProvider.players.addListener { e ->
+                val event = if (e.connected) {
+                    PlayerDeviceConnected(e.player, e.jid, e.name)
+                } else {
+                    PlayerDeviceLost(e.player, e.jid)
+                }
+                eventSystem.publish(event)
+            }
         }
         eventDown.clear()
     }
@@ -162,8 +186,9 @@ class InputSystem(
     override fun update(dt: Float) {
         syncStartContexts()
         inputProvider.refreshGamepadState()
-        timeline?.step(dt)
+        timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
+        players.update()
         recording.frame(dt, actionReader)
         time += dt
         history.sample(time)
@@ -215,5 +240,13 @@ class InputSystem(
             else if (!down && was) eventSystem.publish(ActionEvent(id, ActionPhase.CANCELED, 0f))
             eventDown[id] = down
         }
+    }
+
+    companion object {
+        /** SystemManager's default catch-up limit: 5 fixed steps of 1/60 s. */
+        const val DEFAULT_MAX_TIMELINE_STEP = 5f / 60f
+
+        /** The simulated seconds a frame of real length [dt] advances by: [dt] capped to [max], never negative. */
+        fun simulatedStep(dt: Float, max: Float): Float = dt.coerceIn(0f, max.coerceAtLeast(0f))
     }
 }
