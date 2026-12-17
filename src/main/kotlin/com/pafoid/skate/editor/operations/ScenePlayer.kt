@@ -83,7 +83,7 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
         engine.update(0f)
     }
 
-    /** Source scripts compile on the engine's compiler thread (a headless engine compiles at once): [start] creates them. */
+    /** Source scripts compile on the engine's compiler thread (a headless engine at once); [start] creates them. */
     fun waitForScripts() {
         val scripting = engine.systemManager.getSystem<ScriptingSystem>() ?: return
         val deadline = System.nanoTime() + SCRIPT_COMPILE_TIMEOUT_NANOS
