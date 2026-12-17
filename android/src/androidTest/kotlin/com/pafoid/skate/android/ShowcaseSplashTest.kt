@@ -24,8 +24,11 @@ import java.io.ByteArrayOutputStream
 @RunWith(AndroidJUnit4::class)
 class ShowcaseSplashTest {
     private lateinit var scenario: ActivityScenario<PlayerActivity>
+
     @Volatile private var frames = 0
+
     @Volatile private var firstFrameSplash: Boolean? = null
+
     @Volatile private var splashShowing = false
 
     @Before

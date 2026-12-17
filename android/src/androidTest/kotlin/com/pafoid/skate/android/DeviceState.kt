@@ -21,7 +21,11 @@ object DeviceState {
             thermalStatus = power.currentThermalStatus,
             powerSave = power.isPowerSaveMode,
             charging = battery.isCharging,
-            foreground = if (withForeground) FpsPreconditions.foregroundPackage(shell("dumpsys activity activities")) else null,
+            foreground = if (withForeground) {
+                FpsPreconditions.foregroundPackage(shell("dumpsys activity activities"))
+            } else {
+                null
+            },
         )
     }
 

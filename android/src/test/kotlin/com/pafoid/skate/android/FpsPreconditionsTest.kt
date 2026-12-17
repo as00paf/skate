@@ -13,12 +13,17 @@ class FpsPreconditionsTest {
     fun coolPhoneWithoutPowerSaveAndOurAppInFront_hasNoProblem() {
         assertEquals(emptyList<String>(), preconditions.problems(ready))
         assertEquals(emptyList<String>(), preconditions.problems(ready.copy(foreground = null)))
-        assertEquals("charging changes results but is only recorded", emptyList<String>(), preconditions.problems(ready.copy(charging = true)))
+        assertEquals(
+            "charging changes results but is only recorded",
+            emptyList<String>(),
+            preconditions.problems(ready.copy(charging = true)),
+        )
     }
 
     @Test
     fun eachPrecondition_isReportedWithItsReason() {
-        val problems = preconditions.problems(DeviceConditions(thermalStatus = 1, powerSave = true, charging = false, foreground = OTHER))
+        val hot = DeviceConditions(thermalStatus = 1, powerSave = true, charging = false, foreground = OTHER)
+        val problems = preconditions.problems(hot)
         assertEquals(3, problems.size)
         assertTrue(problems[0], problems[0].startsWith("thermal status 1"))
         assertEquals("battery saver on", problems[1])
@@ -29,7 +34,7 @@ class FpsPreconditionsTest {
     fun awaitReady_waitsForThePhoneToCool() {
         val clock = Clock()
         val readings = ArrayDeque(listOf(2, 1, 0))
-        val problems = preconditions.awaitReady({ ready.copy(thermalStatus = readings.removeFirst()) }, 60_000, 5_000, clock::now, clock::sleep)
+        val problems = clock.awaitReady(60_000) { ready.copy(thermalStatus = readings.removeFirst()) }
         assertEquals(emptyList<String>(), problems)
         assertEquals(10_000L, clock.time)
     }
@@ -37,7 +42,7 @@ class FpsPreconditionsTest {
     @Test
     fun awaitReady_givesUpAfterTheTimeout_withTheReason() {
         val clock = Clock()
-        val problems = preconditions.awaitReady({ ready.copy(thermalStatus = 1) }, 12_000, 5_000, clock::now, clock::sleep)
+        val problems = clock.awaitReady(12_000) { ready.copy(thermalStatus = 1) }
         assertEquals(1, problems.size)
         assertTrue(problems[0], problems[0].startsWith("thermal status 1"))
         assertEquals(15_000L, clock.time)
@@ -46,7 +51,7 @@ class FpsPreconditionsTest {
     @Test
     fun awaitReady_doesNotWaitOnBatterySaver() {
         val clock = Clock()
-        val problems = preconditions.awaitReady({ ready.copy(thermalStatus = 1, powerSave = true) }, 60_000, 5_000, clock::now, clock::sleep)
+        val problems = clock.awaitReady(60_000) { ready.copy(thermalStatus = 1, powerSave = true) }
         assertEquals(2, problems.size)
         assertEquals(0L, clock.time)
     }
@@ -101,16 +106,20 @@ class FpsPreconditionsTest {
 
     @Test
     fun foregroundPackage_fallsBackToTheResumedActivityLine() {
-        assertEquals(OTHER, FpsPreconditions.foregroundPackage("  mResumedActivity: ActivityRecord{abc u0 $OTHER/.Main t3}\n"))
-        assertEquals(OTHER, FpsPreconditions.foregroundPackage("  ResumedActivity: ActivityRecord{abc u0 $OTHER/.Main t3}\n"))
+        val record = "ActivityRecord{abc u0 $OTHER/.Main t3}"
+        assertEquals(OTHER, FpsPreconditions.foregroundPackage("  mResumedActivity: $record\n"))
+        assertEquals(OTHER, FpsPreconditions.foregroundPackage("  ResumedActivity: $record\n"))
     }
 
     @Test
     fun foregroundPackage_isNothingResumed_whenNoneIsOrTheFormatIsUnknown() {
-        val none = FpsPreconditions.foregroundPackage("Display #0 (activities from top to bottom):\n  topResumedActivity=null\n")
+        val none = FpsPreconditions.foregroundPackage(
+            "Display #0 (activities from top to bottom):\n  topResumedActivity=null\n",
+        )
         assertEquals(FpsPreconditions.NOTHING_RESUMED, none)
         assertEquals(FpsPreconditions.NOTHING_RESUMED, FpsPreconditions.foregroundPackage("some future format"))
-        assertEquals(listOf("no activity in front (expected $OWN)"), preconditions.problems(ready.copy(foreground = none)))
+        val expected = listOf("no activity in front (expected $OWN)")
+        assertEquals(expected, preconditions.problems(ready.copy(foreground = none)))
     }
 
     private class Clock {
@@ -118,6 +127,9 @@ class FpsPreconditionsTest {
         fun now() = time
         fun sleep(ms: Long) { time += ms }
     }
+
+    private fun Clock.awaitReady(timeoutMs: Long, read: () -> DeviceConditions) =
+        preconditions.awaitReady(read, timeoutMs, 5_000, this::now, this::sleep)
 
     private companion object {
         const val OWN = "com.pafoid.skate.android"

@@ -14,7 +14,11 @@ class PlayerSplashTest {
     @Test
     fun theProjectsSplashStartsBeforeTheGameLoop() {
         val calls = mutableListOf<String>()
-        PlayerSplash.runWithSplash(project("Textures/splash.png", 3f), { path, seconds -> calls += "splash $path $seconds"; true }) {
+        val showSplash = { path: String, seconds: Float ->
+            calls += "splash $path $seconds"
+            true
+        }
+        PlayerSplash.runWithSplash(project("Textures/splash.png", 3f), showSplash) {
             calls += "loop"
         }
         assertEquals(listOf("splash Textures/splash.png 3.0", "loop"), calls)
