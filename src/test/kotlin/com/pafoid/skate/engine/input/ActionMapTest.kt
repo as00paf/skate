@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.input
 
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlinx.serialization.json.Json
 
 class ActionMapTest {
     private fun map() = CharacterActions.register(UiNavigationActions.register(ActionMap()))

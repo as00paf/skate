@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.render.water
 
-import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessQualityCap
+import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import org.junit.jupiter.api.Assertions.assertEquals

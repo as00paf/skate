@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands
 
-import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
 import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.engine.core.EventSystem

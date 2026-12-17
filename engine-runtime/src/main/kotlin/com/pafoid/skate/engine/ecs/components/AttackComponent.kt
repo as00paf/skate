@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.ecs.components
 
-import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
-import kotlin.jvm.Transient as JvmTransient
+import com.pafoid.skate.engine.input.InputActionRef
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.jvm.Transient as JvmTransient
 
 /**
  * A character with several attacks has one per child object. The character (the nearest object up the hierarchy with

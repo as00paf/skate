@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.editor.commands.AsyncCommand
+import com.pafoid.skate.editor.vcs.ConflictMarkers
+import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction.OpenFailed
 import kotlinx.coroutines.Job
-import com.pafoid.skate.editor.vcs.ConflictMarkers
 import java.io.File
 
 class OpenSceneFileCommand(

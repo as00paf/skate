@@ -1,13 +1,12 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.LocomotionState
+import com.pafoid.skate.engine.gameplay.skate.player.SkateState
+import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
-import com.pafoid.skate.engine.gameplay.skate.player.SkateState
-import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 /** One device at a time, input the way docs/controls.md documents it. */
 class MainSceneControlSchemesTest {

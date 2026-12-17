@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui
 
-import imgui.flag.ImGuiDockNodeFlags as PublicFlags
 import imgui.internal.flag.ImGuiDockNodeFlags
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -8,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import imgui.flag.ImGuiDockNodeFlags as PublicFlags
 
 class MaximizeSessionTest {
 

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.assets.loaders
 
-import com.pafoid.skate.engine.assets.meta.AssetId
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice

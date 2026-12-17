@@ -1,17 +1,11 @@
 package com.pafoid.skate.engine.ecs.systems
 
-import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.SoundBuffer
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.AudioEngine
@@ -30,6 +24,7 @@ import com.pafoid.skate.engine.ecs.components.AudioListener
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -59,10 +54,7 @@ class AudioSystemShowcaseTest {
         every { it.camera } returns CameraComponent()
         every { it.transform } returns camera
     }
-    private val assetsManager = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-        every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
-        every { it.getTexture(any()) } returns Texture()
+    private val assetsManager = blankAssets().also {
         // Like the real loader: the file must exist at the path stored in the scene (`engine:` references resolve).
         every { it.getSound(any()) } answers {
             val path = firstArg<String>()

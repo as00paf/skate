@@ -4,13 +4,18 @@ import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.WaterAction
 import com.pafoid.skate.editor.imgui.EnumLabels
+import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.windows.assetBrowser.FileListTab
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.audio.WaterAudioConfig
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
@@ -21,14 +26,9 @@ import com.pafoid.skate.engine.environment.GerstnerWave
 import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
-import java.util.IdentityHashMap
-import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.imgui.InspectorLayout
-import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.audio.WaterAudioConfig
-import com.pafoid.skate.engine.core.StringManager
 import imgui.flag.ImGuiTreeNodeFlags
 import java.io.File
+import java.util.IdentityHashMap
 
 /**
  * Open per-wave gestures, free of ImGui so it can be tested: the water's waves, flow and material from before the first

@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.assetstore
 
+import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.editor.ui.windows.assetStore.ThumbnailTextures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 
 class ThumbnailTexturesTest {
     @TempDir

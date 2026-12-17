@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.render.state
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.rhi.BlendState
 import com.pafoid.skate.engine.render.rhi.CullMode
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.Topology
-import com.pafoid.skate.engine.render.data.VertexLayouts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame

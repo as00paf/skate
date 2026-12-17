@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.editor.imgui.data.Icons
 import imgui.ImGui
 
 /** Errors waiting to be shown, oldest first. Capped so a failure loop cannot pile up dialogs. */

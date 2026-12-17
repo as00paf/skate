@@ -11,13 +11,13 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfiles
-import com.pafoid.skate.engine.core.LoggerService
 import imgui.ImGui
 import java.io.File
 import java.lang.reflect.Field

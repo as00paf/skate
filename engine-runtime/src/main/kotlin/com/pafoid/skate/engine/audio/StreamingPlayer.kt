@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.audio
 
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import org.lwjgl.stb.STBVorbis
 import org.lwjgl.stb.STBVorbisInfo
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.IOException
 import java.nio.ShortBuffer
 

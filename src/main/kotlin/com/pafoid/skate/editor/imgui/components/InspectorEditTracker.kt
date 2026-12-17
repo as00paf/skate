@@ -5,19 +5,19 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Chang
 import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
-import com.pafoid.skate.engine.ecs.components.HealthComponent
-import com.pafoid.skate.engine.ecs.components.InventoryComponent
-import com.pafoid.skate.engine.ecs.components.IkSetup
-import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
+import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
-import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
-import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 

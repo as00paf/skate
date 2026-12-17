@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkEvent
 import com.pafoid.skate.engine.animation.edit.SkKey
 import com.pafoid.skate.engine.animation.edit.SkTrack
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.ROTATION
@@ -29,7 +30,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.assets.Assets
 
 class AnimationEditorControllerTest {
     @TempDir lateinit var dir: File

@@ -8,8 +8,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.render.shader.ShaderUploads
+import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector4f
 import org.junit.jupiter.api.AfterEach

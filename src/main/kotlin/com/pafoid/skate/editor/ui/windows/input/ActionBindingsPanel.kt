@@ -1,18 +1,18 @@
 package com.pafoid.skate.editor.ui.windows.input
 
+import com.pafoid.skate.editor.commands.input.BindingOperation
+import com.pafoid.skate.editor.events.ConsoleAction
+import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.commands.input.BindingOperation
-import com.pafoid.skate.editor.events.ConsoleAction
-import com.pafoid.skate.editor.events.KeyBindingsAction
 import com.pafoid.skate.editor.input.BindingProfileStore
+import com.pafoid.skate.editor.ui.windows.project.ProjectActionDialog
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ActionPresets
-import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionConflict
 import com.pafoid.skate.engine.input.ActionMap
@@ -20,12 +20,12 @@ import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RawInput
 import imgui.ImGui
 import imgui.type.ImString
-import com.pafoid.skate.editor.ui.windows.project.ProjectActionDialog
 
 class ActionBindingsPanel(
     private val strings: StringManager,

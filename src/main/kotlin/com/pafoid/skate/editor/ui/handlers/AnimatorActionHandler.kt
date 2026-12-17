@@ -6,8 +6,8 @@ import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.Ref
+import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 

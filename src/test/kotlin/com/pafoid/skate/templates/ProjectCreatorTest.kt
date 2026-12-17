@@ -3,9 +3,9 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsAuthor
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer

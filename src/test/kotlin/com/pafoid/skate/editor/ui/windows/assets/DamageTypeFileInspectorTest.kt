@@ -2,24 +2,18 @@ package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.loadFonts
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeDef
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
-import imgui.ImGui
-import imgui.assertion.ImAssertCallback
-import io.mockk.every
-import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,11 +30,7 @@ class DamageTypeFileInspectorTest {
     private val project: File = createTempDirectory("gpl45").toFile()
     private val dataDir = File(project, "Assets/Data").apply { mkdirs() }
     private val requested = mutableSetOf<String>()
-    private val strings = mockk<StringManager>(relaxed = true) {
-        every { getString(any()) } answers { firstArg<String>().also { requested += it } }
-        every { getString(any(), *anyVararg()) } answers { firstArg<String>().also { requested += it } }
-        every { hasString(any()) } returns true
-    }
+    private val strings = keyStrings(requested)
     private val history = UndoRedoManager(EventSystem(), LoggerService().apply { consoleSink = { _, _ -> } })
     private val inspector = DamageTypeFileInspector(strings, configSave(history))
 
@@ -156,27 +146,12 @@ class DamageTypeFileInspectorTest {
         inspector.draft.edit(inspector.draft.set.replaced(1, DamageTypeDef("")))
         val asserts = mutableListOf<String>()
         MImGui.strings = strings
-        ImGui.createContext()
-        ImGui.setAssertCallback(object : ImAssertCallback() {
-            override fun imAssertCallback(assertion: String, line: Int, file: String) { asserts += "$assertion ($file:$line)" }
-        })
-        try {
-            val io = ImGui.getIO()
-            io.iniFilename = null
-            io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-            io.setDisplaySize(1200f, 1000f)
-            io.deltaTime = 1f / 60f
-            ImGuiStyleManager.invalidate()
-            ImGuiStyleManager.sync("dark")
+        ImGuiTestHarness.use(1200f, 1000f, themes = false, theme = "dark", asserts = asserts) {
             repeat(2) {
-                ImGui.newFrame()
-                ImGui.begin("Properties##damage")
-                inspector.render(file)
-                ImGui.end()
-                ImGui.render()
+                ImGuiTestHarness.windowFrame("Properties##damage") {
+                    inspector.render(file)
+                }
             }
-        } finally {
-            ImGui.destroyContext()
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")
         val drawn = listOf("hint", "built_in", "id", "nameKey", "description", "add", "problem.blank_id").map { "damage.file.$it" }

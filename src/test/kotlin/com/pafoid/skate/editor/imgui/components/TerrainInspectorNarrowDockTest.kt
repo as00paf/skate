@@ -2,11 +2,11 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.DefaultDockLayout
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ToolWindowBarView
 import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.loadFonts
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.terrain.TerrainTool
@@ -23,14 +23,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.terrain.StampFootprint
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import imgui.ImGui
-import imgui.assertion.ImAssertCallback
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class TerrainInspectorNarrowDockTest {
     private val fields = ArrayList<InspectorLayout.Field>()
@@ -71,16 +69,16 @@ class TerrainInspectorNarrowDockTest {
         var scrollMaxX = 0f
         repeat(4) {
             fields.clear()
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(0f, 0f)
-            ImGui.setNextWindowSize(width, 1600f)
-            ImGui.begin("Properties###terrain_narrow_probe", ImGuiWindowFlags.NoSavedSettings)
-            for (key in SECTIONS) ImGui.getStateStorage().setInt(ImGui.getID(strings.label(key)), 1)
-            TerrainSettingsInspector.expandAll = true
-            t.imgui(engine)
-            scrollMaxX = ImGui.getScrollMaxX()
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.frame {
+                ImGui.setNextWindowPos(0f, 0f)
+                ImGui.setNextWindowSize(width, 1600f)
+                ImGui.begin("Properties###terrain_narrow_probe", ImGuiWindowFlags.NoSavedSettings)
+                for (key in SECTIONS) ImGui.getStateStorage().setInt(ImGui.getID(strings.label(key)), 1)
+                TerrainSettingsInspector.expandAll = true
+                t.imgui(engine)
+                scrollMaxX = ImGui.getScrollMaxX()
+                ImGui.end()
+            }
         }
         if (scrollMaxX > 0.5f) problems += "$case: content is ${scrollMaxX}px wider than the window"
         for (f in fields) if (f.maxX > f.areaMaxX + 0.5f) problems += "$case.${f.id}: ends at ${f.maxX}, past the edge ${f.areaMaxX}"
@@ -97,17 +95,7 @@ class TerrainInspectorNarrowDockTest {
                 every { it.stringManager } returns strings
                 every { it.eventSystem } returns EventSystem()
             }
-            ImGui.createContext()
-            ImGui.setAssertCallback(object : ImAssertCallback() {
-                override fun imAssertCallback(assertion: String, line: Int, file: String) { asserts += "$assertion ($file:$line)" }
-            })
-            try {
-                val io = ImGui.getIO()
-                io.iniFilename = null
-                io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-                io.setDisplaySize(1600f, 1700f)
-                io.deltaTime = 1f / 60f
-                ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+            ImGuiTestHarness.use(1600f, 1700f, asserts = asserts) {
                 ImGuiStyleManager.uiScale = { scale }
                 ImGuiStyleManager.invalidate()
                 ImGuiStyleManager.sync("dark")
@@ -130,8 +118,6 @@ class TerrainInspectorNarrowDockTest {
                 val big = TerrainComponent(sizeMetres = 16000f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
                 GameObject("Big").addComponent(Transform()).addComponent(big)
                 problems += check(big, strings, engine, width, "@$locale ${(scale * 100).toInt()}% spacing note")
-            } finally {
-                ImGui.destroyContext()
             }
         }
         assertTrue(asserts.isEmpty(), "ImGui asserts: $asserts")

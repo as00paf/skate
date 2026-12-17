@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -17,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext

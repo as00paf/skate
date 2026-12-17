@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.editor.events.ViewportAction
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.core.Engine
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking

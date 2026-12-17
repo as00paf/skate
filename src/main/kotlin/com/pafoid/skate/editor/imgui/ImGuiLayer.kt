@@ -1,19 +1,18 @@
 package com.pafoid.skate.editor.imgui
 
-import com.pafoid.skate.editor.systems.EditorResources
-import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.events.EditorEvent
-import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.events.ViewportAction
 import com.pafoid.skate.editor.events.WindowAction
 import com.pafoid.skate.editor.imgui.data.UiConstants
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import java.io.File
+import com.pafoid.skate.editor.systems.CloseTarget
+import com.pafoid.skate.editor.systems.EditorPaths
+import com.pafoid.skate.editor.systems.EditorResources
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.WindowController
 import imgui.ImVec2
 import imgui.flag.ImGuiCond
@@ -53,6 +52,7 @@ import imgui.internal.ImGui.updatePlatformWindows
 import imgui.type.ImBoolean
 import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
+import java.io.File
 
 class ImGuiLayer(
     private val engine: Engine,

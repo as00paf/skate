@@ -6,13 +6,13 @@ import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
-import org.joml.Vector3fc
 
 object EditorVisuals {
     class Segment(val a: Vector3f, val b: Vector3f)

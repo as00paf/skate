@@ -2,12 +2,15 @@ package com.pafoid.skate.editor.settings
 
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
+import com.pafoid.skate.engine.settings.GraphicsQuality
+import com.pafoid.skate.engine.settings.GraphicsSettings
+import com.pafoid.skate.engine.settings.graphicsSettings
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -15,9 +18,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.settings.GraphicsQuality
-import com.pafoid.skate.engine.settings.GraphicsSettings
-import com.pafoid.skate.engine.settings.graphicsSettings
 
 class ProjectLodSettingsTest {
     private fun project() = Project(name = "p", projectPath = "p.skateproject", defaultScene = "s", scenesPath = emptyList())

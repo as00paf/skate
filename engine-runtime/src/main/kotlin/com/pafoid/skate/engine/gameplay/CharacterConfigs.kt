@@ -1,7 +1,9 @@
 package com.pafoid.skate.engine.gameplay
 
-import kotlinx.serialization.encodeToString
+import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -10,8 +12,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import java.io.File
 import java.util.logging.Logger
 

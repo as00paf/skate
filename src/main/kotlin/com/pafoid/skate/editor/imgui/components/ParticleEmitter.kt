@@ -4,11 +4,11 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import imgui.ImGui
 import imgui.type.ImString
 import org.joml.Vector4f
-import com.pafoid.skate.engine.core.StringManager
 
 // Colors get pickers below; the runtime holds live simulation state, not settings.
 private val CUSTOM_FIELDS = setOf("startColor", "endColor", "texturePath", "runtime")

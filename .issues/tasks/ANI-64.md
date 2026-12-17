@@ -1,8 +1,8 @@
 id: ANI-64
 title: Mobile CPU: AnimationSystem 3.6 ms + foot IK 1.0 ms per frame in the Showcase on the Pixel 8 Pro
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-16

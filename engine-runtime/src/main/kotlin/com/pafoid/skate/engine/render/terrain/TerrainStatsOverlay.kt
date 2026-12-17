@@ -9,10 +9,10 @@ import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.ui.UiRenderSystem
-import java.lang.System as JSystem
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import java.lang.System as JSystem
 
 /**
  * The `EngineStats.terrain*` counters, the worst recent frame and one line per streamed terrain, rebuilt

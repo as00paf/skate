@@ -2,13 +2,13 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 import imgui.ImGui
-import imgui.internal.ImGui as Internal
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import imgui.internal.ImGui as Internal
 
 class LayoutSnapshotReloadSpikeTest {
 

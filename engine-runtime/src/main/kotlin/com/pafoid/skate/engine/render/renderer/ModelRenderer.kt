@@ -23,11 +23,11 @@ import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.render.terrain.SurfaceTintUploads
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.engine.utils.TextureSlots
-import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.util.IdentityHashMap
 
 class ModelRenderer(
     private val debugRenderer: DebugRenderer,

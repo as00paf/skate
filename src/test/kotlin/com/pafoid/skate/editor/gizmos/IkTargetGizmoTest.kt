@@ -12,8 +12,8 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.engine.utils.Ray
+import com.pafoid.skate.engine.utils.SkeletonMath
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Matrix4f

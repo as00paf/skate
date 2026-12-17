@@ -2,21 +2,21 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.events.ComponentFieldAction
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.physics3d.ModelColliders
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MIN_HULL_POINTS
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
+import com.pafoid.skate.engine.physics3d.ModelColliders
 import imgui.ImGui
 import org.joml.Vector3f
 import java.lang.reflect.Field

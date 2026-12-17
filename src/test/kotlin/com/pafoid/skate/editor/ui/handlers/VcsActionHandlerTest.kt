@@ -1,34 +1,34 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
 import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
-import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsAction
+import com.pafoid.skate.editor.events.VcsCommitted
 import com.pafoid.skate.editor.events.VcsSignInRequested
+import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.editor.vcs.VcsException
+import com.pafoid.skate.editor.vcs.VcsRunner
 import com.pafoid.skate.editor.vcs.VcsService
+import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.editor.vcs.auth.GitCredential
 import com.pafoid.skate.editor.vcs.auth.GitCredentials
 import com.pafoid.skate.editor.vcs.auth.SessionCredentialStore
-import org.eclipse.jgit.api.Git
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.editor.vcs.VcsAuthor
-import com.pafoid.skate.editor.vcs.VcsRunner
-import com.pafoid.skate.editor.vcs.VcsSession
 import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import org.eclipse.jgit.api.Git
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.events.FileSystemEvent
 
 class VcsActionHandlerTest {
     @TempDir

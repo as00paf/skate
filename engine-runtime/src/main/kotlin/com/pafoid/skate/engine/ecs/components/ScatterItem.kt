@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
@@ -8,7 +9,6 @@ import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import com.pafoid.skate.engine.addComponent
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import org.joml.Quaternionf

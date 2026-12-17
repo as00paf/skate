@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene

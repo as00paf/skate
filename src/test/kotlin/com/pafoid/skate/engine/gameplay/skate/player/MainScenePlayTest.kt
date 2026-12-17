@@ -1,20 +1,9 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.SchemaMigrations
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.FlickComponent
@@ -35,15 +24,14 @@ import com.pafoid.skate.engine.ecs.systems.FlickSystem
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.GroundProbeSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.templates.SkateGameTemplate
-import com.pafoid.skate.templates.createDefaultScenes
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.int
@@ -64,7 +52,9 @@ class MainScenePlayTest {
     private val dir: File = kotlin.io.path.createTempDirectory("gpl40h").toFile()
     private val debug = mockk<DebugRenderer>(relaxed = true)
     private val world = NativeLibraryLoader().loadNativeLibrary().let { BulletPhysics3D(debug) }
-    private val serializer = Serializer()
+    private val rig = DiskSceneRig(dir)
+    private val serializer = rig.serializer
+    private val sceneManager get() = rig.sceneManager
 
     @AfterEach
     fun cleanup() {
@@ -72,27 +62,12 @@ class MainScenePlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private lateinit var sceneManager: SceneManager
-
-    private fun saveMainScene(physics: PhysicsSystem, systems: SystemManager): String {
-        val logger = LoggerService()
-        val assets = mockk<AssetsManager>(relaxed = true).also {
-            every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-            every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-            every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        }
-        sceneManager = SceneManager(assets, EventSystem(), serializer, systems, logger)
-        val engine = mockk<Engine>(relaxed = true).also {
-            every { it.assetsManager } returns assets
-            every { it.sceneManager } returns sceneManager
-            every { it.logger } returns logger
-        }
-        val scenesDir = File(dir, "Scenes")
-        PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)
-        sceneManager.closeAllScenes()
-        listOf(GameObjectManager(), TransformSystem(), physics).forEach { systems.addSystem(it) }
-        systems.start()
-        return File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
+    /** Writes the default scenes and starts the systems; returns the main scene's saved text. */
+    private fun saveMainScene(physics: PhysicsSystem): String {
+        rig.writeDefaultScenes()
+        listOf(GameObjectManager(), TransformSystem(), physics).forEach { rig.systems.addSystem(it) }
+        rig.systems.start()
+        return File(rig.scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
     }
 
     private fun horizontal(go: GameObject): Vector3f = go.getComponent<RigidBody3D>()!!.getWorldPosition().mul(1f, 0f, 1f)
@@ -100,8 +75,8 @@ class MainScenePlayTest {
     @Test
     fun MainScene_LoadsAtTheCurrentSchema_AndTheSkaterMovesOnPlay() {
         val physics = PhysicsSystem(debug, physics3d = world)
-        val systems = SystemManager()
-        val text = saveMainScene(physics, systems)
+        val systems = rig.systems
+        val text = saveMainScene(physics)
 
         val root = serializer.json.parseToJsonElement(text).jsonObject
         assertEquals(FileKind.SCENE.currentSchema, root[SchemaMigrations.SCHEMA_KEY]!!.jsonPrimitive.int)
@@ -153,7 +128,7 @@ class MainScenePlayTest {
     @Test
     fun MainScene_BoardFlickIsTunedAndTheFirstPersonCameraStepsWhileWalking() {
         val physics = PhysicsSystem(debug, physics3d = world)
-        val text = saveMainScene(physics, SystemManager())
+        val text = saveMainScene(physics)
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
         val skater = scene.children.single { it.name == "Skater" }
 
@@ -197,7 +172,7 @@ class MainScenePlayTest {
     @Test
     fun MainScene_ALandingRaisesTheGroundsParticles_ThroughTheRealGroundAndSurfaceQueries() {
         val physics = PhysicsSystem(debug, physics3d = world)
-        val text = saveMainScene(physics, SystemManager())
+        val text = saveMainScene(physics)
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
         val skater = scene.children.single { it.name == "Skater" }
         val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }

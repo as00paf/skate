@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.SetRenderModelCommand
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame

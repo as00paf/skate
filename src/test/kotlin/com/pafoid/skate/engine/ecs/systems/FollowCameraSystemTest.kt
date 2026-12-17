@@ -1,21 +1,10 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -26,9 +15,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.pafoid.skate.templates.SkateGameTemplate
-import com.pafoid.skate.templates.createDefaultScenes
-import io.mockk.every
+import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class FollowCameraSystemTest {
 
@@ -134,32 +120,13 @@ class FollowCameraFromDiskTest {
         NativeLibraryLoader().loadNativeLibrary()
         val world = BulletPhysics3D(debug)
         try {
-            val serializer = Serializer()
-            val logger = LoggerService()
-            val events = EventSystem()
-            val systems = SystemManager()
-            val assets = mockk<AssetsManager>(relaxed = true).also {
-                every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-                every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-                every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-            }
-            val sceneManager = SceneManager(assets, events, serializer, systems, logger)
-            val engine = mockk<Engine>(relaxed = true).also {
-                every { it.assetsManager } returns assets
-                every { it.sceneManager } returns sceneManager
-                every { it.logger } returns logger
-            }
-            val scenesDir = File(dir, "Scenes")
-            PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)
-            sceneManager.closeAllScenes()
-
+            val rig = DiskSceneRig(dir)
             val physics = PhysicsSystem(debug, physics3d = world)
-            val follow = FollowCameraSystem({ from, to, r, exclude -> physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>()) }, events)
-            listOf(GameObjectManager(), TransformSystem(), physics, follow).forEach { systems.addSystem(it) }
-            systems.start()
-            val text = File(scenesDir, "${SkateGameTemplate.SCENE_NAME}.scene").readText()
-            val scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
-            sceneManager.openScenes(listOf(scene))
+            val probe = CameraProbe { from, to, r, exclude ->
+                physics.sphereCast(from, to, r, exclude.getComponent<RigidBody3D>())
+            }
+            val follow = FollowCameraSystem(probe, rig.events)
+            val scene = rig.load(running = listOf(GameObjectManager(), TransformSystem(), physics, follow))
 
             val camera = scene.children.single { it.name == "Camera" }
             val cam = camera.getComponent<FollowCameraComponent>()

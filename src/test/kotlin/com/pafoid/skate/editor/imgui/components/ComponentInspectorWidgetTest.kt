@@ -4,11 +4,11 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
-import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.acceptsName
 import com.pafoid.skate.engine.input.InputActionRef
 import com.pafoid.skate.engine.net.PredictionModelRef
+import com.pafoid.skate.engine.physics3d.LayerMask
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer

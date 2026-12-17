@@ -4,10 +4,11 @@ import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.settings.MocapSettings
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.mocap.Bvh
+import com.pafoid.skate.engine.animation.mocap.MediaPipeJson
 import com.pafoid.skate.engine.animation.mocap.PoseSolver
+import com.pafoid.skate.engine.animation.mocap.Smoothing
 import com.pafoid.skate.engine.animation.mocap.SolveOptions
 import com.pafoid.skate.engine.animation.mocap.SyntheticPose
-import com.pafoid.skate.engine.animation.mocap.Smoothing
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.animation.mocap.MediaPipeJson
 
 class VideoToAnimationControllerTest {
     @TempDir lateinit var dir: File

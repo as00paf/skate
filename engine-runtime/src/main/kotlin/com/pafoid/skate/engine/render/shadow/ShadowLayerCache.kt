@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.shadow
 
-import java.lang.Float as JFloat
 import org.joml.Matrix4f
+import java.lang.Float as JFloat
 
 /**
  * A layer's signature hashes its light matrix and every caster drawn into it, so with a still camera and static casters

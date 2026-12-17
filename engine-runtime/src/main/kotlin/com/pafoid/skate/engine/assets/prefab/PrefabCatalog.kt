@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.assets.prefab
-import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.procedural.MeshBuilder
 import com.pafoid.skate.engine.assets.procedural.PropShapes
-import org.joml.Vector3f
 import com.pafoid.skate.engine.gameplay.skate.prefabs.ObstacleShape
 import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateboardShape
 import com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkShapes
+import org.joml.Vector3f
 
 /** In display order. */
 enum class PrefabCategory { PLAYER, STREET, TRANSITION, GENERIC }

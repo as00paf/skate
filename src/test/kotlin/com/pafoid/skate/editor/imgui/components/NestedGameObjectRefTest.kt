@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
@@ -17,23 +15,18 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class NestedGameObjectRefTest {
     private val scene = Scene("S").apply { addChild(GameObject("SpotCamera")); addChild(GameObject("DroneCam")) }
     private lateinit var engine: Engine
 
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(1200f, 900f, theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1200f, 900f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
         val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
         engine = mockk(relaxed = true) {
             every { stringManager } returns strings
@@ -44,22 +37,18 @@ class NestedGameObjectRefTest {
     @AfterEach
     fun teardown() {
         StringFields.pickerProbe = null
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
     }
 
     private fun frame(skater: SkateStateComponent, tracker: InspectorEditTracker, pick: ((String?) -> Unit) -> Unit = {}): List<String> {
         val drawn = mutableListOf<String>()
         StringFields.pickerProbe = { id, set -> drawn += id; pick(set) }
         val field = SkateStateComponent::class.java.getDeclaredField("spotCamera")
-        ImGui.newFrame()
-        ImGui.begin("Inspector")
-        tracker.track(skater) {
-            ImGui.setNextItemOpen(true)
-            StructuredFields.field(engine, skater, field, "Spot Camera", "component.SkateStateComponent.spotCamera.tooltip")
+        ImGuiTestHarness.windowFrame("Inspector") {
+            tracker.track(skater) {
+                ImGui.setNextItemOpen(true)
+                StructuredFields.field(engine, skater, field, "Spot Camera", "component.SkateStateComponent.spotCamera.tooltip")
+            }
         }
-        ImGui.end()
-        ImGui.render()
         return drawn
     }
 

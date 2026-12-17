@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.render.lighting
 
+import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.lwjgl.BufferUtils
 

@@ -316,19 +316,26 @@ allprojects {
 // Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
 // `check`. Findings older than the linters are in each module's detekt-baseline.xml, so only new ones fail;
 // `detektBaseline` rewrites the baselines. Rules and the reasons for the ones turned off: config/detekt/detekt.yml.
+// :android is linted too when -Pskate.android=true includes it: its main, test and androidTest sources, but
+// not the engine files it compiles from :engine-desktop's sources (build/generated), which that module lints.
 val detektFormatting = libs.detekt.formatting
+fun Project.applyDetekt(vararg sources: String) {
+    apply(plugin = "io.gitlab.arturbosch.detekt")
+    extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+        buildUponDefaultConfig = true
+        parallel = true // parses and checks a module's files in parallel (lint 2.4x faster)
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        baseline = file("detekt-baseline.xml")
+        if (sources.isNotEmpty()) source.setFrom(sources.map { file(it) })
+    }
+    dependencies.add("detektPlugins", detektFormatting)
+    tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
+    tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
+}
 allprojects {
-    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
-        apply(plugin = "io.gitlab.arturbosch.detekt")
-        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
-            buildUponDefaultConfig = true
-            parallel = true // parses and checks a module's files in parallel (lint 2.4x faster)
-            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-            baseline = file("detekt-baseline.xml")
-        }
-        dependencies.add("detektPlugins", detektFormatting)
-        tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
-        tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") { applyDetekt() }
+    pluginManager.withPlugin("org.jetbrains.kotlin.android") {
+        applyDetekt("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
     }
 }
 

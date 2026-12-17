@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.net
 
+import com.pafoid.skate.engine.platform.Lobbies
 import com.pafoid.skate.engine.platform.LobbyInfo
 import com.pafoid.skate.engine.platform.LobbyVisibility
-import com.pafoid.skate.engine.platform.Lobbies
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.platform.PlatformServices
 

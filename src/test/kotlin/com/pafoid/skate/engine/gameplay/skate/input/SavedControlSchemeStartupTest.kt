@@ -7,13 +7,13 @@ import com.pafoid.skate.engine.ui.GameLocale
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 /** The scheme saved in `game.settings.json` runs from the first frame in both hosts, not only in the pause menu. */
 class SavedControlSchemeStartupTest {

@@ -1,14 +1,14 @@
 package com.pafoid.skate.engine.terrain.scatter
 
+import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.TerrainChunkData
+import com.pafoid.skate.engine.terrain.TerrainKey
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.util.zip.DeflaterOutputStream
 import java.util.zip.InflaterInputStream
-import com.pafoid.skate.engine.terrain.ScatterRule
-import com.pafoid.skate.engine.terrain.TerrainChunkData
-import com.pafoid.skate.engine.terrain.TerrainKey
 
 /**
  * Magic `SKSD`, format version, terrain id, world seed and recipe fingerprint, then every chunk delta; deflated. Opaque

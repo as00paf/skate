@@ -1,16 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.animation
 
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.ecs.components.IkChainDef
-import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
+import com.pafoid.skate.editor.animation.controllereditor.BlendKind
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.handlers.projectIn
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterDef
@@ -18,55 +17,38 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
-import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.IkChainDef
+import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.editor.animation.controllereditor.BlendKind
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 
 class AnimatorWindowRenderTest {
 
     @TempDir
     lateinit var dir: File
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     private val asset = AnimationControllerAsset(
         "c", "idle", listOf(StateDef("idle", "idle"), StateDef("run", ""), StateDef("jump", "idle")),
@@ -80,20 +62,19 @@ class AnimatorWindowRenderTest {
     )
 
     private fun frames(window: AnimatorWindow, n: Int = 2) = repeat(n) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(1400f, 700f)
-        window.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(20f, 20f)
+            ImGui.setNextWindowSize(1400f, 700f)
+            window.imgui()
+        }
     }
 
     @Test
     fun EveryPanel_Renders() {
-        val strings = mockk<StringManager>(relaxed = true)
-        every { strings.getString(any()) } answers { firstArg() }
-        every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
-        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
-        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val engine = mockk<Engine>(relaxed = true) {
+            every { stringManager } returns keyStrings(mutableSetOf(), known = false)
+        }
+        val projects = projectIn(dir)
         val file = File(dir, "c.controller.json").apply { writeText(asset.toJson()) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val controller = AnimatorWindowController(
@@ -141,40 +122,24 @@ class AnimatorWindowBlendTreeRenderTest {
     @TempDir
     lateinit var dir: File
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     private fun frames(window: AnimatorWindow, n: Int = 2) = repeat(n) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(1400f, 700f)
-        window.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(20f, 20f)
+            ImGui.setNextWindowSize(1400f, 700f)
+            window.imgui()
+        }
     }
 
     @Test
     fun BlendTrees_Render() {
-        val strings = mockk<StringManager>(relaxed = true)
-        every { strings.getString(any()) } answers { firstArg() }
-        every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
-        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
-        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val engine = mockk<Engine>(relaxed = true) {
+            every { stringManager } returns keyStrings(mutableSetOf(), known = false)
+        }
+        val projects = projectIn(dir)
         val asset = AnimationControllerAsset("c", "walk", listOf(StateDef("walk", "walk"), StateDef("strafe", "walk")))
         val file = File(dir, "c.controller.json").apply { writeText(asset.toJson()) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
@@ -207,11 +172,10 @@ class AnimatorWindowBlendTreeRenderTest {
 
     @Test
     fun IkWeights_Render() {
-        val strings = mockk<StringManager>(relaxed = true)
-        every { strings.getString(any()) } answers { firstArg() }
-        every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
-        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
-        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val engine = mockk<Engine>(relaxed = true) {
+            every { stringManager } returns keyStrings(mutableSetOf(), known = false)
+        }
+        val projects = projectIn(dir)
         val asset = AnimationControllerAsset(
             "c", "walk",
             listOf(StateDef("walk", "walk"), StateDef("ride", "walk", ik = mapOf("Left foot" to 0f, "Gone" to 0.5f))),
@@ -245,32 +209,16 @@ class AnimatorWindowWrittenParametersRenderTest {
     @TempDir
     lateinit var dir: File
 
-    @BeforeEach
-    fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
-    }
-
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
 
     @Test
     fun WrittenParameters_Render() {
-        val strings = mockk<StringManager>(relaxed = true)
-        every { strings.getString(any()) } answers { firstArg() }
-        every { strings.getString(any(), *anyVararg()) } answers { firstArg() }
-        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
-        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val engine = mockk<Engine>(relaxed = true) {
+            every { stringManager } returns keyStrings(mutableSetOf(), known = false)
+        }
+        val projects = projectIn(dir)
         val file = File(dir, "c.controller.json").apply { writeText(AnimationControllerAsset("c", "idle", listOf(StateDef("idle", ""))).toJson()) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val controller = AnimatorWindowController(
@@ -295,11 +243,11 @@ class AnimatorWindowWrittenParametersRenderTest {
     }
 
     private fun frame(window: AnimatorWindow) {
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(1400f, 700f)
-        window.imgui()
-        ImGui.render()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(20f, 20f)
+            ImGui.setNextWindowSize(1400f, 700f)
+            window.imgui()
+        }
     }
 }
 

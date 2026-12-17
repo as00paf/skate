@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
@@ -35,7 +36,6 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals

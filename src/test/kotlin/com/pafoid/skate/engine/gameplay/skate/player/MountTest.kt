@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
-import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.UiNavigationActions
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

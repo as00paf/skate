@@ -67,8 +67,8 @@ jobs:
       - name: Assemble
         run: bash ./gradlew assemble -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
-  # detekt with ktlint's rules on every JVM module (build.gradle.kts, config/detekt/detekt.yml). Each module's
-  # detekt-baseline.xml holds the findings older than the linters, so only a new finding fails. Locally:
+  # detekt with ktlint's rules on every JVM module and :android (build.gradle.kts, config/detekt/detekt.yml). Each
+  # module's detekt-baseline.xml holds the findings older than the linters, so only a new finding fails. Locally:
   # tools/herdr/build.sh lint. The other jobs skip detekt (-x detekt), so a finding fails this job only.
   lint:
     if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
@@ -83,6 +83,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Lint
         run: bash ./gradlew detekt --console=plain --warning-mode=fail
+      # :android exists only with -Pskate.android=true and needs the SDK to configure; detekt itself compiles
+      # nothing, so the platform and build tools are enough (no NDK or CMake). No --warning-mode=fail: AGP's deprecations
+      # are not lint findings. Locally: build.sh lint --module android.
+      - uses: android-actions/setup-android@v3
+        if: success() || failure()
+        with:
+          packages: platforms;android-37.0 build-tools;36.0.0
+      - name: Lint android
+        if: success() || failure()
+        run: bash ./gradlew :android:detekt -Pskate.android=true --console=plain
       - name: Upload lint reports
         if: failure()
         uses: actions/upload-artifact@v4

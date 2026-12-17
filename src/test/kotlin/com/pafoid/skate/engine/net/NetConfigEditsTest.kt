@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.net
 
-import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.engine.getComponent

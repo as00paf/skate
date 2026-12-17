@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import io.mockk.mockk
 import org.joml.Vector3f

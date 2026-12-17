@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.water
 
-import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.ecs.GameObject
@@ -11,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterWaves
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.data.VertexLayouts
+import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.lod.ScreenErrorLod
 import com.pafoid.skate.engine.render.material.ShaderUniformSink
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
