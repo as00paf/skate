@@ -3,7 +3,7 @@ title: CrashBang! online leaderboard (per mountain, top times)
 status: todo
 priority: P2
 assignee: 
-deps: NET-22, CB-2
+deps: SCR-46, CB-2
 note: 
 created: 2026-12-17
 updated: 2026-12-17
