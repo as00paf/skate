@@ -3,7 +3,7 @@ kotlin = "2.0.21"
 lwjgl = "3.3.6"
 libbulletjme = "22.0.3"
 # PHY-17: Jolt Physics through jolt-jni (MIT); pin releases at least two weeks old
-joltjni = "6.2.0"
+joltjni = "8.0.0"
 snaploader = "1.0.0-stable"
 joml = "1.10.8"
 joml-primitives = "1.10.0"
