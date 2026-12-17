@@ -1,28 +1,28 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
-import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ShoreMask
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
+import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.BigIslandTemplate
 import com.pafoid.skate.templates.MarbleRunTemplate
-import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
-import kotlin.test.assertFailsWith
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class SampleTemplatesTest {

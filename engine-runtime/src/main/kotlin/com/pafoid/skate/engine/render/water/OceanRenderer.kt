@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.environment.OceanMask
 import com.pafoid.skate.engine.environment.OceanRuntime
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -28,7 +29,6 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import kotlin.math.cos
 import kotlin.math.sin
 

@@ -1,14 +1,13 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.project.EngineAssetCopier
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.vcs.JGitVcsService
 import com.pafoid.skate.editor.vcs.VcsAuthor
 import com.pafoid.skate.editor.vcs.VcsService
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -16,6 +15,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.newSeed
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.joml.Vector2i

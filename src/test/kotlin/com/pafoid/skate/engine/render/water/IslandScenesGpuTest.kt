@@ -73,12 +73,12 @@ class IslandScenesGpuTest {
     private fun showcase(name: String, eye: Vector3f, at: Vector3f) =
         ParityView(name, BackendParityHarness.SHOWCASE, all) { it.settle(eye, at) }
 
-    /** Foam is pale. */
-    private fun pale(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int, min: Int = PALE): Double {
+    /** Foam is pale: every channel above [PALE]. */
+    private fun pale(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int): Double {
         var n = 0
         for (y in y0 until y1) for (x in x0 until x1) {
             val o = ((HEIGHT - 1 - y) * WIDTH + x) * 4
-            if ((0 until 3).all { (rgba[o + it].toInt() and 0xff) > min }) n++
+            if ((0 until 3).all { (rgba[o + it].toInt() and 0xff) > PALE }) n++
         }
         return n.toDouble() / ((x1 - x0) * (y1 - y0))
     }

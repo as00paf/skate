@@ -1,6 +1,4 @@
 package com.pafoid.skate.engine.gameplay.skate.player
-import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
-
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.StateDef
@@ -10,12 +8,13 @@ import com.pafoid.skate.engine.animation.procedural.HumanoidPoseDef
 import com.pafoid.skate.engine.animation.procedural.PoseKeyDef
 import com.pafoid.skate.engine.animation.procedural.ProceduralClipDef
 import com.pafoid.skate.engine.animation.procedural.TestHumanoid
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
+import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals

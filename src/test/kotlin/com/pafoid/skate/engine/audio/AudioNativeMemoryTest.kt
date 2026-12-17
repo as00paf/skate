@@ -1,12 +1,12 @@
 package com.pafoid.skate.engine.audio
 
 import com.pafoid.skate.architecture.MainSources
-import java.io.File
-import java.io.IOException
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.io.IOException
 
 /** The audio runtime allocates through NativeMemory, not org.lwjgl.system. */
 class AudioNativeMemoryTest {

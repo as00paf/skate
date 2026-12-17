@@ -1,16 +1,16 @@
 package com.pafoid.skate.engine.physics3d
 
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.meta.ModelCollision
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
-import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 

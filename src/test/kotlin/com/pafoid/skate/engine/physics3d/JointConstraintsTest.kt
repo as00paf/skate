@@ -2,8 +2,8 @@ package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.physics3d.constraints.ConeTwistConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
-import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
+import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
 import org.joml.Matrix3f
 import org.joml.Vector3f

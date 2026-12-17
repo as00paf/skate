@@ -6,8 +6,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.serializer
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.serializer
 import org.joml.Quaternionf
 import org.joml.Vector2f
 import org.joml.Vector3f

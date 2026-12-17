@@ -16,10 +16,10 @@ import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
-import java.util.Collections
-import java.util.IdentityHashMap
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * With [windShadows] casters sway and the cascades re-render every frame; without it they cast their rest pose and stay

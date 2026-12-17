@@ -6,8 +6,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
-import java.nio.ByteBuffer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -15,6 +13,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.openal.AL10
 import org.lwjgl.openal.AL11
+import java.io.File
+import java.nio.ByteBuffer
 
 /** Every AL, ALC and EFX call goes through AudioDevice. */
 class AudioDeviceTest {

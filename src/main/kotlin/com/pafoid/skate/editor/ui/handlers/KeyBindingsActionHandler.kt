@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.events.KeyBindingsAction
+import com.pafoid.skate.editor.input.BindingProfileStore
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.InputSettingsOps
 import com.pafoid.skate.editor.operations.runInEditor
-import com.pafoid.skate.editor.events.KeyBindingsAction
-import com.pafoid.skate.editor.input.BindingProfileStore
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputMappings

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.launcher
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 
 class GameGraphicsTest {
 

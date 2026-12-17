@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.windows.project.steamIssueKey
 import com.pafoid.skate.engine.assets.Assets
@@ -10,6 +9,7 @@ import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.platform.SteamSettingsIssue
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

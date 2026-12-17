@@ -1,12 +1,6 @@
 package com.pafoid.skate.templates.showcase
 
-import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -15,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.ComponentType
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,11 +26,7 @@ private val EXCLUDED = mapOf(
 
 /** A new component fails this test until it has a demo or a reason: the coverage list of docs/samples.md. */
 class ShowcaseCoverageTest {
-    private val assets = mockk<AssetsManager>(relaxed = true).also {
-        every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
-        every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
-        every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-    }
+    private val assets = pathEchoAssets()
     private val engine = mockk<Engine>(relaxed = true).also {
         every { it.assetsManager } returns assets
         every { it.logger } returns LoggerService()

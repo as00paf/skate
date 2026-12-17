@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
 import org.junit.jupiter.api.Assertions.assertEquals

@@ -1,17 +1,15 @@
 package com.pafoid.skate.engine.utils
 
-import com.pafoid.skate.engine.project.GameplaySettings
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.meta.AssetId
-import com.pafoid.skate.engine.assets.meta.AssetMeta
-import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
-import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
+import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -20,6 +18,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.project.GameplaySettings
+import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue

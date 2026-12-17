@@ -2,13 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.FakeAudioBackend
@@ -24,6 +17,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.templates.blankAssets
+import com.pafoid.skate.templates.prefabsOver
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
@@ -106,12 +101,8 @@ class AudioUnderwaterShowcaseTest {
     @Test
     fun TheCameraUnderTheShowcasePool_IsMuffled_AndAboveItIsNot() {
         val logger = mockk<LoggerService>(relaxed = true)
-        val assets = mockk<AssetsManager>(relaxed = true).also {
-            every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
-            every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
-            every { it.getTexture(any()) } returns Texture()
-        }
-        val prefabs = PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
+        val assets = blankAssets()
+        val prefabs = prefabsOver(assets)
             .apply { projectAssetsDir = "P\\Assets\\" }
         val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
         val transforms = TransformSystem()

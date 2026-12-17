@@ -4,11 +4,11 @@ import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.data.RenderMode
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.charset.StandardCharsets

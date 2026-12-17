@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.assets
 
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test

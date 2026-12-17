@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.events.MaterialAction
 import com.pafoid.skate.editor.events.UndoRedoAction
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -19,7 +20,6 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import io.mockk.every

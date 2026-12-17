@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.physics3d.ragdoll
 
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
 /** Bone names match with or without a rig prefix (`Hips` finds `mixamorig:Hips`). */

@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.render.material
 
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
-import kotlinx.serialization.Serializable
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.engineJson
+import kotlinx.serialization.Serializable
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File

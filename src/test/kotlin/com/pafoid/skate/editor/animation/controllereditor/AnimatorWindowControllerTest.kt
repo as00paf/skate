@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
 import com.pafoid.skate.engine.animation.graph.ConditionOp
@@ -12,6 +14,7 @@ import com.pafoid.skate.engine.animation.graph.ParameterType
 import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
+import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
@@ -22,9 +25,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
-import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
-import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,7 +36,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.engine.gameplay.CharacterConfigs
 
 class AnimatorWindowControllerTest {
 

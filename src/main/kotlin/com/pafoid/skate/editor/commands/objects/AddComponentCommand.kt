@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SceneComponent
-import com.pafoid.skate.engine.attachComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.ui.UiRequirements
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 
 /**
  * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component), replacing

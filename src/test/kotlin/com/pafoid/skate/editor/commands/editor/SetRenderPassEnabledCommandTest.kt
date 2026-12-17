@@ -5,15 +5,15 @@ import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.CompositeCommand
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.RenderGraphAction
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.handlers.RenderGraphActionHandler
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
-import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
 import com.pafoid.skate.engine.render.renderer.passes.StagedRenderPass
 import io.mockk.every

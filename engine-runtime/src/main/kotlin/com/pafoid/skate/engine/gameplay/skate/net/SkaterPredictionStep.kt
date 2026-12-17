@@ -1,17 +1,17 @@
 package com.pafoid.skate.engine.gameplay.skate.net
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
+import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
+import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
+import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.Quantize
 import com.pafoid.skate.engine.net.TransformReplicator
-import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
-import com.pafoid.skate.engine.gameplay.skate.player.PushTuning
-import com.pafoid.skate.engine.gameplay.skate.player.RideTuning
-import com.pafoid.skate.engine.gameplay.skate.player.SkateState
-import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 
 /** On the wire: `steer:i8 buttons:u8`. */
 data class SkaterNetInput(

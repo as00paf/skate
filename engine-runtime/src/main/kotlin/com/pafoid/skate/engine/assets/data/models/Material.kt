@@ -1,15 +1,15 @@
 package com.pafoid.skate.engine.assets.data.models
 
 import com.pafoid.skate.engine.assets.data.Texture
-import kotlinx.serialization.Contextual
 import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
 import com.pafoid.skate.engine.render.material.MaterialSchema.Companion.Param
 import com.pafoid.skate.engine.render.material.MaterialSchema.Companion.Tex
+import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import java.util.concurrent.atomic.AtomicInteger
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.util.concurrent.atomic.AtomicInteger
 
 @Serializable
 data class Material(

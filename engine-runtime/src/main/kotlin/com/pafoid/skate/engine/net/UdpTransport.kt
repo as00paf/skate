@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.net
 import io.netty.bootstrap.Bootstrap
 import io.netty.buffer.ByteBufUtil
 import io.netty.buffer.Unpooled
-import io.netty.channel.Channel as NettyChannel
 import io.netty.channel.ChannelHandlerContext
 import io.netty.channel.ChannelOption
 import io.netty.channel.SimpleChannelInboundHandler
@@ -14,6 +13,7 @@ import java.net.InetSocketAddress
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.TimeUnit
+import io.netty.channel.Channel as NettyChannel
 
 /**
  * UDP transport on Netty. Netty threads only enqueue received datagrams; everything else runs inside

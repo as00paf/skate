@@ -4,8 +4,7 @@ import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorWindowController
 import com.pafoid.skate.editor.animation.controllereditor.ResolvedController
 import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.editor.settings.EditorSettings
@@ -14,19 +13,19 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.graph.ANY_STATE_NODE
 import com.pafoid.skate.engine.animation.graph.AnimEventDef
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
-import com.pafoid.skate.engine.animation.graph.ConditionOp
-import com.pafoid.skate.engine.animation.graph.ParameterDef
-import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.animation.graph.Blend1DChild
 import com.pafoid.skate.engine.animation.graph.Blend1DDef
 import com.pafoid.skate.engine.animation.graph.Blend2DChild
 import com.pafoid.skate.engine.animation.graph.Blend2DDef
 import com.pafoid.skate.engine.animation.graph.ClipRef
-import com.pafoid.skate.engine.animation.graph.StateDef
-import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
+import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.LayerBlend
 import com.pafoid.skate.engine.animation.graph.LayerDef
 import com.pafoid.skate.engine.animation.graph.MaskPreset
+import com.pafoid.skate.engine.animation.graph.ParameterDef
+import com.pafoid.skate.engine.animation.graph.ParameterType
+import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.animation.graph.TransitionCondition
 import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.assets.Assets
@@ -38,8 +37,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.Animator
 import imgui.ImGui
-import io.mockk.mockk
 import io.mockk.every
+import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -55,22 +54,13 @@ class AnimatorWindowLayoutTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
+        ImGuiTestHarness.open()
     }
 
     @AfterEach
     fun teardown() {
-        ImGuiStyleManager.uiScale = { 1f }
-        ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
+        ImGuiTestHarness.close()
         ImGuiStyleManager.invalidate()
-        ImGui.destroyContext()
     }
 
     private val asset = AnimationControllerAsset(
@@ -159,11 +149,11 @@ class AnimatorWindowLayoutTest {
             case = "$density x$scale ${width.toInt()}x${height.toInt()} $name"
             repeat(3) { frame ->
                 measuring = frame == 2 // the layout settles over the first frames (content size, scrollbars)
-                ImGui.newFrame()
-                ImGui.setNextWindowPos(0f, 0f)
-                ImGui.setNextWindowSize(width, height)
-                window.imgui()
-                ImGui.render()
+                ImGuiTestHarness.frame {
+                    ImGui.setNextWindowPos(0f, 0f)
+                    ImGui.setNextWindowSize(width, height)
+                    window.imgui()
+                }
             }
         }
 

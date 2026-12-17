@@ -1,8 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.input
 
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -11,11 +9,10 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.RumbleManager
 import imgui.ImGui
 import io.mockk.mockk
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.io.File
+import org.junit.jupiter.api.extension.RegisterExtension
 
 class RumbleNarrowDockTest {
     private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
@@ -23,17 +20,12 @@ class RumbleNarrowDockTest {
     private var hasProject = true
     private lateinit var panel: InputTestPanel
 
+    @JvmField
+    @RegisterExtension
+    val imGuiContext = ImGuiTestHarness.PerTest(theme = "dark")
+
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
         val rumble = RumbleManager()
         panel = InputTestPanel(
             strings, EventSystem(), mockk<InputProvider>(relaxed = true), { null }, { null }, { rumble },
@@ -41,23 +33,13 @@ class RumbleNarrowDockTest {
         )
     }
 
-    @AfterEach
-    fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
-    }
-
     private fun overflow(width: Float): Float {
         var scroll = 0f
         repeat(3) {
-            ImGui.newFrame()
-            ImGui.setNextWindowPos(20f, 20f)
-            ImGui.setNextWindowSize(width, 900f)
-            ImGui.begin("Key Bindings")
-            panel.renderRumble(emptyList())
-            scroll = ImGui.getScrollMaxX()
-            ImGui.end()
-            ImGui.render()
+            ImGuiTestHarness.windowFrame("Key Bindings", 20f, 20f, width = width, height = 900f) {
+                panel.renderRumble(emptyList())
+                scroll = ImGui.getScrollMaxX()
+            }
         }
         return scroll
     }

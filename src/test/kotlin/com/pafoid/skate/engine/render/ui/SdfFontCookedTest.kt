@@ -14,9 +14,9 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.ui.FontImportSettings
 import com.pafoid.skate.engine.ui.readFontImportSettings
-import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
+import com.pafoid.skate.engine.utils.Atlas
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals

@@ -2,11 +2,11 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
-import com.pafoid.skate.engine.input.InputContext
-import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 
 data class UiScreenSize(val width: Int, val height: Int)

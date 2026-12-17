@@ -6,13 +6,8 @@ import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
-import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,17 +19,14 @@ import java.io.File
 
 class ErrorReportingTest {
     private val dir: File = kotlin.io.path.createTempDirectory("skate-errors").toFile()
-    private val events = EventSystem()
+    private val rig = EditorSceneRig()
+    private val events = rig.events
     private val shown = mutableListOf<EditorError>().also { list -> events.subscribe<EditorError> { list += it } }
-    private val serializer = Serializer()
-    private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
-    private val engine = mockk<Engine>(relaxed = true).also {
-        every { it.eventSystem } returns events
-        every { it.sceneManager } returns sceneManager
-        every { it.serializer } returns serializer
-    }
+    private val sceneManager = rig.sceneManager
+    private val serializer = rig.serializer
+    private val engine = rig.engine
     private val projects = ProjectManager(engine)
-    private val undo = UndoRedoManager(events, mockk(relaxed = true))
+    private val undo = rig.undo
 
     @AfterEach
     fun cleanup() {

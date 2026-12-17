@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.render.texture
 
 import com.pafoid.skate.engine.utils.WORLD_UP
-import kotlin.math.abs
 import kotlinx.serialization.Serializable
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import kotlin.math.abs
 
 @Serializable
 enum class BillboardMode { NONE, SPHERICAL, CYLINDRICAL }

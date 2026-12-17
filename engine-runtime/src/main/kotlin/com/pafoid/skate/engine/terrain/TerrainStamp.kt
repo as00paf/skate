@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.terrain
 
-import java.util.TreeSet
 import kotlinx.serialization.Serializable
+import java.util.TreeSet
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor

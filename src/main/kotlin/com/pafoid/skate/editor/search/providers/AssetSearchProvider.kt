@@ -1,18 +1,18 @@
 package com.pafoid.skate.editor.search.providers
 
-import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.search.BaseSearchProvider
 import com.pafoid.skate.editor.search.data.SearchCategory
 import com.pafoid.skate.editor.search.data.SearchResult
+import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.PROJECT_SCAN_SKIP_NAMES
-import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabEntry
+import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.engine.core.LoggerService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.pafoid.skate.editor.systems.FileTypeResolver
 
 /**
  * Finds asset files of the open project by file name: models, textures, animations, sounds, prefabs and scripts

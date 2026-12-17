@@ -17,6 +17,7 @@ Kotlin/JVM 17 game engine + editor ("Skate") using LWJGL (OpenGL, GLFW, OpenAL, 
 - Coverage (opt-in): `.\gradlew.bat test testGpu jacocoTestReport` (or `-Pskate.coverage`); report in `build/reports/jacoco/test`. Plain `test` runs without the jacoco agent.
 - Single class: `.\gradlew.bat :test --tests "com.pafoid.skate.architecture.UiMutationPipelineGuardTest"`
 - Single method: `.\gradlew.bat :test --tests "com.pafoid.skate.architecture.EngineLayeringGuardTest.EngineLayering_SceneDoesNotConstructBulletPhysicsDirectly"`
+- Tests live in the module of the code they test (TLG-106, moving slice by slice): `engine-runtime/src/test` for runtime code, `engine-desktop/src/test` for the desktop backends, root `src/test` for the editor, templates and engine tests that need them. Packages and `--tests` patterns are the same everywhere; `tools/herdr/build.sh test --tests P` runs every module holding P (`:test` alone runs only root's).
 - Lint: `.\gradlew.bat detekt` (agents: `tools/herdr/build.sh lint`, one module with `--module M`; the result lists the findings) runs detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; it is part of `check` and has its own CI job. Rules: `config/detekt/detekt.yml`. Reports: `build/reports/detekt` per module. `tools/herdr/build.sh lint --baseline` runs `detektBaseline` in every project (rewrites the baselines; see the Lint rule below for who may).
 
 ## Architecture

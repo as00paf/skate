@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 
 /**

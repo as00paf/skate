@@ -1,15 +1,16 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
-import com.pafoid.skate.editor.events.AnimatorAction
 import com.pafoid.skate.engine.animation.ik.IkChains
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.animation.ik.matchingIkPreset
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
@@ -19,7 +20,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 import imgui.type.ImString
-import com.pafoid.skate.engine.core.StringManager
 import java.util.Collections
 
 private const val IK_SETUP = "component.IkSetup"

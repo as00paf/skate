@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.gizmos
 
-import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.ui.handlers.ComponentFieldActionHandler
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D

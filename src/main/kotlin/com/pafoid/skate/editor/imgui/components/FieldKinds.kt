@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.engine.ecs.components.Component
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -11,7 +12,6 @@ import java.lang.reflect.Modifier
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
-import com.pafoid.skate.editor.commands.objects.ComponentValues
 import java.lang.Boolean as JBoolean
 import java.lang.Double as JDouble
 import java.lang.Float as JFloat

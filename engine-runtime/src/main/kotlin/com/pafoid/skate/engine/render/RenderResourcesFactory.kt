@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
 import com.pafoid.skate.engine.render.renderer.passes.PickingPass
+import com.pafoid.skate.engine.render.renderer.passes.PickingShaders
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.PresentedViewport
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
@@ -156,11 +157,16 @@ class RenderResourcesFactory(
             vaoLoader = vaoLoader,
             shader = { shaders.splash },
             loadTexture = assetsManager::getTexture,
-            bindTarget = {
-                RhiContext.require().commandList()
-                    .beginPass(if (useFbo) frameBuffer.target else null, viewport = splashViewport.of(frameBuffer, useFbo))
+            onTarget = { draw ->
+                val cmd = RhiContext.require().commandList()
+                val target = if (useFbo) frameBuffer.target else null
+                cmd.beginPass(target, viewport = splashViewport.of(frameBuffer, useFbo))
+                try {
+                    draw()
+                } finally {
+                    cmd.endPass()
+                }
             },
-            endTarget = { RhiContext.require().commandList().endPass() },
             targetSize = { frameBuffer.width to frameBuffer.height },
         )
         splashRenderer.initialize()
@@ -285,9 +291,8 @@ class RenderResourcesFactory(
 
         val pickingPass = PickingPass(
             pickingTexture = pickingTexture,
-            pickingShader3D = shaders.picking3D,
+            shaders = PickingShaders(model = shaders.picking3D, sprite = shaders.picking),
             renderer2D = renderer2D,
-            pickingShader = shaders.picking,
             modelRenderer = renderers.model,
             cameraManager = cameraManager,
             extraPicking = { scene -> terrainPass.drawPicking(scene); vegetationPass.drawPicking(scene); waterPass.drawPicking(scene) },

@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.assets.fracture
 
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
@@ -17,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FractureFormat
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas

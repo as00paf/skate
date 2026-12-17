@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
+import com.pafoid.skate.editor.ui.windows.rendergraph.PassTimingStats.BudgetLevel
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.graph.RenderGraph
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
-import com.pafoid.skate.editor.ui.windows.rendergraph.PassTimingStats.BudgetLevel
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue

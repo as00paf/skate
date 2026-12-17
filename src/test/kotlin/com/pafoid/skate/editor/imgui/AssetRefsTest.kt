@@ -1,9 +1,9 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.components.AssetRefs
+import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
 import com.pafoid.skate.engine.ecs.components.AssetRef
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import org.junit.jupiter.api.Assertions.assertEquals

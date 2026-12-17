@@ -47,8 +47,8 @@ The builder sets `ANDROID_HOME` and passes `-Pskate.android=true`. adb always co
 (`<SDK>\platform-tools\adb.exe`), never from `PATH`. A `device` job:
 1. picks its target: an online emulator by default, booting `Medium_Phone_API_37.0` headless (`-no-window -gpu
    host`) when none is online and leaving it running for the next job (the builder owns it). A phone runs only when
-   named: `--serial 37301FDJG004HB` (or `ANDROID_SERIAL` in the builder's environment);
-2. reports the device, e.g. `android device: 37301FDJG004HB (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
+   named: `--serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp` for the Pixel 8 Pro on wireless adb (or `ANDROID_SERIAL` in the builder's environment);
+2. reports the device, e.g. `android device: adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp (Pixel 8 Pro), API 37, arm64-v8a, GL ES 3.2`. The
    version is SurfaceFlinger's `GLES:` line when it has one, else `ro.opengles.version`. A phone whose
    RenderEngine runs on Vulkan, like the Pixel, has no such line;
 3. runs the connected tests on that device (`ANDROID_SERIAL`);
@@ -94,7 +94,8 @@ SwiftShader (which `angle_indirect` also falls back to). Rendering on Android ne
 
 Decision (TLG-12 §9 Q2 revised 2026-12-09): the engine supports GL ES 3.0 with fallbacks (AND-10), so the emulator
 is the device lane's default target. `DeviceToolchainTest` checks GL ES 3.0 or newer and logs the tier. The phone
-(3.2, the full renderer) runs with `build.sh android device --serial 37301FDJG004HB`. The emulator's limit is its host renderer, not the
+(3.2, the full renderer) runs with `build.sh android device --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp` (wireless adb; the
+short serial `37301FDJG004HB` only answers over USB). The emulator's limit is its host renderer, not the
 system image. The `google_apis` image was installed with `cmdline-tools/latest/bin/android.exe sdk install
 system-images/android-37.0/google_apis/x86_64`, because `sdkmanager.bat` splits a package id at its semicolons
 when called from WSL. Its AVD was created from `Medium_Phone.avd/config.ini`: the `android` CLI has no AVD command.
@@ -396,7 +397,7 @@ its own:
 
 | Setting | From the project | Mobile cap (`MobileGraphics.TIER` = `MobileQualityTier.DEFAULT`) |
 |---|---|---|
-| Shadows | `shadowQuality` | `LOW`: one 1024 cascade, no PCF, 6 local layers |
+| Shadows | `shadowQuality` | `LOW`: one 1024 cascade, no PCF; `MobileQualityTier.MOBILE_SHADOWS` (REN-109): sun shadows only, out to 30 m, no spot or point light shadows |
 | Post-processing | `graphicsQuality` | `MEDIUM`: bloom and FXAA, no SSAO |
 | MSAA | `msaaSamples` (0..8) | 0 |
 | LOD pixel error | `lodErrorScale`, else the quality's default | at least 2 |
@@ -410,7 +411,8 @@ On top of the tier, the player sets (`MobileGraphics`, `MobileTiming`, `PlayerAc
 
 - **Local shadow budget.** `ShadowSettings.localUpdatesPerFrame = 2`: a local shadow layer whose light did not move but
   whose casters did waits its turn, so a point light's six faces refresh over three frames. A light that moved or
-  changed layers redraws at once. The desktop keeps the unlimited default.
+  changed layers redraws at once. The desktop keeps the unlimited default. Since REN-109 the tier draws no local
+  shadow layers, so this only applies to a tier that allows them again.
 - **No debug drawing.** `DebugDrawSettings.enabled = false`: navigation, AI and IK debug lines are neither built nor
   drawn, even when a scene turns them on (the Showcase's [AI] area cost about 2% of the frame on the Pixel 8 Pro). The
   desktop keeps them.
@@ -436,6 +438,14 @@ them), then samples the frame thread for 10 s (after the record: stack sampling 
 as `Showcase fps`, `Showcase device` (thermal status, charging, debuggable, hint session), `Showcase update` and
 `Showcase profile` lines (inclusive, self, self by engine caller with its line, and by system: the first engine class `SystemManager` calls) in the job's logcat. It asserts 30 fps on GL ES 3.2 hardware only; on the emulator it records.
 
+The fps check counts only a comparable run (AND-27, `FpsPreconditions`). Before it launches the player the test waits
+up to 3 min for thermal status 0 (a throttled Pixel 8 Pro halves the showcase's fps). During the 15 s record it
+samples the thermal status and battery saver every second, and the resumed activity (`dumpsys activity activities`)
+at both ends. A run that reached thermal status 1 or more, ran with battery saver on or had another app in front logs
+`Showcase fps run invalid: <reasons>` and skips the 30 fps assertion. The rest of the test (pause, stop, context
+loss) still runs. A comparable run logs `Showcase fps run valid`. Charging does not make a run invalid but changes the
+results, so both lines record it.
+
 Emulator `Medium_Phone_API_37.0` (GL ES 3.0 translator, Intel Arc host), 2400x1080, 2026-12-14:
 
 | Run | fps | frame p50 | Main costs (share of the frame thread) |
@@ -460,9 +470,20 @@ local shadow budget, so compare runs by their `Showcase device` line and repeat 
 | Allocation-free `getComponent` / `getAllComponents`, 2 fixed steps, ADPF | 20.8 to 33.6 | bimodal | per-frame lists; physics spiral |
 | Local shadow budget (2 faces a frame) | 24.2 | 40.0 / 51.2 ms | ShadowPass 14 to 19 ms CPU and GPU down to 8.5 |
 | Animation channels grouped once, bones bound per skeleton, bulk palette copy | **33.9, 32.8** | 28.0 / 37.5, 28.8 / 37.9 ms | O(bones²) name searches per skeleton per frame |
+| AND-27 valid runs (thermal 0, power save off, app in front), before REN-109 | 30.4, 28.6 | | none: first runs gated by `FpsPreconditions` |
+| REN-109 baseline, same session (USB charging, thermal 1 by the record) | 22.4 | 42.1 ms / – | ShadowPass 7.7 ms CPU / 8.7 GPU |
+| REN-109: `MOBILE_SHADOWS`, sun shadows only out to 30 m (not charging, thermal 0) | **34.3** | 28.5 / 35.6 ms | local light shadow faces: ShadowPass 2.5 ms CPU / 1.5 GPU; update 28.3 ms |
+| AND-29 confirmation, master 447c83950 + AND-26 (valid run: thermal 0, headroom 0.79, power save off, not charging, 53%) | 27.0 (FAILED the 30 fps check) | 33.9 / 45.3 ms | none; update 36.1 ms, ShadowPass 2.7 ms CPU / 26.1 GPU, GeometryPass 7.2 / 8.8, WaterPass 0.9 / 7.5; physics 16% and animation 8% of the frame thread |
 
-Left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
+After AND-20, left at 32.8 fps (frame thread ~29 ms): systems about half (animation, physics, scripts), then shadows (5.8 ms CPU,
 8.2 GPU), water (7.4 GPU) and geometry. The test measures the debuggable build; a release export is not debuggable.
+
+Rows from AND-27 on are on wireless adb (`--serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp`), 2026-12-16.
+The AND-29 run (job `20261216-180327-android-7c9d`) passed every precondition and still measured 27.0 fps, 7 fps
+under REN-109's 34.3 on the same code path, with the phone shared by four agents that round (it had run other device
+jobs just before, and thermal headroom was already 0.79). Its ShadowPass GPU time (26.1 ms against 1.5) does not match
+its 2.7 ms CPU time: Mali's timer queries may count time spent waiting on earlier work. One valid run is not enough
+to call this a regression; repeat it with the phone idle first.
 
 ### Closing the player (AND-19)
 

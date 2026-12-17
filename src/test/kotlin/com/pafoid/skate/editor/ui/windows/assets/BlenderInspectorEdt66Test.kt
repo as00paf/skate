@@ -7,10 +7,11 @@ import com.pafoid.skate.editor.tools.external.BlenderInstall
 import com.pafoid.skate.editor.tools.external.BlenderSource
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
 import com.pafoid.skate.editor.tools.external.BlenderVersion
+import com.pafoid.skate.editor.ui.windows.settings.BlenderTestMessage
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.engine.core.EventSystem
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -19,7 +20,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import com.pafoid.skate.editor.ui.windows.settings.BlenderTestMessage
 
 class BlenderInspectorEdt66Test {
     @TempDir

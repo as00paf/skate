@@ -1,18 +1,18 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
-import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
-import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import java.io.File
+import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
+import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import java.io.File
 import java.nio.ByteBuffer
 
 /** [gameJar]: `gradlew gameJar` builds one per platform. */

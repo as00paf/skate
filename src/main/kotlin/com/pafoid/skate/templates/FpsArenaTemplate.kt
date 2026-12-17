@@ -4,8 +4,8 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout

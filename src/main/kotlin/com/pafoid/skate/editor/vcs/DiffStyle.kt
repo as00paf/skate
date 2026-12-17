@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.vcs
 
 import com.pafoid.skate.editor.imgui.data.Theme
-import java.util.Locale
 import org.joml.Vector4f
+import java.util.Locale
 
 object DiffStyle {
     enum class Role { HUNK, ADDED, REMOVED, PLAIN }

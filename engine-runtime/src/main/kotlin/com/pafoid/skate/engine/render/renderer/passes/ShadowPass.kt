@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.render.shadow.CascadeFitter
 import com.pafoid.skate.engine.render.shadow.CascadeSplits
 import com.pafoid.skate.engine.render.shadow.LocalShadows
+import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowLayerCache
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
@@ -76,22 +77,23 @@ class ShadowPass(
     override fun execute(scene: Scene) {
         frame.reset()
         val q = quality()
+        val b = ShadowSettings.budget
         frame.quality = q
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
 
         val light = SceneSun.of(scene)?.takeIf { it.castShadows }
         SceneLights.collect(scene, sceneLights, cameraPosition)
-        val localLayers = RhiContext.shaderLimit(ShaderLimits.MAX_LOCAL_SHADOW_LAYERS, q.localLayers)
+        val localLayers = RhiContext.shaderLimit(ShaderLimits.MAX_LOCAL_SHADOW_LAYERS, b.localLayers(q))
         LocalShadows.allocate(sceneLights, cameraPosition, localLayers, frame.localSlots)
-        if (light == null && frame.localSlots.isEmpty()) return
-
-        shadowRenderer.collect(scene)
         layersRendered = 0
         layersSkipped = 0
         layersDeferred = 0
+        if (light == null && frame.localSlots.isEmpty()) return
+
+        shadowRenderer.collect(scene)
         try {
-            if (light != null) renderCascades(light, q)
-            if (frame.localSlots.isNotEmpty()) renderLocal(q)
+            if (light != null) renderCascades(light, q, b)
+            if (frame.localSlots.isNotEmpty()) renderLocal(q, b)
         } finally {
             if (drawing) {
                 shadowRenderer.end()
@@ -101,12 +103,12 @@ class ShadowPass(
         frame.publish()
     }
 
-    private fun renderCascades(light: DirectionalLightComponent, q: ShadowQualityLevel) {
-        if (cascadeMap.ensure(q.cascadeResolution, q.cascadeCount)) cascadeCache.invalidateAll()
+    private fun renderCascades(light: DirectionalLightComponent, q: ShadowQualityLevel, b: ShadowBudget) {
+        if (cascadeMap.ensure(b.cascadeResolution(q), q.cascadeCount)) cascadeCache.invalidateAll()
         val res = cascadeMap.resolution
         val camera = cameraManager.camera
         val near = max(camera.nearPlane, MIN_NEAR)
-        val far = max(near + 1f, min(light.shadowDistance, camera.farPlane))
+        val far = max(near + 1f, min(b.distance(light.shadowDistance), camera.farPlane))
 
         val count: Int
         if (light.autoCalculateBounds) {
@@ -144,8 +146,8 @@ class ShadowPass(
         frame.extraNormalOffset = light.slopeScaledBias
     }
 
-    private fun renderLocal(q: ShadowQualityLevel) {
-        if (localMap.ensure(q.localResolution, q.localLayers)) {
+    private fun renderLocal(q: ShadowQualityLevel, b: ShadowBudget) {
+        if (localMap.ensure(b.localResolution(q), b.localLayers(q))) {
             localCache.invalidateAll()
             localViews.fill(NO_VIEW)
         }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.terrain.deform
 
+import com.pafoid.skate.engine.platform.memory.NativeMemory
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
@@ -10,7 +11,6 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.terrain.surface.TrailStore
-import com.pafoid.skate.engine.platform.memory.NativeMemory
 import java.nio.ByteBuffer
 
 /**

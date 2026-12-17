@@ -2,9 +2,10 @@ package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
@@ -12,15 +13,16 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ShadowMap
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
+import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -38,9 +40,13 @@ class ShadowPassLocalBudgetTest {
     private val lightTransform = Transform(Vector3f(0f, 3f, 0f))
     private val casterTransform = Transform(Vector3f(0.5f, 1f, 0f))
     private var budget = 2
+    private val localMap = ShadowMap()
 
     @BeforeEach fun setUp() { RhiContext.device = device }
-    @AfterEach fun tearDown() { RhiContext.device = null }
+    @AfterEach fun tearDown() {
+        RhiContext.device = null
+        ShadowSettings.budget = ShadowBudget.UNLIMITED
+    }
 
     private fun pass(): ShadowPass {
         val uploaded = loader.loadToVAO(positions = FloatArray(9) { it * 0.1f }, textureCoords = FloatArray(6), normals = FloatArray(9), indices = intArrayOf(0, 1, 2))
@@ -52,7 +58,7 @@ class ShadowPassLocalBudgetTest {
         every { shader.bindUniformBlock(any(), any()) } returns true
         val cameras = CameraManager(EventSystem()).apply { init(scene); update(0f) }
         return ShadowPass(
-            ShadowRenderer(shader), ShadowMap(), ShadowMap(), cameras, ShadowFrame(),
+            ShadowRenderer(shader), ShadowMap(), localMap, cameras, ShadowFrame(),
             quality = { ShadowQualityLevel.LOW }, localUpdatesPerFrame = { budget },
         )
     }
@@ -98,5 +104,17 @@ class ShadowPassLocalBudgetTest {
         pass.frame()
         moveCaster()
         assertEquals(Triple(6, 0, 0), pass.frame())
+    }
+
+    @Test
+    fun theShadowBudget_capsTheLocalMap_andNoLocalLayersMeansNoLocalShadows() {
+        ShadowSettings.budget = ShadowBudget(maxLocalResolution = 256)
+        val pass = pass()
+        assertEquals(Triple(6, 0, 0), pass.frame())
+        assertEquals(256, localMap.resolution, "LOW's 512 is capped")
+
+        ShadowSettings.budget = ShadowBudget(maxLocalLayers = 0)
+        assertEquals(Triple(0, 0, 0), pass.frame(), "no layer to draw a point light into")
+        assertEquals(0, pass.frame.localSlots.size)
     }
 }

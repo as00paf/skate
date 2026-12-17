@@ -1,11 +1,11 @@
 package com.pafoid.skate.engine.gameplay.skate.input
+import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.Keys
-import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
-import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import org.joml.Vector2f
 import kotlin.math.cos
 import kotlin.math.sin
+import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 typealias Step = MainSceneInputRig.Controls.() -> Unit
 

@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.assets.terrain
 
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.loading.AssetReloader
 import com.pafoid.skate.engine.assets.pack.PackedGuids
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainRuntime

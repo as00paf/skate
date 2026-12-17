@@ -1,10 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
-import com.pafoid.skate.editor.imgui.ImGuiStyleManager
-import com.pafoid.skate.editor.imgui.loadFonts
-import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
-import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -20,7 +17,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
-import java.io.File
 
 class SceneHierarchyKeyNavigationRenderTest {
     private val scene = Scene("Nav")
@@ -34,15 +30,7 @@ class SceneHierarchyKeyNavigationRenderTest {
 
     @BeforeEach
     fun setup() {
-        ImGui.createContext()
-        val io = ImGui.getIO()
-        io.iniFilename = null
-        io.loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
-        io.setDisplaySize(1600f, 1000f)
-        io.deltaTime = 1f / 60f
-        ImGuiStyleManager.invalidate()
-        ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
-        ImGuiStyleManager.sync("dark")
+        val io = ImGuiTestHarness.open(theme = "dark")
 
         rows.take(2).forEach { scene.addChild(it) }
         scene.addChild(board)
@@ -64,24 +52,23 @@ class SceneHierarchyKeyNavigationRenderTest {
 
     @AfterEach
     fun teardown() {
-        ImGuiStyleManager.library = ThemeLibrary(emptyList())
-        ImGui.destroyContext()
+        ImGuiTestHarness.close()
     }
 
     private fun frames(n: Int = 3, focus: Boolean = false, focusOther: Boolean = false) = repeat(n) {
         if (focusOther) otherWindow = true
-        ImGui.newFrame()
-        ImGui.setNextWindowPos(20f, 20f)
-        ImGui.setNextWindowSize(400f, 320f)
-        if (focus && it == 0) ImGui.setNextWindowFocus()
-        window.imgui()
-        if (otherWindow) {
-            ImGui.setNextWindowPos(600f, 20f)
-            if (focusOther && it == 0) ImGui.setNextWindowFocus()
-            ImGui.begin("Viewport")
-            ImGui.end()
+        ImGuiTestHarness.frame {
+            ImGui.setNextWindowPos(20f, 20f)
+            ImGui.setNextWindowSize(400f, 320f)
+            if (focus && it == 0) ImGui.setNextWindowFocus()
+            window.imgui()
+            if (otherWindow) {
+                ImGui.setNextWindowPos(600f, 20f)
+                if (focusOther && it == 0) ImGui.setNextWindowFocus()
+                ImGui.begin("Viewport")
+                ImGui.end()
+            }
         }
-        ImGui.render()
     }
 
     private fun press(imguiKey: Int, glfwKey: Int) {

@@ -13,8 +13,8 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.createDefaultScenes
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach

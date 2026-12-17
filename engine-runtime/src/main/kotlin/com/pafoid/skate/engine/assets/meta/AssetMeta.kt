@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.assets.meta
 
-import kotlinx.serialization.Serializable
 import com.pafoid.skate.engine.assets.serialization.engineJson
+import kotlinx.serialization.Serializable
 import java.io.File
 
 /** Bump [CURRENT_SCHEMA] and add a migration when the format changes. */

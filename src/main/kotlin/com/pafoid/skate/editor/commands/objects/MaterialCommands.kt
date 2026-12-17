@@ -1,14 +1,14 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
-import com.pafoid.skate.engine.ecs.ComponentRef
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
+import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import org.joml.Vector3f
 import org.joml.Vector4f

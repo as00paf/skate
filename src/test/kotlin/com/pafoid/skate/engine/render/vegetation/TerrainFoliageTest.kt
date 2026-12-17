@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.vegetation
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
@@ -20,7 +21,6 @@ import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterPlacer
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach

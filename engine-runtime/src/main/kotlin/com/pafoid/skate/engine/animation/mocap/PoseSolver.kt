@@ -6,11 +6,11 @@ import com.pafoid.skate.engine.animation.edit.LegChain
 import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkKey
 import com.pafoid.skate.engine.animation.edit.SkTrack
+import com.pafoid.skate.engine.animation.mocap.MocapSkeleton.side
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.animation.mocap.MocapSkeleton.side
 import org.joml.Matrix3f
 import org.joml.Quaternionf
 import org.joml.Vector3f

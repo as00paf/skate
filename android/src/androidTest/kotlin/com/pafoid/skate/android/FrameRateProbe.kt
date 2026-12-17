@@ -19,7 +19,10 @@ import com.pafoid.skate.engine.render.shadow.ShadowSettings
  * test thread logs `<label> fps`, `<label> update` and `<label> profile` lines, the device record (docs/android.md).
  */
 class FrameRateProbe(private val label: String) {
-    class Result(val fps: Double, val gles32: Boolean)
+    /** [invalidReasons]: why the run is not comparable ([FpsPreconditions]); empty when it is. */
+    class Result(val fps: Double, val gles32: Boolean, val invalidReasons: List<String>) {
+        val valid: Boolean get() = invalidReasons.isEmpty()
+    }
 
     private val times = LongArray(MAX_FRAMES)
     @Volatile private var frames = 0
@@ -49,15 +52,25 @@ class FrameRateProbe(private val label: String) {
 
     /**
      * Waits [warmupMs] (terrain streaming and shader warm-up settle), records frames for [measureMs], then samples the
-     * frame thread's stack for [PROFILE_MS].
+     * frame thread's stack for [PROFILE_MS]. The phone's state is sampled at the measurement's ends (with the app in
+     * front) and every second of it (thermal status, battery saver): a run it makes not comparable reports why.
      */
     fun measure(warmupMs: Long = WARMUP_MS, measureMs: Long = MEASURE_MS): Result {
         check(frameThread != null) { "no frame yet" }
         Thread.sleep(warmupMs)
+        val run = FpsPreconditions(DeviceState.ownPackage).run()
+        run.sample(DeviceState.read(withForeground = true))
         // Frames first, then the profile: sampling suspends the frame thread to walk its stack, and that costs frames
         recording = true
-        Thread.sleep(measureMs)
+        val end = System.nanoTime() + measureMs * 1_000_000L
+        while (true) {
+            val left = (end - System.nanoTime()) / 1_000_000L
+            if (left <= 0) break
+            Thread.sleep(minOf(left, STATE_SAMPLE_MS))
+            run.sample(DeviceState.read())
+        }
         recording = false
+        run.sample(DeviceState.read(withForeground = true))
         Thread.sleep(SETTLE_MS)
         val profile = sample(PROFILE_MS)
         val count = frames.coerceAtMost(MAX_FRAMES)
@@ -77,6 +90,19 @@ class FrameRateProbe(private val label: String) {
                 ),
         )
         Log.i(PlayerActivity.TAG, "$label device: ${deviceState()}")
+        val reasons = run.invalidReasons
+        if (reasons.isEmpty()) {
+            Log.i(
+                PlayerActivity.TAG,
+                "$label fps run valid: thermal 0, battery saver off, app in front " +
+                    "(${run.samples} samples, charging ${run.charging})",
+            )
+        } else {
+            Log.w(
+                PlayerActivity.TAG,
+                "$label fps run invalid: ${reasons.joinToString("; ")} (charging ${run.charging})",
+            )
+        }
         Log.i(
             PlayerActivity.TAG,
             "%s update %.1f ms per frame (systems + passes); passes (ms per frame): %s"
@@ -84,7 +110,7 @@ class FrameRateProbe(private val label: String) {
         )
         // One line per section: logcat cuts a line at about 4 KB
         profile.lines().forEach { Log.i(PlayerActivity.TAG, "$label profile: $it") }
-        return Result(fps, gles32)
+        return Result(fps, gles32, reasons)
     }
 
     /** Runs differ with the phone's temperature and power: a throttled or battery-saving run is not comparable. */
@@ -180,6 +206,7 @@ class FrameRateProbe(private val label: String) {
         const val PROFILE_MS = 10_000L
         const val MAX_FRAMES = 4_096
         const val SAMPLE_MS = 5L
+        const val STATE_SAMPLE_MS = 1_000L
         const val PROFILE_LINES = 60
         const val ENGINE_PACKAGE = "com.pafoid.skate."
     }

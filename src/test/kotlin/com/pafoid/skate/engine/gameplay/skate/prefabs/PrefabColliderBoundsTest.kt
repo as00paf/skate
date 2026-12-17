@@ -3,6 +3,9 @@ import com.jme3.bounding.BoundingBox
 import com.jme3.bullet.collision.shapes.CompoundCollisionShape
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
+import com.pafoid.skate.engine.assets.prefab.PrefabCategory
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
@@ -17,7 +20,6 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.bullet.BulletRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
-import com.jme3.math.Vector3f as JmeVector3f
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -27,9 +29,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.File
-import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
-import com.pafoid.skate.engine.assets.prefab.PrefabCategory
-import com.pafoid.skate.engine.assets.prefab.PrefabType
+import com.jme3.math.Vector3f as JmeVector3f
 
 /** Props neither sink into the ground nor float: the collision Bullet builds fills the visible mesh. */
 class PrefabColliderBoundsTest {

@@ -8,16 +8,16 @@ import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiContext
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
-import com.pafoid.skate.engine.render.rhi.RhiContext
 
 /**
  * The origin axes lie on the floor and the debug shader never moves vertices: shifting vertex positions drew the axes
