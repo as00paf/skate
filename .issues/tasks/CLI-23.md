@@ -1,8 +1,8 @@
 id: CLI-23
 title: Capture script start is deterministic (StreamedTerrainCaptureGpuTest one frame off)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: REN-115
 note: 
 created: 2026-12-16

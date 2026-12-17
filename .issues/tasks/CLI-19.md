@@ -1,6 +1,6 @@
 id: CLI-19
 title: Scenario image expectations against baselines (diff PNG, --update-baselines)
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: CLI-18, REN-114
