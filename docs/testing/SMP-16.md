@@ -1,8 +1,8 @@
 # SMP-16: Three scenarios for QA-69 (vehicle brake, vehicle steer, MainScene swim)
 
 What changed: new projects get three more headless scenarios (docs/scenarios.md). They cover what
-FeatureShowcaseDrivingTest and SkaterSwimMainSceneTest checked end to end (docs/design/QA-69.md §4), so QA can delete
-those two classes.
+the Feature Showcase driving test and the Skate MainScene swim test checked end to end (docs/design/QA-69.md §4), and
+replace them: QA-69 deleted both test classes.
 
 | Scenario | Input (project actions) | Passes when |
 |---|---|---|
