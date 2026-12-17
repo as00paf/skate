@@ -88,6 +88,16 @@ install's jars carry (templates/ai/). The result prints the bin paths of skate a
                              disk the engine runs from; else <spool>/dist)
   SKATE_BUILDER_DIST_SHELL   command that runs an installed launcher, split on spaces, given bin/<name> (default:
                              cmd.exe /c on bin\\<name>.bat); tests use a fake
+
+Scenario lane (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs
+`skate test` (CLI-18, docs/scenarios.md) from the worktree's dist install through `builder.py scenario-run`: no Gradle,
+no tree snapshot, no host-failure retry. The client refuses it until build.sh dist installed a CLI for the worktree.
+Scenario jobs have their own slots beside the Gradle ones and stay one job per worktree; a job whose scenarios render
+(expect.images, or `seconds` with --windowed) is GPU-serial like the gpu, device and run lanes. The result lists each
+scenario, the failed expectations (path:line: message) and the commit the install was built from, with a warning when
+it is not the worktree's HEAD. Environment:
+  SKATE_BUILDER_SCENARIO_SLOTS  scenario jobs at once (default 2)
+  SKATE_BUILDER_TIMEOUT_SCENARIO  wall-clock limit (default 900 s)
 """
 from __future__ import annotations
 
@@ -117,10 +127,10 @@ PROTOCOL = 1
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
                             "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
-                            "run.input", "run.editor_input", "dist", "task_tests"})
+                            "run.input", "run.editor_input", "dist", "task_tests", "scenario"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
-LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
+LANES = ("unit", "gpu", "full", "android", "apk", "device", "run", "scenario")
 ANDROID_LANES = ("android", "apk", "device")
 # build.sh android <sub>: lane and Gradle tasks. apk runs one at a time, device is serial and never beside the GPU lane.
 ANDROID_VERBS = {
@@ -132,7 +142,8 @@ ANDROID_VERBS = {
     "template": ("apk", [":android:playerTemplate"]),  # release APK -> build/libs/skate-player.apk
     "device": ("device", [":android:connectedDebugAndroidTest"]),
 }
-LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400, "run": 1800}
+LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk": 1800, "device": 2400, "run": 1800,
+                 "scenario": 900}
 # Lanes that use the host GPU or the screen: one of them at a time (AND-1, TLG-89).
 GPU_LANES = {"gpu", "device", "run"}
 # build.sh run <target> (TLG-89): the Gradle task that opens its window.
@@ -147,6 +158,10 @@ DIST_GAME_JARS = "build/libs/skate-game*.jar"
 DIST_KIT = "templates/ai/"
 DIST_TAG = "[dist]"
 DIST_CLI_MAIN = "com.pafoid.skate.cli.SkateCliKt"  # bin/skate's main class; an older dist's bin/skate was the editor
+SCENARIO_TAG = "[scenario]"
+SCENARIO_SLOTS = 2  # scenario jobs at once (TLG-131): beside the Gradle slots, not in them
+SCENARIO_DIR = "Scenarios"  # ScenarioFiles.DIR
+SCENARIO_EXT = ".scenario.json"  # ScenarioFiles.EXTENSION
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
@@ -268,7 +283,8 @@ def requester_for(worktree: Path) -> str:
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
-                  android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False) -> dict:
+                  android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False,
+                  scenario: dict | None = None) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
@@ -277,6 +293,12 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     root_only = module == "root"
     if root_only:
         module = ""
+    if scenario and verb != "scenario":
+        raise ValueError("--windowed and --update-baselines apply to scenario only")
+    if verb == "scenario":
+        if module or root_only or tests or rerun or rhi or ci or profile or serial or run or baseline:
+            raise ValueError("scenario takes a project, scenario files, --windowed and --update-baselines")
+        return scenario_request(worktree, scenario or {})
     if verb == "android":
         return android_request(worktree, android, module, tests or [], rerun, bool(rhi or ci or profile), serial)
     if verb == "run":
@@ -783,6 +805,17 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
         raise ValueError("--scene and --play need --project <dir> (without it the editor reopens its last project)")
     if scene and not re.fullmatch(r"[A-Za-z0-9_. -]+", scene):
         raise ValueError(f"bad --scene '{scene}' (a scene name, as the Hierarchy shows it)")
+    out: dict = {"project": str(project_file(worktree, project))}
+    if scene:
+        out["scene"] = scene
+    if play:
+        out["play"] = True
+    return out
+
+
+def project_file(worktree: Path, project: str) -> Path:
+    """The .skateproject file [project] names: the file itself, or a folder holding exactly one; relative to the
+    worktree. Raises ValueError otherwise."""
     path = Path(project) if Path(project).is_absolute() else worktree / project
     if path.is_dir():
         found = sorted(path.glob("*.skateproject"))
@@ -793,12 +826,55 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
     elif not (path.is_file() and path.suffix == ".skateproject"):
         raise ValueError(f"no project at {path}: give a project folder or its .skateproject file (create a sample "
                          "with: skate sample --dir <folder>)")
-    out: dict = {"project": str(path.resolve())}
-    if scene:
-        out["scene"] = scene
-    if play:
-        out["play"] = True
-    return out
+    return path.resolve()
+
+
+def scenario_request(worktree: Path, spec: dict) -> dict:
+    """`build.sh scenario <project> [<scenario>...]` (TLG-131): `skate test` from the worktree's dist install (build.sh
+    dist), no Gradle, on the scenario lane. GPU-serial ("gpu") only when a scenario renders: an `expect.images`
+    capture, or a windowed (`seconds`) scenario with --windowed; the others run beside anything."""
+    project = project_file(worktree, spec.get("project", "")).parent
+    files = []
+    for name in spec.get("files") or []:
+        path = Path(name)
+        if not path.is_absolute():
+            path = worktree / name if (worktree / name).is_file() else project / name
+        if not path.is_file():
+            raise ValueError(f"no scenario file {name} (relative to the worktree or the project {project})")
+        files.append(path.resolve())
+    windowed = bool(spec.get("windowed"))
+    chosen = files or sorted((project / SCENARIO_DIR).rglob("*" + SCENARIO_EXT))
+    if not chosen:
+        raise ValueError(f"{project} has no {SCENARIO_DIR}/**/*{SCENARIO_EXT} (docs/scenarios.md)")
+    dest = dist_dir(worktree)
+    try:
+        is_cli = DIST_CLI_MAIN in dist_launcher_file(dest, "skate").read_text(errors="replace")
+    except OSError:
+        is_cli = False
+    if not is_cli:
+        raise ValueError(f"no skate CLI installed for this worktree at {dest}: run build.sh dist first (scenarios run "
+                         "on the dist install, without Gradle)")
+    rendering = [f for f in chosen if scenario_renders(f, windowed)]
+    who = requester_for(worktree)
+    return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "scenario", "tasks": [], "tests": [],
+            "rerun": False, "env": {}, "profile": False,
+            "scenario": {"project": str(project), "files": [str(f) for f in files], "count": len(chosen),
+                         "windowed": windowed, "update_baselines": bool(spec.get("update_baselines")),
+                         "gpu": bool(rendering), "rendering": [f.name for f in rendering], "dist": str(dest)},
+            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+
+
+def scenario_renders(path: Path, windowed: bool) -> bool:
+    """Whether the scenario draws on the GPU: `expect.images` (scene.capture), or `seconds` (the real game in a window)
+    when windowed ones run. A file that is not a JSON object renders nothing (skate test reports it invalid)."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    expect = data.get("expect")
+    return (isinstance(expect, dict) and expect.get("images") is not None) or (windowed and "seconds" in data)
 
 
 def run_automation(worktree: Path, target: str, spec: dict) -> dict:
@@ -852,7 +928,8 @@ def request_key(req: dict) -> tuple:
     return (req["worktree"], tuple(req["tasks"]), tuple(req["tests"]), req["rerun"],
             json.dumps(req.get("task_tests") or {}, sort_keys=True),
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
-            json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")))
+            json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")),
+            json.dumps(req.get("scenario") or {}, sort_keys=True))
 
 
 def new_id(req: dict) -> str:
@@ -1000,6 +1077,13 @@ def classify(log: str) -> str | None:
 
 
 # Paths that cannot change a build: editing them during a run does not make the result stale.
+def gpu_bound(job: dict) -> bool:
+    """Whether the job uses the host GPU or screen: the GPU-serial lanes, and a scenario job that renders (TLG-131)."""
+    if job.get("lane") == "scenario":
+        return bool((job.get("scenario") or {}).get("gpu"))
+    return job.get("lane") in GPU_LANES
+
+
 def build_relevant(path: str) -> bool:
     return not (path.startswith("docs/") or path.lower().endswith(".md"))
 
@@ -1170,6 +1254,8 @@ class Server:
             kill_windows_gradle(job["worktree"])
             if job.get("lane") == "run":
                 stop_run_app(self.job_dir(job["id"]))
+            if job.get("lane") == "scenario":
+                kill_windows_java(job["scenario"]["dist"])
             # launch() already counted the interrupted run in attempts; restarts count on their own (TLG-98).
             job.setdefault("infra", []).append("builder_restarted")
             if job["infra"].count("builder_restarted") >= MAX_ATTEMPTS:
@@ -1268,16 +1354,19 @@ class Server:
             return False
         if job["lane"] == "full":
             return not running
-        if len(running) >= self.slots:
+        # TLG-131: scenario jobs run no Gradle: they have their own slots and leave the Gradle slots alone
+        scenario = job["lane"] == "scenario"
+        cap = int(env_float("SKATE_BUILDER_SCENARIO_SLOTS", SCENARIO_SLOTS)) if scenario else self.slots
+        if sum((r.job["lane"] == "scenario") == scenario for r in running) >= max(1, cap):
             return False
         if any(r.job["requester"] == job["requester"] or r.job["worktree"] == job["worktree"] for r in running):
             return False
         if any(wt == job["worktree"] for wt, _ in self.finishing.values()):
             return False  # the last job's end snapshot of this worktree is still being taken
         lanes = {r.job["lane"] for r in running}
-        # The GPU tests, the emulator and a window session share the host GPU and screen: one of them at a time
-        # (AND-1, TLG-89).
-        if job["lane"] in GPU_LANES and lanes & GPU_LANES:
+        # The GPU tests, the emulator, a window session and a rendering scenario job share the host GPU and screen:
+        # one of them at a time (AND-1, TLG-89, TLG-131).
+        if gpu_bound(job) and any(gpu_bound(r.job) for r in running):
             return False
         if job["lane"] == "apk" and "apk" in lanes:
             return False
@@ -1343,8 +1432,12 @@ class Server:
         if not Path(job["worktree"]).is_dir():
             self.complete(r, "refused", note=f"worktree {job['worktree']} does not exist")
             return
-        cmd = gradle_cmd() + gradle_args(job, r.flags)
-        if job["lane"] == "device":
+        cmd = gradle_cmd() + gradle_args(job, r.flags) if job["lane"] != "scenario" else []
+        if job["lane"] == "scenario":
+            # TLG-131: no Gradle at all, the worktree's dist install runs skate test
+            cmd = [sys.executable, str(Path(__file__).resolve()), "scenario-run", str(self.job_dir(job["id"])),
+                   json.dumps(job["scenario"])]
+        elif job["lane"] == "device":
             cmd = [sys.executable, str(Path(__file__).resolve()), "device-run", str(self.job_dir(job["id"])), "--", *cmd]
         elif job["lane"] == "run":
             cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
@@ -1368,7 +1461,8 @@ class Server:
         if r.proc is None:
             # TLG-133: a guards job starts Gradle beside its start snapshot instead of after it (git status on /mnt/c
             # takes 5-13 s, a third of a warm guards run); Gradle reads no source before its configuration ends.
-            ready = self.tree_snapshot_ready(r) or is_guards(r.job)
+            # TLG-131: a scenario job runs the dist install, not the tree: no snapshot.
+            ready = r.job["lane"] == "scenario" or self.tree_snapshot_ready(r) or is_guards(r.job)
             if now >= r.not_before and ready:
                 self.launch(r, now)
             return
@@ -1384,7 +1478,8 @@ class Server:
             self.complete(r, "passed")
             return
         log_text = self.read_log(r.id, since_attempt=True)
-        infra = classify(log_text)
+        # TLG-131: the host failures classify() knows are Gradle's; a scenario job's failure is the scenario's
+        infra = classify(log_text) if r.job["lane"] != "scenario" else None
         last = r.job["attempts"] >= MAX_ATTEMPTS
         if infra == "stale_classes" and (last or "stale_classes" in r.job["infra"]):
             infra = None  # a clean rebuild failed the same way: the code's own failure
@@ -1458,6 +1553,9 @@ class Server:
                 except subprocess.TimeoutExpired:
                     continue
         r.proc = None
+        if r.job["lane"] == "scenario":
+            kill_windows_java(r.job["scenario"]["dist"])  # the skate JVM outlives cmd.exe
+            return
         kill_windows_gradle(r.job["worktree"])
         if r.job["lane"] == "run":
             stop_run_app(self.job_dir(r.id))
@@ -1517,6 +1615,10 @@ class Server:
             dist = read_json(self.job_dir(job["id"]) / "dist.json")
             if dist:
                 result["dist"] = dist
+        if job.get("lane") == "scenario":
+            report = read_json(self.job_dir(job["id"]) / "scenario.json")
+            if report:
+                result["scenario"] = report
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
 
@@ -1764,6 +1866,8 @@ def format_result(res: dict) -> str:
         lines.append(f"video: {res['video']}")
     if res.get("dist"):
         lines += format_dist(res["dist"])
+    if res.get("scenario"):
+        lines += format_scenario(res["scenario"])
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
@@ -2671,6 +2775,110 @@ def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None,
     return EXIT_OK if report["starts"] else EXIT_FAILED
 
 
+# ------------------------------------------------------------------------------------------------------------ scenario
+
+def launcher_path(path: str) -> str:
+    """A path as the installed launcher reads it: Windows through cmd.exe, as it is with SKATE_BUILDER_DIST_SHELL."""
+    return path if os.environ.get("SKATE_BUILDER_DIST_SHELL") else windows_path(path)
+
+
+def scenario_command(spec: dict) -> list[str]:
+    """`skate test <project> [<scenario>...] [--windowed] [--update-baselines]` from the dist install."""
+    return (dist_launcher(Path(spec["dist"]), "skate") + ["test", launcher_path(spec["project"])]
+            + [launcher_path(f) for f in spec.get("files") or []]
+            + (["--windowed"] if spec.get("windowed") else [])
+            + (["--update-baselines"] if spec.get("update_baselines") else []))
+
+
+def scenario_output(text: str) -> dict | None:
+    """scenario.run's result in skate test's output: the last line that is a JSON object with "scenarios"."""
+    for line in reversed(text.splitlines()):
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            data = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(data, dict) and isinstance(data.get("scenarios"), list):
+            return data
+    return None
+
+
+def scenario_run(job_dir: Path, spec: dict, worktree: Path | None = None, say=None) -> int:
+    """The scenario job's command (TLG-131): skate test from the worktree's dist install, its output in the log, its
+    report in <job dir>/scenario.json with the install's commit beside the worktree's. 0 when every scenario passed."""
+    say = say or (lambda m: print(f"{SCENARIO_TAG} {m}", flush=True))
+    wt = worktree or Path.cwd()
+    dest = Path(spec["dist"])
+    installed = read_json(dest / "dist.json") or {}
+    report: dict = {"project": spec["project"], "dist": str(dest), "dist_head": installed.get("head", ""),
+                    "dist_installed": installed.get("installed", ""), "worktree_head": head_of(str(wt)),
+                    "gpu": bool(spec.get("gpu")), "rendering": spec.get("rendering") or []}
+    try:
+        is_cli = DIST_CLI_MAIN in dist_launcher_file(dest, "skate").read_text(errors="replace")
+    except OSError:
+        is_cli = False
+    if not is_cli:
+        report["error"] = f"no skate CLI installed at {dest}: run build.sh dist"
+        say(report["error"])
+        write_json(job_dir / "scenario.json", report)
+        return EXIT_FAILED
+    cmd = scenario_command(spec)
+    say(f"{shlex.join(cmd)} (dist {report['dist_head'][:9] or 'of unknown commit'})")
+    started = time.time()
+    lines: list[str] = []
+    try:
+        proc = subprocess.Popen(cmd, cwd=dest, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                errors="replace", stdin=subprocess.DEVNULL)
+    except OSError as e:
+        report["error"] = f"skate did not start: {e}"
+        write_json(job_dir / "scenario.json", report)
+        return EXIT_FAILED
+    for line in proc.stdout:
+        lines.append(line)
+        sys.stdout.write(line)
+        sys.stdout.flush()
+    code = proc.wait()
+    report["exit"] = code
+    report["seconds"] = round(time.time() - started, 1)
+    data = scenario_output("".join(lines))
+    if data is None:
+        tail = [ln.rstrip() for ln in lines if ln.strip()][-5:]
+        report["error"] = f"skate test exited with {code} and printed no scenario results" + (
+            ": " + " | ".join(tail) if tail else "")
+    else:
+        for key in ("passed", "failed", "skipped", "scenarios", "errors"):
+            report[key] = data.get(key)
+    write_json(job_dir / "scenario.json", report)
+    say(f"exit {code} in {report['seconds']:g} s")
+    return EXIT_OK if code == 0 and data is not None else EXIT_FAILED
+
+
+def format_scenario(rep: dict) -> list[str]:
+    """build.sh scenario (TLG-131): totals, one line per scenario, the failed expectations as path:line: message,
+    and which commit the dist install was built from."""
+    lines = []
+    if rep.get("error"):
+        lines.append(f"scenario: {rep['error']}")
+    if rep.get("scenarios") is not None:
+        lines.append(f"scenarios: {rep.get('passed', 0)} passed, {rep.get('failed', 0)} failed, "
+                     f"{rep.get('skipped', 0)} skipped in {rep.get('seconds', 0):g} s ({rep['project']})")
+        for sc in rep["scenarios"]:
+            note = f"  ({sc['note']})" if sc.get("note") else ""
+            lines.append(f"  {sc.get('status', '?'):4} {sc.get('mode', '?'):8} {sc.get('path', '?')}{note}")
+        for e in rep.get("errors") or []:
+            lines.append(f"FAILED {e.get('path')}:{e.get('line')}: {e.get('message')}")
+    lines.append("GPU-serial: " + (", ".join(rep["rendering"]) + " render" if rep.get("gpu") else "no (nothing renders)"))
+    dist_head, wt_head = rep.get("dist_head", ""), rep.get("worktree_head", "")
+    lines.append(f"dist: {rep.get('dist')} (built from {dist_head[:9] or 'an unknown commit'}"
+                 + (f" at {rep['dist_installed']}" if rep.get("dist_installed") else "") + ")")
+    if dist_head and wt_head and not (dist_head.startswith(wt_head) or wt_head.startswith(dist_head)):
+        lines.append(f"WARNING: the dist install is from {dist_head[:9]}, the worktree is at {wt_head[:9]}: run "
+                     "build.sh dist to test your latest commits")
+    return lines
+
+
 def finish_gradle(proc: subprocess.Popen, code: int) -> int:
     """Waits for Gradle to end once the app is gone (it ends with the app), stopping it after 120 s."""
     try:
@@ -2738,6 +2946,11 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       worktree (installDist, gameJar) into one stable folder outside every worktree, replaced on each run
       (%LOCALAPPDATA%\\skate-builder\\dist\\<worktree>); prints the paths of skate and skate-mcp, skate --version and
       the AI kit the install carries
+  scenario PROJECT [SCENARIO]... [--windowed] [--update-baselines]       (TLG-131) skate test from this worktree's
+      dist install (build.sh dist first), no Gradle: every PROJECT/Scenarios/**/*.scenario.json, or the SCENARIO
+      files (relative to the worktree or the project); prints each scenario and the failed expectations as
+      path:line: message. Own lane beside the Gradle jobs; GPU-serial only when a scenario renders (expect.images, or
+      a windowed one with --windowed); warns when the install is older than the worktree's HEAD
   wait ID | status [ID] | log ID [--failed] | cancel ID | ping
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
@@ -2757,6 +2970,7 @@ def client(argv: list[str], out=print) -> int:
     affected, list_only, changed = "", False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
+    scenario: dict = {}
     i = 0
     while i < len(rest):
         a = rest[i]
@@ -2809,6 +3023,8 @@ def client(argv: list[str], out=print) -> int:
             run["video"] = True
         elif a == "--play":
             run["play"] = True
+        elif a in ("--windowed", "--update-baselines"):
+            scenario[a[2:].replace("-", "_")] = True
         elif a == "--baseline":
             baseline = True
         elif a == "--allow-wide":
@@ -2874,6 +3090,12 @@ def client(argv: list[str], out=print) -> int:
             out(f"refused: run takes one target ({' or '.join(RUN_TARGETS)}).\n{USAGE}")
             return EXIT_USAGE
         run["target"] = positional.pop()
+    if verb == "scenario":
+        if not positional:
+            out(f"refused: scenario takes a project folder, then scenario files (default: all of them).\n{USAGE}")
+            return EXIT_USAGE
+        scenario["project"], scenario["files"] = positional[0], positional[1:]
+        positional = []
     if positional:
         out(f"refused: unexpected argument '{positional[0]}'. Agents never run raw Gradle tasks: open the editor or a "
             f"game with build.sh run editor|game.\n{USAGE}")
@@ -2917,7 +3139,7 @@ def client(argv: list[str], out=print) -> int:
             return EXIT_OK
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
-                            run, baseline)
+                            run, baseline, scenario)
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")
@@ -3048,6 +3270,12 @@ def main(argv: list[str]) -> int:
             print("usage: builder.py dist-install <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
         return dist_install(Path(argv[1]), argv[3:])
+    if argv and argv[0] == "scenario-run":
+        # Internal: the scenario lane's job command, `scenario-run <job dir> <spec json>`, run in the worktree.
+        if len(argv) != 3:
+            print("usage: builder.py scenario-run <job dir> <spec json>", file=sys.stderr)
+            return EXIT_USAGE
+        return scenario_run(Path(argv[1]), json.loads(argv[2]))
     if argv and argv[0] == "run-session":
         # Internal: the run lane's job command, `run-session <job dir> <spec json> -- <gradle command...>`.
         if len(argv) < 5 or argv[3] != "--":

@@ -2,6 +2,7 @@
 """Offline tests of skate-builder (TLG-33) against a fake Gradle. Run: tools/herdr/builder.test.sh"""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -2355,6 +2356,187 @@ class BuilderTest(unittest.TestCase):
         self.assertGreater(after["heartbeat"], before["heartbeat"])
         self.assertEqual({k: v for k, v in before.items() if k != "heartbeat"},
                          {k: v for k, v in after.items() if k != "heartbeat"})
+
+    # ---- scenario lane (TLG-131)
+    FAKE_SKATE_TEST = textwrap.dedent(r"""
+        #!/usr/bin/env bash
+        # com.pafoid.skate.cli.SkateCliKt
+        mkdir -p "$FAKE_DIR"
+        log="$FAKE_DIR/skate-test-$(basename "$(dirname "$(dirname "$0")")").jsonl"
+        start=$(python3 -c 'import time; print(time.time())')
+        sleep "${FAKE_SCENARIO_SLEEP:-0}"
+        case "${FAKE_SCENARIO:-pass}" in
+          pass) echo "loading project"
+                echo '{"passed":2,"failed":0,"skipped":1,"scenarios":[{"path":"Scenarios/a.scenario.json","name":"a","mode":"headless","status":"pass","checks":[]},{"path":"Scenarios/c.scenario.json","name":"c","mode":"windowed","status":"skipped","note":"windowed scenario: run with windowed","checks":[]}],"errors":[]}'
+                code=0 ;;
+          fail) echo '{"passed":0,"failed":1,"skipped":0,"scenarios":[{"path":"Scenarios/a.scenario.json","name":"a","mode":"headless","status":"fail","checks":[]}],"errors":[{"path":"Scenarios/a.scenario.json","line":7,"message":"positions.Ball: y 0.2 not in [1, -]"}]}'
+                echo "skate: scenario.run: errors were logged" >&2
+                code=1 ;;
+          *) echo "Exception in thread main"; code=1 ;;
+        esac
+        python3 -c 'import json, sys, time; print(json.dumps({"args": sys.argv[2:], "start": float(sys.argv[1]), "end": time.time()}))' "$start" "$@" >> "$log"
+        exit $code
+    """).lstrip()
+
+    def scenario_project(self, name, files=None):
+        """A project with a headless, an images and a windowed scenario, and a dist install whose skate answers test."""
+        wt = self.worktree(name)
+        proj = wt / "proj"
+        (proj / "Scenarios").mkdir(parents=True, exist_ok=True)
+        (proj / "Demo.skateproject").write_text("{}")
+        for f, body in (files or {"a": {"frames": 10, "expect": {"noErrors": True}},
+                                   "b": {"frames": 10, "expect": {"images": {"frames": [5]}}},
+                                   "c": {"seconds": 3, "expect": {"noErrors": True}}}).items():
+            (proj / "Scenarios" / f"{f}.scenario.json").write_text(json.dumps(body))
+        dest = builder.dist_dir(wt)
+        (dest / "bin").mkdir(parents=True, exist_ok=True)
+        (dest / "bin" / "skate").write_text(self.FAKE_SKATE_TEST)
+        builder.write_json(dest / "dist.json", {"head": builder.head_of(str(wt)), "installed": "2026-12-17 10:00:00"})
+        return wt
+
+    def scenario_job(self, name, *files, **spec):
+        wt = self.worktree(name) if (self.trees / name / "proj").exists() else self.scenario_project(name)
+        req = builder.build_request("scenario", wt, scenario={"project": "proj", "files": list(files), **spec})
+        return builder.submit(self.spool, req)
+
+    def skate_calls(self, name):
+        p = self.fake_dir / f"skate-test-{name}.jsonl"
+        return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+    def test_scenario_request_runs_no_gradle_and_is_gpu_serial_only_when_a_scenario_renders(self):
+        wt = self.scenario_project("tooling")
+        proj = (wt / "proj").resolve()
+
+        def req(*files, **spec):
+            return builder.build_request("scenario", wt, scenario={"project": "proj", "files": list(files), **spec})
+        every = req()
+        self.assertEqual(("scenario", [], []), (every["lane"], every["tasks"], every["tests"]))
+        self.assertEqual([], builder.unknown_fields(every, builder.REQUEST_FIELDS))
+        sc = every["scenario"]
+        self.assertEqual((str(proj), [], 3, True, ["b.scenario.json"], str(builder.dist_dir(wt))),
+                         (sc["project"], sc["files"], sc["count"], sc["gpu"], sc["rendering"], sc["dist"]))
+        headless = req("proj/Scenarios/a.scenario.json")["scenario"]
+        self.assertEqual(([str(proj / "Scenarios/a.scenario.json")], False), (headless["files"], headless["gpu"]))
+        self.assertFalse(req("Scenarios/c.scenario.json")["scenario"]["gpu"], "a windowed scenario is skipped")
+        self.assertTrue(req("Scenarios/c.scenario.json", windowed=True)["scenario"]["gpu"])
+        self.assertNotEqual(builder.request_key(req("Scenarios/a.scenario.json")), builder.request_key(every))
+        self.assertTrue(builder.gpu_bound(every) and not builder.gpu_bound({"lane": "scenario", "scenario": headless}))
+        older = sorted(builder.REQUEST_FIELDS - {"scenario"})
+        self.assertIn("would drop scenario", builder.server_refusal({"fields": older}, every))
+
+    def test_scenario_request_refuses_what_it_cannot_run(self):
+        wt = self.scenario_project("tooling")
+        for spec, why in (({"project": "nope"}, "no project at"), ({"project": "proj", "files": ["x.scenario.json"]},
+                                                                    "no scenario file x.scenario.json")):
+            with self.assertRaises(ValueError) as e:
+                builder.build_request("scenario", wt, scenario=spec)
+            self.assertIn(why, str(e.exception))
+        for kw in ({"module": "tools:cli"}, {"tests": ["a.*"]}, {"rerun": True}, {"rhi": "gl"}, {"run": {"video": True}}):
+            with self.assertRaises(ValueError, msg=str(kw)):
+                builder.build_request("scenario", wt, scenario={"project": "proj"}, **kw)
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, scenario={"windowed": True})
+        for f in (wt / "proj/Scenarios").iterdir():
+            f.unlink()
+        with self.assertRaises(ValueError) as e:
+            builder.build_request("scenario", wt, scenario={"project": "proj"})
+        self.assertIn("has no Scenarios/**/*.scenario.json", str(e.exception))
+        empty = self.worktree("render")
+        (empty / "p").mkdir()
+        (empty / "p/P.skateproject").write_text("{}")
+        (empty / "p/Scenarios").mkdir()
+        (empty / "p/Scenarios/a.scenario.json").write_text("{}")
+        with self.assertRaises(ValueError) as e:
+            builder.build_request("scenario", empty, scenario={"project": "p"})
+        self.assertIn("run build.sh dist first", str(e.exception))
+
+    def test_scenario_job_runs_skate_test_from_the_dist_install_and_reports_each_scenario(self):
+        res, = self.run_all(self.scenario_job("tooling", "Scenarios/a.scenario.json", windowed=True))
+        self.assertEqual(("passed", 0, 1), (res["status"], res["exit"], res["attempts"]), builder.format_result(res))
+        self.assertEqual([], self.calls("tooling"), "no Gradle")
+        proj = str((self.trees / "tooling/proj").resolve())
+        call, = self.skate_calls("tooling")
+        self.assertEqual(["test", proj, proj + "/Scenarios/a.scenario.json", "--windowed"], call["args"])
+        rep = res["scenario"]
+        self.assertEqual((2, 0, 1, False), (rep["passed"], rep["failed"], rep["skipped"], rep["gpu"]))
+        self.assertEqual(rep["dist_head"], rep["worktree_head"])
+        text = builder.format_result(res)
+        for line in (f"scenarios: 2 passed, 0 failed, 1 skipped in", "  pass headless Scenarios/a.scenario.json",
+                     "  skipped windowed Scenarios/c.scenario.json  (windowed scenario: run with windowed)",
+                     "GPU-serial: no (nothing renders)", "(built from "):
+            self.assertIn(line, text)
+        self.assertNotIn("WARNING", text)
+        self.assertIn("loading project", (self.spool / "jobs" / res["id"] / "log.txt").read_text())
+
+    def test_failed_scenario_fails_the_job_once_with_its_line_and_no_retry(self):
+        os.environ["FAKE_SCENARIO"] = "fail"
+        self.addCleanup(os.environ.pop, "FAKE_SCENARIO", None)
+        res, = self.run_all(self.scenario_job("tooling", update_baselines=True))
+        self.assertEqual(("failed", 1, 1, []), (res["status"], res["exit"], res["attempts"], res["infra"]))
+        self.assertEqual("--update-baselines", self.skate_calls("tooling")[0]["args"][-1])
+        text = builder.format_result(res)
+        self.assertIn("FAILED Scenarios/a.scenario.json:7: positions.Ball: y 0.2 not in [1, -]", text)
+        self.assertIn("GPU-serial: b.scenario.json render", text)
+
+    def test_skate_test_without_results_fails_with_its_last_lines(self):
+        os.environ["FAKE_SCENARIO"] = "crash"
+        self.addCleanup(os.environ.pop, "FAKE_SCENARIO", None)
+        res, = self.run_all(self.scenario_job("tooling"))
+        self.assertEqual("failed", res["status"])
+        self.assertIn("scenario: skate test exited with 1 and printed no scenario results: Exception in thread main",
+                      builder.format_result(res))
+
+    def test_scenario_warns_when_the_dist_is_older_than_the_worktree(self):
+        wt = self.scenario_project("tooling")
+        subprocess.run(["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "next",
+                        "--allow-empty"], check=True)
+        res, = self.run_all(self.scenario_job("tooling"))
+        self.assertIn("WARNING: the dist install is from", builder.format_result(res))
+        self.assertIn("run build.sh dist to test your latest commits", builder.format_result(res))
+
+    def test_install_gone_by_the_time_the_job_runs_fails_it(self):
+        job = self.scenario_job("tooling")
+        shutil.rmtree(builder.dist_dir(self.trees / "tooling"))
+        res, = self.run_all(job)
+        self.assertEqual("failed", res["status"])
+        self.assertIn("no skate CLI installed at", builder.format_result(res))
+
+    def test_scenario_jobs_run_beside_the_gradle_slots_and_render_one_at_a_time_with_the_gpu(self):
+        os.environ["FAKE_SCENARIO_SLEEP"] = "0.6"
+        self.addCleanup(os.environ.pop, "FAKE_SCENARIO_SLEEP", None)
+        units = [self.submit(n, plan=["sleep 1.5"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
+        headless = [self.scenario_job(n, "Scenarios/a.scenario.json") for n in ("s1", "s2", "s3")]
+        self.run_all(*units, *headless)
+        heads = [c for n in ("s1", "s2", "s3") for c in self.skate_calls(n)]
+        self.assertEqual(2, self.max_overlap(heads), "two scenario slots, none taken from Gradle")
+        self.assertLess(min(c["start"] for c in heads), max(c["end"] for n in ("u1", "u2", "u3")
+                                                             for c in self.calls(n)))
+        gpu = self.submit("render", "gpu", plan=["sleep 0.6"])
+        rendering = self.scenario_job("r1", "Scenarios/b.scenario.json")
+        self.run_all(gpu, rendering)
+        self.assertEqual(1, self.max_overlap(self.calls("render") + self.skate_calls("r1")))
+
+    def test_cancelled_scenario_job_stops_the_skate_jvm_of_its_install(self):
+        os.environ["FAKE_SCENARIO_SLEEP"] = "30"
+        self.addCleanup(os.environ.pop, "FAKE_SCENARIO_SLEEP", None)
+        job = self.scenario_job("tooling")
+        self.run_until(lambda: job in self.server.running and self.server.running[job].proc is not None)
+        (self.spool / "cancel" / job).touch()
+        res, = self.run_all(job)
+        self.assertEqual("cancelled", res["status"])
+        self.assertEqual([str(builder.dist_dir(self.trees / "tooling"))], self.kills.read_text().splitlines())
+
+    def test_client_runs_scenarios_and_refuses_their_flags_elsewhere(self):
+        self.scenario_project("tooling")
+        self.assertEqual(2, self.cli("scenario").returncode)
+        self.assertEqual(2, self.cli("test", "--windowed").returncode)
+        r = self.cli("scenario", "nope")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("no project at", r.stdout)
+        self.start_server()
+        r = self.cli("scenario", "proj", "Scenarios/a.scenario.json")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("scenarios: 2 passed, 0 failed, 1 skipped", r.stdout)
 
     # ---- client and server processes
     def cli(self, *args, cwd=None, timeout=30):
