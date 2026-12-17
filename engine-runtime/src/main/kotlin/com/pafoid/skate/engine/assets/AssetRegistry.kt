@@ -39,7 +39,8 @@ class AssetRegistry(val root: File) {
         val walk = root.walkTopDown()
             // A `.skterrain` folder is one asset: registered itself, its inner files are not.
             .onEnter { (it == root || !isFolderAsset(it)) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
-        val folders = root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
+        // The root is exempt: a project opened as `.` (`skate batch .`) has a root named "."
+        val folders = root.walkTopDown().onEnter { it == root || (!it.name.startsWith(".") && it.name != "builds" && it.name != "Builds") }
             .filter { it != root && isFolderAsset(it) }
         (walk.filter(::isScannedFile) + folders)
             .distinct()
