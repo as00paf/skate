@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merges agents/<domain> branches into integration/<round> (in its own worktree). It runs no tests by default (TLG-127,
-# docs/audit/2026-12-16-testing-load.md §2): the integrator then runs the round's GPU classes and the architecture
-# guards, and sharded CI is the unit check. FULL=1 also runs the full suite through the herd's build queue
+# docs/audit/2026-12-16-testing-load.md §2): the integrator then runs the round's GPU classes (build.sh gpu --affected
+# master, TLG-128) and the architecture guards, and sharded CI is the unit check. FULL=1 also runs the full suite through the herd's build queue
 # (tools/herdr/build.sh full: test and testGpu, runs alone).
 #
 #   tools/herdr/integrate.sh <round-name> [<domain>[=<sha>] ...]
@@ -94,7 +94,8 @@ done
 
 status=0
 if [[ "${FULL:-0}" != 1 || "${SKIP_TESTS:-0}" == 1 ]]; then
-  echo "no tests run (FULL=1 runs build.sh full): run build.sh gpu on the round's packages and the architecture guards," \
+  echo "no tests run (FULL=1 runs build.sh full): run build.sh gpu --affected master (the round's GPU classes and a" \
+    "smoke set; the whole build.sh gpu once a day) and the architecture guards," \
     "and wait for green CI"
 else
   # The builder runs the suite from the integration worktree (requester skate-integrator, high priority). The client

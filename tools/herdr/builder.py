@@ -30,6 +30,10 @@ Test policy (TLG-127, docs/audit/2026-12-16-testing-load.md §2): the client ref
 class filter (exit 2) for every requester but skate-integrator, and skate-render with --allow-wide; `build.sh test`
 prints a note when architecture.* rides along with a package run (the job still runs).
 
+Affected GPU selection (TLG-128): `build.sh gpu --affected <base> [--list]` adds to --tests the @GpuTest classes the
+changes since the merge base with <base> reach, through the code graph, plus GPU_SMOKE (see affected_gpu); --list
+prints the selection without queueing a job.
+
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
 :android on the android lane (-Pskate.android=true, ANDROID_HOME); plain lint leaves :android out, as Gradle does.
@@ -461,6 +465,182 @@ def route_tests(worktree: Path, patterns: list[str], gpu: bool = False) -> dict[
         for p in [p for p, _ in TEST_PROJECTS if p in hits] or [""]:
             routes.setdefault(p, []).append(pattern)
     return {p: routes[p] for p, _ in TEST_PROJECTS if p in routes}
+
+
+# ------------------------------------------------------------------------------------- affected GPU selection (TLG-128)
+# `build.sh gpu --affected <base>` runs the @GpuTest classes the worktree's changes since its merge base with <base> can
+# reach, plus GPU_SMOKE (docs/audit/2026-12-16-testing-load.md §2: the integrator's per-round GPU check; the whole
+# testGpu runs once a day). A class is picked when its own file changed, or when a file it uses directly (one step in
+# the code graph, graphify-out/graph.json) changed. A file used too widely (a hub: GRAPH_HUB_FANIN files or more
+# depend on it, or more than GRAPH_HUB_GPU GPU classes) picks nothing: the smoke set and the daily whole run cover it.
+# A diff that touches only imports, comments or blank lines picks nothing; a changed asset (shader, model, texture)
+# counts as a change to the source files that name it; a code file the graph does not know (new, deleted, or no graph)
+# picks the GPU classes of its package.
+GPU_SMOKE = ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",               # GL device, mesh draw (about 9 s)
+             "com.pafoid.skate.templates.showcase.FeatureShowcaseShelfGpuTest",  # a whole showcase scene (about 11 s)
+             "com.pafoid.skate.engine.assets.ShaderValidationTest")             # every shader compiles (under 1 s)
+GRAPH_FILE = "graphify-out/graph.json"
+GRAPH_RELATIONS = {"calls", "imports", "imports_from", "references", "inherits", "implements"}
+GRAPH_HUB_FANIN = 100  # about the top 1% of files (Scene.kt 534, EventSystem.kt 309 at 60b-37)
+GRAPH_HUB_GPU = 10     # of the ~60 GPU classes
+ASSET_EXTS = (".glsl", ".vert", ".frag", ".comp", ".geom", ".spv", ".glb", ".gltf", ".png", ".jpg", ".ktx2", ".hdr")
+CODE_EXTS = (".kt", ".java")
+TRIVIAL_LINE = re.compile(r"\s*(?:import\s|package\s|//|/\*|\*|$)")
+
+
+def git_out(worktree: Path, *args: str) -> str:
+    r = subprocess.run(["git", "-C", str(worktree), *args], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace")
+    if r.returncode != 0:
+        raise ValueError(f"git {' '.join(args)}: {r.stderr.strip() or r.returncode}")
+    return r.stdout
+
+
+def gpu_classes(worktree: Path) -> dict[str, str]:
+    """The test classes testGpu can run, {fully qualified name: repo-relative path}, in every TEST_PROJECTS source,
+    untracked files included (git grep: reading 1,400 test files one by one takes half a minute on /mnt/c)."""
+    srcs = [src for _, src in TEST_PROJECTS]
+    r = subprocess.run(["git", "-C", str(worktree), "grep", "--untracked", "-l", "-E", r'@(GpuTest|Tag\("gpu"\))', "--",
+                        *srcs], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    found: dict[str, str] = {}
+    for path in r.stdout.splitlines():
+        m = re.fullmatch(r"(?:" + "|".join(map(re.escape, srcs)) + r")/(?:kotlin|java)/(.+)\.(?:kt|java)", path)
+        if not m:
+            continue
+        try:
+            text = (Path(worktree) / path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if GPU_ANY_RE.search(text) and not re.search(r"\bannotation\s+class\b", text):
+            found[m.group(1).replace("/", ".")] = path
+    return dict(sorted(found.items()))
+
+
+def changed_since(worktree: Path, base: str) -> tuple[str, list[str], set[str], set[str]]:
+    """(merge base, changed files, the changed code files whose diff touches only imports, comments or blank lines,
+    the files added, deleted or untracked) between the merge base of [base] and HEAD and the working tree, untracked files included. One diff: each git diff
+    of the working tree stats every file, seconds on /mnt/c."""
+    try:
+        mb = git_out(worktree, "merge-base", base, "HEAD").strip()
+    except ValueError:
+        raise ValueError(f"--affected: no merge base between '{base}' and HEAD (is '{base}' a branch or commit?)")
+    files: list[str] = []
+    added_or_gone: set[str] = set()
+    semantic: set[str] = set()
+    cur, header = "", False
+    for line in git_out(worktree, "diff", "--no-renames", "-U0", "--no-color", "--no-ext-diff", mb).splitlines():
+        if line.startswith("diff --git "):
+            cur, header = line.split(" b/", 1)[-1].strip('"'), True
+            files.append(cur)
+        elif header and line.startswith(("new file mode", "deleted file mode")):
+            added_or_gone.add(cur)
+        elif line.startswith("@@"):
+            header = False
+        elif not header and line[:1] in "+-" and not TRIVIAL_LINE.match(line[1:]):
+            semantic.add(cur)
+    # Only a modified file can be trivial: an added, deleted or untracked one is a real change
+    trivial = {f for f in files if f.endswith(CODE_EXTS)} - added_or_gone - semantic
+    untracked = [f for f in git_out(worktree, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if f]
+    return mb, list(dict.fromkeys(files + untracked)), trivial, added_or_gone | set(untracked)
+
+
+def load_graph(worktree: Path) -> tuple[dict[str, set[str]], dict[str, int]] | None:
+    """The code graph as files: {file: files it uses} and {file: how many files use it}. None without a graph."""
+    try:
+        with open(Path(worktree) / GRAPH_FILE, encoding="utf-8") as f:
+            g = json.load(f)
+        where = {n["id"]: n.get("source_file") or "" for n in g["nodes"]}
+        uses: dict[str, set[str]] = {}
+        for link in g["links"]:
+            # INFERRED links are graphify's guesses by name (Kotlin's check() linked to a private check() elsewhere)
+            if link.get("relation") not in GRAPH_RELATIONS or link.get("confidence", "EXTRACTED") != "EXTRACTED":
+                continue
+            a, b = where.get(link.get("source"), ""), where.get(link.get("target"), "")
+            if a and b and a != b:
+                uses.setdefault(a, set()).add(b)
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    fanin: dict[str, int] = {}
+    for targets in uses.values():
+        for b in targets:
+            fanin[b] = fanin.get(b, 0) + 1
+    return uses, fanin
+
+
+def source_package(path: str) -> str:
+    m = re.search(r"/(?:kotlin|java)/(.+)/[^/]+$", path)
+    return m.group(1).replace("/", ".") if m else ""
+
+
+def affected_gpu(worktree: Path, base: str, graph=load_graph) -> dict:
+    """The GPU classes for the changes since [base] (see GPU_SMOKE's comment): {"classes": {name: [reasons]}, ...}."""
+    worktree = Path(worktree)
+    mb, files, trivial, added_or_gone = changed_since(worktree, base)
+    gpu = gpu_classes(worktree)
+    loaded = graph(worktree)
+    uses, fanin = loaded or ({}, {})
+    changed = [f for f in files if f not in trivial]
+    # An asset counts as a change to the code files that name it
+    named_by: dict[str, str] = {}
+    for f in changed:
+        if f.endswith(ASSET_EXTS):
+            name = f.rsplit("/", 1)[-1]
+            r = subprocess.run(["git", "-C", str(worktree), "grep", "-l", "-F", name, "--", "*.kt", "*.java"],
+                               capture_output=True, text=True)
+            for src in r.stdout.splitlines():
+                if "/src/main/" in f"/{src}" or src in gpu.values():
+                    named_by.setdefault(src, name)
+    gpu_fanin: dict[str, int] = {}
+    for path in gpu.values():
+        for dep in uses.get(path, ()):
+            gpu_fanin[dep] = gpu_fanin.get(dep, 0) + 1
+    hubs = {f for f in set(changed) | set(named_by)
+            if fanin.get(f, 0) >= GRAPH_HUB_FANIN or gpu_fanin.get(f, 0) > GRAPH_HUB_GPU}
+    signals = (set(changed) | set(named_by)) - hubs
+    # A modified main source the graph lacks (graphify skips some files; no graph at all) picks its package. An added or
+    # deleted file needs no fallback: the code that starts or stops using it changed too.
+    known = set(uses) | set(fanin)
+    unknown_pkgs: dict[str, str] = {}
+    for f in changed:
+        if (f.endswith(CODE_EXTS) and "/src/main/" in f"/{f}" and f not in known and f not in added_or_gone
+                and f not in hubs):
+            unknown_pkgs.setdefault(source_package(f), f)
+    classes: dict[str, list[str]] = {}
+    for name, path in sorted(gpu.items()):
+        why = []
+        if path in signals:
+            why.append("changed" if path in changed else f"names {named_by[path]}")
+        hit = sorted(uses.get(path, set()) & signals)
+        if hit:
+            why.append("uses " + ", ".join(h.rsplit("/", 1)[-1] + (f" (names {named_by[h]})" if h in named_by
+                                                                    and h not in changed else "") for h in hit))
+        pkg_src = unknown_pkgs.get(source_package(path))
+        if pkg_src and pkg_src != path:
+            why.append(f"same package as {pkg_src.rsplit('/', 1)[-1]}")
+        if name in GPU_SMOKE:
+            why.append("smoke")
+        if why:
+            classes[name] = why
+    return {"base": base, "merge_base": mb, "changed": len(changed), "trivial": len(trivial), "total": len(gpu),
+            "graph": loaded is not None, "hubs": sorted(hubs), "classes": classes}
+
+
+def format_affected(sel: dict) -> list[str]:
+    n, total = len(sel["classes"]), sel["total"]
+    pct = f" ({100 * n // total}%)" if total else ""
+    lines = [f"affected: {n} of {total} GPU classes{pct} for {sel['changed']} changed files since {sel['base']} "
+             f"(merge base {sel['merge_base'][:9]}; {sel['trivial']} more changed only imports or comments)"]
+    if not sel["graph"]:
+        lines.append(f"  no code graph ({GRAPH_FILE}): changed code files pick the GPU classes of their package only")
+    for name, why in sel["classes"].items():
+        reason = "; ".join(why)
+        lines.append(f"  {name}: {reason if len(reason) <= 160 else reason[:157] + '...'}")
+    if sel["hubs"]:
+        shown = ", ".join(h.rsplit("/", 1)[-1] for h in sel["hubs"][:12])
+        more = f" (+{len(sel['hubs']) - 12})" if len(sel["hubs"]) > 12 else ""
+        lines.append(f"  hubs changed (too widely used to pick classes; the smoke set and the daily whole testGpu "
+                     f"cover them): {shown}{more}")
+    return lines
 
 
 def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
@@ -2255,6 +2435,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
       --tests is required (TLG-127): the @GpuTest classes covering your change. The whole testGpu (no filter, or
       only com.pafoid.skate.*) is skate-integrator's, and skate-render's with --allow-wide
+  gpu     --affected BASE [--list]   (TLG-128) the @GpuTest classes the changes since the merge base with BASE reach
+      (their own file, or a file they use directly in graphify-out/graph.json) plus a fixed smoke set; prints each
+      class with why it was picked; --list prints the selection and runs nothing. The integrator's per-round GPU
+      check: build.sh gpu --affected master
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
@@ -2295,14 +2479,17 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
+    affected, list_only = "", False
     run: dict = {}
     i = 0
     while i < len(rest):
         a = rest[i]
         if a in ("--module", "--tests", "--wait-max", "--rhi", "--serial", "--bin", "--seconds", "--shot", "--project",
-                 "--scene") and i + 1 < len(rest):
+                 "--scene", "--affected") and i + 1 < len(rest):
             v = rest[i + 1]
-            if a == "--bin":
+            if a == "--affected":
+                affected = v
+            elif a == "--bin":
                 run["bin"] = v
             elif a in ("--project", "--scene"):
                 run[a[2:]] = v
@@ -2348,6 +2535,8 @@ def client(argv: list[str], out=print) -> int:
             baseline = True
         elif a == "--allow-wide":
             allow_wide = True
+        elif a == "--list":
+            list_only = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -2395,10 +2584,29 @@ def client(argv: list[str], out=print) -> int:
             f"game with build.sh run editor|game.\n{USAGE}")
         return EXIT_USAGE
 
+    if (affected or list_only) and verb != "gpu":
+        out("refused: --affected and --list apply to gpu only")
+        return EXIT_USAGE
+    if list_only and not affected:
+        out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
+        return EXIT_USAGE
+
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     if top.returncode != 0:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
+    if affected:
+        # TLG-128: the GPU classes the changes since <base> reach, plus the smoke set, join any --tests given
+        try:
+            sel = affected_gpu(Path(top.stdout.strip()), affected)
+        except ValueError as e:
+            out(f"refused: {e}")
+            return EXIT_USAGE
+        for line in format_affected(sel):
+            out(line)
+        if list_only:
+            return EXIT_OK
+        tests = list(dict.fromkeys(tests + list(sel["classes"])))
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline)

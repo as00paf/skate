@@ -107,6 +107,7 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   #
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
+tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -127,6 +128,18 @@ tools/herdr/build.sh dist                                                       
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
   other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
   import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
+- Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
+  (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
+  `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can
+  reach, plus a fixed smoke set (`GPU_SMOKE`: RuntimeMeshGpuTest, FeatureShowcaseShelfGpuTest, ShaderValidationTest),
+  and prints each class with why it was picked; `--list` prints that and queues nothing. A class is picked when its
+  file changed, or a file it uses directly in the code graph (`graphify-out/graph.json`, extracted links only:
+  graphify's inferred links guess by name) changed. Hubs (100+ users, or more than 10 GPU classes) pick nothing and
+  are listed: the smoke set and the daily whole run cover them. Changes to imports, comments or blank lines only pick
+  nothing; a changed shader, model or texture counts as a change to the main sources (or GPU classes) that name its
+  file; a modified main source the graph lacks, or every changed main source without a graph, picks the GPU classes
+  of its package. Round 60b-37 (523 changed files): 21 of 60 classes (35%), about 160 s of the 566 s GL `testGpu`,
+  all 7 GPU classes the round changed included.
 - Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
