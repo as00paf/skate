@@ -1,38 +1,13 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
-import com.pafoid.skate.engine.render.rhi.BlendFactor
 import com.pafoid.skate.engine.render.rhi.BlockFormat
-import com.pafoid.skate.engine.render.rhi.BufferUpdate
-import com.pafoid.skate.engine.render.rhi.BufferUsage
-import com.pafoid.skate.engine.render.rhi.CompareFunc
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
-import com.pafoid.skate.engine.render.rhi.TextureType
-import com.pafoid.skate.engine.render.rhi.Topology
-import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 
 data class GlesTexFormat(val internal: Int, val format: Int, val type: Int)
 
 object GlesFormats {
-    fun usage(update: BufferUpdate): Int = when (update) {
-        BufferUpdate.STATIC -> Gles.STATIC_DRAW
-        BufferUpdate.DYNAMIC -> Gles.DYNAMIC_DRAW
-        BufferUpdate.STREAM -> Gles.STREAM_DRAW
-    }
-
-    /** Upload target: never GL_ELEMENT_ARRAY_BUFFER, which is state of the bound VAO. */
-    fun uploadTarget(usage: BufferUsage): Int = when (usage) {
-        BufferUsage.VERTEX, BufferUsage.INSTANCE -> Gles.ARRAY_BUFFER
-        BufferUsage.INDEX -> Gles.COPY_WRITE_BUFFER
-        BufferUsage.UNIFORM -> Gles.UNIFORM_BUFFER
-    }
-
-    fun textureTarget(type: TextureType): Int = when (type) {
-        TextureType.TEXTURE_2D -> Gles.TEXTURE_2D
-        TextureType.TEXTURE_2D_ARRAY -> Gles.TEXTURE_2D_ARRAY
-        TextureType.CUBE -> Gles.TEXTURE_CUBE_MAP
-    }
-
     /**
      * GL ES has no generic compressed formats, so COMPRESSED textures are stored uncompressed (ASTC comes from export
      * cooking). Float attachments take what [features] can render to: RGB32F becomes RGBA32F (GL ES renders to no
@@ -44,14 +19,14 @@ object GlesFormats {
 
     private fun attachment(format: PixelFormat, features: GlesFeatures): GlesTexFormat = when (format) {
         PixelFormat.RGB32F -> when {
-            features.colorBufferFloat -> GlesTexFormat(Gles.RGBA32F, Gles.RGBA, Gles.FLOAT)
-            features.colorBufferHalfFloat -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
-            else -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
+            features.colorBufferFloat -> GlesTexFormat(Gl.RGBA32F, Gl.RGBA, Gl.FLOAT)
+            features.colorBufferHalfFloat -> GlesTexFormat(Gl.RGBA16F, Gl.RGBA, Gl.FLOAT)
+            else -> GlesTexFormat(Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE)
         }
         PixelFormat.RGBA16F -> when {
-            features.colorBufferHalfFloat -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
-            features.packedFloatTarget -> GlesTexFormat(Gles.R11F_G11F_B10F, Gles.RGB, Gles.FLOAT)
-            else -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
+            features.colorBufferHalfFloat -> GlesTexFormat(Gl.RGBA16F, Gl.RGBA, Gl.FLOAT)
+            features.packedFloatTarget -> GlesTexFormat(Gl.R11F_G11F_B10F, Gl.RGB, Gl.FLOAT)
+            else -> GlesTexFormat(Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE)
         }
         else -> texture(format)
     }
@@ -63,20 +38,21 @@ object GlesFormats {
      */
     fun fallbackLoss(format: PixelFormat, stored: Int): String? = when {
         format != PixelFormat.RGB32F && format != PixelFormat.RGBA16F -> null
-        stored == Gles.RGBA8 -> "stored as RGBA8, values clamp to 0..1"
-        format == PixelFormat.RGB32F && stored == Gles.RGBA16F -> "stored as RGBA16F, integers stay exact only up to 2048"
-        format == PixelFormat.RGBA16F && stored == Gles.R11F_G11F_B10F -> "stored as R11F_G11F_B10F, alpha is dropped and values are unsigned"
+        stored == Gl.RGBA8 -> "stored as RGBA8, values clamp to 0..1"
+        format == PixelFormat.RGB32F && stored == Gl.RGBA16F -> "stored as RGBA16F, integers stay exact only up to 2048"
+        format == PixelFormat.RGBA16F && stored == Gl.R11F_G11F_B10F ->
+            "stored as R11F_G11F_B10F, alpha is dropped and values are unsigned"
         else -> null
     }
 
     private fun texture(format: PixelFormat): GlesTexFormat = when (format) {
-        PixelFormat.R8 -> GlesTexFormat(Gles.R8, Gles.RED, Gles.UNSIGNED_BYTE)
-        PixelFormat.RGB8 -> GlesTexFormat(Gles.RGB8, Gles.RGB, Gles.UNSIGNED_BYTE)
-        PixelFormat.RGBA8, PixelFormat.COMPRESSED_RGBA -> GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
-        PixelFormat.SRGBA8, PixelFormat.COMPRESSED_SRGBA -> GlesTexFormat(Gles.SRGB8_ALPHA8, Gles.RGBA, Gles.UNSIGNED_BYTE)
-        PixelFormat.RGB32F -> GlesTexFormat(Gles.RGB32F, Gles.RGB, Gles.FLOAT)
-        PixelFormat.RGBA16F -> GlesTexFormat(Gles.RGBA16F, Gles.RGBA, Gles.FLOAT)
-        PixelFormat.DEPTH32F -> GlesTexFormat(Gles.DEPTH_COMPONENT32F, Gles.DEPTH_COMPONENT, Gles.FLOAT)
+        PixelFormat.R8 -> GlesTexFormat(Gl.R8, Gl.RED, Gl.UNSIGNED_BYTE)
+        PixelFormat.RGB8 -> GlesTexFormat(Gl.RGB8, Gl.RGB, Gl.UNSIGNED_BYTE)
+        PixelFormat.RGBA8, PixelFormat.COMPRESSED_RGBA -> GlesTexFormat(Gl.RGBA8, Gl.RGBA, Gl.UNSIGNED_BYTE)
+        PixelFormat.SRGBA8, PixelFormat.COMPRESSED_SRGBA -> GlesTexFormat(Gl.SRGB8_ALPHA8, Gl.RGBA, Gl.UNSIGNED_BYTE)
+        PixelFormat.RGB32F -> GlesTexFormat(Gl.RGB32F, Gl.RGB, Gl.FLOAT)
+        PixelFormat.RGBA16F -> GlesTexFormat(Gl.RGBA16F, Gl.RGBA, Gl.FLOAT)
+        PixelFormat.DEPTH32F -> GlesTexFormat(Gl.DEPTH_COMPONENT32F, Gl.DEPTH_COMPONENT, Gl.FLOAT)
     }
 
     /** The compressed internal format of cooked [blocks]; [srgb] decodes to linear on sampling. */
@@ -97,41 +73,10 @@ object GlesFormats {
     fun filter(filter: Filter, format: PixelFormat, compare: Boolean, floatLinear: Boolean): Int {
         val nearestOnly = (format.isDepth && !compare) || (format == PixelFormat.RGB32F && !floatLinear)
         return when (filter) {
-            Filter.NEAREST -> Gles.NEAREST
-            Filter.LINEAR -> if (nearestOnly) Gles.NEAREST else Gles.LINEAR
-            Filter.NEAREST_MIPMAP_LINEAR -> if (nearestOnly) Gles.NEAREST_MIPMAP_NEAREST else Gles.NEAREST_MIPMAP_LINEAR
-            Filter.LINEAR_MIPMAP_LINEAR -> if (nearestOnly) Gles.NEAREST_MIPMAP_NEAREST else Gles.LINEAR_MIPMAP_LINEAR
+            Filter.NEAREST -> Gl.NEAREST
+            Filter.LINEAR -> if (nearestOnly) Gl.NEAREST else Gl.LINEAR
+            Filter.NEAREST_MIPMAP_LINEAR -> if (nearestOnly) Gl.NEAREST_MIPMAP_NEAREST else Gl.NEAREST_MIPMAP_LINEAR
+            Filter.LINEAR_MIPMAP_LINEAR -> if (nearestOnly) Gl.NEAREST_MIPMAP_NEAREST else Gl.LINEAR_MIPMAP_LINEAR
         }
-    }
-
-    fun wrap(wrap: Wrap): Int = when (wrap) {
-        Wrap.REPEAT -> Gles.REPEAT
-        Wrap.CLAMP_TO_EDGE -> Gles.CLAMP_TO_EDGE
-    }
-
-    fun compare(func: CompareFunc): Int = when (func) {
-        CompareFunc.NEVER -> Gles.NEVER
-        CompareFunc.LESS -> Gles.LESS
-        CompareFunc.EQUAL -> Gles.EQUAL
-        CompareFunc.LESS_EQUAL -> Gles.LEQUAL
-        CompareFunc.GREATER -> Gles.GREATER
-        CompareFunc.NOT_EQUAL -> Gles.NOTEQUAL
-        CompareFunc.GREATER_EQUAL -> Gles.GEQUAL
-        CompareFunc.ALWAYS -> Gles.ALWAYS
-    }
-
-    fun blend(factor: BlendFactor): Int = when (factor) {
-        BlendFactor.ZERO -> Gles.ZERO
-        BlendFactor.ONE -> Gles.ONE
-        BlendFactor.SRC_ALPHA -> Gles.SRC_ALPHA
-        BlendFactor.ONE_MINUS_SRC_ALPHA -> Gles.ONE_MINUS_SRC_ALPHA
-        BlendFactor.DST_ALPHA -> Gles.DST_ALPHA
-        BlendFactor.ONE_MINUS_DST_ALPHA -> Gles.ONE_MINUS_DST_ALPHA
-    }
-
-    fun topology(topology: Topology): Int = when (topology) {
-        Topology.TRIANGLES -> Gles.TRIANGLES
-        Topology.TRIANGLE_STRIP -> Gles.TRIANGLE_STRIP
-        Topology.LINES -> Gles.LINES
     }
 }

@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import com.pafoid.skate.engine.utils.EntityIdEncoder
@@ -79,7 +80,7 @@ class GlesBackendGpuTest {
         val scene = TestScene(device)
         val before = scene.render()
         assertTrue(before.toSet().size > 8, "the test frame is not flat")
-        assertEquals(Gles.NO_ERROR, LwjglGlesApi.getError())
+        assertEquals(Gl.NO_ERROR, LwjglGlesApi.getError())
 
         // The old context goes away with everything in it; nothing is re-uploaded by the caller
         glfwDestroyWindow(first)
@@ -89,7 +90,7 @@ class GlesBackendGpuTest {
         device.restore()
         val after = scene.render()
 
-        assertEquals(Gles.NO_ERROR, LwjglGlesApi.getError())
+        assertEquals(Gl.NO_ERROR, LwjglGlesApi.getError())
         assertArrayEquals(before, after, "the frame after the context loss differs")
         assertTrue(device.liveObjects >= 7, "objects tracked: ${device.liveObjects}")
         scene.close()

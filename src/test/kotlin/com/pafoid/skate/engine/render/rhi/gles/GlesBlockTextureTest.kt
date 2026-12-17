@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -48,7 +49,7 @@ class GlesBlockTextureTest {
         )
         val device = GlesDevice.create(api)
         assertEquals(setOf(BlockFormat.ETC2_RGB8, BlockFormat.ETC2_RGBA8), device.caps.blockFormats)
-        assertEquals(Gles.NO_ERROR, api.getError())
+        assertEquals(Gl.NO_ERROR, api.getError())
         assertEquals(0, api.live("texture"), "the probe texture is deleted")
     }
 
@@ -77,7 +78,7 @@ class GlesBlockTextureTest {
         val levels = (0 until 4).map { level(BlockFormat.ETC2_RGBA8, maxOf(1, 8 shr it), maxOf(1, 4 shr it), it) }
         levels.forEachIndexed { i, bytes -> texture.uploadBlocks(i, direct(bytes)) }
         fun assertLevels() = levels.forEachIndexed { i, bytes ->
-            assertArrayEquals(bytes, api.images[listOf(texture.id, Gles.TEXTURE_2D, i, 0)], "level $i")
+            assertArrayEquals(bytes, api.images[listOf(texture.id, Gl.TEXTURE_2D, i, 0)], "level $i")
             assertEquals(Gles.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC, api.compressedFormats[listOf(texture.id, i)], "level $i")
         }
         assertLevels()

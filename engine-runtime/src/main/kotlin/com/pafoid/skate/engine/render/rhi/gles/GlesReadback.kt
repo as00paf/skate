@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -22,17 +23,18 @@ internal object GlesReadback {
         val channels: Int = 4,
     )
 
-    private val RGBA_BYTES_DIRECT = Read(Gles.RGBA, Gles.UNSIGNED_BYTE, 4, direct = true)
-    private val RGBA_BYTES = Read(Gles.RGBA, Gles.UNSIGNED_BYTE, 4, direct = false)
-    private val RGBA_FLOATS = Read(Gles.RGBA, Gles.FLOAT, 16, direct = false, Element.FLOAT)
+    private val RGBA_BYTES_DIRECT = Read(Gl.RGBA, Gl.UNSIGNED_BYTE, 4, direct = true)
+    private val RGBA_BYTES = Read(Gl.RGBA, Gl.UNSIGNED_BYTE, 4, direct = false)
+    private val RGBA_FLOATS = Read(Gl.RGBA, Gl.FLOAT, 16, direct = false, Element.FLOAT)
 
     // The driver-chosen reads of a float attachment, decoded by [pack]
-    private val RGB_FLOATS = Read(Gles.RGB, Gles.FLOAT, 12, direct = false, Element.FLOAT, channels = 3)
-    private val RGBA_HALVES = Read(Gles.RGBA, Gles.HALF_FLOAT, 8, direct = false, Element.HALF)
-    private val RGBA_HALVES_OES = Read(Gles.RGBA, Gles.HALF_FLOAT_OES, 8, direct = false, Element.HALF)
-    private val RGB_HALVES = Read(Gles.RGB, Gles.HALF_FLOAT, 6, direct = false, Element.HALF, channels = 3)
-    private val RGB_HALVES_OES = Read(Gles.RGB, Gles.HALF_FLOAT_OES, 6, direct = false, Element.HALF, channels = 3)
-    private val RGB_PACKED = Read(Gles.RGB, Gles.UNSIGNED_INT_10F_11F_11F_REV, 4, direct = false, Element.PACKED_11_11_10, channels = 3)
+    private val RGB_FLOATS = Read(Gl.RGB, Gl.FLOAT, 12, direct = false, Element.FLOAT, channels = 3)
+    private val RGBA_HALVES = Read(Gl.RGBA, Gl.HALF_FLOAT, 8, direct = false, Element.HALF)
+    private val RGBA_HALVES_OES = Read(Gl.RGBA, Gles.HALF_FLOAT_OES, 8, direct = false, Element.HALF)
+    private val RGB_HALVES = Read(Gl.RGB, Gl.HALF_FLOAT, 6, direct = false, Element.HALF, channels = 3)
+    private val RGB_HALVES_OES = Read(Gl.RGB, Gles.HALF_FLOAT_OES, 6, direct = false, Element.HALF, channels = 3)
+    private val RGB_PACKED =
+        Read(Gl.RGB, Gl.UNSIGNED_INT_10F_11F_11F_REV, 4, direct = false, Element.PACKED_11_11_10, channels = 3)
     /**
      * The pair EXT_color_buffer_half_float adds to ReadPixels, for a driver that refuses the implementation query (the
      * Android emulator answers GL_INVALID_OPERATION) or names a pair [pack] does not decode.
@@ -43,7 +45,7 @@ internal object GlesReadback {
 
     /** [stored]: the attachment's internal format; a float target stored as RGBA8 reads bytes, [pack] widens them. */
     fun of(format: PixelFormat, stored: Int): Read =
-        if (isFloat(format) && stored == Gles.RGBA8) RGBA_BYTES else of(format)
+        if (isFloat(format) && stored == Gl.RGBA8) RGBA_BYTES else of(format)
 
     fun of(format: PixelFormat): Read = when (format) {
         PixelFormat.RGBA8, PixelFormat.SRGBA8, PixelFormat.COMPRESSED_RGBA, PixelFormat.COMPRESSED_SRGBA -> RGBA_BYTES_DIRECT
@@ -57,7 +59,7 @@ internal object GlesReadback {
      * R11F_G11F_B10F (APPLE_color_buffer_packed_float) without EXT_color_buffer_float.
      */
     fun needsImplementationRead(format: PixelFormat, stored: Int, features: GlesFeatures): Boolean =
-        !features.colorBufferFloat && isFloat(format) && (stored == Gles.RGBA16F || stored == Gles.R11F_G11F_B10F)
+        !features.colorBufferFloat && isFloat(format) && (stored == Gl.RGBA16F || stored == Gl.R11F_G11F_B10F)
 
     /** The read for the driver's IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE of the bound float attachment. */
     fun implementation(format: Int, type: Int): Read =

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,9 +33,12 @@ class GlesTextureRegionUploadTest {
         api.getError()
         mask.uploadRegion(1, 0, 2, 2, direct(byteArrayOf(1, 2, 3, 4)))
 
-        assertEquals(listOf("texImage2D ${mask.id} ${Gles.TEXTURE_2D} 0", "texSubImage2D ${mask.id} 0 1 0 2 2"), textureCalls(mask))
-        assertEquals(Gles.NO_ERROR, api.getError(), "the region write found storage")
-        assertArrayEquals(byteArrayOf(0, 1, 2, 0, 0, 3, 4, 0), api.images[listOf(mask.id, Gles.TEXTURE_2D, 0, 0)])
+        assertEquals(
+            listOf("texImage2D ${mask.id} ${Gl.TEXTURE_2D} 0", "texSubImage2D ${mask.id} 0 1 0 2 2"),
+            textureCalls(mask),
+        )
+        assertEquals(Gl.NO_ERROR, api.getError(), "the region write found storage")
+        assertArrayEquals(byteArrayOf(0, 1, 2, 0, 0, 3, 4, 0), api.images[listOf(mask.id, Gl.TEXTURE_2D, 0, 0)])
     }
 
     @Test
@@ -45,7 +49,7 @@ class GlesTextureRegionUploadTest {
         mask.uploadRegion(2, 1, 2, 1, direct(byteArrayOf(5, 6)))
 
         assertEquals(1, textureCalls(mask).count { it.startsWith("texImage2D") }, "only the full upload allocates: ${api.calls}")
-        assertEquals(Gles.NO_ERROR, api.getError())
-        assertArrayEquals(byteArrayOf(9, 9, 9, 9, 9, 9, 5, 6), api.images[listOf(mask.id, Gles.TEXTURE_2D, 0, 0)])
+        assertEquals(Gl.NO_ERROR, api.getError())
+        assertArrayEquals(byteArrayOf(9, 9, 9, 9, 9, 9, 5, 6), api.images[listOf(mask.id, Gl.TEXTURE_2D, 0, 0)])
     }
 }
