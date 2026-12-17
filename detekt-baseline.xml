@@ -9218,9 +9218,6 @@
     <ID>NoTrailingSpaces:StringManagerTest.kt$StringManagerTest$ </ID>
     <ID>NoTrailingSpaces:TransformTest.kt$TransformTest$ </ID>
     <ID>NoTrailingSpaces:UnitsTest.kt$UnitsTest$ </ID>
-    <ID>NoUnusedImports:EditorSettingsWindow.kt$com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow.kt</ID>
-    <ID>NoUnusedImports:FeatureShowcase.kt$com.pafoid.skate.templates.showcase.FeatureShowcase.kt</ID>
-    <ID>NoUnusedImports:ProjectSettingsWindow.kt$com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow.kt</ID>
     <ID>ReturnCount:ActionBindingsModel.kt$BindingCapture$private fun pollGamepad(): ActionBinding?</ID>
     <ID>ReturnCount:AiInspector.kt$internal fun AiComponent.profileFile(paths: AssetPaths): ProfileFile?</ID>
     <ID>ReturnCount:AiKitUpdate.kt$AiKitUpdater$fun staleWarning(projectDir: File, engineVersion: String = BuildConfig.ENGINE_VERSION): String?</ID>

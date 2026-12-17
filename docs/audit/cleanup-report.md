@@ -760,3 +760,7 @@ detekt baselines (`build.sh lint --baseline`; entries before → after; no entry
 - `src/main/.../editor/ui/windows/settings/EditorSettingsWindow.kt:34`: `imgui.internal.ImGui.separator`.
 - `src/main/.../templates/showcase/FeatureShowcase.kt:17`: `com.pafoid.skate.engine.assets.Assets` (only the string
   `"Assets/…"` uses the name).
+
+QA-65 deleted these 9 imports and their 6 baseline entries: unused imports (detekt `UnusedImports` and ktlint
+`NoUnusedImports`) are now **0** in main code and tests (the 3 detekt findings above were among the 9), and no baseline holds a `NoUnusedImports` entry. `build.sh lint` is clean
+on root, `engine-runtime`, `engine-desktop`, `tools:cli` and `tools:mcp`.
