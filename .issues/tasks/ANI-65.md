@@ -1,6 +1,6 @@
 id: ANI-65
 title: IkSetupSystem searches the whole scene by name every frame for IK targets outside the character
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: 
