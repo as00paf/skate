@@ -1,6 +1,6 @@
 id: SMP-18
 title: AI kit: list TerrainComponent.layers[].surface values (snow, ice, ...)
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
