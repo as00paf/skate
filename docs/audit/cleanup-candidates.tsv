@@ -773,7 +773,6 @@ QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/MainScene
 QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/MainSceneFootIkPoseTest.kt:29	UnusedImports	MainSceneFootIkPoseTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
 QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/SkateAnimationFromDiskTest.kt:103	UnusedPrivateProperty	controller	UnusedPrivateProperty (detekt, intra-file)	detekt:UnusedPrivateProperty
 QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/SkateCharacterTest.kt:14	UnusedImports	SkateCharacterTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
-QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/SkaterSwimMainSceneTest.kt:7	UnusedImports	SkaterSwimMainSceneTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
 QA	high	1	src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/prefabs/SkateparkLayoutTest.kt:4	UnusedImports	SkateparkLayoutTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
 QA	high	1	src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcaseCratePickerTest.kt:7	UnusedImports	FeatureShowcaseCratePickerTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
 QA	high	1	src/test/kotlin/com/pafoid/skate/game/samples/FeatureShowcasePlayTest.kt:18	UnusedImports	FeatureShowcasePlayTest.kt	UnusedImports (detekt, intra-file)	detekt:UnusedImports
