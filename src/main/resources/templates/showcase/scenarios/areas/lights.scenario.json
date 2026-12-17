@@ -1,0 +1,26 @@
+{
+  "name": "Showcase Lights: the lit sphere and the spot light load",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Lights] Sphere": {
+        "at": [
+          -22,
+          1.5,
+          -12
+        ],
+        "within": 0.02
+      },
+      "[Lights] SpotGreen": {
+        "at": [
+          -22,
+          7,
+          -9
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

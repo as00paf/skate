@@ -11,7 +11,9 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import java.io.File
 import java.io.IOException
@@ -42,6 +44,20 @@ class PlayModeHandler(
     /** The Play input take (toolbar record button); it ends, and is saved, when Play stops or resets. */
     val inputRecorder = PlayInputRecorder({ engine.systemManager }, { engine.runtimePlaying })
 
+    /** The launch input timeline (`--input`) waiting for Play, with what to call when it starts. */
+    private var pendingTimeline: Pair<InputTimeline, (unknownActions: List<String>) -> Unit>? = null
+
+    /** True while the launch timeline plays: it stops, and lets go of its actions, when Play ends. */
+    private var timelinePlaying = false
+
+    /**
+     * Plays [timeline] once, from the first frame of the next Play (the one already running when Play has started):
+     * [onStarted] gets the actions it names that the game does not define. It stops when that Play ends.
+     */
+    fun playInputAtNextPlay(timeline: InputTimeline, onStarted: (unknownActions: List<String>) -> Unit = {}) {
+        pendingTimeline = timeline to onStarted
+    }
+
     fun init() {
         eventSystem.subscribe<PlayModeAction.Play> { pending.addLast(it) }
         eventSystem.subscribe<PlayModeAction.Pause> { pending.addLast(it) }
@@ -53,6 +69,7 @@ class PlayModeHandler(
         eventSystem.subscribe<PlayModeAction.ToggleInputRecording> { pending.addLast(it) }
         eventSystem.subscribe<ProjectEvent.Closing> {
             pending.clear()
+            pendingTimeline = null
             finishInputTake()
             controller.stop()
         }
@@ -63,6 +80,24 @@ class PlayModeHandler(
         while (pending.isNotEmpty()) run(pending.removeFirst())
         // Play ended some other way (a scene change, a script quitting): the take ends with it.
         if (inputRecorder.isRecording && controller.mode == PlayMode.EDIT) finishInputTake()
+        updateLaunchTimeline()
+    }
+
+    private fun updateLaunchTimeline() {
+        val input = { engine.systemManager.getSystem<InputSystem>() }
+        if (timelinePlaying && controller.mode == PlayMode.EDIT) {
+            timelinePlaying = false
+            input()?.stopTimeline()
+        }
+        val (timeline, onStarted) = pendingTimeline?.takeIf { controller.mode != PlayMode.EDIT } ?: return
+        pendingTimeline = null
+        val system = input()
+        if (system == null) {
+            engine.logger.logEditor("Cannot play the input timeline: the engine has no input system", LogLevel.WARN)
+        } else {
+            timelinePlaying = true
+            onStarted(system.playTimeline(timeline))
+        }
     }
 
     private fun run(action: PlayModeAction) = when (action) {

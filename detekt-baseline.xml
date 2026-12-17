@@ -89,7 +89,6 @@
     <ID>CyclomaticComplexMethod:BranchStatusButton.kt$BranchStatusButton$private fun actionRow(entry: BranchPopupModel.Entry)</ID>
     <ID>CyclomaticComplexMethod:ColliderGizmo.kt$ColliderGizmo$fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean</ID>
     <ID>CyclomaticComplexMethod:ColliderGizmoShapes.kt$ColliderGizmoShapes$fun segments(collider: Collider3D): List&lt;Vector3f&gt;</ID>
-    <ID>CyclomaticComplexMethod:CommentRulesGuardTest.kt$CommentRulesGuardTest$private fun forbidden(lines: List&lt;String&gt;): List&lt;Hit&gt;</ID>
     <ID>CyclomaticComplexMethod:Component.kt$fun Component.reflectedImgui(engine: Engine, skip: Set&lt;String&gt; = emptySet())</ID>
     <ID>CyclomaticComplexMethod:Component.kt$private fun Component.dispatchInspector(engine: Engine)</ID>
     <ID>CyclomaticComplexMethod:ComponentClipboardTest.kt$ComponentClipboardTest$@Test fun everyComponentType_PastesAsANewComponent_WithUndo()</ID>
@@ -99,7 +98,6 @@
     <ID>CyclomaticComplexMethod:ConsoleWindow.kt$ConsoleWindow$private fun renderLogList(logs: List&lt;LogEntry&gt;, label: String)</ID>
     <ID>CyclomaticComplexMethod:ControllerGraphView.kt$ControllerGraphView.Companion$fun positions(asset: AnimationControllerAsset): Map&lt;String, NodePos&gt;</ID>
     <ID>CyclomaticComplexMethod:CreateFileCommand.kt$CreateFileCommand$override fun execute()</ID>
-    <ID>CyclomaticComplexMethod:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$private fun literalVisibleText(src: String, from: Int): String</ID>
     <ID>CyclomaticComplexMethod:EditorInputHandler.kt$EditorInputHandler$private fun pollEditorInput()</ID>
     <ID>CyclomaticComplexMethod:EditorLaunch.kt$EditorLaunch.Companion$fun parse(args: Array&lt;String&gt;, env: Map&lt;String, String&gt;): EditorLaunch</ID>
     <ID>CyclomaticComplexMethod:EditorScenesTabBar.kt$EditorScenesTabBar$fun render(sceneManager: SceneManager)</ID>
@@ -116,7 +114,6 @@
     <ID>CyclomaticComplexMethod:FileListTab.kt$FileListTab$override fun renderFileItem(entry: BrowserEntry)</ID>
     <ID>CyclomaticComplexMethod:FileMenuBuilder.kt$FileMenuBuilder$private fun action(id: String): MenuAction?</ID>
     <ID>CyclomaticComplexMethod:FileTypeResolver.kt$FileTypeResolver$fun getIcon(type: FileType): String</ID>
-    <ID>CyclomaticComplexMethod:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$private fun stripComments(line: String, startsInBlock: Boolean): Pair&lt;String, Boolean&gt;</ID>
     <ID>CyclomaticComplexMethod:GamepadOverlay.kt$GamepadOverlay$fun imgui(gameViewPos: Vector2f, gameViewSize: Vector2f)</ID>
     <ID>CyclomaticComplexMethod:GizmoSystem.kt$GizmoSystem$fun update(dt: Float)</ID>
     <ID>CyclomaticComplexMethod:HelpButtonClipTest.kt$HelpButtonClipTest$@Test fun Corner_ButtonsAreNeverClipped_NeverAloneOnARow_AtEveryDensityAndScale()</ID>
@@ -126,10 +123,8 @@
     <ID>CyclomaticComplexMethod:HierarchyKeyNavigation.kt$HierarchyKeyNavigation$fun step(key: Key, rows: List&lt;GameObject&gt;, current: GameObject?, isOpen: (GameObject) -&gt; Boolean, pageSize: Int): Step</ID>
     <ID>CyclomaticComplexMethod:IkSetupInspector.kt$fun IkSetup.imgui(engine: Engine)</ID>
     <ID>CyclomaticComplexMethod:IkSetupInspector.kt$private fun chainFields(engine: Engine, chains: List&lt;IkChainDef&gt;, index: Int, skeletonBones: List&lt;String&gt;): IkChainDef</ID>
-    <ID>CyclomaticComplexMethod:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
     <ID>CyclomaticComplexMethod:ImpostorGpuTest.kt$ImpostorGpuTest$@Test fun TreesDrawLit_AndImpostorsBakeAndDraw()</ID>
     <ID>CyclomaticComplexMethod:JointComponent.kt$fun JointComponent.imgui(engine: Engine)</ID>
-    <ID>CyclomaticComplexMethod:KotlinSourceScan.kt$fun scanKotlinSource(text: String): KotlinSourceScan</ID>
     <ID>CyclomaticComplexMethod:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$@Test fun MainScene_WalkThenPush_LegBonesKeepTheirLength_AndNoLegLocksStraight()</ID>
     <ID>CyclomaticComplexMethod:MapWidget.kt$MapWidget$fun render( id: String, width: Float, height: Float, attribution: String, offline: Boolean, offlineText: String, overlay: MapOverlay?, onAttribution: () -&gt; Unit, ): Boolean</ID>
     <ID>CyclomaticComplexMethod:MaterialOps.kt$MaterialOps$internal fun patch(before: MaterialState, values: JsonObject, texture: (String) -&gt; Texture?): MaterialState</ID>
@@ -174,8 +169,6 @@
     <ID>CyclomaticComplexMethod:TileClient.kt$TileClient$fun fetch(source: TileSource, key: TileKey, cancel: CancelToken): TileData?</ID>
     <ID>CyclomaticComplexMethod:TileRasterizer.kt$TileRasterizer$fun render(layers: List&lt;MvtLayer&gt;, zoom: Int, size: Int = SIZE, sub: Triple&lt;Int, Int, Int&gt; = Triple(0, 0, 0)): BufferedImage</ID>
     <ID>CyclomaticComplexMethod:ToolWindowBarView.kt$ToolWindowBarView$private fun button(window: String, section: BarSection, index: Int, x: Float, y: Float, size: Float, left: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:TooltipGuardTest.kt$TooltipGuardTest.Companion$fun findViolations(source: String): List&lt;Pair&lt;Int, String&gt;&gt;</ID>
-    <ID>CyclomaticComplexMethod:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun hasTooltipAfter(src: String, callEnd: Int): Boolean</ID>
     <ID>CyclomaticComplexMethod:TooltipKeysTest.kt$TooltipKeysTest$private fun tippedKeys(src: String): Set&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:UiComponents.kt$private fun drawField(target: Any, field: Field, label: String, engine: Engine, owner: Component)</ID>
     <ID>CyclomaticComplexMethod:UiRectGizmo.kt$UiRectGizmo$fun render(scene: Scene?)</ID>
@@ -197,8 +190,6 @@
     <ID>EmptyElseBlock:BigIslandTerrainShapeTest.kt$BigIslandTerrainShapeTest$if (i &gt; 0) stack.add(c - 1)</ID>
     <ID>EmptyElseBlock:BigIslandTerrainShapeTest.kt$BigIslandTerrainShapeTest$if (j &gt; 0) stack.add(c - n)</ID>
     <ID>EmptyElseBlock:CityGeometry.kt$CityGeometry$if (acc.isEmpty() || acc.last().distance(c) &gt; 1e-6) acc += c</ID>
-    <ID>EmptyElseBlock:CommentRulesGuardTest.kt$CommentRulesGuardTest$if ("*/" in s) inBlock = false</ID>
-    <ID>EmptyElseBlock:KotlinSourceScan.kt$if (depth == 0) break</ID>
     <ID>EmptyElseBlock:MvtDecoder.kt$MvtDecoder$if (current.isNotEmpty()) parts += current.toFloatArray()</ID>
     <ID>EmptyElseBlock:SkinnedClothesGpuTest.kt$SkinnedClothesGpuTest$if (a[p] &amp;&amp; b[p]) inter++</ID>
     <ID>EmptyElseBlock:TooltipKeysTest.kt$TooltipKeysTest$if (depth == 0) break@loop</ID>
@@ -524,21 +515,16 @@
     <ID>LoopWithTooManyJumpStatements:CityGeometry.kt$CityGeometry$for</ID>
     <ID>LoopWithTooManyJumpStatements:CodeModuleService.kt$CodeModuleService$while</ID>
     <ID>LoopWithTooManyJumpStatements:ColliderGizmo.kt$ColliderGizmo$for</ID>
-    <ID>LoopWithTooManyJumpStatements:CommentRulesGuardTest.kt$CommentRulesGuardTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:ComponentClipboardTest.kt$ComponentClipboardTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:ComponentInspectorWidgetTest.kt$ComponentInspectorWidgetTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:HelpMarkdown.kt$HelpMarkdown$while</ID>
     <ID>LoopWithTooManyJumpStatements:IkProbesTest.kt$IkProbesTest.FakeWorld$for</ID>
-    <ID>LoopWithTooManyJumpStatements:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$for</ID>
-    <ID>LoopWithTooManyJumpStatements:KotlinSourceScan.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:MainThreadQueries.kt$MainThreadQueries$while</ID>
     <ID>LoopWithTooManyJumpStatements:MapTileTextures.kt$MapTileTextures$for</ID>
     <ID>LoopWithTooManyJumpStatements:ProcessRunner.kt$JdkProcessRunner$while</ID>
     <ID>LoopWithTooManyJumpStatements:StoreZip.kt$StoreZip$while</ID>
     <ID>LoopWithTooManyJumpStatements:TerrainBrush.kt$TerrainBrush$for</ID>
-    <ID>LoopWithTooManyJumpStatements:TooltipGuardTest.kt$TooltipGuardTest.Companion$for</ID>
-    <ID>LoopWithTooManyJumpStatements:TooltipGuardTest.kt$TooltipGuardTest.Companion$while</ID>
     <ID>LoopWithTooManyJumpStatements:UiViewportPick.kt$UiViewportPick$for</ID>
     <ID>MatchingDeclarationName:AssetStoreEvents.kt$AssetStoreEvent : Event</ID>
     <ID>MatchingDeclarationName:CodeComponents.kt$ModuleComponents</ID>
@@ -1600,9 +1586,6 @@
     <ID>MaxLineLength:AudioUnderwaterSettingsTest.kt$AudioUnderwaterSettingsTest$val nan = AudioSettings(underwaterLowPass = Float.NaN, underwaterFade = Float.NaN, underwaterReverbSend = Float.NaN).toConfig()</ID>
     <ID>MaxLineLength:AudioWaterSoundsTest.kt$AudioWaterSoundsTest$private</ID>
     <ID>MaxLineLength:AudioWaterSoundsTest.kt$AudioWaterSoundsTest$rawBody = object : IRigidBodyHandle by mockk(relaxed = true) { override var linearVelocity = Vector3f(velocity) }</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$assertTrue(violations.isEmpty(), "Fill-width children in an auto-resize modal:\n" + violations.joinToString("\n"))</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$val src = "ImGui.beginChild(\"a\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"b\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"c\", 200f, 0f)\n"</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$zeroWidthChild.containsMatchIn(lines[i]) &amp;&amp; lines.take(i).lastOrNull { it.isNotBlank() }?.trim() == "ImGui.sameLine()"</ID>
     <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$Avoidance.choose(agents[i], w.preferred(speed), speed, agents.filterIndexed { j, _ -&gt; j != i }, horizon = 2f, speeds = floatArrayOf(1f, 0.5f))</ID>
     <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$assertEquals(2f, Avoidance.timeToCollision(self, Vector3f(1f, 0f, 0f), wall), 1e-4f, "3 m apart, 1 m of bodies, 1 m/s")</ID>
     <ID>MaxLineLength:AvoidanceTest.kt$AvoidanceTest$assertTrue(a.position.distance(a.goal) &lt; 0.3f &amp;&amp; b.position.distance(b.goal) &lt; 0.3f, "${a.position} ${b.position}")</ID>
@@ -2184,12 +2167,6 @@
     <ID>MaxLineLength:CommandNamesTest.kt$CommandNamesTest$assertTrue(missing.isEmpty(), "Add these keys to src/main/resources/editor/strings/core.properties (+ _fr): $missing")</ID>
     <ID>MaxLineLength:CommandNamesTest.kt$CommandNamesTest$fixed.findAll(text).mapNotNull { m -&gt; classDecl.findAll(text.substring(0, m.range.first)).lastOrNull()?.groupValues?.get(1) }</ID>
     <ID>MaxLineLength:CommandNamesTest.kt$CommandNamesTest$val used = Regex("""(?:displayNameKey|descriptionKey) = "([\w.]+)"""").findAll(src).map { it.groupValues[1] }.toList()</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertEquals(listOf(1 to Kind.TASK_ID, 2 to Kind.TASK_ID, 4 to Kind.TASK_ID), forbidden(src).map { it.line to it.kind })</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue("build.gradle.kts" in names &amp;&amp; "settings.gradle" in names, "root build scripts missing from the scan: $names")</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private fun rootBuildScripts(): List&lt;Path&gt;</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private val code = Regex("""^//\s*(val |var |fun |if \(|for \(|while \(|return\b|import |[A-Za-z_][\w.]*\(.*\)\s*$|[A-Za-z_][\w.]*\s*=\s*\S|\}|\{$)""")</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$val src = "val fixture = $quotes\n// REN-12 inside a string\n// --- banner in a string\n$quotes\n// GPL-3 after the string"</ID>
     <ID>MaxLineLength:CommitDialog.kt$CommitDialog$FooterButton</ID>
     <ID>MaxLineLength:CommitDialog.kt$CommitDialog$FooterButton("vcs.commit", FooterButton.Role.PRIMARY, enabled = blockedReason(paths) == null, closes = false) { commit(paths) }</ID>
     <ID>MaxLineLength:CommitDialog.kt$CommitDialog$if</ID>
@@ -2325,9 +2302,6 @@
     <ID>MaxLineLength:ComponentPrefabOpsTest.kt$ComponentPrefabOpsTest$val missing = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "AudioComponent", "fields" to Json.parseToJsonElement("""{"volume": 1}"""))</ID>
     <ID>MaxLineLength:ComponentPrefabOpsTest.kt$ComponentPrefabOpsTest$val project = ProjectCreator(Serializer()).create("Ops", dir, settings, PrefabsGenerator(Engine(), loadAssets = false)).getOrThrow()</ID>
     <ID>MaxLineLength:ComponentPrefabOpsTest.kt$ComponentPrefabOpsTest$val unknown = call(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "RigidBody3D", "fields" to Json.parseToJsonElement("""{"nope": 1}"""))</ID>
-    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest$assertTrue("DayNightCycleComponent" in declared &amp;&amp; "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")</ID>
-    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$m.groupValues[3].takeIf { SUPERTYPE.containsMatchIn(source.substring(afterConstructor, minOf(source.length, afterConstructor + 200))) }</ID>
-    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*&lt;[^&gt;{(]*&gt;)?""")</ID>
     <ID>MaxLineLength:ComponentValues.kt$ComponentValues$current is MutableList&lt;*&gt; &amp;&amp; value is List&lt;*&gt; -&gt; runCatching { (current as MutableList&lt;Any?&gt;).apply { clear(); addAll(value) } }</ID>
     <ID>MaxLineLength:ComponentValues.kt$ComponentValues$current is MutableMap&lt;*, *&gt; &amp;&amp; value is Map&lt;*, *&gt; -&gt; runCatching { (current as MutableMap&lt;Any?, Any?&gt;).apply { clear(); putAll(value) } }</ID>
     <ID>MaxLineLength:ComponentValues.kt$ComponentValues$fun</ID>
@@ -2629,13 +2603,6 @@
     <ID>MaxLineLength:EditorGridGpuTest.kt$EditorGridGpuTest$harness.compare("REN-25 grid off (gl) vs on (vulkan)", without, plain, grid) { FrameDiff.Tolerance(255.0, 255, 0.0) }</ID>
     <ID>MaxLineLength:EditorGridGpuTest.kt$EditorGridGpuTest$if (changed &lt; 0.005 || changed &gt; 0.25) failures += "${view.name}: ${"%.2f".format(100 * changed)}% of pixels changed"</ID>
     <ID>MaxLineLength:EditorGridGpuTest.kt$EditorGridGpuTest$if (diff.perPixel[p] &gt; 8 &amp;&amp; test(rgba[p * 4].toInt() and 0xFF, rgba[p * 4 + 1].toInt() and 0xFF, rgba[p * 4 + 2].toInt() and 0xFF)) n++</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest$assertTrue</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"""(?&lt;![\w.])(?:ImGui\.|MImGui\.)?(?:(?:${CALLS.joinToString("|")})\s*\(\s*(?:label\s*=\s*)?|inputTextWithHint\s*\(\s*"(?:[^"\\]|\\.)*"\s*,\s*)""""</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"collapsingHeader"</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"tableSetupColumn"</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$c == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; { i = endOfTemplate(src, i + 2); sb.append('\u0000') }</ID>
-    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$if (words.any()) out += (source.substring(0, m.range.first).count { it == '\n' } + 1) to literal.replace('\u0000', '…')</ID>
     <ID>MaxLineLength:EditorIconBillboardTest.kt$EditorIconBillboardTest$assertTrue(EditorVisuals.lightTint(Vector3f(-1f, 0f, 0f)).equals(Vector3f(EditorVisuals.MIN_TINT_BRIGHTNESS), 1e-6f))</ID>
     <ID>MaxLineLength:EditorIconBillboardTest.kt$EditorIconBillboardTest$listOf(Vector3f(0f, 25f, 0f), Vector3f(0f, -30f, 0f), Vector3f(15f, 20f, 0f), Vector3f(-18f, -25f, 0f))</ID>
     <ID>MaxLineLength:EditorIconBillboardTest.kt$EditorIconBillboardTest$private</ID>
@@ -2837,7 +2804,6 @@
     <ID>MaxLineLength:EngineCopyCommands.kt$ReplaceWithEngineVersionCommand$override fun getDisplayName(): String</ID>
     <ID>MaxLineLength:EngineCopyMenu.kt$EngineCopyMenu$if</ID>
     <ID>MaxLineLength:EngineCopyMenu.kt$EngineCopyMenu$val tooltip = if (EngineBadge.MODIFIED in entry.badges) "context.asset_browser.replace_with_engine.modified_tooltip" else "context.asset_browser.replace_with_engine.tooltip"</ID>
-    <ID>MaxLineLength:EngineCoreLoggingGuardTest.kt$EngineCoreLoggingGuardTest$assertTrue(offenders.isEmpty(), "Use LoggerService instead of println/printStackTrace in engine/core: $offenders")</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$events.publish(ProjectEvent.CreateProjectRequested(name, dir.absolutePath, NewProjectSettings(copyEngineDefaults = copy)))</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$private fun file(project: File, reference: String)</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
@@ -2878,7 +2844,6 @@
     <ID>MaxLineLength:EngineGameBoundaryGuardTest.kt$EngineGameBoundaryGuardTest.Companion$if (!dir.isDirectory) emptyList() else dir.walkTopDown().filter { it.isFile &amp;&amp; it.extension == "kt" }.toList()</ID>
     <ID>MaxLineLength:EngineGameBoundaryGuardTest.kt$EngineGameBoundaryGuardTest.Companion$return classes.filter { name -&gt; name.endsWith(".class") &amp;&amp; FORBIDDEN_MODULE_PACKAGES.any { name.startsWith(it) } }</ID>
     <ID>MaxLineLength:EngineJsonTest.kt$EngineJsonTest$assertEquals(Sample("b"), engineJson.decodeFromString(Sample.serializer(), """{ "name": "b", "extra": true }"""))</ID>
-    <ID>MaxLineLength:EngineLayeringGuardTest.kt$EngineLayeringGuardTest$"Expected to guard files ${guardedFileNames.sorted()} but found ${guardedFiles.map { it.fileName.toString() }.sorted()}"</ID>
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$.</ID>
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$for</ID>
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$if (ShaderFeature.PICKING.name !in features) assertTrue("uFogMode" in params, "$features: fog (mode 4 under water) is compiled in")</ID>
@@ -2888,7 +2853,6 @@
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val outputs = Regex("""layout\(location = (\d+)\) out """).findAll(converted.fragment).map { it.groupValues[1].toInt() }.toList()</ID>
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val params = (vertex.descriptors + fragment.descriptors).firstOrNull { it.binding == GlslToVulkan.PARAMS_BINDING }</ID>
     <ID>MaxLineLength:EngineShadersVulkanTest.kt$EngineShadersVulkanTest$val params = merged.single { it.binding == GlslToVulkan.PARAMS_BINDING }.descriptor.members.associateBy { it.name }</ID>
-    <ID>MaxLineLength:EngineWaterWiringGuardTest.kt$EngineWaterWiringGuardTest$val offenders = game.filter { Regex("""RespawnSystem[^\n]*\.listenTo\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()</ID>
     <ID>MaxLineLength:EntityOps.kt$EntityOps$private fun displayName(e: Enum&lt;*&gt;)</ID>
     <ID>MaxLineLength:EntityOps.kt$EntityOps$private val rectFields = listOf("x", "y", "width", "height", "pivotX", "pivotY", "anchorMinX", "anchorMinY", "anchorMaxX", "anchorMaxY")</ID>
     <ID>MaxLineLength:EntityOps.kt$EntityOps$v["anchorMinX"] ?: anchorMinX</ID>
@@ -3880,12 +3844,6 @@
     <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$assertTrue</ID>
     <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$val project = Project(name = "Game", projectPath = projectFile.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath))</ID>
     <ID>MaxLineLength:GameJarLocatorTest.kt$GameJarLocatorTest$val result = ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings"), launcherBuilder = TestLaunchers.fakeExe(), gameJarSearch = search).export(project)</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$*</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$DRIVE.containsMatchIn(literal) || literal.contains("\\\\") || (literal.contains('/') &amp;&amp; FILE_EXTENSION.containsMatchIn(literal))</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$assertTrue(offenders.isEmpty(), "Use LoggerService and Assets/AssetsPacker/project path APIs in game/ and engine/launcher: $offenders")</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$inString -&gt; { out.append(c); if (c == '\\' &amp;&amp; next != null) { out.append(next); i++ } else if (c == '"') inString = false }</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$val lines = offenders(Paths.get("Sample.kt"), source).map { it.substringAfter(':').substringBefore(' ').toInt() }</ID>
-    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest.Companion$val PRINT_CALLS = listOf(Regex("""\bprintln\("""), Regex("""\bprint\("""), Regex("""\.printStackTrace\("""), Regex("""System\.(out|err)\b"""))</ID>
     <ID>MaxLineLength:GameLoopTest.kt$GameLoopTest.RecordingTarget$override fun resizeFramebuffer(width: Int, height: Int)</ID>
     <ID>MaxLineLength:GameModuleExportTest.kt$GameModuleExportTest$ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true)).export(project(), ExportOptions(target = ExportTarget.PACK_ONLY))</ID>
     <ID>MaxLineLength:GameModuleExportTest.kt$GameModuleExportTest$assertTrue(PrecompiledScripts.keyOf(read("Code/Setup.kts")!!.toString(Charsets.UTF_8)) in index, "project .kts is precompiled")</ID>
@@ -3950,9 +3908,6 @@
     <ID>MaxLineLength:GizmoTool.kt$GizmoTool$/** The tool whose key is down, first match in toolbar order; none while Ctrl is held, so Ctrl+&lt;key&gt; shortcuts do not switch tools. */</ID>
     <ID>MaxLineLength:GlAttribPointerTest.kt$GlAttribPointerTest$assertEquals</ID>
     <ID>MaxLineLength:GlAttribPointerTest.kt$GlAttribPointerTest$assertEquals(listOf(GL_STATIC_DRAW, GL_DYNAMIC_DRAW, GL_STREAM_DRAW), BufferUpdate.entries.map(GlFormats::usage))</ID>
-    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest$unfencedBufferParameters(file.readText()).map { "${MainSources.relative(file).removePrefix("$backend/")}: $it" }</ID>
-    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$.</ID>
-    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$private val BUFFER_PARAMETER = Regex("""(\w+)\s*:\s*(?:java\.nio\.)?(?:Byte|Short|Int|Long|Float|Double)Buffer\b""")</ID>
     <ID>MaxLineLength:GlFormatsTest.kt$GlFormatsTest$assertEquals(Triple(GL21.GL_SRGB8_ALPHA8, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE), GlFormats.texture(PixelFormat.SRGBA8))</ID>
     <ID>MaxLineLength:GlFormatsTest.kt$GlFormatsTest$assertEquals(Triple(GL30.GL_DEPTH_COMPONENT32F, GL11.GL_DEPTH_COMPONENT, GL11.GL_FLOAT), GlFormats.texture(PixelFormat.DEPTH32F))</ID>
     <ID>MaxLineLength:GlFormatsTest.kt$GlFormatsTest$assertEquals(listOf(GL11.GL_NEAREST, GL11.GL_LINEAR, GL11.GL_NEAREST_MIPMAP_LINEAR, GL11.GL_LINEAR_MIPMAP_LINEAR), Filter.entries.map(GlFormats::filter))</ID>
@@ -4305,10 +4260,6 @@
     <ID>MaxLineLength:ImGuiLayer.kt$ImGuiLayer$stringManager.getString("window.game_viewport.maximized", stringManager.getString("window.game_viewport"))</ID>
     <ID>MaxLineLength:ImGuiLayer.kt$ImGuiLayer$val bottomId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, mainBodyId)</ID>
     <ID>MaxLineLength:ImGuiLayer.kt$ImGuiLayer$val rightId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Right, DefaultDockLayout.RIGHT_RATIO, null, mainBodyId)</ID>
-    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
-    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest$assertTrue</ID>
-    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$c == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; { templateDepth++; inString = false; i++ }</ID>
-    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()</ID>
     <ID>MaxLineLength:ImGuiStyleManager.kt$ImGuiStyleManager$if (theme.id == appliedId &amp;&amp; effectiveScale() == appliedScale &amp;&amp; effectiveAppearance() == appliedAppearance) return</ID>
     <ID>MaxLineLength:ImportSettingsPanel.kt$FileInspectorRows$fun</ID>
     <ID>MaxLineLength:ImportStoreAssetCommandTest.kt$ImportStoreAssetCommandNonCanonicalRootTest$override fun projectRoot(tmp: File): File</ID>
@@ -4334,11 +4285,7 @@
     <ID>MaxLineLength:InputActionRefsTest.kt$InputActionRefsTest$listOf(def("jump", InputContext.GAMEPLAY), def("dash", InputContext.GAMEPLAY, name = "Dash"), def("raw", InputContext.GAMEPLAY))</ID>
     <ID>MaxLineLength:InputActionRefsTest.kt$InputActionRefsTest$private</ID>
     <ID>MaxLineLength:InputActionRefsTest.kt$InputActionRefsTest$val entries = InputActionRefs.entries(listOf(def("jump", InputContext.GAMEPLAY), def("menu_back", InputContext.UI)), translate)</ID>
-    <ID>MaxLineLength:InputBackendIsolationGuardTest.kt$InputBackendIsolationGuardTest$private fun files(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
     <ID>MaxLineLength:InputBackendTest.kt$InputBackendTest$assertTrue(input.buttonBeginPress(0, GamepadConstants.BUTTON_A), "the pad plugged during the poll reads this frame")</ID>
-    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$assertFalse(Regex("""enum\s+class\s+InputContext\b""").containsMatchIn(src), "InputContext must stay an open type")</ID>
-    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$val violations = files.flatMap { f -&gt; words(f.readText()).filter { it in DENY }.distinct().map { "${rel(f)}: $it" } }</ID>
-    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$val w = words("package com.pafoid.skate.x\nimport com.pafoid.skate.y\n// a skate comment\nval keyboardKey = \"flick_it\" /* trick */")</ID>
     <ID>MaxLineLength:InputSampleSystemTest.kt$InputSampleSystemTest$assertFalse(names.any { it in setOf("moveDirection", "cameraLook", "jumpPressed", "jumpHeld", "sprintPressed", "crouchPressed", "mountPressed", "sampled") })</ID>
     <ID>MaxLineLength:InputSampleSystemTest.kt$InputSampleSystemTest$map.define(com.pafoid.skate.engine.input.ActionDefinition("ride.push", InputContext("ride"), "Test", defaults = listOf(ActionBinding.Key(Keys.LEFT_SHIFT))))</ID>
     <ID>MaxLineLength:InputSampleSystemTest.kt$InputSampleSystemTest$private</ID>
@@ -4371,9 +4318,6 @@
     <ID>MaxLineLength:InputStateInspectorTest.kt$InputStateInspectorTest$assertEquals(emptyList&lt;ComponentType&gt;(), ComponentType.entries.filter { it.addable }.filter { it in CODE_ONLY_COMPONENT_TYPES })</ID>
     <ID>MaxLineLength:InputStateListEditorRenderTest.kt$InputStateListEditorRenderTest$private fun rect(key: String)</ID>
     <ID>MaxLineLength:InputStateListEditorRenderTest.kt$InputStateListEditorRenderTest$val fieldEdits = edits.flatMap { e -&gt; e.changes.map { (f, c) -&gt; EditComponentFieldsCommand(e.component, mapOf(f to c)) } }</ID>
-    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$Regex("""\.(${vectorFields.joinToString("|")})\s*(\.(set|add|sub|mul|zero|normalize|negate)\s*\(|\.(x|y)\s*([-+*/]?=)(?!=))""")</ID>
-    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$assertTrue(violations.isEmpty(), "Only InputSampleSystem writes InputStateComponent (GPL-40 §3.1):\n" + violations.joinToString("\n"))</ID>
-    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$private val scalarFields = listOf("sprintPressed", "crouchPressed", "jumpPressed", "jumpHeld", "mountPressed", "worldMove")</ID>
     <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$ActionDefinition(id, InputContext.GAMEPLAY, "Test", defaults = listOf(ActionBinding.Key(Keys.SPACE)), publishEvents = true)</ID>
     <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$assertEquals(listOf(ActionEvent("test.fire", ActionPhase.STARTED, 1f), ActionEvent("test.fire", ActionPhase.CANCELED, 0f)), events)</ID>
     <ID>MaxLineLength:InputSystemTest.kt$InputSystemTest$inputSystem.actionMap.define(ActionDefinition("test.quiet", InputContext.GAMEPLAY, "Test", defaults = listOf(ActionBinding.Key(Keys.SPACE))))</ID>
@@ -4639,19 +4583,6 @@
     <ID>MaxLineLength:KeyBindingsWindow.kt$KeyBindingsWindow$val path = projectManager.currentProject?.gameplaySettings?.inputMappings?.actionsPath?.takeIf { it.isNotBlank() }</ID>
     <ID>MaxLineLength:KeyBindingsWindow.kt$KeyBindingsWindow.Companion$add(FooterButton("btn.reset_to_defaults", FooterButton.Role.SECONDARY, closes = false, onClick = onResetToDefaults))</ID>
     <ID>MaxLineLength:KeyEditingTest.kt$KeyEditingTest$private val track = vecTrack("Hips", 0f to floatArrayOf(0f, 0f, 0f), 1f to floatArrayOf(1f, 0f, 0f), 2f to floatArrayOf(2f, 0f, 0f))</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$*</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$// `kotlin.` or `java.` followed by a class or a further package segment, so a variable named `kotlin` is not a package.</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14b: import the type or function instead of naming it fully qualified:\n" + offenders.joinToString("\n"))</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14d: no TODO, open an issue (agents: report NEEDS) and remove the marker: $offenders")</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private fun mainFiles(): List&lt;Path&gt;</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$val lines = if (kotlin) scanKotlinSource(text).let { s -&gt; s.code.lines().zip(s.comments.lines()) { a, b -&gt; "$a $b" } } else text.lines()</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$!top.raw &amp;&amp; c == '\\' &amp;&amp; next != null -&gt; { emit(c, ScanKind.LITERAL); emit(next, ScanKind.LITERAL); i += 2 }</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$c == '$' &amp;&amp; next == '{' -&gt; { emit(c, ScanKind.LITERAL); emit(next, ScanKind.LITERAL); i += 2; top.inTemplate = true; top.braces = 0 }</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$if (text.startsWith("*/", i)) { depth--; emit('*', ScanKind.COMMENT); emit('/', ScanKind.COMMENT); i += 2; if (depth == 0) break; continue }</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$if (text.startsWith("/*", i)) { depth++; emit('/', ScanKind.COMMENT); emit('*', ScanKind.COMMENT); i += 2; continue }</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$if (top.braces == 0) { top.inTemplate = false; emit(c, ScanKind.LITERAL) } else { top.braces--; emit(c, ScanKind.CODE) }</ID>
-    <ID>MaxLineLength:KotlinSourceScan.kt$text.startsWith("\"\"\"", i) -&gt; { repeat(3) { emit(text[i + it], ScanKind.LITERAL) }; i += 3; strings.addLast(ScanStringFrame(raw = true)) }</ID>
     <ID>MaxLineLength:Ktx2Test.kt$Ktx2Test$ByteArray(Etc2.blocks(maxOf(1, w shr l), maxOf(1, h shr l)) * Ktx2.blockBytes(format)) { (it * 3 + l).toByte() }</ID>
     <ID>MaxLineLength:LagCompensationTest.kt$LagCompensationTest$for (tick in 1..6) h.record(tick, mapOf(1 to schema.capture(newObject("o").also { it.getComponent&lt;Transform&gt;()!!.translation.x = tick.toFloat() })))</ID>
     <ID>MaxLineLength:LagCompensationTest.kt$LagCompensationTest$private fun newObject(name: String)</ID>
@@ -4842,8 +4773,6 @@
     <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private</ID>
     <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }</ID>
     <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$val printed = (0 until 160).count { i -&gt; listOf(3.89f, 4.11f).any { z -&gt; depth(snow, -20.05f - i * 0.05f, z) &gt; 0f } }</ID>
-    <ID>MaxLineLength:MainSources.kt$MainSources$/** Every `.kt` file under `com/pafoid/skate/&lt;dir&gt;` in every root (or the file [dir] names), sorted by [relative] path. */</ID>
-    <ID>MaxLineLength:MainSources.kt$MainSources$fun</ID>
     <ID>MaxLineLength:MainThreadQueries.kt$MainThreadQueries$override</ID>
     <ID>MaxLineLength:MapMathTest.kt$MapMathTest$assertTrue(400.0 in centre.left..(centre.left + centre.size) &amp;&amp; 300.0 in centre.top..(centre.top + centre.size), "centre tile first at $zoom")</ID>
     <ID>MaxLineLength:MapMathTest.kt$MapMathTest$assertTrue(tiles.all { it.left &lt; 800 &amp;&amp; it.top &lt; 600 &amp;&amp; it.left + it.size &gt; 0 &amp;&amp; it.top + it.size &gt; 0 }, "zoom $zoom")</ID>
@@ -5122,12 +5051,6 @@
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$assertEquals(listOf("speed" to "1.5", "label" to "fast", "tags" to "[\"a\"]"), ModuleComponents.missingRows(missing))</ID>
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$assertEquals(strings.getString("component.Transform.translation"), ModuleComponents.fieldLabel(strings, Transform::class.java, "translation"))</ID>
     <ID>MaxLineLength:ModuleComponentsTest.kt$ModuleComponentsTest$private val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "android/src/main/kotlin/com/pafoid/skate/game/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-desktop/src/main/kotlin/com/pafoid/skate/game/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/core/Engine.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-runtime/src/main/kotlin/com/pafoid/skate/game/Old.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "src/main/kotlin/com/pafoid/skate/engine/core/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$assertEquals(emptyList&lt;String&gt;(), strayFiles(MainSources.repo, EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED))</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertEquals(0f, MotionWarp.error(land, WarpPoint(0f, Vector3f()), WarpPoint(0f, Vector3f(0f, 0f, 1f)), WarpPoint(0f, Vector3f(0f, 0.3f, 1f))).translation.y)</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertPoint(Vector3f(0.1f, 0f, 0.95f), MotionWarp.sample(warped, 0.45f), "between them: carried on from the first target")</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertPoint(Vector3f(0.2f, 0f, 2.2f), MotionWarp.sample(warped, 1f), "after it, the clip carries on from the target")</ID>
@@ -5193,9 +5116,6 @@
     <ID>MaxLineLength:NativeLibraryLoaderTest.kt$NativeLibraryLoaderTest$if (refusals-- &gt; 0) throw UnsatisfiedLinkError("joltjni.dll: An Application Control policy has blocked this file")</ID>
     <ID>MaxLineLength:NativeLibraryLoaderTest.kt$NativeLibraryLoaderTest$val loader = NativeLibraryLoader(service, NativeLibrarySpec.JOLT, { it === platform }, { root }, emptyList(), null) {}</ID>
     <ID>MaxLineLength:NativeLibraryLoaderTest.kt$NativeLibraryLoaderTest$val noPlatform = NativeLibraryLoader(service, NativeLibrarySpec.BULLET, { false }, root = { root }, systemLibraryLoader = null)</ID>
-    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$.</ID>
-    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$assertTrue(render.isNotEmpty() &amp;&amp; offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system (TLG-12 §6): $offenders")</ID>
-    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$val</ID>
     <ID>MaxLineLength:NativeMemoryTest.kt$NativeMemoryTest$assertEquals(listOf(5, 3, 7, 9), listOf(floats.capacity(), ints.capacity(), shorts.capacity(), bytes.capacity()))</ID>
     <ID>MaxLineLength:NativeMemoryTest.kt$NativeMemoryTest$assertEquals(listOf(native, native, native, native), listOf(floats.order(), ints.order(), shorts.order(), bytes.order()))</ID>
     <ID>MaxLineLength:NavAgentRampBulletTest.kt$NavAgentRampBulletTest$addChild(box("Ramp", rampCenter, Vector3f(1.5f, thickness, length / 2f), pitchDeg = -Math.toDegrees(angle.toDouble()).toFloat()))</ID>
@@ -5399,7 +5319,6 @@
     <ID>MaxLineLength:OsmDataTest.kt$OsmDataTest$assertEquals(OsmLocation(GeoPoint(48.8566, 2.3522), 17), OsmLink.parse("https://www.openstreetmap.org/#map=17/48.8566/2.3522"))</ID>
     <ID>MaxLineLength:OsmDataTest.kt$OsmDataTest$val busy = assertThrows(StoreHttpException::class.java) { OverpassClient(FakeHttp(HttpResult(429, ByteArray(0)))).fetch(BOX) }</ID>
     <ID>MaxLineLength:OsmDataTest.kt$OsmDataTest$val rings = RingAssembler.join(listOf(listOf(a, b), listOf(a, c).reversed(), listOf(b, c), listOf(d, GeoPoint(6.0, 6.0))))</ID>
-    <ID>MaxLineLength:OsmEditorOnlyGuardTest.kt$OsmEditorOnlyGuardTest$assertTrue(Regex("""fun isEditorOnlyLib\(jarName: String\).*jts-core""").containsMatchIn(build), "gameLibsJar must skip jts-core")</ID>
     <ID>MaxLineLength:OsmGeo.kt$LocalProjection$fun toGeo(x: Double, z: Double): GeoPoint</ID>
     <ID>MaxLineLength:OsmHttp.kt$JdkOsmHttp$val builder = HttpRequest.newBuilder(URI.create(url)).timeout(timeout).GET().setHeader("User-Agent", OsmHttp.USER_AGENT)</ID>
     <ID>MaxLineLength:OsmMapServices.kt$OsmMapServices$fun</ID>
@@ -5563,9 +5482,6 @@
     <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!</ID>
     <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$val</ID>
     <ID>MaxLineLength:PinRootSystemTest.kt$PinRootSystemTest$val go = GameObject("Skater").addComponent(Transform()).addComponent(SkeletonComponent(SkeletonPose(james))).addComponent(animator).also(scene::addChild)</ID>
-    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$.</ID>
-    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$private fun mainFiles(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
-    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$val create = Regex("""glGen(Buffers|Textures|Framebuffers|VertexArrays|Renderbuffers)|glCreate(Program|Shader)|alGen(Buffers|Sources)""")</ID>
     <ID>MaxLineLength:PlatformRuntimeTest.kt$PlatformRuntimeTest$PlatformRuntime({ systems += it }, { systems -= it }, onWarning = { warnings += it }) { settings -&gt; created += settings; services(steam(settings)) }</ID>
     <ID>MaxLineLength:PlatformRuntimeTest.kt$PlatformRuntimeTest$PlatformServicesFactory.create(settings, steamEnabled = true, steam = { null }, writeAppIdFile = { factoryWarning }, onWarning = { warned += it })</ID>
     <ID>MaxLineLength:PlatformServicesProviderTest.kt$PlatformServicesProviderTest$assertIs&lt;SteamPlatformServicesProvider&gt;(PlatformServicesProviders.find(PlatformServicesProviderTest::class.java.classLoader))</ID>
@@ -6214,28 +6130,11 @@
     <ID>MaxLineLength:PropertiesWindow.kt$PropertiesWindow$private fun itemRect()</ID>
     <ID>MaxLineLength:PropertiesWindow.kt$PropertiesWindow$val pasteNew = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_new")}", null, false, clipboard.canPasteAsNew(go))</ID>
     <ID>MaxLineLength:PropertiesWindow.kt$PropertiesWindow$val pasteValues = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_values")}", null, false, clipboard.canPasteValues(component))</ID>
-    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$.</ID>
-    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$assertTrue(violations.isEmpty(), "Pure-logic files must stay unit-testable without GLFW/GL/AL/editor: $violations")</ID>
-    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$assertTrue(violations.isEmpty(), "Shadow/particle/camera maths must stay unit-testable without GL/editor: $violations")</ID>
-    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$particleFiles.containsAll(listOf("engine/render/particles/ParticleSimulator.kt", "engine/render/particles/ParticlePool.kt"))</ID>
     <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(-1f, PushStride.plantSide(Vector3f(-1f, 0f, 0f), Vector3f(0f, 0f, 1f), boardRight, -1f), "facing -X")</ID>
     <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(-1f, PushStride.plantSide(Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f), boardRight, -1f), "along: right leg goes right of the rider")</ID>
     <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(1f, PushStride.plantSide(Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f), boardRight, 1f), "along: left leg")</ID>
     <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$assertEquals(1f, PushStride.plantSide(Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, -1f), boardRight, -1f), "facing +X")</ID>
     <ID>MaxLineLength:PushStrideTest.kt$PushStrideTest$for (k in 0..20) { val b = PushStride.groundBlend(0.2f * k / 20f, timing); assertTrue(b &gt;= last - 1e-6f); last = b }</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$.</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring does not name dependency `numpy`"), generatorDocstringProblems("steel.py", unnamedDep, emptySet()))</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring does not name dependency `parkour`"), generatorDocstringProblems("combat.py", sibling, setOf("parkour", "combat")))</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring has no usage line (`Usage:` or `python3 ... steel.py`)"), generatorDocstringProblems("steel.py", noUsage, emptySet()))</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$private fun hasReadme(dir: File)</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val complete = "#!/usr/bin/env python3\n\"\"\"Draws the steel texture for the demo.\n\nUsage: python3 tools/scripts/steel.py out.png (needs Pillow)\n\"\"\"\nimport sys\nfrom PIL import Image\n"</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val sibling = "\"\"\"Builds the combat clips from the shared module.\n\n python3 combat.py in.glb out.glb\n\"\"\"\nimport parkour\n"</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val siblings = file.parentFile.listFiles { f -&gt; f.extension == "py" }.orEmpty().map { it.nameWithoutExtension }.toSet()</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val unnamedDep = "'''Draws the steel texture for the demo.\n\n python3 steel.py out.png\n'''\nimport numpy as np\nimport json\n"</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$code.startsWith("from ") -&gt; listOfNotNull(code.removePrefix("from ").trim().substringBefore(' ').takeUnless { it.startsWith(".") })</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$if (!usage.containsMatchIn(docstring)) problems += "docstring has no usage line (`Usage:` or `python3 ... $fileName`)"</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$val body = source.lines().dropWhile { it.isBlank() || it.trimStart().startsWith("#") }.joinToString("\n").trimStart()</ID>
-    <ID>MaxLineLength:PythonPlacementGuardTest.kt$val names = listOf(module) + (distributionNames[module] ?: emptyList()) + if (module in siblingModules) listOf("$module.py") else emptyList()</ID>
     <ID>MaxLineLength:QueryOps.kt$QueryOps$Run</ID>
     <ID>MaxLineLength:QueryOps.kt$QueryOps$return buildJsonArray { add(JsonPrimitive(position.x)); add(JsonPrimitive(position.y)); add(JsonPrimitive(position.z)) }</ID>
     <ID>MaxLineLength:QueryOps.kt$QueryOps$root?.let { File(path).relativeToOrNull(it) }?.takeIf { !it.path.startsWith("..") }?.invariantSeparatorsPath ?: path</ID>
@@ -6443,8 +6342,6 @@
     <ID>MaxLineLength:RenderGraphWindow.kt$RenderGraphWindow$text(dl, sx(row.x + box + 6f), sy(row.y), strings.getString(stage.labelKey), if (on &amp;&amp; pass.enabled) text else muted)</ID>
     <ID>MaxLineLength:RenderGraphWindow.kt$RenderGraphWindow$val labels = ShadowQuality.entries.map { strings.getString("settings.graphics.shadow_quality.${it.name.lowercase()}") }.toTypedArray()</ID>
     <ID>MaxLineLength:RenderGraphWindow.kt$RenderGraphWindow$val pin = layout?.nodes?.get(hit.node)?.let { n -&gt; (n.inputs + n.outputs).firstOrNull { it.resource == hit.resource &amp;&amp; it.isInput == hit.isInput } }</ID>
-    <ID>MaxLineLength:RenderGraphWindowIsolationGuardTest.kt$RenderGraphWindowIsolationGuardTest$assertTrue(violations.isEmpty(), "Use engine.render.graph (info/readTimings/setEnabled) instead:\n${violations.joinToString("\n")}")</ID>
-    <ID>MaxLineLength:RenderGraphWindowIsolationGuardTest.kt$RenderGraphWindowIsolationGuardTest$private val forbidden = listOf("com.pafoid.skate.engine.render.renderer.passes", "com.pafoid.skate.engine.render.rhi")</ID>
     <ID>MaxLineLength:RenderHost.kt$CaptureRequest$require(sheetShots == null || (sheetShots.isNotEmpty() &amp;&amp; shots.containsAll(sheetShots))) { "sheet shots must be shots: $sheetShots" }</ID>
     <ID>MaxLineLength:RenderHost.kt$CaptureRequest$require(shots.isNotEmpty() &amp;&amp; shots == shots.distinct().sorted() &amp;&amp; shots.first() &gt;= 0) { "shots must be sorted distinct frames &gt;= 0: $shots" }</ID>
     <ID>MaxLineLength:RenderInspectorGapsTest.kt$RenderInspectorGapsTest$val sprite = Sprite(Texture(filePath = "a.png"), arrayOf(Vector2f(0.5f, 0.5f), Vector2f(1f, 0f), Vector2f(0f, 0f), Vector2f(0f, 1f)))</ID>
@@ -6458,7 +6355,6 @@
     <ID>MaxLineLength:ReplicationTest.kt$ReplicationTest$val c1 = ReplicationClient(net.createTransport(), config = NetConfig(maxPlayers = 1), spawner = { _, _, _ -&gt; null })</ID>
     <ID>MaxLineLength:ReplicationTest.kt$ReplicationTest$val c2 = ReplicationClient(net.createTransport(), config = NetConfig(maxPlayers = 1), spawner = { _, _, _ -&gt; null })</ID>
     <ID>MaxLineLength:ReplicationTest.kt$ReplicationTest$val old = ReplicationClient(net.createTransport(), config = NetConfig(protocolVersion = 99), spawner = { _, _, _ -&gt; null })</ID>
-    <ID>MaxLineLength:RepoAssetsLayoutGuardTest.kt$RepoAssetsLayoutGuardTest$.</ID>
     <ID>MaxLineLength:RerollTerrainCommand.kt$RerollTerrainCommand$removed = store?.regionsDir?.listFiles()?.filter { it.isFile }?.associate { it.name to it.readBytes() }.orEmpty()</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$assertEquals(offset + 1, TerrainAssetStore(folder).loadDocument().seedOffset, "the asset rerolls too, or a rebuild applies the old seed")</ID>
@@ -6489,9 +6385,6 @@
     <ID>MaxLineLength:ReverbZone.kt$if (presetChosen) engine.eventSystem.publish(AudioAction.EditReverbZone(this, draft.copy(preset = ReverbPreset.entries[index.get()])))</ID>
     <ID>MaxLineLength:RevertPrefabOverrideCommand.kt$RevertPrefabOverrideCommand$constructor</ID>
     <ID>MaxLineLength:RhiBackend.kt$RhiBackend$fun</ID>
-    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$.</ID>
-    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$assertEquals(setOf(COMPOSITION_ROOT), backendUsers, "Only the window creates the GL device; use the RHI interfaces")</ID>
-    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$private fun mainFiles(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
     <ID>MaxLineLength:RhiTypesTest.kt$RhiTypesTest$assertEquals</ID>
     <ID>MaxLineLength:RhiTypesTest.kt$RhiTypesTest$assertThrows&lt;IllegalArgumentException&gt; { TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 256, 256, mipLevels = 10) }</ID>
     <ID>MaxLineLength:RhiTypesTest.kt$RhiTypesTest$assertThrows&lt;IllegalArgumentException&gt; { TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 4, 4, layers = 2) }</ID>
@@ -6557,11 +6450,6 @@
     <ID>MaxLineLength:RuntimeBreakTest.kt$RuntimeBreakTest$val hulls = listOf("A", "B").map { n -&gt; scene.children.single { it.name == "$n (remains)" }.getComponent&lt;CompoundHullCollider3D&gt;()!!.hulls }</ID>
     <ID>MaxLineLength:RuntimeBreakTest.kt$RuntimeBreakTest$val rebuilt = loaded.children.single { it.name == "Crate (remains)" }.getComponent&lt;CompoundHullCollider3D&gt;()!!.hulls</ID>
     <ID>MaxLineLength:RuntimeBreakTest.kt$RuntimeBreakTest.Uploads$override fun tryUpload(mesh: FractureMesh, material: Material?)</ID>
-    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("engine-runtime/src/main/kotlin/com/pafoid/skate")</ID>
-    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$assertEquals(emptySet&lt;String&gt;(), desktopApis("import org.joml.Vector3f\nimport javax.sound.sampled.AudioFormat"))</ID>
-    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest.Companion$private val QUALIFIED = Regex("""(?&lt;![\w.])(org\.lwjgl(?:\.util)?(?:\.[a-z]\w*)?|java\.awt|javax\.imageio|org\.graalvm|com\.codedisaster)\.""")</ID>
-    <ID>MaxLineLength:RuntimeEditorIndependenceGuardTest.kt$RuntimeEditorIndependenceGuardTest$assertTrue(offenders.isEmpty(), "runtime code must not use com.pafoid.skate.editor (TLG-12 §6):\n" + offenders.joinToString("\n"))</ID>
-    <ID>MaxLineLength:RuntimeEditorIndependenceGuardTest.kt$RuntimeEditorIndependenceGuardTest$val offenders = files.flatMap { file -&gt; editorReferences(file.readText()).map { "${file.invariantSeparatorsPath}:$it" } }</ID>
     <ID>MaxLineLength:RuntimeFractureReference.kt$RuntimeFractureReference$add(RuntimeFracture.Request(block(3, 0.5f), Vector3f(0.3f, 1.2f, 0.7f), pieces = 32, seed = 11L, interiorMaterial = 2))</ID>
     <ID>MaxLineLength:RuntimeFractureReference.kt$RuntimeFractureReference$add(RuntimeFracture.Request(voxels(setOf(Triple(0, 0, 0)), 2f), Vector3f(1f, 2f, 1f), pieces = 6, seed = 5L, anchor = Vector3f(1f, 0.2f, 1f)))</ID>
     <ID>MaxLineLength:RuntimeFractureReference.kt$RuntimeFractureReference$for (seed in 0L until 4L) add(RuntimeFracture.Request(u, Vector3f(0.5f, 0.6f, 0.2f), pieces = 9, seed = seed))</ID>
@@ -6958,7 +6846,6 @@
     <ID>MaxLineLength:ShaderSourceResolverTest.kt$ShaderSourceResolverTest$assertTrue(errors.single().contains("@skate-contract 1") &amp;&amp; errors.single().contains("needs 2"), errors.single())</ID>
     <ID>MaxLineLength:ShaderSourceResolverTest.kt$ShaderSourceResolverTest$copy("fog.glsl", "// @skate-contract 1\nENGINE FOG", "// @skate-contract 1\n#include \"engine:Shaders/fog.glsl\"\nMORE")</ID>
     <ID>MaxLineLength:ShaderSourceResolverTest.kt$ShaderSourceResolverTest$copy("post_bloom.glsl", original, "// @skate-contract 1\nMY BLOOM", dir = File(ProjectLayout.assetsDir(project), "Elsewhere"))</ID>
-    <ID>MaxLineLength:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest$assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadMat4f(any(), any()) } answers { r.mat4 += firstArg&lt;String&gt;() to Matrix4f(secondArg&lt;Matrix4f&gt;()) }</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadVec2f(any(), any()) } answers { r.vec2 += firstArg&lt;String&gt;() to Vector2f(secondArg&lt;Vector2f&gt;()) }</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadVec3f(any(), any()) } answers { r.vec3 += firstArg&lt;String&gt;() to Vector3f(secondArg&lt;Vector3f&gt;()) }</ID>
@@ -8018,19 +7905,7 @@
     <ID>MaxLineLength:ToolWindowShortcutsTest.kt$ToolWindowShortcutsTest$assertEquals("Alt+2", EditorShortcuts.toolWindow("window.hierarchy")!!.display(old), "a window missing from the map")</ID>
     <ID>MaxLineLength:ToolWindowShortcutsTest.kt$ToolWindowShortcutsTest$val back = json.decodeFromString(EditorInputMappings.serializer(), json.encodeToString(EditorInputMappings.serializer(), m))</ID>
     <ID>MaxLineLength:ToolsMenuBuilder.kt$ToolsMenuBuilder$if (io.keyCtrl == combo.ctrl &amp;&amp; io.keyShift == combo.shift &amp;&amp; ImGui.isKeyPressed(combo.key, false)) openTestInput()</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest$assertTrue</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$else -&gt; if (c == '/' &amp;&amp; src.startsWith("//", i)) { i = src.indexOf('\n', i).let { if (it &lt; 0) src.length else it }; continue }</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$if (Regex("""\btipped(With)?\(\s*$""").containsMatchIn(source.substring(maxOf(0, m.range.first - 120), m.range.first))) continue</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$out += (source.substring(0, m.range.first).count { it == '\n' } + 1) to first.lines().joinToString(" ") { it.trim() }</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$private val SKIP = Regex("""^(}|if \(!?\w+\) \{|ImGui\.pop\w*\(.*\)|pop\w*\(.*\)|ImGui\.endDisabled\(\)|if \(\w+\) ImGui\.pop\w*\(.*\))$""")</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$private val TOOLTIP = Regex("""setTooltip\s*\(|\btip\s*\(|\btooltip\s*\(|isItemHovered|Tooltips\.(show|text|always)\s*\(|\btipped(With)?\s*\(""")</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$src[i] == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; i = (closingBrace(src, i + 2) ?: return src.length) + 1</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()</ID>
-    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$val rest = src.substring(minOf(i, src.length)).lines().let { if (src.getOrNull(i) == '\n') it.drop(1) else it.drop(1) }</ID>
     <ID>MaxLineLength:TooltipKeysTest.kt$TooltipKeysTest$val</ID>
-    <ID>MaxLineLength:TooltipToggleGuardTest.kt$TooltipToggleGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.name.endsWith(".kt") }.toList() }</ID>
-    <ID>MaxLineLength:TooltipToggleGuardTest.kt$TooltipToggleGuardTest$assertTrue</ID>
     <ID>MaxLineLength:Tooltips.kt$Tooltips$if (shows(Kind.ALWAYS) &amp;&amp; ImGui.isItemHovered() &amp;&amp; strings.hasString(tooltipKey)) ImGui.setTooltip(strings.getString(tooltipKey))</ID>
     <ID>MaxLineLength:Tooltips.kt$Tooltips$if (shows(Kind.HELP) &amp;&amp; ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(withShortcut(strings, strings.getString(tooltipKey), shortcut))</ID>
     <ID>MaxLineLength:TrailFieldGpuTest.kt$TrailFieldGpuTest$fun luminance(f: ByteArray, p: Int)</ID>
@@ -8174,7 +8049,6 @@
     <ID>MaxLineLength:UiManualAuthoringTest.kt$UiManualAuthoringTest$val outer = GameObject("Outer").apply { addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL)) }</ID>
     <ID>MaxLineLength:UiMapInspectorTest.kt$UiMapInspectorTest$private val mapFields = listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "target", "openButton", "closeButton")</ID>
     <ID>MaxLineLength:UiMapTest.kt$UiMapTest$val close = GameObject("Close").apply { addComponent(UIElementComponent()); addComponent(UIButtonComponent("y")) }</ID>
-    <ID>MaxLineLength:UiMutationPipelineGuardTest.kt$UiMutationPipelineGuardTest$assertTrue(Files.exists(root), "Expected guarded path to exist: ${projectRoot.relativize(root).invariantSeparatorsPathString}")</ID>
     <ID>MaxLineLength:UiPassTest.kt$UiPassTest$listOf(passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation, passes.water, passes.transparent, passes.particles, passes.postProcess, passes.selectionOutline, passes.debug, passes.ui)</ID>
     <ID>MaxLineLength:UiRectCommand.kt$UiRectCommand$class</ID>
     <ID>MaxLineLength:UiRectCommandTest.kt$UiRectCommandTest$val e = UIElementComponent().placed(0.5f, 0.5f, 10f, 20f, 200f, 100f).also { it.rect = UiRectF(410f, 220f, 200f, 100f) }</ID>
@@ -8203,18 +8077,6 @@
     <ID>MaxLineLength:UndoCoverageCommandsTest.kt$UndoCoverageCommandsTest$undo.executeCommand(ApplyAnimationCommand(noSkeleton, Animation("ollie", duration = 1f, path = "ollie.anim"), mockk(relaxed = true)))</ID>
     <ID>MaxLineLength:UndoCoverageCommandsTest.kt$UndoCoverageCommandsTest$undo.executeCommand(ApplyAnimationCommand(skater, Animation("ollie", duration = 1f, path = "ollie.anim"), mockk(relaxed = true)))</ID>
     <ID>MaxLineLength:UndoCoverageCommandsTest.kt$UndoCoverageCommandsTest$val command = ApplyTextureCommand(target, "assets/Textures/test.png", mockk&lt;AssetsManager&gt;(relaxed = true), mockk(relaxed = true))</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/CreateAnimationClipCommand.kt" to "writes a new .skanim clip file (ANI-17); undo never deletes files"</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/SaveAnimationClipCommand.kt" to "writes the edited .skanim file (ANI-14); undo never rewrites files, the edits stay undoable"</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/SaveControllerCommand.kt" to "writes the edited .controller.json (ANI-21); undo never rewrites files, the edits stay undoable"</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"ui/windows/audio/AudioInspectorWindow.kt" to "AudioComponent inspector keeps a draft and commits through EditAudioComponentCommand"</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$.</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), executeOnlyAllowed.keys - found, "Stale entries: these commands are undoable now; remove them from the list")</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), files - inspectorCallsAllowed.keys, "Call component inspectors through Component.imgui (a Component receiver)")</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), found - executeOnlyAllowed.keys, "New execute-only commands: make them undoable, or add them here with a reason")</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertTrue(violations.isEmpty(), "Publish an event handled by a command instead:\n" + violations.joinToString("\n"))</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$codeLines(file).filter { (_, l) -&gt; mutation.containsMatchIn(l) }.map { (i, l) -&gt; "${file.rel()}:${i + 1}: ${l.trim()}" }</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$private fun kotlinFiles(roots: List&lt;File&gt;)</ID>
-    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$val mutation = Regex("""\b(addComponent|removeComponent|attachComponent|addChild|removeChild)\s*\(|\b(component|cmp|it)\.reset\(\)""")</ID>
     <ID>MaxLineLength:UndoRedoManager.kt$UndoRedoManager$if (!ok &amp;&amp; command is ReportsFailure) eventSystem.publish(EditorError(command.errorTitleKey, command.getFailureReason()))</ID>
     <ID>MaxLineLength:UndoRedoManagerTest.kt$UndoRedoManagerTest.MockExecuteOnlyCommand$class</ID>
     <ID>MaxLineLength:UniformBudgetTest.kt$UniformBudgetTest$"layout(std140) uniform LightBlock { Light uLights[64]; };\nlayout(std140) uniform ShadowBlock { mat4 m[22]; };\n"</ID>
@@ -8897,9 +8759,6 @@
     <ID>MultiLineIfElse:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$ProjectEvent.CreateProjectRequested("P", dir.absolutePath, NewProjectSettings(graphicsBackend = backend))</ID>
     <ID>MultiLineIfElse:HelpArticleCoverageTest.kt$HelpArticleCoverageTest$Files.list(dir).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.name.endsWith(".md") }.toList() }.associateBy { it.name.removeSuffix(".md") }</ID>
     <ID>MultiLineIfElse:HelpArticleCoverageTest.kt$HelpArticleCoverageTest$emptyMap()</ID>
-    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$depth--</ID>
-    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$return src.substring(from, i)</ID>
-    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$when (c) { '"' -&gt; inString = true '(', '[', '{' -&gt; depth++ ')', ']', '}' -&gt; { if (c == '}' &amp;&amp; templateDepth &gt; 0 &amp;&amp; depth == 0) { templateDepth--; inString = true } else if (depth == 0) return src.substring(from, i) else depth-- } ',' -&gt; if (depth == 0 &amp;&amp; templateDepth == 0) return src.substring(from, i) }</ID>
     <ID>MultiLineIfElse:ItemComponentInspectors.kt$inspectorRow(strings, "inventory.count.$i", "$INVENTORY.slots.count") { val v = intArrayOf(stack.count) ImGui.setNextItemWidth(-1f) if (MImGui.dragIntRanged("##count", v, 0.1f, FieldRange(1.0, limit.toDouble(), 0.0))) ItemComponentEdits.setCount(inventory, i, v[0], items) }</ID>
     <ID>MultiLineIfElse:ItemComponentInspectors.kt$inspectorRow(strings, "inventory.durability.$i", "$INVENTORY.slots.durability") { val v = intArrayOf(stack.durability ?: max) ImGui.setNextItemWidth(-1f) if (MImGui.dragIntRanged("##durability", v, 0.2f, FieldRange(0.0, max.toDouble(), 0.0))) ItemComponentEdits.setDurability(inventory, i, v[0], items) }</ID>
     <ID>MultiLineIfElse:JGitVcsService.kt$JGitVcsService$EmptyTreeIterator()</ID>
@@ -8958,8 +8817,6 @@
     <ID>MultiLineIfElse:SeedRowLayout.kt$SeedRowLayout$Layout(available.coerceAtLeast(1f), false)</ID>
     <ID>MultiLineIfElse:SeedRowLayout.kt$SeedRowLayout$Layout(beside, true)</ID>
     <ID>MultiLineIfElse:SettingsDialogFootersTest.kt$SettingsDialogFootersTest$listOf("btn.close")</ID>
-    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$"${lineOf(code, open + call.range.first)} ${call.groupValues[1]}"</ID>
-    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$null</ID>
     <ID>MultiLineIfElse:ShellHistory.kt$ShellHistory$runCatching { f.readLines(Charsets.UTF_8) }.getOrDefault(emptyList()) .map { it.trim() }.filter { it.isNotEmpty() }.forEach { addInternal(it) }</ID>
     <ID>MultiLineIfElse:SkeletonPreview.kt$SkeletonPreview$floatArrayOf((clip.x / clip.w * 0.5f + 0.5f) * width, (1f - (clip.y / clip.w * 0.5f + 0.5f)) * height)</ID>
     <ID>MultiLineIfElse:SkeletonPreview.kt$SkeletonPreview$null</ID>
@@ -9023,9 +8880,7 @@
     <ID>NestedBlockDepth:HelpButtonClipTest.kt$HelpButtonClipTest$@Test fun MaximizeButton_IsNeverClipped_AndSitsLeftOfHelp()</ID>
     <ID>NestedBlockDepth:HelpButtonClipTest.kt$HelpButtonClipTest$@Test fun TitleBar_ButtonsSitInTheTitleBar_LeftOfTheClose_AtEveryDensityAndScale()</ID>
     <ID>NestedBlockDepth:IkSetupInspector.kt$fun IkSetup.imgui(engine: Engine)</ID>
-    <ID>NestedBlockDepth:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
     <ID>NestedBlockDepth:ImpostorGpuTest.kt$ImpostorGpuTest$@Test fun TreesDrawLit_AndImpostorsBakeAndDraw()</ID>
-    <ID>NestedBlockDepth:KotlinSourceScan.kt$fun scanKotlinSource(text: String): KotlinSourceScan</ID>
     <ID>NestedBlockDepth:MapMathTest.kt$MapMathTest$@Test fun visibleTiles_CoverTheViewExactly_NearestFirst()</ID>
     <ID>NestedBlockDepth:MarbleRunHudTextTest.kt$MarbleRunHudTextTest$@Test fun MarbleRun_EveryHudText_ResolvesAndFitsItsRect_InEveryState()</ID>
     <ID>NestedBlockDepth:MeasureTool.kt$MeasureTool$fun update(camera: CameraComponent)</ID>
@@ -9062,7 +8917,6 @@
     <ID>NestedBlockDepth:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest$@Test fun TerrainInspector_AllSectionsOpen_FitsTheNarrowestRightDock()</ID>
     <ID>NestedBlockDepth:TextureThumbnails.kt$ThumbnailScaler$fun downscale(src: ByteBuffer, sw: Int, sh: Int, dst: ByteBuffer, dw: Int, dh: Int)</ID>
     <ID>NestedBlockDepth:TileRasterizer.kt$TileRasterizer$fun render(layers: List&lt;MvtLayer&gt;, zoom: Int, size: Int = SIZE, sub: Triple&lt;Int, Int, Int&gt; = Triple(0, 0, 0)): BufferedImage</ID>
-    <ID>NestedBlockDepth:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun closing(src: String, from: Int, open: Char, close: Char): Int?</ID>
     <ID>NestedBlockDepth:TooltipKeysTest.kt$TooltipKeysTest$private fun tippedKeys(src: String): Set&lt;String&gt;</ID>
     <ID>NestedBlockDepth:TrailOverlay.kt$TrailOverlay$private fun drawTile(tile: TrailTile, origin: Vector3f, height: (Float, Float) -&gt; Float, lines: Lines)</ID>
     <ID>NestedBlockDepth:TrailingButtonsTest.kt$TrailingButtonsTest$@Test fun TrailingButtons_AlwaysFit_AtEveryDensityFontSizeAndWidth()</ID>
@@ -9082,7 +8936,6 @@
     <ID>NoBlankLineBeforeRbrace:PassTimingStatsTest.kt$PassTimingStatsTest$ </ID>
     <ID>NoBlankLineBeforeRbrace:PointLightComponent.kt$ </ID>
     <ID>NoBlankLineBeforeRbrace:ProjectSettingsWindow.kt$ProjectSettingsWindow$ </ID>
-    <ID>NoBlankLineBeforeRbrace:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest.Companion$ </ID>
     <ID>NoBlankLineBeforeRbrace:SkateparkShapesTest.kt$SkateparkShapesTest$ </ID>
     <ID>NoBlankLineBeforeRbrace:SpotLightComponent.kt$ </ID>
     <ID>NoBlankLineBeforeRbrace:ViewportAction.kt$ViewportAction$ </ID>
@@ -9103,7 +8956,6 @@
     <ID>NoConsecutiveBlankLines:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$ </ID>
     <ID>NoConsecutiveBlankLines:FileSystemScanner.kt$FileSystemScanner$ </ID>
     <ID>NoConsecutiveBlankLines:InputActionRefPickerTest.kt$InputActionRefPickerTest$ </ID>
-    <ID>NoConsecutiveBlankLines:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$ </ID>
     <ID>NoConsecutiveBlankLines:MapTilesTest.kt$MapTilesTest$ </ID>
     <ID>NoConsecutiveBlankLines:MarbleRunPlayTest.kt$MarbleRunPlayTest$ </ID>
     <ID>NoConsecutiveBlankLines:MaterialFileInspector.kt$MaterialFileInspector$ </ID>
@@ -9224,7 +9076,6 @@
     <ID>ReturnCount:ComponentClipboard.kt$ComponentClipboard$fun instance(): Component?</ID>
     <ID>ReturnCount:ComponentClipboard.kt$ComponentClipboard$fun valueChanges(target: Component): Map&lt;Field, Change&gt;?</ID>
     <ID>ReturnCount:ComponentInspectorCoverageGuardTest.kt$ComponentInspectorCoverageGuardTest$private fun uiDraws(f: Field): Boolean</ID>
-    <ID>ReturnCount:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$private fun skipBalancedParens(source: String, from: Int): Int?</ID>
     <ID>ReturnCount:ControllerTransitionEdits.kt$ControllerTransitionEdits$fun addCondition(index: Int): Boolean</ID>
     <ID>ReturnCount:ControllerTransitionEdits.kt$ControllerTransitionEdits$fun connectTo(to: String): Int?</ID>
     <ID>ReturnCount:ControllerTransitionEdits.kt$ControllerTransitionEdits$fun move(index: Int, direction: Int): Boolean</ID>
@@ -9260,11 +9111,9 @@
     <ID>ReturnCount:GitIgnoreTemplate.kt$GitIgnoreTemplate$fun mergeInto(existing: String?, block: String = gitignoreBlock): String</ID>
     <ID>ReturnCount:GizmoMath.kt$GizmoMath$fun rayPlaneHit(rayOrigin: Vector3f, rayDir: Vector3f, planePoint: Vector3f, normal: Vector3f): Vector3f?</ID>
     <ID>ReturnCount:GizmoSystem.kt$GizmoSystem$fun update(dt: Float)</ID>
-    <ID>ReturnCount:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$private fun body(code: String, from: Int): String</ID>
     <ID>ReturnCount:HelpMarkdown.kt$HelpMarkdown$private fun link(text: String, start: Int): Triple&lt;String, String, Int&gt;?</ID>
     <ID>ReturnCount:HierarchyReveal.kt$HierarchyReveal$fun ancestorsToOpen(scene: Scene, target: GameObject?): List&lt;GameObject&gt;?</ID>
     <ID>ReturnCount:IkProbesTest.kt$IkProbesTest.FakeWorld$private fun slab(o: Vector3f, d: Vector3f, min: Vector3f, max: Vector3f, go: GameObject): PhysicsHit?</ID>
-    <ID>ReturnCount:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
     <ID>ReturnCount:InputSettingsOps.kt$InputSettingsOps.&lt;no name provided&gt;$override fun run(session: EditorSession, args: BindingEdit): OpResult</ID>
     <ID>ReturnCount:InputTestingModel.kt$InputTestingModel$fun actionsFor(map: ActionMap?, stack: InputContextStack?, source: ActionBinding): List&lt;InputLogAction&gt;</ID>
     <ID>ReturnCount:InspectedFile.kt$InspectedFile$fun current(currentObject: Any?): File?</ID>
@@ -9347,8 +9196,6 @@
     <ID>ReturnCount:TileSources.kt$MapSettings$fun validate(template: String?, attribution: String?): String?</ID>
     <ID>ReturnCount:TileSources.kt$TileJsonResolver$fun resolve(cancel: CancelToken = CancelToken()): TileSource.Vector</ID>
     <ID>ReturnCount:ToolWindowBars.kt$ToolWindowStates$fun state(window: String, isOpen: Boolean): ToolWindowState</ID>
-    <ID>ReturnCount:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun endOfLiteral(src: String, from: Int): Int</ID>
-    <ID>ReturnCount:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun hasTooltipAfter(src: String, callEnd: Int): Boolean</ID>
     <ID>ReturnCount:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
     <ID>ReturnCount:TransformEditTracker.kt$TransformEditTracker$private fun flush(): TransformCommand.Entry?</ID>
     <ID>ReturnCount:TraversalVaultTest.kt$TraversalVaultTest$private fun run(c: TraversalComponent = TraversalComponent(), speed: Float, jump: (Float) -&gt; Boolean = { false }): Run</ID>
@@ -9380,7 +9227,6 @@
     <ID>SpacingAroundCurly:ImGuiStyleManager.kt$ImGuiStyleManager${</ID>
     <ID>SpacingAroundCurly:Main.kt${</ID>
     <ID>SpacingAroundDot:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$.</ID>
-    <ID>SpacingAroundKeyword:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$else</ID>
     <ID>SpacingAroundKeyword:ScriptSyntax.kt$ScriptSyntax$else</ID>
     <ID>SpacingAroundOperators:AssimpModelInspectionTest.kt$AssimpModelInspectionTest$+</ID>
     <ID>SpacingAroundOperators:AssimpModelInspectionTest.kt$AssimpModelInspectionTest$-</ID>

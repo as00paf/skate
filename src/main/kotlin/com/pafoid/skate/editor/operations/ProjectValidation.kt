@@ -49,9 +49,23 @@ fun validateProject(projectFile: File): ValidationReport {
     val defaultScene = locateScene(project.defaultScene, dir)
     if (!defaultScene.exists()) errors += "Default scene not found: ${project.defaultScene}"
     else if (sceneFiles.none { it.name == defaultScene.name }) warnings += "Default scene is not listed in scenesPath"
+    orphanSceneFiles(dir, sceneFiles).forEach {
+        val path = it.relativeTo(dir).invariantSeparatorsPath
+        warnings += "Scene file $path is not in the project's scene list, so the project never opens it: " +
+            "add it with `project.addScene` or delete it"
+    }
     AiKitUpdater.staleWarning(dir)?.let { warnings += it }
 
     return ValidationReport(errors, warnings, sceneFiles.count { it.exists() })
+}
+
+/** `.scene` files in the project's scenes folder that [listed] (the project's scene list, resolved) leaves out. */
+internal fun orphanSceneFiles(projectDir: File, listed: List<File>): List<File> {
+    val known = listed.map { it.absoluteFile.normalize() }.toSet()
+    return ProjectLayout.scenesDir(projectDir).walkTopDown()
+        .filter { it.isFile && it.extension == "scene" && it.absoluteFile.normalize() !in known }
+        .sortedBy { it.path }
+        .toList()
 }
 
 /** Stored scene paths may be absolute from another machine (old projects): fall back to `<project>/Scenes/<file>`. */

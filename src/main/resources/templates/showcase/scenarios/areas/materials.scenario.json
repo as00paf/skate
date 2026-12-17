@@ -1,0 +1,34 @@
+{
+  "name": "Showcase Materials: mirror, emissive and asset spheres load",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Materials] Mirror": {
+        "at": [
+          3,
+          0.95,
+          -14
+        ],
+        "within": 0.02
+      },
+      "[Materials] Emissive": {
+        "at": [
+          5,
+          0.7,
+          -14
+        ],
+        "within": 0.02
+      },
+      "[Materials] Asset": {
+        "at": [
+          13,
+          0.8,
+          -14
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

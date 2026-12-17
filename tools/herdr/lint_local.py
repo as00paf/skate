@@ -48,6 +48,7 @@ MODULES = {
     "engine-desktop": ("engine-desktop", _JVM_SOURCES),
     "tools:cli": ("tools/cli", _JVM_SOURCES),
     "tools:mcp": ("tools/mcp", _JVM_SOURCES),
+    "guards": ("guards", _JVM_SOURCES),
     "android": ("android", ("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")),
 }
 KOTLIN_EXTS = (".kt", ".kts")

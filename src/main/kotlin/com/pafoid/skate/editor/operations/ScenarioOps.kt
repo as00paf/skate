@@ -19,7 +19,7 @@ import java.io.File
  * their results against the expectations ([ScenarioChecks]). `skate test` is its alias.
  */
 object ScenarioOps {
-    data class Run(val files: List<String>, val windowed: Boolean)
+    data class Run(val files: List<String>, val windowed: Boolean, val updateBaselines: Boolean = false)
 
     const val PASSED = "pass"
     const val FAILED = "fail"
@@ -32,8 +32,9 @@ object ScenarioOps {
         "Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) " +
             "or the real game in a window for some seconds (project.play, only with 'windowed'), with an input " +
             "timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS " +
-            "lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the " +
-            "scenario file; any failure fails the call"
+            "lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes " +
+            "a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its " +
+            "line in the scenario file; any failure fails the call"
 
     val run = object : Operation<Run>(
         "scenario.run",
@@ -50,11 +51,15 @@ object ScenarioOps {
                 doc = "Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, " +
                     "so a run needs no display (default false)",
             ),
+            OpParam(
+                "updateBaselines", OpParamType.BOOL, required = false,
+                doc = "Write this run's expect.images shots as the baselines instead of comparing them (default false)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs): Run {
             val files = args.optString("scenarios")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()
-            return Run(files, args.bool("windowed", false))
+            return Run(files, args.bool("windowed", false), args.bool("updateBaselines", false))
         }
 
         override fun run(session: EditorSession, args: Run): OpResult {
@@ -63,7 +68,7 @@ object ScenarioOps {
                 .ifEmpty { ScenarioFiles.discover(projectDir) }
                 .ifEmpty { throw OpFailure("No scenarios: the project has no $PATTERN files") }
             val reports = files.map { file ->
-                runFile(session, file, QueryOps.projectPath(file.absolutePath, projectDir), args.windowed)
+                runFile(session, file, QueryOps.projectPath(file.absolutePath, projectDir), args)
             }
             val failures = reports.flatMap { r ->
                 r.checks.filter { it.status == ScenarioCheck.Status.FAIL }.map { r.path to it }
@@ -84,7 +89,9 @@ object ScenarioOps {
                     }
                 }
             }
-            return OpResult.Ok(data, hasErrors = failures.isNotEmpty())
+            // The compare sheets of failed shots, for an agent to look at.
+            val sheets = reports.mapNotNull { it.sheet }.map { OpAttachment(it, OpAttachment.PNG) }
+            return OpResult.Ok(data, sheets, hasErrors = failures.isNotEmpty())
         }
     }
 
@@ -96,6 +103,9 @@ object ScenarioOps {
         val checks: List<ScenarioCheck>,
         val note: String? = null,
     ) {
+        /** The compare sheet of the scenario's failed shots. */
+        var sheet: File? = null
+
         fun toJson(): JsonObject = buildJsonObject {
             put("path", path)
             put("name", name)
@@ -115,7 +125,7 @@ object ScenarioOps {
         }
     }
 
-    private fun runFile(session: EditorSession, file: File, path: String, windowed: Boolean): Report {
+    private fun runFile(session: EditorSession, file: File, path: String, args: Run): Report {
         val scenario = try {
             ScenarioFiles.read(file, path)
         } catch (e: ScenarioException) {
@@ -124,25 +134,29 @@ object ScenarioOps {
             return Report(path, name, "invalid", FAILED, listOf(check))
         }
         val mode = if (scenario.windowed) WINDOWED else HEADLESS
-        val skip = scenario.windowed && !windowed
-        val checks = if (skip) emptyList() else ScenarioChecks.evaluate(scenario, play(session, scenario))
+        val skip = scenario.windowed && !args.windowed
+        val outcome = if (skip) null else play(session, scenario, args.updateBaselines)
+        val checks = outcome?.let { ScenarioChecks.evaluate(scenario, it) }.orEmpty()
         val status = when {
             skip -> SKIPPED
             checks.any { it.status == ScenarioCheck.Status.FAIL } -> FAILED
             else -> PASSED
         }
         val note = if (skip) "windowed scenario: run with 'windowed' (skate test --windowed) on a desktop" else null
-        return Report(path, scenario.name, mode, status, checks, note)
+        return Report(path, scenario.name, mode, status, checks, note).also { it.sheet = outcome?.imageSheet }
     }
 
-    private fun play(session: EditorSession, scenario: Scenario): ScenarioOutcome = try {
-        if (scenario.windowed) playWindowed(session, scenario) else playHeadless(session, scenario)
+    private fun play(session: EditorSession, scenario: Scenario, updateBaselines: Boolean): ScenarioOutcome = try {
+        if (scenario.windowed) playWindowed(session, scenario) else playHeadless(session, scenario, updateBaselines)
     } catch (e: OpFailure) {
         ScenarioOutcome(runError = e.message.orEmpty())
     }
 
-    /** `scene.run` on the scenario; its logs are what the session logged meanwhile (the play engine copies them). */
-    private fun playHeadless(session: EditorSession, scenario: Scenario): ScenarioOutcome {
+    /**
+     * `scene.run` on the scenario; its logs are what the session logged meanwhile (the play engine copies them). Then,
+     * with `expect.images`, `scene.capture` of the same scene, input and step for the shots ([ScenarioImages]).
+     */
+    private fun playHeadless(session: EditorSession, scenario: Scenario, updateBaselines: Boolean): ScenarioOutcome {
         val logger = session.engine.logger
         val before = logger.logs.lastOrNull()
         val frames = scenario.frames ?: QueryOps.DEFAULT_FRAMES
@@ -158,7 +172,18 @@ object ScenarioOps {
         val positions = scenario.trackedEntities.associateWith { entity ->
             (tracked?.get(entity) as? JsonArray)?.map { it.jsonPrimitive.floatOrNull ?: Float.NaN }
         }
-        return ScenarioOutcome(positions, logs, unknownActions = strings(data["unknownActions"]))
+        val unknown = strings(data["unknownActions"])
+        val images = scenario.expect.filterIsInstance<Expectation.Images>().firstOrNull()
+            ?: return ScenarioOutcome(positions, logs, unknownActions = unknown)
+        val out = CaptureOps.defaultOutDir(session.projectFile.parentFile, "scenarios", scenario.name)
+        val shots = ScenarioImages.run(session, scenario, images, out, updateBaselines)
+        return ScenarioOutcome(
+            positions,
+            logs + shots.errors.map { ScenarioLog("ERROR", "capture: $it") },
+            unknownActions = unknown,
+            images = shots.checks,
+            imageSheet = shots.sheet,
+        )
     }
 
     /** `project.play` on the scenario, in a window: the game's log file (else its errors) is the run's log. */

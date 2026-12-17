@@ -20,7 +20,7 @@ Engine log entries of this session, newest last
 
 ### `project.play` (file, needs display)
 
-Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -38,6 +38,7 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--keepFrames` | bool | no | With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4) |
 | `--build` | path | no | Play this exported build (a folder, a .jar or an .exe) instead of exporting the project |
 | `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position the game reports when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not report it) with 'trackedAt' (seconds since the first frame) |
 
 ### `project.validate` (query)
 
@@ -47,12 +48,13 @@ Checks the project file, its scenes and assets folders; missing asset references
 
 ### `scenario.run` (file)
 
-Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scenarios` | string | no | Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project) |
 | `--windowed` | bool | no | Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
+| `--updateBaselines` | bool | no | Write this run's expect.images shots as the baselines instead of comparing them (default false) |
 
 ## scene
 

@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * The guards only read the tree, so nothing is invalidated: a JVM sees the tree as it was when a guard first read it.
  */
+@Suppress("TooManyFunctions") // test code: the rule skips src/test, where this helper used to live, not testFixtures
 object SourceIndex {
     private val texts = ConcurrentHashMap<String, String>()
     private val scans = ConcurrentHashMap<String, KotlinSourceScan>()

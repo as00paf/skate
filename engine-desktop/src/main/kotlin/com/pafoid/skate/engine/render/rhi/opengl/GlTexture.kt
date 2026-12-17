@@ -5,44 +5,19 @@ import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.lwjgl.opengl.EXTTextureCompressionS3TC.GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
-import org.lwjgl.opengl.EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT
 import org.lwjgl.opengl.EXTTextureSRGB.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
-import org.lwjgl.opengl.GL11.GL_NONE
-import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
-import org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER
-import org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER
-import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S
-import org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T
-import org.lwjgl.opengl.GL11.GL_UNPACK_ALIGNMENT
-import org.lwjgl.opengl.GL11.glBindTexture
-import org.lwjgl.opengl.GL11.glDeleteTextures
-import org.lwjgl.opengl.GL11.glGenTextures
-import org.lwjgl.opengl.GL11.glPixelStorei
-import org.lwjgl.opengl.GL11.glTexImage2D
-import org.lwjgl.opengl.GL11.glTexParameterf
-import org.lwjgl.opengl.GL11.glTexParameteri
-import org.lwjgl.opengl.GL11.glTexSubImage2D
-import org.lwjgl.opengl.GL12.GL_TEXTURE_MAX_LEVEL
-import org.lwjgl.opengl.GL12.GL_TEXTURE_WRAP_R
-import org.lwjgl.opengl.GL12.glTexImage3D
-import org.lwjgl.opengl.GL12.glTexSubImage3D
-import org.lwjgl.opengl.GL13.GL_TEXTURE_CUBE_MAP_POSITIVE_X
-import org.lwjgl.opengl.GL13.glCompressedTexImage2D
-import org.lwjgl.opengl.GL14.GL_TEXTURE_COMPARE_FUNC
-import org.lwjgl.opengl.GL14.GL_TEXTURE_COMPARE_MODE
-import org.lwjgl.opengl.GL30.GL_COMPARE_REF_TO_TEXTURE
-import org.lwjgl.opengl.GL30.GL_TEXTURE_2D_ARRAY
-import org.lwjgl.opengl.GL30.glGenerateMipmap
 import org.lwjgl.system.MemoryUtil
 import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /**
- * Every call binds with raw GL, then invalidates [GLBindings] so the cache never skips a later bind. With
+ * Every call binds with raw GL, then invalidates the device's binding cache so the cache never skips a later bind. With
  * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks.
  */
 internal class GlTexture(
+    device: OpenGlDevice,
     override val desc: TextureDesc,
     private val anisotropyAvailable: Boolean,
     blockCompression: Boolean = false,
@@ -51,7 +26,9 @@ internal class GlTexture(
 
     /** Kept to build the compressed mip chain. */
     private var level0: ByteArray? = null
-    val id: Int = glGenTextures()
+    private val api = device.api
+    private val bindings = device.bindings
+    val id: Int = api.genTexture()
     private val target = GlFormats.textureTarget(desc.type)
     private val layersAllocated = BooleanArray(desc.mipLevels)
 
@@ -67,15 +44,15 @@ internal class GlTexture(
     init {
         withBound {
             // A chain shorter than the full one is otherwise mipmap-incomplete and samples black
-            glTexParameteri(target, GL_TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
+            api.texParameteri(target, Gl.TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
             applySampler(desc.sampler, previous = null)
         }
     }
 
     private inline fun withBound(block: () -> Unit) {
-        glBindTexture(target, id)
+        api.bindTexture(target, id)
         block()
-        GLBindings.cache.invalidate()
+        bindings.invalidate()
     }
 
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
@@ -88,16 +65,19 @@ internal class GlTexture(
         withBound {
             when (desc.type) {
                 TextureType.TEXTURE_2D -> {
-                    glTexImage2D(GL_TEXTURE_2D, level, internal, w, h, 0, format, type, data)
+                    api.texImage2D(Gl.TEXTURE_2D, level, internal, w, h, format, type, data)
                     if (level == 0) level0Allocated = true
                 }
-                TextureType.CUBE -> glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, 0, format, type, data)
+                TextureType.CUBE ->
+                    api.texImage2D(Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, internal, w, h, format, type, data)
                 TextureType.TEXTURE_2D_ARRAY -> {
                     if (!layersAllocated[level]) {
-                        glTexImage3D(GL_TEXTURE_2D_ARRAY, level, internal, w, h, desc.layers, 0, format, type, null as ByteBuffer?)
+                        api.texImage3D(Gl.TEXTURE_2D_ARRAY, level, internal, w, h, desc.layers, format, type, null)
                         layersAllocated[level] = true
                     }
-                    if (data != null) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format, type, data)
+                    if (data != null) {
+                        api.texSubImage3D(Gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format, type, data)
+                    }
                 }
             }
         }
@@ -114,13 +94,13 @@ internal class GlTexture(
         withBound {
             // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
             if (!level0Allocated) {
-                glTexImage2D(GL_TEXTURE_2D, 0, internal, desc.width, desc.height, 0, format, type, null as ByteBuffer?)
+                api.texImage2D(Gl.TEXTURE_2D, 0, internal, desc.width, desc.height, format, type, null)
                 level0Allocated = true
             }
             // Rows of R8 regions are not 4-byte aligned
-            glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
-            glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, format, type, data)
-            glPixelStorei(GL_UNPACK_ALIGNMENT, 4)
+            api.pixelStorei(Gl.UNPACK_ALIGNMENT, 1)
+            api.texSubImage2D(Gl.TEXTURE_2D, 0, x, y, width, height, format, type, data)
+            api.pixelStorei(Gl.UNPACK_ALIGNMENT, 4)
         }
         Reference.reachabilityFence(data)
     }
@@ -133,14 +113,14 @@ internal class GlTexture(
         try {
             buffer.put(blocks).flip()
             val internal = if (desc.format.isSrgb) GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT else GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
-            withBound { glCompressedTexImage2D(GL_TEXTURE_2D, level, internal, w, h, 0, buffer) }
+            withBound { api.compressedTexImage2D(Gl.TEXTURE_2D, level, internal, w, h, buffer) }
         } finally {
             MemoryUtil.memFree(buffer)
         }
     }
 
     override fun generateMips() {
-        if (!isBlockCompressed) return withBound { glGenerateMipmap(target) }
+        if (!isBlockCompressed) return withBound { api.generateMipmap(target) }
         var rgba = level0 ?: return
         var w = desc.width
         var h = desc.height
@@ -162,22 +142,26 @@ internal class GlTexture(
     private fun applySampler(s: SamplerDesc, previous: SamplerDesc?) {
         if (previous?.wrap != s.wrap) {
             val wrap = GlFormats.wrap(s.wrap)
-            glTexParameteri(target, GL_TEXTURE_WRAP_S, wrap)
-            if (desc.type != TextureType.TEXTURE_2D) glTexParameteri(target, GL_TEXTURE_WRAP_R, wrap)
+            api.texParameteri(target, Gl.TEXTURE_WRAP_S, wrap)
+            if (desc.type != TextureType.TEXTURE_2D) api.texParameteri(target, Gl.TEXTURE_WRAP_R, wrap)
         }
-        if (previous?.wrapV != s.wrapV) glTexParameteri(target, GL_TEXTURE_WRAP_T, GlFormats.wrap(s.wrapV))
-        if (previous?.minFilter != s.minFilter) glTexParameteri(target, GL_TEXTURE_MIN_FILTER, GlFormats.filter(s.minFilter))
-        if (previous?.magFilter != s.magFilter) glTexParameteri(target, GL_TEXTURE_MAG_FILTER, GlFormats.filter(s.magFilter))
+        if (previous?.wrapV != s.wrapV) api.texParameteri(target, Gl.TEXTURE_WRAP_T, GlFormats.wrap(s.wrapV))
+        if (previous?.minFilter != s.minFilter) {
+            api.texParameteri(target, Gl.TEXTURE_MIN_FILTER, GlFormats.filter(s.minFilter))
+        }
+        if (previous?.magFilter != s.magFilter) {
+            api.texParameteri(target, Gl.TEXTURE_MAG_FILTER, GlFormats.filter(s.magFilter))
+        }
         if (anisotropyAvailable && (previous?.anisotropy ?: 1f) != s.anisotropy) {
-            glTexParameterf(target, GL_TEXTURE_MAX_ANISOTROPY_EXT, s.anisotropy)
+            api.texParameterf(target, Gl.TEXTURE_MAX_ANISOTROPY, s.anisotropy)
         }
         if (previous?.compare != s.compare) {
             val compare = s.compare
             if (compare != null) {
-                glTexParameteri(target, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE)
-                glTexParameteri(target, GL_TEXTURE_COMPARE_FUNC, GlFormats.compare(compare))
+                api.texParameteri(target, Gl.TEXTURE_COMPARE_MODE, Gl.COMPARE_REF_TO_TEXTURE)
+                api.texParameteri(target, Gl.TEXTURE_COMPARE_FUNC, GlFormats.compare(compare))
             } else if (previous != null) {
-                glTexParameteri(target, GL_TEXTURE_COMPARE_MODE, GL_NONE)
+                api.texParameteri(target, Gl.TEXTURE_COMPARE_MODE, Gl.NONE)
             }
         }
         this.sampler = s
@@ -186,6 +170,6 @@ internal class GlTexture(
     override fun close() {
         if (closed) return
         closed = true
-        glDeleteTextures(id)
+        api.deleteTexture(id)
     }
 }

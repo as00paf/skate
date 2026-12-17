@@ -20,6 +20,12 @@ open class ProjectSettingCommand<T>(project: Project, before: T, after: T, write
 class SetDefaultSceneCommand(project: Project, scenePath: String) :
     ProjectSettingCommand<String>(project, project.defaultScene, scenePath, { defaultScene = it })
 
+/** Sets [project]'s scene list and default scene together, as [ProjectSceneList] computed them. */
+class SetProjectScenesCommand(project: Project, after: ProjectSceneList.State) :
+    ProjectSettingCommand<ProjectSceneList.State>(
+        project, ProjectSceneList.State.of(project), after, { it.restore(this) },
+    )
+
 /**
  * Sets [project]'s physics rate in steps per second and applies it through [apply] (the engine's fixed step); undo
  * restores and re-applies the previous rate.

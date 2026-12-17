@@ -7,8 +7,8 @@
     skate-move.py rewrite         package lines, imports, qualified names, paths, detekt baselines (commit 2)
     skate-move.py tests --to MODULE [--dry-run] PATH...
                                   TLG-106: move root test files (or folders of them) into MODULE's tests, packages
-                                  unchanged; MODULE is engine-runtime, engine-desktop or engine-runtime:fixtures
-                                  (its testFixtures). See cmd_tests.
+                                  unchanged; MODULE is engine-runtime, engine-desktop, guards, or
+                                  engine-runtime:fixtures / guards:fixtures (their testFixtures). See cmd_tests.
 
 Every step is idempotent: a second run finds nothing to move and nothing to rewrite. `rewrite` also works on a branch
 that merged the move later: it rewrites the old names the branch added.
@@ -589,6 +589,9 @@ TEST_TARGETS = {
     "engine-runtime": "engine-runtime/src/test/kotlin/" + BASE,
     "engine-desktop": "engine-desktop/src/test/kotlin/" + BASE,
     "engine-runtime:fixtures": "engine-runtime/src/testFixtures/kotlin/" + BASE,
+    # TLG-114: the source-only architecture guards and the source helpers they share with root's tests
+    "guards": "guards/src/test/kotlin/" + BASE,
+    "guards:fixtures": "guards/src/testFixtures/kotlin/" + BASE,
 }
 BASELINE_ID = re.compile(r"^(\s*)<ID>[^:<]+:([^$<]+\.kts?)\$.*</ID>\s*$")
 

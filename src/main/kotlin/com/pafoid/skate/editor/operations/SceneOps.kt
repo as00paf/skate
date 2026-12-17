@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.CreateSceneCommand
 import com.pafoid.skate.editor.commands.project.DeleteSceneCommand
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.RenameSceneCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
 import com.pafoid.skate.engine.assets.project.ProjectLayout
@@ -22,7 +23,9 @@ object SceneOps {
     data class Create(val name: String? = null)
 
     val create = object : Operation<Create>(
-        "scene.create", "Creates a scene file in the project's scenes folder and opens it", OpKind.EDIT,
+        "scene.create",
+        "Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it",
+        OpKind.EDIT,
         listOf(OpParam("name", OpParamType.STRING, required = false, doc = "Scene name; default NewScene_<n>")),
     ) {
         override fun parse(args: OpArgs) = Create(args.optString("name"))
@@ -32,7 +35,9 @@ object SceneOps {
             val name = args.name?.also { checkSceneName(it) } ?: freeSceneName(scenesDir)
             if (File(scenesDir, "$name.scene").exists()) throw OpFailure("Scene file $name.scene already exists")
             val sceneManager = session.engine.sceneManager
-            val command = CreateSceneCommand(name, scenesDir.path, session.engine.eventSystem, sceneManager)
+            val command = CreateSceneCommand(
+                name, scenesDir.path, session.engine.eventSystem, sceneManager, session.project,
+            )
             session.execute(command)
             // The editor opens the new scene when it hears SceneAction.Created; a headless session has no listener.
             command.scene?.takeIf { it !in sceneManager.openScenes }?.let { sceneManager.openScene(it) }
@@ -43,7 +48,7 @@ object SceneOps {
     data class Rename(val name: String, val newName: String, val scene: Scene? = null)
 
     val rename = object : Operation<Rename>(
-        "scene.rename", "Renames an open scene and its file", OpKind.EDIT,
+        "scene.rename", "Renames an open scene, its file and its entry in the project's scene list", OpKind.EDIT,
         listOf(sceneParam, OpParam("newName", OpParamType.STRING, required = true, doc = "New scene name")),
     ) {
         override fun parse(args: OpArgs) = Rename(args.string("scene"), args.string("newName"))
@@ -63,7 +68,9 @@ object SceneOps {
     data class Delete(val name: String, val scene: Scene? = null)
 
     val delete = object : Operation<Delete>(
-        "scene.delete", "Deletes an open scene and its file (not the last open scene)", OpKind.FILE, listOf(sceneParam),
+        "scene.delete",
+        "Deletes an open scene, its file and its entry in the project's scene list (not the last open scene)",
+        OpKind.FILE, listOf(sceneParam),
     ) {
         override fun parse(args: OpArgs) = Delete(args.string("scene"))
         override fun run(session: EditorSession, args: Delete): OpResult {
@@ -79,7 +86,10 @@ object SceneOps {
     data class SaveAs(val name: String, val path: String, val scene: Scene? = null)
 
     val saveAs = object : Operation<SaveAs>(
-        "scene.saveAs", "Writes an open scene to another .scene file and renames the scene after it", OpKind.FILE,
+        "scene.saveAs",
+        "Writes an open scene to another .scene file and renames the scene after it; " +
+            "a file in the scenes folder joins the project's scene list",
+        OpKind.FILE,
         listOf(sceneParam, OpParam("path", OpParamType.PATH, required = true, doc = "Target .scene file")),
     ) {
         override fun parse(args: OpArgs) = SaveAs(args.string("scene"), args.string("path"))
@@ -89,6 +99,13 @@ object SceneOps {
             val file = File(args.path).let { if (it.extension == "scene") it else File(it.path + ".scene") }
             file.absoluteFile.parentFile?.mkdirs()
             session.execute(SaveSceneAsCommand(scene, file.path, session.engine.serializer, session.engine.logger))
+            // The editor writes scenes to the scenes folder: a copy elsewhere is not a scene of the project.
+            val project = session.project
+            val inScenes = file.absoluteFile.normalize() == ProjectSceneList.sceneFile(project, scene.name)
+            if (inScenes && !ProjectSceneList.lists(project, file)) {
+                ProjectSceneList.add(project, file)
+                session.projects.isProjectDirty = true
+            }
             return OpResult.Ok(JsonPrimitive(scene.name))
         }
     }

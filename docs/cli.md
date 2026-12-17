@@ -41,12 +41,13 @@ Commands:
                                             the game's Code/ or a script does not compile or throws;
                                             --input presses project input actions by frame; --track
                                             prints entities' end positions
-  test <project> [<scenario>...] [--windowed]
+  test <project> [<scenario>...] [--windowed] [--update-baselines]
                                             Run scenario files and check their expectations (scenario.run,
                                             docs/scenarios.md); default every Scenarios/*.scenario.json;
                                             prints a JSON report and each failure as file:line: message,
                                             exits 1 on any failure; windowed scenarios are skipped unless
-                                            --windowed
+                                            --windowed; --update-baselines rewrites the image baselines
+                                            (expect.images) from this run's shots
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -818,6 +819,14 @@ Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
 
 ### project
 
+#### `project.addScene` (edit)
+
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+
 #### `project.create` (file)
 
 Creates a project from a template and opens it in this session
@@ -884,7 +893,7 @@ Packs the project's assets into Builds/game.bin, as an export does
 
 #### `project.play` (file, needs display)
 
-Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout or a logged error fails the call
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -902,6 +911,7 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--keepFrames` | bool | no | With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4) |
 | `--build` | path | no | Play this exported build (a folder, a .jar or an .exe) instead of exporting the project |
 | `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
+| `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position the game reports when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not report it) with 'trackedAt' (seconds since the first frame) |
 
 #### `project.save` (file)
 
@@ -1109,12 +1119,13 @@ Raises the scene camera's far plane to 4000 m (ocean, streamed terrain)
 
 #### `scenario.run` (file)
 
-Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scenarios` | string | no | Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project) |
 | `--windowed` | bool | no | Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
+| `--updateBaselines` | bool | no | Write this run's expect.images shots as the baselines instead of comparing them (default false) |
 
 ### scene
 
@@ -1152,7 +1163,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 
 #### `scene.create` (edit)
 
-Creates a scene file in the project's scenes folder and opens it
+Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1160,7 +1171,7 @@ Creates a scene file in the project's scenes folder and opens it
 
 #### `scene.delete` (file)
 
-Deletes an open scene and its file (not the last open scene)
+Deletes an open scene, its file and its entry in the project's scene list (not the last open scene)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1206,7 +1217,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 
 #### `scene.rename` (edit)
 
-Renames an open scene and its file
+Renames an open scene, its file and its entry in the project's scene list
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1235,7 +1246,7 @@ Writes one open scene (or prefab) to its file
 
 #### `scene.saveAs` (file)
 
-Writes an open scene to another .scene file and renames the scene after it
+Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

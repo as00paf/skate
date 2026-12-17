@@ -1,0 +1,34 @@
+{
+  "name": "MainScene jump on foot: the skater is in the air 14 frames after jump",
+  "scene": "MainScene",
+  "frames": 40,
+  "input": [
+    {
+      "frame": 20,
+      "action": "jump",
+      "press": true
+    },
+    {
+      "frame": 26,
+      "action": "jump",
+      "press": false
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          -0.3,
+          0.25,
+          -0.3
+        ],
+        "max": [
+          0.3,
+          0.8,
+          0.3
+        ]
+      }
+    }
+  }
+}

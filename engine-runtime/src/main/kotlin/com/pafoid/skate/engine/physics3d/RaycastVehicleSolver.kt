@@ -23,7 +23,9 @@ import kotlin.math.sqrt
  * Jolt's wheeled-vehicle model (`VehicleConstraint` + `WheeledVehicleController`, Jolt Physics, MIT licence) for
  * backends without native vehicles, once per fixed step before the backend steps. The solve runs on a local copy of the
  * chassis velocity and applies the net impulse once, so the backend integrates it with gravity as Jolt does. Not
- * modelled: reaction impulses on dynamic ground, and Jolt's position-level bump stop and pitch/roll corrections.
+ * modelled: reaction impulses on dynamic ground, and Jolt's position-level bump stop. The pitch/roll limit
+ * ([VehicleComponent.maxPitchRollAngle]) corrects its drift with a Baumgarte velocity bias instead of Jolt's position
+ * step.
  */
 class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private val states = IdentityHashMap<VehicleComponent, VehicleSimState>()
@@ -44,6 +46,11 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private val totalLinear = Vector3f()
     private val totalAngular = Vector3f()
     private val torqueSplit = FloatArray(2)
+    private val pitchRollAxis = Vector3f()
+    private var pitchRollActive = false
+    private var pitchRollMass = 0f
+    private var pitchRollBias = 0f
+    private var pitchRollLambda = 0f
 
     /** Advances [vehicle] on its chassis [body] by [dt], then fills its read-back (wheel states, RPM, gear). */
     fun step(vehicle: VehicleComponent, body: RigidBody3D, dt: Float) {
@@ -380,6 +387,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             applyAxis(w.r, tmp.set(w.lateral).negate(), w.lateralLambda, invMass)
         }
         state.previousSolveDt = dt
+        setupPitchRoll(vehicle, dt)
 
         val iterations = physics.solverIterations.takeIf { it > 0 } ?: DEFAULT_VELOCITY_STEPS
         repeat(iterations) {
@@ -402,10 +410,49 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
                 }
             }
             solveFriction(vehicle, state, invMass)
+            if (pitchRollActive) solvePitchRoll()
         }
 
         handle.applyImpulse(totalLinear, Vector3f())
         if (totalAngular.lengthSquared() > 0f) handle.applyTorqueImpulse(totalAngular)
+    }
+
+    /**
+     * Jolt's pitch/roll limit (`CalculatePitchRollConstraintProperties`): once the chassis's up axis leans more than
+     * [VehicleComponent.maxPitchRollAngle] from world up, an angular constraint about `worldUp × chassisUp` stops it
+     * leaning further, wheels on the ground or not. π (the default) is off.
+     */
+    private fun setupPitchRoll(vehicle: VehicleComponent, dt: Float) {
+        pitchRollActive = false
+        pitchRollLambda = 0f
+        val maxAngle = vehicle.maxPitchRollAngle
+        val cosAngle = up.y.coerceIn(-1f, 1f)
+        if (maxAngle >= PI_F || cosAngle >= cos(maxAngle)) return
+        // Jolt's world up is +Y (JoltVehicle sets it); upside down the cross product vanishes, so use the right axis
+        pitchRollAxis.set(Y).cross(up)
+        if (pitchRollAxis.lengthSquared() > 1e-12f) {
+            pitchRollAxis.normalize()
+        } else {
+            rot.transform(pitchRollAxis.set(1f, 0f, 0f))
+        }
+        val invEffective = pitchRollAxis.dot(tmp.set(pitchRollAxis).mul(invInertia))
+        if (invEffective > 0f) {
+            pitchRollMass = 1f / invEffective
+            pitchRollBias = PITCH_ROLL_BAUMGARTE * (acos(cosAngle) - maxAngle) / dt
+            pitchRollActive = true
+        }
+    }
+
+    /** One iteration of the pitch/roll limit: the chassis may only turn back towards world up (lambda >= 0). */
+    private fun solvePitchRoll() {
+        val lambda = pitchRollMass * (pitchRollAxis.dot(angular) + pitchRollBias)
+        val total = max(0f, pitchRollLambda + lambda)
+        val delta = total - pitchRollLambda
+        pitchRollLambda = total
+        if (delta == 0f) return
+        val torque = tmp.set(pitchRollAxis).mul(-delta)
+        totalAngular.add(torque)
+        angular.add(torque.mul(invInertia))
     }
 
     /** Longitudinal (drive / brake) then lateral tyre impulses (`SolveLongitudinalAndLateralConstraints`). */
@@ -501,6 +548,9 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
         /** Jolt's default velocity steps, for worlds without an iterative solver. */
         const val DEFAULT_VELOCITY_STEPS = 10
+
+        /** Fraction of the pitch/roll overshoot corrected per step (Jolt's default Baumgarte factor). */
+        const val PITCH_ROLL_BAUMGARTE = 0.2f
     }
 }
 

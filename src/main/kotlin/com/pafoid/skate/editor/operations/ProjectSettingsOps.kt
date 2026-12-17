@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.project.PhysicsRates
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetCollisionLayersCommand
 import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
@@ -17,6 +18,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectLanguagesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
+import com.pafoid.skate.editor.commands.project.SetProjectScenesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
@@ -24,6 +26,9 @@ import com.pafoid.skate.editor.commands.project.SetProjectTextureQualityCommand
 import com.pafoid.skate.editor.commands.project.SetRandomSeedCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
 import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
@@ -181,6 +186,46 @@ object ProjectSettingsOps {
                 ?: throw OpFailure("Scene '$args' is not in the project (${project.scenesPath.joinToString()})")
             return session.edit(SetDefaultSceneCommand(project, path).takeUnless { it.isNoOp })
         }
+    }
+
+    val addScene = object : Operation<String>(
+        "project.addScene",
+        "Adds a scene file to the project's scene list, which the project opens " +
+            "(the default scene if the list was empty)",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "scene", OpParamType.PATH,
+                "Scene file path (absolute or in the project), or the name of a scene in the scenes folder",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = args.string("scene")
+        override fun run(session: EditorSession, args: String): OpResult {
+            val project = session.project
+            val file = sceneFileArgument(project.getProjectDirectory(), args)
+            if (file.extension != "scene") throw OpFailure("'$args' is not a .scene file")
+            if (!file.isFile) throw OpFailure("Scene file not found: ${file.path}")
+            if (!file.startsWith(project.getProjectDirectory().absoluteFile.normalize())) {
+                throw OpFailure("${file.path} is outside the project: copy it into ${ProjectLayout.SCENES_DIR}/ first")
+            }
+            runCatching { session.engine.serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText()) }.onFailure {
+                throw OpFailure("${file.name} is not a valid scene: ${it.message?.lineSequence()?.firstOrNull()}")
+            }
+            if (ProjectSceneList.lists(project, file)) return edited(false)
+            val after = project.copy().also { ProjectSceneList.add(it, file) }.let { ProjectSceneList.State.of(it) }
+            return session.edit(SetProjectScenesCommand(project, after))
+        }
+    }
+
+    /** A bare name (`Level2` or `Level2.scene`) is in `<project>/Scenes/`; a relative path is in the project. */
+    private fun sceneFileArgument(projectDir: File, arg: String): File {
+        if (arg.none { it == '/' || it == '\\' }) {
+            val name = if (arg.endsWith(".scene")) arg else "$arg.scene"
+            return File(ProjectLayout.scenesDir(projectDir), name).absoluteFile
+        }
+        val file = File(arg)
+        return (if (file.isAbsolute) file else File(projectDir, arg)).absoluteFile.normalize()
     }
 
     val setPhysicsRate = object : Operation<Int>(
@@ -349,6 +394,7 @@ object ProjectSettingsOps {
 
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
+        addScene,
         setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setPauseMenuEntryShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )

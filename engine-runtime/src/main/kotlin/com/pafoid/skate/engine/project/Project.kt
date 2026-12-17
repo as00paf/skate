@@ -27,7 +27,7 @@ data class Project(
     var projectPath: String,
     var description: String = "",
     var defaultScene: String,
-    val scenesPath: List<String>,
+    var scenesPath: List<String>,
     var physicsFPS: Int = 60,
     @Contextual val resolution: Vector2i = Vector2i(1920, 1080),
     var useFbo: Boolean = true,

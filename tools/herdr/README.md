@@ -141,7 +141,11 @@ tools/herdr/build.sh dist                                                       
   why and exits 0 with nothing queued; any other change runs every guard (QA-67: per-guard scopes cost more than they
   save, and a wrong one skips the change that breaks its guard). The builder starts a guards job's Gradle beside its
   start snapshot (`git status`, 5-13 s on /mnt/c) instead of after it; the end snapshot still flags an edit made
-  during the run. Other options are refused.
+  during the run. Other options are refused. Since TLG-114 the guards that only read sources live in the `:guards`
+  module (no project dependencies; its testFixtures hold `SourceModules`, `MainSources`, `TestSources`,
+  `SourceIndex` and `KotlinSourceScan`, which root's tests use too), and the 8 that load engine or editor classes
+  stay in root: the pattern routes to both `:guards:test` and `:test`. A pattern that names only `:guards` classes
+  (`--tests "com.pafoid.skate.architecture.CommentRulesGuardTest"`, or `test --module guards`) compiles nothing else.
 - Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
   (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
   `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can

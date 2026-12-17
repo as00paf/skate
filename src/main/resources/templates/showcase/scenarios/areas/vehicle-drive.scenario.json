@@ -1,0 +1,37 @@
+{
+  "name": "Showcase Vehicle: showcase.drive drives the car forward and the assist stops it before the barrier",
+  "scene": "FeatureShowcase",
+  "frames": 480,
+  "input": [
+    {
+      "frame": 60,
+      "action": "showcase.drive",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Vehicle] Car": {
+        "min": [
+          7.5,
+          0.3,
+          4
+        ],
+        "max": [
+          8.5,
+          0.8,
+          6
+        ]
+      },
+      "[Vehicle] Barrier Front": {
+        "at": [
+          8,
+          0.5,
+          6.5
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

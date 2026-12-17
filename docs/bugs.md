@@ -121,6 +121,41 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Cause: AST-15 §5 planned "`GameMain` draws `splashPath` … for `splashSeconds` with `SplashRenderer`" (owner `GameMain`: TLG/GPL, REN reviews); that step was never wired. `RenderResourcesFactory` still builds the renderer (and a quad) at startup.
 - Fix: wire the splash in the game launcher as AST-15 §5 describes, or drop the splash settings and `SplashRenderer` together. Cleanup report: docs/audit/cleanup-report.md (REN).
 
+### BUG-034 — `skate op --dry-run`, `skate batch --dry-run` and a failed batch all save their edits (P1, owner: CLI) — OPEN (QA-53)
+- Found by QA-53 (AI kit eval): all 7 fresh-agent runs duplicated their level or HUD this way; the kit tells agents to try every batch with `--dry-run` first (skate-operations SKILL "`--dry-run` runs it and saves nothing", skate-scenes "nothing is saved", skate-level-designer step 3).
+- Repro (install v0.46.0.1.19): `skate create probe`, then in it `echo '{"op":"entity.create","args":{"scene":"MainScene","name":"DryProbe"}}' > dry.jsonl; skate batch . dry.jsonl --dry-run; grep -c DryProbe Scenes/MainScene.scene` prints 1 (expected 0). Same with `skate op entity.create . --scene MainScene --name DryProbe2 --dry-run`.
+- Cause: `OperationRunner.withSession` skips `session.save()` on dry runs and failures, but its `finally` calls `EditorSession.close()` → `ProjectManager.closeProject()`, which saves every dirty open scene (`ProjectManager.kt` `closeProject`, the `scene.isDirty` loop).
+- Fix: a headless session's close discards (no save on close); keep the editor's save-on-close. Test: dry run and failing batch leave the scene file byte-identical.
+
+### BUG-035 — Every CLI/MCP save writes all open scenes, so two sessions on different scenes overwrite each other (P1, owner: CLI) — OPEN (QA-53)
+- Found by QA-53: in the delegated menu run, the level designer (scene `Level`) and the UI designer (scene `MainMenu`) ran batches at the same time; the level designer reported that "every batch saves all loaded scenes".
+- Cause (read, not run): `EditorSession.save()` runs `SaveSceneCommand` for every scene in `scenes`, changed or not. A session loads every project scene, so a batch that edits `Level` also rewrites `MainMenu` from its load-time copy, dropping the other session's edits made meanwhile.
+- Fix: save only scenes this session changed (dirty), and the project file only when it changed. Test: two sessions, one edits each scene, both edits survive.
+
+### BUG-036 — `scene.create` and `scene.rename` never add the scene to the project's scene list (P1, owner: CLI) — OPEN (QA-53)
+- Found by QA-53: 4 of 6 runs needed a second scene (menu, test scene); two hand-edited `scenesPath` in the `.skateproject` against AGENTS.md rule 1 because no operation adds a scene.
+- Repro: `skate op scene.create . --name Second` writes `Scenes/Second.scene` and prints `saved …probe.skateproject`, but `scenesPath` still lists only `MainScene`; the next session cannot open it: `skate op scene.delete . --scene Second` → `Scene 'Second' not found (open: MainScene)`, and the file stays. `skate validate .` reports the project valid with the orphan file present.
+- Fix: `scene.create`, `scene.rename`, `scene.saveAs` and `scene.delete` keep `scenesPath` in step (or add `project.addScene`/`project.removeScene`); `project.validate` warns about scene files missing from the list.
+
+### BUG-037 — Headless `scene.run`: a script's `ctx.scene.restart()` does nothing (P2, owner: CLI) — OPEN (QA-53)
+- Found by QA-53: the marble and racer briefs both need "restart"; both agents could only check it with `project.play` in a window.
+- Cause (read): `ScriptingSystem`'s switcher returns `services.restart ?: false`; `Engine` builds it from `pauseActions.restart`, which only the editor (`EditorPauseActions`) and the game (`GameMain`) set. The headless play engine of `scene.run` leaves it unset, so `restart()` returns false and the run goes on.
+- Fix: `scene.run` sets a restart that reloads the scene copy (and log it), or `restart()` logs a warning where it cannot restart.
+
+### BUG-038 — `project.play` warns that the input timeline names undefined actions when they are defined (P2, owner: CLI, INP reviews) — OPEN (QA-53)
+- Found by QA-53 in 3 runs: `game: The input timeline names actions this game does not define: game.restart` (also `car.throttle`, `game.menu`), while the same run obeys those actions and its result has `"unknownActions": []`.
+- Cause (hypothesis): `GameAutomation.frame` plays the timeline on the first frame, before the project's input actions are registered.
+- Fix: play the timeline after the project's actions load, or resolve names when each event fires.
+
+### BUG-039 — Exported game: `ctx.scene.load("<scene>")` fails for any scene but the start scene (P1, owner: SCR, verify) — OPEN (QA-53)
+- Found by QA-53 (both menu runs): a menu scene that loads `Level` works in `scene.run` but not in the played export (`project.play`); the log shows only the start scene loaded. One agent rebuilt the menu as an overlay inside the level scene, the other loaded the packed scene from a `Code/` module on engine internals. `scene.run` opens every project scene, so headless checks pass on a menu that does nothing in the game.
+- Cause (read): the script switcher's `request` looks the name up in `sceneManager.openScenes` only (`ScriptingSystem.kt`, `switcher.request`); the exported game opens only its start scene although the pack holds every scene.
+- Fix: load the scene from the pack when it is not open. Test with a two-scene export.
+
+### BUG-040 — `VehicleComponent.maxPitchRollAngle` has no effect on Bullet (P2, owner: PHY) — OPEN (QA-53)
+- Found by QA-53 (racer, solo): setting it did not stop a rollover. Only `JoltVehicle` reads the field (`settings.setMaxPitchRollAngle`); the Bullet vehicle ignores it.
+- Fix: implement it for Bullet or document it as Jolt-only in the component's description (the kit's skate-physics reference is generated from it).
+
 Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos validation layer by default and says so; without the SDK, run with `SKATE_VK_VALIDATION=0` (docs/testing/VK-01.md). With that, the render GPU tier on Vulkan has no known failures (QA-25, 37 tests).
 
 ## Suspected (from source markers, to verify at runtime)

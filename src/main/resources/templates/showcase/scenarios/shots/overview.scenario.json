@@ -1,0 +1,18 @@
+{
+  "name": "Shot: every area from the start camera",
+  "scene": "FeatureShowcase",
+  "frames": 40,
+  "expect": {
+    "noErrors": true,
+    "images": {
+      "at": [
+        40
+      ],
+      "ui": false,
+      "width": 480,
+      "height": 270,
+      "tolerance": 3,
+      "maxDiff": 0.002
+    }
+  }
+}

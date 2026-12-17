@@ -2,10 +2,15 @@ package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.editor.operations.PlayAutomation
 import com.pafoid.skate.editor.operations.PlayLogs
+import com.pafoid.skate.editor.operations.PlayTracks
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.InputMappings
@@ -16,6 +21,11 @@ import com.pafoid.skate.engine.input.NoInputBackend
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -103,6 +113,89 @@ class GameAutomationTest {
         assertEquals("Assets\\Scenes\\Level1.scene", GameAutomationConfig.scenePath("level1", scenes))
         assertEquals("Assets/Scenes/Main.scene", GameAutomationConfig.scenePath("Main", scenes))
         assertNull(GameAutomationConfig.scenePath("Missing", scenes))
+    }
+
+    @Test
+    fun Parse_ReadsTheTrackedEntities(@TempDir dir: File) {
+        val written = PlayAutomation(
+            5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"),
+            listOf("Player", "Level/Ball"), File(dir, "tracked.json"),
+        ).toJson()
+
+        val config = GameAutomationConfig.parse(written)
+
+        assertEquals(listOf("Player", "Level/Ball"), config.track)
+        assertEquals(File(dir, "tracked.json").absolutePath, config.trackFile!!.path)
+        val plain = PlayAutomation(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson()
+        val untracked = GameAutomationConfig.parse(plain)
+        assertEquals(emptyList<String>(), untracked.track)
+        assertNull(untracked.trackFile)
+    }
+
+    @Test
+    fun Frame_WritesTheTrackedPositionsOnce_AtTheCloseFrame(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val trackFile = File(dir, "out/tracked.json")
+        var now = 0.0
+        val automation = GameAutomation(
+            config(dir, seconds = 0.05).copy(track = listOf("Mover", "Gone"), trackFile = trackFile),
+            logger,
+            clock = { now },
+        ).also { it.start() }
+        var x = 0f
+        var closedAt: Float? = null
+        repeat(6) {
+            val positionOf = { path: String -> if (path == "Mover") Vector3f(x, 1f, -2f) else null }
+            automation.frame(1f / 60, { emptyList() }, positionOf) { closedAt = x }
+            assertEquals(closedAt != null, trackFile.isFile, "written with the close request, not before")
+            now += 1.0 / 60
+            x += 1f
+        }
+        automation.finish()
+
+        val tracked = PlayTracks.read(trackFile, listOf("Mover", "Gone", "Never"))
+        assertEquals(3f, closedAt, "the close frame is the first at or past 0.05 s")
+        assertEquals(3.0 / 60, tracked.seconds!!, 1e-9)
+        val mover = tracked.positions.getValue("Mover").jsonArray.map { it.jsonPrimitive.double }
+        assertEquals(listOf(3.0, 1.0, -2.0), mover)
+        assertEquals(JsonNull, tracked.positions.getValue("Gone"))
+        assertEquals(JsonNull, tracked.positions.getValue("Never"), "a path the game did not report")
+    }
+
+    @Test
+    fun Frame_APositionThatThrows_IsNullAndTheGameStillCloses(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val trackFile = File(dir, "tracked.json")
+        var now = 0.0
+        val tracking = config(dir, seconds = 0.01).copy(track = listOf("A"), trackFile = trackFile)
+        val automation = GameAutomation(tracking, logger, clock = { now })
+        automation.start()
+        var closes = 0
+        repeat(3) {
+            automation.frame(0.02f, { emptyList() }, positionOf = { error("no scene") }) { closes++ }
+            now += 0.02
+        }
+        automation.finish()
+
+        assertEquals(1, closes)
+        assertEquals(JsonNull, PlayTracks.read(trackFile, listOf("A")).positions.getValue("A"))
+    }
+
+    @Test
+    fun WorldPosition_FollowsTheEntityPath_LiveEntitiesOnly() {
+        val scene = Scene("Level")
+        val parent = GameObject("Level").addComponent(Transform())
+        val ball = GameObject("Ball").addComponent(Transform())
+        parent.addChild(ball)
+        scene.addChild(parent)
+        ball.getComponent<Transform>()!!.worldMatrix.translation(1f, 2f, 3f)
+        val dead = GameObject("Dead").addComponent(Transform()).also { scene.addChild(it) }
+        dead.isDead = true
+
+        assertEquals(Vector3f(1f, 2f, 3f), GameAutomation.worldPosition(scene, "Level/Ball"))
+        assertNull(GameAutomation.worldPosition(scene, "Level/Nope"))
+        assertNull(GameAutomation.worldPosition(scene, "Dead"))
+        assertNull(GameAutomation.worldPosition(scene, ""), "the scene itself is not an entity")
     }
 
     @Test

@@ -248,7 +248,11 @@ class ProjectManager(
         return true
     }
 
-    fun closeProject() {
+    /**
+     * Closes the open project. [saveDirtyScenes]: the editor writes its changed scenes first (save on close); a
+     * headless session passes false, so a dry run or a failed batch leaves the files as they were.
+     */
+    fun closeProject(saveDirtyScenes: Boolean = true) {
         val project = currentProject ?: run {
             logger.logEditor("No project to close")
             return
@@ -261,19 +265,17 @@ class ProjectManager(
             // The folder the editor saves scenes to (as SaveSceneCommand). defaultScene is a file path, so joining it
             // here wrote to "Scenes/<absolute path>/MainScene.scene", which Windows rejects.
             val scenesDir = File(project.getProjectDirectory(), ProjectLayout.SCENES_DIR)
-            val openScenesCopy = sceneManager.openScenes.toList()
-            openScenesCopy.forEach { scene ->
-                if (scene.isDirty) {
-                    // Inspector edits of a linked terrain live in its asset, applied over the scene on reopen
-                    runCatching { terrainSettingsSave.saveChanged(scene) }.onFailure {
-                        logger.logEditor("Warning: Failed to save terrain assets of ${scene.name}: ${it.message}", LogLevel.WARN)
-                    }
-                    val saved = sceneManager.saveScene(scene, scenesDir.path)
-                    if (!saved) logger.logEditor(
-                        "Warning: Failed to save dirty scene ${scene.name} before closing project",
-                        LogLevel.WARN
-                    )
+            val dirtyScenes = if (saveDirtyScenes) sceneManager.openScenes.filter { it.isDirty } else emptyList()
+            dirtyScenes.forEach { scene ->
+                // Inspector edits of a linked terrain live in its asset, applied over the scene on reopen
+                runCatching { terrainSettingsSave.saveChanged(scene) }.onFailure {
+                    logger.logEditor("Warning: Failed to save terrain assets of ${scene.name}: ${it.message}", LogLevel.WARN)
                 }
+                val saved = sceneManager.saveScene(scene, scenesDir.path)
+                if (!saved) logger.logEditor(
+                    "Warning: Failed to save dirty scene ${scene.name} before closing project",
+                    LogLevel.WARN
+                )
             }
         } catch (e: Exception) {
             logger.logEditor("Error while saving open scenes during close: ${e.message}", LogLevel.WARN)
