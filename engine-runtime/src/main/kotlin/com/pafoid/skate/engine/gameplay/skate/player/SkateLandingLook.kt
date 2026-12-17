@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.systems.IkSetupSystem
 import com.pafoid.skate.engine.ecs.systems.SkateStateSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
+import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import java.util.IdentityHashMap
@@ -67,7 +68,8 @@ class SkateLandingLookSystem : System(priority = ExecutionPriority.DEFAULT) {
         skaters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
             val position = go.getComponent<Transform>()?.translation ?: return@forEach
-            val velocity = go.getComponent<RigidBody3D>()?.linearVelocity ?: return@forEach
+            // Kinematic through a traversal move (a swim climb-out): zero, as libbulletjme asserts on a kinematic body.
+            val velocity = go.getComponent<RigidBody3D>()?.let(CharacterBodies::velocity) ?: return@forEach
             looks.getOrPut(go) { LandingLook() }.update(setup, isAirborne(go), position, velocity, gravity)
         }
         looks.keys.retainAll { it.parent != null }
