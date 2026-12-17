@@ -446,6 +446,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: StreamedTerrainCaptureGpuTest enabled and bit-identical across three runs.
   - Render part done (fixed chunk order); the residual one-frame race is CLI-23; the test is re-disabled with a pointer to CLI-23 to keep the GPU lane stable.
   - Deps: CLI-21
+- [x] **REN-116** `P3` REN-107a: GlApi function table in glcommon; desktop state into OpenGlDevice
+  - Do: slice 107a of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged): GlApi (GlesApi moved, typealias kept), shared Gl constants, LwjglGlApi, desktop state into OpenGlDevice; no helpers yet.
+  - Done when: constant check vs GL33; OpenGlDevice smoke test on FakeGlesApi; desktop render GPU classes green; interleaved frame-time check shows no regression.
+  - Deps: REN-107
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1266,6 +1270,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-70** `P2` Mobile CPU: PhysicsSystem 5.2 ms + GroundProbeSystem 1.0 ms per frame in the Showcase on the Pixel 8 Pro
   - Do: (REN-110 NEEDS PHY; docs/testing/REN-110.md) profile and cut: shape casts 4%, Bullet step 4%, water/buoyancy 4%, raycastAll 2% of the frame. A/B in one device session (alternating rounds, thermal 0).
   - Done when: PhysicsSystem CPU per frame drops measurably in a same-session A/B; physics tests green.
+- [x] **PHY-71** `P2` VehicleComponent.maxPitchRollAngle has no effect on Bullet (BUG-040)
+  - Do: (QA-53 G9, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) the limit is ignored by the Bullet vehicle; also review the player-character recipe gap G10.
+  - Done when: a test shows the pitch/roll limit applied on Bullet.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2367,6 +2374,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-38** `P1` Project scripts: Lua getComponent reaches UiText; ctx.scene.destroy works in project-script systems
   - Do: (SMP-9 NEEDS SCR) add the UiText case to the Lua host's getComponent (and check the TS host for the same gap); give ProjectScriptSystem's ScriptSceneImpl a destroyer so ctx.scene.destroy removes the object.
   - Done when: tests show a Lua script setting a UiText label and a project-script system destroying an object (returns true, object gone).
+- [x] **SCR-39** `P1` ctx.scene.load works in the exported game for every scene (BUG-039)
+  - Do: (QA-53 G7, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) scene switching works headless but not in the export for any scene but the start scene (verify first; the export may pack only the start scene: NEEDS AST/TLG if so). Headless runs open every scene, which hid it.
+  - Done when: an exported game switches scenes from a script (test on the packed game); headless runs load scenes the way the export does (CLI follow-up if needed).
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3195,6 +3205,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-205** `P2` Editor UI automation driver (test-only, by window and label path)
   - Do: (docs/audit/2026-12-16-testing-load.md §3 EDT-a) a test-only driver that finds ImGui items by window/label path and clicks, types, drags with a frame between steps; read by build.sh run editor --script <jsonl> and the CLI ops; inert unless a script is set.
   - Done when: a script opens Project Settings, changes target FPS, closes and reopens it, and the shot shows the new value.
+- [x] **EDT-206** `P2` Editor Play reads an input timeline (--input / SKATE_EDITOR_INPUT)
+  - Do: (TLG-130 NEEDS EDT) the editor's Play reads an input timeline in the project.play format from --input or SKATE_EDITOR_INPUT and plays it after Play starts, so build.sh run editor --input works.
+  - Done when: a test plays a timeline in editor Play; a run-lane editor job with a jump timeline shows the player in the air.
+  - Deps: EDT-204
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -3655,6 +3669,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: builder tests cover the verb and --changed; a guards run takes under 20 s of wall time on a warm lane; README and agent policy line updated.
   - Lead decision 2026-12-16: accept the Gradle guards lane (~55 s expected after QA-67 + builder restart); measure after round 60b-44, then decide on the console-launcher + parallel-guards options (docs/design/TLG-133.md). Lead follow-up after QA-66 merges: integrator round check -> tools/herdr/build.sh guards (with TLG-128's gpu --affected line).
   - Deps: QA-67
+- [x] **TLG-114** `P1` TLG-106 A2: :guards module for source-only architecture guards
+  - Do: slice A2 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): new :guards module with the ~35 source-only guards, MainSources and KotlinSourceScan; the 8 class-loading guards stay in root. QA reviews (dispatch note).
+  - Done when: architecture.* runs the same guard count; a guard-only job compiles only :guards.
+  - Deps: TLG-113
+- [x] **TLG-130** `P2` build.sh run game|editor --input <timeline>
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 TLG-c) pass an input timeline to the player (PlayAutomation input) and to the editor's Play in the run lane.
+  - Done when: a run-lane job with a jump timeline shows the player in the air in shot-1s.png.
+- [x] **TLG-132** `P2` build.sh run editor --script <jsonl> (editor UI automation)
+  - Do: (EDT-205 NEEDS TLG, docs/design/EDT-205.md §6) copy the script into the job directory, set SKATE_EDITOR_SCRIPT to its Windows path, add the [editor-script] lines and 'script: done|failed at N' to the job result. Same lane change family as TLG-130 (--input).
+  - Done when: builder tests cover the flag; a run-lane job with EDT-205's sample script reports 'script: done 10/10' and its shot.
+  - Deps: EDT-205
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -4186,6 +4211,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (EDT-204 NEEDS CLI) project.play gains a track option like scene.run: the game child process reports the tracked entities' end world positions in the result, so a recorded take (EDT-204) can be checked in the real game window.
   - Done when: a project.play run with --input and --track returns end positions; EDT-204's 10 s take replays to the same end position within tolerance in the windowed run.
   - Deps: EDT-204
+- [x] **CLI-23** `P2` Capture script start is deterministic (StreamedTerrainCaptureGpuTest one frame off)
+  - Do: (REN-115 NEEDS CLI) in EnginePlayWorld.start() (ScenePlayer.kt), once runtimePlaying is set, run one engine.update(0f) so script instances exist, then waitForScripts() again, so the compiled script applies the same way before frame 1 on every run (or ScriptRuntime waits for a first cached compile). Then re-enable StreamedTerrainCaptureGpuTest.
+  - Done when: StreamedTerrainCaptureGpuTest enabled and bit-identical in three consecutive GPU-lane runs.
+  - Deps: REN-115
+- [x] **CLI-24** `P1` Dry-run and failed batches must not save (BUG-034)
+  - Do: (QA-53 G1, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) EditorSession.close -> ProjectManager.closeProject saves every changed scene, so --dry-run and a batch that fails partway persist their edits; all 7 eval runs duplicated a level or HUD this way. Close without saving unless the batch committed.
+  - Done when: tests show a dry-run batch and a failing batch leave scene files byte-identical; a committed batch saves.
+- [x] **CLI-26** `P1` Operation to add a scene to the project; validate reports orphan scene files (BUG-036)
+  - Do: (QA-53 G3, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) no operation adds a scene to the project's scene list (agents hand-edited the project file); skate validate stays silent on scene files not in the list.
+  - Done when: scene.create (or project.addScene) registers the scene, with CLI/MCP parity; validate warns on orphan scene files; tests.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4232,3 +4267,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-13** `P3` AI-kit CLAUDE.md files load game-project rules into the engine repo
   - Do: (prompt audit F6, docs/audit/2026-12-16-prompt-audit.md) docs/ai-kit/CLAUDE.md and src/main/resources/templates/ai/CLAUDE.md (@AGENTS.md) reach any engine-repo session working under those folders ('no Gradle build', 'write to GAME.md'). Ship them under another name and rename at project generation (CLI generator: NEEDS CLI if needed).
   - Done when: no CLAUDE.md/AGENTS.md under the engine repo's docs/ or resources loads in engine sessions; generated projects still get CLAUDE.md and AGENTS.md (test).
+- [x] **SMP-12** `P2` Scenarios for every Feature Showcase area and MainScene skate feature
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 SMP-a) one scenario per showcase area and MainScene skate feature (input timeline, tracked checks, one baseline image); docs/testing steps name their scenario.
+  - Done when: skate test templates/showcase passes; each showcase area has a scenario.
+  - Deps: CLI-18, CLI-19

@@ -47,7 +47,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - Read `.github/copilot-instructions.md` and the rules in `GameEngine.md` before you change anything, then `issues show <task ID>` for the tasks in the round when you need their context.
 - Stay inside your domain. If you need changes elsewhere, report them to the lead as `NEEDS <PREFIX>: <what and why>` in your final message instead of making them.
 - If a merged branch contains a `REWRITE` task without an approved design note in `docs/design/<TASK-ID>.md`, stop and report `BLOCKED <round>: <TASK-ID> has no approved design` instead of opening the PR.
-- Respect the architecture guards in `src/test/kotlin/com/pafoid/skate/architecture/`.
+- Respect the architecture guards in `guards/src/test/kotlin/com/pafoid/skate/architecture/` (source-only) and `src/test/kotlin/com/pafoid/skate/architecture/` (class-loading).
 - A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
 - Add focused unit tests for every behavior you add or fix. No integration tests.
 - An audit finding that changes a field's persistence (`@Transient`, dropping it from saves) or its meaning must cite the design note section that owns that state (`docs/design/<ID>.md` §N) or be phrased "verify against <design> first". A finding inferred from code shape alone is a hypothesis.
