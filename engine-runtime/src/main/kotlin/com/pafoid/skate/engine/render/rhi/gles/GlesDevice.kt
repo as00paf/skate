@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
-import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
@@ -23,7 +22,10 @@ import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
-import com.pafoid.skate.engine.render.rhi.glcommon.BindingCache
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.engine.render.rhi.glcommon.GlApiStateOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlPassOps
+import com.pafoid.skate.engine.render.rhi.glcommon.GlProgramTracker
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateCache
 import com.pafoid.skate.engine.render.rhi.glcommon.NoTimer
 import java.nio.ByteBuffer
@@ -54,14 +56,10 @@ class GlesDevice private constructor(
     var isClosed = false
         private set
 
-    internal val state = GlStateCache(GlesStateOps(this))
-    internal val bindings = BindingCache(
-        glBindVao = { api.bindVertexArray(it) },
-        glActiveTexture = { api.activeTexture(Gles.TEXTURE0 + it) },
-        glBindTexture = { kind, id -> api.bindTexture(TEXTURE_TARGETS[kind], id) },
-        onStateChange = { EngineStats.stateChanges.incrementAndGet() },
-    )
-    internal val programs = GlesPrograms(api)
+    /** Without EXT_depth_clamp the clamp lives in the vertex shader ([GlslToGles]). */
+    internal val state = GlStateCache(GlApiStateOps(api) { features.depthClamp })
+    internal val bindings = GlPassOps.bindings(api)
+    internal val programs = GlProgramTracker(api)
     private val commands = GlesCommandList(this)
     private val objects = LinkedHashSet<GlesObject>()
 
@@ -109,10 +107,10 @@ class GlesDevice private constructor(
         require(!format.isDepth) { "readPixels reads color attachments" }
         require(out.remaining() >= rect.width * rect.height * format.bytesPerPixel) { "Readback of $rect as $format overflows the buffer" }
         val fbo = (target as GlesRenderTarget?)?.fbo ?: 0
-        api.bindFramebuffer(Gles.READ_FRAMEBUFFER, fbo)
-        if (fbo != 0) api.readBuffer(Gles.COLOR_ATTACHMENT0 + attachment)
-        api.pixelStorei(Gles.PACK_ALIGNMENT, 1)
-        val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gles.RGBA8
+        api.bindFramebuffer(Gl.READ_FRAMEBUFFER, fbo)
+        if (fbo != 0) api.readBuffer(Gl.COLOR_ATTACHMENT0 + attachment)
+        api.pixelStorei(Gl.PACK_ALIGNMENT, 1)
+        val stored = (target as GlesRenderTarget?)?.colorFormat(attachment) ?: Gl.RGBA8
         val read = if (GlesReadback.needsImplementationRead(format, stored, features)) implementationRead(stored) else GlesReadback.of(format, stored)
         if (read.direct) {
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, out)
@@ -121,7 +119,7 @@ class GlesDevice private constructor(
             api.readPixels(rect.x, rect.y, rect.width, rect.height, read.format, read.type, scratch)
             GlesReadback.pack(format, scratch, rect.width * rect.height, out, read)
         }
-        api.bindFramebuffer(Gles.READ_FRAMEBUFFER, 0)
+        api.bindFramebuffer(Gl.READ_FRAMEBUFFER, 0)
     }
 
     override fun commandList(): RhiCommandList = commands
@@ -135,13 +133,17 @@ class GlesDevice private constructor(
      * error behind (and would leave a stale value), so each one is checked and a failure reads [GlesReadback.FALLBACK].
      */
     private fun implementationRead(stored: Int): GlesReadback.Read {
-        val half = stored == Gles.RGBA16F
+        val half = stored == Gl.RGBA16F
         (if (half) halfFloatRead else packedFloatRead)?.let { return it }
         val format = api.getInteger(Gles.IMPLEMENTATION_COLOR_READ_FORMAT)
         val formatError = api.getError()
         val type = api.getInteger(Gles.IMPLEMENTATION_COLOR_READ_TYPE)
         val typeError = api.getError()
-        val read = if (formatError == Gles.NO_ERROR && typeError == Gles.NO_ERROR) GlesReadback.implementation(format, type) else GlesReadback.FALLBACK
+        val read = if (formatError == Gl.NO_ERROR && typeError == Gl.NO_ERROR) {
+            GlesReadback.implementation(format, type)
+        } else {
+            GlesReadback.FALLBACK
+        }
         if (half) halfFloatRead = read else packedFloatRead = read
         return read
     }
@@ -213,14 +215,16 @@ class GlesDevice private constructor(
     }
 
     private fun setInitialState() {
-        api.enable(Gles.BLEND)
-        api.blendFuncSeparate(Gles.SRC_ALPHA, Gles.ONE_MINUS_SRC_ALPHA, Gles.SRC_ALPHA, Gles.ONE_MINUS_SRC_ALPHA)
+        api.enable(Gl.BLEND)
+        api.blendFuncSeparate(Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA, Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA)
     }
 
     private fun readFeatures(): GlesFeatures {
-        val count = api.getInteger(Gles.NUM_EXTENSIONS)
-        val extensions = (0 until count).mapNotNullTo(HashSet()) { api.getStringi(Gles.EXTENSIONS, it) } - withoutExtensions
-        val listed = api.getIntegers(Gles.COMPRESSED_TEXTURE_FORMATS, api.getInteger(Gles.NUM_COMPRESSED_TEXTURE_FORMATS)).toSet()
+        val count = api.getInteger(Gl.NUM_EXTENSIONS)
+        val extensions =
+            (0 until count).mapNotNullTo(HashSet()) { api.getStringi(Gl.EXTENSIONS, it) } - withoutExtensions
+        val formatCount = api.getInteger(Gl.NUM_COMPRESSED_TEXTURE_FORMATS)
+        val listed = api.getIntegers(Gl.COMPRESSED_TEXTURE_FORMATS, formatCount).toSet()
         // GL_DEBUG_OUTPUT is an unknown enum, itself an error, without KHR_debug (core in 3.2)
         val debugOutput = isEs32() || KHR_DEBUG in extensions
         val astc = GlesFeatures.ASTC_LDR !in withoutExtensions && ASTC_FORMATS.all { it in listed && accepts(it, debugOutput) }
@@ -235,35 +239,36 @@ class GlesDevice private constructor(
         val debug = debugOutput && api.isEnabled(Gles.DEBUG_OUTPUT)
         if (debug) api.disable(Gles.DEBUG_OUTPUT)
         var drained = 0
-        while (drained++ < MAX_PENDING_ERRORS && api.getError() != Gles.NO_ERROR) Unit
+        while (drained++ < MAX_PENDING_ERRORS && api.getError() != Gl.NO_ERROR) Unit
         val texture = api.genTexture()
-        api.bindTexture(Gles.TEXTURE_2D, texture)
-        api.compressedTexImage2D(Gles.TEXTURE_2D, 0, blockFormat, 4, 4, staging.take(PROBE_BLOCK_BYTES).also { it.put(ByteArray(PROBE_BLOCK_BYTES)).flip() })
-        val accepted = api.getError() == Gles.NO_ERROR
-        api.bindTexture(Gles.TEXTURE_2D, 0)
+        api.bindTexture(Gl.TEXTURE_2D, texture)
+        val zeroBlock = staging.take(PROBE_BLOCK_BYTES).also { it.put(ByteArray(PROBE_BLOCK_BYTES)).flip() }
+        api.compressedTexImage2D(Gl.TEXTURE_2D, 0, blockFormat, 4, 4, zeroBlock)
+        val accepted = api.getError() == Gl.NO_ERROR
+        api.bindTexture(Gl.TEXTURE_2D, 0)
         api.deleteTexture(texture)
         if (debug) api.enable(Gles.DEBUG_OUTPUT)
         return accepted
     }
 
     private fun isEs32(): Boolean {
-        val (major, minor) = parseGlesVersion(api.getString(Gles.VERSION).orEmpty()) ?: return false
+        val (major, minor) = parseGlesVersion(api.getString(Gl.VERSION).orEmpty()) ?: return false
         return major > 3 || (major == 3 && minor >= 2)
     }
 
     private fun readCaps(): RhiCaps {
-        val version = api.getString(Gles.VERSION).orEmpty()
+        val version = api.getString(Gl.VERSION).orEmpty()
         val (major, _) = parseGlesVersion(version) ?: error("Not an OpenGL ES context: '$version'")
         check(major >= 3) { "The GL ES backend needs OpenGL ES 3.0 or newer, got '$version'" }
         val f = readFeatures()
         features = f
         return RhiCaps(
             backend = if (f.es32) BACKEND else BACKEND_ES30,
-            renderer = api.getString(Gles.RENDERER).orEmpty(),
+            renderer = api.getString(Gl.RENDERER).orEmpty(),
             version = version,
-            maxTextureSize = api.getInteger(Gles.MAX_TEXTURE_SIZE),
-            maxArrayLayers = api.getInteger(Gles.MAX_ARRAY_TEXTURE_LAYERS),
-            maxAnisotropy = if (f.anisotropy) api.getFloat(Gles.MAX_TEXTURE_MAX_ANISOTROPY_EXT) else 1f,
+            maxTextureSize = api.getInteger(Gl.MAX_TEXTURE_SIZE),
+            maxArrayLayers = api.getInteger(Gl.MAX_ARRAY_TEXTURE_LAYERS),
+            maxAnisotropy = if (f.anisotropy) api.getFloat(Gl.MAX_TEXTURE_MAX_ANISOTROPY) else 1f,
             timerQueries = f.timerQueries,
             blockCompression = false,
             blockFormats = GlesFormats.blockFormats(f),
@@ -276,12 +281,6 @@ class GlesDevice private constructor(
         const val BACKEND_ES30 = "OpenGL ES 3.0"
 
         private val log = Logger.getLogger("skate.rhi.gles")
-
-        /** Binding cache kinds, indexed like [TEXTURE_TARGETS]. */
-        internal const val KIND_2D = 0
-        internal const val KIND_2D_ARRAY = 1
-        internal const val KIND_CUBE = 2
-        private val TEXTURE_TARGETS = intArrayOf(Gles.TEXTURE_2D, Gles.TEXTURE_2D_ARRAY, Gles.TEXTURE_CUBE_MAP)
 
         private val ASTC_FORMATS = intArrayOf(Gles.COMPRESSED_RGBA_ASTC_4x4, Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4)
         private const val PROBE_BLOCK_BYTES = 16

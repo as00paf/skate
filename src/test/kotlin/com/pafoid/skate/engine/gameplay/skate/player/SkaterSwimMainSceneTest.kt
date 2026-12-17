@@ -101,6 +101,8 @@ class SkaterSwimMainSceneTest {
             addSystem(MountFollowSystem())
             addSystem(SkateIntentSystem(cameras))
             addSystem(states)
+            // Reads the body's velocity every frame, kinematic through the climb-out.
+            addSystem(SkateLandingLookSystem())
             start()
         }
         // The board beside him, both facing the basin (south, -Z).

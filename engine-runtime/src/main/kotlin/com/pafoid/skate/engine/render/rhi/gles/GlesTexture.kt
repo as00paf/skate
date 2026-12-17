@@ -4,6 +4,10 @@ import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
+import com.pafoid.skate.engine.render.rhi.glcommon.GlFilterMap
+import com.pafoid.skate.engine.render.rhi.glcommon.GlSampler
 import java.nio.ByteBuffer
 
 /**
@@ -19,7 +23,12 @@ internal class GlesTexture(
     private val api get() = device.api
     var id: Int = api.genTexture()
         private set
-    private val target = GlesFormats.textureTarget(desc.type)
+    private val target = GlEnums.textureTarget(desc.type)
+
+    /** GL ES samples some formats with NEAREST only ([GlesFormats.filter]). */
+    private val filters = GlFilterMap { filter, compare ->
+        GlesFormats.filter(filter, desc.format, compare, device.features.floatLinear)
+    }
     private val format = GlesFormats.texture(desc.format, attachment, device.features)
 
     /** What GL stores: for a float attachment, the format the device can render to. */
@@ -77,9 +86,9 @@ internal class GlesTexture(
             // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
             if (!allocated[0]) specify(0, 0, null)
             // Rows of R8 regions are not 4-byte aligned
-            api.pixelStorei(Gles.UNPACK_ALIGNMENT, 1)
-            api.texSubImage2D(Gles.TEXTURE_2D, 0, x, y, width, height, format.format, format.type, direct(data))
-            api.pixelStorei(Gles.UNPACK_ALIGNMENT, 4)
+            api.pixelStorei(Gl.UNPACK_ALIGNMENT, 1)
+            api.texSubImage2D(Gl.TEXTURE_2D, 0, x, y, width, height, format.format, format.type, direct(data))
+            api.pixelStorei(Gl.UNPACK_ALIGNMENT, 4)
         }
     }
 
@@ -124,7 +133,7 @@ internal class GlesTexture(
 
     private fun configure() = withBound {
         // Only the declared levels exist: a shorter chain than the full one is otherwise mipmap-incomplete
-        api.texParameteri(target, Gles.TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
+        api.texParameteri(target, Gl.TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
         applySampler(sampler, previous = null)
     }
 
@@ -139,7 +148,7 @@ internal class GlesTexture(
 
     /** Needs the texture bound. */
     private fun specifyBlocks(level: Int, data: ByteBuffer) {
-        api.compressedTexImage2D(Gles.TEXTURE_2D, level, blockFormat!!, levelWidth(level), levelHeight(level), data)
+        api.compressedTexImage2D(Gl.TEXTURE_2D, level, blockFormat!!, levelWidth(level), levelHeight(level), data)
         allocated[level] = true
     }
 
@@ -152,14 +161,23 @@ internal class GlesTexture(
         val w = levelWidth(level)
         val h = levelHeight(level)
         when (desc.type) {
-            TextureType.TEXTURE_2D -> api.texImage2D(Gles.TEXTURE_2D, level, format.internal, w, h, format.format, format.type, data)
-            TextureType.CUBE ->
-                api.texImage2D(Gles.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, format.internal, w, h, format.format, format.type, data)
+            TextureType.TEXTURE_2D ->
+                api.texImage2D(Gl.TEXTURE_2D, level, format.internal, w, h, format.format, format.type, data)
+            TextureType.CUBE -> api.texImage2D(
+                Gl.TEXTURE_CUBE_MAP_POSITIVE_X + layer, level, format.internal, w, h, format.format, format.type, data,
+            )
             TextureType.TEXTURE_2D_ARRAY -> {
                 if (!allocated[level] || (restoring && layer == 0)) {
-                    api.texImage3D(Gles.TEXTURE_2D_ARRAY, level, format.internal, w, h, desc.layers, format.format, format.type, null)
+                    api.texImage3D(
+                        Gl.TEXTURE_2D_ARRAY, level, format.internal, w, h, desc.layers,
+                        format.format, format.type, null,
+                    )
                 }
-                if (data != null) api.texSubImage3D(Gles.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format.format, format.type, data)
+                if (data != null) {
+                    api.texSubImage3D(
+                        Gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, w, h, 1, format.format, format.type, data,
+                    )
+                }
             }
         }
         allocated[level] = true
@@ -179,33 +197,7 @@ internal class GlesTexture(
 
     /** Sets the parameters that differ from [previous] (all of them, except a default anisotropy, when null). */
     private fun applySampler(s: SamplerDesc, previous: SamplerDesc?) {
-        val compare = s.compare != null
-        val floatLinear = device.features.floatLinear
-        if (previous?.wrap != s.wrap) {
-            val wrap = GlesFormats.wrap(s.wrap)
-            api.texParameteri(target, Gles.TEXTURE_WRAP_S, wrap)
-            if (desc.type != TextureType.TEXTURE_2D) api.texParameteri(target, Gles.TEXTURE_WRAP_R, wrap)
-        }
-        if (previous?.wrapV != s.wrapV) api.texParameteri(target, Gles.TEXTURE_WRAP_T, GlesFormats.wrap(s.wrapV))
-        val compareChanged = (previous?.compare != null) != compare
-        if (previous?.minFilter != s.minFilter || compareChanged) {
-            api.texParameteri(target, Gles.TEXTURE_MIN_FILTER, GlesFormats.filter(s.minFilter, desc.format, compare, floatLinear))
-        }
-        if (previous?.magFilter != s.magFilter || compareChanged) {
-            api.texParameteri(target, Gles.TEXTURE_MAG_FILTER, GlesFormats.filter(s.magFilter, desc.format, compare, floatLinear))
-        }
-        if (device.features.anisotropy && (previous?.anisotropy ?: 1f) != s.anisotropy) {
-            api.texParameterf(target, Gles.TEXTURE_MAX_ANISOTROPY_EXT, s.anisotropy)
-        }
-        if (previous?.compare != s.compare) {
-            val func = s.compare
-            if (func != null) {
-                api.texParameteri(target, Gles.TEXTURE_COMPARE_MODE, Gles.COMPARE_REF_TO_TEXTURE)
-                api.texParameteri(target, Gles.TEXTURE_COMPARE_FUNC, GlesFormats.compare(func))
-            } else if (previous != null) {
-                api.texParameteri(target, Gles.TEXTURE_COMPARE_MODE, Gles.NONE)
-            }
-        }
+        GlSampler.apply(api, target, desc.type, s, previous, device.features.anisotropy, filters)
         sampler = s
     }
 

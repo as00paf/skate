@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 
 /** Closing it keeps the buffers. */
 internal class GlesVertexInput(
@@ -41,7 +42,7 @@ internal class GlesVertexInput(
         var bound = -1
         for (p in layout.pointers) {
             if (p.binding != bound) {
-                api.bindBuffer(Gles.ARRAY_BUFFER, vertexBuffers[p.binding].id)
+                api.bindBuffer(Gl.ARRAY_BUFFER, vertexBuffers[p.binding].id)
                 bound = p.binding
             }
             if (p.integer) api.vertexAttribIPointer(p.location, p.components, p.glType, p.stride, p.offset)
@@ -49,7 +50,7 @@ internal class GlesVertexInput(
             api.enableVertexAttribArray(p.location)
             if (p.divisor != 0) api.vertexAttribDivisor(p.location, p.divisor)
         }
-        indexBuffer?.let { api.bindBuffer(Gles.ELEMENT_ARRAY_BUFFER, it.id) }
+        indexBuffer?.let { api.bindBuffer(Gl.ELEMENT_ARRAY_BUFFER, it.id) }
         api.bindVertexArray(0)
         // VAO binds above bypassed the binding cache
         device.bindings.invalidate()

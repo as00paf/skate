@@ -48,7 +48,8 @@ object PlayOps {
             "takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, " +
             "and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate " +
             "and the end position of tracked entities. A crash, a timeout " +
-            "or a logged error fails the call",
+            "or a logged error fails the call. " +
+            "The game saves in Saves/ of the output folder, never the player's save folder",
         OpKind.FILE,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Start scene name (default: the project's default scene)"),
@@ -131,11 +132,13 @@ object PlayOps {
             val logFile = File(outDir, LOG_FILE).apply { delete() }
             val frameTimesFile = File(outDir, FRAME_TIMES_FILE).apply { delete() }
             val trackFile = File(outDir, TRACK_FILE).apply { delete() }
+            // The game saves under the output folder, not in the player's save folder; each run starts with none.
+            val savesDir = RunSaves.playDir(outDir).apply { deleteRecursively() }
             val automationFile = File(outDir, AUTOMATION_FILE)
             automationFile.writeText(
                 PlayAutomation(
                     args.seconds, args.scene?.let { scene }, args.hidden, args.width, args.height, timeline,
-                    logFile, frameTimesFile, args.track, trackFile.takeIf { args.track.isNotEmpty() },
+                    logFile, frameTimesFile, args.track, trackFile.takeIf { args.track.isNotEmpty() }, savesDir,
                 ).toJson(),
             )
             val captures = args.shots.isNotEmpty() || args.record

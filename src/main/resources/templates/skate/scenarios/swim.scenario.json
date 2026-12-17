@@ -1,0 +1,116 @@
+{
+  "name": "MainScene swim: ride off the south edge into the basin, tread, recall the board, swim back and climb out onto the floor, board in hand",
+  "scene": "MainScene",
+  "frames": 1450,
+  "input": [
+    {
+      "frame": 10,
+      "action": "moveX",
+      "value": 1
+    },
+    {
+      "frame": 160,
+      "action": "moveX",
+      "value": 0
+    },
+    {
+      "frame": 160,
+      "action": "moveY",
+      "value": -1
+    },
+    {
+      "frame": 400,
+      "action": "moveY",
+      "value": 0
+    },
+    {
+      "frame": 420,
+      "action": "mount.recall",
+      "tap": true
+    },
+    {
+      "frame": 450,
+      "action": "toggle_mount",
+      "tap": true
+    },
+    {
+      "frame": 510,
+      "action": "skate.push",
+      "press": true
+    },
+    {
+      "frame": 700,
+      "action": "skate.push",
+      "press": false
+    },
+    {
+      "frame": 720,
+      "action": "moveY",
+      "value": -1
+    },
+    {
+      "frame": 800,
+      "action": "moveY",
+      "value": 0
+    },
+    {
+      "frame": 800,
+      "action": "jump",
+      "press": true
+    },
+    {
+      "frame": 1000,
+      "action": "jump",
+      "press": false
+    },
+    {
+      "frame": 1000,
+      "action": "mount.recall",
+      "tap": true
+    },
+    {
+      "frame": 1030,
+      "action": "moveY",
+      "value": 0.5
+    },
+    {
+      "frame": 1114,
+      "action": "jump",
+      "tap": true
+    },
+    {
+      "frame": 1124,
+      "action": "moveY",
+      "value": 0
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          -7.0,
+          -0.1,
+          -20.25
+        ],
+        "max": [
+          -5.0,
+          0.15,
+          -19.0
+        ]
+      },
+      "Skateboard": {
+        "min": [
+          -7.0,
+          0.5,
+          -20.6
+        ],
+        "max": [
+          -5.0,
+          1.6,
+          -19.0
+        ]
+      }
+    }
+  }
+}

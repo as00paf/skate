@@ -1,0 +1,54 @@
+{
+  "name": "Showcase Vehicle: reverse, then showcase.drive with showcase.steer right turns the car off its line towards -X",
+  "scene": "FeatureShowcase",
+  "frames": 360,
+  "input": [
+    {
+      "frame": 60,
+      "action": "showcase.drive",
+      "value": -1
+    },
+    {
+      "frame": 150,
+      "action": "showcase.drive",
+      "value": 1
+    },
+    {
+      "frame": 150,
+      "action": "showcase.steer",
+      "value": 1
+    },
+    {
+      "frame": 210,
+      "action": "showcase.drive",
+      "value": 0
+    },
+    {
+      "frame": 210,
+      "action": "showcase.steer",
+      "value": 0
+    },
+    {
+      "frame": 210,
+      "action": "showcase.brake",
+      "press": true
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Vehicle] Car": {
+        "min": [
+          4.0,
+          0.3,
+          -0.5
+        ],
+        "max": [
+          6.5,
+          0.8,
+          1.8
+        ]
+      }
+    }
+  }
+}

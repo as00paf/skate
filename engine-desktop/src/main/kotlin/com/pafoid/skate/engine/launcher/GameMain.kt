@@ -109,8 +109,9 @@ private fun runGame(automation: GameAutomation?) {
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
-        // The save folder is the player's, outside the pack.
-        engine.openGameSaves(project.name)
+        // The save folder is the player's, outside the pack; project.play's own folder under automation.
+        val savesDir = automation?.config?.savesDir
+        if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
         GameStartup.startPlatform(project, PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
@@ -144,7 +145,10 @@ private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = ob
     override fun update(dt: Float) {
         automation?.frame(
             dt,
-            playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it).orEmpty() },
+            playTimeline = { engine.systemManager.getSystem<InputSystem>()?.playTimeline(it) },
+            undefinedActions = { timeline ->
+                engine.systemManager.getSystem<InputSystem>()?.let { timeline.unknownActions(it.actionMap) }.orEmpty()
+            },
             // As the pause menu's Quit (engine.pauseActions.quit is host::requestClose).
             requestClose = host::requestClose,
             positionOf = { path -> engine.sceneManager.currentScene?.let { GameAutomation.worldPosition(it, path) } },

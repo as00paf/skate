@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.gles.Gles
 import com.pafoid.skate.engine.render.rhi.gles.GlesApi
 import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
@@ -143,13 +144,15 @@ class GlesBackendDeviceTest {
         cmd.beginPass(target, clear = ClearValues(CLEAR, 1f))
         cmd.endPass()
         device.endFrame()
-        assertEquals("GL error after the clear", Gles.NO_ERROR, AndroidGlesApi.getError())
+        assertEquals("GL error after the clear", Gl.NO_ERROR, AndroidGlesApi.getError())
         val out = ByteBuffer.allocateDirect(4 * 16).order(ByteOrder.nativeOrder())
         device.readPixels(target, 0, IntRect(0, 0, 2, 2), PixelFormat.RGBA16F, out)
         val error = AndroidGlesApi.getError()
         Log.i(PlayerActivity.TAG, "Float readback (${device.features}): driver pair ${hex(api.implementation)}, query error 0x${api.queryError.toString(16)}, read ${hex(api.lastRead)}")
-        assertEquals("GL error 0x${error.toString(16)} after the float readback", Gles.NO_ERROR, error)
-        if (api.queryError != Gles.NO_ERROR) assertEquals("a refused query reads half floats", Gles.RGBA to Gles.HALF_FLOAT, api.lastRead)
+        assertEquals("GL error 0x${error.toString(16)} after the float readback", Gl.NO_ERROR, error)
+        if (api.queryError != Gl.NO_ERROR) {
+            assertEquals("a refused query reads half floats", Gl.RGBA to Gl.HALF_FLOAT, api.lastRead)
+        }
         for (i in 0 until 16) {
             val expected = if (i % 4 == 3 && !alpha) 1f else CLEAR[i % 4]
             assertEquals("pixel ${i / 4}, channel ${i % 4}", expected, out.getFloat(i * 4), 1e-3f)
@@ -165,7 +168,7 @@ class GlesBackendDeviceTest {
         var lastRead: Pair<Int, Int>? = null
 
         /** The GL error each implementation query raised; the emulator refuses them on a float target. */
-        var queryError = Gles.NO_ERROR
+        var queryError = Gl.NO_ERROR
 
         private var afterQuery = false
 
@@ -179,7 +182,7 @@ class GlesBackendDeviceTest {
         }
 
         override fun getError(): Int = AndroidGlesApi.getError().also {
-            if (afterQuery && it != Gles.NO_ERROR) queryError = it
+            if (afterQuery && it != Gl.NO_ERROR) queryError = it
             afterQuery = false
         }
 
@@ -190,7 +193,7 @@ class GlesBackendDeviceTest {
     }
 
     private fun drainErrors() {
-        repeat(16) { if (AndroidGlesApi.getError() == Gles.NO_ERROR) return }
+        repeat(16) { if (AndroidGlesApi.getError() == Gl.NO_ERROR) return }
     }
 
     /** Draws two instances into a float target the size of two textures, then copies it to an RGBA8 target. */

@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.VertexAttribute
 import com.pafoid.skate.engine.render.rhi.VertexBinding
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -95,12 +96,12 @@ class GlesDeviceContextLossTest {
 
         restoreInNewContext()
 
-        assertArrayEquals(byteArrayOf(0, 1, 2, 3, 4, 50, 51, 7), api.images[listOf(texture.id, Gles.TEXTURE_2D, 0, 0)])
+        assertArrayEquals(byteArrayOf(0, 1, 2, 3, 4, 50, 51, 7), api.images[listOf(texture.id, Gl.TEXTURE_2D, 0, 0)])
         assertEquals(emptyList<String>(), api.stale)
         assertEquals(listOf(texture.id), api.mipmapsGenerated.filter { it == texture.id }.take(1))
-        assertEquals(2, api.textureParameters[texture.id to Gles.TEXTURE_MAX_LEVEL])
-        assertArrayEquals(byteArrayOf(1, 2, 3, 4), api.images[listOf(array.id, Gles.TEXTURE_2D_ARRAY, 0, 1)])
-        assertTrue(listOf(array.id, Gles.TEXTURE_2D_ARRAY, 0, 0) in api.images, "layer 0 storage is allocated again")
+        assertEquals(2, api.textureParameters[texture.id to Gl.TEXTURE_MAX_LEVEL])
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), api.images[listOf(array.id, Gl.TEXTURE_2D_ARRAY, 0, 1)])
+        assertTrue(listOf(array.id, Gl.TEXTURE_2D_ARRAY, 0, 0) in api.images, "layer 0 storage is allocated again")
         assertEquals(emptyList<String>(), api.stale)
     }
 
@@ -113,7 +114,7 @@ class GlesDeviceContextLossTest {
         api.texImageDirect.clear()
         restoreInNewContext()
         assertEquals(listOf<Boolean?>(false), api.texImageDirect)
-        assertArrayEquals(pixels, api.images[listOf(texture.id, Gles.TEXTURE_2D, 0, 0)])
+        assertArrayEquals(pixels, api.images[listOf(texture.id, Gl.TEXTURE_2D, 0, 0)])
     }
 
     @Test
@@ -122,17 +123,17 @@ class GlesDeviceContextLossTest {
         mask.upload(0, 0, null)
         mask.uploadRegion(0, 0, 3, 2, direct(byteArrayOf(1, 2, 3, 4, 5, 6)))
         restoreInNewContext()
-        assertArrayEquals(byteArrayOf(1, 2, 3, 0, 4, 5, 6, 0), api.images[listOf(mask.id, Gles.TEXTURE_2D, 0, 0)])
+        assertArrayEquals(byteArrayOf(1, 2, 3, 0, 4, 5, 6, 0), api.images[listOf(mask.id, Gl.TEXTURE_2D, 0, 0)])
     }
 
     @Test
     fun Texture_RegionIntoAFreshTexture_AllocatesLevel0First_AndSurvivesContextLoss() {
         val mask = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 2)) as GlesTexture
         mask.uploadRegion(1, 0, 2, 2, direct(byteArrayOf(1, 2, 3, 4)))
-        assertEquals(Gles.R8, api.internalFormats[listOf(mask.id, 0)], "level 0 has storage")
-        assertTrue(listOf(mask.id, Gles.TEXTURE_2D, 0, 0) in api.images)
+        assertEquals(Gl.R8, api.internalFormats[listOf(mask.id, 0)], "level 0 has storage")
+        assertTrue(listOf(mask.id, Gl.TEXTURE_2D, 0, 0) in api.images)
         restoreInNewContext()
-        assertArrayEquals(byteArrayOf(0, 1, 2, 0, 0, 3, 4, 0), api.images[listOf(mask.id, Gles.TEXTURE_2D, 0, 0)])
+        assertArrayEquals(byteArrayOf(0, 1, 2, 0, 0, 3, 4, 0), api.images[listOf(mask.id, Gl.TEXTURE_2D, 0, 0)])
     }
 
     @Test
@@ -144,7 +145,7 @@ class GlesDeviceContextLossTest {
         api.mipmapsGenerated.clear()
         restoreInNewContext()
         assertEquals(emptyList<Int>(), api.mipmapsGenerated, "no level is generated any more")
-        assertArrayEquals(byteArrayOf(9, 9, 9, 9), api.images[listOf(texture.id, Gles.TEXTURE_2D, 1, 0)])
+        assertArrayEquals(byteArrayOf(9, 9, 9, 9), api.images[listOf(texture.id, Gl.TEXTURE_2D, 1, 0)])
     }
 
     @Test
@@ -197,8 +198,8 @@ class GlesDeviceContextLossTest {
         assertEquals(indices.id, api.elementBuffers[input.vao])
         assertSame(color, target.colorTexture(1), "callers keep the same texture objects")
         val attachments = api.framebuffers.getValue(target.fbo)
-        assertEquals((color as GlesTexture).id, attachments[Gles.COLOR_ATTACHMENT0 + 1])
-        assertEquals((target.depthTexture() as GlesTexture).id, attachments[Gles.DEPTH_ATTACHMENT])
+        assertEquals((color as GlesTexture).id, attachments[Gl.COLOR_ATTACHMENT0 + 1])
+        assertEquals((target.depthTexture() as GlesTexture).id, attachments[Gl.DEPTH_ATTACHMENT])
         assertEquals(emptyList<String>(), api.stale)
     }
 
@@ -273,7 +274,7 @@ class GlesDeviceContextLossTest {
         assertEquals("i1", api.uniforms[shader.program to location])
         device.commandList().setPipeline(plain)
         assertEquals("i0", api.uniforms[shader.program to location])
-        assertFalse(api.calls.any { it == "enable ${Gles.DEPTH_CLAMP_EXT}" }, "no extension: GL_DEPTH_CLAMP is never enabled")
+        assertFalse(api.calls.any { it == "enable ${Gl.DEPTH_CLAMP}" }, "no extension: GL_DEPTH_CLAMP is never enabled")
     }
 
     @Test
@@ -286,7 +287,7 @@ class GlesDeviceContextLossTest {
         assertFalse(api.sources.values.any { it.contains(GlslToGles.DEPTH_CLAMP_UNIFORM) })
         val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))
         device.commandList().setPipeline(device.createPipeline(PipelineState(depth = DepthState(clamp = true)).desc(shader, layout)))
-        assertTrue("enable ${Gles.DEPTH_CLAMP_EXT}" in api.calls, api.calls.toString())
+        assertTrue("enable ${Gl.DEPTH_CLAMP}" in api.calls, api.calls.toString())
         val timer = device.createTimer()
         device.commandList().beginTimer(timer)
         device.commandList().endTimer(timer)
