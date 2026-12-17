@@ -80,8 +80,6 @@ class FakeAudioBackend {
         override fun setSpeedOfSound(speed: Float) {}
     }
 
-    // A fake of the whole interface: one function per member, as many as the interface has
-    @Suppress("TooManyFunctions")
     val sourceApi = object : SourceApi {
         override fun genSource() = nextSource++.also { sources[it] = Source(it) }
         override fun deleteSource(id: Int) { sources.remove(id) }
@@ -121,8 +119,6 @@ class FakeAudioBackend {
         override fun unqueueBuffer(source: Int) = sources[source]?.processed?.removeFirstOrNull() ?: 0
     }
 
-    // A fake of the whole interface: one function per member, as many as the interface has
-    @Suppress("TooManyFunctions")
     val efx = object : EffectsApi {
         override fun isSupported() = false
         override fun createSlot() = 0

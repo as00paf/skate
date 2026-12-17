@@ -11,6 +11,36 @@ style:
   NewLineAtEndOfFile:
     active: false
 
+# Test code: detekt's defaults exclude the test source sets (**/test/** and the multiplatform ones) from the rules
+# below but not Gradle's testFixtures, which hold test helpers and fakes (QA-70). Each rule here repeats its default
+# excludes with **/testFixtures/** added; *testExcludes is the same list. MagicNumber is off (above), so its excludes
+# are not repeated; the other default rules that skip tests are inactive.
+complexity:
+  TooManyFunctions:
+    excludes: &testExcludes ['**/test/**', '**/testFixtures/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/jsTest/**', '**/iosTest/**']
+
+exceptions:
+  InstanceOfCheckForException:
+    excludes: *testExcludes
+  ThrowingExceptionsWithoutMessageOrCause:
+    excludes: *testExcludes
+  TooGenericExceptionCaught:
+    excludes: *testExcludes
+
+naming:
+  FunctionNaming:
+    excludes: *testExcludes
+
+performance:
+  ForEachOnRange:
+    excludes: *testExcludes
+  SpreadOperator:
+    excludes: *testExcludes
+
+potential-bugs:
+  UnsafeCallOnNullableType:
+    excludes: *testExcludes
+
 formatting:
   active: true
   android: false
