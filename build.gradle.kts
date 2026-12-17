@@ -248,15 +248,26 @@ jacoco {
     toolVersion = "0.8.12"
 }
 
+// Coverage covers every JVM module: each one's test tasks carry the agent when coverage is requested, and the root
+// report merges their .exec files over every module's main classes. :android (its own plugin) is left out.
+val coverageModules = allprojects.filter { it.path != ":android" }
+for (module in coverageModules) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+    module.apply(plugin = "jacoco")
+    module.extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }
+    module.tasks.withType<Test>().configureEach { extensions.configure<JacocoTaskExtension> { isEnabled = coverageRequested } }
+}
+
 tasks.jacocoTestReport {
-    // The engine modules' classes run in the root's tests
-    for (module in engineModules) {
+    for (module in coverageModules.filter { it != project }) module.pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
         val main = module.the<SourceSetContainer>()["main"]
         additionalSourceDirs.from(main.allSource.srcDirs)
         additionalClassDirs.from(main.output.classesDirs)
+        mustRunAfter(module.tasks.withType<Test>())
     }
-    // Both test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
-    executionData.setFrom(layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } })
+    // Every module's test tasks; a task that did not run (or was skipped on CI) leaves no .exec and is left out
+    executionData.setFrom(coverageModules.map { module ->
+        module.layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } }
+    })
     mustRunAfter(tasks.test, testGpu)
     reports {
         xml.required.set(true)
@@ -296,19 +307,26 @@ allprojects {
 // Lint: detekt with ktlint's rules (detekt-formatting) on every JVM module's main and test sources; `detekt` is part of
 // `check`. Findings older than the linters are in each module's detekt-baseline.xml, so only new ones fail;
 // `detektBaseline` rewrites the baselines. Rules and the reasons for the ones turned off: config/detekt/detekt.yml.
+// :android is linted too when -Pskate.android=true includes it: its main, test and androidTest sources, but
+// not the engine files it compiles from :engine-desktop's sources (build/generated), which that module lints.
 val detektFormatting = libs.detekt.formatting
+fun Project.applyDetekt(vararg sources: String) {
+    apply(plugin = "io.gitlab.arturbosch.detekt")
+    extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
+        buildUponDefaultConfig = true
+        parallel = true // parses and checks a module's files in parallel (lint 2.4x faster)
+        config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+        baseline = file("detekt-baseline.xml")
+        if (sources.isNotEmpty()) source.setFrom(sources.map { file(it) })
+    }
+    dependencies.add("detektPlugins", detektFormatting)
+    tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
+    tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
+}
 allprojects {
-    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
-        apply(plugin = "io.gitlab.arturbosch.detekt")
-        extensions.configure<io.gitlab.arturbosch.detekt.extensions.DetektExtension> {
-            buildUponDefaultConfig = true
-            parallel = true // parses and checks a module's files in parallel (lint 2.4x faster)
-            config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-            baseline = file("detekt-baseline.xml")
-        }
-        dependencies.add("detektPlugins", detektFormatting)
-        tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach { jvmTarget = "17" }
-        tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach { jvmTarget = "17" }
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") { applyDetekt() }
+    pluginManager.withPlugin("org.jetbrains.kotlin.android") {
+        applyDetekt("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
     }
 }
 

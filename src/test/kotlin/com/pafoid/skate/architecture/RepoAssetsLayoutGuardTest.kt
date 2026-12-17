@@ -11,7 +11,9 @@ class RepoAssetsLayoutGuardTest {
 
     @Test
     fun NoSourceNamesAnOldAssetsFolder() {
-        val hits = listOf("src/main", "engine-runtime/src/main", "engine-desktop/src/main", "src/test", "tools").map(::File).filter { it.isDirectory }.flatMap { root ->
+        val roots = SourceModules.product
+            .flatMap { m -> listOf("src/main", "src/test").map { SourceModules.path(m, it) } } + "tools"
+        val hits = roots.map(::File).filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().onEnter { it.name != "build" && it.name != ".gradle" }
                 .filter { it.isFile && it.extension in setOf("kt", "kts", "sh", "py", "json", "properties") && it.name != "RepoAssetsLayoutGuardTest.kt" }
                 .flatMap { file -> file.readLines().mapIndexedNotNull { i, line -> if (oldFolder.containsMatchIn(line)) "${file.invariantSeparatorsPath}:${i + 1}" else null } }
