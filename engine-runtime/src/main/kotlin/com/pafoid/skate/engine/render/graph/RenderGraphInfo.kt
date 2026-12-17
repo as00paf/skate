@@ -50,6 +50,10 @@ class PassTimings(capacity: Int = 0) {
     var gpuNs = LongArray(capacity)
         private set
 
+    /** Draw calls the pass issued in the last frame. */
+    var draws = IntArray(capacity)
+        private set
+
     /**
      * GPU, else CPU. For on-demand passes, the CPU time of the last frame they rendered: their GPU results arrive
      * frames late and mostly time idle frames.
@@ -67,6 +71,7 @@ class PassTimings(capacity: Int = 0) {
         if (count > cpuNs.size) {
             cpuNs = LongArray(count)
             gpuNs = LongArray(count)
+            draws = IntArray(count)
             lastMeasuredNs = LongArray(count).also { it.fill(-1) }
         }
         if (count != size) lastMeasuredNs.fill(-1)

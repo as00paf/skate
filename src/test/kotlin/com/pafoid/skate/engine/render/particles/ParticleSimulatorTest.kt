@@ -8,6 +8,7 @@ import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.acos
@@ -197,5 +198,19 @@ class ParticleSimulatorTest {
         assertEquals(2f, pool.posX[0])
         pool.ensureCapacity(1)
         assertEquals(1, pool.count)
+    }
+
+    @Test
+    fun Unseeded_DrawsItsSeedFromTheSeedSource_SoTheSameSourceSpawnsTheSameParticles() {
+        fun spawned(source: Long): List<Float> {
+            val e = emitter { seed = 0; speedMin = 1f; speedMax = 5f; burstCount = 8; looping = false; duration = 10f }
+            e.runtime.seedSource = Random(source)
+            val rt = started(e)
+            ParticleSimulator.step(e, rt, 0.1f, identity)
+            return (0 until rt.pool.count).map { rt.pool.velY[it] }
+        }
+        assertEquals(8, spawned(7).size)
+        assertEquals(spawned(7), spawned(7), "same source, same particles")
+        assertNotEquals(spawned(7), spawned(8), "another source seed gives other particles")
     }
 }

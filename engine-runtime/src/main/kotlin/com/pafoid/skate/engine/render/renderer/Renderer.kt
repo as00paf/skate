@@ -36,6 +36,8 @@ class Renderer(
     /**
      * While set, every frame draws [CaptureView]: its camera, the game UI or not, and no editor overlays. For offscreen
      * captures (the CLI and MCP render host); the scene and the active camera are left as they were.
+     * Capture frames are deterministic: vegetation LODs show settled (no wall-clock cross-fade) and streamed
+     * terrain uploads ignore the frame's time budget, so the same steps give the same pixels.
      */
     var capture: CaptureView? = null
 
@@ -83,12 +85,17 @@ class Renderer(
         passes.debug.isEnabled = false
         passes.selectionOutline.isEnabled = false
         passes.picking.isEnabled = false
+        // Deterministic: no wall-clock LOD fades, no time-budgeted streaming uploads
+        passes.vegetation.settleFades = true
+        passes.terrain.unbudgetedUploads = true
         try {
             renderResources.renderGraph.execute(scene)
         } finally {
             passes.debug.isEnabled = debugOn
             passes.selectionOutline.isEnabled = outlineOn
             passes.picking.isEnabled = pickingOn
+            passes.vegetation.settleFades = false
+            passes.terrain.unbudgetedUploads = false
             // The skipped debug pass did not age this frame's lines: age them here, or they pile up over a recording
             if (debugOn) renderResources.renderers.debug.beginFrame()
             cameraManager.camera = gameCamera

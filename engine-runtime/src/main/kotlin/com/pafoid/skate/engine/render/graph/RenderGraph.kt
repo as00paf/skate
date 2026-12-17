@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.graph
 
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 import com.pafoid.skate.engine.render.renderer.passes.StagedRenderPass
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -27,6 +28,7 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
     }
 
     private val gpuTimers = IdentityHashMap<RenderPass, RhiTimer>()
+    private var passDraws = IntArray(0)
 
     fun execute(scene: Scene) {
         val d = device()
@@ -34,17 +36,22 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
 
         for (pass in passes) if (pass.isEnabled) pass.prepare()
 
-        for (pass in passes) {
+        if (passDraws.size < passes.size) passDraws = IntArray(passes.size)
+        for (i in passes.indices) {
+            val pass = passes[i]
+            passDraws[i] = 0
             if (!pass.isEnabled) {
                 pass.gpuTimeNs = -1
                 continue
             }
             val timer = d?.let { gpuTimers.getOrPut(pass) { it.createTimer() } }
             timer?.let { cmd?.beginTimer(it) }
+            val drawsBefore = EngineStats.drawCalls.get()
             try {
                 pass.executeWithTiming(scene)
             } finally {
                 timer?.let { cmd?.endTimer(it) }
+                passDraws[i] = EngineStats.drawCalls.get() - drawsBefore
             }
         }
 
@@ -157,6 +164,7 @@ class RenderGraph(private val device: () -> RhiDevice? = { RhiContext.device }) 
             val cpu = if (enabled) pass.executionTimeNs else -1L
             into.cpuNs[i] = cpu
             into.gpuNs[i] = gpu
+            into.draws[i] = if (enabled && i < passDraws.size) passDraws[i] else 0
             if (pass.onDemand) {
                 // GPU results arrive frames late and mostly time idle frames, so keep the CPU time of real renders.
                 if (enabled && pass.ranThisFrame && cpu >= 0L) into.lastMeasuredNs[i] = cpu

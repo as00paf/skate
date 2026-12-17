@@ -708,3 +708,59 @@ the Gradle cache over `/mnt/c`).
 - Item 6 (NET) and BUG-033 (splash) are decisions to wire or remove, not cleanups.
 - After the cleanups, re-baseline detekt (`tools/herdr/build.sh lint --baseline`, a QA step), so the baselines stop
   holding findings that are gone.
+
+## After the cleanups (QA-60)
+
+Snapshot: `agents/qa` with master `006c0bdce` merged (all 18 cleanup tasks QA-58, QA-59, EDT-198, REN-106, AST-88,
+ANI-63, INP-32, PHY-69, GUI-41, AUD-29, VK-21, CLI-15, AND-24, SCR-35, TLG-99, ECS-57, GPL-95, SMP-11 on master).
+`tools/scripts/cleanup_report.sh` rerun on this tree; `docs/audit/cleanup-candidates.tsv` above stays the QA-50 snapshot.
+
+Lines removed by the cleanup tasks (one commit each, `git show --numstat`, from `1ae43cddf`):
+
+| | Added | Deleted | Net |
+|---|---:|---:|---:|
+| Kotlin (`.kt`, including `src/test-quarantine/`) | 3 444 | 10 056 | −6 612 |
+| All files | 3 702 | 10 125 | −6 423 |
+
+Largest: QA-59 (shared test fixtures) −1 724, QA-58 (quarantined tests) −2 125, EDT-198 (one-value commands) −1 036,
+ECS-57 −817, REN-106 −258, AST-88 −209, TLG-99 −146. The gross code size still grew in the same period (main
+Kotlin files 1 748 → 1 759): master landed features alongside the cleanups.
+
+Detectors, before (QA-50) → after:
+
+| Measure | Before | After |
+|---|---:|---:|
+| Candidates (`cleanup-candidates.tsv` rows) | 946 (5 396 lines) | 428 (3 190 lines) |
+| high confidence | 420 (744 lines) | 48 (78 lines) |
+| medium confidence | 415 (2 709 lines) | 279 (1 496 lines) |
+| low confidence (planned features, caveats) | 111 (1 943 lines) | 101 (1 616 lines) |
+| detekt `UnusedImports` (no baseline) | 268 | 3 |
+| detekt unused private members, parameters | 59 | 37 (23 in tests) |
+| CPD main ≥ 50 tokens | 216 groups, 1 663 distinct lines | 190 groups, 1 261 distinct lines |
+| CPD tests ≥ 60 tokens | 579 groups, 4 100 distinct lines | 390 groups, 2 743 distinct lines |
+| CPD main ≥ 75 tokens, structural | n/a | 60 groups, 546 distinct lines |
+| `src/test-quarantine/` files | 10 | 0 |
+
+detekt baselines (`build.sh lint --baseline`; entries before → after; no entry added):
+
+| Baseline | Before | After | Removed |
+|---|---:|---:|---:|
+| `detekt-baseline.xml` (root) | 10 090 | 9 967 | 123 (102 `MaxLineLength`, 11 `EmptyFunctionBlock`, 2 `NoUnusedImports`, …) |
+| `engine-runtime/detekt-baseline.xml` | 4 568 | 4 535 | 33 (22 `MaxLineLength`, 4 `NoUnusedImports`, …) |
+| `tools/cli/detekt-baseline.xml` | 190 | 189 | 1 |
+| `engine-desktop`, `tools/mcp`, `android` | 424, 69, 208 | unchanged | 0 |
+| Total | 15 549 | 15 392 | 157 |
+
+`NoUnusedImports` (ktlint) still held in the baselines, 9 imports in 6 files (owners to delete them, then re-baseline):
+- `engine-desktop/.../engine/core/Window.kt:24-26`: `glfwGetMonitorPos`, `glfwGetPrimaryMonitor`, `glfwGetVideoMode`
+  (the code calls them as `GLFW.x`).
+- `engine-desktop/.../engine/platform/SteamPlatformServices.kt:4`: `SteamAPICall`.
+- `engine-runtime/.../engine/project/Project.kt:4`: `resolveSeed` (named only in a comment).
+- `src/main/.../editor/ui/windows/project/ProjectSettingsWindow.kt:39-40`: `imgui.internal.ImGui.endChild`, `inputText`.
+- `src/main/.../editor/ui/windows/settings/EditorSettingsWindow.kt:34`: `imgui.internal.ImGui.separator`.
+- `src/main/.../templates/showcase/FeatureShowcase.kt:17`: `com.pafoid.skate.engine.assets.Assets` (only the string
+  `"Assets/…"` uses the name).
+
+QA-65 deleted these 9 imports and their 6 baseline entries: unused imports (detekt `UnusedImports` and ktlint
+`NoUnusedImports`) are now **0** in main code and tests (the 3 detekt findings above were among the 9), and no baseline holds a `NoUnusedImports` entry. `build.sh lint` is clean
+on root, `engine-runtime`, `engine-desktop`, `tools:cli` and `tools:mcp`.

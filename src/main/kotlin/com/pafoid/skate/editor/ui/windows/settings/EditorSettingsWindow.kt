@@ -31,7 +31,6 @@ import imgui.internal.ImGui.checkbox
 import imgui.internal.ImGui.combo
 import imgui.internal.ImGui.dragInt
 import imgui.internal.ImGui.sameLine
-import imgui.internal.ImGui.separator
 import imgui.internal.ImGui.sliderFloat
 import imgui.type.ImBoolean
 import imgui.type.ImInt

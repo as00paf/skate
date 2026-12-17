@@ -58,6 +58,9 @@ class VegetationPass(
     private var frame = 0L
     private var updatedFrame = -1L
 
+    /** Deterministic captures: LOD changes land at once, with no wall-clock cross-fade. */
+    var settleFades = false
+
     override fun prepare() {
         frame++
     }
@@ -67,6 +70,7 @@ class VegetationPass(
         if (updatedFrame == frame) return
         updatedFrame = frame
         renderer.grassFadeEnd = grassDistance().coerceAtLeast(1f)
+        renderer.settleFades = settleFades
         renderer.collect(root)
         if (renderer.draws.isEmpty()) return
         val camera = cameraManager.camera
