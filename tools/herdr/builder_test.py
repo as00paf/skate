@@ -52,7 +52,7 @@ FAKE_GRADLE = textwrap.dedent(r'''
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
                                               "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
                                               "SKATE_EDITOR_PROJECT", "SKATE_EDITOR_SCENE", "SKATE_EDITOR_PLAY",
-                                              "SKATE_EDITOR_SCRIPT", "SKATE_PLAY_AUTOMATION") if k in os.environ}
+                                              "SKATE_EDITOR_SCRIPT", "SKATE_EDITOR_INPUT", "SKATE_PLAY_AUTOMATION") if k in os.environ}
             f.write(json.dumps({"args": sys.argv[1:], "start": start, "end": time.time(), "action": action,
                                 "env": env}) + "\n")
     def xml(fail):
@@ -104,6 +104,20 @@ FAKE_GRADLE = textwrap.dedent(r'''
                 print(f"12:00:01 INFO [editor] [editor-script] ok {i + 1}/{n} step ({i} frames)")
             else:
                 print(f"12:00:02 INFO [editor] [editor-script] done {n}/{n}")
+            sys.stdout.flush()
+        # EDT-206: the editor reads SKATE_EDITOR_INPUT once the project opens and plays it when Play starts
+        # (SKATE_EDITOR_PLAY); a file that is not there is logged as not played.
+        timeline = os.environ.get("SKATE_EDITOR_INPUT")
+        if timeline:
+            if not Path(timeline).is_file():
+                print(f"12:00:00 ERROR [editor] [editor-launch] input timeline not played: "
+                      f"Input timeline not found: {timeline}")
+            else:
+                n = len([ln for ln in Path(timeline).read_text().splitlines() if ln.strip()])
+                print(f"12:00:00 INFO [editor] [editor-launch] input timeline: {n} events from {timeline}, "
+                      "played when Play starts")
+                if os.environ.get("SKATE_EDITOR_PLAY") == "1":
+                    print(f"12:00:01 INFO [editor] [editor-launch] input timeline playing ({n} events)")
             sys.stdout.flush()
         end = time.time() + 20
         while not (host / "closed").exists() and time.time() < end:
@@ -1412,6 +1426,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertIn("script: done 2/2", r.stdout)
         for args in (("run", "editor", "--script", "nope.jsonl"), ("run", "editor", "--input", "docs/ui.jsonl"),
+                     ("run", "editor", "--project", "nope", "--input", "docs/ui.jsonl"),
                      ("test", "--script", "docs/ui.jsonl")):
             self.assertEqual(2, self.cli(*args).returncode, args)
 
@@ -1445,8 +1460,76 @@ class BuilderTest(unittest.TestCase):
         (wt / "empty.json").write_text("[]")
         with self.assertRaises(ValueError):
             builder.read_timeline(wt / "empty.json")
-        with self.assertRaises(ValueError, msg="the editor's Play takes no timeline yet"):
-            builder.build_request("run", wt, run={"target": "editor", "input": "jump.jsonl"})
+
+    # ---- run editor --input (TLG-135)
+    def editor_input_files(self, wt):
+        (wt / "proj").mkdir(parents=True, exist_ok=True)
+        (wt / "proj" / "Demo.skateproject").write_text("{}")
+        f = wt / "docs" / "jump.jsonl"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text('{"t": 1.0, "action": "jump", "press": true}\n{"t": 1.2, "action": "jump", "press": false}\n')
+        return f
+
+    def test_run_editor_input_is_a_checked_file_and_its_own_request_field(self):
+        wt = self.worktree("tooling")
+        f = self.editor_input_files(wt)
+        req = builder.build_request("run", wt, run={"target": "editor", "project": "proj", "play": True,
+                                                    "input": "docs/jump.jsonl"})
+        self.assertEqual(str(f.resolve()), req["run"]["editor_input"])
+        self.assertNotIn("input", req["run"], "the game's key is left to run game")
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+        tlg130 = sorted(builder.REQUEST_FIELDS - {"run.editor_input"})
+        self.assertIn("would drop run.editor_input", builder.server_refusal({"fields": tlg130}, req))
+        (wt / "bad.jsonl").write_text("not json\n")
+        for spec in ({"input": "docs/jump.jsonl"},  # no --project: the editor plays it in the launch project only
+                     {"project": "proj", "input": "nope.jsonl"}, {"project": "proj", "input": "bad.jsonl"}):
+            with self.assertRaises(ValueError, msg=spec):
+                builder.build_request("run", wt, run={"target": "editor", **spec})
+
+    def test_run_editor_input_plays_the_jobs_copy_and_reports_playing(self):
+        wt = self.worktree("tooling", ("window",))
+        f = self.editor_input_files(wt)
+        job_id = builder.submit(self.spool, builder.build_request("run", wt, run={
+            "target": "editor", "project": "proj", "play": True, "input": "docs/jump.jsonl", "seconds": 2,
+            "shots": [1.5]}))
+        f.write_text("changed after the request")  # the job plays the file as it was when the session started
+        f.write_text('{"t": 1.0, "action": "jump", "press": true}\n{"t": 1.2, "action": "jump", "press": false}\n')
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        copy = self.spool / "jobs" / job_id / "input.jsonl"
+        env = self.calls("tooling")[0]["env"]
+        self.assertEqual(str(copy), env["SKATE_EDITOR_INPUT"])
+        self.assertIn("SKATE_EDITOR_INPUT", env["WSLENV"].split(":"))
+        self.assertNotIn("SKATE_PLAY_AUTOMATION", env)
+        self.assertFalse((self.spool / "jobs" / job_id / "automation.json").exists())
+        self.assertEqual("playing (2 events)", res["window"]["input_timeline"]["status"])
+        text = builder.format_result(res)
+        self.assertIn("input timeline: playing (2 events)\n", text)
+        self.assertIn("  input timeline: 2 events from ", text)
+        self.assertIn("screenshot: ", text)
+
+    def test_run_editor_input_that_never_plays_fails_the_job(self):
+        wt = self.worktree("tooling", ("window",))
+        self.editor_input_files(wt)
+        res, = self.run_all(builder.submit(self.spool, builder.build_request("run", wt, run={
+            "target": "editor", "project": "proj", "input": "docs/jump.jsonl", "seconds": 1})))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        self.assertIn("input timeline: read, but Play never started", builder.format_result(res))
+        self.assertIn("; the job fails", builder.format_result(res))
+
+    def test_input_timeline_report_reads_the_last_attempt(self):
+        log = ("=== attempt 1: x\n[editor-launch] input timeline playing (2 events)\n=== attempt 2: y\n"
+               "INFO [editor-launch] project: C:\\p\n"
+               "ERROR [editor-launch] input timeline not played: Input timeline: line 1: bad\n")
+        rep = builder.input_timeline_report(log)
+        self.assertEqual("not played: Input timeline: line 1: bad", rep["status"])
+        self.assertEqual(["input timeline not played: Input timeline: line 1: bad"], rep["lines"])
+        self.assertTrue(builder.input_timeline_report("nothing\n")["status"].startswith("no [editor-launch] input"))
+        warn = ("[editor-launch] input timeline: 1 events from j.jsonl, played when Play starts\n"
+                "[editor-launch] input timeline playing (1 events)\n"
+                "[editor-launch] the input timeline names actions this game does not define: fly\n")
+        rep = builder.input_timeline_report(warn)
+        self.assertEqual(("playing (1 events)", 3), (rep["status"], len(rep["lines"])))
 
     def test_run_session_captures_screenshots_and_a_video_then_closes_the_window(self):
         res, = self.run_all(self.run_job("tooling", seconds=3, shots=[1, 3], video=True))

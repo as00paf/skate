@@ -122,6 +122,7 @@ tools/herdr/build.sh run editor --project <dir> --play --seconds 30             
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 tools/herdr/build.sh run editor --project <dir> --script docs/testing/EDT-205.jsonl --seconds 45   # UI script (TLG-132)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin --input jump.jsonl --shot 1     # input timeline (TLG-130)
+tools/herdr/build.sh run editor --project <dir> --play --input jump.jsonl --shot 1.5            # editor Play (TLG-135)
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
@@ -244,8 +245,13 @@ tools/herdr/build.sh dist                                                       
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
   `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from its first frame; the game's own log goes
-  to `<job>/game-log.txt`. The editor's Play takes no timeline yet. Both travel as `run.script` / `run.input`: restart
-  the builder after this lands (TLG-78).
+  to `<job>/game-log.txt`. Both travel as `run.script` / `run.input`: restart the builder after this lands (TLG-78).
+- Editor input timeline (TLG-135): `build.sh run editor --project <dir> [--play] --input <timeline>` copies the
+  timeline into the job (`input.jsonl`) and sets `SKATE_EDITOR_INPUT` to it; the editor (EDT-206) plays it from the
+  first frame of the launch project's first Play (`--play`, or a `--script` that presses Play). `--project` is
+  required. The result lists the editor's `[editor-launch]` input timeline lines and `input timeline: playing (N
+  events)`, `not played: <why>` or `read, but Play never started`; the job fails unless it is `playing`. It travels as
+  `run.editor_input`, so a builder from before TLG-135 refuses it: restart the builder after this lands.
 - Editor user data in run jobs (TLG-100): `run editor` gives the editor its own settings folder, `<job>/userdata`
   (`JAVA_TOOL_OPTIONS=-Dskate.userDataDir=...`), holding a copy of the human's `editor.config` (last project,
   preferences) and no layout. The editor saves its settings and layout there as it closes, so a run never rewrites the

@@ -67,7 +67,10 @@ UI script S into the job (script.jsonl) and sets SKATE_EDITOR_SCRIPT (EDT-205 pl
 result lists the editor's [editor-script] lines and `script: done N/N`, and the job fails unless the script finished.
 `run game --input T` (TLG-130) writes a project.play automation file (automation.json: T's events, a visible window,
 a close well after --seconds) and sets SKATE_PLAY_AUTOMATION, so the game plays the input timeline T from its first
-frame. One window session at a time, never beside the GPU or device lanes. Environment:
+frame. `run editor --project P --input T` (TLG-135) copies T into the job (input.jsonl) and sets SKATE_EDITOR_INPUT:
+the editor (EDT-206) plays it from the first frame of the launch project's first Play (--play, or a --script that
+presses Play); the result shows the editor's [editor-launch] input timeline lines, and the job fails unless the
+timeline started playing. One window session at a time, never beside the GPU or device lanes. Environment:
   SKATE_BUILDER_RUN_HOST       the Windows helper, split on spaces (default: PowerShell running run-host.ps1); tests
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
@@ -114,7 +117,7 @@ PROTOCOL = 1
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
                             "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
-                            "run.input", "dist", "task_tests"})
+                            "run.input", "run.editor_input", "dist", "task_tests"})
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags"})
 LANES = ("unit", "gpu", "full", "android", "apk", "device", "run")
@@ -799,22 +802,26 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
 
 
 def run_automation(worktree: Path, target: str, spec: dict) -> dict:
-    """TLG-132: the editor's UI script (--script, EDT-205's JSONL) and TLG-130: the game's input timeline (--input, the
-    InputTimeline format). Each a file, relative to the worktree; only the keys that are set."""
+    """TLG-132: the editor's UI script (--script, EDT-205's JSONL) and TLG-130 / TLG-135: the input timeline (--input,
+    the InputTimeline format) the game, or the editor's first Play, plays. Each a file, relative to the worktree; only
+    the keys that are set. The editor's timeline is its own key, editor_input, so a builder from before TLG-135 refuses
+    it instead of writing a game automation file the editor never reads."""
     out: dict = {}
-    for key, flag, wants in (("script", "--script", "editor"), ("input", "--input", "game")):
+    for key, flag, wants in (("script", "--script", ("editor",)), ("input", "--input", ("game", "editor"))):
         value = spec.get(key, "")
         if not value:
             continue
-        if target != wants:
-            raise ValueError(f"{flag} applies to run {wants} only" + (
-                " (the editor's Play takes no input timeline yet: run game --bin ... --input)" if key == "input" else ""))
+        if target not in wants:
+            raise ValueError(f"{flag} applies to run {wants[0]} only")
+        if key == "input" and target == "editor" and not spec.get("project"):
+            raise ValueError("run editor --input needs --project: the editor plays the timeline in the launch "
+                             "project's first Play (EDT-206)")
         path = Path(value) if Path(value).is_absolute() else worktree / value
         if not path.is_file():
             raise ValueError(f"no {key} file at {path}")
         if key == "input":
             read_timeline(path)  # refuse a timeline that cannot be read now, not after the build
-        out[key] = str(path.resolve())
+        out["editor_input" if key == "input" and target == "editor" else key] = str(path.resolve())
     return out
 
 
@@ -1733,6 +1740,11 @@ def format_result(res: dict) -> str:
     if script:
         lines.append(f"script: {script['status']}" + ("" if script["status"].startswith("done") else "; the job fails"))
         lines += [f"  {ln}" for ln in script.get("lines", [])]
+    timeline = (win or {}).get("input_timeline")
+    if timeline:
+        lines.append(f"input timeline: {timeline['status']}" +
+                     ("" if timeline["status"].startswith("playing") else "; the job fails"))
+        lines += [f"  {ln}" for ln in timeline.get("lines", [])]
     if (win or {}).get("input"):
         lines.append(f"input: {win['input']['events']} events played from the first frame (automation file "
                      f"{win['input']['automation']}, the game's log {win['input']['log']})")
@@ -2283,10 +2295,14 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
         report["script"] = script_report(read_text(job_dir / "log.txt"))
     if spec.get("input"):
         report["input"] = read_json(job_dir / RUN_INPUT_INFO) or {}
+    if spec.get("editor_input"):
+        report["input_timeline"] = input_timeline_report(read_text(job_dir / "log.txt"))
     write_json(job_dir / "run.json", report)
     say(describe_window(report))
     if report.get("script"):
         say(f"script: {report['script']['status']}")
+    if report.get("input_timeline"):
+        say(f"input timeline: {report['input_timeline']['status']}")
     if report["missing"]:
         say(f"the app wrote no screenshot at {', '.join(f'{t:g}' for t in report['missing'])} s "
             "(see the [run-capture] lines in the log)")
@@ -2295,12 +2311,15 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None) -> int:
     # No screenshot, or only black ones: the run proves nothing.
     blank = not shots or len(report["black"]) == len(shots)
     script_ok = not report.get("script") or report["script"]["status"].startswith("done")
-    return EXIT_OK if report.get("gone_at") is None and not blank and script_ok else EXIT_FAILED
+    input_ok = not report.get("input_timeline") or report["input_timeline"]["status"].startswith("playing")
+    return EXIT_OK if report.get("gone_at") is None and not blank and script_ok and input_ok else EXIT_FAILED
 
 
 RUN_SCRIPT = "script.jsonl"
 RUN_AUTOMATION = "automation.json"
 RUN_INPUT_INFO = "input.json"
+RUN_EDITOR_INPUT = "input.jsonl"
+LAUNCH_TAG = "[editor-launch]"  # EditorLaunch.LOG_TAG (EDT-206)
 SCRIPT_TAG = "[editor-script]"  # UiScriptRunner.LOG_TAG (EDT-205)
 SCRIPT_LINES_MAX = 60
 
@@ -2311,6 +2330,8 @@ def prepare_run_automation(job_dir: Path, spec: dict) -> None:
     job_dir.mkdir(parents=True, exist_ok=True)
     if spec.get("script"):
         shutil.copyfile(spec["script"], job_dir / RUN_SCRIPT)
+    if spec.get("editor_input"):
+        shutil.copyfile(spec["editor_input"], job_dir / RUN_EDITOR_INPUT)
     if spec.get("input"):
         events = read_timeline(Path(spec["input"]))
         fake = bool(os.environ.get("SKATE_BUILDER_RUN_HOST"))
@@ -2346,6 +2367,23 @@ def script_report(log_text: str) -> dict:
     if len(lines) > SCRIPT_LINES_MAX:
         lines = lines[:SCRIPT_LINES_MAX // 2] + [f"... {len(lines) - SCRIPT_LINES_MAX + 1} more ..."] + \
             lines[-(SCRIPT_LINES_MAX // 2 - 1):]
+    return {"status": status, "lines": lines}
+
+
+def input_timeline_report(log_text: str) -> dict:
+    """The editor's [editor-launch] input timeline lines of the last attempt (EDT-206) and how the timeline ended:
+    `playing (N events)` once Play started it, `not played: <why>` (it could not be read), or why it never played."""
+    last = log_text.rsplit("\n=== attempt ", 1)[-1]
+    lines = [ln.split(LAUNCH_TAG, 1)[1].strip() for ln in last.splitlines() if LAUNCH_TAG in ln]
+    lines = [ln for ln in lines if "input timeline" in ln]
+    status = "no [editor-launch] input timeline line in the log (did the editor read SKATE_EDITOR_INPUT?)"
+    for ln in lines:
+        if ln.startswith("input timeline playing"):
+            status = ln.removeprefix("input timeline ")
+        elif ln.startswith("input timeline not played"):
+            status = ln.removeprefix("input timeline ")
+        elif ln.startswith("input timeline:") and not status.startswith(("playing", "not played")):
+            status = "read, but Play never started before the window closed (add --play, or raise --seconds)"
     return {"status": status, "lines": lines}
 
 
@@ -2406,12 +2444,15 @@ def run_capture_env(job_dir: Path, spec: dict, base: dict | None = None) -> dict
         extra["SKATE_EDITOR_SCENE"] = spec["scene"]
     if spec.get("play"):
         extra["SKATE_EDITOR_PLAY"] = "1"
-    # TLG-132 / TLG-130: the job's copies, written by prepare_run_automation.
+    # TLG-132 / TLG-130 / TLG-135: the job's copies, written by prepare_run_automation.
     if spec.get("script") and (job_dir / RUN_SCRIPT).is_file():
         extra["SKATE_EDITOR_SCRIPT"] = str(job_dir / RUN_SCRIPT) if fake else windows_path(str(job_dir / RUN_SCRIPT))
     if spec.get("input") and (job_dir / RUN_AUTOMATION).is_file():
         auto = job_dir / RUN_AUTOMATION
         extra["SKATE_PLAY_AUTOMATION"] = str(auto) if fake else windows_path(str(auto))
+    if spec.get("editor_input") and (job_dir / RUN_EDITOR_INPUT).is_file():
+        copy = job_dir / RUN_EDITOR_INPUT
+        extra["SKATE_EDITOR_INPUT"] = str(copy) if fake else windows_path(str(copy))
     # TLG-100: the editor keeps its settings and layout in a folder of the job, not the human's (EditorPaths reads the
     # skate.userDataDir property; Gradle passes the variable on to the :run JVM).
     user_data = job_dir / RUN_USER_DATA
@@ -2689,6 +2730,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       --seconds 45
   run game --bin GAME.BIN --input TIMELINE                               (TLG-130) the game plays the input
       timeline (JSON array or JSONL of {"t"|"frame", "action", "value"|"press"|"tap"}) from its first frame
+  run editor --project DIR --play --input TIMELINE                       (TLG-135) the editor's first Play plays
+      the timeline from its first frame (EDT-206); the result shows `input timeline: playing (N events)`, and the
+      job fails unless it played: e.g. run editor --project P --play --input docs/testing/EDT-206-jump.jsonl
+      --shot 1.5
   dist                                                                    (TLG-109) install the engine from this
       worktree (installDist, gameJar) into one stable folder outside every worktree, replaced on each run
       (%LOCALAPPDATA%\\skate-builder\\dist\\<worktree>); prints the paths of skate and skate-mcp, skate --version and
