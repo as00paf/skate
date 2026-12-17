@@ -96,6 +96,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `setTrigger` | `fun setTrigger(name: String): Boolean` | Sets a trigger, kept until a transition that uses it fires; false without a controller. |
 | `state` | `val state: String` | Controller state playing on the base layer (the one being left during a crossfade); empty without a controller. |
 
+## `ScriptAudioSource`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `isPlaying` | `val isPlaying: Boolean` | True while the clip plays (false when stopped or paused). |
+| `loops` | `var loops: Boolean` | True to restart the clip when it ends. |
+| `pause` | `fun pause(): Unit` | Pauses playback; play() resumes it. |
+| `play` | `fun play(): Unit` | Plays the clip from the start, or resumes it when paused. |
+| `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
+| `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
@@ -167,6 +178,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `error` | `fun error(message: String): Unit` | Logs an error. |
 | `info` | `fun info(message: String): Unit` | Logs an informational message. |
 | `warn` | `fun warn(message: String): Unit` | Logs a warning. |
+
+## `ScriptMaterial`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `color` | `var color: Vector4f` | Base color, RGBA in [0, 1]; reads a copy, assign to change it. |
+| `emissive` | `var emissive: Vector3f` | Emissive color, RGB (black = no glow); reads a copy, assign to change it. |
 
 ## `ScriptNavAgent`
 
@@ -318,6 +336,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
 | `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
+
+## `ScriptUiText`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `args` | `var args: List<String>` | Values filling the key's format placeholders, in order. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
+| `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
+| `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
 ## `ScriptVehicle`
 
