@@ -1,8 +1,8 @@
 id: SMP-13
 title: AI-kit CLAUDE.md files load game-project rules into the engine repo
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-16

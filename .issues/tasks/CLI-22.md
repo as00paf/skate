@@ -1,8 +1,8 @@
 id: CLI-22
 title: project.play --track: report tracked entities' end positions from the game process
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-editor
 deps: EDT-204
 note: 
 created: 2026-12-16
