@@ -1,6 +1,6 @@
 id: AST-90
 title: MCP project.play writes .meta files beside non-asset root files (verify)
-status: doing
+status: done
 priority: P3
 assignee: skate-assets
 deps: 
