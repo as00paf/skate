@@ -224,23 +224,16 @@
     <ID>EmptyFunctionBlock:FakeRhiDevice.kt$FakeRhiDevice${}</ID>
     <ID>EmptyFunctionBlock:FakeRhiDevice.kt$FakeRhiDevice.Layout${}</ID>
     <ID>EmptyFunctionBlock:FeatureShowcaseWalkerTest.kt$FeatureShowcaseWalkerTest.StillCharacter${}</ID>
-    <ID>EmptyFunctionBlock:FootIkSystemTest.kt$FootIkSystemTest.MovingHandle${}</ID>
     <ID>EmptyFunctionBlock:GpuTimerRingTest.kt$GpuTimerRingTest.FakeQueries${}</ID>
-    <ID>EmptyFunctionBlock:GroundProbeSystemTest.kt$GroundProbeSystemTest.FakeHandle${}</ID>
     <ID>EmptyFunctionBlock:HelpRoutingTest.kt$HelpRoutingTest.TestWindow${}</ID>
     <ID>EmptyFunctionBlock:ImGuiIdsTest.kt$ImGuiIdsTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltCharacterTest.kt$JoltCharacterTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltLifecycleProbe.kt$JoltLifecycleProbe.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltPhysics3DTest.kt$JoltPhysics3DTest.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:LocomotionSystemTest.kt$LocomotionSystemTest.FakeHandle${}</ID>
-    <ID>EmptyFunctionBlock:MaterialColorSpaceTest.kt$MaterialColorSpaceTest.Sink${}</ID>
     <ID>EmptyFunctionBlock:MaterialCommands.kt$SaveMaterialAssetCommand${}</ID>
     <ID>EmptyFunctionBlock:MaximizeSessionTest.kt$MaximizeSessionTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:MaximizeSessionTest.kt$MaximizeSessionTest.W${}</ID>
     <ID>EmptyFunctionBlock:MockGamepad.kt$MockGamepad${ }</ID>
-    <ID>EmptyFunctionBlock:MountAndRespawnSystemsTest.kt$MountAndRespawnSystemsTest.FakeHandle${}</ID>
-    <ID>EmptyFunctionBlock:MountPoseTest.kt$MountPoseTest.FakeHandle${}</ID>
-    <ID>EmptyFunctionBlock:MountRecallTest.kt$MountRecallTest.Handle${}</ID>
     <ID>EmptyFunctionBlock:PassTimingStatsTest.kt$PassTimingStatsTest.Pass${}</ID>
     <ID>EmptyFunctionBlock:ProjectModuleHostScriptsTest.kt$ProjectModuleHostScriptsTest.CountingKotlinHost.&lt;no name provided&gt;.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:ReflectedInspectorGuardTest.kt$ReflectedInspectorGuardTest.&lt;no name provided&gt;${}</ID>
@@ -249,13 +242,9 @@
     <ID>EmptyFunctionBlock:ScriptModuleCompileTest.kt$ScriptModuleCompileTest.&lt;no name provided&gt;.&lt;no name provided&gt;.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:ShellHistoryTest.kt$ShellHistoryTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:SimpleStaticBoxesTest.kt$SimpleStaticBoxesTest.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:SkateWaterBailTest.kt$SkateWaterBailTest.FakeHandle${}</ID>
-    <ID>EmptyFunctionBlock:SkaterFootIkBoneLengthTest.kt$SkaterFootIkBoneLengthTest.Handle${}</ID>
-    <ID>EmptyFunctionBlock:SkaterFootIkTest.kt$SkaterFootIkTest.StandingHandle${}</ID>
     <ID>EmptyFunctionBlock:StreamingLoopRegionTest.kt$StreamingLoopRegionTest.IndexDecoder${}</ID>
     <ID>EmptyFunctionBlock:StreamingLoopRegionTest.kt$StreamingLoopRegionTest.RecordingSink${}</ID>
     <ID>EmptyFunctionBlock:SwimSystemTest.kt$SwimSystemTest.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:SwimSystemTest.kt$SwimSystemTest.Handle${}</ID>
     <ID>EmptyFunctionBlock:ToolWindowBarsControllerTest.kt$ToolWindowBarsControllerTest.W${}</ID>
     <ID>EmptyFunctionBlock:UndoRedoFailedUndoTest.kt$UndoRedoFailedUndoTest.Plain${}</ID>
     <ID>EmptyFunctionBlock:UndoRedoManagerTest.kt$UndoRedoManagerTest.MockExecuteOnlyCommand${}</ID>
@@ -365,7 +354,6 @@
     <ID>LongMethod:ExportWizardWindow.kt$ExportWizardWindow$private fun gameSection(project: Project)</ID>
     <ID>LongMethod:FeatureShowcase.kt$FeatureShowcase.Builder$private fun ui()</ID>
     <ID>LongMethod:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$@Test fun `in Play the area is baked, the guard moves and spots the Walker, and the Rusher stays in its pen`()</ID>
-    <ID>LongMethod:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$@Test fun DefaultScene_FollowCamFromDiskPullsInFrontOfTheQuarterPipe()</ID>
     <ID>LongMethod:GamePresentContrastGpuTest.kt$GamePresentContrastGpuTest$@Test fun GamePresent_ShowsTheEditorPlayFrame_WithTheSameContrast()</ID>
     <ID>LongMethod:GamepadOverlay.kt$GamepadOverlay$fun imgui(gameViewPos: Vector2f, gameViewSize: Vector2f)</ID>
     <ID>LongMethod:GizmoSystem.kt$GizmoSystem$fun update(dt: Float)</ID>
@@ -465,7 +453,6 @@
     <ID>LongParameterList:ImpostorGpuTest.kt$ImpostorGpuTest$(e: Engine, type: String, size: Float, at: Vector3f, density: Float, spacing: Float)</ID>
     <ID>LongParameterList:InputTestPanel.kt$InputTestPanel$( private val strings: StringManager, private val events: EventSystem, private val input: InputProvider, private val actionMap: () -&gt; ActionMap?, private val contexts: () -&gt; InputContextStack?, private val rumble: () -&gt; RumbleManager? = { null }, private val rumbleProfiles: () -&gt; List&lt;RumbleProfile&gt;? = { null }, )</ID>
     <ID>LongParameterList:InspectorEditTrackerTest.kt$InspectorEditTrackerTest$(name: String, component: Component, colour: Any, edit: () -&gt; Unit, original: Any, edited: Any)</ID>
-    <ID>LongParameterList:IslandScenesGpuTest.kt$IslandScenesGpuTest$(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int, min: Int = PALE)</ID>
     <ID>LongParameterList:IslandScenesGpuTest.kt$IslandScenesGpuTest$(shadowed: ByteArray, unshadowed: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int)</ID>
     <ID>LongParameterList:ItemComponentInspectors.kt$( engine: Engine, strings: StringManager, current: String?, emptyKey: String, choices: () -&gt; List&lt;ItemDef&gt;, pick: (String?) -&gt; Unit, )</ID>
     <ID>LongParameterList:JoltPhysics3DTest.kt$JoltPhysics3DTest$( at: Vector3f, vararg colliders: Component, mass: Float = 1f, scale: Float = 1f, rotationDeg: Vector3f = Vector3f(), configure: RigidBody3D.() -&gt; Unit = {}, )</ID>
@@ -501,7 +488,6 @@
     <ID>LongParameterList:SkateComboBehaviorTest.kt$SkateComboBehaviorTest$( speed: Float = 3f, grounded: Boolean = true, jump: Boolean = false, manual: Boolean = false, stick: Vector2f = Vector2f(), velocityYaw: Float = Float.NaN, rail: Boolean = false, vertical: Float = 0f, )</ID>
     <ID>LongParameterList:SkateSurfaceResponseTest.kt$SkateSurfaceResponseTest$( speed: Float = 0f, yaw: Float = 0f, velocityYaw: Float = if (speed &gt; 0f) yaw else Float.NaN, push: Boolean = false, jump: Boolean = false, stick: Vector2f = Vector2f(), grounded: Boolean = true, vertical: Float = 0f, )</ID>
     <ID>LongParameterList:SkaterFootIkBoneLengthTest.kt$SkaterFootIkBoneLengthTest$( clip: Animation, mounted: Boolean, speed: Float, ground: Ground, frames: Int = 150, check: (frame: Int, run: Run) -&gt; Unit, )</ID>
-    <ID>LongParameterList:SplashScreenGpuTest.kt$SplashScreenGpuTest$(failures: MutableList&lt;String&gt;, f: CapturedFrame, what: String, x: Float, y: Float, want: IntArray)</ID>
     <ID>LongParameterList:StoreImporter.kt$ImportOutcome$( val targetDir: File, val roots: List&lt;File&gt;, val files: List&lt;File&gt;, val created: List&lt;File&gt;, /** Previous content of files the import overwrote or removed; the key is the project file. */ val backups: Map&lt;File, File&gt;, val removed: List&lt;File&gt;, val previousEntry: LedgerEntry?, )</ID>
     <ID>LongParameterList:StoreImporter.kt$StagedImport$( val request: StoreImportRequest, val targetDir: File, val roots: List&lt;File&gt;, val files: List&lt;File&gt;, val created: List&lt;File&gt;, val backups: Map&lt;File, File&gt;, val toRemove: List&lt;File&gt;, val previousEntry: LedgerEntry?, val backupDir: File, )</ID>
     <ID>LongParameterList:StringListEditor.kt$StringListEditor$( engine: Engine, id: String, label: String, tooltipKey: String?, items: List&lt;String&gt;, picker: ItemPicker? = null, )</ID>
@@ -2216,7 +2202,6 @@
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private fun rootBuildScripts(): List&lt;Path&gt;</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private val code = Regex("""^//\s*(val |var |fun |if \(|for \(|while \(|return\b|import |[A-Za-z_][\w.]*\(.*\)\s*$|[A-Za-z_][\w.]*\s*=\s*\S|\}|\{$)""")</ID>
-    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private val scanRoots = listOf("src/main/kotlin", "engine-runtime/src/main/kotlin", "engine-desktop/src/main/kotlin", "src/test/kotlin", "tools", "android").map(root::resolve).filter { it.isDirectory() }</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$val src = "val fixture = $quotes\n// REN-12 inside a string\n// --- banner in a string\n$quotes\n// GPL-3 after the string"</ID>
     <ID>MaxLineLength:CommitDialog.kt$CommitDialog$FooterButton</ID>
     <ID>MaxLineLength:CommitDialog.kt$CommitDialog$FooterButton("vcs.commit", FooterButton.Role.PRIMARY, enabled = blockedReason(paths) == null, closes = false) { commit(paths) }</ID>
@@ -2507,7 +2492,6 @@
     <ID>MaxLineLength:DamageTypeFileInspectorTest.kt$DamageTypeFileInspectorTest$fun table(name: String)</ID>
     <ID>MaxLineLength:DamageTypeFileInspectorTest.kt$DamageTypeFileInspectorTest$val drawn = listOf("hint", "built_in", "id", "nameKey", "description", "add", "problem.blank_id").map { "damage.file.$it" }</ID>
     <ID>MaxLineLength:DamageTypeFileInspectorTest.kt$DamageTypeFileInspectorTest$val keys = en.keys.map { it.toString() }.filter { it.startsWith("damage.file.") || it.startsWith("item.file.stats.resist") || it.startsWith("context.browser.new_item") || it.startsWith("context.browser.new_damage") }</ID>
-    <ID>MaxLineLength:DamageTypeFileInspectorTest.kt$DamageTypeFileInspectorTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$File(data, "a.damage.json").writeText(DamageTypeSet(listOf(DamageTypeDef("fire", "damage.fire"), DamageTypeDef("physical"))).toJson())</ID>
     <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$File(data, "b.damage.json").writeText(DamageTypeSet(listOf(DamageTypeDef("cold"), DamageTypeDef("fire"))).toJson())</ID>
     <ID>MaxLineLength:DamageTypesTest.kt$DamageTypesTest$assertEquals("damage.fire", DamageTypes.all(root).single { it.id == "fire" }.nameKey, "the first file's definition")</ID>
@@ -2872,7 +2856,6 @@
     <ID>MaxLineLength:EngineCopyMenu.kt$EngineCopyMenu$if</ID>
     <ID>MaxLineLength:EngineCopyMenu.kt$EngineCopyMenu$val tooltip = if (EngineBadge.MODIFIED in entry.badges) "context.asset_browser.replace_with_engine.modified_tooltip" else "context.asset_browser.replace_with_engine.tooltip"</ID>
     <ID>MaxLineLength:EngineCoreLoggingGuardTest.kt$EngineCoreLoggingGuardTest$assertTrue(offenders.isEmpty(), "Use LoggerService instead of println/printStackTrace in engine/core: $offenders")</ID>
-    <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$UndoRedoManager(events, mockk(relaxed = true)).let { undo -&gt; ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)) }</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$events.publish(ProjectEvent.CreateProjectRequested(name, dir.absolutePath, NewProjectSettings(copyEngineDefaults = copy)))</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$private fun file(project: File, reference: String)</ID>
     <ID>MaxLineLength:EngineDefaultsChoiceTest.kt$EngineDefaultsChoiceTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
@@ -2886,11 +2869,9 @@
     <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$private fun engineFile(logical: String, text: String)</ID>
     <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$val actions = File(assets, "Data/input.actions.json").apply { parentFile.mkdirs(); writeText("""{"version":1}""") }</ID>
     <ID>MaxLineLength:EngineDefaultsPackingTest.kt$EngineDefaultsPackingTest$val file = File(projectDir, "Game.skateproject").apply { writeText("""{"iconPath":"${EngineDefaults.Textures.APP_ICON}"}""") }</ID>
-    <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$assertEquals(source.absolutePath, paths.absolute("engine:Shaders/skydome.glsl"), "unchanged copy is not an override")</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$assertTrue("\"engine:Models/cube.obj\"" in serializer.encodeFile(FileKind.SCENE, loaded), "saved back as the reference")</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$listOf("engine:", "engine:../x.png", "engine:/abs.png", "engine:C:/x.png", "engine:Models\\cube.obj", "engine:a//b", "Models/cube.obj")</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$private</ID>
-    <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val copy = override("Shaders/skydome.glsl", text = "// engine", copiedSha = Hashing.sha256("// engine".toByteArray()))</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val mine = File(ProjectLayout.assetsDir(project), "Textures/rock.png").apply { parentFile.mkdirs(); writeText("x") }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val scene = Scene("S").apply { addChild(GameObject("Box").addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE)))) }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val settings = mapOf(EngineDefaults.META_SOURCE to logical) + (copiedSha?.let { mapOf(EngineDefaults.META_SHA256 to it) } ?: emptyMap())</ID>
@@ -2987,7 +2968,6 @@
     <ID>MaxLineLength:EnvironmentReflectionGpuTest.kt$EnvironmentReflectionGpuTest$println</ID>
     <ID>MaxLineLength:ErrorDialog.kt$ErrorDialog$ImGui.setClipboardText("${strings.getString(error.titleKey)}\n${strings.getString(error.messageKey, *error.messageArgs.toTypedArray())}\n${error.detail}")</ID>
     <ID>MaxLineLength:ErrorDialog.kt$ErrorDialog$ImGui.textWrapped(if (error.messageArgs.isEmpty()) strings.getString(error.messageKey) else strings.getString(error.messageKey, *error.messageArgs.toTypedArray()))</ID>
-    <ID>MaxLineLength:ErrorReportingTest.kt$ErrorReportingTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:ErrorReportingTest.kt$ErrorReportingTest$val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))</ID>
     <ID>MaxLineLength:EscapePauseKeyPathTest.kt$EscapePauseKeyPathTest$assertEquals(emptyList&lt;String&gt;(), offenders, "engine code runs in the exported game, which has no ImGui context")</ID>
     <ID>MaxLineLength:EscapePauseKeyPathTest.kt$EscapePauseKeyPathTest$private val pause = PauseMenuSystem(setFrozen = { manager.paused = it }, actions = PauseMenuActions(quit = { quits++ }))</ID>
@@ -3001,7 +2981,6 @@
     <ID>MaxLineLength:ExecutedCommand.kt$/** A panel's save callback in tests: runs [command] through [execute] and says whether it succeeded, as the operation does. */</ID>
     <ID>MaxLineLength:ExecutedCommand.kt$return { file, text -&gt; AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded }</ID>
     <ID>MaxLineLength:ExportDetailText.kt$ExportDetailText$*</ID>
-    <ID>MaxLineLength:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))</ID>
     <ID>MaxLineLength:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$assertEquals("Assets/Textures/icon.png", saved.iconPath.replace('\\', '/').substringAfter("P/"), "saved project-relative")</ID>
     <ID>MaxLineLength:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$assertEquals("Icon a.png was not found.", ExportWizardWindow.warningText(strings, ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("a.png"))))</ID>
     <ID>MaxLineLength:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$assertEquals(EngineDefaults.Textures.APP_ICON, ProjectImages.inProject(project, EngineDefaults.Textures.APP_ICON))</ID>
@@ -3230,7 +3209,6 @@
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$Area("destruction", "Destruction", Vector3f(25f, 0f, NEAR), Vector3f(4f, 0f, 5f), Vector4f(0.45f, 0.38f, 0.33f, 1f))</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$PrefabType.EURO_GAP</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N)))</ID>
-    <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$SkWeightKey(0f, 0f)</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$TerrainStamp(z = SNOW_RIDGE_Z, y = SNOW_RIDGE_HEIGHT, width = SNOW_SLOPE_SIZE + 2f, depth = 1.5f, mode = StampMode.RAISE_TO, falloff = 4f)</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$fun</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$fun island(): TerrainComponent</ID>
@@ -3238,7 +3216,6 @@
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$if (AssetMeta.read(file) == null) AssetMeta.write(file, AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(file)))</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$layerRules = listOf(LayerRule(1, maxSlope = 30f, blendSlope = 8f), LayerRule(2, minSlope = 30f, blendSlope = 8f))</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$return File(File(assetsDir, logical.substringBeforeLast('/')), "$IMPORTED_MODEL_NAME.${logical.substringAfterLast('.')}")</ID>
-    <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$return base.copy(name = WARP_CLIP.substringBeforeLast('.'), warpWindows = listOf(SkWarpWindow(WARP_WINDOW, 0.2f * d, 0.8f * d)))</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$sb.append("v ").append(f((r * sin(a)).toFloat())).append(' ').append(f(y)).append(' ').append(f((r * cos(a)).toFloat())).append('\n')</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$val</ID>
     <ID>MaxLineLength:FeatureShowcase.kt$FeatureShowcase$val LOD_DEMO = AnimationLodSettings(nearDistance = 4f, farDistance = 8f, midRate = 8f, farRate = 2f, offscreenRate = 1f)</ID>
@@ -3336,7 +3313,6 @@
     <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$assertTrue(states.any { it == AiState.PATROL || it == AiState.INVESTIGATE }, "it moved on its own before it saw the Walker: $states")</ID>
     <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$listOf("west", "east", "north", "south").forEach { assertNotNull(obj(scene, FeatureShowcase.AI_PEN_PREFIX + it)) }</ID>
     <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$private fun obj(scene: Scene, name: String): GameObject</ID>
-    <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$serializer.decodeFile&lt;Scene?&gt;(FileKind.SCENE, File(scenesDir, "${FeatureShowcase.SCENE_NAME}.scene").readText())!!</ID>
     <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$val</ID>
     <ID>MaxLineLength:FeatureShowcaseAiTest.kt$FeatureShowcaseAiTest$val strings = Properties().apply { File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:FeatureShowcaseCameraCycleTest.kt$FeatureShowcaseCameraCycleTest$CameraCycleSystem(reader, { cameraManager.camera }) { camera, transform -&gt; events.publish(CameraAction.SetCamera(camera, transform)) }</ID>
@@ -3566,7 +3542,6 @@
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })</ID>
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertEquals(listOf("List", "FormattedText", "FontSample", "Button", "Progress", "Slider"), group(FeatureShowcase.WIDGET_PANEL))</ID>
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))</ID>
-    <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertEquals(listOf(FeatureShowcase.PROMPT_LABEL, FeatureShowcase.BREATH_LABEL), group(FeatureShowcase.HUD_GROUP))</ID>
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertTrue</ID>
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertTrue(boxTransform.translation.y + boxTransform.scale.y in 0.5f..1.2f, "waist high: a vault, not a step or a ledge")</ID>
     <ID>MaxLineLength:FeatureShowcaseTest.kt$FeatureShowcaseTest$assertTrue(c.x in map.minX..map.maxX &amp;&amp; c.z in map.minZ..map.maxZ, "${area.key} corner $c is off the map")</ID>
@@ -3616,10 +3591,7 @@
     <ID>MaxLineLength:FeatureShowcaseVehicleTest.kt$FeatureShowcaseVehicleTest$private</ID>
     <ID>MaxLineLength:FeatureShowcaseVehicleTest.kt$FeatureShowcaseVehicleTest$val rig = Rig(mapOf("assist" to "false", "power" to "1.0"), drive = 1f, barrierAhead = true).apply { run(source) }</ID>
     <ID>MaxLineLength:FeatureShowcaseVehicleTest.kt$FeatureShowcaseVehicleTest.Rig$val component = ScriptComponent(FeatureShowcase.VEHICLE_SCRIPT, properties.toMutableMap()).also { car.addComponent(it) }</ID>
-    <ID>MaxLineLength:FeatureShowcaseVulkanParityGpuTest.kt$FeatureShowcaseVulkanParityGpuTest$ParityView(name, scene, passes) { e -&gt; e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }</ID>
     <ID>MaxLineLength:FeatureShowcaseVulkanParityGpuTest.kt$FeatureShowcaseVulkanParityGpuTest$assertEquals(emptyList&lt;String&gt;(), FeatureShowcase.AREAS.map { it.key }.filter { it !in covered }, "showcase areas without a parity view")</ID>
-    <ID>MaxLineLength:FeatureShowcaseVulkanParityGpuTest.kt$FeatureShowcaseVulkanParityGpuTest$assertEquals(glTerrain, settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")</ID>
-    <ID>MaxLineLength:FeatureShowcaseVulkanParityGpuTest.kt$FeatureShowcaseVulkanParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:FeatureShowcaseWalkerTest.kt$FeatureShowcaseWalkerTest$assertEquals("idle_0", walker.getComponent&lt;LocomotionComponent&gt;()!!.animations["IDLE"], "a bundled idle clip, no controller")</ID>
     <ID>MaxLineLength:FeatureShowcaseWalkerTest.kt$FeatureShowcaseWalkerTest$assertEquals(InputSource.NONE, walker.getComponent&lt;InputStateComponent&gt;()!!.source, "stands still while the free-fly camera uses WASD")</ID>
     <ID>MaxLineLength:FeatureShowcaseWalkerTest.kt$FeatureShowcaseWalkerTest$assertEquals(LocomotionComponent().jumpHeight, top, 0.15f, "$backend: a held jump peaks at the jump height (GPL-80)")</ID>
@@ -3733,15 +3705,12 @@
     <ID>MaxLineLength:FollowCameraInspectorTest.kt$FollowCameraInspectorTest$listOf("probeRadius", "minDistance", "returnSharpness").forEach { assertFalse(FollowCameraSections.enabled(cam, it), it) }</ID>
     <ID>MaxLineLength:FollowCameraInspectorTest.kt$FollowCameraInspectorTest$repeat(3) { FollowCameraRig.update(cam, FollowTarget(Vector3f(), 0f, 2f, Vector2f(0f, 1f), null), 1f / 60f, null, out) }</ID>
     <ID>MaxLineLength:FollowCameraInspectorTest.kt$FollowCameraInspectorTest$val unranged = savedFields.filter { follow.getDeclaredField(it).type == Float::class.java &amp;&amp; !follow.getDeclaredField(it).isAnnotationPresent(Range::class.java) }</ID>
-    <ID>MaxLineLength:FollowCameraInspectorTest.kt$FollowCameraInspectorTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:FollowCameraRigTest.kt$FollowCameraRigTest$private</ID>
     <ID>MaxLineLength:FollowCameraRigTest.kt$FollowCameraRigTest$val offsets = (1..20).map { FollowCameraRig.update(cam, target(), dt, null, out); out.translation.distance(rest) }</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$// The pivot clears the ramp's 1.5 m top but the probe sphere does not: a ray along the sphere's bottom hits it.</ID>
-    <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$assertNull(world.raycast(pivot, eye, excludeBody = skater.getComponent&lt;RigidBody3D&gt;()), "camera behind the ramp surface at $eye")</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$assertTrue(cam.state.armLength &lt; cam.state.distance - 0.5f, "arm ${cam.state.armLength} of ${cam.state.distance}")</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$val blocker = world.raycast(low, Vector3f(low).add(0f, 0f, -cam.state.distance), excludeBody = skater.getComponent&lt;RigidBody3D&gt;())</ID>
-    <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraFromDiskTest$val follow = FollowCameraSystem({ from, to, r, exclude -&gt; physics.sphereCast(from, to, r, exclude.getComponent&lt;RigidBody3D&gt;()) }, events)</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraSystemTest$private</ID>
     <ID>MaxLineLength:FollowCameraSystemTest.kt$FollowCameraSystemTest$val camera = GameObject("Camera").addComponent(Transform(Vector3f(0f, 9f, 9f))).addComponent(FollowCameraComponent())</ID>
     <ID>MaxLineLength:FollowCameraWaterTest.kt$FollowCameraWaterTest$FollowTarget(Vector3f(0f, y, 0f), 0f, look = look, swimming = true, underwater = underwater, headOut = !underwater)</ID>
@@ -4170,7 +4139,6 @@
     <ID>MaxLineLength:GltfReferencesTest.kt$GltfReferencesTest$images</ID>
     <ID>MaxLineLength:GraphicsBackendField.kt$GraphicsBackendField$if (ImGui.selectable(strings.getString(backend.labelKey), backend == current) &amp;&amp; backend != current) picked = backend</ID>
     <ID>MaxLineLength:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$"settings.project.graphics"</ID>
-    <ID>MaxLineLength:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$ProjectActionHandler(engine, projects, settings, undo, mockk(relaxed = true), LoadingRunner(events, inline), session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo))</ID>
     <ID>MaxLineLength:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$assertTrue(props.getProperty(GraphicsBackend.VULKAN.labelKey).contains("exp"), "Vulkan is labelled experimental")</ID>
     <ID>MaxLineLength:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:GraphicsBackendSettingTest.kt$GraphicsBackendSettingTest$private val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))</ID>
@@ -4331,8 +4299,6 @@
     <ID>MaxLineLength:IkSetupInspector.kt$if (ImGui.combo("##value", current, slotLabels, slotLabels.size)) def = IkChainEditing.withSlot(def, bone, HumanoidBone.entries[current.get()])</ID>
     <ID>MaxLineLength:IkSetupInspector.kt$val labels = (listOf(strings.getString("$IK_SETUP.preset.custom")) + EnumLabels.all(strings, presets)).toTypedArray()</ID>
     <ID>MaxLineLength:IkSetupInspectorRenderTest.kt$IkSetupInspectorRenderTest$GameObject("Hero").addComponent(Transform()).addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))</ID>
-    <ID>MaxLineLength:IkSetupInspectorRenderTest.kt$IkSetupInspectorRenderTest$every { getString(any(), *anyVararg()) } answers { firstArg&lt;String&gt;().also { requested += it }.let { "!!$it!!" } }</ID>
-    <ID>MaxLineLength:IkSetupInspectorRenderTest.kt$IkSetupInspectorRenderTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:IkSetupInspectorTest.kt$IkSetupInspectorTest$assertEquals(listOf(HumanoidBone.HEAD, HumanoidBone.NECK), chain.slots, "keeps what fits, the default fills the rest")</ID>
     <ID>MaxLineLength:IkSetupInspectorTest.kt$IkSetupInspectorTest$assertEquals(listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), first.slots)</ID>
     <ID>MaxLineLength:IkSetupInspectorTest.kt$IkSetupInspectorTest$assertTrue(declared.all { it in fields }, "a chain field is missing from the inspector: ${declared - fields.toSet()}")</ID>
@@ -4550,7 +4516,6 @@
     <ID>MaxLineLength:ItemComponentInspectorsTest.kt$ItemComponentInspectorsTest$fun table(name: String)</ID>
     <ID>MaxLineLength:ItemComponentInspectorsTest.kt$ItemComponentInspectorsTest$it.startsWith("component.HealthComponent.resistances") || it.startsWith("component.InventoryComponent.slots")</ID>
     <ID>MaxLineLength:ItemComponentInspectorsTest.kt$ItemComponentInspectorsTest$val equipment = EquipmentComponent(linkedMapOf("HEAD" to ItemStack("t.cap", 1), "WINGS" to ItemStack("gone", 1)))</ID>
-    <ID>MaxLineLength:ItemComponentInspectorsTest.kt$ItemComponentInspectorsTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:ItemDatabaseTest.kt$ItemDatabaseTest$val def = db.load("cap.item.json", """{ "id": "cap.red", "equip": { "slot": "HEAD", "offset": { "y": 0.1 } }, "future": 1 }""")!!</ID>
     <ID>MaxLineLength:ItemDatabaseTest.kt$ItemDatabaseTest$val loaded = db.loadAll(listOf("a.item.json", "b.item.json")) { if (it == "a.item.json") """{ "id": "a" }""" else null }</ID>
     <ID>MaxLineLength:ItemFileInspector.kt$ItemEdits$fun</ID>
@@ -4583,7 +4548,6 @@
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$fun table(name: String)</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$inspector.draft</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$val</ID>
-    <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:ItemSetsTest.kt$ItemSetsTest$File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "t.hat", "equip": { "slot": "HEAD", "model": "beanie.obj" } }""")</ID>
     <ID>MaxLineLength:JGitMergeTest.kt$JGitMergeTest$assertEquals("vcs.error.merge_in_progress", assertThrows&lt;VcsException&gt; { vcs.merge("feature", author) }.messageKey)</ID>
     <ID>MaxLineLength:JGitMergeTest.kt$JGitMergeTest$assertEquals("vcs.error.uncommitted_changes_merge", assertThrows&lt;VcsException&gt; { vcs.merge("feature", author) }.messageKey)</ID>
@@ -4731,7 +4695,6 @@
     <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14b: import the type or function instead of naming it fully qualified:\n" + offenders.joinToString("\n"))</ID>
     <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14d: no TODO, open an issue (agents: report NEEDS) and remove the marker: $offenders")</ID>
     <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private fun mainFiles(): List&lt;Path&gt;</ID>
-    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private val mainRoots = listOf("src/main", "engine-runtime/src/main", "engine-desktop/src/main", "tools/cli/src/main", "tools/mcp/src/main").map(root::resolve).filter { it.isDirectory() }</ID>
     <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")</ID>
     <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$val lines = if (kotlin) scanKotlinSource(text).let { s -&gt; s.code.lines().zip(s.comments.lines()) { a, b -&gt; "$a $b" } } else text.lines()</ID>
     <ID>MaxLineLength:KotlinSourceScan.kt$!top.raw &amp;&amp; c == '\\' &amp;&amp; next != null -&gt; { emit(c, ScanKind.LITERAL); emit(next, ScanKind.LITERAL); i += 2 }</ID>
@@ -4884,9 +4847,6 @@
     <ID>MaxLineLength:LoopbackPredictionSystemTest.kt$LoopbackPredictionSystemTest$private val demo = LoopbackPredictionComponent("test-walker", latencyMs = 100, serverView = "S", predictedView = "P", interpolatedView = "I")</ID>
     <ID>MaxLineLength:LoopbackPredictionSystemTest.kt$LoopbackPredictionSystemTest.&lt;no name provided&gt;$t.x = Quantize.toFloat(Quantize.toInt(t.x + input[0] * 2f * step, TransformReplicator.POS_SCALE), TransformReplicator.POS_SCALE)</ID>
     <ID>MaxLineLength:LuaScriptHostTest.kt$LuaScriptHostTest$"function onCreate(ctx)\n ctx.log.info(tostring(io) .. tostring(os) .. tostring(luajava) .. tostring(require) .. tostring(debug))\nend"</ID>
-    <ID>MaxLineLength:LuminanceStats.kt$LuminanceStats$abs(low - other.low) &lt;= tolerance &amp;&amp; abs(median - other.median) &lt;= tolerance &amp;&amp; abs(high - other.high) &lt;= tolerance</ID>
-    <ID>MaxLineLength:LuminanceStats.kt$LuminanceStats.Companion$fun</ID>
-    <ID>MaxLineLength:LuminanceStats.kt$LuminanceStats.Companion$return LuminanceStats(percentile(histogram, count, 0.02), percentile(histogram, count, 0.5), percentile(histogram, count, 0.98))</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int)</ID>
     <ID>MaxLineLength:LwjglGlesApi.kt$LwjglGlesApi$override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int)</ID>
@@ -4910,7 +4870,6 @@
     <ID>MaxLineLength:MainSceneControlSchemesTest.kt$MainSceneControlSchemesTest$assertTrue(locomotion.state == LocomotionState.TAKEOFF || locomotion.state == LocomotionState.AIR, "$device: jump: ${locomotion.state}")</ID>
     <ID>MaxLineLength:MainSceneControlSchemesTest.kt$MainSceneControlSchemesTest.Companion$fun</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$*</ID>
-    <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$assertTrue(reach(pose) &lt;= ceiling + 1e-3f, "$what frame $f: $side leg pulled straight (${reach(pose)} of its reach)")</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$engineFile(path).takeIf { f -&gt; f.isFile }?.let { f -&gt; AnimationLoader().loadAnimations(f.path).firstOrNull() }</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$fun</ID>
@@ -4918,12 +4877,10 @@
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$val bind = Array(skeleton.boneCount) { Matrix4f() }.also { b -&gt; skeleton.getAllBones().forEach { b[it.index].set(it.bindLocalTransform) } }</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$val bindLengths = sides.associateWith { s -&gt; segments(s).map { (a, b) -&gt; position(bind, a).distance(position(bind, b)) } }</ID>
     <ID>MaxLineLength:MainSceneFootIkPoseTest.kt$MainSceneFootIkPoseTest$val paths = mockk&lt;AssetPaths&gt;(relaxed = true).also { p -&gt; every { p.localPath(any()) } answers { engineFile(firstArg()).path } }</ID>
-    <ID>MaxLineLength:MainSceneInputRig.kt$MainSceneInputRig$PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)</ID>
     <ID>MaxLineLength:MainSceneInputRig.kt$MainSceneInputRig$val schemes = InputSchemeTracker(if (device == InputScheme.GAMEPAD) InputSchemeMode.GAMEPAD else InputSchemeMode.KEYBOARD_MOUSE)</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$)</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$/** A new project's MainScene saved, decoded from disk and played on real Bullet physics through the real character systems. */</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$InputStateComponent::class</ID>
-    <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$assertTrue(burst.point.distance(feet.x, burst.point.y, feet.z) &lt; 1f, "under the skater: ${burst.point} vs $feet")</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$assertTrue(highest &gt; 0.5f * flick.profile.lift, "walking: the camera rises by up to ${flick.profile.lift} m, saw $highest")</ID>
     <ID>MaxLineLength:MainScenePlayTest.kt$MainScenePlayTest$private fun horizontal(go: GameObject): Vector3f</ID>
@@ -5023,13 +4980,6 @@
     <ID>MaxLineLength:MaterialActionHandler.kt$TinyMaterialFileDialogs$}</ID>
     <ID>MaxLineLength:MaterialActionHandlerTest.kt$MaterialActionHandlerTest$MaterialActionHandler(events, com.pafoid.skate.editor.operations.EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), logger, { dir }, { Texture(filePath = it) }, dialogs)</ID>
     <ID>MaxLineLength:MaterialActionHandlerTest.kt$MaterialActionHandlerTest$val rc = RenderComponent(material = Material(metallicFactor = 0.4f), materialPath = File(dir, "gone.skmat").path)</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$assertEquals(listOf(MaterialSchema.Companion.Param.BASE_COLOR, MaterialSchema.Companion.Param.EMISSIVE_FACTOR), colourParams)</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$assertThrows(IllegalArgumentException::class.java) { MaterialParamDef("x", ParamType.FLOAT, "u", listOf(0f), srgbColor = true) }</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$binder().bind(Material(baseColorTexture = gpuTexture(PixelFormat.RGBA8), emissiveTexture = gpuTexture(PixelFormat.SRGBA8)), unorm)</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$for</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$for (c in floatArrayOf(0f, 0.001f, 0.04f, 0.2f, 0.5f, 0.9f, 1f)) assertEquals(c, Srgb.toSrgb(Srgb.toLinear(c)), 1e-5f)</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest$val m = Material(baseColor = Vector4f(0.5f, 0.2f, 1f, 0.5f), emissiveFactor = Vector3f(0.5f, 0f, 2f), roughnessFactor = 0.5f)</ID>
-    <ID>MaxLineLength:MaterialColorSpaceTest.kt$MaterialColorSpaceTest.Sink$override fun setVec4(name: String, x: Float, y: Float, z: Float, w: Float)</ID>
     <ID>MaxLineLength:MaterialEditSession.kt$MaterialEditSession$Edit</ID>
     <ID>MaxLineLength:MaterialEditSession.kt$MaterialEditSession$val edits = pending.mapNotNull { (material, p) -&gt; Edit(material, p.before, p.draft, p.target).takeIf { p.before != p.draft } }</ID>
     <ID>MaxLineLength:MaterialFileInspector.kt$MaterialFileDraft$val parsed = runCatching { MaterialAsset.fromJson(text).let { it to MaterialState.of(it.toMaterial(resolveTexture)) } }</ID>
@@ -5229,7 +5179,6 @@
     <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-runtime/src/main/kotlin/com/pafoid/skate/game/Old.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
     <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "src/main/kotlin/com/pafoid/skate/engine/core/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
     <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$assertEquals(emptyList&lt;String&gt;(), strayFiles(MainSources.repo, EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED))</ID>
-    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest.Companion$val game = MODULES.flatMap { kotlinFiles(repo, "${it}src/main/kotlin/com/pafoid/skate/game") }.filterNot { it in allowedGame }</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertEquals(0f, MotionWarp.error(land, WarpPoint(0f, Vector3f()), WarpPoint(0f, Vector3f(0f, 0f, 1f)), WarpPoint(0f, Vector3f(0f, 0.3f, 1f))).translation.y)</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertPoint(Vector3f(0.1f, 0f, 0.95f), MotionWarp.sample(warped, 0.45f), "between them: carried on from the first target")</ID>
     <ID>MaxLineLength:MotionWarpTest.kt$MotionWarpTest$assertPoint(Vector3f(0.2f, 0f, 2.2f), MotionWarp.sample(warped, 1f), "after it, the clip carries on from the target")</ID>
@@ -5906,15 +5855,12 @@
     <ID>MaxLineLength:PrefabOverridesShowcaseTest.kt$PrefabOverridesShowcaseTest$assertEquals(setOf(nameKey, materialKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())</ID>
     <ID>MaxLineLength:PrefabOverridesShowcaseTest.kt$PrefabOverridesShowcaseTest$assertEquals(setOf(nameKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())</ID>
     <ID>MaxLineLength:PrefabOverridesShowcaseTest.kt$PrefabOverridesShowcaseTest$assertTrue(File(dir, "P/Assets/${FeatureShowcase.PREFAB_FILE}").isFile, "the showcase prefab file was not written")</ID>
-    <ID>MaxLineLength:PrefabOverridesShowcaseTest.kt$PrefabOverridesShowcaseTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$.</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertEquals("Post › Light#1 › color", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0", "Light#1", "color")))</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertEquals("Post › Post#1 › Transform › scale", PrefabOverrideKey.label(PrefabOverrideKey.of("Post#0/Post#1", "Transform#0", "scale")))</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$assertTrue(projectService.liveOverrides(inst, asset).isEmpty(), projectService.liveOverrides(inst, asset).toString())</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$fun</ID>
     <ID>MaxLineLength:PrefabServiceTest.kt$PrefabServiceTest$val inst = service.instantiate(asset, mapOf(scaleKey to ser.json.parseToJsonElement("{\"x\":7.0,\"y\":1.0,\"z\":1.0}")))</ID>
-    <ID>MaxLineLength:PrefabStageRenameTest.kt$PrefabStageRenameTest$SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))</ID>
-    <ID>MaxLineLength:PrefabStageRenameTest.kt$PrefabStageRenameTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:PrefabThumbnailMaterial.kt$PrefabThumbnailMaterial$fun surfaceFor(entry: PrefabEntry, requested: MaterialType?): MaterialType?</ID>
     <ID>MaxLineLength:PrefabThumbnailMaterial.kt$PrefabThumbnailMaterial$fun texturePath(surface: MaterialType, resolver: EngineDefaultResolver): String?</ID>
     <ID>MaxLineLength:PrefabThumbnailMaterial.kt$PrefabThumbnailMaterial$return `3dModel`(path = model.path, mesh = model.mesh.map { it.copy(material = Material(texture)) }, skeleton = model.skeleton)</ID>
@@ -6174,7 +6120,6 @@
     <ID>MaxLineLength:ProjectManager.kt$ProjectManager$logger.logEditor("Warning: Failed to save terrain assets of ${scene.name}: ${it.message}", LogLevel.WARN)</ID>
     <ID>MaxLineLength:ProjectManager.kt$ProjectManager$val creator = ProjectCreator(serializer, engineAssetCopier, vcsFor = { JGitVcsService(it, vcs) }, author = { vcs().author(configured = null) })</ID>
     <ID>MaxLineLength:ProjectManagerCloseTest.kt$ProjectManagerCloseTest$assertEquals(listOf(file.canonicalFile), File(dir, "P").walkTopDown().filter { it.name == "MainScene.scene" }.map { it.canonicalFile }.toList())</ID>
-    <ID>MaxLineLength:ProjectManagerCloseTest.kt$ProjectManagerCloseTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:ProjectManagerCloseTest.kt$ProjectManagerCloseTest$val names = saved.map { serializer.decodeFile&lt;Scene&gt;(FileKind.SCENE, it.readText()).children.map { c -&gt; c.name } }</ID>
     <ID>MaxLineLength:ProjectManagerCreateTest.kt$ProjectManagerCreateTest$assertTrue(ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier()).createProject("P", dir, NewProjectSettings(copyEngineDefaults = false)).isSuccess)</ID>
     <ID>MaxLineLength:ProjectManagerCreateTest.kt$ProjectManagerCreateTest$assertTrue(prepared.scenes.scenes.isNotEmpty() &amp;&amp; prepared.scenes.failed.isEmpty(), prepared.scenes.failed.toString())</ID>
@@ -6499,7 +6444,6 @@
     <ID>MaxLineLength:RenderComponent.kt$texture("tex_mr", s("metallicRoughnessTexture"), d.metallicRoughnessTexture) { d.copy(metallicRoughnessTexture = it) }</ID>
     <ID>MaxLineLength:RenderGraphActionHandler.kt$RenderGraphActionHandler$undoRedoManager.executeCommand(SetRenderPassEnabledCommand(graph(), event.passId, event.enabled, stage, onChanged))</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true))</ID>
-    <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$PickingPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$PostProcessPass(mockk(relaxed = true), useFbo, mockk(), mockk(), mockk(), mockk(), mockk(), mockk(relaxed = true), PostProcessSettings(), config)</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$SelectionOutlinePass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true))</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))</ID>
@@ -6571,7 +6515,6 @@
     <ID>MaxLineLength:ReplicationTest.kt$ReplicationTest$val c2 = ReplicationClient(net.createTransport(), config = NetConfig(maxPlayers = 1), spawner = { _, _, _ -&gt; null })</ID>
     <ID>MaxLineLength:ReplicationTest.kt$ReplicationTest$val old = ReplicationClient(net.createTransport(), config = NetConfig(protocolVersion = 99), spawner = { _, _, _ -&gt; null })</ID>
     <ID>MaxLineLength:RepoAssetsLayoutGuardTest.kt$RepoAssetsLayoutGuardTest$.</ID>
-    <ID>MaxLineLength:RepoAssetsLayoutGuardTest.kt$RepoAssetsLayoutGuardTest$val</ID>
     <ID>MaxLineLength:RerollTerrainCommand.kt$RerollTerrainCommand$removed = store?.regionsDir?.listFiles()?.filter { it.isFile }?.associate { it.name to it.readBytes() }.orEmpty()</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$TerrainActionHandler(events, EditorSession(mockk(relaxed = true), mockk(relaxed = true), undo), mockk(relaxed = true), mockk(relaxed = true), logger)</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$assertEquals(offset + 1, TerrainAssetStore(folder).loadDocument().seedOffset, "the asset rerolls too, or a rebuild applies the old seed")</ID>
@@ -6792,9 +6735,7 @@
     <ID>MaxLineLength:SceneCaptureOpGpuTest.kt$SceneCaptureOpGpuTest$val shots = data["shots"]!!.jsonArray.map { File(projectDir, it.jsonObject["path"]!!.jsonPrimitive.content) }</ID>
     <ID>MaxLineLength:SceneCaptureOpGpuTest.kt$SceneCaptureOpGpuTest$val wide = CaptureOps.capture.invoke(session, buildJsonObject { put("frames", 2); put("width", 640); put("height", 360) })</ID>
     <ID>MaxLineLength:SceneCheckSystemTest.kt$SceneCheckSystemTest$assertTrue("2 Oceans" in warnings.single() &amp;&amp; "on 'Sea'" in warnings.single() &amp;&amp; "'Sea 2'" in warnings.single(), warnings.single())</ID>
-    <ID>MaxLineLength:SceneCreateTest.kt$SceneCreateTest$SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo), pick)</ID>
     <ID>MaxLineLength:SceneCreateTest.kt$SceneCreateTest$assertEquals(emptyList&lt;String&gt;(), projectDir.listFiles().orEmpty().filter { it.extension == "scene" }.map { it.name })</ID>
-    <ID>MaxLineLength:SceneCreateTest.kt$SceneCreateTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:SceneEntityOpsTest.kt$SceneEntityOpsTest$assertEquals("Entity 'Nope' not found in scene '$main'", failure(EntityOps.rename, """{"scene":"$main","entity":"Nope","name":"X"}"""))</ID>
     <ID>MaxLineLength:SceneEntityOpsTest.kt$SceneEntityOpsTest$assertEquals(1, (ok(EntityOps.reparent, """{"scene":"$main","entity":"Edited","parent":"Holder"}""").data as kotlinx.serialization.json.JsonPrimitive).content.toInt())</ID>
     <ID>MaxLineLength:SceneEntityOpsTest.kt$SceneEntityOpsTest$assertTrue(failure(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","body":"floating"}""").startsWith("'body' must be one of"))</ID>
@@ -6865,19 +6806,12 @@
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$val timeline = """[{"frame": 0, "action": "$known", "press": true}, {"frame": 1, "action": "NoSuchAction", "tap": true}]"""</ID>
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$val unknown = (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }</ID>
     <ID>MaxLineLength:SceneRunOpTest.kt$SceneRunOpTest$withScript</ID>
-    <ID>MaxLineLength:SceneSaveFailedDialogTest.kt$SceneSaveFailedDialogTest$UndoRedoManager(events, LoggerService()).let { undo -&gt; SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo)) }</ID>
-    <ID>MaxLineLength:SceneSaveFailedDialogTest.kt$SceneSaveFailedDialogTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
-    <ID>MaxLineLength:SceneSaveFailedDialogTest.kt$SceneSaveFailedDialogTest$val projectManager = mockk&lt;ProjectManager&gt;(relaxed = true).also { every { it.getProjectDirectory() } returns projectDir }</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$assertEquals(setOf("Assets/Scripts/Broken.lua", "Assets/Scripts/Missing.lua"), runner.errors.map { it.path }.toSet())</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$readBytes = { "function onUpdate(ctx, dt) ctx.log.info(tostring(ctx.input.isActionDown('Jump'))) end".toByteArray() }</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Ghost").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Missing.lua")))</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Reader").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Reader.lua")))</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject(path.substringAfterLast('/')).addComponent(Transform()).addComponent(ScriptComponent(path)))</ID>
     <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$val (scene, runner) = scripts(mapOf("Assets/Scripts/Hello.lua" to "function onUpdate(ctx, dt) ctx.log.info('tick') end"))</ID>
-    <ID>MaxLineLength:SceneSwitchDuringPlayTest.kt$SceneSwitchDuringPlayTest$SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))</ID>
-    <ID>MaxLineLength:SceneSwitchDuringPlayTest.kt$SceneSwitchDuringPlayTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
-    <ID>MaxLineLength:SceneTabRenameTest.kt$SceneTabRenameTest$SceneActionHandler(engine, projectManager, undo, editorCamera, LoadingRunner(events, inline), com.pafoid.skate.editor.operations.EditorSession(engine, projectManager, undo))</ID>
-    <ID>MaxLineLength:SceneTabRenameTest.kt$SceneTabRenameTest$private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$cam.viewportHeight * cam.zoom</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$if (isSelected) draw(EditorVisuals.rangeSphere(pos, EditorVisuals.pointLightRange(light.constant, light.linear, light.quadratic)), selectedColor)</ID>
     <ID>MaxLineLength:SceneVisualsGizmo.kt$SceneVisualsGizmo$if (isSelected) draw(EditorVisuals.spotCone(pos, light.direction, light.outerCutOff, range.coerceAtMost(size * 12f)), selectedColor)</ID>
@@ -7081,7 +7015,6 @@
     <ID>MaxLineLength:ShaderSourceResolverTest.kt$ShaderSourceResolverTest$copy("fog.glsl", "// @skate-contract 1\nENGINE FOG", "// @skate-contract 1\n#include \"engine:Shaders/fog.glsl\"\nMORE")</ID>
     <ID>MaxLineLength:ShaderSourceResolverTest.kt$ShaderSourceResolverTest$copy("post_bloom.glsl", original, "// @skate-contract 1\nMY BLOOM", dir = File(ProjectLayout.assetsDir(project), "Elsewhere"))</ID>
     <ID>MaxLineLength:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest$assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")</ID>
-    <ID>MaxLineLength:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest$verifiedByReference(file.readText()).map { "${renderTests.relativize(file).invariantSeparatorsPathString}:$it" }</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadMat4f(any(), any()) } answers { r.mat4 += firstArg&lt;String&gt;() to Matrix4f(secondArg&lt;Matrix4f&gt;()) }</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadVec2f(any(), any()) } answers { r.vec2 += firstArg&lt;String&gt;() to Vector2f(secondArg&lt;Vector2f&gt;()) }</ID>
     <ID>MaxLineLength:ShaderUploads.kt$ShaderUploads.Companion$every { shader.uploadVec3f(any(), any()) } answers { r.vec3 += firstArg&lt;String&gt;() to Vector3f(secondArg&lt;Vector3f&gt;()) }</ID>
@@ -7183,7 +7116,6 @@
     <ID>MaxLineLength:SkAnimSkaterTest.kt$SkAnimSkaterTest$val animator = Animator(animations = (stubs + loaded).toMutableList()).apply { controllerPath = Skater.CONTROLLER_PATH }</ID>
     <ID>MaxLineLength:SkAnimSkaterTest.kt$SkAnimSkaterTest$val file = File(dir, "skate riding.skanim").apply { writeText(SkAnimFormat.encode(SkAnimFormat.fromAnimation(original))) }</ID>
     <ID>MaxLineLength:SkAnimSkaterTest.kt$SkAnimSkaterTest$val stubs = listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }</ID>
-    <ID>MaxLineLength:SkateAnimationFromDiskTest.kt$SkateAnimationFromDiskTest$PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }.createDefaultScenes(serializer, scenesDir)</ID>
     <ID>MaxLineLength:SkateAnimationFromDiskTest.kt$SkateAnimationFromDiskTest$assertEquals(SkateStateComponent.ANIMATION_PARAMETERS.map { it.name }.toSet(), animation.floats.keys, "every published parameter written")</ID>
     <ID>MaxLineLength:SkateAnimationFromDiskTest.kt$SkateAnimationFromDiskTest$assertEquals(listOf("mixamorig:LeftFoot", "mixamorig:RightFoot"), rig.twoBone.filter { it.relative }.map { it.endBone })</ID>
     <ID>MaxLineLength:SkateAnimationFromDiskTest.kt$SkateAnimationFromDiskTest$assertTrue(footIk.legStates.all { kotlin.math.abs(it.offset) &lt; 0.03f }, "flat floor: the feet barely move ${footIk.legStates.map { it.offset }}")</ID>
@@ -7273,7 +7205,6 @@
     <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "skate.hat", "equip": { "slot": "HEAD", "model": "Assets/Models/beanie.obj" } }""")</ID>
     <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$assertEquals(SkateItems.GLASSES, w.skater.getComponent&lt;com.pafoid.skate.engine.ecs.components.InventoryComponent&gt;()!!.inventory.slots[0]!!.itemId)</ID>
     <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest$val glassesAt = toSkater.transformPosition(glasses.getComponent&lt;Transform&gt;()!!.worldMatrix.getTranslation(Vector3f()))</ID>
-    <ID>MaxLineLength:SkaterAccessoriesTest.kt$SkaterAccessoriesTest.World$val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { SkateItems.load(it, null) })</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertEquals("falling idle", clipName("C:\\proj\\Assets\\EngineDefaults\\Characters\\animations\\falling idle.fbx"))</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertEquals(emptyList&lt;String&gt;(), asset.issues(onFootClips.toSet() + asset.clips.map { java.io.File(it).nameWithoutExtension }))</ID>
     <ID>MaxLineLength:SkaterControllerTest.kt$SkaterControllerTest$assertFalse(runCatching { withoutClip.useController(asset, rig) }.isSuccess, "procedural slot needs a humanoid rig")</ID>
@@ -7310,7 +7241,6 @@
     <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$assertSame(skater.getComponent&lt;SkeletonComponent&gt;(), SkinSource.skeletonOf(worn, rc.model), "the skater's palette skins it")</ID>
     <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) }</ID>
     <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$val appearance = AppearanceSystem(events, items) { path -&gt; if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }</ID>
-    <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$val inventory = InventorySystem(events, items, slotsOf = SkeletonConfigs::slotsOf, reload = { SkateItems.load(it, null) })</ID>
     <ID>MaxLineLength:SkaterJacketTest.kt$SkaterJacketTest$val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")</ID>
     <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$assertEquals(1f, SkaterPredictionStep.speed(go), 1e-2f, "capped at the component's push speed, not the config's")</ID>
     <ID>MaxLineLength:SkaterPredictionStepTest.kt$SkaterPredictionStepTest$assertTrue(script.any { it.ollie } &amp;&amp; serverStates.any { it[schema.fieldCount - NET_STATE_SIZE + SkaterPredictionStep.STATE] == SkateState.AIR.ordinal })</ID>
@@ -7399,29 +7329,15 @@
     <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$val terrain = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())</ID>
     <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$world.addChild(GameObject("Player").addComponent(Transform().apply { worldMatrix.translation(300f, 0f, -200f) }).addComponent(StreamingFocus()))</ID>
     <ID>MaxLineLength:SpirvReflectionTest.kt$SpirvReflectionTest$return IntArray(padded.size / 4) { i -&gt; (0 until 4).sumOf { b -&gt; (padded[i * 4 + b].toInt() and 0xFF) shl (b * 8) } }</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$if ((0..2).any { abs(got[it] - want[it]) &gt; TOLERANCE }) failures += "$what at ($x, $y): ${got.toList()}, expected ${want.toList()}"</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$if (engine.renderer.renderResources.renderers.splash.isShowing) failures += "the splash is still up after its time"</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$if (rgb(game, 0.5f, 0.05f).sum() &lt; 60) failures += "the scene's top band is black too: the band test proves nothing"</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$private</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$val differing = (0 until W * H).count { p -&gt; (0..2).any { abs(byte(default, p, it) - byte(game, p, it)) &gt; 8 } }</ID>
-    <ID>MaxLineLength:SplashScreenGpuTest.kt$SplashScreenGpuTest$val p = (y * f.height).toInt().coerceIn(0, f.height - 1) * f.width + (x * f.width).toInt().coerceIn(0, f.width - 1)</ID>
     <ID>MaxLineLength:SpriteRenderer.kt$textureRefRow</ID>
-    <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$*</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (!formats.getValue("Linear").startsWith("RGBA8")) failures += "$backend: linear chart loaded as ${formats["Linear"]}"</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (!formats.getValue("sRGB").startsWith("SRGBA8")) failures += "$backend: sRGB chart loaded as ${formats["sRGB"]}"</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (abs(compressed - srgb) &gt; 6) failures += "$backend: compressed chart (%.1f) differs from the sRGB one (%.1f)".format(compressed, srgb)</ID>
-    <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (abs(linear - srgb) &gt; 6) failures += "$backend: linear-imported chart (%.1f) is not decoded like the sRGB one (%.1f)".format(linear, srgb)</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (formats.getValue("Compressed") != "COMPRESSED_SRGBA (block compressed)") failures += "$backend: compressed chart loaded as ${formats["Compressed"]}"</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$if (spread &lt; 5) failures += "$backend: the $label window is not on a chart (luminance spread %.1f)".format(spread)</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$println("REN-56 %-6s formats %s, face brightness %s".format(backend, formats, means.mapValues { "%.1f".format(it.value) }))</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$private</ID>
     <ID>MaxLineLength:SrgbShowcaseGpuTest.kt$SrgbShowcaseGpuTest$val rhi = checkNotNull(go.getComponent&lt;RenderComponent&gt;()?.material?.baseColorTexture?.rhi) { "$label has no texture" }</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$.</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = srgb)</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$Material(baseColor = Vector4f(0f, 0f, 0f, 1f), roughnessFactor = 1f, emissiveFactor = Vector3f(1f), emissiveTexture = unorm)</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$if (abs(param - expected) &gt; EMISSIVE_TOLERANCE) failures += "emissive colour emits %.4f, expected %.4f".format(param, expected)</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$if (abs(ratio - expected) &gt; RATIO_TOLERANCE) failures += "swatch reflects %.4f of white, expected %.4f".format(ratio, expected)</ID>
-    <ID>MaxLineLength:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$val frames = harness.renderAll({ if (vulkan) VulkanDevice.create() else OpenGlDevice.create() }, gl = !vulkan, views)</ID>
     <ID>MaxLineLength:StagingDownloader.kt$StagingDownloader$(item.sizeBytes == null || file.length() == item.sizeBytes) &amp;&amp; (item.md5 == null || Hashing.md5(file).equals(item.md5, ignoreCase = true))</ID>
     <ID>MaxLineLength:StagingDownloader.kt$StagingDownloader$val relative = StorePaths.safeRelative(item.relativePath) ?: throw IOException("Unsafe path in download plan: ${item.relativePath}")</ID>
     <ID>MaxLineLength:StagingDownloader.kt$StagingDownloader$val target = StorePaths.resolveInside(stagingDir, relative) ?: throw IOException("Path escapes staging: ${item.relativePath}")</ID>
@@ -7552,7 +7468,6 @@
     <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$private fun streamedKey(size: Float = 1024f)</ID>
     <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$val kept = (0 until layout.chunkCount).filter { val d = p.distance(it % n, it / n, 0f, 0f); d &gt; rings.detail &amp;&amp; d &lt;= unload }</ID>
     <ID>MaxLineLength:StreamingCoreTest.kt$StreamingCoreTest$val resident = BooleanArray(layout.chunkCount)</ID>
-    <ID>MaxLineLength:StreamingFocusInspectorTest.kt$StreamingFocusInspectorTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:StreamingLoopRegionTest.kt$StreamingLoopRegionTest$val player = StreamingPlayer(IndexDecoder(frames), sink, looping, bufferCount = 2, chunkSamples = 4, loopRegion = region)</ID>
     <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$private fun streamedKey()</ID>
     <ID>MaxLineLength:StreamingPartTwoTest.kt$StreamingPartTwoTest$stamps = mutableListOf(TerrainStamp(x = 0f, y = 12f, z = 400f, width = 160f, depth = 120f, falloff = 40f, priority = 10))</ID>
@@ -7731,7 +7646,6 @@
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$assertEquals(emptyList(), under.map { it.first }, "$id ${screen.width}x${screen.height}: under the panel $panel: $under")</ID>
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$assertTrue(panel.x &gt;= 0f &amp;&amp; panel.y &gt;= 0f &amp;&amp; panel.right &lt;= screen.width &amp;&amp; panel.bottom &lt;= screen.height, "$id $screen: panel $panel off screen")</ID>
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$canvases.filter { it !== panelCanvas }.forEach { c -&gt; widgets(c, c.getComponent&lt;UICanvasComponent&gt;()!!.scale, others) }</ID>
-    <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$private val prefabs = PrefabsGenerator(mockk&lt;Engine&gt;(relaxed = true).also { every { it.assetsManager } returns assets })</ID>
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$return projectDir to assertNotNull(serializer.decodeFile&lt;Scene?&gt;(FileKind.SCENE, sceneFile.readText()), templateId)</ID>
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$val panel = panelGo.getComponent&lt;UIElementComponent&gt;()!!.rect.let { UiRectF(it.x * scale, it.y * scale, it.w * scale, it.h * scale) }</ID>
     <ID>MaxLineLength:TemplateInstructionsLayoutTest.kt$TemplateInstructionsLayoutTest$val screens = listOf(UiScreenSize(1920, 1080), UiScreenSize(1920, 1200), UiScreenSize(1440, 1080), UiScreenSize(2560, 1080))</ID>
@@ -7741,7 +7655,6 @@
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$assertTrue(names.isNotEmpty() &amp;&amp; names.all { it in shown }, "$id $locale $scheme $action: '$shown' lacks $names")</ID>
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$assertTrue(shown.isNotBlank() &amp;&amp; !shown.contains(ActionPlaceholders.PREFIX), "$id $locale $scheme: $shown")</ID>
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$listOf(Instructions.TITLE, Instructions.GOAL) + instructions.allLines.map { Instructions.lineName(it.id) }</ID>
-    <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$private val prefabs = PrefabsGenerator(mockk&lt;Engine&gt;(relaxed = true).also { every { it.assetsManager } returns assets })</ID>
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$val canvas = assertNotNull(created.scene.children.singleOrNull { it.name == Instructions.CANVAS }, "$id panel")</ID>
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$val script = File(controller.getComponent&lt;ScriptComponent&gt;()!!.path).let { if (it.isAbsolute) it else File(created.projectDir, it.path) }</ID>
     <ID>MaxLineLength:TemplateInstructionsTest.kt$TemplateInstructionsTest$val strings = StringManager(logger, logSource = "game").also { it.addStrings(Assets.Strings.GAME_STRINGS) }</ID>
@@ -7749,7 +7662,6 @@
     <ID>MaxLineLength:TemplatePauseMenu.kt$TemplatePauseMenu.Companion$val</ID>
     <ID>MaxLineLength:TemplatePauseMenuTest.kt$TemplatePauseMenuTest$FeatureShowcaseTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.SAVE_ROW, PauseMenu.LANGUAGE, frameRate) + skateOptions + tail</ID>
     <ID>MaxLineLength:TemplatePauseMenuTest.kt$TemplatePauseMenuTest$SkateGameTemplate.ID to head + listOf(PauseMenu.RESTART, PauseMenu.SAVE_ROW, PauseMenu.LANGUAGE, frameRate) + skateOptions + tail</ID>
-    <ID>MaxLineLength:TemplatePauseMenuTest.kt$TemplatePauseMenuTest$return PauseMenuSystem(setFrozen = {}, options = hostOptions(), settings = { store }).also { it.init(Scene("Level")) }</ID>
     <ID>MaxLineLength:TemplatePauseMenuTest.kt$TemplatePauseMenuTest$val projectDir = creator.prepare("P_${templateId.replace('-', '_')}", dir, NewProjectSettings(templateId, copyEngineDefaults = false)).getOrThrow()</ID>
     <ID>MaxLineLength:TemplateRegistryTest.kt$TemplateRegistryTest$TemplateRegistry.sampleNames.keys.forEach { assertEquals(TemplateCategory.SAMPLE, TemplateRegistry.require(it).category) }</ID>
     <ID>MaxLineLength:TemplateRegistryTest.kt$TemplateRegistryTest$assertEquals(listOf("empty", "skate-game", "feature-showcase", "tetris", "marble-run", "big-island", "parkour", "racing", "fps"), TemplateRegistry.ids())</ID>
@@ -7886,7 +7798,6 @@
     <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest$for (f in fields) if (f.maxX &gt; f.areaMaxX + 0.5f) problems += "$case.${f.id}: ends at ${f.maxX}, past the edge ${f.areaMaxX}"</ID>
     <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest$private</ID>
     <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest$problems += check(t, strings, engine, width, "@$locale ${(scale * 100).toInt()}% $tool stamp $stamp")</ID>
-    <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest.Companion$"component.TerrainComponent.climate"</ID>
     <ID>MaxLineLength:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest.Companion$"component.TerrainComponent.recipe"</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$"component.TerrainComponent.brush.radius"</ID>
@@ -7895,18 +7806,15 @@
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$"component.TerrainComponent.stamp.falloff"</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$"component.TerrainComponent.stamp.remove"</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$assertEquals(emptyList&lt;String&gt;(), keys.filter { it !in requested }, "settings fields the expanded inspector did not draw")</ID>
-    <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$every { getString(any(), *anyVararg()) } answers { firstArg&lt;String&gt;().also { requested += it }.let { "!!$it!!" } }</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$t.biomes[0] = t.biomes[0].copy(scatter = listOf(com.pafoid.skate.engine.terrain.ScatterRule(id = "same"), com.pafoid.skate.engine.terrain.ScatterRule(id = "same")))</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$val conditional = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest$val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()</ID>
-    <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest.Companion$"component.TerrainComponent.climate"</ID>
     <ID>MaxLineLength:TerrainInspectorRenderTest.kt$TerrainInspectorRenderTest.Companion$"component.TerrainComponent.recipe"</ID>
     <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest$"biomeSource"</ID>
     <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest$"layer.material"</ID>
     <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest$"scatter.id"</ID>
     <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest$assertEquals(emptyList&lt;String&gt;(), expected.filter { it !in requested }, "terrain fields the showcase inspector did not draw")</ID>
-    <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest.&lt;no name provided&gt;$override fun imAssertCallback(assertion: String, line: Int, file: String)</ID>
     <ID>MaxLineLength:TerrainInspectorShowcaseTest.kt$TerrainInspectorShowcaseTest.Companion$val</ID>
     <ID>MaxLineLength:TerrainInspectorUndoTest.kt$TerrainInspectorUndoTest$assertEquals(setOf("recipe", "layers", "biomes", "climate", "biomeSource"), edit.changes.keys.map { it.name }.toSet())</ID>
     <ID>MaxLineLength:TerrainInspectorUndoTest.kt$TerrainInspectorUndoTest$listOf(key, "$key.tooltip").flatMap { k -&gt; listOfNotNull(k.takeIf { en.getProperty(it).isNullOrBlank() }?.let { "en $it" }, k.takeIf { fr.getProperty(it).isNullOrBlank() }?.let { "fr $it" }) }</ID>
@@ -8148,14 +8056,6 @@
     <ID>MaxLineLength:TimelineViewTest.kt$TimelineViewTest$assertEquals(listOf(0, 1, 2), v.rulerFrames(30f, 300f, minLabelPx = 60f).take(3), "100 px per frame -&gt; every frame")</ID>
     <ID>MaxLineLength:TimelineViewTest.kt$TimelineViewTest$assertEquals(listOf(0, 10, 20, 30), v.rulerFrames(30f, 300f, minLabelPx = 60f).take(4), "10 px per frame -&gt; every 10 frames")</ID>
     <ID>MaxLineLength:TimelineViewTest.kt$TimelineViewTest$assertEquals(listOf(0, 100, 200), v.rulerFrames(30f, 300f, minLabelPx = 60f).take(3), "1 px per frame -&gt; every 100 frames (50 is too tight)")</ID>
-    <ID>MaxLineLength:ToneCurveContrastGpuTest.kt$ToneCurveContrastGpuTest$Triple("showcase", showcase, CaptureCamera.Free.lookingAt(Vector3f(0f, 40f, 72f), Vector3f(0f, 0f, 0f), fov = 45f))</ID>
-    <ID>MaxLineLength:ToneCurveContrastGpuTest.kt$ToneCurveContrastGpuTest$if (a.spread &lt; r.spread * MIN_GAIN) failures += "$name: ACES spread ${a.spread} is not ${MIN_GAIN}x Reinhard's ${r.spread}"</ID>
-    <ID>MaxLineLength:ToneCurveContrastGpuTest.kt$ToneCurveContrastGpuTest$println("ren105 $name: reinhard $r spread ${r.spread} clipped $clipR, aces $a spread ${a.spread} clipped $clipA")</ID>
-    <ID>MaxLineLength:ToneCurveContrastGpuTest.kt$ToneCurveContrastGpuTest$return CaptureCamera.Free.lookingAt(Vector3f(skater).add(0f, 2.2f, 4f), Vector3f(skater).add(0f, 1.2f, 0f), fov = 45f)</ID>
-    <ID>MaxLineLength:ToneCurveContrastGpuTest.kt$ToneCurveContrastGpuTest$val skater = checkNotNull(scene.findFirstByName("Skater")?.getComponent&lt;Transform&gt;()) { "no skater" }.translation</ID>
-    <ID>MaxLineLength:ToneCurveTest.kt$ToneCurveTest$assertEquals(radiance, curve.unmap(display, exposure), 1e-3f + radiance * 2e-3f, "$curve x$exposure at $radiance")</ID>
-    <ID>MaxLineLength:ToneCurveTest.kt$ToneCurveTest$for (x in floatArrayOf(0.1f, 1f, 4f)) assertEquals((x / (1f + x)).pow(1f / 2.2f), ToneCurve.REINHARD.map(x), 1e-6f)</ID>
-    <ID>MaxLineLength:ToneCurveTest.kt$ToneCurveTest$scene.addComponent(PostProcessComponent(setOf(PostProcessParam.SCENE_FILMIC_CURVE), PostProcessProfile(sceneFilmicCurve = true, sceneExposure = 4f)))</ID>
     <ID>MaxLineLength:ToolWindowBarView.kt$ToolWindowBarView$ImGui.acceptDragDropPayload&lt;String&gt;(PAYLOAD)?.let { dragged -&gt; if (dragged != window) controller.move(dragged, section, index) }</ID>
     <ID>MaxLineLength:ToolWindowBarView.kt$ToolWindowBarView$ImGui.getWindowDrawList().addRectFilled(markerX, ImGui.getItemRectMinY(), markerX + MARKER, ImGui.getItemRectMaxY(), ImGui.getColorU32(ImGuiCol.CheckMark))</ID>
     <ID>MaxLineLength:ToolWindowBarView.kt$ToolWindowBarView$drawnIcons[window] = MaximizeSession.Area(origin[0] + ink[0], origin[1] + ink[1], ink[2] - ink[0], ink[3] - ink[1])</ID>
@@ -8304,10 +8204,6 @@
     <ID>MaxLineLength:TraversalLedgeTest.kt$TraversalLedgeTest${ c: TraversalComponent, b: SlidingBody -&gt; step.update(c, b, input(b, move = Vector3f(north).negate()), dt) }</ID>
     <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest$assertEquals(TraversalMove.VAULT, sensor.classify(origin, Vector3f(sin(b).toFloat(), 0f, cos(b).toFloat())).move, "30 degrees is inside the band")</ID>
     <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest$assertTrue(r.landing!!.z &gt; 1.2f &amp;&amp; abs(r.landing!!.y) &lt; 1e-3f, "lands on the floor behind the box: ${r.landing}")</ID>
-    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest.FakeWorld$b.min.x &lt; max.x &amp;&amp; b.max.x &gt; min.x &amp;&amp; b.min.y &lt; max.y &amp;&amp; b.max.y &gt; min.y &amp;&amp; b.min.z &lt; max.z &amp;&amp; b.max.z &gt; min.z</ID>
-    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest.FakeWorld$override</ID>
-    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest.FakeWorld$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
-    <ID>MaxLineLength:TraversalSensorTest.kt$TraversalSensorTest.FakeWorld$val v = Vector3f(if (axis == 0) h.x else 0f, if (axis == 1) h.y else 0f, if (axis == 2) h.z else 0f).rotate(rotation)</ID>
     <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(TraversalEvent.NONE, step.update(c, b, TraversalInput(north, 6f, grounded = false, jumpPressed = true), dt))</ID>
     <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(TraversalEvent.STARTED, step.update(c, b, TraversalInput(north, 6f, grounded = true, jumpPressed = true), dt))</ID>
     <ID>MaxLineLength:TraversalVaultTest.kt$TraversalVaultTest$assertEquals(VaultRefusal.NO_LANDING, VaultPlanner.plan(Vector3f(), 3f, reading.copy(landing = null), VaultTuning(), TraversalBands(), world, -1).refusal)</ID>
@@ -8719,7 +8615,6 @@
     <ID>MaxLineLength:VkResourceLogicTest.kt$VkResourceLogicTest$val sky = samplerState(SamplerDesc(wrap = Wrap.REPEAT, wrapV = Wrap.CLAMP_TO_EDGE), anisotropySupported = true, maxAnisotropy = 16f)</ID>
     <ID>MaxLineLength:VulkanDeviceBlocksTest.kt$VulkanDeviceBlocksTest$every { caps } returns RhiCaps("Vulkan", "desktop", "Vulkan 1.3", 16384, 2048, 16f, false, blockCompression = true)</ID>
     <ID>MaxLineLength:VulkanDeviceBlocksTest.kt$VulkanDeviceBlocksTest$private fun desc(blocks: BlockFormat?)</ID>
-    <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest$e.material("[Materials] Textured").apply { alphaMode = AlphaMode.MASK; alphaCutoff = 0.5f; baseColor.w = 0.2f }</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest$private fun View(name: String, scene: String, setup: (Engine) -&gt; Unit)</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest.Companion$/** Allows the drivers' rounding (blending, filtering, interpolation) on scattered pixels, not a visible difference. */</ID>
@@ -8737,7 +8632,6 @@
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$ParityView("terrain", MAIN, terrainPasses) { e -&gt; e.addTerrain(); e.look(Vector3f(0f, 12f, 30f), Vector3f(0f, 4f, -40f)) }</ID>
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$ParityView("terrain-shadows", MAIN, terrainShadowPasses) { e -&gt; e.look(Vector3f(-20f, 25f, -10f), Vector3f(0f, 5f, -70f)) }</ID>
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$assertNotNull(assetsManager.getShaderVariant(EngineDefaults.Shaders.TERRAIN, setOf(feature)).rhi, feature.name)</ID>
-    <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$private val instancedPasses = { pass: String -&gt; pass == "GeometryPass" || pass == "ShadowPass" || pass == InstancedCubesPass.NAME }</ID>
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$private val terrainShadowPasses = { pass: String -&gt; pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }</ID>
     <ID>MaxLineLength:VulkanInstancingTerrainParityGpuTest.kt$VulkanInstancingTerrainParityGpuTest$val (report, failures) = harness.compare("VK-09 instancing and terrain parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }</ID>
@@ -8745,7 +8639,6 @@
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$File("build/vk17/report.txt").appendText("under-ahead (one fog colour by design) ${fog.summary()}, ${"%.3f".format(blue / (1280.0 * 720))} blue\n")</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$ParityView("under-ahead", MAIN, passes) { state += it.draws(); it.look(Vector3f(1150f, -3f, 0f), Vector3f(1250f, -3f, 0f)) }</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$ParityView("under-up", MAIN, passes) { state += it.draws(); it.look(Vector3f(1150f, -3f, 0f), Vector3f(1150f, 10f, 0.01f)) }</ID>
-    <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$e.sceneManager.currentScene!!.addChild(GameObject("Pool").addComponent(Transform(Vector3f(1072f, -1f, 25f), rotation = Vector3f(0f, 30f, 0f))).addComponent(pool))</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$println("VK-17 (mask hash, [basin sea, open sea], draws island-sea, under-ahead, under-up, pool-cut), gl then vulkan: $states")</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$println("VK-17 under-ahead: ${fog.summary()}, ${"%.3f".format(blue / (1280.0 * 720))} of the Vulkan view is blue")</ID>
@@ -8753,7 +8646,6 @@
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$val (report, failures) = harness.compare("VK-17 ocean parity", views - fogged, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }</ID>
     <ID>MaxLineLength:VulkanOceanParityGpuTest.kt$VulkanOceanParityGpuTest$val blue = (0 until 1280 * 720).count { p -&gt; (ahead[p * 4 + 2].toInt() and 255) &gt; (ahead[p * 4].toInt() and 255) }</ID>
     <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest$addComponent(UIListComponent(items = (1..12).map { UiListItem("hud.score", listOf("$it")) }, itemHeight = 40f, selectedIndex = 3, scroll = 25f))</ID>
-    <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest$device.readPixels(engine.renderer.frameBuffer.target, 0, IntRect(0, 0, width, height), PixelFormat.RGBA8, pixels)</ID>
     <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest$for (p in d.perPixel.indices) { val v = minOf(255, d.perPixel[p] * 16).toByte(); img[p * 4] = v; img[p * 4 + 1] = v; img[p * 4 + 2] = v; img[p * 4 + 3] = -1 }</ID>
     <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest$scene.children.filter { it.name == PauseMenu.NAME || it.name.startsWith("[VK-06]") }.forEach { scene.removeChild(it) }</ID>
@@ -8762,7 +8654,6 @@
     <ID>MaxLineLength:VulkanOverlayParityGpuTest.kt$VulkanOverlayParityGpuTest.Companion$*</ID>
     <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$"all" to { s -&gt; PostEffect.entries.forEach { s.setEnabled(it, true) }; s.bloomIntensity = 0.5f; s.ssaoRadius = 0.01f }</ID>
     <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$/** An orientation mistake mirrors the image at each effect, so chains of one to five effects also check the Y convention. */</ID>
-    <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$private fun PostProcessSettings.only(effect: PostEffect)</ID>
     <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$private val ssaoViews: Set&lt;String&gt; get() = views.map { it.name }.filter { it.endsWith("-ssao") || it.endsWith("-all") }.toSet()</ID>
     <ID>MaxLineLength:VulkanPostProcessParityGpuTest.kt$VulkanPostProcessParityGpuTest$val (report, failures) = harness.compare("VK-05 post-processing parity", views, gl, vk) { v -&gt; if (v.name in ssaoViews) SSAO_TOLERANCE else TOLERANCE }</ID>
@@ -8790,7 +8681,6 @@
     <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val layout = device.createVertexLayout(VertexLayouts.mesh(listOf(0 to com.pafoid.skate.engine.render.rhi.AttributeType.VEC3)))</ID>
     <ID>MaxLineLength:VulkanResourcesGpuTest.kt$VulkanResourcesGpuTest$val picking = device.createRenderTarget(RenderTargetDesc(8, 8, colors = listOf(PixelFormat.RGB32F))) as VkRhiRenderTarget</ID>
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$View("showcase-shadows", SHOWCASE) { e -&gt; e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "shadows" })) }</ID>
-    <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$assertTrue(vk.skippedWhenStatic &gt; 0 &amp;&amp; vk.skippedWhenStatic == gl.skippedWhenStatic, "Vulkan keeps REN-22 shadow caching\n$report")</ID>
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$engine.renderer.renderGraph.getAllPasses().forEach { it.isEnabled = it.name == "GeometryPass" || it.name == "ShadowPass" }</ID>
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$for (p in d.perPixel.indices) { val v = minOf(255, d.perPixel[p] * 16).toByte(); img[p * 4] = v; img[p * 4 + 1] = v; img[p * 4 + 2] = v; img[p * 4 + 3] = -1 }</ID>
@@ -8798,7 +8688,6 @@
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$private fun Engine.shadowPass(): ShadowPass</ID>
     <ID>MaxLineLength:VulkanShadowParityGpuTest.kt$VulkanShadowParityGpuTest$val scene = engine.sceneManager.openScenes.first { if (name == MAIN) it.name != SHOWCASE else it.name == SHOWCASE }</ID>
     <ID>MaxLineLength:VulkanSkinnedClothesParityGpuTest.kt$VulkanSkinnedClothesParityGpuTest$RenderTraversal.forEachRendered(scene) { if (found == null &amp;&amp; it.getComponent&lt;SkeletonComponent&gt;() != null) found = it }</ID>
-    <ID>MaxLineLength:VulkanSkinnedClothesParityGpuTest.kt$VulkanSkinnedClothesParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanSkinnedClothesParityGpuTest.kt$VulkanSkinnedClothesParityGpuTest$assertTrue(row(glTexels, 0).all { (r, g, b) -&gt; g &gt; 200 &amp;&amp; r &lt; 40 &amp;&amp; b &lt; 40 }, "GL: row 0 (v 0) is the green layer: ${row(glTexels, 0)}")</ID>
     <ID>MaxLineLength:VulkanSkinnedClothesParityGpuTest.kt$VulkanSkinnedClothesParityGpuTest$assertTrue(row(glTexels, SIZE - 1).all { (r, g, b) -&gt; r &gt; 200 &amp;&amp; g &gt; 200 &amp;&amp; b &gt; 200 }, "GL: the top row is the white base")</ID>
     <ID>MaxLineLength:VulkanSkinnedClothesParityGpuTest.kt$VulkanSkinnedClothesParityGpuTest$for (y in 0 until size) for (x in 0 until size) data.putInt((y * size + x) * 4, Integer.reverseBytes(rgba(x, y)))</ID>
@@ -8808,12 +8697,10 @@
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$// The shadow pass runs the streamed chunks' DEPTH_ONLY casters (its cascades do not reach the island's slopes here)</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$ParityView("streamed-horizon", MAIN, colour) { e -&gt; record(); e.look(Vector3f(0f, 400f, 200f), Vector3f(0f, 0f, -3000f)); e.settle() }</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$ParityView("streamed-no-macro", MAIN, colour) { e -&gt; record(); terrain!!.runtime.macro = null; e.look(MOVED_EYE, MOVED_TARGET) }</ID>
-    <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$assertTrue(counts.size == 4 &amp;&amp; counts.all { it.first &gt; 0 &amp;&amp; it.second &gt; 0 }, "detail chunks and far tiles drew: $counts")</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$sceneManager.currentScene!!</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$val (report, failures) = harness.compare("VK-11 streamed terrain and far field parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }</ID>
     <ID>MaxLineLength:VulkanStreamedFarFieldParityGpuTest.kt$VulkanStreamedFarFieldParityGpuTest$val now = Triple(EngineStats.terrainGpuBytes.get(), EngineStats.terrainFarTiles.get(), runtime.chunks.map { it.cz * 4096 + it.cx }.toSet())</ID>
-    <ID>MaxLineLength:VulkanSurfaceTrailParityGpuTest.kt$VulkanSurfaceTrailParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanSurfaceTrailParityGpuTest.kt$VulkanSurfaceTrailParityGpuTest$assertTrue(glStates[0][1] &gt; 0 &amp;&amp; glStates[2][1] &gt; 0, "the stamps and the scroll uploaded texels into the field: $glStates")</ID>
     <ID>MaxLineLength:VulkanSurfaceTrailParityGpuTest.kt$VulkanSurfaceTrailParityGpuTest$for (dx in listOf(-0.25f, 0.25f)) queries.stamp(p.x + dx, p.z - 8f, p.x + dx, p.z + 8f, 0.1f, 1f, TrailStampKind.WHEEL)</ID>
     <ID>MaxLineLength:VulkanSurfaceTrailParityGpuTest.kt$VulkanSurfaceTrailParityGpuTest$private fun Engine.hills()</ID>
@@ -8825,11 +8712,9 @@
     <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$ParityView("island", MAIN, colour) { e -&gt; e.addIsland(); e.look(Vector3f(0f, 14f, -5f), Vector3f(0f, 2f, -60f)) }</ID>
     <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$ParityView("island-biomes", MAIN, colour) { e -&gt; TerrainDebug.showBiomes = true; e.look(Vector3f(0f, 30f, -10f), Vector3f(0f, 0f, -60f)) }</ID>
     <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$assertTrue</ID>
-    <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$val (report, failures) = harness.compare("VK-10 terrain splat and scatter parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }</ID>
     <ID>MaxLineLength:VulkanTerrainSplatScatterParityGpuTest.kt$VulkanTerrainSplatScatterParityGpuTest$val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views).also { TerrainDebug.showBiomes = false }</ID>
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$// The round tree's last LOD baked on this backend; the only mesh LOD is never chosen, so every tree is an impostor</ID>
-    <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$assertTrue(a.width == ImpostorFrame.TILE * ImpostorFrame.VIEWS &amp;&amp; a.height == ImpostorFrame.TILE * 2, "atlas ${a.width} x ${a.height}")</ID>
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$far.writeText(type.copy(lods = listOf(type.effectiveLods().last().copy(minScreenSize = 100f)), impostor = atlas(backend).path, cullScreenSize = 0.0005f).toJson())</ID>
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$for ((i, s) in states[0].drop(1).withIndex()) assertTrue(s.second &gt; 0 &amp;&amp; s.third &gt; 0, "view ${views[i + 1].name} places and draws: $s")</ID>
@@ -8840,7 +8725,6 @@
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$val (report, failures) = harness.compare("VK-15 vegetation parity", views, gl, vk) { VulkanGeometryParityGpuTest.TOLERANCE }</ID>
     <ID>MaxLineLength:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$val atlasReport = "atlas: coverage differs on %d of %d texels, mean %.3f, %.3f%% within 2, max %d".format(coverage, texels, sum.toDouble() / texels, 100.0 * within / texels, worst)</ID>
     <ID>MaxLineLength:VulkanWorldPhaseBParityGpuTest.kt$VulkanWorldPhaseBParityGpuTest$// The blended cube (alpha 0.4) half under a pool: water over the submerged half, the cube blended over the water</ID>
-    <ID>MaxLineLength:VulkanWorldPhaseBParityGpuTest.kt$VulkanWorldPhaseBParityGpuTest$assertTrue(VulkanDevice.validationErrors == errorsBefore, "Vulkan validation errors (see the skate.rhi.vulkan log)")</ID>
     <ID>MaxLineLength:VulkanWorldPhaseBParityGpuTest.kt$VulkanWorldPhaseBParityGpuTest$for</ID>
     <ID>MaxLineLength:VulkanWorldPhaseBParityGpuTest.kt$VulkanWorldPhaseBParityGpuTest$if (v.name.startsWith("main-pool") || v.name.contains("water")) WATER_TOLERANCE else VulkanGeometryParityGpuTest.TOLERANCE</ID>
     <ID>MaxLineLength:VulkanWorldPhaseBParityGpuTest.kt$VulkanWorldPhaseBParityGpuTest$private</ID>
@@ -9284,7 +9168,6 @@
     <ID>NoConsecutiveBlankLines:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$ </ID>
     <ID>NoConsecutiveBlankLines:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$ </ID>
     <ID>NoConsecutiveBlankLines:FileSystemScanner.kt$FileSystemScanner$ </ID>
-    <ID>NoConsecutiveBlankLines:FoliageInspectorTest.kt$FoliageInspectorTest$ </ID>
     <ID>NoConsecutiveBlankLines:InputActionRefPickerTest.kt$InputActionRefPickerTest$ </ID>
     <ID>NoConsecutiveBlankLines:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$ </ID>
     <ID>NoConsecutiveBlankLines:MapTilesTest.kt$MapTilesTest$ </ID>
@@ -9295,7 +9178,6 @@
     <ID>NoConsecutiveBlankLines:StoreTypedFoldersTest.kt$StoreTypedFoldersTest$ </ID>
     <ID>NoConsecutiveBlankLines:TerrainBrushTool.kt$TerrainBrushTool$ </ID>
     <ID>NoConsecutiveBlankLines:TerrainSettingsInspector.kt$TerrainSettingsInspector$ </ID>
-    <ID>NoConsecutiveBlankLines:TrailingButtonsTest.kt$TrailingButtonsTest$ </ID>
     <ID>NoConsecutiveBlankLines:UiViewportPickTest.kt$UiViewportPickTest$ </ID>
     <ID>NoConsecutiveBlankLines:VcsActionHandlerTest.kt$VcsActionHandlerTest$ </ID>
     <ID>NoConsecutiveBlankLines:VcsSettingsTest.kt$VcsSettingsTest$ </ID>
@@ -9338,7 +9220,6 @@
     <ID>NoTrailingSpaces:UnitsTest.kt$UnitsTest$ </ID>
     <ID>NoUnusedImports:EditorSettingsWindow.kt$com.pafoid.skate.editor.ui.windows.settings.EditorSettingsWindow.kt</ID>
     <ID>NoUnusedImports:FeatureShowcase.kt$com.pafoid.skate.templates.showcase.FeatureShowcase.kt</ID>
-    <ID>NoUnusedImports:FeatureShowcaseHudTest.kt$com.pafoid.skate.templates.showcase.FeatureShowcaseHudTest.kt</ID>
     <ID>NoUnusedImports:ProjectSettingsWindow.kt$com.pafoid.skate.editor.ui.windows.project.ProjectSettingsWindow.kt</ID>
     <ID>ReturnCount:ActionBindingsModel.kt$BindingCapture$private fun pollGamepad(): ActionBinding?</ID>
     <ID>ReturnCount:AiInspector.kt$internal fun AiComponent.profileFile(paths: AssetPaths): ProfileFile?</ID>
@@ -9516,7 +9397,6 @@
     <ID>ReturnCount:SignatureHints.kt$SignatureHints$private fun compute(request: CompletionRequest, signatures: Map&lt;String, String&gt;): SignatureHelp?</ID>
     <ID>ReturnCount:SimReadyProvider.kt$SimReadyProvider.Companion$fun isPackageFile(relative: String): Boolean</ID>
     <ID>ReturnCount:SkinnedPosePreview.kt$SkinnedPosePreview$fun draw(rig: ClipRig, locals: Array&lt;Matrix4f&gt;, camera: SkeletonPreview, widthPx: Int, heightPx: Int): Int</ID>
-    <ID>ReturnCount:SrgbSwatchGpuTest.kt$SrgbSwatchGpuTest$private fun findSun(root: GameObject): DirectionalLightComponent?</ID>
     <ID>ReturnCount:StoreImporter.kt$StoreImporter$internal fun ledgerFolder(folder: String): File?</ID>
     <ID>ReturnCount:StorePaths.kt$StorePaths$fun safeRelative(path: String): String?</ID>
     <ID>ReturnCount:StoreTestFakes.kt$fun nonCanonicalProjectRoot(tmp: File): File</ID>
@@ -9541,7 +9421,6 @@
     <ID>ReturnCount:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun hasTooltipAfter(src: String, callEnd: Int): Boolean</ID>
     <ID>ReturnCount:TrailStampSystemTest.kt$TrailStampSystemTest.&lt;no name provided&gt;$override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
     <ID>ReturnCount:TransformEditTracker.kt$TransformEditTracker$private fun flush(): TransformCommand.Entry?</ID>
-    <ID>ReturnCount:TraversalSensorTest.kt$TraversalSensorTest.FakeWorld$private fun slab(o: Vector3f, d: Vector3f, b: Box): PhysicsHit?</ID>
     <ID>ReturnCount:TraversalVaultTest.kt$TraversalVaultTest$private fun run(c: TraversalComponent = TraversalComponent(), speed: Float, jump: (Float) -&gt; Boolean = { false }): Run</ID>
     <ID>ReturnCount:UiRectGizmo.kt$UiRectGizmo$fun render(scene: Scene?)</ID>
     <ID>ReturnCount:UndoRedoManager.kt$UndoRedoManager$fun redo()</ID>
@@ -9676,7 +9555,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** As tall as the james model (origin at the feet). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Below the floor's top (y = 0). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Between the island's square edge and anything of the city's. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Built by [warpClip] on James, kept current by `ShowcaseClipsGoldenTest`. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Centre Z from the Nature pad's centre. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** Fits a [LEGEND_ROW] - 6 high button. */</ID>
@@ -9733,7 +9611,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:JointRemapTest.kt$JointRemapTest$/** The same rig exported with its bones in another order. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:JoltDebugDrawTest.kt$JoltDebugDrawTest$/** Centre and half extents of each box drawn (copied: the drawer reuses its vectors). */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:MainSceneInputRig.kt$MainSceneInputRig.Raw$// GLFW (XInput order): stick up is negative, triggers rest at -1.</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:MarbleRunTemplate.kt$MarbleRunTemplate$/** sphere.obj has radius 0.7: the marble's radius at [MARBLE_SCALE]. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:MaterialCommands.kt$AssignMaterialCommand$/** Found again by guid after a prefab instance rebuild. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:Ocean.kt$/** The wave rows and material names are the Water inspector's: same words, one translation. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:Ocean.kt$OceanMaskPreview$/** Largest preview, in pixels. */</ID>

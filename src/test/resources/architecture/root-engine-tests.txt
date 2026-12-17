@@ -634,6 +634,7 @@ engine/render/renderer/DebugRendererCapacityTest.kt
 engine/render/renderer/EditorGridGpuTest.kt
 engine/render/renderer/GridMathTest.kt
 engine/render/renderer/GroundDepthPullTest.kt
+engine/render/renderer/MeshCullerTest.kt
 engine/render/renderer/RenderTraversalTest.kt
 engine/render/renderer/ShadowCasterHierarchyTest.kt
 engine/render/renderer/SkinnedChildMeshTest.kt
@@ -733,6 +734,7 @@ engine/render/shader/ShaderUploadsTest.kt
 engine/render/shader/ShaderVariantsTest.kt
 engine/render/shader/UniformBudgetTest.kt
 engine/render/shadow/LocalShadowGpuTest.kt
+engine/render/shadow/ShadowBudgetTest.kt
 engine/render/shadow/ShadowLayerCacheTest.kt
 engine/render/shadow/ShadowMathTest.kt
 engine/render/state/PipelineCacheTest.kt
