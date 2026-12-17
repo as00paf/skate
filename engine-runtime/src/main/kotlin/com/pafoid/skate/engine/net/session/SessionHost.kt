@@ -45,6 +45,7 @@ internal class SessionHost(
         server.onEvent(SessionEvent.SCENE_LOADED) { id, r -> parts.scenes.onLoaded(id, r.readVarInt()) }
         parts.scenes.drop = ::kick
         parts.link.server = server
+        parts.sync.attach(server)
     }
 
     fun start(port: Int) = server.start(port)
@@ -92,10 +93,14 @@ internal class SessionParts(
     val shared: SharedState,
     val messages: NetMessages,
     val scenes: SceneSync,
+    val sync: SessionObjectSync,
 ) {
+    val objects: NetObjects get() = sync.objects
+
     /** One step's work after the network poll, in the same order on every side. */
     fun step(nowMs: Long) {
         scenes.step(nowMs)
+        sync.step()
         messages.dispatchLocal()
         shared.flush()
     }

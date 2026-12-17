@@ -15,7 +15,7 @@ data class NetConfig(
     val snapshotRate: Int = 20,
     val interpolationDelayMs: Int = 100,
     val maxPlayers: Int = 16,
-    @Transient val protocolVersion: Int = 3,
+    @Transient val protocolVersion: Int = 4,
     /** Server keeps this much per-tick history for lag compensation (0 disables it). */
     val lagCompensationMs: Int = 250,
     /** Each INPUT message repeats this many of the newest unacknowledged inputs (loss tolerance). */
@@ -27,6 +27,10 @@ data class NetConfig(
     val port: Int = 27_015,
     /** Who can find and join a platform (Steam) lobby the host creates. */
     val lobbyVisibility: LobbyVisibility = LobbyVisibility.FRIENDS_ONLY,
+    /** Owner authority: the host refuses an owner's upload faster than this, in m/s. */
+    val maxOwnerSpeed: Float = 80f,
+    /** Owner authority: the host refuses an owner's upload that moved further than this in one update, in m. */
+    val maxOwnerJump: Float = 10f,
 ) {
     init {
         require(snapshotRate in 1..tickRate && tickRate % snapshotRate == 0) { "tickRate must be a multiple of snapshotRate" }
@@ -36,6 +40,8 @@ data class NetConfig(
         require(maxPlayers >= 1) { "maxPlayers must be >= 1" }
         require(interpolationDelayMs >= 0) { "interpolationDelayMs must be >= 0" }
         require(port in 1..65_535) { "port must be 1..65535" }
+        require(maxOwnerSpeed > 0f) { "maxOwnerSpeed must be > 0" }
+        require(maxOwnerJump > 0f) { "maxOwnerJump must be > 0" }
     }
 
     val snapshotIntervalTicks: Int get() = tickRate / snapshotRate
@@ -53,6 +59,26 @@ internal object MessageType {
     const val SNAPSHOT_ACK = 7
     const val INPUT = 8
     const val EVENT = 9
+
+    /** Client to host: poses of the owner-authority objects it owns (unreliable sequenced). */
+    const val OWNER_STATE = 10
+
+    /** Host to everyone: an object's new owner, with its pose and velocities (reliable). */
+    const val OWNER_CHANGE = 11
+
+    /** Host to an owner: an upload was refused, snap to this pose (reliable). */
+    const val OWNER_CORRECTION = 12
+}
+
+/** The flags byte of a spawn message. */
+internal object SpawnFlags {
+    const val OWNER_AUTHORITY = 1
+
+    /** The key is a scene object's guid: clients adopt their own copy instead of spawning. */
+    const val ADOPTED = 2
+
+    fun of(authority: NetAuthority, adopted: Boolean): Int =
+        (if (authority == NetAuthority.OWNER) OWNER_AUTHORITY else 0) or (if (adopted) ADOPTED else 0)
 }
 
 /** Per-object change relative to a baseline: [mask] bit i set means field i changed by [deltas] (in set-bit order). */

@@ -20,6 +20,12 @@ internal class SceneSync(
     private var pending: Pending? = null
     private val queued = ArrayDeque<Pair<String, Int>>()
 
+    /** Runs after a scene this session asked for loaded: on the host after it told the players. */
+    var loaded: () -> Unit = {}
+
+    /** True while a scene the host asked for waits to load here. */
+    val loading: Boolean get() = queued.isNotEmpty()
+
     /** Kicks a player that did not load in time, with a reason. */
     var drop: (id: Int, reason: String) -> Unit = { _, _ -> }
 
@@ -39,6 +45,7 @@ internal class SceneSync(
         epoch++
         pending = Pending(epoch, nowMs + timeoutMs)
         link.toClients(SessionEvent.SCENE_LOAD, SessionCodec.sceneLoad(name, epoch))
+        loaded()
         return true
     }
 
@@ -62,6 +69,7 @@ internal class SceneSync(
             scene = name
             epoch = e
             if (loader(name)) {
+                loaded()
                 link.toHost(SessionEvent.SCENE_LOADED, SessionCodec.int(e))
             } else {
                 link.log("scene '$name' did not load")

@@ -62,7 +62,7 @@ internal class SessionClient(
         stop()
         val e = candidates.getOrNull(++index)
             ?: return Outcome.Failed(JoinMessages.unreachableHost(candidates.first().port))
-        val c = ReplicationClient(transport(e), config = config, spawner = { _, _, _ -> null })
+        val c = parts.sync.newClient(transport(e), config)
         wire(c)
         client = c
         parts.link.client = c

@@ -1,8 +1,17 @@
 package com.pafoid.skate.engine.net.session
 
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.InMemoryNetwork
+import com.pafoid.skate.engine.net.NetAuthority
+import com.pafoid.skate.engine.net.NetBodies
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetState
+import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import org.joml.Vector3f
 
 /** Sessions over one [InMemoryNetwork] stepped together on a fake 60 Hz clock; no sockets. */
 internal class SessionWorld(val config: NetConfig = NetConfig()) {
@@ -14,14 +23,21 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
         val loaded = ArrayList<String>()
         val logs = ArrayList<String>()
         var loads = true
+        val world = FakeWorld()
         val session = NetSession(
             NoOpPlatformServices(name),
-            sceneLoader = { loaded += it; loads },
+            NetWorld(::load, world.entities, world.bodies),
             config = { config },
             joinCodes = joinCodes,
             transports = NetTransports(direct = { net.createTransport() }),
             log = { logs += it },
         )
+
+        private fun load(scene: String): Boolean {
+            loaded += scene
+            if (loads) world.load(scene)
+            return loads
+        }
 
         init { session.addListener { n, d -> events += n to d } }
 
@@ -45,3 +61,73 @@ internal class SessionWorld(val config: NetConfig = NetConfig()) {
 }
 
 internal const val STEP_MS = 16L
+
+/**
+ * A peer's game world without an engine: prefab ids starting with "car" spawn owner-authority objects, others
+ * server-authority ones; the scene "level" holds a gate (server authority) and a parked car (owner authority) with
+ * fixed guids. Bodies record whether they are simulated, where they were placed and their velocities.
+ */
+internal class FakeWorld {
+    val spawned = ArrayList<GameObject>()
+    var scene: List<GameObject> = emptyList()
+    val simulated = HashMap<GameObject, Boolean>()
+    val placed = HashMap<GameObject, Int>()
+    val linear = HashMap<GameObject, Vector3f>()
+    val angular = HashMap<GameObject, Vector3f>()
+
+    val entities = object : NetEntities {
+        override fun spawn(prefabId: String): GameObject = newObject(prefabId).also { spawned += it }
+        override fun despawn(go: GameObject) { spawned -= go }
+        override fun sceneObjects(): List<GameObject> = scene
+    }
+
+    val bodies = object : NetBodies {
+        override fun setSimulated(go: GameObject, simulated: Boolean) { this@FakeWorld.simulated[go] = simulated }
+        override fun place(go: GameObject) { placed[go] = (placed[go] ?: 0) + 1 }
+        override fun velocity(go: GameObject, linear: Vector3f, angular: Vector3f) {
+            this@FakeWorld.linear[go]?.let(linear::set)
+            this@FakeWorld.angular[go]?.let(angular::set)
+        }
+        override fun setVelocity(go: GameObject, linear: Vector3f, angular: Vector3f) {
+            this@FakeWorld.linear[go] = Vector3f(linear)
+            this@FakeWorld.angular[go] = Vector3f(angular)
+        }
+    }
+
+    fun load(name: String) {
+        spawned.clear()
+        scene = emptyList()
+        if (name == LEVEL) {
+            scene = listOf(
+                newObject("gate").also { it.guid = GATE_GUID },
+                newObject("car-parked").also { it.guid = PARKED_GUID },
+            )
+        }
+    }
+
+    /** Moves [go] by [dx] along x and records a velocity of [speed] m/s, as its owner's physics would. */
+    fun drive(go: GameObject, dx: Float, speed: Float = dx * 60f) {
+        go.getComponent<Transform>()!!.translation.x += dx
+        linear[go] = Vector3f(speed, 0f, 0f)
+    }
+
+    fun inScene(guid: String) = scene.single { it.guid == guid }
+
+    private fun newObject(key: String) = GameObject(key).also {
+        it.addComponent(Transform())
+        it.addComponent(NetState())
+        val authority = when {
+            key.startsWith("car") -> NetAuthority.OWNER
+            else -> NetAuthority.SERVER
+        }
+        it.addComponent(NetworkIdentity(prefabId = key, authority = authority))
+    }
+
+    companion object {
+        const val LEVEL = "level"
+        const val GATE_GUID = "guid-gate"
+        const val PARKED_GUID = "guid-parked-car"
+    }
+}
+
+internal fun GameObject.x(): Float = getComponent<Transform>()!!.translation.x

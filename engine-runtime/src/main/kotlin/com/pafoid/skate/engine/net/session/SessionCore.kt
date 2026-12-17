@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 /** A [NetSession]'s state and step: what runs, what happened, and the work handed back from other threads. */
 internal class SessionCore(
     val platform: PlatformServices,
-    sceneLoader: (String) -> Boolean,
+    world: NetWorld,
     val config: () -> NetConfig,
     val joinCodes: JoinCodeService?,
     val transports: NetTransports,
@@ -40,8 +40,10 @@ internal class SessionCore(
 
     init {
         val players = NetPlayers(link)
-        val scenes = SceneSync(link, players, sceneLoader)
-        parts = SessionParts(link, players, SharedState(link), NetMessages(link, players), scenes)
+        val scenes = SceneSync(link, players, world.loadScene)
+        val objects = NetObjects(link, players, world)
+        val sync = SessionObjectSync(link, scenes, world, objects)
+        parts = SessionParts(link, players, SharedState(link), NetMessages(link, players), scenes, sync)
         players.reset(HOST_ID, localName)
     }
 

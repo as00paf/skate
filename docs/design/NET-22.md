@@ -203,6 +203,31 @@ Bullet is not deterministic across machines (NET-01 §2), so a vehicle cannot be
 Owner authority trusts the client with its own position, within the host's checks. Approved by the human (Q1). It
 amends NET-01's "server owns all state" rule; slice 22c adds a note to NET-01 §15.
 
+### 4.1 Built in 22c (NET-27)
+
+- `NetworkIdentity.authority` (`NetAuthority.SERVER | OWNER`, saved, default `SERVER`). `NetConfig.maxOwnerSpeed`
+  and `maxOwnerJump` with clamped edits (`withMaxOwnerSpeed`, `withMaxOwnerJump`). Protocol version 4. The note is
+  NET-01 §16 (§15 was already the NET-03 notes).
+- `engine/net/OwnerAuthority.kt`: `OwnerCodec` (velocities at 1/1024, zigzag varints), `OwnerChecks`, `OwnerTrack`,
+  `simulatesLocally`. `ReplicationServer`: `adopt`, `setOwner`, `ownerVelocity`, `refusedUploads`, owner uploads with
+  corrections, the host takes back a leaver's objects. `ReplicationClient`: owned objects are not interpolated,
+  `sendOwnerStates` (at the snapshot rate), corrections and owner changes, `adopter` and `spawnGate` with
+  `flushPendingSpawns`.
+- `engine/net/NetBodies.kt`: `NetBodies` seam, `RigidBodyNetBodies` (the runtime kinematic switch is
+  `IRigidBodyHandle.isKinematic`, already there: no PHY work needed).
+- `engine/net/session/`: `NetWorld(loadScene, entities, bodies)` is `NetSession`'s second argument (it replaces
+  the scene loader argument); `NetEntities` spawns by prefab id, despawns and lists the scene's NetworkIdentity
+  objects. `session.objects` (`NetObjects`: `spawn`, `despawn`, `setOwner`, `owner`, `isMine`), wired by the internal
+  `SessionObjectSync`.
+- **Scene-object adoption**: the host adopts the scene's NetworkIdentity objects in guid order when it starts hosting
+  and after each `loadScene`. The spawn message carries the object's guid, and clients find their own copy by guid
+  (the net id is still allocated by the host). Spawns wait on clients until they joined and loaded the host's scene,
+  so a late joiner does not spawn into the scene it is about to leave.
+- Not in this slice: the engine's `NetEntities` over SCR-43's `SceneScriptSpawner` and the `ctx.net` facade (22h);
+  `maxOwnerSpeed`/`maxOwnerJump` in the editor's Network settings and `project.setNetConfig` (EDT/CLI). Known
+  limits: the host shows other players' owner-authority objects at the upload rate (20 Hz, smoothed only by the
+  physics frame interpolation); after `leave` a client's proxies stay kinematic until the next scene load.
+
 
 ## 5. Skate online service (Q2, Q3)
 

@@ -1,0 +1,36 @@
+package com.pafoid.skate.engine.net.session
+
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.net.NetBodies
+import com.pafoid.skate.engine.net.RigidBodyNetBodies
+
+/**
+ * The game world a [NetSession] replicates: spawning prefabs by id (the scripts' prefab spawn in the engine) and the
+ * loaded scene's objects. Every peer must resolve the same prefab ids.
+ */
+interface NetEntities {
+    /** Creates [prefabId] in the loaded scene; null (and a log line from the game) when it cannot. */
+    fun spawn(prefabId: String): GameObject?
+
+    fun despawn(go: GameObject)
+
+    /** Objects of the loaded scene that carry a NetworkIdentity: every peer adopts them at scene loads. */
+    fun sceneObjects(): List<GameObject>
+
+    /** No world: nothing spawns, nothing is adopted. */
+    object None : NetEntities {
+        override fun spawn(prefabId: String): GameObject? = null
+        override fun despawn(go: GameObject) = Unit
+        override fun sceneObjects(): List<GameObject> = emptyList()
+    }
+}
+
+/**
+ * The game world of a [NetSession]: how it loads scenes ([loadScene], false when the scene did not load), what it
+ * replicates ([entities]) and how it switches their physics ([bodies]).
+ */
+class NetWorld(
+    val loadScene: (String) -> Boolean,
+    val entities: NetEntities = NetEntities.None,
+    val bodies: NetBodies = RigidBodyNetBodies,
+)

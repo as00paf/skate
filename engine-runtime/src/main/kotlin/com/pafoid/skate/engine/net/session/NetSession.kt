@@ -36,25 +36,28 @@ class NetTransports(
 
 /**
  * A game's online session: host, join by code or address, leave, scene loads for everyone, the player list, shared
- * match state and messages. It outlives scene loads; drive it with [fixedStep] once per fixed step and [frame] once per
- * frame ([NetSessionSystem]). Offline it reports one local player who is the host, so the same game code runs in
- * single player. Results arrive as events ([addListener]): [HOSTED], [CONNECTED], [FAILED], [DISCONNECTED], [CODE]
+ * match state, messages and replicated objects ([objects]). It outlives scene loads; drive it with [fixedStep] once
+ * per fixed step and [frame] once per frame ([NetSessionSystem]). Offline it reports one local player who is the
+ * host, so the same game code runs in single player. Results arrive as events ([addListener]): [HOSTED], [CONNECTED], [FAILED], [DISCONNECTED], [CODE]
  * and the player, shared state and scene events.
  */
 class NetSession(
     platform: PlatformServices,
-    sceneLoader: (String) -> Boolean,
+    world: NetWorld,
     config: () -> NetConfig = { NetSettings.config },
     joinCodes: JoinCodeService? = null,
     transports: NetTransports = NetTransports(),
     log: (String) -> Unit = {},
 ) {
-    private val core = SessionCore(platform, sceneLoader, config, joinCodes, transports, log)
+    private val core = SessionCore(platform, world, config, joinCodes, transports, log)
     private val starter = SessionStarter(core)
 
     val players: NetPlayers get() = core.parts.players
     val shared: SharedState get() = core.parts.shared
     val messages: NetMessages get() = core.parts.messages
+
+    /** Spawning for everyone, owners ([NetObjects.setOwner]) and [NetObjects.isMine]. */
+    val objects: NetObjects get() = core.parts.objects
 
     val status: NetStatus get() = core.status
 
