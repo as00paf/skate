@@ -5,4 +5,5 @@ mount.scenario.json
 ollie.scenario.json
 push.scenario.json
 steer.scenario.json
+swim.scenario.json
 walk.scenario.json

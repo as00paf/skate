@@ -63,32 +63,64 @@ onUpdate { ctx, dt ->
 }
 ```
 
-Scripts cannot receive button clicks or move the UI focus in this engine version. Build script-driven menus out of
-text elements instead: the script keeps the selected index, reads the navigation actions (`ui.up`, `ui.down`,
-`ui.confirm`, `ui.cancel`, bound to arrows, Enter, Escape and the gamepad), recolours the selected entry and acts on
-confirm (`ctx.scene.load` for "Play", `ctx.saves` for "Continue").
+## Menus: options and Continue
+
+Buttons talk to scripts: a click, a tap, or `ui.confirm` (Enter, gamepad A) on the focused button sends the
+`ui.clicked` event with the button's entity; arrows and the gamepad move the focus between buttons. Build the menu
+from `BUTTON` elements, name each one, set its `UIButtonComponent` `labelKey` to a string key, and react by name.
+`ctx.game` changes what the built-in pause menu changes: `masterVolume` (0 to 1, clamped), `setLanguage("fr")` (the
+text switches at once and the choice is kept for the next run; false for a bad code) and `quit()` (the exported
+game closes, editor Play stops).
 
 ```kotlin
-val ENTRIES = listOf("MenuPlay", "MenuQuit")
-var selected = 0
-var uiContext = -1
+// MainMenu scene: one script on the canvas.
+fun showVolume(ctx: ScriptContext) {
+    text(ctx, "VolumeText")?.args = listOf(Math.round(ctx.game.masterVolume * 100).toString())
+}
 
-onCreate { ctx -> uiContext = ctx.input.pushContext("ui") }
-onUpdate { ctx, dt ->
-    if (ctx.input.wasActionPressed("ui.down")) selected = (selected + 1) % ENTRIES.size
-    if (ctx.input.wasActionPressed("ui.up")) selected = (selected + ENTRIES.size - 1) % ENTRIES.size
-    ENTRIES.forEachIndexed { i, name ->
-        text(ctx, name)?.color = if (i == selected) Vector4f(1f, 0.8f, 0.2f, 1f) else Vector4f(1f, 1f, 1f, 1f)
-    }
-    if (ctx.input.wasActionPressed("ui.confirm") && selected == 0) {
-        ctx.input.popContext(uiContext)
-        ctx.scene.load("Level1")
+onCreate { ctx ->
+    showVolume(ctx)
+    ctx.events.on("ui.clicked") { click ->
+        when ((click as ScriptUiClick).entity.name) {
+            "NewGameButton" -> { ctx.saves.data["at"] = null; ctx.scene.load("Level1") }
+            "ContinueButton" -> if (ctx.saves.load("slot1")) ctx.scene.load(ctx.saves.data["level"] as? String ?: "Level1")
+            "VolumeDownButton" -> { ctx.game.masterVolume -= 0.1f; showVolume(ctx) }
+            "VolumeUpButton" -> { ctx.game.masterVolume += 0.1f; showVolume(ctx) }
+            "LanguageButton" -> ctx.game.setLanguage(if (ctx.game.language == "fr") "en" else "fr")
+            "QuitButton" -> ctx.game.quit()
+        }
     }
 }
 ```
 
-(`import org.joml.Vector4f` at the top of the script.) The script's input context is popped for you when the
-script is destroyed.
+`ctx.saves.data` is the game's own values (numbers, text, booleans, `Vector3f`, lists, maps), shared by every
+script across scenes, written into every slot (`ctx.saves.save` and the pause menu's Save) and put back by
+`ctx.saves.load` and the pause menu's Load. A slot does not remember the scene, so keep the level's name in the
+data. `ctx.saves.exists("slot1")` tells whether there is anything to continue. The level reads the data when it
+starts, and again on `saves.loaded` (sent after every load, the pause menu's too):
+
+```kotlin
+// Level1: the player's script. `save` is an action in the project's input actions.
+fun restore(ctx: ScriptContext) {
+    (ctx.saves.data["at"] as? Vector3f)?.let { ctx.entity.getComponent<ScriptRigidBody>()?.teleport(it) }
+}
+
+onCreate { ctx ->
+    ctx.saves.data["level"] = "Level1"
+    restore(ctx)
+    ctx.events.on("saves.loaded") { restore(ctx) }
+}
+onUpdate { ctx, dt ->
+    if (ctx.input.wasActionPressed("save")) {
+        ctx.saves.data["at"] = Vector3f(ctx.entity.transform.position)
+        ctx.saves.save("slot1")
+    }
+}
+```
+
+(`import org.joml.Vector3f` at the top.) Lua and TypeScript use `saves.get(key)`, `saves.set(key, value)`
+and `saves.remove(key)` for the data. Put the button labels and `VolumeText` (`options.volume=Volume  %s`)
+in `strings.properties` and `strings_fr.properties` like any other text.
 
 ## The built-in pause menu
 
@@ -137,6 +169,8 @@ Then add the French strings, offer both languages and build the UI in one batch 
 - A `%d` placeholder: `args` are strings, so use `%s`.
 - Forgetting the canvas: an element outside any canvas is not drawn. `entity.createUi` handles it; moving an element
   with `entity.reparent` out of the canvas breaks it.
+- Continue that loads the slot and stays in the menu: a slot holds the data, not the scene. Load the level named
+  in the data, and read the data in the level's `onCreate` (its `saves.loaded` handler does not exist yet).
 - Fixed pixel positions from the centre for HUD items: they drift off screen on other aspect ratios.
 
 ## References

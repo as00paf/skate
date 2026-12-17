@@ -60,6 +60,8 @@ data class CaptureRequest(
     val framesDir: File = outDir,
     val sequence: Boolean = false,
     val sheetShots: List<Int>? = null,
+    /** Locale of the game UI text; null keeps the host's current one. */
+    val language: String? = null,
 ) {
     init {
         require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }

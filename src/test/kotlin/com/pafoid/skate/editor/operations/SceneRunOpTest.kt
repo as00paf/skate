@@ -137,6 +137,43 @@ class SceneRunOpTest {
         assertTrue(session.engine.logger.logs.any { "hello from the run" in it.message }, "logs.list shows it")
     }
 
+    /** `ctx.scene.restart()` restores the scene headless, as the exported game does. */
+    @Test
+    fun SceneRun_ScriptRestart_RestoresTheSceneAsItWasWhenTheRunStarted() = withScript(
+        "Restarter",
+        """
+        function onUpdate(ctx, dt)
+          local p = ctx.entity.transform.position
+          p.x = p.x + dt
+          if p.x >= 1 then ctx.scene.restart() end
+        end
+        """.trimIndent(),
+    ) {
+        // Frames 1 and 2 reach x = 1 and ask for the restart, applied once frame 2 is done; frame 3 plays the
+        // restored scene. Without a restart x would end at 1.5.
+        val result = run(buildJsonObject { put("frames", 3); put("dt", 0.5); put("track", "Restarter") })
+        assertTrue(result is OpResult.Ok, "$result")
+        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
+        val x = tracked["Restarter"]!!.jsonArray[0].jsonPrimitive.float
+        assertTrue(x < 1f, "the scene went back to x = 0 and played on from there: x = $x")
+        assertTrue(session.engine.logger.logs.any { "Restarted scene" in it.message }, "the run logs the restart")
+        val sessionX = session.entity(session.scenes.single(), "Restarter").getComponent<Transform>()!!.translation.x
+        assertEquals(0f, sessionX, "the session's scene did not move")
+    }
+
+    /** A run's saves go to the play engine's own folder, never the player's save folder. */
+    @Test
+    fun SceneRun_ScriptSaves_GoToTheRunsOwnFolder() = withScript("Saver", "function onCreate(ctx) ctx.saves.save('cli27') end") {
+        val result = run(buildJsonObject { put("frames", 1) })
+        assertTrue(result is OpResult.Ok, "$result")
+        val play = session.playEngine()
+        val savesDir = play.savesDir!!
+        assertEquals(savesDir, play.engine.gameSaves!!.store.directory, "the engine saves in the run's folder")
+        assertTrue(File(savesDir, "cli27.sksave").isFile, "the script's save is there")
+        val tmp = File(System.getProperty("java.io.tmpdir")).absolutePath
+        assertTrue(savesDir.absolutePath.startsWith(tmp), savesDir.path)
+    }
+
     @Test
     fun SceneRun_RefusesBadArguments() {
         if (!session.projects.hasProject()) create()

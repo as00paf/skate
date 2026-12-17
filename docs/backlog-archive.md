@@ -454,6 +454,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 107b of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged): GlProgramTracker, GlApiStateOps, GlPassOps, GlProgramBuilder, GlUniformWriter, GlFramebuffer, GlEnums, GlSampler with unit tests on FakeGlesApi; desktop uses them.
   - Done when: helper unit tests; desktop render GPU classes green.
   - Deps: REN-116
+- [x] **REN-118** `P2` Review AND-31 (REN-107c): GL ES backend on the glcommon helpers
+  - Do: (AND-31 NEEDS REN) review commit 94f4dad63 on agents/android: GL ES classes on glcommon helpers, GlesStateOps/GlesPrograms/GlesShaderParams deleted, GlesFormats duplicate maps removed, Gles reduced to GL ES-only constants. Write findings to docs/design/REN-107.md (107c review) or a NEEDS AND line.
+  - Done when: review recorded; blocking findings filed as AND tasks.
+  - Deps: AND-31
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -2090,6 +2094,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: skate components register like swim's, saved scenes load unchanged, and the guard exception is gone.
   - Cross-domain edits awaiting owner review at next integration: QA's boundary guard, EDT's ComponentCategory/AddableComponents, CLI's GameComponentsCliTest.
   - Deps: TLG-90
+- [x] **GPL-98** `P2` SkateLandingLookSystem reads linearVelocity on a kinematic skater during swim climb-out (Bullet assertion under -ea)
+  - Do: (SMP-16 NEEDS GPL) SkateLandingLookSystem.update (SkateLandingLook.kt:70) reads RigidBody3D.linearVelocity while a swim climb-out has made the skater's body kinematic; libbulletjme's PhysicsRigidBody.getLinearVelocity asserts dynamic under -ea (test JVMs), so any full-engine test of the climb-out crashes at the climb start. Skip or use a kinematic-safe velocity while kinematic.
+  - Done when: a full-engine test runs a swim climb-out under -ea without the assertion; landing look unchanged on normal landings.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2394,6 +2401,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-136 NEEDS SCR) update the ctx.scene.restart() wording in docs/scripting-api.md:13 and ScriptApi.kt:159 to 'an exported game restores the current scene as it was when it became current'; regenerate script-api.md if generated.
   - Done when: both texts updated; script API doc sync test green.
   - Deps: TLG-136
+- [x] **SCR-42** `P2` Script API list: ScriptMaterial, ScriptUiText, ScriptAudioSource in ApiIndex with doc strings
+  - Do: (CLI-28 NEEDS SCR, QA-53 G8) add ScriptMaterial::class, ScriptUiText::class and ScriptAudioSource::class to the API list in engine-runtime scripting/completion/ApiIndex.kt, with doc strings on their members (UiText key/args/visible/color, Material color/emissive, AudioSource), so script-api.md and editor completion include them; regenerate the kit (AiKitSyncTest).
+  - Done when: script-api.md and the kit list the three types; ScriptingApiDocTest and AiKitSyncTest green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3705,6 +3715,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (SCR-39 NEEDS TLG) GameMain.installGameUi captures launchState once at launch, so after a script switches scenes, Restart (pause menu and ctx.scene.restart()) restores the start scene's snapshot into the current scene. Snapshot on SceneAction.Changed, or reload the current scene from the pack (PackedScenes in ProjectRuntime loads by name).
   - Done when: a packed two-scene game test: switch to scene 2, Restart, and scene 2 is restored (not scene 1's state).
   - Deps: SCR-39
+- [x] **TLG-115** `P1` TLG-106 A3: move utils, platform, environment and terrain (68) tests to :engine-runtime
+  - Do: slice A3 of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): pure git mv with skate-move.py at a round boundary, with the files' detekt baseline entries.
+  - Done when: same test totals before/after; architecture.* green.
+  - Deps: TLG-113
+- [x] **TLG-131** `P3` build.sh scenario: run scenario files against the worktree's dist build without Gradle
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 TLG-d) own lane, GPU-serial only for rendering scenarios.
+  - Done when: Feature Showcase scenarios run in under 2 min with no Gradle task in the log.
+  - Deps: CLI-18
+- [x] **TLG-135** `P2` build.sh run editor --input <timeline> (SKATE_EDITOR_INPUT)
+  - Do: (EDT-206 NEEDS TLG) copy the timeline into the job, set SKATE_EDITOR_INPUT (WSLENV, Windows path) like --script; the result checks the [editor-launch] input timeline playing line.
+  - Done when: builder tests cover it; run editor --project <parkour project> --play --input docs/testing/EDT-206-jump.jsonl --shot 1.5 shows the player in the air.
+  - Lead 2026-12-17: code 62efa86cb on agents/tooling, builder tests green; real acceptance run after the round merges and builder.sh restart puts the builder on it.
+  - Lead 2026-12-17: run lane verified on master's builder (timeline plays, job passes, docs/testing/TLG-135.md aa250c6d9); the 'player in the air' screenshot moved to GPL-99 (Parkour camera / jump).
+  - Deps: EDT-206
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3953,6 +3977,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-71** `P1` ProjectLifecycleEndToEndTest export wait fails on the nightly coverage job (60 s wall-clock deadline)
   - Do: (lead, 2026-12-17) nightly CI run 50069896919 (coverage job: jacoco, Windows, 30 min) failed Lifecycle_6 'export never finished (phase RUNNING)' at ProjectLifecycleEndToEndTest.kt:329; 7 and 8 fail on unset lateinits and 9 on 'wizard issues: []' because wizard.reset() never runs after 6 fails. The same test passes on the PR test shards and passed on the three earlier nightlies (coverage runtime crept 20 -> 30 min). Measure the PACK_ONLY export time with and without jacoco to rule out a real slowdown (ProjectExporter/AssetsPacker changed in recent rounds); replace the wall-clock deadline with one that holds under coverage (job-progress based or a generous bound), and reset the wizard in a finally so one failure does not cascade into test 9.
   - Done when: the export wait has no load-sensitive wall-clock bound, a failure in Lifecycle_6 does not fail Lifecycle_9, the measured export time (plain vs jacoco) is in the DONE line, and the coverage job passes (gh workflow run on the integration branch or the next nightly).
+- [x] **QA-69** `P3` Port slow pseudo-integration tests to scenarios
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 QA-c) list the slowest test classes (FeatureShowcaseSmokeTest, *RealAssetsTest, GameStartupTest...), move those testing user-visible behaviour to scenarios, delete the ported classes.
+  - Done when: ported classes deleted, scenarios cover their assertions, unit wall time drops by the measured amount.
+  - Lead 2026-12-17: GPL-98 added the landing-look-under-climb-out (-ea) regression to SkaterSwimMainSceneTest; keep that coverage (move it or keep that case) when deleting the class.
+  - Deps: QA-68
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4168,6 +4197,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the doc is updated; one valid confirmation run (thermal 0, power-save off, app in front) is recorded.
   - AND-27: docs/android.md also still gives the short serial 37301FDJG004HB; the device lane needs --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
   - Deps: AND-27
+- [x] **AND-31** `P3` REN-107c: GL ES classes use the glcommon helpers
+  - Do: slice 107c of docs/design/REN-107.md (approved by the lead 2026-12-16; on agents/render until merged) (REN reviews): GL ES classes switch to the helpers; GlesStateOps and GlesPrograms deleted. AND agrees to the note first.
+  - Done when: rhi.gles.* unit tests, GlesBackendGpuTest, GlesShowcaseParityGpuTest, Android instrumented tests green.
+  - Deps: REN-117
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -4264,6 +4297,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: in one skate test session, a headless scenario run after a scene.capture crashes the JVM: DestructionSystem → DebrisSystem.shatter → RuntimeMeshPool.upload → glGenBuffers, 'No context is current' (SMP-12). Keep GL work on a thread with a current context, or skip GPU uploads in headless runs.
   - Done when: a test runs a capture scenario then a headless one in one session without crashing; skate test on a fresh Feature Showcase passes all scenarios in one run.
   - Deps: CLI-19
+- [x] **CLI-6** `P1` Project AI kit: implement the approved CLI-5 slices
+  - Do: (phase 61, docs/plans/phase-61.md) carry out docs/design/CLI-5.md once approved: the lead splits this into per-owner slices (CLI, SMP, ...) and closes this task when they are done.
+  - Done when: New Project generates the new kit, its sync test passes, and every CLI-5 slice is done.
+  - Result (lead, 2026-12-17): every docs/design/CLI-5.md slice row is done: CLI-5a CLI-7, CLI-5b CLI-8, SMP-a/b SMP-6/SMP-7, SMP-c SMP-8, SCR SCR-25, INP INP-31, REN REN-102, CLI-5c CLI-9, CLI-5d CLI-10, CLI-5e CLI-11, TLG TLG-94, EDT EDT-196, QA QA-53; eval follow-ups tracked as CLI-27/28/30/31, SMP-14/15, SCR-40.
+  - Deps: CLI-5, CLI-7, CLI-8, SMP-6, SMP-7, SMP-8, SCR-25, INP-31, REN-102, CLI-9, CLI-10, CLI-11, TLG-94, EDT-196, QA-53
+- [x] **CLI-27** `P2` Headless ctx.scene.restart() works (BUG-037); test runs use their own save folder
+  - Do: (QA-53 G4, G16, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) restart() is a no-op headless, so 'R restarts' can't be checked; test/scenario runs share the player's real save folder.
+  - Done when: a headless test restarts a scene; test runs write saves under their job/temp folder.
+- [x] **CLI-28** `P2` AI-kit CLI papercuts: undefined-actions warning, script-api.md gaps, capture language, absolute engine paths
+  - Do: (QA-53 G5/BUG-038, G8, G11, G12, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) false 'undefined actions' warning in project.play (INP reviews); script-api.md misses ScriptUiText and ScriptMaterial.color; scene.capture has no language option; entity.get shows engine refs as absolute paths.
+  - Done when: each item fixed with a test or doc check; AiKitSyncTest green.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -4318,3 +4362,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (QA-53 G9, G10, G13, G14, docs/audit/CLI-5-kit-eval.md (agents/qa 972aba721 until merged; bugs in docs/bugs.md)) worked vehicle example in skate-physics, player-character recipe, sub-agent report limit enforced or relaxed, rule that one session edits a scene at a time, drop 'dry-run saves nothing' until BUG-034 is fixed.
   - Done when: kit files updated; AiKitSyncTest green.
   - Also (PHY-71 NEEDS SMP): the worked vehicle example shows maxPitchRollAngle; the player-character recipe uses CharacterBody3D (no angular damping or upright script).
+- [x] **SMP-15** `P2` AI kit skate-game-ui: options-menu recipe (volume, language, quit) and Continue with ctx.saves.data
+  - Do: (SCR-40 NEEDS GUI, QA-53 G6) skate-game-ui SKILL.md (kit templates and docs/ai-kit copies) gets an options-menu recipe using ctx.game.masterVolume, ctx.game.setLanguage and ctx.game.quit, plus ctx.saves.data with the saves.loaded event for Continue. Dispatch after SCR-40 is on master.
+  - Done when: kit files updated; AiKitSyncTest and AiKitProseTest green.
+  - Deps: SCR-40
+- [x] **SMP-16** `P3` Three scenarios for QA-69: vehicle brake, vehicle steer, MainScene swim
+  - Do: (QA-69 NEEDS SMP) add templates/showcase/scenarios/areas/vehicle-brake.scenario.json (showcase.drive 1 s, then showcase.brake 1 s; the car stops short of where the assist would stop it), vehicle-steer.scenario.json (reverse, then showcase.drive + showcase.steer right 2 s; the car ends off its straight line towards -X), and templates/skate/scenarios/swim.scenario.json (ride into the basin, swim, recall the board, climb out; skater on the floor past BASIN_NORTH_Z, board beside him). Details: docs/design/QA-69.md §4 (git show 9e3d4fcfa:docs/design/QA-69.md until merged).
+  - Done when: the three scenarios pass under skate test on fresh projects and fail when the behaviour breaks (show one deliberate break).
+- [x] **SMP-17** `P3` docs/samples.md Vehicle row: point to the vehicle scenarios, not the deleted FeatureShowcaseDrivingTest
+  - Do: (QA-69 NEEDS SMP) docs/samples.md (Vehicle row) names FeatureShowcaseDrivingTest, which QA-69 deleted; point it to the vehicle-drive/brake/steer scenarios.
+  - Done when: docs/samples.md names the scenarios; no doc names a deleted test class (grep).
+  - Deps: QA-69

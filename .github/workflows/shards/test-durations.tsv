@@ -36,7 +36,6 @@ com.pafoid.skate.architecture.ProjectRelativePathsGuardTest	8.4
 com.pafoid.skate.engine.scripting.KotlinScriptHostTest	8.4
 com.pafoid.skate.editor.ui.windows.project.ExportDialogSettingsTest	8.3
 com.pafoid.skate.templates.ProjectCreatorTest	8.2
-com.pafoid.skate.game.samples.FeatureShowcaseDrivingTest	8.0
 com.pafoid.skate.templates.MarbleRunPlayTest	7.9
 com.pafoid.skate.engine.scripting.ScriptTeleportTest	7.9
 com.pafoid.skate.game.samples.FeatureShowcaseVehicleTest	7.4
@@ -75,7 +74,6 @@ com.pafoid.skate.architecture.EditorStringKeysTest	3.9
 com.pafoid.skate.editor.imgui.components.ComponentInspectorStackGuardTest	3.9
 com.pafoid.skate.editor.shell.ShellSessionTest	3.9
 com.pafoid.skate.engine.gameplay.skate.player.SkateAnimationFromDiskTest	3.9
-com.pafoid.skate.engine.gameplay.skate.player.SkaterSwimMainSceneTest	3.8
 com.pafoid.skate.editor.imgui.components.TerrainInspectorRenderTest	3.8
 com.pafoid.skate.engine.assets.navigation.NavAssetsTest	3.7
 com.pafoid.skate.engine.physics3d.VehicleScenarioTest	3.5

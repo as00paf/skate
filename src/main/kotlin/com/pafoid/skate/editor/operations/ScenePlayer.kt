@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -74,8 +75,19 @@ class ScenePlayer(val dt: Float, val timeline: InputTimeline? = null) {
  * AI, scripts) and the scene. `scene.run` plays on a [HeadlessPlayEngine], `scene.capture` on the render host's
  * engine, which also draws; both step the same way, so a capture shows the frame `scene.run` simulated.
  */
-class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
+class EnginePlayWorld(private val engine: Engine, loaded: Scene) : PlayWorld {
     override val input: InputSystem? = engine.systemManager.getSystem<InputSystem>()
+
+    /**
+     * The scene the run plays: the loaded copy, and from [stop] on the scene current when the run ended, which a
+     * restart (`ctx.scene.restart()`) or a script's scene load may have replaced.
+     */
+    var copy: Scene = loaded
+        private set
+
+    /** While the copy runs: Restart restores the current scene as the exported game does. */
+    private var restart: PlaySceneRestart? = null
+    private var previousRestart: (() -> Unit)? = null
 
     /** One edit-mode frame (dt 0) that simulates nothing: world matrices, bodies and resources settle. Frame 0. */
     fun settle() {
@@ -98,9 +110,34 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
      */
     override fun start() {
         engine.random.restart()
+        installRestart()
         engine.runtimePlaying = true
         copy.isRunning = true
         startScripts()
+    }
+
+    /**
+     * The engine's Restart (pause menu and `ctx.scene.restart()`, run once the frame is done) restores the current
+     * scene as it was when it became current, then replays the run's random values, as the exported game does.
+     */
+    private fun installRestart() {
+        val sceneRestart = PlaySceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
+        restart = sceneRestart
+        previousRestart = engine.pauseActions.restart
+        engine.pauseActions.restart = {
+            val name = engine.sceneManager.currentScene?.name
+            if (sceneRestart.restart()) {
+                engine.random.restart()
+                engine.logger.log("Restarted scene $name", LogLevel.ACTION)
+            }
+        }
+    }
+
+    private fun removeRestart() {
+        restart?.close()
+        restart = null
+        previousRestart?.let { engine.pauseActions.restart = it }
+        previousRestart = null
     }
 
     /**
@@ -120,6 +157,8 @@ class EnginePlayWorld(private val engine: Engine, val copy: Scene) : PlayWorld {
     override fun step(dt: Float) = engine.update(dt)
 
     override fun stop() {
+        if (restart != null) engine.sceneManager.currentScene?.let { copy = it }
+        removeRestart()
         engine.runtimePlaying = false
         copy.isRunning = false
         input?.stopTimeline()
@@ -161,15 +200,21 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
     /** Script errors of the run in progress; null between runs. */
     private var scriptErrors: MutableList<ScriptError>? = null
 
+    /** The runs' save folder ([RunSaves]): kept across this engine's runs, deleted with it. */
+    var savesDir: File? = null
+        private set
+
     init {
         try {
             engine.logger.consoleSink = { _, _ -> }
             engine.startHeadless()
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to run it")
+            savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
         } catch (e: Exception) {
             runCatching { engine.destroy() }
+            RunSaves.delete(savesDir)
             throw e
         }
     }
@@ -207,7 +252,13 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
         entries.drop(start).forEach { to.log(it.message, it.level, it.source, throwable = it.throwable) }
     }
 
-    override fun close() = engine.destroy()
+    override fun close() {
+        try {
+            engine.destroy()
+        } finally {
+            RunSaves.delete(savesDir)
+        }
+    }
 }
 
 /** The `input` option of the scene operations: a timeline file, or the timeline itself (JSONL or a JSON array). */

@@ -1,18 +1,27 @@
 package com.pafoid.skate.engine.gameplay.skate.player
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.ik.IkPreset
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.physics3d.ColliderShape
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class SkateLandingLookTest {
 
@@ -106,5 +115,39 @@ class SkateLandingLookTest {
         assertTrue(lookChain.enabled)
         assertEquals(LANDING_GOAL, lookChain.goal)
         assertEquals(expected.filterNot { it in feet.map { f -> f.copy(enabled = true) } }, setup.chains.filter { it.enabled })
+    }
+
+    /** As through a swim climb-out, where the skater's body is kinematic. */
+    @Test
+    fun LandingLookSystem_KinematicBulletBody_ReadsNoVelocityFromTheBackend() {
+        val physics = PhysicsBackends.create(PhysicsBackend.BULLET)
+        val systems = SystemManager()
+        try {
+            val handle = physics.createRigidBody(ColliderShape.Box(Vector3f(0.3f, 0.9f, 0.3f)), 70f)
+            handle.isKinematic = true
+            // The instrument: libbulletjme asserts on a kinematic body's velocity only under -ea.
+            assertThrows<AssertionError>("assertions are off: this test would prove nothing") { handle.linearVelocity }
+
+            val skater = GameObject("Skater").withSkateComponents()
+                .addComponent(Transform(Vector3f(0f, 2f, 0f)))
+                .addComponent(IkSetup())
+                .addComponent(RigidBody3D(70f).apply { rawBody = handle })
+            skater.skater.rider.mounted = true
+            skater.skater.skate.state = SkateState.AIR
+            val scene = Scene("ClimbOut").apply { addChild(skater) }
+            systems.addSystem(SkateLandingLookSystem())
+            systems.start()
+            systems.loadScene(scene)
+            scene.isRunning = true
+            repeat(3) { systems.update(1f / 60f) }
+
+            // Still for the look: it lands straight below, at the take-off height (its first airborne frame).
+            val goal = skater.getComponent<IkSetup>()!!.goals.getValue(LANDING_GOAL).position
+            assertEquals(0f, goal.x, 1e-4f)
+            assertEquals(0f, goal.z, 1e-4f)
+        } finally {
+            systems.destroy()
+            physics.destroy()
+        }
     }
 }

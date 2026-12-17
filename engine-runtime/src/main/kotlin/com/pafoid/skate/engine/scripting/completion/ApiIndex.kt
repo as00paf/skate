@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -30,6 +32,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
 import kotlin.reflect.KClass
@@ -72,6 +75,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptAudioSource::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -190,6 +194,18 @@ internal object Docs {
         "ScriptHealth.current" to "Current health (read only).",
         "ScriptHealth.max" to "Maximum health (read only).",
         "ScriptHealth.dead" to "True once current health reached 0.",
+        "ScriptMaterial.color" to "Base color, RGBA in [0, 1]; reads a copy, assign to change it.",
+        "ScriptMaterial.emissive" to "Emissive color, RGB (black = no glow); reads a copy, assign to change it.",
+        "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
+        "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
+        "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
+        "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptAudioSource.volume" to "Playback volume, clamped to [0, 1].",
+        "ScriptAudioSource.loops" to "True to restart the clip when it ends.",
+        "ScriptAudioSource.isPlaying" to "True while the clip plays (false when stopped or paused).",
+        "ScriptAudioSource.play" to "Plays the clip from the start, or resumes it when paused.",
+        "ScriptAudioSource.stop" to "Stops playback and rewinds to the start.",
+        "ScriptAudioSource.pause" to "Pauses playback; play() resumes it.",
         "ScriptInput.isKeyDown" to "True while the key (GLFW key code) is held.",
         "ScriptInput.isKeyPressed" to "True on the frame the key was pressed.",
         "ScriptInput.isKeyReleased" to "True on the frame the key was released.",

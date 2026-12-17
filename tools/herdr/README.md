@@ -122,7 +122,9 @@ tools/herdr/build.sh run editor --project <dir> --play --seconds 30             
 tools/herdr/build.sh run game --bin <project>/builds/game.bin                                # an exported game
 tools/herdr/build.sh run editor --project <dir> --script docs/testing/EDT-205.jsonl --seconds 45   # UI script (TLG-132)
 tools/herdr/build.sh run game --bin <project>/builds/game.bin --input jump.jsonl --shot 1     # input timeline (TLG-130)
+tools/herdr/build.sh run editor --project <dir> --play --input jump.jsonl --shot 1.5            # editor Play (TLG-135)
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
+tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...                     # skate test on the dist install (TLG-131)
 ```
 
 - Test policy (TLG-127, human-approved in `docs/audit/2026-12-16-testing-load.md` §2): CI is the unit check, the
@@ -244,8 +246,13 @@ tools/herdr/build.sh dist                                                       
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
   `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from its first frame; the game's own log goes
-  to `<job>/game-log.txt`. The editor's Play takes no timeline yet. Both travel as `run.script` / `run.input`: restart
-  the builder after this lands (TLG-78).
+  to `<job>/game-log.txt`. Both travel as `run.script` / `run.input`: restart the builder after this lands (TLG-78).
+- Editor input timeline (TLG-135): `build.sh run editor --project <dir> [--play] --input <timeline>` copies the
+  timeline into the job (`input.jsonl`) and sets `SKATE_EDITOR_INPUT` to it; the editor (EDT-206) plays it from the
+  first frame of the launch project's first Play (`--play`, or a `--script` that presses Play). `--project` is
+  required. The result lists the editor's `[editor-launch]` input timeline lines and `input timeline: playing (N
+  events)`, `not played: <why>` or `read, but Play never started`; the job fails unless it is `playing`. It travels as
+  `run.editor_input`, so a builder from before TLG-135 refuses it: restart the builder after this lands.
 - Editor user data in run jobs (TLG-100): `run editor` gives the editor its own settings folder, `<job>/userdata`
   (`JAVA_TOOL_OPTIONS=-Dskate.userDataDir=...`), holding a copy of the human's `editor.config` (last project,
   preferences) and no layout. The editor saves its settings and layout there as it closes, so a run never rewrites the
@@ -275,6 +282,20 @@ tools/herdr/build.sh dist                                                       
   (`build.sh android template`). A running builder older than this refuses the request (`would drop dist`, TLG-78).
   Overrides: `SKATE_BUILDER_DIST_SHELL` (runs a launcher, given `bin/<name>`; tests use `bash`),
   `SKATE_BUILDER_DIST_SMOKE_S` (default 120; a launcher that does not answer is stopped with its Windows JVM), and a `bin/skate` whose main class is not the CLI is never run (an older distribution's `bin/skate` opened the editor).
+
+- Scenarios (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs `skate
+  test` (CLI-18, `docs/scenarios.md`) from the worktree's dist install (`build.sh dist` first; the client refuses until
+  one is there), through `builder.py scenario-run`: no Gradle task, no tree snapshot, no host-failure retry. The
+  project is a folder holding one `.skateproject` (relative to the worktree); scenario files are relative to the
+  worktree or the project, and none means every `Scenarios/**/*.scenario.json`. The `scenario` lane has its own two
+  slots (`SKATE_BUILDER_SCENARIO_SLOTS`) beside the Gradle ones, still one job per worktree; it is GPU-serial (never
+  beside gpu, device, run or another rendering scenario job) only when a chosen scenario renders: `expect.images`, or
+  `seconds` with `--windowed`. The result prints `scenarios: P passed, F failed, S skipped`, one line per scenario,
+  `FAILED <path>:<line>: <expectation>: <detail>` per failed expectation, `GPU-serial:` and the commit the install was
+  built from, with a warning when it is not the worktree's HEAD (uncommitted changes are never in the install). The
+  job fails when `skate test` exits non-zero or prints no results; a timeout (`SKATE_BUILDER_TIMEOUT_SCENARIO`, 900 s)
+  or a cancel stops the install's Windows JVM. It travels as `scenario` on its own lane: a builder from before
+  TLG-131 refuses it (`would drop scenario`); restart the builder after this lands.
 
 - Stale builder (TLG-78): the builder runs the `builder.py` it read at start, so a master change reaches it only after a restart. `state.json` records that file's sha256 and the request fields the server reads. When the hash differs from master's `tools/herdr/builder.py`, every request and `status` print `warning: skate-builder runs ...`; the job still runs. A request with a field the running builder would drop (say `env` from `--rhi`) is refused with exit 2 and nothing is queued. Fix (lead only, TLG-126): `tools/herdr/builder.sh restart`. It drops a `restart` marker in the spool and returns at once; the builder then starts no new job (`status` shows `restarting`), lets the running jobs end (retries included), and re-execs itself (same pid, so the `builder` tab stays attached) on the `builder.py` now on disk at the path it was started from, which is master's when the lead's checkout is on master. Requests submitted meanwhile wait in the queue, and their clients keep waiting; the new builder picks the queue up. With four agents queueing the builder is rarely idle, so the lead does not watch for a gap. Because the pid stays the same, `status` prints `serving builder.py <sha> since <time>`, and after a re-exec `(re-exec #n in pid P, from builder.py <old sha>)`; each re-exec also appends a line to `restarts.log` in the spool (TLG-134). A failed exec is logged as `ALERT` and the old builder keeps serving. A marker left over when a builder starts is spent by that start. `build.sh restart` is refused (exit 2): only `builder.sh` restarts. A builder started before TLG-126 cannot drain: `builder.sh restart` refuses it (exit 2) and the first move to the new code is one restart by hand. Restarting by hand (`builder.sh serve` in the `builder` tab) still works, but jobs running then are killed and re-queued.
 - Test environment: `--rhi vulkan|gl` sets `SKATE_RHI` (`vulkan` / `opengl`), `--ci` sets `CI=true`, for `test`,
