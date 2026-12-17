@@ -133,6 +133,8 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         val before = logs.lastOrNull()
         val scriptErrors = ArrayList<String>().also { host.scriptErrors = it }
         try {
+            // Before the scene loads, so its UI text resolves in the requested language.
+            request.language?.let(engine.gameLocale.strings::setLocale)
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
             val world = EnginePlayWorld(engine, copy)

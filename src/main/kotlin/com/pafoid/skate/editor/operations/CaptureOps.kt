@@ -5,6 +5,8 @@ import com.pafoid.skate.editor.operations.QueryOps.runStats
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.render.capture.CaptureCamera
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -32,6 +34,7 @@ object CaptureOps {
         val input: String?,
         val sheet: Boolean,
         val out: String?,
+        val language: String? = null,
     )
 
     val capture = object : Operation<Capture>(
@@ -67,6 +70,7 @@ object CaptureOps {
                 input = args.optString("input"),
                 sheet = args.bool("sheet", shots.size > 1),
                 out = args.optString("out"),
+                language = args.optString("language"),
             )
         }
 
@@ -75,6 +79,7 @@ object CaptureOps {
             val projectDir = session.projectFile.parentFile
             val timeline = args.input?.let { InputTimelines.load(it, projectDir) }
             val outDir = outDir(projectDir, args.out, "capture", source.name)
+            val language = gameLanguage(session, args.language)
             val request = CaptureRequest(
                 projectFile = session.projectFile,
                 sceneName = source.name,
@@ -88,6 +93,7 @@ object CaptureOps {
                 timeline = timeline,
                 outDir = outDir,
                 sheet = args.sheet,
+                language = language,
             )
             val outcome = session.renderHost().capture(request)
             fun path(f: File) = QueryOps.projectPath(f.absolutePath, projectDir)
@@ -96,6 +102,7 @@ object CaptureOps {
                     outcome.shots.forEach { s -> add(buildJsonObject { put("frame", s.frame); put("path", path(s.file)) }) }
                 }
                 put("sheet", outcome.sheet?.let { JsonPrimitive(path(it)) } ?: JsonNull)
+                put("language", language)
                 putJsonObject("stats") { runStats(source, outcome.run, args.dt) }
                 putStrings("errors", outcome.errors)
                 putStrings("warnings", outcome.warnings)
@@ -121,6 +128,7 @@ object CaptureOps {
         val sheet: Int,
         val keepFrames: Boolean,
         val out: String?,
+        val language: String? = null,
     )
 
     val record = object : Operation<Record>(
@@ -176,6 +184,7 @@ object CaptureOps {
                 sheet = sheet,
                 keepFrames = args.bool("keepFrames", false),
                 out = args.optString("out"),
+                language = args.optString("language"),
             )
         }
 
@@ -185,6 +194,7 @@ object CaptureOps {
             val timeline = args.input?.let { InputTimelines.load(it, projectDir) }
             val outDir = outDir(projectDir, args.out, "record", source.name)
             val framesDir = File(outDir, FRAMES_DIR)
+            val language = gameLanguage(session, args.language)
             val shots = videoFrames(args.frames, args.dt, args.fps)
             val sheetShots = sheetFrames(shots, args.sheet)
             val outcome = session.renderHost().capture(
@@ -204,6 +214,7 @@ object CaptureOps {
                     framesDir = framesDir,
                     sequence = true,
                     sheetShots = sheetShots.ifEmpty { null },
+                    language = language,
                 ),
             )
             var video: File? = null
@@ -239,6 +250,7 @@ object CaptureOps {
                 put("fps", args.fps)
                 put("seconds", outcome.shots.size.toDouble() / args.fps)
                 put("sheet", outcome.sheet?.let { JsonPrimitive(path(it)) } ?: JsonNull)
+                put("language", language)
                 putJsonObject("stats") { runStats(source, outcome.run, args.dt) }
                 putStrings("errors", outcome.errors)
                 putStrings("warnings", outcome.warnings)
@@ -299,7 +311,25 @@ object CaptureOps {
         OpParam("width", OpParamType.INT, required = false, doc = "$subject width in pixels (default $DEFAULT_WIDTH)"),
         OpParam("height", OpParamType.INT, required = false, doc = "$subject height in pixels (default $DEFAULT_HEIGHT)"),
         OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
+        OpParam("language", OpParamType.STRING, required = false, doc = "Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage)"),
     )
+
+    /**
+     * [requested] checked against the project's supported languages, or the game language editor Play starts in:
+     * the project's game.settings.json, as the editor attaches it.
+     */
+    fun gameLanguage(session: EditorSession, requested: String?): String {
+        val supported = session.project.supportedLanguages
+        if (requested != null) {
+            if (supported.isNotEmpty() && requested !in supported) {
+                throw OpFailure("'language' must be one of the project's languages (${supported.joinToString()}), not '$requested'")
+            }
+            return requested
+        }
+        val settings = session.engine.gameLocale.store?.settings
+            ?: GameSettingsStore(gameSettingsFileIn(session.project.getProjectDirectory()), session.engine.logger).settings
+        return settings.locale
+    }
 
     private fun parseDt(args: OpArgs): Float =
         args.float("dt", QueryOps.DEFAULT_DT).also { if (!it.isFinite() || it <= 0f) throw OpFailure("'dt' must be a positive number") }
