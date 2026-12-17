@@ -96,7 +96,10 @@ Read the skill for your task before you start. Tools without skill support read 
 
 ## Agents
 
-Claude Code (`.claude/agents/`) and GitHub Copilot (`.github/agents/`) can delegate work to these agents:
+Claude Code (`.claude/agents/`) and GitHub Copilot (`.github/agents/`) can delegate work to these agents.
+Only one session at a time may edit the project (an agent, a shell or the editor): every save writes all the
+scenes the session has open, so two at once overwrite each other, even in different scenes. When you delegate,
+give one agent the edit turn at a time; the others inspect, run and validate. The agents:
 
 | Agent | Job |
 |-------|-----|
