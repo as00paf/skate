@@ -194,8 +194,9 @@ interface ScriptScene {
     fun destroy(entity: ScriptEntity): Boolean = false
 
     /**
-     * Restarts the running scene as the pause menu's Restart does, once this frame is done: an exported game reloads
-     * the scene as it was at launch, editor Play restarts from the pre-play state. False when restarting is unavailable.
+     * Restarts the running scene as the pause menu's Restart does, once this frame is done: an exported game restores
+     * the current scene as it was when it became current, editor Play restarts from the pre-play state. False when
+     * restarting is unavailable.
      */
     fun restart(): Boolean = false
 }
