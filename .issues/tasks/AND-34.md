@@ -1,6 +1,6 @@
 id: AND-34
 title: Move the engine.render.rhi.gles tests to :engine-runtime (TLG-106 A11 remainder)
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: AND-32

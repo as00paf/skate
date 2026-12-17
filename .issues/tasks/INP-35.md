@@ -1,6 +1,6 @@
 id: INP-35
 title: Input timeline advances by simulated time, not the first Play frame's real dt
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
