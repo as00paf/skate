@@ -29,7 +29,7 @@ class EngineLayeringGuardTest {
         val allowed = setOf("Physics3DFactory.kt", "BulletPhysics3D.kt")
         val violations = MainSources.paths()
             .filter { it.fileName.toString() !in allowed }
-            .filter { Regex("""\bBulletPhysics3D\(""").containsMatchIn(it.readText()) }
+            .filter { Regex("""\bBulletPhysics3D\(""").containsMatchIn(SourceIndex.text(it)) }
             .map { MainSources.relative(it) }
         assertTrue(violations.isEmpty(), "Only Physics3DFactory may construct BulletPhysics3D: $violations")
     }
@@ -38,7 +38,7 @@ class EngineLayeringGuardTest {
     fun EngineLayering_OnlyBulletBackendPackageImportsBulletTypes() {
         val violations = MainSources.paths()
             .filter { !MainSources.relative(it).startsWith("engine/physics3d/bullet/") }
-            .filter { Regex("""\bcom\.jme3\.""").containsMatchIn(it.readText()) }
+            .filter { Regex("""\bcom\.jme3\.""").containsMatchIn(SourceIndex.text(it)) }
             .map { MainSources.relative(it) }
         assertTrue(violations.isEmpty(), "Only engine/physics3d/bullet may reference com.jme3: $violations")
     }
@@ -58,7 +58,7 @@ class EngineLayeringGuardTest {
                         return@forEach
                     }
                     guardedFiles.add(file)
-                    file.readText()
+                    SourceIndex.text(file)
                         .lineSequence()
                         .forEachIndexed { index, line ->
                             val trimmed = line.trimStart()

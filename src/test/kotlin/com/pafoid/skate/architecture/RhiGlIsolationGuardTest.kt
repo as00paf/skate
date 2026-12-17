@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.io.path.readText
 
 /**
  * OpenGL (`org.lwjgl.opengl.`, `imgui.gl3.`) belongs in the RHI's GL backend, except the editor's ImGui renderer, which
@@ -12,7 +11,8 @@ import kotlin.io.path.readText
  */
 class RhiGlIsolationGuardTest {
 
-    private fun mainFiles(): List<Pair<String, String>> = MainSources.paths().map { MainSources.relative(it) to it.readText() }
+    private fun mainFiles(): List<Pair<String, String>> =
+        MainSources.texts().map { MainSources.relative(it.first) to it.second }
 
     private fun glUsers(): Set<String> = mainFiles().filter { (_, text) -> usesGl(text) }.map { it.first }.toSet()
 

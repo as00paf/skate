@@ -9,17 +9,17 @@ import java.io.File
 
 /** A control for a common action (delete, duplicate, save, ...) uses that action's icon everywhere. */
 class ActionIconsGuardTest {
-    private val editor = File("src/main/kotlin/com/pafoid/skate/editor")
+    private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val iconNames: Map<String, String> =
         Icons::class.java.declaredFields.filter { it.type == String::class.java }.associate { it.name to (it.get(null) as String) }
 
     private val iconOnLine = Regex("""Icons\.(\w+)""")
     private val keyOnLine = Regex(""""((?:menu|context|btn|search\.action|shell|lbl|window)\.[\w.]+)"""")
 
-    private fun controls(): List<Triple<String, String, String>> = editor.walkTopDown()
-        .filter { it.isFile && it.extension == "kt" && it.name != "ActionIcons.kt" }
+    private fun controls(): List<Triple<String, String, String>> = SourceIndex.kotlinFiles(editor)
+        .filter { it.name != "ActionIcons.kt" }
         .flatMap { file ->
-            val lines = file.readLines()
+            val lines = SourceIndex.lines(file)
             lines.indices.mapNotNull { i ->
                 val line = lines[i]
                 // Search actions put the key and the icon on nearby lines of one entry.

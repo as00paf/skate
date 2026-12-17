@@ -3,12 +3,9 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * The runtime sources (the `engine-runtime` module) must run on Android, so they use no desktop API (LWJGL, AWT,
@@ -19,11 +16,8 @@ class RuntimeDesktopApiGuardTest {
     private val sourceRoot: Path =
         Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("engine-runtime/src/main/kotlin/com/pafoid/skate")
 
-    private fun runtimeFiles(): List<Pair<String, String>> = Files.walk(sourceRoot).use { paths ->
-        paths.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }
-            .map { sourceRoot.relativize(it).invariantSeparatorsPathString to it.readText() }
-            .toList()
-    }
+    private fun runtimeFiles(): List<Pair<String, String>> = SourceIndex.kotlinFiles(sourceRoot)
+        .map { sourceRoot.relativize(it).invariantSeparatorsPathString to SourceIndex.text(it) }
 
     @Test
     fun RuntimeSources_UseNoNewDesktopApi_AndTheAllowListOnlyShrinks() {

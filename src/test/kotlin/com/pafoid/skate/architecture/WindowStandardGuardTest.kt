@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
@@ -22,8 +21,8 @@ class WindowStandardGuardTest {
 
     private val windows: List<WindowClass> by lazy {
         listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.name.endsWith(".kt") }.toList() }
-        }.flatMap { findWindows(it.readText()) }
+            SourceIndex.kotlinFiles(root.resolve(dir))
+        }.flatMap { findWindows(SourceIndex.text(it)) }
     }
 
     private val articles: Map<String, Set<String>> by lazy {

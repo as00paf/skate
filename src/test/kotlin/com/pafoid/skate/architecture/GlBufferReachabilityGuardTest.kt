@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.io.path.readText
 
 /**
  * LWJGL hands GL only the address of an NIO buffer: if the caller dropped its last reference, a GC during the native
@@ -19,7 +18,8 @@ class GlBufferReachabilityGuardTest {
         val files = MainSources.paths(backend)
         assertTrue(files.isNotEmpty(), "no sources under $backend")
         val unfenced = files.flatMap { file ->
-            unfencedBufferParameters(file.readText()).map { "${MainSources.relative(file).removePrefix("$backend/")}: $it" }
+            val rel = MainSources.relative(file).removePrefix("$backend/")
+            unfencedBufferParameters(SourceIndex.text(file)).map { "$rel: $it" }
         }
         assertTrue(unfenced.isEmpty(), "add Reference.reachabilityFence(<param>) after the GL call: $unfenced")
     }

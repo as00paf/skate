@@ -34,8 +34,8 @@ class HelpArticleCoverageTest {
 
     private val windowTopics: Map<String, String> by lazy {
         val windows = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.name.endsWith(".kt") }.toList() }
-        }.flatMap { WindowStandardGuardTest.findWindows(it.readText()) }.associateBy { it.className }
+            SourceIndex.kotlinFiles(root.resolve(dir))
+        }.flatMap { WindowStandardGuardTest.findWindows(SourceIndex.text(it)) }.associateBy { it.className }
         val registered = WindowStandardGuardTest.registeredWindowClasses(root.resolve(REGISTRY).readText())
         registered.associateWith { cls ->
             windows[cls]?.windowName?.removePrefix("window.") ?: "<window name of $cls not found>"
