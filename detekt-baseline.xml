@@ -3225,10 +3225,6 @@
     <ID>MaxLineLength:FeatureShowcaseDestructionTest.kt$FeatureShowcaseDestructionTest$listOf(FeatureShowcase.DESTRUCTION_GLASS, FeatureShowcase.DESTRUCTION_STATUE, "${FeatureShowcase.DESTRUCTION_FENCE_PREFIX}1")</ID>
     <ID>MaxLineLength:FeatureShowcaseDestructionTest.kt$FeatureShowcaseDestructionTest$private fun obj(name: String): GameObject</ID>
     <ID>MaxLineLength:FeatureShowcaseDestructionTest.kt$FeatureShowcaseDestructionTest$val impulse = FeatureShowcase.DESTRUCTION_CRATE_MASS * kotlin.math.sqrt(2f * 9.81f * FeatureShowcase.CRATE_DROP_HEIGHT)</ID>
-    <ID>MaxLineLength:FeatureShowcaseDrivingTest.kt$FeatureShowcaseDrivingTest$assertTrue(System.nanoTime() - started &lt; COMPILE_TIMEOUT_NS, "ShowcaseVehicle.kts still compiling after 3 minutes")</ID>
-    <ID>MaxLineLength:FeatureShowcaseDrivingTest.kt$FeatureShowcaseDrivingTest$println("SCR-12 assist: bumper at ${"%.2f".format(bumper)}, barrier face at ${"%.2f".format(face)}, ${"%.2f".format(speed)} m/s")</ID>
-    <ID>MaxLineLength:FeatureShowcaseDrivingTest.kt$FeatureShowcaseDrivingTest$println("SCR-12 drive: compile ${"%.1f".format(compileSeconds)} s, ${"%.2f".format(driven)} m in 1 s, ${"%.2f".format(topSpeed)} m/s")</ID>
-    <ID>MaxLineLength:FeatureShowcaseDrivingTest.kt$FeatureShowcaseDrivingTest$private val compiler = Executors.newSingleThreadExecutor { r -&gt; Thread(r, "test-script-compiler").apply { isDaemon = true } }</ID>
     <ID>MaxLineLength:FeatureShowcaseExportedScriptsTest.kt$FeatureShowcaseExportedScriptsTest$.</ID>
     <ID>MaxLineLength:FeatureShowcaseExportedScriptsTest.kt$FeatureShowcaseExportedScriptsTest$setOf(FeatureShowcase.SEED_SCRIPT, FeatureShowcase.INPUT_SCRIPT, FeatureShowcase.VEHICLE_SCRIPT, FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, Instructions.SCRIPT_FILE)</ID>
     <ID>MaxLineLength:FeatureShowcaseExportedScriptsTest.kt$FeatureShowcaseExportedScriptsTest$val packedProject = serializer.decodeFile&lt;Project&gt;(FileKind.PROJECT, paths.readText(File(project.projectPath).name)!!)</ID>
@@ -6944,11 +6940,6 @@
     <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertTrue(pool.depth &gt;= skater.diveInMinDepth &amp;&amp; pool.depth &gt; skater.bodyHeight, "the skater swims and dives in")</ID>
     <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$assertTrue(top - treadingFeet in skater.climbOutMinHeight..skater.climbOutMaxHeight, "reach: ${top - treadingFeet}")</ID>
     <ID>MaxLineLength:SkaterSwimDefaultsTest.kt$SkaterSwimDefaultsTest$listOf("swim_tread", "swim_surface", "swim_under", "swim_under_idle", "swim_dive_in", "parkour_climb_up")</ID>
-    <ID>MaxLineLength:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$addSystem(SwimSystem(cameras, null, { physics.waterQueries }, events = events, outOfBreath = { respawns.forceBail(it) }))</ID>
-    <ID>MaxLineLength:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$assertEquals(WaterResponse.SWIM, skater.getComponent&lt;PlayerController&gt;()!!.waterResponse, "the skater swims by default")</ID>
-    <ID>MaxLineLength:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.CLIMB_UP, traversal.state, "straight into the climb-up")</ID>
-    <ID>MaxLineLength:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$scene = SkateGameTemplate.buildScenes(TemplateContext(dir, "Game", NewProjectSettings(SkateGameTemplate.ID)), prefabs).single()</ID>
-    <ID>MaxLineLength:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$until("treading at the surface", 6f, each = { moveDirection.set(0f, 0f); jumpHeld = true }) { swim.state == SwimState.TREAD }</ID>
     <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val config = SkeletonConfig(sockets = listOf(Socket("tail", "mixamorig:Spine")), slots = listOf(SlotDef("TAIL", "tail")))</ID>
     <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val config = SkeletonConfig.HUMANOID.withSlot(SlotDef("BACK", "torso")).renameSlot("HANDS", "RIGHT_HAND").withoutSlot("LEGS")</ID>
     <ID>MaxLineLength:SkeletonConfigTest.kt$SkeletonConfigTest$val partial = CharacterConfigs.decode("a.skeleton.json", """{ "slots": [ { "id": "HEAD", "socket": "head" }, { "id": "TAIL" } ] }""") { SkeletonConfig() }</ID>
@@ -9104,7 +9095,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** World-space height between the city's stacked flat layers, against z-fighting. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** `cylinder.obj` is radius 1, 2.85 m tall: this makes a 0.22 m radius, 2 m log. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** `sphere.obj` has radius 0.7. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseDrivingTest.kt$/** The script's maxSpeed default (4 m/s) plus a little overshoot. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$/** The island's ground height at island-local (x, z), as built for the last view. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$/** A Jolt run that fell back to Bullet would pass for the wrong reason. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$/** `AudioSystem` splashes on `WaterEntered`. */</ID>
@@ -9136,7 +9126,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:SimReadyProvider.kt$SimReadyProvider.Companion$/** Datasets following the SimReady packaging layout. `PhysicalAI-SimReady-Warehouse-01` uses another layout. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:SimReadyProvider.kt$SimReadyProvider.Companion$/** `expand[]=…` (brackets encoded for `java.net.URI`): only these fields, not the 10 MB `siblings` list. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:SkaterFootIkBoneLengthTest.kt$SkaterFootIkBoneLengthTest.Companion$/** The Skateboard's origin is its box centre, 5 cm above the ground. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:SkaterSwimMainSceneTest.kt$SkaterSwimMainSceneTest$/** The skater's breath, as [BreathChanged] last published it. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TemplateHudStringsTest.kt$TemplateHudStringsTest$/** The engine's game tables, loaded as the editor does at start. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TerrainAction.kt$TerrainAction.SaveAsset$/** Saves [terrain]'s asset now, which unpins its edited chunks. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:TerrainBrush.kt$TerrainToolState$/** Noise brush: size in metres of the bumps it adds. */</ID>

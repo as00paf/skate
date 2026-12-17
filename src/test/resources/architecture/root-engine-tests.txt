@@ -383,7 +383,6 @@ engine/gameplay/skate/player/SkaterFootIkBoneLengthTest.kt
 engine/gameplay/skate/player/SkaterFootIkTest.kt
 engine/gameplay/skate/player/SkaterLocomotionPresetTest.kt
 engine/gameplay/skate/player/SkaterRigs.kt
-engine/gameplay/skate/player/SkaterSwimMainSceneTest.kt
 engine/gameplay/skate/prefabs/GenerationWithoutAssetLoadsTest.kt
 engine/gameplay/skate/prefabs/PrefabColliderBoundsTest.kt
 engine/gameplay/skate/prefabs/PrefabGeometryTest.kt
