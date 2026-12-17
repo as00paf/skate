@@ -1,8 +1,8 @@
 id: SCR-41
 title: ctx.scene.restart() docs: exported game restores the current scene's own snapshot
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: TLG-136
 note: 
 created: 2026-12-17

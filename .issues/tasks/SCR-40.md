@@ -1,6 +1,6 @@
 id: SCR-40
 title: Script API: master volume, language, quit, persistent script state (saves.load restores)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
