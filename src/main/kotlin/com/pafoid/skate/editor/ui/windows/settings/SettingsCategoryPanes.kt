@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.settings
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.ImVec2
@@ -38,16 +39,19 @@ class SettingsCategoryPanes(private val strings: StringManager, private val cate
         for (cat in all.filter { matchesSearch(query, it.searchTerms) }) {
             val isSelected = cat.id == selectedId
             if (isSelected) ImGui.pushStyleColor(ImGuiCol.Header, 0.25f, 0.45f, 0.75f, 1f)
-            if (ImGui.selectable(strings.getString(cat.labelKey), isSelected, ImGuiSelectableFlags.SpanAllColumns)) {
-                selectedId = cat.id
-            }
+            val label = strings.getString(cat.labelKey)
+            val clicked = ImGui.selectable(label, isSelected, ImGuiSelectableFlags.SpanAllColumns)
+            UiProbe.item(cat.labelKey, label)
+            if (clicked) selectedId = cat.id
             if (isSelected) ImGui.popStyleColor()
         }
         endChild()
         sameLine()
 
         beginChild("rightPane", rightW, contentH)
-        all.find { it.id == selectedId }?.render()
+        all.find { it.id == selectedId }?.let { cat ->
+            UiProbe.scope(cat.labelKey, strings.getString(cat.labelKey)) { cat.render() }
+        }
         endChild()
     }
 }
