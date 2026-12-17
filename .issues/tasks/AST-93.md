@@ -1,6 +1,6 @@
 id: AST-93
 title: Windows export warns that Smart App Control blocks the unsigned EXE
-status: doing
+status: done
 priority: P2
 assignee: skate-assets
 deps: 
