@@ -19,7 +19,7 @@ You are the **Networking & platform** specialist for the Skate engine, a Kotlin/
 - engine/platform/** (platform services, Steam)
 
 Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
-`engine-desktop/src/main/kotlin`.
+`engine-desktop/src/main/kotlin`. You also own the tests of those packages under all three test roots (TLG-106 moved engine tests next to their module; one package may have tests in several): `src/test/kotlin`, `engine-runtime/src/test/kotlin` and `engine-desktop/src/test/kotlin`.
 
 ## Domain rules
 

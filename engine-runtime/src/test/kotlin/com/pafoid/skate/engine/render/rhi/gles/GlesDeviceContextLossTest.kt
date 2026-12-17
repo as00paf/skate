@@ -253,6 +253,30 @@ class GlesDeviceContextLossTest {
     }
 
     @Test
+    fun BeginPass_OnALayerOutOfRange_KeepsTheLostContentsFlag() {
+        val target = device.createRenderTarget(RenderTargetDesc(4, 4, layers = 2)) as GlesRenderTarget
+        restoreInNewContext()
+        device.beginFrame()
+        val cmd = device.commandList()
+
+        assertThrows<IllegalArgumentException> { cmd.beginPass(target, layer = 2) }
+        assertTrue(target.contentsLost, "a pass that never began must not mark the target as rendered")
+        cmd.beginPass(target, layer = 1)
+        cmd.endPass()
+        device.endFrame()
+        assertFalse(target.contentsLost)
+    }
+
+    @Test
+    fun Shader_ProgramIsTheUniformWritersName_BeforeAndAfterContextLoss() {
+        val shader = device.createShader(ShaderDesc("s", SOURCE, SOURCE)) as GlesShader
+        assertEquals(shader.params.program, shader.program)
+        restoreInNewContext()
+        assertEquals(shader.params.program, shader.program)
+        assertEquals(emptyList<String>(), api.stale)
+    }
+
+    @Test
     fun Close_DropsLiveResources_SoTheirRetainedCopiesAreNotKept() {
         device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(1f))
         device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 1, 1))

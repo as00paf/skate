@@ -24,7 +24,7 @@
 | `tools/herdr/skate-move.py` | Source moves. `tests --to engine-runtime\|engine-desktop\|engine-runtime:fixtures [--dry-run] PATH...` (TLG-106): `git mv` root test files or folders (paths relative to `com/pafoid/skate/`) into that module's `src/test` (or `src/testFixtures`), packages unchanged; deletes their lines from `src/test/resources/architecture/root-engine-tests.txt` and moves their detekt baseline IDs to the module's baseline (copied, with a warning, when a root file keeps the same file name). `plan`/`mv`/`rewrite`: the TLG-90 skate package move. Test: `tools/herdr/skate-move.test.sh` |
 | `tools/herdr/hooks/pre-push` | Refuses a push that rewrites `master`, `main` or `integration/*` (non-fast-forward, including `--force`) or deletes `master`/`main`; new branches, fast-forwards and deleting a merged `integration/*` branch pass. Installed with the pre-commit hook by `install-hooks.sh`. Test: `tools/herdr/pre-push.test.sh` |
 
-Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks).
+Agents: `skate-lead`, `skate-render`, `skate-assets`, `skate-ecs`, `skate-physics`, `skate-animation`, `skate-audio`, `skate-input`, `skate-gameplay`, `skate-gameui`, `skate-scripting`, `skate-online`, `skate-editor`, `skate-tooling`, `skate-qa`, `skate-vulkan`, `skate-integrator` (merges finished domain branches, runs the full suite and opens the round PR; owns no tasks)., `skate-gamedev` (the CrashBang! game in its own repo, `CB-*` tasks; started only by `herd.sh gamedev`).
 
 ## Requirements
 
@@ -65,6 +65,7 @@ asks for the flag. The first output line names the source, e.g. `kind=claude (ru
 - **Claude Code:** started as `claude --agent skate-<domain>`, using the generated `.claude/agents/`. Pass permission flags after `--` (for example `-- --permission-mode acceptEdits`).
 - **Kiro:** started as `kiro --agent skate-<domain>`, using the generated `.kiro/agents/`. Pass extra flags after `--` if needed.
 - **Antigravity (agy):** started as `agy --agent skate-<domain> --mode auto`, using the generated `.agents/agents/` (main agents with the full tool set) and skills in `.agents/skills/` (`--no-auto` drops `--mode auto`). Worktrees must be in `trustedWorkspaces` of `~/.gemini/antigravity-cli/settings.json`, or agy asks to trust them.
+- **`gamedev` (TLG-88):** `herd.sh gamedev` starts `skate-gamedev`, the CrashBang! game agent (`CB-*` tasks). It is never part of the default set and never gets a worktree: it opens a tab in the game's own checkout (`SKATE_GAMEDEV_DIR`, default `../crashbang` beside the main checkout), copies its generated agent file there (kept out of that repo's git through `.git/info/exclude`), and puts `tools/herdr/gamedev-bin` on its PATH with `SKATE_DIST`, the engine install it uses (`SKATE_GAMEDEV_DIST`, default the main checkout's `build.sh dist` install, `<dist root>/skate`: run `tools/herdr/build.sh dist` in the main checkout after a merge to update it). The shims `skate`, `skate-mcp`, `skate-editor` run that install's Windows launchers through `cmd.exe`; `cmd /c skate-mcp` (the AI kit's `.mcp.json`) runs the shim. With Claude Code, the human answers the folder trust prompt in the gamedev pane once.
 - **`--worktrees`:** Each domain gets `agents/<domain>` checked out in `../skate-worktrees/<domain>`, opened as its own herdr workspace grouped with the repo. The worktrees stay on the Windows drive so `gradlew.bat` works. Worktrees only contain committed files, so **commit `.github/` (agents + `copilot-instructions.md`), `.opencode/agents/`, `.claude/` and `.kiro/agents/` first**.
 
 ## Driving the herd
@@ -164,7 +165,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
   hold a class it matches, by file name, in one Gradle call (`:test --tests P :engine-runtime:test --tests P ...`:
-  Gradle applies `--tests` and `--rerun` to the task before them). When a pattern matches in several projects, one
+  Gradle applies `--tests` and `--rerun` to the task before them). A call with test tasks in several projects gets
+  `--continue` (TLG-137), so a failing root `:test` does not stop `:engine-runtime:test` from running. When a pattern matches in several projects, one
   whose matches all belong to the other lane (classes tagged `@GpuTest` for `test`, untagged ones for `gpu`) is left
   out, so Gradle does not fail it for "no matching tests". A pattern that matches nothing goes to root, where Gradle
   fails it as before. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
