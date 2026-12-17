@@ -1,6 +1,6 @@
 id: SMP-22
 title: AI kit: terrain recipe step types and stamp fields (REN-119)
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
