@@ -1,6 +1,6 @@
 id: AND-32
 title: Full Android device run: ShowcaseSplashTest Java heap OOM (GlesTexture.upload from TerrainLayerArrays, 576 MB)
-status: doing
+status: done
 priority: P2
 assignee: skate-android
 deps: 
