@@ -970,6 +970,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-58** `P3` Shared particle-burst pool (DestructionDustSystem / SkateSurfaceParticles duplicate)
   - Do: (GPL-95 NEEDS ECS) DestructionDustSystem and SkateSurfaceParticles share 34 lines of burst pooling (expire, drop all, destroy). Add one burst pool in ECS code and have both use it (the gameplay call site may be done by skate-gameplay as a follow-up NEEDS GPL).
   - Done when: a unit test for the pool; neither system keeps its own copy; CPD no longer reports the clone.
+- [x] **ECS-59** `P2` Engine passes the active camera position to LoopbackPredictionSystem
+  - Do: (NET-21 NEEDS ECS) in Engine.initializeSystems build the system with the camera eye: val eye = Vector3f(); LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(eye) }. LoopbackPredictionSystem's camera-position parameter is on agents/online 74dba22ce: merge that commit into agents/ecs first.
+  - Done when: a test shows the Showcase Netcode demo idle when the camera is beyond its Active Radius through the real Engine wiring; docs/testing/NET-21.md steps pass by the test equivalent.
+  - Deps: NET-21
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1238,6 +1242,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-69** `P2` Cleanup: PHY dead and test-only code from the QA-50 report
   - Do: the PHY rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each PHY row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **PHY-70** `P2` Mobile CPU: PhysicsSystem 5.2 ms + GroundProbeSystem 1.0 ms per frame in the Showcase on the Pixel 8 Pro
+  - Do: (REN-110 NEEDS PHY; docs/testing/REN-110.md) profile and cut: shape casts 4%, Bullet step 4%, water/buoyancy 4%, raycastAll 2% of the frame. A/B in one device session (alternating rounds, thermal 0).
+  - Done when: PhysicsSystem CPU per frame drops measurably in a same-session A/B; physics tests green.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1472,6 +1479,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-63** `P2` Cleanup: ANI dead and test-only code from the QA-50 report
   - Do: the ANI rows of docs/audit/cleanup-report.md and docs/audit/cleanup-candidates.tsv (QA-50; agents/qa at 39cea81e8 until merged). Keep every feature (owner goal): delete only dead or test-only code; wire, don't delete, unfinished features named in the report. Fix your unused imports too (detekt UnusedImports, no baseline).
   - Done when: each ANI row is deleted or kept with a reason in the DONE line; domain and architecture tests green.
+- [x] **ANI-64** `P2` Mobile CPU: AnimationSystem 3.6 ms + foot IK 1.0 ms per frame in the Showcase on the Pixel 8 Pro
+  - Do: (REN-110 NEEDS ANI; docs/testing/REN-110.md) profile Animation.update and global bone transforms; cut redundant work (e.g. off-screen or distant skeletons, cached global transforms). A/B in one device session.
+  - Done when: AnimationSystem CPU per frame drops in a same-session A/B; animation tests green.
+- [x] **ANI-65** `P3` IkSetupSystem searches the whole scene by name every frame for IK targets outside the character
+  - Do: (ANI-64 follow-up) cache the resolved IK target references (invalidate on scene structure change or rename) instead of a per-frame by-name scene search; foot IK cost (~1.0 ms/frame on the Pixel 8 Pro) is otherwise mostly ground raycasts.
+  - Done when: a test shows no per-frame scene search with a cached target and correct re-resolve after rename/removal; animation tests green.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3558,6 +3571,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the design note is approved by the lead and the human.
   - Result: approved (Phase A only; >50-file pure moves; tooling moves). Slices: A0-TLG TLG-112, A0-QA QA-64, A1 TLG-113, A2 TLG-114, A3-A11 TLG-115..TLG-123, A12 TLG-124, A13 TLG-125. Phase B: not planned (§6).
   - Deps: TLG-105
+- [x] **TLG-100** `P1` build.sh run editor: open a given project and optionally enter Play
+  - Do: (SMP-9) the run lane's editor mode reopens whatever project the editor last had and cannot press Play, so agents cannot check a project by eye. Add run editor --project <dir> [--play] [--scene <name>] (an editor launch argument, owned by EDT if needed: file NEEDS EDT).
+  - Done when: build.sh run editor --project templates/showcase --play returns a screenshot of the showcase in Play; documented in the build.sh help and the herdr-dispatch skill.
+  - EDT-202 done on agents/editor (2026-12-15). Run the acceptance once both are on master: restart the builder from master, then build.sh run editor --project templates/FeatureShowcase --play (no templates/showcase exists).
+  - Deps: EDT-202
+- [x] **TLG-107** `P2` dispatch.sh --await: a 1 h timeout on a still-working agent is not a failure
+  - Do: AWAIT_TIMEOUT_MS defaults to 1 h, but tasks routinely run 1-1.5 h (QA-61, GPL-93 on 2026-12-16), so the waiter exits 1 while the agent is still working. Raise the default to 3 h and, on timeout, exit with a distinct code and a 'still working' line (agent status) instead of a generic failure.
+  - Done when: dispatch.sh tests cover the timeout-while-working case; README and herdr-dispatch skill updated.
+  - Result: 2b16d772b on agents/cli (exit 5 still working, 3 h default, round-name and indented status lines). The skate-lead.agent.md exit-5 line (NEEDS TLG) is folded into TLG-126.
+- [x] **TLG-109** `P1` build.sh dist: install the engine (skate, skate-mcp, AI kit) from a worktree into one stable folder
+  - Do: (QA-53 NEEDS TLG) add a builder verb that runs installDist for the requesting worktree into one stable folder outside every worktree (replaced on each run, e.g. ~/.skate-builder/dist/<worktree>/), and prints the bin path of skate and skate-mcp. No newer install than 2026-11-28 exists, so the AI-kit eval cannot start.
+  - Done when: builder tests cover the verb; README and herdr-dispatch skill document it; a run from master produces a skate that answers 'skate --version' and lists the kit.
+- [x] **TLG-110** `P3` Untrack tools/herdr/__pycache__ (a tracked .pyc changes on every test run)
+  - Do: builder_test.cpython-314.pyc is tracked; running the Python tests rewrites it (integrator, round 60b-38). git rm --cached the __pycache__ files and add them to .gitignore.
+  - Done when: no .pyc tracked; running the tests leaves git status clean.
+- [x] **TLG-111** `P2` build.sh lint --module android
+  - Do: (QA-62 NEEDS TLG) in builder.py's lint lane accept --module android (lint only), mapped to :android:detekt / :android:detektBaseline with -Pskate.android=true and ANDROID_HOME set as the android lanes do (android_env). Plain build.sh lint keeps leaving :android out.
+  - Done when: builder tests cover the mapping; build.sh lint --module android runs detekt on :android; README updated.
+- [x] **TLG-112** `P1` TLG-106 A0-TLG: shared test convention, builder routing per module
+  - Do: slice A0-TLG of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): one shared test setup in build.gradle.kts for every JVM module (JUnit + gpu tag, forks, forkEvery, shard filter, cacheIf false, workingDir = rootDir, testGpu per module); test deps and test-only natives in the engine modules; builder sends each --tests pattern to the module(s) holding it, parses every module's results, accepts --module engine-runtime|engine-desktop; offline builder tests; agent files (via sync-agents.sh), herdr README, skate-move.py. No tests move. copilot-instructions.md and GameEngine.md lines: NEEDS lead.
+  - Done when: builder_test.py covers routing and parsing; build.sh test with today's patterns runs the same test counts as before.
+  - Deps: TLG-106
+- [x] **TLG-126** `P2` builder: restart on the new builder.py between jobs without a lead watch
+  - Do: with four agents queueing, the builder is rarely idle, so 'restart between jobs' (TLG-78) needs the lead to poll for a gap. Add a drain-and-restart: builder.sh restart (or a flag in state.json) stops taking new jobs, lets running ones finish, re-execs on master's builder.py and keeps the queue.
+  - Done when: builder tests cover drain + re-exec with a non-empty queue; README stale-builder section updated.
+  - Also (TLG-107 NEEDS TLG): add exit 5 (still working after AWAIT_TIMEOUT_MS, 3 h default; wait again with herdr agent wait <agent> --until done --until blocked) beside exits 3 and 4 in the dispatch step of .github/agents/skate-lead.agent.md, then sync-agents.sh.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3767,6 +3806,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: no ImportOrdering entry in any baseline; the guard test fails on a planted entry; lint green.
   - Lead 2026-12-16: QA-63 touches ~600 import blocks. Merge order: other domains' rounds first; QA then merges master and reruns its import-sort script on top, so owners don't resolve import conflicts by hand.
   - Deps: QA-61
+- [x] **QA-60** `P2` Cleanup: re-baseline detekt after the owners' cleanup tasks
+  - Do: after the QA-50 cleanup tasks, run build.sh lint --baseline on master, check the baselines shrank (no UnusedImports left), rerun tools/scripts/cleanup_report.sh and append the before/after line counts to docs/audit/cleanup-report.md.
+  - Done when: baselines regenerated and smaller, the report shows the lines removed.
+  - Deps: QA-58, EDT-198, REN-106, AST-88, ANI-63, INP-32, PHY-69, GUI-41, AUD-29, VK-21, CLI-15, AND-24, SCR-35, TLG-99, ECS-57, GPL-95, SMP-11, QA-59
+- [x] **QA-62** `P2` Lint gate covers the :android module
+  - Do: (AND-28) build.sh lint refuses --module android and the QA-49 detekt/ktlint setup does not cover :android, so Android code is outside the gate. Add detekt to :android (only when -Pskate.android=true includes it) with its baseline, and accept --module android in the lint lane (TLG owns builder.py: NEEDS TLG if needed).
+  - Done when: build.sh lint --module android runs detekt on :android; CI lint covers it or says why not.
+  - Result: b7fa601be (agents/qa, round 60b-41) + TLG-111 bce7ea972; skate-tooling ran build.sh lint --module android end to end with both merged.
+- [x] **QA-64** `P1` TLG-106 A0-QA: CI, coverage and guards for per-module tests
+  - Do: slice A0-QA of docs/design/TLG-106.md (approved 2026-12-16, on agents/tooling 1e2acd05f until merged): ci.yml compiles testClasses in every project, packs every */build/classes by glob into classes.tar, uploads every module's reports, fails a test job when a project with test sources ran 0 tests; jacoco aggregates every module; MainSources roots from the module list and a TestSources list for the guards that scan src/test; ratchet guard: a new test under root src/test/.../engine must be on an allow list of today's files, failure names where to move it.
+  - Done when: CI green with identical test totals; the ratchet guard fails on a planted new root engine test.
+  - Deps: TLG-106
+- [x] **QA-65** `P3` Remove the 9 leftover unused imports from the QA-60 report, then drop their baseline entries
+  - Do: (QA-60 NEEDS EDT/SMP/...) lead-assigned to QA as a fix across owners (mechanical import deletion only): ProjectSettingsWindow.kt:39-40, EditorSettingsWindow.kt:34, FeatureShowcase.kt:17 (Assets), engine-desktop Window.kt:24-26, SteamPlatformServices.kt:4, engine-runtime Project.kt:4 (resolveSeed); list in docs/audit/cleanup-report.md QA-60 section. Remove their baseline entries.
+  - Done when: build.sh lint clean on all modules with the entries gone; unused imports 0 in the report.
+  - Deps: QA-60
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -3977,6 +4032,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-26** `P2` Android player shows the project splash (BUG-033)
   - Do: (TLG-103 NEEDS AND) in android/.../game/EngineGame.kt, after openPacked(...) succeeds and before host.run(GameLoop(...)), call GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(...) } (or engine.renderer.showSplash(project.splashPath, project.splashSeconds)).
   - Done when: a test shows the splash call before the loop; emulator screenshot shows the splash.
+- [x] **AND-29** `P2` docs/android.md: mobile shadows and REN-109 fps row; confirmation ShowcasePlayerTest
+  - Do: (REN-109 NEEDS AND) docs/android.md says mobile shadows use 6 local layers; now sun shadows only over 30 m (MobileQualityTier.MOBILE_SHADOWS). Add the REN-109 row to the frame-rate record (22.4 -> 34.3 fps). Run ShowcasePlayerTest once on the Pixel 8 Pro with render's 4fed59bea merged, using AND-27's preconditions.
+  - Done when: the doc is updated; one valid confirmation run (thermal 0, power-save off, app in front) is recorded.
+  - AND-27: docs/android.md also still gives the short serial 37301FDJG004HB; the device lane needs --serial adb-37301FDJG004HB-yUxjQt._adb-tls-connect._tcp. AND-27's valid runs (30.4, 28.6 fps) were without REN-109's shadow cut (4fed59bea).
+  - Deps: AND-27
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 

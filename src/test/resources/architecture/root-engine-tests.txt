@@ -175,6 +175,7 @@ engine/controls/MockGamepad.kt
 engine/core/DebrisSettingsTest.kt
 engine/core/DestructionWiringTest.kt
 engine/core/EngineDestructionSavesTest.kt
+engine/core/EngineLoopbackCameraTest.kt
 engine/core/EngineReleaseTest.kt
 engine/core/EngineWiringTest.kt
 engine/core/GlContextHintsTest.kt
