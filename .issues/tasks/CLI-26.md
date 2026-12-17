@@ -1,6 +1,6 @@
 id: CLI-26
 title: Operation to add a scene to the project; validate reports orphan scene files (BUG-036)
-status: doing
+status: done
 priority: P1
 assignee: skate-assets
 deps: 
