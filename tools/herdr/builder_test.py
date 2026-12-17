@@ -652,6 +652,72 @@ class BuilderTest(unittest.TestCase):
                          {k: v for k, v in self.calls("tooling")[0]["env"].items() if k != "WSLENV"})
         self.assertEqual(2, self.cli("test", "--rhi", "metal").returncode)
 
+    # ---- TLG-127: the test policy
+    def test_unfiltered_gpu_from_a_domain_agent_is_refused_with_the_policy_and_queues_nothing(self):
+        self.start_server()
+        for args in (("gpu",), ("gpu", "--module", "engine-runtime"), ("gpu", "--tests", "com.pafoid.skate.*"),
+                     ("gpu", "--tests", "*"), ("gpu", "--allow-wide")):
+            r = self.cli(*args)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+            self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout, args)
+            self.assertIn("whole testGpu", r.stdout, args)
+        self.assertEqual([], self.calls("tooling"))
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_unfiltered_gpu_refusal_needs_no_running_builder(self):
+        r = self.cli("gpu")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("Test policy", r.stdout)
+
+    def test_a_filtered_gpu_run_from_a_domain_agent_still_runs(self):
+        self.start_server()
+        self.worktree("tooling", ["pass"])
+        r = self.cli("gpu", "--tests", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_the_integrator_runs_the_whole_gpu_suite(self):
+        self.start_server()
+        wt = self.worktree("integration", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("integration")))
+
+    def test_render_runs_the_whole_gpu_suite_only_with_allow_wide(self):
+        self.start_server()
+        wt = self.worktree("render", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide", r.stdout)
+        self.assertEqual([], self.calls("render"))
+        r = self.cli("gpu", "--allow-wide", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("render")))
+
+    def test_allow_wide_applies_to_gpu_only(self):
+        r = self.cli("test", "--allow-wide", cwd=self.worktree("render"))
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide applies to gpu only", r.stdout)
+
+    def test_wide_patterns_name_no_package_below_the_engine_root(self):
+        for p in ("*", "com.*", "com.pafoid.*", "com.pafoid.skate.*", "com.pafoid.skate"):
+            self.assertTrue(builder.wide_pattern(p), p)
+        for p in ("com.pafoid.skate.engine.*", "*GpuTest", "a.B", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"):
+            self.assertFalse(builder.wide_pattern(p), p)
+
+    def test_guards_riding_along_with_a_package_run_get_a_note_and_still_run(self):
+        self.start_server()
+        self.worktree("tooling", ["pass", "pass", "pass"])
+        r = self.cli("test", "--tests", "com.pafoid.skate.engine.ecs.*", "--tests", "com.pafoid.skate.architecture.*")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("note: the architecture guards ride along", r.stdout)
+        self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout)
+        for alone in (("--tests", "com.pafoid.skate.architecture.*"), ("--tests", "com.pafoid.skate.engine.ecs.*")):
+            r = self.cli("test", *alone)
+            self.assertEqual(0, r.returncode, r.stdout)
+            self.assertNotIn("note:", r.stdout)
+        self.assertEqual(3, len(self.calls("tooling")))
+
     # ---- results
     def test_passing_run_reports_totals_from_fresh_junit_xml(self):
         job = self.submit("tooling", plan=["xml-pass"], tests=["a.*"])

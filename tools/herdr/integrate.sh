@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Merges agents/<domain> branches into integration/<round> (in its own worktree) and runs the full suite through the
-# herd's build queue (tools/herdr/build.sh full: test and testGpu, runs alone).
+# Merges agents/<domain> branches into integration/<round> (in its own worktree). It runs no tests by default (TLG-127,
+# docs/audit/2026-12-16-testing-load.md §2): the integrator then runs the round's GPU classes and the architecture
+# guards, and sharded CI is the unit check. FULL=1 also runs the full suite through the herd's build queue
+# (tools/herdr/build.sh full: test and testGpu, runs alone).
 #
 #   tools/herdr/integrate.sh <round-name> [<domain>[=<sha>] ...]
 #
@@ -8,13 +10,13 @@
 # round name it creates or switches integration/<round> from BASE and stops (no merge, no tests).
 # It refuses to run when this copy differs from origin/master's tools/herdr/integrate.sh (git fetch first).
 # Env: BASE (base ref for a new integration branch, default: current HEAD branch),
-#      SKIP_TESTS=1 to skip the test run,
+#      FULL=1 to run build.sh full after the merges (SKIP_TESTS=1, the old switch, still skips it and wins),
 #      WAIT_MAX seconds to wait for the suite (default 540, under the tool-call limit; 0 = until it ends).
-# Exit: 0 merged and passed (or SKIP_TESTS), 1 conflict or failed tests, otherwise build.sh's code
+# Exit: 0 merged (and passed with FULL=1), 1 conflict or failed tests, otherwise build.sh's code
 #      (69 builder down, 70 build host failure, 75 still running: tools/herdr/build.sh wait <id>).
 set -euo pipefail
 
-(($# >= 1)) || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+(($# >= 1)) || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 round="$1"; shift
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # TLG-36: the main checkout, also when this runs from a worktree (--show-toplevel would give the worktree, and
@@ -91,7 +93,10 @@ for i in "${!domains[@]}"; do
 done
 
 status=0
-if [[ "${SKIP_TESTS:-0}" != 1 ]]; then
+if [[ "${FULL:-0}" != 1 || "${SKIP_TESTS:-0}" == 1 ]]; then
+  echo "no tests run (FULL=1 runs build.sh full): run build.sh gpu on the round's packages and the architecture guards," \
+    "and wait for green CI"
+else
   # The builder runs the suite from the integration worktree (requester skate-integrator, high priority). The client
   # returns 75 at its own wait limit while the job keeps running; keep waiting until WAIT_MAX is spent.
   budget="${WAIT_MAX:-540}"

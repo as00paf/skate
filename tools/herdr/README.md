@@ -105,7 +105,8 @@ Agents never run Gradle themselves, and never `--stop`:
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # test in the module(s) holding them (TLG-112)
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
-tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # testGpu likewise, one GPU job at a time
+tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
+tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
@@ -118,6 +119,14 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
+- Test policy (TLG-127, human-approved in `docs/audit/2026-12-16-testing-load.md` §2): CI is the unit check, the
+  integrator is the GPU check, and an agent checks only what it changed. The client enforces the part that matters
+  before it queues anything: `build.sh gpu` with no `--tests`, or only patterns that name no package below
+  `com.pafoid.skate` (`*`, `com.pafoid.skate.*`), runs the whole `testGpu` and is refused (exit 2, with the policy
+  line) for every requester but `skate-integrator`, and `skate-render` with `--allow-wide` (a shared pass or RHI
+  change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
+  other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
+  import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
 - Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
@@ -249,7 +258,7 @@ tools/herdr/build.sh dist                                                       
 
 ## Integration and PRs
 
-- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
+- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree). By default it runs no tests (TLG-127; the integrator then runs the round's GPU classes and the guards, and sharded CI is the unit check). `FULL=1` runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` (the old switch) still skips it, even with `FULL=1`. Test: `tools/herdr/integrate.test.sh`.
 - `tools/herdr/verify-stack.sh <part...>` verifies a stacked PR part by part (TLG-81): it checks each part out (bottom first, detached) in `../skate-worktrees/verify-stack` and runs `build.sh compile`, then `build.sh test` with the guard patterns (`GUARDS`, default `com.pafoid.skate.architecture.* *CoverageTest`). It stops at the first failing part and names the part and the step (exit 1). Exit 75 prints the job to `build.sh wait` and the command that resumes from the running part; 69/70 pass through. `WAIT_MAX` works as in `integrate.sh`. Test: `tools/herdr/verify-stack.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.

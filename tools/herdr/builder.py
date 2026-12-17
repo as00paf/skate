@@ -26,6 +26,10 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
+Test policy (TLG-127, docs/audit/2026-12-16-testing-load.md §2): the client refuses `build.sh gpu` without a package or
+class filter (exit 2) for every requester but skate-integrator, and skate-render with --allow-wide; `build.sh test`
+prints a note when architecture.* rides along with a package run (the job still runs).
+
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
 :android on the android lane (-Pskate.android=true, ANDROID_HOME); plain lint leaves :android out, as Gradle does.
@@ -347,6 +351,48 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         # Only when a job runs another project's tests: a root-only job stays the request an older builder takes
         req["task_tests"] = task_tests
     return req
+
+
+# TLG-127: the test policy (docs/audit/2026-12-16-testing-load.md §2, human-approved 2026-12-16), enforced in the client.
+TEST_POLICY = "docs/audit/2026-12-16-testing-load.md §2"
+WIDE_GPU_OK = "skate-integrator"  # may run the whole testGpu; skate-render may with --allow-wide
+WIDE_PATTERN_ROOTS = ("", "com", "com.pafoid", "com.pafoid.skate")
+
+
+def wide_pattern(pattern: str) -> bool:
+    """True for a --tests pattern that names no package below com.pafoid.skate (`*`, `com.pafoid.skate.*`): as wide
+    as no filter at all."""
+    return pattern.strip().rstrip("*").rstrip(".") in WIDE_PATTERN_ROOTS
+
+
+def policy_refusal(verb: str, req: dict, allow_wide: bool) -> str:
+    """Why the test policy refuses this request, or empty. `build.sh gpu` without a filter (or with only wide
+    patterns) runs the whole testGpu, the GPU lane's longest job: only the integrator runs it, and skate-render with
+    --allow-wide (a shared pass or RHI change)."""
+    if allow_wide and verb != "gpu":
+        return "--allow-wide applies to gpu only"
+    if verb != "gpu" or any(not wide_pattern(t) for t in req.get("tests", [])):
+        return ""
+    who = req.get("requester", "")
+    if who == WIDE_GPU_OK or (who == "skate-render" and allow_wide):
+        return ""
+    how = ("add --allow-wide only for a shared pass or RHI change, and never on a merge commit"
+           if who == "skate-render" else
+           f"the whole testGpu is {WIDE_GPU_OK}'s (once a day and before human testing)")
+    return (f"build.sh gpu without a package or class filter runs the whole testGpu. Test policy ({TEST_POLICY}): "
+            f"run only the @GpuTest classes covering your change, e.g. build.sh gpu --tests "
+            f"\"com.pafoid.skate.engine.render.RuntimeMeshGpuTest\"; {how}")
+
+
+def policy_notes(verb: str, req: dict) -> list[str]:
+    """Advice printed with a request the policy lets through (the job still runs)."""
+    tests = req.get("tests", [])
+    guards = [t for t in tests if ".architecture." in f".{t}" or t.startswith("architecture.")]
+    if verb == "test" and guards and len(guards) < len(tests):
+        return [f"note: the architecture guards ride along with this package run. Test policy ({TEST_POLICY}): run "
+                "them before DONE only when the branch adds, moves or renames files, adds an import across top-level "
+                "packages, or edits a guard allowlist; the integrator and CI run all guards."]
+    return []
 
 
 def test_classes(worktree: Path, project: str) -> list[tuple[str, Path]]:
@@ -2207,6 +2253,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       tests, each pattern sent to the modules whose test sources match it; --module M: that module only
       (root, engine-runtime, engine-desktop, tools:cli, tools:mcp)
   gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
+      --tests is required (TLG-127): the @GpuTest classes covering your change. The whole testGpu (no filter, or
+      only com.pafoid.skate.*) is skate-integrator's, and skate-render's with --allow-wide
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean (after stale classes)
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
@@ -2246,7 +2294,7 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile, serial, baseline = "", False, False, "", False
+    rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
     run: dict = {}
     i = 0
     while i < len(rest):
@@ -2298,6 +2346,8 @@ def client(argv: list[str], out=print) -> int:
             run["play"] = True
         elif a == "--baseline":
             baseline = True
+        elif a == "--allow-wide":
+            allow_wide = True
         elif a.startswith("-"):
             out(f"refused: '{a}' is not a build.sh option. Agents never pass Gradle flags (--stop, --no-daemon, heap "
                 f"settings): the builder sets them.\n{USAGE}")
@@ -2356,6 +2406,12 @@ def client(argv: list[str], out=print) -> int:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")
         return EXIT_USAGE
+    refusal = policy_refusal(verb, req, allow_wide)
+    if refusal:
+        out(f"refused: {refusal}")
+        return EXIT_USAGE
+    for note in policy_notes(verb, req):
+        out(note)
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
