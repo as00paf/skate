@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.core.DesktopPlatformHost
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.Window
-import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.fileExtension
@@ -170,14 +169,15 @@ private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?) = ob
     override fun shutdown() = engine.destroy()
 }
 
-/** Only Restart and Quit are the game's: Restart reloads the scene as it was at launch. */
+/** Only Restart and Quit are the game's: Restart reloads the current scene as it was when it became current. */
 private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
-    val scene = engine.sceneManager.currentScene ?: return
+    if (engine.sceneManager.currentScene == null) return
     loadGameStrings()
     engine.gameLocale.attach(settings)
-    val launchState = ScenePlaySnapshot.capture(scene, engine.serializer)
+    // Restart restores the scene that is current then, as it was when it became current.
+    val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
     engine.pauseActions.restart = {
-        engine.sceneManager.currentScene?.let { launchState.restore(engine.sceneManager, engine.serializer, it) }
+        sceneRestart.restart()
         // A restart replays the run: same random values as at launch.
         engine.random.restart()
     }
