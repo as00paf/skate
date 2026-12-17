@@ -5,18 +5,17 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiCaps
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.glcommon.GlApi
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.lwjgl.opengl.GLCapabilities
 
 class OpenGlDeviceBlocksTest {
-    /** The private constructor makes no GL call; [OpenGlDevice.create] reads caps from a live context. */
-    private val device: OpenGlDevice = OpenGlDevice::class.java
-        .getDeclaredConstructor(GLCapabilities::class.java, RhiCaps::class.java)
-        .apply { isAccessible = true }
-        .newInstance(mockk<GLCapabilities>(), RhiCaps(OpenGlDevice.BACKEND, "desktop", "3.3", 4096, 256, 16f, true, blockCompression = true))
+    /** The constructor makes no GL call; [OpenGlDevice.create] reads caps from a live context. */
+    private val device = OpenGlDevice(
+        mockk<GlApi>(), RhiCaps(OpenGlDevice.BACKEND, "desktop", "3.3", 4096, 256, 16f, true, blockCompression = true),
+    )
 
     @Test
     fun Caps_ListNoBlockFormats() {

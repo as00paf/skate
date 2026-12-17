@@ -45,8 +45,8 @@ class GlTextureRegionUploadGpuTest {
             val r8 = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 5, 3))
             r8.uploadRegion(1, 1, 3, 2, direct(byteArrayOf(10, 20, 30, 40, 50, 60)))
             assertEquals(GL_NO_ERROR, glGetError(), "the region upload raised a GL error")
-            assertEquals(5, levelWidth(r8), "level 0 has storage")
-            val red = readBack(r8, GL_RED, 1)
+            assertEquals(5, levelWidth(device, r8), "level 0 has storage")
+            val red = readBack(device, r8, GL_RED, 1)
             assertArrayEquals(byteArrayOf(10, 20, 30), red.copyOfRange(6, 9))
             assertArrayEquals(byteArrayOf(40, 50, 60), red.copyOfRange(11, 14))
 
@@ -54,30 +54,30 @@ class GlTextureRegionUploadGpuTest {
             val pixels = ByteArray(16) { (it * 7).toByte() }
             rgba.uploadRegion(0, 0, 2, 2, direct(pixels))
             assertEquals(GL_NO_ERROR, glGetError(), "the region upload raised a GL error")
-            assertArrayEquals(pixels, readBack(rgba, GL_RGBA, 4))
+            assertArrayEquals(pixels, readBack(device, rgba, GL_RGBA, 4))
 
             // A later region keeps what the first one wrote
             rgba.uploadRegion(1, 1, 1, 1, direct(byteArrayOf(1, 2, 3, 4)))
             val patched = pixels.copyOf().also { byteArrayOf(1, 2, 3, 4).copyInto(it, 12) }
-            assertArrayEquals(patched, readBack(rgba, GL_RGBA, 4))
+            assertArrayEquals(patched, readBack(device, rgba, GL_RGBA, 4))
             r8.close(); rgba.close()
         }
     }
 
     private fun direct(bytes: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
-    private fun levelWidth(texture: RhiTexture): Int {
+    private fun levelWidth(device: OpenGlDevice, texture: RhiTexture): Int {
         glBindTexture(GL_TEXTURE_2D, texture.nativeHandle.toInt())
-        return glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH).also { GLBindings.cache.invalidate() }
+        return glGetTexLevelParameteri(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH).also { device.bindings.invalidate() }
     }
 
-    private fun readBack(texture: RhiTexture, format: Int, bytesPerPixel: Int): ByteArray {
+    private fun readBack(device: OpenGlDevice, texture: RhiTexture, format: Int, bytesPerPixel: Int): ByteArray {
         val out = ByteBuffer.allocateDirect(texture.desc.width * texture.desc.height * bytesPerPixel)
         glBindTexture(GL_TEXTURE_2D, texture.nativeHandle.toInt())
         glPixelStorei(GL_PACK_ALIGNMENT, 1)
         glGetTexImage(GL_TEXTURE_2D, 0, format, GL_UNSIGNED_BYTE, out)
         glPixelStorei(GL_PACK_ALIGNMENT, 4)
-        GLBindings.cache.invalidate()
+        device.bindings.invalidate()
         assertEquals(GL_NO_ERROR, glGetError(), "readback raised a GL error")
         return ByteArray(out.remaining()).also { out.get(it) }
     }

@@ -1,138 +1,141 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+
+/** GL ES enum values. The ones desktop GL shares come from [Gl]; the literals here are GL ES only. */
 object Gles {
-    const val NO_ERROR = 0
-    const val INVALID_ENUM = 0x0500
-    const val INVALID_OPERATION = 0x0502
-    const val NONE = 0
-    const val FALSE = 0
+    const val NO_ERROR = Gl.NO_ERROR
+    const val INVALID_ENUM = Gl.INVALID_ENUM
+    const val INVALID_OPERATION = Gl.INVALID_OPERATION
+    const val NONE = Gl.NONE
+    const val FALSE = Gl.FALSE
 
-    const val COLOR_BUFFER_BIT = 0x4000
-    const val DEPTH_BUFFER_BIT = 0x0100
+    const val COLOR_BUFFER_BIT = Gl.COLOR_BUFFER_BIT
+    const val DEPTH_BUFFER_BIT = Gl.DEPTH_BUFFER_BIT
 
-    const val LINES = 0x0001
-    const val TRIANGLES = 0x0004
-    const val TRIANGLE_STRIP = 0x0005
+    const val LINES = Gl.LINES
+    const val TRIANGLES = Gl.TRIANGLES
+    const val TRIANGLE_STRIP = Gl.TRIANGLE_STRIP
 
-    const val NEVER = 0x0200
-    const val LESS = 0x0201
-    const val EQUAL = 0x0202
-    const val LEQUAL = 0x0203
-    const val GREATER = 0x0204
-    const val NOTEQUAL = 0x0205
-    const val GEQUAL = 0x0206
-    const val ALWAYS = 0x0207
+    const val NEVER = Gl.NEVER
+    const val LESS = Gl.LESS
+    const val EQUAL = Gl.EQUAL
+    const val LEQUAL = Gl.LEQUAL
+    const val GREATER = Gl.GREATER
+    const val NOTEQUAL = Gl.NOTEQUAL
+    const val GEQUAL = Gl.GEQUAL
+    const val ALWAYS = Gl.ALWAYS
 
-    const val ZERO = 0
-    const val ONE = 1
-    const val SRC_ALPHA = 0x0302
-    const val ONE_MINUS_SRC_ALPHA = 0x0303
-    const val DST_ALPHA = 0x0304
-    const val ONE_MINUS_DST_ALPHA = 0x0305
+    const val ZERO = Gl.ZERO
+    const val ONE = Gl.ONE
+    const val SRC_ALPHA = Gl.SRC_ALPHA
+    const val ONE_MINUS_SRC_ALPHA = Gl.ONE_MINUS_SRC_ALPHA
+    const val DST_ALPHA = Gl.DST_ALPHA
+    const val ONE_MINUS_DST_ALPHA = Gl.ONE_MINUS_DST_ALPHA
 
-    const val FRONT = 0x0404
-    const val BACK = 0x0405
+    const val FRONT = Gl.FRONT
+    const val BACK = Gl.BACK
 
-    const val CULL_FACE = 0x0B44
-    const val DEPTH_TEST = 0x0B71
-    const val BLEND = 0x0BE2
+    const val CULL_FACE = Gl.CULL_FACE
+    const val DEPTH_TEST = Gl.DEPTH_TEST
+    const val BLEND = Gl.BLEND
     const val DEBUG_OUTPUT = 0x92E0
-    const val SCISSOR_TEST = 0x0C11
-    const val POLYGON_OFFSET_FILL = 0x8037
-    /** EXT_depth_clamp (same value as desktop GL_DEPTH_CLAMP). */
-    const val DEPTH_CLAMP_EXT = 0x864F
+    const val SCISSOR_TEST = Gl.SCISSOR_TEST
+    const val POLYGON_OFFSET_FILL = Gl.POLYGON_OFFSET_FILL
+    /** EXT_depth_clamp. */
+    const val DEPTH_CLAMP_EXT = Gl.DEPTH_CLAMP
 
-    const val UNPACK_ALIGNMENT = 0x0CF5
-    const val PACK_ALIGNMENT = 0x0D05
-    const val MAX_TEXTURE_SIZE = 0x0D33
-    const val MAX_ARRAY_TEXTURE_LAYERS = 0x88FF
-    const val MAX_TEXTURE_MAX_ANISOTROPY_EXT = 0x84FF
-    const val TEXTURE_MAX_ANISOTROPY_EXT = 0x84FE
+    const val UNPACK_ALIGNMENT = Gl.UNPACK_ALIGNMENT
+    const val PACK_ALIGNMENT = Gl.PACK_ALIGNMENT
+    const val MAX_TEXTURE_SIZE = Gl.MAX_TEXTURE_SIZE
+    const val MAX_ARRAY_TEXTURE_LAYERS = Gl.MAX_ARRAY_TEXTURE_LAYERS
+    const val MAX_TEXTURE_MAX_ANISOTROPY_EXT = Gl.MAX_TEXTURE_MAX_ANISOTROPY
+    const val TEXTURE_MAX_ANISOTROPY_EXT = Gl.TEXTURE_MAX_ANISOTROPY
 
-    const val RENDERER = 0x1F01
-    const val VERSION = 0x1F02
-    const val EXTENSIONS = 0x1F03
-    const val NUM_EXTENSIONS = 0x821D
-    const val NUM_COMPRESSED_TEXTURE_FORMATS = 0x86A2
-    const val COMPRESSED_TEXTURE_FORMATS = 0x86A3
+    const val RENDERER = Gl.RENDERER
+    const val VERSION = Gl.VERSION
+    const val EXTENSIONS = Gl.EXTENSIONS
+    const val NUM_EXTENSIONS = Gl.NUM_EXTENSIONS
+    const val NUM_COMPRESSED_TEXTURE_FORMATS = Gl.NUM_COMPRESSED_TEXTURE_FORMATS
+    const val COMPRESSED_TEXTURE_FORMATS = Gl.COMPRESSED_TEXTURE_FORMATS
 
-    const val UNSIGNED_BYTE = 0x1401
-    const val INT = 0x1404
-    const val UNSIGNED_INT = 0x1405
-    const val FLOAT = 0x1406
-    const val HALF_FLOAT = 0x140B
+    const val UNSIGNED_BYTE = Gl.UNSIGNED_BYTE
+    const val INT = Gl.INT
+    const val UNSIGNED_INT = Gl.UNSIGNED_INT
+    const val FLOAT = Gl.FLOAT
+    const val HALF_FLOAT = Gl.HALF_FLOAT
     /** OES_texture_half_float's enum, which EXT_color_buffer_half_float names for ReadPixels. */
     const val HALF_FLOAT_OES = 0x8D61
-    const val UNSIGNED_INT_10F_11F_11F_REV = 0x8C3B
+    const val UNSIGNED_INT_10F_11F_11F_REV = Gl.UNSIGNED_INT_10F_11F_11F_REV
     const val IMPLEMENTATION_COLOR_READ_TYPE = 0x8B9A
     const val IMPLEMENTATION_COLOR_READ_FORMAT = 0x8B9B
 
-    const val DEPTH_COMPONENT = 0x1902
-    const val RED = 0x1903
-    const val RGB = 0x1907
-    const val RGBA = 0x1908
-    const val R8 = 0x8229
-    const val RGB8 = 0x8051
-    const val RGBA8 = 0x8058
-    const val SRGB8_ALPHA8 = 0x8C43
+    const val DEPTH_COMPONENT = Gl.DEPTH_COMPONENT
+    const val RED = Gl.RED
+    const val RGB = Gl.RGB
+    const val RGBA = Gl.RGBA
+    const val R8 = Gl.R8
+    const val RGB8 = Gl.RGB8
+    const val RGBA8 = Gl.RGBA8
+    const val SRGB8_ALPHA8 = Gl.SRGB8_ALPHA8
     const val COMPRESSED_RGB8_ETC2 = 0x9274
     const val COMPRESSED_SRGB8_ETC2 = 0x9275
     const val COMPRESSED_RGBA8_ETC2_EAC = 0x9278
     const val COMPRESSED_SRGB8_ALPHA8_ETC2_EAC = 0x9279
     const val COMPRESSED_RGBA_ASTC_4x4 = 0x93B0
     const val COMPRESSED_SRGB8_ALPHA8_ASTC_4x4 = 0x93D0
-    const val RGB32F = 0x8815
-    const val RGBA32F = 0x8814
-    const val RGBA16F = 0x881A
-    const val R11F_G11F_B10F = 0x8C3A
-    const val DEPTH_COMPONENT32F = 0x8CAC
+    const val RGB32F = Gl.RGB32F
+    const val RGBA32F = Gl.RGBA32F
+    const val RGBA16F = Gl.RGBA16F
+    const val R11F_G11F_B10F = Gl.R11F_G11F_B10F
+    const val DEPTH_COMPONENT32F = Gl.DEPTH_COMPONENT32F
 
-    const val NEAREST = 0x2600
-    const val LINEAR = 0x2601
-    const val NEAREST_MIPMAP_NEAREST = 0x2700
-    const val NEAREST_MIPMAP_LINEAR = 0x2702
-    const val LINEAR_MIPMAP_LINEAR = 0x2703
-    const val TEXTURE_MAG_FILTER = 0x2800
-    const val TEXTURE_MIN_FILTER = 0x2801
-    const val TEXTURE_WRAP_S = 0x2802
-    const val TEXTURE_WRAP_T = 0x2803
-    const val TEXTURE_WRAP_R = 0x8072
-    const val REPEAT = 0x2901
-    const val CLAMP_TO_EDGE = 0x812F
-    const val TEXTURE_MAX_LEVEL = 0x813D
-    const val TEXTURE_COMPARE_MODE = 0x884C
-    const val TEXTURE_COMPARE_FUNC = 0x884D
-    const val COMPARE_REF_TO_TEXTURE = 0x884E
+    const val NEAREST = Gl.NEAREST
+    const val LINEAR = Gl.LINEAR
+    const val NEAREST_MIPMAP_NEAREST = Gl.NEAREST_MIPMAP_NEAREST
+    const val NEAREST_MIPMAP_LINEAR = Gl.NEAREST_MIPMAP_LINEAR
+    const val LINEAR_MIPMAP_LINEAR = Gl.LINEAR_MIPMAP_LINEAR
+    const val TEXTURE_MAG_FILTER = Gl.TEXTURE_MAG_FILTER
+    const val TEXTURE_MIN_FILTER = Gl.TEXTURE_MIN_FILTER
+    const val TEXTURE_WRAP_S = Gl.TEXTURE_WRAP_S
+    const val TEXTURE_WRAP_T = Gl.TEXTURE_WRAP_T
+    const val TEXTURE_WRAP_R = Gl.TEXTURE_WRAP_R
+    const val REPEAT = Gl.REPEAT
+    const val CLAMP_TO_EDGE = Gl.CLAMP_TO_EDGE
+    const val TEXTURE_MAX_LEVEL = Gl.TEXTURE_MAX_LEVEL
+    const val TEXTURE_COMPARE_MODE = Gl.TEXTURE_COMPARE_MODE
+    const val TEXTURE_COMPARE_FUNC = Gl.TEXTURE_COMPARE_FUNC
+    const val COMPARE_REF_TO_TEXTURE = Gl.COMPARE_REF_TO_TEXTURE
 
-    const val TEXTURE_2D = 0x0DE1
-    const val TEXTURE_2D_ARRAY = 0x8C1A
-    const val TEXTURE_CUBE_MAP = 0x8513
-    const val TEXTURE_CUBE_MAP_POSITIVE_X = 0x8515
-    const val TEXTURE0 = 0x84C0
+    const val TEXTURE_2D = Gl.TEXTURE_2D
+    const val TEXTURE_2D_ARRAY = Gl.TEXTURE_2D_ARRAY
+    const val TEXTURE_CUBE_MAP = Gl.TEXTURE_CUBE_MAP
+    const val TEXTURE_CUBE_MAP_POSITIVE_X = Gl.TEXTURE_CUBE_MAP_POSITIVE_X
+    const val TEXTURE0 = Gl.TEXTURE0
 
-    const val ARRAY_BUFFER = 0x8892
-    const val ELEMENT_ARRAY_BUFFER = 0x8893
-    const val COPY_WRITE_BUFFER = 0x8F37
-    const val UNIFORM_BUFFER = 0x8A11
-    const val STREAM_DRAW = 0x88E0
-    const val STATIC_DRAW = 0x88E4
-    const val DYNAMIC_DRAW = 0x88E8
+    const val ARRAY_BUFFER = Gl.ARRAY_BUFFER
+    const val ELEMENT_ARRAY_BUFFER = Gl.ELEMENT_ARRAY_BUFFER
+    const val COPY_WRITE_BUFFER = Gl.COPY_WRITE_BUFFER
+    const val UNIFORM_BUFFER = Gl.UNIFORM_BUFFER
+    const val STREAM_DRAW = Gl.STREAM_DRAW
+    const val STATIC_DRAW = Gl.STATIC_DRAW
+    const val DYNAMIC_DRAW = Gl.DYNAMIC_DRAW
 
-    const val FRAMEBUFFER = 0x8D40
-    const val READ_FRAMEBUFFER = 0x8CA8
-    const val DRAW_FRAMEBUFFER = 0x8CA9
-    const val FRAMEBUFFER_COMPLETE = 0x8CD5
-    const val COLOR_ATTACHMENT0 = 0x8CE0
-    const val DEPTH_ATTACHMENT = 0x8D00
+    const val FRAMEBUFFER = Gl.FRAMEBUFFER
+    const val READ_FRAMEBUFFER = Gl.READ_FRAMEBUFFER
+    const val DRAW_FRAMEBUFFER = Gl.DRAW_FRAMEBUFFER
+    const val FRAMEBUFFER_COMPLETE = Gl.FRAMEBUFFER_COMPLETE
+    const val COLOR_ATTACHMENT0 = Gl.COLOR_ATTACHMENT0
+    const val DEPTH_ATTACHMENT = Gl.DEPTH_ATTACHMENT
 
-    const val FRAGMENT_SHADER = 0x8B30
-    const val VERTEX_SHADER = 0x8B31
-    const val COMPILE_STATUS = 0x8B81
-    const val LINK_STATUS = 0x8B82
-    const val INVALID_INDEX = -1
+    const val FRAGMENT_SHADER = Gl.FRAGMENT_SHADER
+    const val VERTEX_SHADER = Gl.VERTEX_SHADER
+    const val COMPILE_STATUS = Gl.COMPILE_STATUS
+    const val LINK_STATUS = Gl.LINK_STATUS
+    const val INVALID_INDEX = Gl.INVALID_INDEX
 
-    const val QUERY_RESULT = 0x8866
-    const val QUERY_RESULT_AVAILABLE = 0x8867
+    const val QUERY_RESULT = Gl.QUERY_RESULT
+    const val QUERY_RESULT_AVAILABLE = Gl.QUERY_RESULT_AVAILABLE
     /** EXT_disjoint_timer_query. */
-    const val TIME_ELAPSED_EXT = 0x88BF
+    const val TIME_ELAPSED_EXT = Gl.TIME_ELAPSED
 }
