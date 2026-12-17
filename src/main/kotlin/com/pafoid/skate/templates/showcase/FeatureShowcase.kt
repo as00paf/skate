@@ -458,6 +458,9 @@ object FeatureShowcase {
     const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
     const val PICKER_SCRIPT = "ShowcasePicker.lua"
 
+    /** On `[Physics] Ball`: logs what the ball hits and how hard (`onCollisionEnter`, `onCollisionExit`). */
+    const val CONTACTS_SCRIPT = "ShowcaseContacts.lua"
+
     /** The origin is the ground point, so the box sits on it. */
     fun terrainCrate(): GameObject = GameObject(TERRAIN_CRATE).addComponent(Transform()).also { root ->
         root.addChild(GameObject("Box")
@@ -972,7 +975,7 @@ object FeatureShowcase {
 
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT).forEach { name ->
+        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
@@ -1285,8 +1288,10 @@ object FeatureShowcase {
                     .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
             }
             // Capsules only take a uniform scale; sphere.obj has radius 0.7.
-            add(mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
-                .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f)))
+            val ball = mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
+                .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f))
+            if (assets.isNotBlank()) ball.addComponent(ScriptComponent(assets + "Scripts/" + CONTACTS_SCRIPT))
+            add(ball)
             // Points are the unit cube's corners, scaled with the transform like a box.
             val corners = listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z -> Vector3f(x, y, z) } } }
             add(mesh(CUSTOM_HULL, EngineDefaults.Models.CUBE, at("physics", -4f, 3f, 1f), Vector3f(0.4f),

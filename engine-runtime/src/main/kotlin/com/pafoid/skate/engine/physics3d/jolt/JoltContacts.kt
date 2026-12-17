@@ -170,6 +170,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             when (e.kind) {
                 EVENT_COLLISION -> listener.onCollisionStarted(e.a, e.b, e.point, e.normal, e.impulse)
                 EVENT_ENTER -> listener.onTriggerEnter(e.a, e.b)
+                EVENT_COLLISION_END -> listener.onCollisionEnded(e.a, e.b)
                 else -> listener.onTriggerExit(e.a, e.b)
             }
         }
@@ -241,6 +242,7 @@ internal class JoltContacts(private val handleOf: (Int) -> JoltRigidBodyHandle?)
             (h1.isTrigger || h2.isTrigger) && (h1.isCharacterInner || h2.isCharacterInner) -> return
             h1.isTrigger -> queue(EVENT_EXIT, go1, go2)
             h2.isTrigger -> queue(EVENT_EXIT, go2, go1)
+            else -> queue(EVENT_COLLISION_END, go1, go2)
         }
     }
 
@@ -319,6 +321,7 @@ private const val KIND_SEEN = 2
 private const val EVENT_COLLISION = 0
 private const val EVENT_ENTER = 1
 private const val EVENT_EXIT = 2
+private const val EVENT_COLLISION_END = 3
 
 /** Order-independent key of two body IDs (unsigned), lower ID in the high half; 0 for a body with itself. */
 internal fun pairKey(id1: Int, id2: Int): Long {
