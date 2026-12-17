@@ -1,8 +1,8 @@
 id: AST-91
 title: ProjectRuntime.reset forgets ProjectSurfaces source, current and stamps
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-assets
 deps: 
 note: 
 created: 2026-12-17
