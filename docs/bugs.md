@@ -127,10 +127,11 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Cause: `OperationRunner.withSession` skips `session.save()` on dry runs and failures, but its `finally` calls `EditorSession.close()` → `ProjectManager.closeProject()`, which saves every dirty open scene (`ProjectManager.kt` `closeProject`, the `scene.isDirty` loop).
 - Fix: a headless session's close discards (no save on close); keep the editor's save-on-close. Test: dry run and failing batch leave the scene file byte-identical.
 
-### BUG-035 — Every CLI/MCP save writes all open scenes, so two sessions on different scenes overwrite each other (P1, owner: CLI) — OPEN (QA-53)
+### BUG-035 — Every CLI/MCP save writes all open scenes, so two sessions on different scenes overwrite each other (P1, owner: CLI) — FIXED (CLI-25)
 - Found by QA-53: in the delegated menu run, the level designer (scene `Level`) and the UI designer (scene `MainMenu`) ran batches at the same time; the level designer reported that "every batch saves all loaded scenes".
 - Cause (read, not run): `EditorSession.save()` runs `SaveSceneCommand` for every scene in `scenes`, changed or not. A session loads every project scene, so a batch that edits `Level` also rewrites `MainMenu` from its load-time copy, dropping the other session's edits made meanwhile.
 - Fix: save only scenes this session changed (dirty), and the project file only when it changed. Test: two sessions, one edits each scene, both edits survive.
+- Fixed (CLI-25): `EditorSession` keeps each scene's and the project's encoded text as it last read or wrote it; `save()` writes a scene only when it is dirty, new or encodes differently, and the project file only when it is dirty or changed. `SessionSaveTest`.
 
 ### BUG-036 — `scene.create` and `scene.rename` never add the scene to the project's scene list (P1, owner: CLI) — OPEN (QA-53)
 - Found by QA-53: 4 of 6 runs needed a second scene (menu, test scene); two hand-edited `scenesPath` in the `.skateproject` against AGENTS.md rule 1 because no operation adds a scene.
