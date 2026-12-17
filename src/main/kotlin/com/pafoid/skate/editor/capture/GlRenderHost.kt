@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
@@ -33,7 +35,9 @@ import java.util.concurrent.Executors
 /**
  * The CLI's and MCP server's [RenderHost]: a hidden [Window] with its OpenGL device and a full [Engine] that opens the
  * session's project with the editor's own [ProjectManager], so assets load for real (the session's engine keeps them
- * as path references). Every GL call runs on one render thread owned by the host. The window is never shown: frames
+ * as path references). Every GL call runs on one render thread owned by the host, and the host's device is
+ * [RhiContext.device] only while that thread works ([lendingDevice]): a headless run on the caller's thread after a
+ * capture sees no device, so it never makes GL calls without a context (CLI-29). The window is never shown: frames
  * render into the engine's offscreen target at the requested size and are read back ([com.pafoid.skate.engine.render.renderer.Renderer.readFrame]).
  *
  * The host never saves: its project is never closed through [ProjectManager.closeProject] (which writes dirty
@@ -70,7 +74,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     }
 
     private fun <T> onRenderThread(body: () -> T): T = try {
-        thread.submit(Callable(body)).get()
+        thread.submit(Callable { lendingDevice(gl?.window?.device, body) }).get()
     } catch (e: ExecutionException) {
         throw e.cause ?: e
     }
@@ -235,6 +239,21 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
         /** `frame 60  1.00 s`. */
         fun label(frame: Int, dt: Float): String = "frame $frame  %.2f s".format(Locale.ROOT, frame * dt)
+
+        /**
+         * Runs [body] with [device] as [RhiContext.device] (a device [body] creates replaces it), then puts back the
+         * device that was there before: [RhiContext] is one global, and the render host's device must not outlive
+         * the render thread's work in it.
+         */
+        fun <T> lendingDevice(device: RhiDevice?, body: () -> T): T {
+            val outside = RhiContext.device
+            if (device != null) RhiContext.device = device
+            try {
+                return body()
+            } finally {
+                RhiContext.device = outside
+            }
+        }
 
         /** The entries logged after [before] (all of them when [before] is gone from the capped log, or null). */
         fun since(entries: List<LogEntry>, before: LogEntry?): List<LogEntry> {

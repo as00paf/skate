@@ -10,6 +10,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
+| `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
@@ -17,7 +18,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
-| `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete. |
+| `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -114,6 +115,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `emit` | `fun emit(name: String, payload: Any?): Unit` | Raises a custom event with an optional payload. |
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
+
+## `ScriptGame`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
+| `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored. |
+| `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
+| `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 
 ## `ScriptHealth`
 
@@ -243,6 +253,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `data` | `val data: MutableMap<String, Any?>` | The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts. |
 | `delete` | `fun delete(slot: String): Boolean` | Deletes the slot; false when it held nothing. |
 | `exists` | `fun exists(slot: String): Boolean` | True when the slot holds a save. |
 | `load` | `fun load(slot: String): Boolean` | Loads the slot into the running scene; false when empty, from another engine version, or unreadable. |

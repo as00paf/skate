@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -46,11 +47,11 @@ class GlAttribPointerTest {
 
     @Test
     fun Formats_MapUsageAndUploadTarget() {
-        assertEquals(listOf(GL_STATIC_DRAW, GL_DYNAMIC_DRAW, GL_STREAM_DRAW), BufferUpdate.entries.map(GlFormats::usage))
-        assertEquals(GL_ARRAY_BUFFER, GlFormats.uploadTarget(BufferUsage.VERTEX))
-        assertEquals(GL_ARRAY_BUFFER, GlFormats.uploadTarget(BufferUsage.INSTANCE))
-        assertEquals(GL_UNIFORM_BUFFER, GlFormats.uploadTarget(BufferUsage.UNIFORM))
+        assertEquals(listOf(GL_STATIC_DRAW, GL_DYNAMIC_DRAW, GL_STREAM_DRAW), BufferUpdate.entries.map(GlEnums::usage))
+        assertEquals(GL_ARRAY_BUFFER, GlEnums.uploadTarget(BufferUsage.VERTEX))
+        assertEquals(GL_ARRAY_BUFFER, GlEnums.uploadTarget(BufferUsage.INSTANCE))
+        assertEquals(GL_UNIFORM_BUFFER, GlEnums.uploadTarget(BufferUsage.UNIFORM))
         // Never GL_ELEMENT_ARRAY_BUFFER: that would rebind the index buffer of the bound VAO
-        assertEquals(GL_COPY_WRITE_BUFFER, GlFormats.uploadTarget(BufferUsage.INDEX))
+        assertEquals(GL_COPY_WRITE_BUFFER, GlEnums.uploadTarget(BufferUsage.INDEX))
     }
 }

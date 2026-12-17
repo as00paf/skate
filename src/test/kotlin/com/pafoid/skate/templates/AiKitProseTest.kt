@@ -5,6 +5,9 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
+import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -111,6 +114,17 @@ class AiKitProseTest {
             assertTrue("DestructibleComponent" in components(find("Crate")), "the skate-physics destructible crate")
             assertTrue(scene.children.any { "rail" in it.name.lowercase() }, "the skate-scenes rail prefab: ${scene.children.map { it.name }}")
             listOf("RampLight", "PlayerStart", "GoalPad").forEach { find(it) }
+            // SMP-14: the skate-physics car (roll limit, a collider-free wheel child) and the character-body player.
+            val car = find("Car")
+            val chassis = setOf("BoxCollider3D", "RigidBody3D", "VehicleComponent")
+            assertEquals(chassis, components(car) intersect chassis)
+            assertEquals(0.6f, car.getComponent<VehicleComponent>()!!.maxPitchRollAngle)
+            val wheel = find("Car/Wheel_0")
+            val wheelParts = components(wheel)
+            assertTrue("VehicleWheelComponent" in wheelParts, "wheel: $wheelParts")
+            assertTrue(wheelParts.none { "Collider" in it }, "the wheel keeps no collider: $wheelParts")
+            assertEquals(90f, wheel.getComponent<VehicleWheelComponent>()!!.restRotation.z)
+            assertTrue("CharacterBody3D" in components(find("Player")) && "RigidBody3D" !in components(find("Player")))
         } finally {
             session.close()
             runCatching { dir.deleteRecursively() }

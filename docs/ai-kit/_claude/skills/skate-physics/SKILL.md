@@ -95,10 +95,63 @@ skate op physics.editJoint . --scene MainScene --entity Door --fields '{"jointTy
 ## Vehicles
 
 A car is a Dynamic chassis (Rigid Body, about 1500 kg, a box collider) with a `VehicleComponent` (wheels, engine,
-gearbox; the defaults drive a car of half extents 0.9 x 0.3 x 2 m). Each visible wheel is a child entity with a
-`VehicleWheelComponent` naming its wheel index. A script drives it every frame through
-`getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`, `brake`, `handBrake`; it reads `speed`
-and each wheel's state. Start from the `racing` template when the game has cars.
+gearbox; the defaults drive a car of half extents 0.9 x 0.3 x 2 m). The wheels are rays from the chassis, not
+bodies: `VehicleComponent.wheels` holds each one's mount `offset` (chassis space, metres; the defaults are
+±0.8, -0.3, ±1.2, front pair steering, rear pair driven), `radius` (0.35) and suspension (0.3 to 0.5 m long).
+A visible wheel is a child entity with a `VehicleWheelComponent` naming its index; Play moves it, so it needs no
+position and **no collider**. Keep the chassis root unscaled: its children would stretch with it.
+
+`car.jsonl` (repeat the last five lines for `Wheel_1` to `Wheel_3`; the car drives with or without them):
+
+```
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "Car", "position": "0,1.2,-20"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "BoxCollider3D"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "BoxCollider3D", "fields": {"halfExtents": {"x": 0.9, "y": 0.3, "z": 2}}}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "RigidBody3D"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "RigidBody3D", "fields": {"mass": 1500, "friction": 0.5, "angularDamping": 0.1}}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Car", "type": "VehicleComponent"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car", "component": "VehicleComponent", "fields": {"maxPitchRollAngle": 0.6}}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CYLINDER", "name": "Wheel_0", "halfExtents": "0.35,0.1,0.35", "body": "NONE"}}
+{"op": "component.remove", "args": {"scene": "MainScene", "entity": "Wheel_0", "component": "CylinderCollider3D"}}
+{"op": "entity.reparent", "args": {"scene": "MainScene", "entity": "Wheel_0", "parent": "Car"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Car/Wheel_0", "type": "VehicleWheelComponent"}}
+{"op": "component.set", "args": {"scene": "MainScene", "entity": "Car/Wheel_0", "component": "VehicleWheelComponent", "fields": {"wheel": 0, "restRotation": {"x": 0, "y": 0, "z": 90}}}}
+```
+
+- `restRotation` 0,0,90 lays the engine cylinder (modelled standing on Y) on its axle.
+- `maxPitchRollAngle` (radians; π, the default, is off) holds the car up past about 35° of roll or pitch. If it
+  still rolls in corners, raise the wheel mounts toward the chassis (`offset.y` -0.2, as the `racing` template
+  does): read `wheels` with `entity.get`, change it, and send the whole list back with `component.set`.
+- A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
+  `brake`, `handBrake`; it reads `speed` and each wheel's state. `skate sample racing` is a finished car game.
+
+## Player character
+
+A walking player is an entity with a `CharacterBody3D`, not a Rigid Body: a capsule that stays upright, walks
+up steps (`stepHeight`) and slopes (`maxSlopeAngle`) and slides down steeper ones. Its Transform is the feet. Do
+not build a player from a Dynamic Rigid Body held up by `angularDamping` or a script that resets its rotation.
+
+```
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "Player", "position": "0,0,-6"}}
+{"op": "component.add", "args": {"scene": "MainScene", "entity": "Player", "type": "CharacterBody3D"}}
+```
+
+Its look is a child (a model, or a `CYLINDER` primitive with `--body NONE` and its collider removed, as the wheel
+above). A script on it moves it through `ScriptRigidBody` (it works on a character body too), in `onFixedUpdate`;
+the simulation adds gravity to the vertical speed (`game.move_z` is an axis like `game.move_x`, `skate-project`):
+
+```kotlin
+// @param speed: Float = 5.0
+onFixedUpdate { ctx, dt ->
+    val body = ctx.entity.getComponent(ScriptRigidBody::class) ?: return@onFixedUpdate
+    val speed = ctx.properties["speed"]?.toFloatOrNull() ?: 5f
+    val v = body.linearVelocity
+    v.x = ctx.input.action("game.move_x") * speed
+    v.z = ctx.input.action("game.move_z") * speed
+    if (ctx.input.isActionDown("game.jump") && kotlin.math.abs(v.y) < 0.01f) v.y = 5f // on the ground
+    body.linearVelocity = v
+}
+```
 
 ## Fracture
 

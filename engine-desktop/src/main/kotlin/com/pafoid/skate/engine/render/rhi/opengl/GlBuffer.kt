@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.opengl
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
 import java.lang.ref.Reference
 import java.nio.ByteBuffer
 import java.nio.FloatBuffer
@@ -19,8 +20,8 @@ internal class GlBuffer private constructor(
 ) : RhiBuffer {
     private val api = device.api
     val id: Int = api.genBuffer()
-    private val target = GlFormats.uploadTarget(usage)
-    private val glUsage = GlFormats.usage(update)
+    private val target = GlEnums.uploadTarget(usage)
+    private val glUsage = GlEnums.usage(update)
 
     override var size: Long = size
         private set

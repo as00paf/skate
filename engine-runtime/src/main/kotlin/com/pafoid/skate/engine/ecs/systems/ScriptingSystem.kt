@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager.ExecutionPriority
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LazyScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
@@ -21,6 +22,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptModule
 import com.pafoid.skate.engine.scripting.runtime.GameplayEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -72,6 +74,19 @@ class ScriptingSystem(
      */
     var sceneSource: SceneSource? = null
     private var pendingRestart: (() -> Unit)? = null
+    private var pendingQuit: (() -> Unit)? = null
+
+    /** As the given controls, but a quit asked by several scripts (or every frame) quits once. */
+    private val gameControls = services.game.let { game ->
+        ScriptGameControls(
+            game.masterVolume, game.setMasterVolume, game.language, game.setLanguage,
+            quit = game.quit?.let { quit -> { pendingQuit = quit } },
+        )
+    }
+
+    /** A loaded save (script or pause menu) tells the scripts, which read their values back from `ctx.saves.data`. */
+    private val saveLoaded: () -> Unit = { if (scene.isRunning) runtime.postScriptEvent(ScriptSaveEvents.LOADED) }
+    private val saveData = services.saveData
 
     /** Switches through [sceneManager] when there is one, else through the given services' switcher. */
     private val switcher = object : ScriptSceneSwitcher {
@@ -106,6 +121,8 @@ class ScriptingSystem(
             navigation = services.navigation,
             noise = { noise -> eventSystem?.publish(noise) },
             restart = services.restart,
+            game = gameControls,
+            saveData = services.saveData,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
@@ -137,6 +154,7 @@ class ScriptingSystem(
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        saveData.onLoaded(saveLoaded)
     }
 
     /** Sends `ui.clicked` for [button] to the scripts' handlers before their next update; ignored outside Play. */
@@ -191,6 +209,10 @@ class ScriptingSystem(
                 pendingRestart = null
                 restart()
             }
+            pendingQuit?.let { quit ->
+                pendingQuit = null
+                quit()
+            }
         } else if (wasRunning) {
             runtime.stop()
             wasRunning = false
@@ -211,6 +233,7 @@ class ScriptingSystem(
 
     override fun destroy() {
         runtime.stop()
+        saveData.removeOnLoaded(saveLoaded)
         // Releases the hosts' engines (the TypeScript host's GraalJS engine); `scene.run` builds a system per run.
         if (ownsHosts) hosts.closeAll()
         super.destroy()

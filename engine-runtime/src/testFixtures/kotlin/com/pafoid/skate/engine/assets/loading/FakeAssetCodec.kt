@@ -9,7 +9,6 @@ import java.nio.ByteBuffer
 import java.util.Collections
 
 /** Records which thread made each call; paths ending in one of [fail] throw on decode. */
-@Suppress("TooManyFunctions") // a fake of the whole AssetCodec interface
 class FakeAssetCodec(private val fail: Set<String> = emptySet()) : AssetCodec {
     private class FakeModel(override val path: String) : DecodedModel
 

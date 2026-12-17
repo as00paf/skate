@@ -2246,7 +2246,7 @@ class BuilderTest(unittest.TestCase):
         out = []
         self.assertEqual(75, builder.wait_for(self.spool, job, 0.3, out.append), out)
         self.assertEqual(0, builder.print_status(self.spool, None, out.append))
-        self.assertIn("busy: heartbeat 60 s old", out[-1])
+        self.assertIn("busy: heartbeat 60 s old", "\n".join(out))
         self.assertEqual(0, builder.print_status(self.spool, job, out.append))
 
     def test_dead_builder_gives_69_and_its_jobs_show_as_lost(self):
@@ -2339,6 +2339,40 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("queued", builder.job_phase(self.spool, queued))
         self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
 
+    def test_request_arriving_after_the_drain_ends_waits_for_the_exec(self):
+        # TLG-134: the marker is spent once the running jobs end; a request landing between that and the exec must
+        # stay queued, and status must keep saying 'restarting'.
+        first = self.submit("a", plan=["sleep 0.3"])
+        self.run_until(lambda: first in self.server.running)
+        (self.spool / builder.RESTART_MARKER).touch()
+        self.run_until(lambda: self.server.restart_due)
+        late = self.submit("b")
+        for _ in range(3):
+            self.server.tick()
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+        self.assertEqual("queued", builder.job_phase(self.spool, late))
+        self.assertTrue(builder.read_json(self.spool / "state.json")["draining"])
+
+    def test_failed_exec_resumes_serving_and_forgets_the_restart(self):
+        self.server.restart_due = True
+        with unittest.mock.patch.object(builder.os, "execv", side_effect=OSError("no exec")):
+            self.server.reexec()
+        self.assertFalse(self.server.restart_due)
+        self.assertNotIn(builder.RESTART_ENV, os.environ)
+        job = self.submit("a")
+        self.run_until(lambda: builder.job_phase(self.spool, job) == "done")
+
+    def test_status_names_the_code_and_the_re_exec(self):
+        state = {"pid": 7, "code_sha256": "b" * 64, "started": time.time(), "restarted": None}
+        self.assertNotIn("re-exec", builder.serving_line(state))
+        state["restarted"] = {"at": time.time(), "from": "a" * 64, "to": "b" * 64, "count": 2}
+        line = builder.serving_line(state)
+        self.assertIn("serving builder.py bbbbbbbbbbbb", line)
+        self.assertIn("re-exec #2 in pid 7, from builder.py aaaaaaaaaaaa", line)
+        with unittest.mock.patch.dict(os.environ, {builder.RESTART_ENV: "not json"}):
+            self.assertIsNone(builder.take_restart_record())
+            self.assertNotIn(builder.RESTART_ENV, os.environ)
+
     def test_restart_re_execs_on_the_new_builder_py_and_runs_the_kept_queue(self):
         code = Path(self.tmp.name) / "code"
         code.mkdir()
@@ -2363,6 +2397,16 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("2 queued job(s) are kept", r.stdout)
         new_code = (code / "builder.py").read_bytes() + b"\n# TLG-126: master moved on\n"
         (code / "builder.py").write_bytes(new_code)
+        # TLG-134: a request arriving while the builder drains is queued, not started, and survives the exec.
+        end = time.time() + 10
+        while not (builder.read_json(self.spool / "state.json") or {}).get("draining"):
+            self.assertLess(time.time(), end, "the builder did not start draining")
+            time.sleep(0.05)
+        late = self.submit("b", "compile")
+        time.sleep(0.3)
+        if builder.job_phase(self.spool, first) == "running":
+            self.assertEqual("queued", builder.job_phase(self.spool, late), "a job started while the builder drained")
+        queued.append(late)
         end = time.time() + 30
         while (builder.read_json(self.spool / "state.json") or {}).get("code_sha256") != builder.code_sha256(new_code):
             self.assertLess(time.time(), end, "the builder did not re-exec on the new builder.py")
@@ -2373,6 +2417,13 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(old["pid"], state["pid"])  # exec keeps the process: herdr's builder tab stays attached
         self.assertGreater(state["started"], old["started"])
         self.assertFalse(state["draining"])
+        self.assertEqual({"from": old["code_sha256"], "to": builder.code_sha256(new_code), "count": 1},
+                         {k: state["restarted"][k] for k in ("from", "to", "count")})
+        self.assertIn("re-exec #1", (self.spool / builder.RESTART_LOG).read_text())
+        out = []
+        builder.print_status(self.spool, None, out.append)
+        self.assertIn(f"serving builder.py {builder.code_sha256(new_code)[:12]}", "\n".join(out))
+        self.assertIn("re-exec #1", "\n".join(out))
         out = []
         for job in queued:
             self.assertEqual(0, builder.wait_for(self.spool, job, 20, out.append), out)

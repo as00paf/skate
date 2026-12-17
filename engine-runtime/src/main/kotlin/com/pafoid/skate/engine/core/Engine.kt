@@ -102,6 +102,8 @@ import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
+import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
@@ -171,8 +173,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     val prefabsGenerator = PrefabsGenerator(this)
 
     val engineState = AtomicReference(EngineState.BOOTING)
+
+    /** Starting Play (editor Play, `scene.run`, the exported game) empties the scripts' `ctx.saves.data`. */
     @Volatile
     var runtimePlaying = false
+        set(value) {
+            if (value && !field) scriptSaveData.clear()
+            field = value
+        }
 
     /** The scene stays in Play while simulation, animation and audio are frozen. Stopping Play clears it. */
     val paused: Boolean get() = systemManager.paused
@@ -292,6 +300,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         if (saveParticipants.addIfAbsent(participant)) gameSaves?.register(participant)
     }
 
+    /** The scripts' `ctx.saves.data`, kept in every save slot. */
+    val scriptSaveData = ScriptSaveData { logger.log(it, LogLevel.WARN) }.also { addSaveParticipant(it) }
+
     internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
@@ -315,6 +326,15 @@ class Engine(referenceOnlyAssets: Boolean = false) {
         navigation = navigation,
         // As the pause menu's Restart: after the frame, since it reloads the scene and reinitializes every system.
         restart = { afterFrame.addLast { pauseActions.restart() } },
+        // As the pause menu's slider, Language and Quit.
+        game = ScriptGameControls(
+            masterVolume = { systemManager.getSystem<AudioSystem>()?.masterVolume ?: 1f },
+            setMasterVolume = { v -> systemManager.getSystem<AudioSystem>()?.masterVolume = v },
+            language = { gameStrings.locale },
+            setLanguage = gameLocale::set,
+            quit = { afterFrame.addLast { pauseActions.quit() } },
+        ),
+        saveData = scriptSaveData,
     )
 
     private fun initializeSystems() {

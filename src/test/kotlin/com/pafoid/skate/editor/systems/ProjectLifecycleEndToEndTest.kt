@@ -322,18 +322,44 @@ class ProjectLifecycleEndToEndTest {
         wizard.outputDir = output.path
         assertTrue(wizard.canStart(project, gameJar = null), "wizard issues: ${wizard.issues(project, null)}")
         wizard.start()
-        events.publish(ProjectEvent.ExportRequested(wizard.options(project)))
+        try {
+            events.publish(ProjectEvent.ExportRequested(wizard.options(project)))
+            awaitExport()
+            assertEquals(ExportWizard.Phase.SUCCEEDED, wizard.phase, "export failed: ${wizard.result}")
+            assertTrue(File(output, "game.bin").isFile)
+        } finally {
+            // A failed export must not leave the wizard busy: the next export (step 9) could not start.
+            wizard.reset()
+        }
+        return output
+    }
 
-        val deadline = System.currentTimeMillis() + 60_000
+    /**
+     * Pumps the main-thread queue until the export ends. No total deadline: the jacoco agent makes the export 3-4x
+     * slower (PACK_ONLY export: ~14 s plain, 45-60+ s on the nightly coverage job). The wait fails only when the
+     * export reports no progress for [EXPORT_STALL_MS], i.e. it is hung, not slow.
+     */
+    private fun awaitExport() {
+        val started = System.nanoTime()
+        var lastProgress = wizard.progress
+        var lastChange = started
+        var longestGap = 0L
         while (wizard.phase != ExportWizard.Phase.SUCCEEDED && wizard.phase != ExportWizard.Phase.FAILED) {
-            assertTrue(System.currentTimeMillis() < deadline, "export never finished (phase ${wizard.phase})")
+            val now = System.nanoTime()
+            if (wizard.progress != lastProgress) {
+                longestGap = maxOf(longestGap, now - lastChange)
+                lastProgress = wizard.progress
+                lastChange = now
+            }
+            val stalled = (now - lastChange) / 1_000_000
+            assertTrue(stalled < EXPORT_STALL_MS) {
+                "export stalled ${stalled / 1000} s at ${wizard.phase} ${wizard.progress}"
+            }
             jobs.update()
             Thread.sleep(10)
         }
-        assertEquals(ExportWizard.Phase.SUCCEEDED, wizard.phase, "export failed: ${wizard.result}")
-        assertTrue(File(output, "game.bin").isFile)
-        wizard.reset()
-        return output
+        val ms = { nanos: Long -> nanos / 1_000_000 }
+        println("QA-71: export took ${ms(System.nanoTime() - started)} ms, longest progress gap ${ms(longestGap)} ms")
     }
 
     @Test
@@ -510,6 +536,9 @@ class ProjectLifecycleEndToEndTest {
             .map { "${it.source}: ${it.message}" }.filterNot(::isKnownIssue)
 
         const val DT = 1f / 60f
+
+        /** Longest silence between two export progress updates before the wait calls the export hung. */
+        const val EXPORT_STALL_MS = 180_000L
         const val EDITED_PHYSICS_FPS = 120
         const val EDITED_DESCRIPTION = "edited in QA-14"
         const val ADDED_OBJECT = "Added by QA-14"

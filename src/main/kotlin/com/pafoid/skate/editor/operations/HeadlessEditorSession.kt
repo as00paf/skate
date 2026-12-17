@@ -57,7 +57,8 @@ fun emptyHeadlessEditorSession(
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))
-    return EditorSession(engine, projects, undoRedo, renderHost ?: { GlRenderHost(console) }).also {
+    val host = renderHost ?: { GlRenderHost(console) }
+    return EditorSession(engine, projects, undoRedo, host, savesOnlyChanges = true).also {
         it.gamePlayer = ProcessGamePlayer()
         attachCodeModule(it)
     }

@@ -1,0 +1,77 @@
+package com.pafoid.skate.engine
+
+import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
+import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
+import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import io.mockk.mockk
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** The engine side of `ctx.game` and `ctx.saves.data`: the same volume, language, quit and saves as the pause menu. */
+class EngineScriptGameTest {
+    @TempDir
+    lateinit var dir: File
+
+    private val engine = Engine()
+    private val services = engine.scriptServices(NoOpScriptInput, NoOpScriptPhysics)
+
+    @Test
+    fun Volume_IsTheAudioSystemsMasterVolume() {
+        val audio = engine.createAudioSystem(mockk<PhysicsSystem>(relaxed = true))
+        engine.systemManager.addSystem(audio)
+
+        services.game.setMasterVolume!!(0.3f)
+
+        assertEquals(0.3f, audio.masterVolume)
+        assertEquals(0.3f, services.game.masterVolume())
+    }
+
+    @Test
+    fun Language_SwitchesTheGameText_AndIsKeptForTheNextRun() {
+        val file = File(dir, "game.settings.json")
+        engine.gameLocale.attach(GameSettingsStore(file, engine.logger))
+
+        services.game.setLanguage!!("fr")
+
+        assertEquals("fr", services.game.language())
+        assertEquals("fr", engine.gameStrings.locale)
+        val nextRun = GameSettingsStore(file, engine.logger).settings
+        assertEquals("fr", nextRun.locale)
+        assertTrue(nextRun.localeChosen)
+    }
+
+    @Test
+    fun Quit_IsThePauseMenusQuit_AfterTheFrame() {
+        var quits = 0
+        engine.pauseActions.quit = { quits++ }
+
+        services.game.quit!!()
+
+        assertEquals(0, quits, "never in the middle of the frame's systems")
+    }
+
+    @Test
+    fun SaveData_IsInEverySlot_AndStartingPlayEmptiesIt() {
+        assertSame(engine.scriptSaveData, services.saveData)
+        val saves = engine.openGameSaves("Menu Game", File(dir, "Saves"))
+        services.saveData.values["coins"] = 7
+        saves.save("slot1", Scene("Level1"))
+        services.saveData.values["coins"] = 0
+
+        assertTrue(saves.load("slot1", Scene("Level1")))
+        assertEquals(7, services.saveData.values["coins"])
+
+        engine.runtimePlaying = true
+        assertEquals(emptyMap(), services.saveData.values, "a new Play run starts with no data")
+        services.saveData.values["coins"] = 1
+        engine.runtimePlaying = true
+        assertEquals(1, services.saveData.values["coins"], "only a start clears it")
+    }
+}

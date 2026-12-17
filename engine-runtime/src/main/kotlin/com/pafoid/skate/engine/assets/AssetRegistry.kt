@@ -41,7 +41,7 @@ class AssetRegistry(val root: File) {
             .onEnter { (it == root || !isFolderAsset(it)) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
         val folders = root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
             .filter { it != root && isFolderAsset(it) }
-        (walk.filter { it.isFile && !AssetMeta.isSidecar(it) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" && !isToolSideFile(it) } + folders)
+        (walk.filter(::isScannedFile) + folders)
             .distinct()
             .sortedBy { relativePath(it) }
             .forEach { register(it) }
@@ -94,6 +94,13 @@ class AssetRegistry(val root: File) {
      * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like
      * `RUNNER~1`, a symlink or junction), so a canonically resolved [file] still lands inside the project.
      */
+    private fun isScannedFile(file: File): Boolean =
+        file.isFile && !AssetMeta.isSidecar(file) && !file.name.startsWith(".") && file.name != "builds" &&
+            file.name != "Builds" && !isToolSideFile(file) && !isRootNonAsset(file)
+
+    private fun isRootNonAsset(file: File): Boolean =
+        file.extension.lowercase() in ROOT_NON_ASSET_EXTENSIONS && file.absoluteFile.parentFile == root.absoluteFile
+
     private fun relativePath(file: File): String {
         val plain = runCatching { file.absoluteFile.relativeTo(root.absoluteFile).path }.getOrNull()
         if (plain != null && !escapesRoot(plain)) return normalize(plain)
@@ -108,6 +115,12 @@ class AssetRegistry(val root: File) {
 
         /** Blender backups (`x.blend1`), its in-progress save (`x.blend@`) and our `.part` temp files: never assets. */
         fun isToolSideFile(file: File): Boolean = TOOL_SIDE_FILE.containsMatchIn(file.name)
+
+        /**
+         * Files at the project root that are never assets: the project file, docs and agent files
+         * (`AGENTS.md`, `GAME.md`, a README), batch and log files (`*.jsonl`), files without an extension (`LICENSE`).
+         */
+        private val ROOT_NON_ASSET_EXTENSIONS = setOf("skateproject", "md", "markdown", "txt", "jsonl", "log", "")
 
         val FOLDER_ASSET_EXTENSIONS = setOf("skterrain")
 
