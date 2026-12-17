@@ -199,4 +199,42 @@ python3 tools/herdr/skate-move.py rewrite > $tmp/late.txt
 check "late rewrite fixes the branch's old names" 'grep -q "^import com.pafoid.skate.engine.gameplay.skate.player.SkateState$" $M/engine/x/Late.kt'
 check "late rewrite leaves an emptySet() allowlist and the code after it alone" 'cmp -s $g $tmp/guard.kt'
 
+# TLG-106: `tests --to MODULE` moves root test files into a module, with their list entries and baseline IDs.
+mkdir -p $T/engine/events $T/engine/core $T/engine/ui src/test/resources/architecture engine-runtime/src/main/kotlin
+printf 'package com.pafoid.skate.engine.events\n\nclass EventTest\n' > $T/engine/events/EventTest.kt
+printf 'package com.pafoid.skate.engine.events\n\nclass EventHelper\n' > $T/engine/events/EventHelper.kt
+printf 'package com.pafoid.skate.engine.core\n\nclass StringsTest\n' > $T/engine/core/StringsTest.kt
+printf 'package com.pafoid.skate.engine.ui\n\nclass StringsTest\n' > $T/engine/ui/StringsTest.kt
+printf 'engine/core/StringsTest.kt\nengine/events/EventHelper.kt\nengine/events/EventTest.kt\nengine/ui/StringsTest.kt\n' \
+  > src/test/resources/architecture/root-engine-tests.txt
+cat > detekt-baseline.xml <<'EOF2'
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MaxLineLength:EventTest.kt$EventTest$val x = 1</ID>
+    <ID>MaxLineLength:Other.kt$Other$val y = 2</ID>
+    <ID>MaxLineLength:StringsTest.kt$StringsTest$val z = 3</ID>
+  </CurrentIssues>
+</SmellBaseline>
+EOF2
+rm -f engine-runtime/detekt-baseline.xml
+git add -A && git commit -qm tests-fixture
+python3 tools/herdr/skate-move.py tests --to engine-runtime --dry-run engine/events > $tmp/tdry.txt
+check "tests --dry-run lists the moves and writes nothing" \
+  'grep -q "^MOVE $T/engine/events/EventTest.kt -> engine-runtime/$T/engine/events/EventTest.kt$" $tmp/tdry.txt && [[ -z "$(git status --porcelain)" ]]'
+python3 tools/herdr/skate-move.py tests --to engine-runtime engine/events engine/core/StringsTest.kt > $tmp/tmove.txt
+check "tests: a folder and a file move, packages unchanged" \
+  '[[ -f engine-runtime/$T/engine/events/EventTest.kt && -f engine-runtime/$T/engine/events/EventHelper.kt && -f engine-runtime/$T/engine/core/StringsTest.kt && ! -e $T/engine/events ]] && grep -q "^package com.pafoid.skate.engine.events$" engine-runtime/$T/engine/events/EventTest.kt'
+check "tests: their root-engine-tests.txt lines go, the others stay" \
+  '[[ "$(cat src/test/resources/architecture/root-engine-tests.txt)" == "engine/ui/StringsTest.kt" ]]'
+check "tests: baseline IDs move to the module's (new) baseline" \
+  'grep -q "EventTest.kt\$EventTest" engine-runtime/detekt-baseline.xml && ! grep -q "EventTest.kt" detekt-baseline.xml && grep -q "Other.kt" detekt-baseline.xml && grep -q "</CurrentIssues>" engine-runtime/detekt-baseline.xml'
+check "tests: an ID whose file name a staying root file shares is copied, with a warning" \
+  'grep -q "StringsTest.kt" detekt-baseline.xml && grep -q "StringsTest.kt" engine-runtime/detekt-baseline.xml && grep -q "^WARN StringsTest.kt" $tmp/tmove.txt'
+python3 tools/herdr/skate-move.py tests --to engine-runtime:fixtures engine/ui/StringsTest.kt >/dev/null
+check "tests: --to engine-runtime:fixtures moves into testFixtures" '[[ -f engine-runtime/src/testFixtures/kotlin/com/pafoid/skate/engine/ui/StringsTest.kt ]]'
+check "tests: a path with no root test file is refused" '! python3 tools/herdr/skate-move.py tests --to engine-runtime engine/nothing >/dev/null'
+check "tests: an unknown module is refused" '! python3 tools/herdr/skate-move.py tests --to android engine/ui >/dev/null'
+
 exit $fail

@@ -1,7 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.ecs.SceneCameraTest
+import com.pafoid.skate.engine.ecs.SceneCameraFixture
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.getAllComponents
@@ -21,7 +21,7 @@ class NewSceneDefaultsTest {
         val scene = EmptyTemplate.buildScenes(TemplateContext(dir, "Game", NewProjectSettings(EmptyTemplate.ID)), prefabs).single()
 
         assertNotNull(SceneSun.of(scene))
-        assertTrue(SceneCameraTest.seesOrigin(scene))
+        assertTrue(SceneCameraFixture.seesOrigin(scene))
     }
 
     @Test

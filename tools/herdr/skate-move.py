@@ -5,6 +5,10 @@
     skate-move.py plan --json     the same as JSON: {"moves": [[old, new], ...], "rewrites": [path, ...]}
     skate-move.py mv              git mv every file of the move (commit 1: pure renames)
     skate-move.py rewrite         package lines, imports, qualified names, paths, detekt baselines (commit 2)
+    skate-move.py tests --to MODULE [--dry-run] PATH...
+                                  TLG-106: move root test files (or folders of them) into MODULE's tests, packages
+                                  unchanged; MODULE is engine-runtime, engine-desktop or engine-runtime:fixtures
+                                  (its testFixtures). See cmd_tests.
 
 Every step is idempotent: a second run finds nothing to move and nothing to rewrite. `rewrite` also works on a branch
 that merged the move later: it rewrites the old names the branch added.
@@ -578,12 +582,123 @@ def cmd_rewrite():
     return 0
 
 
+# --- TLG-106: root tests into the engine modules ------------------------------------------------------------------
+
+ROOT_ENGINE_TESTS = "src/test/resources/architecture/root-engine-tests.txt"
+TEST_TARGETS = {
+    "engine-runtime": "engine-runtime/src/test/kotlin/" + BASE,
+    "engine-desktop": "engine-desktop/src/test/kotlin/" + BASE,
+    "engine-runtime:fixtures": "engine-runtime/src/testFixtures/kotlin/" + BASE,
+}
+BASELINE_ID = re.compile(r"^(\s*)<ID>[^:<]+:([^$<]+\.kts?)\$.*</ID>\s*$")
+
+
+def test_sources(paths, files):
+    """Root test .kt files named by [paths] (files or folders; repo paths, or paths relative to com/pafoid/skate/)."""
+    found, errors = [], []
+    for p in paths:
+        p = p.rstrip("/")
+        if not p.startswith(TEST):
+            p = TEST + p
+        hits = [f for f in files if f.endswith(".kt") and (f == p or f.startswith(p + "/"))]
+        if not hits:
+            errors.append(f"no root test file at {p}")
+        found += hits
+    return sorted(set(found)), errors
+
+
+def move_baseline_ids(moved, staying, target):
+    """Detekt baseline IDs of the moved files (`Rule:File.kt$...`), from the root baseline to [target]'s.
+    An ID names only the file name: when a staying root file has the same name, the ID is copied, not moved.
+    Returns ({path: new text}, warnings)."""
+    names = {os.path.basename(m) for m in moved}
+    shared = names & {os.path.basename(f) for f in staying}
+    root_lines = read_file("detekt-baseline.xml").splitlines(True)
+    keep, taken = [], []
+    for line in root_lines:
+        m = BASELINE_ID.match(line)
+        if m and m.group(2) in names:
+            taken.append(line.strip())
+            if m.group(2) not in shared:
+                continue
+        keep.append(line)
+    warnings = [f"{n}: a root file has the same name; its baseline IDs are copied, not moved" for n in sorted(shared)]
+    if not taken:
+        return {}, warnings
+    tpath = target.split("/src/", 1)[0] + "/detekt-baseline.xml"
+    tlines = read_file(tpath).splitlines(True) if os.path.isfile(tpath) else \
+        ['<?xml version="1.0" ?>\n', "<SmellBaseline>\n", "  <ManuallySuppressedIssues/>\n", "  <CurrentIssues>\n",
+         "  </CurrentIssues>\n", "</SmellBaseline>\n"]
+    eol = "\r\n" if tlines and tlines[0].endswith("\r\n") else "\n"
+    have = {l.strip() for l in tlines}
+    end = next(i for i, l in enumerate(tlines) if "</CurrentIssues>" in l)
+    for entry in taken:
+        if entry in have:
+            continue
+        at = next((i for i in range(end) if BASELINE_ID.match(tlines[i]) and tlines[i].strip() > entry), end)
+        tlines.insert(at, "    " + entry + eol)
+        end += 1
+        have.add(entry)
+    return {"detekt-baseline.xml": "".join(keep), tpath: "".join(tlines)}, warnings
+
+
+def cmd_tests(argv):
+    """`tests --to MODULE [--dry-run] PATH...`: git mv the root test files to MODULE (packages unchanged), delete
+    their lines from root-engine-tests.txt (ModuleLayoutGuardTest's list of the engine tests still in root) and move
+    their detekt baseline IDs to MODULE's baseline. Idempotent: files already moved are not named again."""
+    dry = "--dry-run" in argv
+    args = [a for a in argv if a != "--dry-run"]
+    if len(args) < 3 or args[0] != "--to" or args[1] not in TEST_TARGETS:
+        print("usage: skate-move.py tests --to " + "|".join(TEST_TARGETS) + " [--dry-run] PATH...")
+        return 2
+    target = TEST_TARGETS[args[1]]
+    files = tracked()
+    moved, errors = test_sources(args[2:], files)
+    for e in errors:
+        print(f"ERROR {e}")
+    clash = [m for m in moved if target + m[len(TEST):] in set(files)]
+    for c in clash:
+        print(f"ERROR {target + c[len(TEST):]} exists already")
+    if errors or clash:
+        return 1
+    staying = [f for f in files if f.endswith((".kt", ".kts")) and f not in moved]
+    changed, warnings = move_baseline_ids(moved, staying, target)
+    rels = {m[len(TEST):] for m in moved}
+    if os.path.isfile(ROOT_ENGINE_TESTS):
+        listed = read_file(ROOT_ENGINE_TESTS).splitlines(True)
+        kept = [l for l in listed if l.strip() not in rels]
+        if kept != listed:
+            changed[ROOT_ENGINE_TESTS] = "".join(kept)
+    for m in moved:
+        print(f"MOVE {m} -> {target + m[len(TEST):]}")
+    for p in sorted(changed):
+        print(f"EDIT {p}")
+    for w in warnings:
+        print(f"WARN {w}")
+    if dry:
+        return 0
+    for m in moved:
+        new = target + m[len(TEST):]
+        os.makedirs(os.path.dirname(new), exist_ok=True)
+        git("mv", m, new)
+        d = os.path.dirname(m)
+        while d and os.path.isdir(d) and not os.listdir(d):
+            os.rmdir(d)
+            d = os.path.dirname(d)
+    for p, text in changed.items():
+        write_file(p, text)
+    print(f"{len(moved)} files moved, {len(changed)} files edited")
+    return 0
+
+
 def main(argv):
-    if len(argv) < 2 or argv[1] not in ("plan", "mv", "rewrite"):
+    if len(argv) < 2 or argv[1] not in ("plan", "mv", "rewrite", "tests"):
         print(__doc__)
         return 2
     root = git("rev-parse", "--show-toplevel").strip()
     os.chdir(root)
+    if argv[1] == "tests":
+        return cmd_tests(argv[2:])
     if argv[1] == "plan":
         return cmd_plan("--json" in argv)
     return cmd_mv() if argv[1] == "mv" else cmd_rewrite()

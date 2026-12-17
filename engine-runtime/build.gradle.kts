@@ -3,6 +3,8 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
+    // Test helpers shared by this module's tests and the tests of :engine-desktop and the root project
+    `java-test-fixtures`
 }
 
 repositories {
@@ -47,6 +49,13 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    // testFixtures: GpuTest, GlobalStateGuard (auto-registered through its META-INF/services entry and
+    // junit-platform.properties) and the fakes and builders tests in several modules use
+    testFixturesApi(libs.junit.jupiter)
+    testFixturesImplementation(libs.mockk)
+    // FakeAudioBackend speaks OpenAL's constants (compile-time values: no native needed)
+    testFixturesImplementation(platform(libs.lwjgl.bom))
+    testFixturesImplementation(libs.lwjgl.openal)
     // Natives for the tests that load them (Bullet, Jolt, LWJGL's stb and assimp); a game gets them from :engine-desktop
     val lwjglNatives = "natives-windows"
     testRuntimeOnly(libs.lwjgl) { artifact { classifier = lwjglNatives } }
