@@ -103,6 +103,18 @@ class ExportSettingsTest {
     }
 
     @Test
+    fun Export_BlankSplashIsTheNeutralSplashNotTheSkateArt() {
+        assertEquals("engine:Textures/splash_neutral.png", EngineDefaults.Textures.SPLASH_SCREEN)
+        val root = generateSequence(File("").absoluteFile) { it.parentFile }
+            .first { File(it, "assets/Textures").isDirectory }
+        assertTrue(File(root, "assets/Textures/splash_neutral.png").isFile)
+        assertTrue(File(root, "assets/Textures/splash_screen.png").isFile, "the skate art stays for the Skate template")
+        assertTrue(exporter().export(project()).success)
+        assertFalse(EngineDefaults.Textures.SPLASH_SKATE in packedPaths())
+        assertEquals(EngineDefaults.Textures.SPLASH_SCREEN, packedProject().splashPath)
+    }
+
+    @Test
     fun Export_ZeroSplashSecondsShipsNoSplash() {
         File(dir, "Art").mkdirs()
         val splash = File(dir, "Art/splash.png").also { it.writeText("splash") }

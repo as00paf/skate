@@ -1,6 +1,6 @@
 id: ANI-66
 title: Confirm IK presets cover feet-on-ground, look-at and hands for any humanoid
-status: doing
+status: done
 priority: P3
 assignee: skate-animation
 deps: 

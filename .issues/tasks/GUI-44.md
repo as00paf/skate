@@ -1,6 +1,6 @@
 id: GUI-44
 title: Engine stops injecting PauseMenu, InventoryScreen and ContainerScreen into every game
-status: todo
+status: doing
 priority: P1
 assignee: skate-gameui
 deps: 

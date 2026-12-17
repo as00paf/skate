@@ -1,8 +1,8 @@
 id: CLI-37
 title: Export op prints warning messages, not ExportNotice(...) objects
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-17

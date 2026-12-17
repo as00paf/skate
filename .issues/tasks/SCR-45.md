@@ -1,6 +1,6 @@
 id: SCR-45
 title: Collision and contact events for scripts
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
