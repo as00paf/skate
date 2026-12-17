@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.events.ActionPhase
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.GamepadConnected
 import com.pafoid.skate.engine.events.GamepadDisconnected
+import com.pafoid.skate.engine.events.PlayerDeviceConnected
+import com.pafoid.skate.engine.events.PlayerDeviceLost
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -28,6 +30,7 @@ import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelinePlayer
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.input.LocalPlayers
 import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProviderRawInput
@@ -77,7 +80,8 @@ class InputSystem(
      */
     fun playTimeline(timeline: InputTimeline): List<String> {
         scripted.clear()
-        this.timeline = InputTimelinePlayer(timeline, scripted)
+        players.clearScripted()
+        this.timeline = InputTimelinePlayer(timeline, scripted) { player -> players.readerOrNull(player)?.scripted }
         return timeline.unknownActions(actionMap)
     }
 
@@ -92,6 +96,7 @@ class InputSystem(
     fun stopTimeline() {
         timeline = null
         scripted.clear()
+        players.clearScripted()
     }
 
     /**
@@ -100,7 +105,11 @@ class InputSystem(
      */
     val recording = ActionRecording(actionMap)
 
+    /** The single-player input: keyboard/mouse or the first pad. Menus and the pause menu read it in every game. */
     val reader: InputReader get() = actionReader
+
+    /** Local multiplayer: each player's gamepad input (`players.reader(1)` is the second gamepad's). */
+    val players = LocalPlayers(inputProvider, actionMap, actionReader.contexts) { mappings.deadZones }
 
     /** The base stack is `gameplay` with `ui` above it. */
     val contexts: InputContextStack get() = actionReader.contexts
@@ -162,6 +171,14 @@ class InputSystem(
                     eventSystem.publish(GamepadDisconnected(e.jid))
                 }
             }
+            inputProvider.players.addListener { e ->
+                val event = if (e.connected) {
+                    PlayerDeviceConnected(e.player, e.jid, e.name)
+                } else {
+                    PlayerDeviceLost(e.player, e.jid)
+                }
+                eventSystem.publish(event)
+            }
         }
         eventDown.clear()
     }
@@ -171,6 +188,7 @@ class InputSystem(
         inputProvider.refreshGamepadState()
         timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
+        players.update()
         recording.frame(dt, actionReader)
         time += dt
         history.sample(time)

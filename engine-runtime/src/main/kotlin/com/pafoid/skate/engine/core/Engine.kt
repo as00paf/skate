@@ -353,6 +353,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             contexts = inputSystem.contexts,
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
+            playerReader = inputSystem.players::readerOrNull,
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)

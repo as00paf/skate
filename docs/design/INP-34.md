@@ -1,6 +1,8 @@
 # INP-34 — Per-player input, one gamepad per player
 
-Status: **awaiting approval**. Design by skate-input.
+Status: **approved** (lead, 2026-12-17). Design by skate-input.
+
+Answers: Q1 (a) 0-based; Q2 (a) shared context stack; Q3 (a) neutral input plus `PlayerDeviceLost`, the game decides.
 
 Origin: CrashBang! gap G2 (`../crashbang/docs/design.md` §4.3): Doubles puts two players on one GT (pilot + gunner),
 each with their own gamepad. Human rule (2026-12-17): local multiplayer is **gamepads only**, one gamepad per player
@@ -42,25 +44,26 @@ pad A of two keeps working on pad B.
 
 ### 2.2 Per-player readers
 
-- `PlayerRawInput(provider, slots, player)` (new, `RawInput`): gamepad calls read the player's pad (the `pad`
-  argument is ignored); **every key, mouse and cursor call returns false/0**. That is the human rule in code: a player
-  reader cannot see the keyboard.
-- `InputSystem.player(index): InputReader` gives an `ActionInputReader` over `PlayerRawInput`, created on first use
-  and then updated every frame with the others (edges per player). Same `ActionMap` (definitions and bindings: only
+- `ProviderRawInput(provider, player)` (as built: a `player` parameter instead of a new `RawInput` class): for a
+  player >= 0, gamepad calls read the player's pad (the `pad` argument is ignored) and **every key, mouse and cursor
+  call returns false/0**. That is the human rule in code: a player reader cannot see the keyboard.
+- `InputSystem.players.reader(index): InputReader` (`LocalPlayers`, as built) gives an `ActionInputReader` over that
+  view, created on first use and then updated every frame with the others (edges per player). Same `ActionMap` (definitions and bindings: only
   the gamepad bindings can ever fire), same dead zones, **same context stack**, no scheme tracker (always gamepad).
 - `InputSystem.reader` stays exactly what it is: the **single-player reader** (keyboard/mouse or the first pad, with
   scheme switching). Single-player games, UI navigation and the pause menu keep reading it, so in Doubles the first
   pad and the keyboard still open and drive the pause menu.
 - Shared context stack: a pause menu or a modal UI context silences every player at once, which is what a shared
   screen needs. Per-player contexts (one player in a menu while the other races) are not in scope (Q2).
-- Rumble: `InputSystem.playRumble(pad, id)` keeps its signature; `playerRumble(player, id)` resolves the slot's pad.
+- Rumble: `InputSystem.playRumble(pad, id)` keeps its signature; a player's pad is `players.joystick(player)`
+  (as built, instead of a `playerRumble` member).
 
 ### 2.3 Entities: `InputStateComponent.player`
 
 New serialized field `player: Int = -1`:
 
 - `-1` (default): the single-player reader, as today (keyboard or gamepad).
-- `0..3`: that player's gamepad only (`InputSampleSystem` samples it from `InputSystem.player(n)`; `digitalMove` is
+- `0..3`: that player's gamepad only (`InputSampleSystem` samples it from `InputSystem.players.reader(n)`; `digitalMove` is
   false, since the source is always a stick).
 
 Two entities with `player = 0` and `player = 1` in one scene are driven by two pads. `InputSampleSystem` gets a
