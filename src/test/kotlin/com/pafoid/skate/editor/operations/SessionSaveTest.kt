@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -7,6 +9,9 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
@@ -102,5 +107,34 @@ class SessionSaveTest {
         session.saveNow()
 
         assertTrue("Thing" in names(open(), "Fresh"))
+    }
+
+    /** Recorded before a command, not after the open: an opened session that changes nothing writes nothing. */
+    @Test
+    fun AnOpenedSessionThatChangesNothing_WritesNoFile() {
+        val main = twoScenes()
+        val session = open()
+        val files = listOf(projectFile, File(scenesDir, "$main.scene"), File(scenesDir, "Second.scene"))
+        val before = files.map { it.readText() + "\n" }
+        files.zip(before).forEach { (file, text) -> file.writeText(text) }
+
+        assertTrue(session.changedScenes.isEmpty(), session.changedScenes.map { it.name }.toString())
+        session.saveNow()
+
+        assertEquals(before, files.map { it.readText() })
+    }
+
+    /** The editor's own session tracks nothing: running a command reads no scene. */
+    @Test
+    fun TheEditorsSession_RunsACommandWithoutReadingScenes() {
+        val engine = mockk<Engine>()
+        val undo = mockk<UndoRedoManager>(relaxed = true)
+        every { undo.getUndoCount() } returns 0
+        val session = EditorSession(engine, mockk(relaxed = true), undo)
+        val command = mockk<Command>(relaxed = true)
+
+        session.execute(command)
+
+        verify { undo.executeCommand(command) }
     }
 }

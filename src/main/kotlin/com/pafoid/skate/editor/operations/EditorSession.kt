@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
+import java.security.MessageDigest
 import java.util.IdentityHashMap
 
 /**
@@ -33,6 +34,12 @@ class EditorSession(
      * engine already owns the process's GL context).
      */
     private val renderHostFactory: (() -> RenderHost)? = null,
+    /**
+     * True: [save] writes only the scenes and project file this session changed (CLI and MCP sessions, which share
+     * the project's files with other sessions). False (the editor's own session, which saves through its
+     * [ProjectManager]): nothing is tracked and [save] writes every open scene.
+     */
+    private val savesOnlyChanges: Boolean = false,
 ) {
     private var savedUndoCount = undoRedo.getUndoCount()
 
@@ -58,60 +65,72 @@ class EditorSession(
 
     /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
     fun execute(command: Command) {
-        trackOpened()
-        try {
-            undoRedo.executeCommand(command)
-        } finally {
-            trackOpened()
-        }
+        if (savesOnlyChanges) trackOpened()
+        undoRedo.executeCommand(command)
         if (command is ExecutionTrackedCommand && !command.wasSuccessful()) {
             throw OpFailure(command.getFailureReason() ?: "${command.getDisplayName()} failed")
         }
     }
 
     /**
-     * Each open scene's file text as this session last read or wrote it, so [save] writes only the scenes it changed
-     *: rewriting the others from their load-time copy would drop another session's edits to them.
+     * A digest of each open scene's file text as this session last read or wrote it, so [save] writes only the scenes
+     * it changed: rewriting the others from their load-time copy would drop another session's edits to them. Digests,
+     * not texts: a session keeps 32 bytes per scene, however large the scene.
      */
-    private val savedScenes = IdentityHashMap<Scene, String>()
+    private val savedScenes = IdentityHashMap<Scene, ByteArray>()
     private var savedProject: Project? = null
-    private var savedProjectText: String? = null
+    private var savedProjectDigest: ByteArray? = null
 
-    private fun encode(scene: Scene): String? =
-        runCatching { engine.serializer.encodeFile(FileKind.SCENE, scene) }.getOrNull()
+    private fun digest(scene: Scene): ByteArray? =
+        runCatching { sha256(engine.serializer.encodeFile(FileKind.SCENE, scene)) }.getOrNull()
 
-    private fun encode(project: Project): String? =
-        runCatching { engine.serializer.encodeFile(FileKind.PROJECT, project) }.getOrNull()
+    private fun digest(project: Project): ByteArray? =
+        runCatching { sha256(engine.serializer.encodeFile(FileKind.PROJECT, project)) }.getOrNull()
 
     /**
-     * Records the text of scenes (and the project) opened since the last call, as they are now. A scene a command
-     * opens and marks dirty (a new scene) has no record, so [save] writes it.
+     * Records the scenes (and the project) not recorded yet, as they are now, before a command can change them, and
+     * returns the scenes it recorded. Nothing is encoded after a command: a scene a command opens is recorded before
+     * the next command (or at [save], unchanged), and one it creates is dirty, so [save] writes it. Opening a project
+     * and exporting it thus encodes nothing.
      */
-    private fun trackOpened() {
+    private fun trackOpened(): Set<Scene> {
         val open = scenes
         savedScenes.keys.retainAll(open.toSet())
+        val recorded = HashSet<Scene>()
         open.forEach { scene ->
-            if (scene !in savedScenes && !scene.isDirty) encode(scene)?.let { savedScenes[scene] = it }
+            if (scene in savedScenes || scene.isDirty) return@forEach
+            digest(scene)?.let {
+                savedScenes[scene] = it
+                recorded += scene
+            }
         }
         val project = projects.currentProject
         if (project !== savedProject) {
             savedProject = project
-            savedProjectText = project?.takeUnless { projects.isProjectDirty }?.let(::encode)
+            savedProjectDigest = project?.takeUnless { projects.isProjectDirty }?.let(::digest)
         }
+        return recorded
     }
 
     /** Scenes this session changed since it opened or last saved them: dirty, new, or not the text it read. */
     val changedScenes: List<Scene>
         get() {
-            trackOpened()
-            return scenes.filter { it.isDirty || savedScenes[it].let { saved -> saved == null || saved != encode(it) } }
+            if (!savesOnlyChanges) return scenes
+            val recorded = trackOpened()
+            return scenes.filter { scene ->
+                scene.isDirty || (scene !in recorded && !savedScenes[scene].contentEquals(digest(scene)))
+            }
         }
 
     private val projectChanged: Boolean
         get() {
-            trackOpened()
             val project = projects.currentProject ?: return false
-            return projects.isProjectDirty || savedProjectText.let { it == null || it != encode(project) }
+            if (!savesOnlyChanges) return true
+            val untracked = savedProject !== project
+            trackOpened()
+            if (projects.isProjectDirty) return true
+            if (untracked) return savedProjectDigest == null
+            return savedProjectDigest.let { it == null || !it.contentEquals(digest(project)) }
         }
 
     fun undo(): Boolean = undoRedo.undo()
@@ -132,12 +151,14 @@ class EditorSession(
         val writeProject = projectChanged
         changed.forEach { scene ->
             execute(SaveSceneCommand(scene, projects, engine.sceneManager))
-            encode(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
+            if (savesOnlyChanges) digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
         }
         if (writeProject) {
             execute(SaveProjectCommand(projects))
-            savedProject = projects.currentProject
-            savedProjectText = savedProject?.let(::encode)
+            if (savesOnlyChanges) {
+                savedProject = projects.currentProject
+                savedProjectDigest = savedProject?.let(::digest)
+            }
         }
         savedUndoCount = undoRedo.getUndoCount()
     }
@@ -241,3 +262,6 @@ class EditorSession(
         physicsScene = null
     }
 }
+
+private fun sha256(text: String): ByteArray =
+    MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
