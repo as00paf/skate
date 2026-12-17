@@ -46,9 +46,16 @@ sealed interface CliCommand {
     data class Sample(val dir: String, val name: String = CliArguments.DEFAULT_SAMPLE) : CliCommand
     data class Run(val project: String, val scene: String?, val frames: Int, val dt: Float, val input: String? = null, val track: String? = null) : CliCommand
 
-    /** `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones. */
-    data class Test(val project: String, val scenarios: List<String> = emptyList(), val windowed: Boolean = false) :
-        CliCommand
+    /**
+     * `skate test`: [scenarios] empty runs every scenario of the project; [windowed] also runs the windowed ones;
+     * [updateBaselines] rewrites the image baselines from this run's shots.
+     */
+    data class Test(
+        val project: String,
+        val scenarios: List<String> = emptyList(),
+        val windowed: Boolean = false,
+        val updateBaselines: Boolean = false,
+    ) : CliCommand
 
     /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
@@ -67,6 +74,7 @@ object CliArguments {
     const val DRY_RUN = "--dry-run"
     const val BUNDLE = "--bundle"
     const val WINDOWED = "--windowed"
+    const val UPDATE_BASELINES = "--update-baselines"
 
     val usage: String = """
         Usage: skate <command> [options]
@@ -97,12 +105,13 @@ object CliArguments {
                                                     the game's Code/ or a script does not compile or throws;
                                                     --input presses project input actions by frame; --track
                                                     prints entities' end positions
-          test <project> [<scenario>...] [--windowed]
+          test <project> [<scenario>...] [--windowed] [--update-baselines]
                                                     Run scenario files and check their expectations (scenario.run,
                                                     docs/scenarios.md); default every Scenarios/*.scenario.json;
                                                     prints a JSON report and each failure as file:line: message,
                                                     exits 1 on any failure; windowed scenarios are skipped unless
-                                                    --windowed
+                                                    --windowed; --update-baselines rewrites the image baselines
+                                                    (expect.images) from this run's shots
           sample [${SAMPLES.joinToString("|")}] [--dir <folder>]
                                                     Generate a sample project (see docs/samples.md)
           ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -159,9 +168,14 @@ object CliArguments {
     }
 
     private fun parseTest(rest: List<String>): CliCommand.Test {
-        val parsed = parseArgs("test", rest, emptySet(), flags = setOf(WINDOWED))
+        val parsed = parseArgs("test", rest, emptySet(), flags = setOf(WINDOWED, UPDATE_BASELINES))
         if (parsed.positionals.isEmpty()) throw CliParseException("'test' expects <project> [<scenario>...]")
-        return CliCommand.Test(parsed.positionals.first(), parsed.positionals.drop(1), WINDOWED in parsed.flags)
+        return CliCommand.Test(
+            parsed.positionals.first(),
+            parsed.positionals.drop(1),
+            windowed = WINDOWED in parsed.flags,
+            updateBaselines = UPDATE_BASELINES in parsed.flags,
+        )
     }
 
     private fun parseAi(rest: List<String>): CliCommand {

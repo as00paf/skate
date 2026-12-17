@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.capture.ImageCompare
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -68,9 +69,25 @@ sealed interface Expectation {
         override val label get() = "fpsLow1"
     }
 
-    /** Image comparisons: reported as skipped until CLI-b compares them. */
-    data class Images(override val line: Int) : Expectation {
+    /**
+     * The scene captured at [frames] (`scene.capture`, [width] x [height], from [camera] or the game camera) matches
+     * the baselines in [baselines] (`frame-<n>.png`, 4 digits) under [options] (docs/scenarios.md, CLI-19).
+     */
+    data class Images(
+        val frames: List<Int>,
+        val camera: String?,
+        val width: Int,
+        val height: Int,
+        val ui: Boolean,
+        val options: ImageCompare.Options,
+        val baselines: File,
+        override val line: Int,
+    ) : Expectation {
         override val label get() = "images"
+
+        fun baseline(frame: Int): File = File(baselines, "frame-%04d.png".format(Locale.ROOT, frame))
+
+        fun shotLabel(frame: Int) = "images[$frame]"
     }
 }
 
@@ -87,6 +104,10 @@ object ScenarioFiles {
     private val topKeys = setOf("name", "scene", "frames", "seconds", "dt", "input", "track", "expect")
     private val expectKeys = setOf("positions", "noErrors", "pass", "fpsLow1", "images")
     private const val NO_POSITIONS = "needs a headless scenario ('frames'): the real game reports no positions"
+    private const val NO_IMAGES = "needs a headless scenario ('frames'): only scene.capture's fixed-step shots repeat"
+
+    /** The default baseline folder: next to the scenario, `<file name>.baselines`. */
+    const val BASELINES_SUFFIX = ".baselines"
 
     /** Every `*.scenario.json` under [projectDir]'s `Scenarios` folder, by path. */
     fun discover(projectDir: File): List<File> =
@@ -128,7 +149,12 @@ object ScenarioFiles {
             input = input(fields.obj["input"], fields.line("input"), baseDir),
             inputLine = fields.line("input"),
             track = track,
-            expect = expectations(fields.obj["expect"], windowed, lines),
+            expect = expectations(fields.obj["expect"], windowed, lines) { element ->
+                if (windowed) invalid(lines[listOf("expect", "images")] ?: 1, "'images' $NO_IMAGES")
+                val defaultBaselines = displayPath.substringAfterLast('/').removeSuffix(EXTENSION) + BASELINES_SUFFIX
+                val context = ScenarioImageSpecs.Context(frames ?: QueryOps.DEFAULT_FRAMES, baseDir, defaultBaselines)
+                ScenarioImageSpecs.parse(element, lines, context)
+            },
             runLine = listOf("scene", "frames", "seconds").firstNotNullOfOrNull { lines[listOf(it)] } ?: 1,
         )
     }
@@ -168,6 +194,7 @@ object ScenarioFiles {
         element: JsonElement?,
         windowed: Boolean,
         lines: Map<List<String>, Int>,
+        images: (JsonElement) -> Expectation.Images,
     ): List<Expectation> {
         if (element == null || element is JsonNull) return listOf(Expectation.NoErrors(1))
         val obj = element as? JsonObject ?: invalid(lines[listOf("expect")] ?: 1, "'expect' must be an object")
@@ -185,7 +212,7 @@ object ScenarioFiles {
         val pass = expect.strings("pass", "'pass' must be an array of texts a script logs with PASS")
         pass.forEachIndexed { i, text -> out += Expectation.PassLine(text, i, expect.line("pass", "$i")) }
         expect.number("fpsLow1")?.let { out += fpsLow1(it, expect.line("fpsLow1"), windowed) }
-        if ("images" in obj) out += Expectation.Images(expect.line("images"))
+        obj["images"]?.let { out += images(it) }
         return out
     }
 
@@ -196,7 +223,7 @@ object ScenarioFiles {
     }
 
     /** Typed reads of [obj]'s members, failing at their line; [path] is [obj]'s own path in the file. */
-    private class Fields(val obj: JsonObject, val path: List<String>, val lines: Map<List<String>, Int>) {
+    internal class Fields(val obj: JsonObject, val path: List<String>, val lines: Map<List<String>, Int>) {
         fun line(vararg key: String?): Int = lines[path + key.filterNotNull()] ?: lines[path] ?: 1
 
         fun onlyKeys(allowed: Set<String>, what: String) {
@@ -292,6 +319,102 @@ internal object ScenarioBoxes {
     }
 }
 
+/** `expect.images` (CLI-19): which frames to shoot, how, and how close to the baselines they must be. */
+internal object ScenarioImageSpecs {
+    /** The scenario's [frames] (shots are 0 to [frames]) and where a relative `baselines` folder is resolved. */
+    class Context(val frames: Int, val baseDir: File?, val defaultBaselines: String)
+
+    const val DEFAULT_WIDTH = 640
+    const val DEFAULT_HEIGHT = 360
+    private val keys = setOf(
+        "at", "camera", "width", "height", "ui", "tolerance", "perceptual", "maxDiff", "masks", "baselines",
+    )
+    private val path = listOf("expect", "images")
+    private const val MASK = "'masks' must be an array of [x, y, width, height] in pixels"
+
+    fun parse(element: JsonElement, lines: Map<List<String>, Int>, context: Context): Expectation.Images {
+        val line = lines[path] ?: 1
+        val obj = element as? JsonObject ?: invalid(line, "'images' must be an object ({} for the defaults)")
+        val f = ScenarioFiles.Fields(obj, path, lines)
+        f.onlyKeys(keys, "Unknown image option")
+        val width = size(f, "width", DEFAULT_WIDTH)
+        val height = size(f, "height", DEFAULT_HEIGHT)
+        val options = ImageCompare.Options(
+            tolerance = tolerance(f),
+            perceptual = share(f, "perceptual"),
+            maxDiff = share(f, "maxDiff"),
+            masks = masks(f, width, height),
+        )
+        return Expectation.Images(
+            frames = frames(f, context.frames),
+            camera = f.string("camera"),
+            width = width,
+            height = height,
+            ui = f.bool("ui") ?: true,
+            options = options,
+            baselines = baselines(f, context),
+            line = line,
+        )
+    }
+
+    private fun tolerance(f: ScenarioFiles.Fields): Int {
+        val t = f.number("tolerance") ?: return ImageCompare.DEFAULT_TOLERANCE
+        val whole = t == Math.floor(t) && t in 0.0..ImageCompare.MAX_LEVEL.toDouble()
+        if (!whole) invalid(f.line("tolerance"), "'tolerance' must be a whole number of levels from 0 to 255")
+        return t.toInt()
+    }
+
+    /** `baselines` relative to the scenario's folder, else `<file name>.baselines` next to it. */
+    private fun baselines(f: ScenarioFiles.Fields, context: Context): File {
+        val named = f.string("baselines") ?: context.defaultBaselines
+        val file = File(named)
+        return (if (file.isAbsolute || context.baseDir == null) file else File(context.baseDir, named)).absoluteFile
+    }
+
+    /** `at`: sorted distinct frames from 0 to the run's last; default the last frame. */
+    private fun frames(f: ScenarioFiles.Fields, last: Int): List<Int> {
+        val items = f.obj["at"] ?: return listOf(last)
+        val message = "'at' must be an array of frame numbers from 0 to $last (the scenario's frames)"
+        val array = (items as? JsonArray)?.takeIf { it.isNotEmpty() } ?: invalid(f.line("at"), message)
+        val frames = array.map { e ->
+            (e as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 0..last }
+                ?: invalid(f.line("at"), message)
+        }.distinct().sorted()
+        if (frames.size > CaptureOps.MAX_SHOTS) invalid(f.line("at"), "At most ${CaptureOps.MAX_SHOTS} shots")
+        return frames
+    }
+
+    private fun size(f: ScenarioFiles.Fields, key: String, default: Int): Int {
+        val value = f.positiveInt(key) ?: return default
+        if (value < CaptureOps.MIN_SIZE || value > CaptureOps.MAX_SIZE) {
+            invalid(f.line(key), "'$key' must be from ${CaptureOps.MIN_SIZE} to ${CaptureOps.MAX_SIZE} pixels")
+        }
+        return value
+    }
+
+    private fun share(f: ScenarioFiles.Fields, key: String): Double {
+        val value = f.number(key) ?: return 0.0
+        if (value !in 0.0..1.0) invalid(f.line(key), "'$key' must be from 0 to 1")
+        return value
+    }
+
+    private fun masks(f: ScenarioFiles.Fields, width: Int, height: Int): List<ImageCompare.Mask> {
+        val items = f.obj["masks"] ?: return emptyList()
+        val array = items as? JsonArray ?: invalid(f.line("masks"), MASK)
+        return array.mapIndexed { i, e ->
+            val line = f.line("masks", "$i")
+            val v = (e as? JsonArray)?.takeIf { it.size == 4 }?.map { n ->
+                (n as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: invalid(line, MASK)
+            } ?: invalid(line, MASK)
+            val positive = v[2] > 0 && v[3] > 0
+            if (!positive || v[0] !in 0..width - v[2] || v[1] !in 0..height - v[3]) {
+                invalid(line, "masks[$i] must lie inside the $width x $height image with a positive size")
+            }
+            ImageCompare.Mask(v[0], v[1], v[2], v[3])
+        }
+    }
+}
+
 /** What a scenario's run left behind, for [ScenarioChecks]. */
 data class ScenarioOutcome(
     /** Tracked entities' world positions; null when the entity is gone. */
@@ -302,6 +425,10 @@ data class ScenarioOutcome(
     val runError: String? = null,
     /** Input actions the timeline names that the project does not have. */
     val unknownActions: List<String> = emptyList(),
+    /** One check per `expect.images` shot, compared already ([ScenarioImages]). */
+    val images: List<ScenarioCheck> = emptyList(),
+    /** The baseline, shot and diff sheet of the failed shots. */
+    val imageSheet: File? = null,
 )
 
 data class ScenarioLog(val level: String, val message: String)
@@ -328,7 +455,16 @@ object ScenarioChecks {
             val detail = "unknown input actions: ${it.joinToString()}"
             ScenarioCheck(scenario.inputLine, "input", ScenarioCheck.Status.FAIL, detail)
         }
-        return listOfNotNull(input) + scenario.expect.map { check(it, outcome) }
+        return listOfNotNull(input) + scenario.expect.flatMap { e ->
+            if (e is Expectation.Images) images(e, outcome) else listOf(check(e, outcome))
+        }
+    }
+
+    /** One check per shot; a shot the run did not compare fails. */
+    private fun images(e: Expectation.Images, outcome: ScenarioOutcome): List<ScenarioCheck> = e.frames.map { frame ->
+        val label = e.shotLabel(frame)
+        outcome.images.firstOrNull { it.label == label }
+            ?: ScenarioCheck(e.line, label, ScenarioCheck.Status.FAIL, "no shot of frame $frame was compared")
     }
 
     private fun check(e: Expectation, outcome: ScenarioOutcome): ScenarioCheck = when (e) {
@@ -343,7 +479,7 @@ object ScenarioChecks {
             outcome.fpsLow1 >= e.min -> pass(e, "fps.low1 ${outcome.fpsLow1} >= ${e.min}")
             else -> fail(e, "fps.low1 ${outcome.fpsLow1} < ${e.min}")
         }
-        is Expectation.Images -> ScenarioCheck(e.line, e.label, ScenarioCheck.Status.SKIP, "not compared yet (CLI-b)")
+        is Expectation.Images -> error("images are checked per shot")
     }
 
     private fun noErrors(e: Expectation, logs: List<ScenarioLog>): ScenarioCheck {

@@ -45,6 +45,7 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     is CliCommand.Test -> OperationCall(ScenarioOps.run.id, project, buildJsonObject {
         if (scenarios.isNotEmpty()) put("scenarios", scenarios.joinToString(","))
         if (windowed) put("windowed", true)
+        if (updateBaselines) put("updateBaselines", true)
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null

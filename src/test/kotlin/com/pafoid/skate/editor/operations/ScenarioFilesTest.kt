@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.capture.ImageCompare
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -139,12 +140,78 @@ class ScenarioFilesTest {
     }
 
     @Test
-    fun Checks_FpsLow1_AndImagesSkipped() {
-        val s = parse("""{"seconds": 5, "expect": {"fpsLow1": 30, "images": {}, "noErrors": false}}""")
+    fun Checks_FpsLow1() {
+        val s = parse("""{"seconds": 5, "expect": {"fpsLow1": 30, "noErrors": false}}""")
         val checks = ScenarioChecks.evaluate(s, ScenarioOutcome(fpsLow1 = 24.0))
-        assertEquals(listOf(ScenarioCheck.Status.FAIL, ScenarioCheck.Status.SKIP), checks.map { it.status })
+        assertEquals(listOf(ScenarioCheck.Status.FAIL), checks.map { it.status })
         val fast = ScenarioChecks.evaluate(s, ScenarioOutcome(fpsLow1 = 45.0))
         assertEquals(ScenarioCheck.Status.PASS, fast.first().status)
+    }
+
+    @Test
+    fun Parse_Images_DefaultsToTheLastFrame_NextToTheScenario() {
+        val dir = Files.createTempDirectory("scenario").toFile()
+        try {
+            val s = parse("{\n  \"frames\": 30,\n  \"expect\": {\n    \"images\": {}\n  }\n}", dir)
+            val images = s.expect.filterIsInstance<Expectation.Images>().single()
+            assertEquals(listOf(30), images.frames)
+            assertEquals(4, images.line)
+            assertEquals(640 to 360, images.width to images.height)
+            assertEquals(ImageCompare.Options(), images.options)
+            assertEquals(File(dir, "s.baselines/frame-0030.png").absoluteFile, images.baseline(30))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun Parse_Images_Options() {
+        val text = """
+            {
+              "frames": 60,
+              "expect": {
+                "images": {
+                  "at": [60, 0, 60], "camera": "Cam", "width": 320, "height": 200, "ui": false,
+                  "tolerance": 4, "perceptual": 0.05, "maxDiff": 0.001,
+                  "masks": [[0, 0, 100, 20]],
+                  "baselines": "shots"
+                }
+              }
+            }
+        """.trimIndent()
+        val images = parse(text, File("base")).expect.filterIsInstance<Expectation.Images>().single()
+        assertEquals(listOf(0, 60), images.frames)
+        assertEquals("Cam", images.camera)
+        assertEquals(320 to 200, images.width to images.height)
+        assertEquals(false, images.ui)
+        val options = ImageCompare.Options(4, 0.05, 0.001, listOf(ImageCompare.Mask(0, 0, 100, 20)))
+        assertEquals(options, images.options)
+        assertEquals(File("base/shots").absoluteFile, images.baselines)
+    }
+
+    @Test
+    fun Parse_Images_Errors_NameTheLine() {
+        fun error(images: String, run: String = "\"frames\": 10") = assertFailsWith<ScenarioException> {
+            parse("{\n  $run,\n  \"expect\": {\n    \"images\": $images\n  }\n}")
+        }.line
+        assertEquals(4, error("{}", "\"seconds\": 3"), "windowed scenarios have no repeatable shots")
+        assertEquals(4, error("{\"at\": [11]}"), "past the run's frames")
+        assertEquals(4, error("{\"sise\": 3}"))
+        assertEquals(4, error("{\"masks\": [[600, 0, 100, 10]]}"), "outside the 640 wide image")
+        assertEquals(4, error("{\"maxDiff\": 2}"))
+        assertEquals(4, error("{\"tolerance\": 1.5}"))
+        assertEquals(4, error("true"))
+    }
+
+    @Test
+    fun Checks_Images_OnePerShot_AndAShotNotComparedFails() {
+        val s = parse("""{"frames": 10, "expect": {"images": {"at": [0, 10]}, "noErrors": false}}""")
+        val compared = ScenarioCheck(1, "images[0]", ScenarioCheck.Status.PASS, "matches")
+        val checks = ScenarioChecks.evaluate(s, ScenarioOutcome(images = listOf(compared)))
+        assertEquals(listOf("images[0]", "images[10]"), checks.map { it.label })
+        assertEquals(listOf(ScenarioCheck.Status.PASS, ScenarioCheck.Status.FAIL), checks.map { it.status })
+        val skipped = ScenarioChecks.evaluate(s, ScenarioOutcome(runError = "boom")).drop(1).single()
+        assertEquals(ScenarioCheck.Status.SKIP, skipped.status)
     }
 
     @Test

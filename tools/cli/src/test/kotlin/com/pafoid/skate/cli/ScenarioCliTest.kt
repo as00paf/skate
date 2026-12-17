@@ -157,5 +157,8 @@ class ScenarioCliTest {
         val parsed = CliArguments.parse(listOf("test", "p", "a.scenario.json", "--windowed", "b.scenario.json"))
         assertEquals(CliCommand.Test("p", listOf("a.scenario.json", "b.scenario.json"), windowed = true), parsed)
         assertEquals("scenario.run", CliArguments.parse(listOf("test", "p")).operationCall()!!.op)
+        val update = CliArguments.parse(listOf("test", "p", "--update-baselines"))
+        assertEquals(CliCommand.Test("p", updateBaselines = true), update)
+        assertEquals("true", update.operationCall()!!.args["updateBaselines"].toString())
     }
 }
