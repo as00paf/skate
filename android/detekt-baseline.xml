@@ -1,0 +1,214 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AndroidPlatformHost.kt$AndroidPlatformHost$!closeRequested &amp;&amp; !windowChanged &amp;&amp; backPresses == 0 &amp;&amp; !contextLossRequested &amp;&amp; foreground == toldForeground &amp;&amp; !(foreground &amp;&amp; hasWindowSurface)</ID>
+    <ID>ComplexCondition:ReadAheadPcmStream.kt$ReadAheadPcmStream$!closed &amp;&amp; !rewindPending &amp;&amp; (endOfStream || failure != null || ring.size - size &lt; block.size)</ID>
+    <ID>CyclomaticComplexMethod:AndroidGamepadMap.kt$AndroidGamepadMap$fun button(keyCode: Int): Int</ID>
+    <ID>CyclomaticComplexMethod:ReadAheadPcmStream.kt$ReadAheadPcmStream$private fun decodeUntilClosed()</ID>
+    <ID>CyclomaticComplexMethod:WavReader.kt$WavReader$fun decode(file: ByteArray, path: String): DecodedAudio</ID>
+    <ID>EmptyFunctionBlock:PcmStreamsTest.kt$PcmStreamsTest.Ramp${}</ID>
+    <ID>ExplicitGarbageCollectionCall:PlayerReleaseTest.kt$PlayerReleaseTest.Watch$gc()</ID>
+    <ID>ExplicitGarbageCollectionCall:PlayerReleaseTest.kt$PlayerReleaseTest.Watch$runFinalization()</ID>
+    <ID>FunctionParameterNaming:PlayerActivityTest.kt$PlayerActivityTest$`when`: String</ID>
+    <ID>FunctionParameterNaming:ShowcasePlayerTest.kt$ShowcasePlayerTest$`when`: String</ID>
+    <ID>InstanceOfCheckForException:MediaCodecPcmStream.kt$MediaCodecPcmStream$e is IOException</ID>
+    <ID>LongParameterList:OpenAlNatives.kt$OpenAlNatives$( effect: Int, density: Float, diffusion: Float, gain: Float, gainHF: Float, decayTime: Float, reflectionsGain: Float, lateReverbGain: Float, )</ID>
+    <ID>LongParameterList:OpenAlNatives.kt$OpenAlNatives$(buffer: Int, format: Int, bytes: ByteArray, offset: Int, count: Int, rate: Int)</ID>
+    <ID>LongParameterList:OpenAlNatives.kt$OpenAlNatives$(buffer: Int, format: Int, direct: Buffer, byteOffset: Int, byteCount: Int, rate: Int)</ID>
+    <ID>LongParameterList:OpenAlNatives.kt$OpenAlNatives$(buffer: Int, format: Int, pcm: ShortArray, offset: Int, count: Int, rate: Int)</ID>
+    <ID>LongParameterList:OpenAlNatives.kt$OpenAlNatives$(fx: Float, fy: Float, fz: Float, ux: Float, uy: Float, uz: Float)</ID>
+    <ID>LongParameterList:PlayerModule.kt$PlayerModule$( projectName: String, readPack: (String) -&gt; ByteArray?, readAsset: (String) -&gt; ByteArray?, serializer: Serializer, logger: LoggerService, loader: ModuleLoader = DexModuleLoader, )</ID>
+    <ID>LoopWithTooManyJumpStatements:MediaCodecPcmStream.kt$MediaCodecPcmStream$while</ID>
+    <ID>LoopWithTooManyJumpStatements:ReadAheadPcmStream.kt$ReadAheadPcmStream$while</ID>
+    <ID>MaxLineLength:AdpfFrameHint.kt$AdpfFrameHint$Log.i(TAG, if (session != null) "Frame hint session, target ${targetNanos / 1_000} us" else "No frame hint session")</ID>
+    <ID>MaxLineLength:AmStartTest.kt$AmStartTest$assertFalse(AmStart.launched("Starting: Intent { cmp=a/b }\nError type 3\nError: Activity class {a/b} does not exist.\n"))</ID>
+    <ID>MaxLineLength:AmStartTest.kt$AmStartTest$assertTrue(AmStart.launched("Starting: Intent { cmp=a/b }\nStatus: timeout\nLaunchState: UNKNOWN (0)\nComplete\n"))</ID>
+    <ID>MaxLineLength:AndroidAudioDecoderTest.kt$AndroidAudioDecoderTest.Companion$instrumentation.context.assets.open("audio/noise-22050-stereo.ogg").use { input -&gt; ogg.outputStream().use { input.copyTo(it) } }</ID>
+    <ID>MaxLineLength:AndroidAudioDecoderTest.kt$AndroidAudioDecoderTest.Companion$ogg = File(instrumentation.targetContext.cacheDir, "audio/noise-22050-stereo.ogg").apply { parentFile!!.mkdirs() }</ID>
+    <ID>MaxLineLength:AndroidAudioDevice.kt$AndroidAudioDevice$*</ID>
+    <ID>MaxLineLength:AndroidAudioDevice.kt$OpenAlDevice$al.bufferBytes(buffer, format, data.array(), data.arrayOffset() + data.position(), data.remaining(), sampleRate)</ID>
+    <ID>MaxLineLength:AndroidAudioDevice.kt$OpenAlDevice$al.bufferDirect(buffer, format, data, data.position() * Short.SIZE_BYTES, data.remaining() * Short.SIZE_BYTES, sampleRate)</ID>
+    <ID>MaxLineLength:AndroidAudioDevice.kt$OpenAlDevice$al.bufferShorts(buffer, format, data.array(), data.arrayOffset() + data.position(), data.remaining(), sampleRate)</ID>
+    <ID>MaxLineLength:AndroidGamepadMapTest.kt$AndroidGamepadMapTest$MotionEvent.AXIS_X to 0.1f</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun bufferData(target: Int, data: ByteBuffer, usage: Int)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun bufferData(target: Int, size: Long, usage: Int)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun drawElements(mode: Int, count: Int, type: Int, offset: Long)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun getIntegers(pname: Int, count: Int)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun uniform4f(location: Int, x: Float, y: Float, z: Float, w: Float)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$override fun uniformMatrix4fv(location: Int, values: FloatArray)</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$srcX0: Int</ID>
+    <ID>MaxLineLength:AndroidGlesApi.kt$AndroidGlesApi$target: Int</ID>
+    <ID>MaxLineLength:AndroidImageDecoder.kt$AndroidImageDecoder$val argb = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)</ID>
+    <ID>MaxLineLength:AndroidInputBackend.kt$AndroidInputBackend$*</ID>
+    <ID>MaxLineLength:AndroidInputBackend.kt$AndroidInputBackend$override fun readGamepad(jid: Int, axes: FloatArray, buttons: BooleanArray): Boolean</ID>
+    <ID>MaxLineLength:AndroidInputBackend.kt$AndroidInputBackend$override val rumble: RumbleBackend = AndroidRumble { jid -&gt; state.deviceId(jid)?.let { InputDevice.getDevice(it)?.vibratorManager } }</ID>
+    <ID>MaxLineLength:AndroidInputBackendTest.kt$AndroidInputBackendTest$private fun axes(vararg values: Pair&lt;Int, Float&gt;)</ID>
+    <ID>MaxLineLength:AndroidInputBackendTest.kt$AndroidInputBackendTest$state.motion(7, axes(RAW_LEFT_X to -0.5f, RAW_RIGHT_Y to 0.75f, RAW_RIGHT_TRIGGER to 1f, RAW_HAT_X to 1f, RAW_HAT_Y to -1f))</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 0, 0, -1, 0, 0, InputDevice.SOURCE_KEYBOARD)</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$Log.i(PlayerActivity.TAG, "Input devices: " + devices.joinToString { "${it.name} (${it.id}, 0x${it.sources.toString(16)})" })</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$consumed = it.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 0, 0, pad, 0, 0, keySource))</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$onActivity { it.dispatchKeyEvent(KeyEvent(now, now + 16, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A, 0, 0, pad, 0, 0, keySource)) }</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$return MotionEvent.obtain(time, time, MotionEvent.ACTION_MOVE, 1, properties, coords, 0, 0, 1f, 1f, deviceId, 0, InputDevice.SOURCE_JOYSTICK, 0)</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$val manager = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(InputManager::class.java)!!</ID>
+    <ID>MaxLineLength:AndroidInputDeviceTest.kt$AndroidInputDeviceTest$val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_UNKNOWN })</ID>
+    <ID>MaxLineLength:AndroidInputRouter.kt$AndroidInputRouter$if (AndroidGamepadMap.isGamepad(device.sources)) state.deviceAdded(deviceId, device.name ?: AndroidInputState.UNNAMED)</ID>
+    <ID>MaxLineLength:AndroidInputState.kt$AndroidInputState$/** Frame thread: applies the queued events: pads' state, connection callbacks, and the touch to [mouse] as its left button. */</ID>
+    <ID>MaxLineLength:AndroidInputState.kt$AndroidInputState$/** UI thread, as are the producers below: forgets every pad and touch (a new activity): applied at the next [poll]. */</ID>
+    <ID>MaxLineLength:AndroidInputState.kt$AndroidInputState$if (last is Motion &amp;&amp; last.deviceId == deviceId) raw.copyInto(last.raw) else push(Motion(deviceId, raw.copyOf()))</ID>
+    <ID>MaxLineLength:AndroidInputState.kt$AndroidInputState.Pad$private fun trigger(analog: Float, key: Boolean): Float</ID>
+    <ID>MaxLineLength:AndroidPlatformHost.kt$AndroidPlatformHost$/** On the frame thread: a context is current (on a pbuffer until a window comes), so the game can build its device. */</ID>
+    <ID>MaxLineLength:AndroidPlatformHostTest.kt$AndroidPlatformHostTest.RecordingGraphics$events += "restored with context ${egl.contexts}" + if (egl.window != null &amp;&amp; egl.current) " on the window" else ""</ID>
+    <ID>MaxLineLength:AndroidRumble.kt$AndroidRumble$if (amplitudes[i] &gt; 0) combined.addVibrator(ids[i], VibrationEffect.createOneShot(HOLD_MILLIS, amplitudes[i]))</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$GLES30.GL_TEXTURE_2D</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, target, 0)</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$Log.i(PlayerActivity.TAG, "Cooked upload on ${GLES30.glGetString(GLES30.GL_RENDERER)} (${GLES30.glGetString(GLES30.GL_VERSION)})")</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$assertEquals("glCompressedTexImage2D level $level of format 0x${Integer.toHexString(internal)}", GLES30.GL_NO_ERROR, GLES30.glGetError())</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$assertTexels("level $level (${w}x$h)", expected, read(texture, level, w, h), Ktx2.isAstc(image.vkFormat))</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) &amp;&amp; count[0] &gt; 0) { "no ES 3 pbuffer config" }</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$context = EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$return IntArray(count).also { if (count &gt; 0) GLES30.glGetIntegerv(GLES30.GL_COMPRESSED_TEXTURE_FORMATS, it, 0) }.toSet()</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest$surface = EGL14.eglCreatePbufferSurface(display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest.Companion$fun direct(bytes: ByteArray): ByteBuffer</ID>
+    <ID>MaxLineLength:CookedTextureUploadTest.kt$CookedTextureUploadTest.Companion$levels += if (Ktx2.isAstc(vkFormat)) Astc.encode(rgba, w, h) else Etc2.encode(rgba, w, h, Ktx2.hasEtc2Alpha(vkFormat))</ID>
+    <ID>MaxLineLength:EglProbe.kt$EglProbe$check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "eglMakeCurrent failed: ${eglError()}" }</ID>
+    <ID>MaxLineLength:EglProbe.kt$EglProbe$display</ID>
+    <ID>MaxLineLength:EngineGame.kt$EngineGame$*</ID>
+    <ID>MaxLineLength:EngineGame.kt$EngineGame$it.copy(supportedLanguages = project.supportedLanguages, locale = it.startLocale(project.supportedLanguages))</ID>
+    <ID>MaxLineLength:EngineGame.kt$EngineGame$val module = PlayerModule.register(project.name, game::readBytes, { path -&gt; readScriptAsset(files, path) }, engine.serializer, engine.logger)</ID>
+    <ID>MaxLineLength:ExportedApkTest.kt$ExportedGameTest$assertEquals("the game is still running ${RUNNING_CHECK_MILLIS / 1000} s later", pid, shell("pidof $packageId").trim())</ID>
+    <ID>MaxLineLength:FrameRateProbe.kt$FrameRateProbe$"%s fps: %.1f avg over %.1f s, frame p50 %.1f ms, p95 %.1f ms, %s on %s; tier %s (shadow %s, msaa %d, post %s)"</ID>
+    <ID>MaxLineLength:FrameRateProbe.kt$FrameRateProbe$"self by engine caller: ${top(selfByCaller, PROFILE_LINES / 2)}\nby system: ${top(bySystem, PROFILE_LINES / 2)}"</ID>
+    <ID>MaxLineLength:FrameRateProbe.kt$FrameRateProbe$return</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$Log.i(PlayerActivity.TAG, "Compiled ${files.size} shaders and ${VARIANTS.size} variants as ${if (device.features.es32) "320 es" else "300 es"}")</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$Log.i(PlayerActivity.TAG, "Float readback (${device.features}): driver pair ${hex(api.implementation)}, query error 0x${api.queryError.toString(16)}, read ${hex(api.lastRead)}")</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$assertTrue("byte $i (pixel ${i / 4}, channel ${i % 4}): ${frame[i].toInt() and 0xFF}, expected ${expected[i].toInt() and 0xFF} (${device.features})", diff &lt;= 1)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$fun read(name: String): String?</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$fun stage(type: String)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$if (api.queryError != Gles.NO_ERROR) assertEquals("a refused query reads half floats", Gles.RGBA to Gles.HALF_FLOAT, api.lastRead)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$private fun hex(pair: Pair&lt;Int, Int&gt;?)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT), forceEs30 = true)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$val device = GlesDevice.create(api, setOf(GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET), forceEs30 = true)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$val files = assets.list("shaders").orEmpty().filter { it.endsWith(".glsl") &amp;&amp; read(it)!!.contains("#type") }.sorted()</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest$val target = device.createRenderTarget(RenderTargetDesc(2, 2, colors = listOf(PixelFormat.RGBA16F), depth = null))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Companion$ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder()).also { b -&gt; for (i in 0 until size) b.put(value(i)); b.flip() }</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Companion$m.groupValues[1] to (source.substring(m.range.last + 1, end) to source.substring(0, m.range.first).count { it == '\n' } + 1)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.PbufferContext$check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) &amp;&amp; count[0] &gt; 0) { "no ES 3 pbuffer config" }</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.PbufferContext$context = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.PbufferContext$surface = EGL14.eglCreatePbufferSurface(display, configs[0], intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$/** The left half shows the texture, the right half layer 1 of the array, both tinted; no alpha in R11F_G11F_B10F. */</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, S, S, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, S, S, layers = 2, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$listOf(pipeline, copyPipeline, input, quad, offsets, indices, tint, shader, copyShader, texture, array, offscreen, target)</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$private val copyShader = device.createShader(ShaderDesc("copy", COPY_VERTEX, COPY_FRAGMENT)).also { it.parameters().set("uSource", 0) }</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$private val offscreen = device.createRenderTarget(RenderTargetDesc(2 * S, S, colors = listOf(PixelFormat.RGBA16F), depth = null))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$private val offsets = device.createBuffer(BufferUsage.INSTANCE, BufferUpdate.STATIC, floatArrayOf(0f, 0f, 1f, 0f))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$private val quad = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 0f, -1f, 0f, 1f, -1f, 1f))</ID>
+    <ID>MaxLineLength:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Scene$private val tint = device.createBuffer(BufferDesc(BufferUsage.UNIFORM, 16, BufferUpdate.DYNAMIC)).also { it.update(0, TINT) }</ID>
+    <ID>MaxLineLength:GlesVersion.kt$GlesVersion$override fun compareTo(other: GlesVersion): Int</ID>
+    <ID>MaxLineLength:MediaCodecPcmStream.kt$MediaCodecPcmStream$throw IOException("'$path': the codec outputs $outChannels channels at $outRate Hz, the track has $sourceChannels at $sampleRate")</ID>
+    <ID>MaxLineLength:MobileGraphicsTest.kt$MobileGraphicsTest$val resolved = MobileGraphics.resolve(project(quality = GraphicsQuality.LOW, msaa = 0, lodErrorScale = 3f, lodBias = 1))</ID>
+    <ID>MaxLineLength:MobileGraphicsTest.kt$MobileGraphicsTest$val resolved = MobileGraphics.resolve(project(quality = GraphicsQuality.ULTRA, shadow = ShadowQuality.MEDIUM), tier)</ID>
+    <ID>MaxLineLength:OpenAlNatives.kt$OpenAlJni$external override fun bufferDirect(buffer: Int, format: Int, direct: Buffer, byteOffset: Int, byteCount: Int, rate: Int)</ID>
+    <ID>MaxLineLength:OpenAlNatives.kt$OpenAlNatives$*</ID>
+    <ID>MaxLineLength:PackedGame.kt$PackedGame.Companion$val</ID>
+    <ID>MaxLineLength:PcmStreams.kt$PcmStreams$if (stream.channels !in 1..2) throw IOException("'$path': ${stream.channels} channels; only 1 or 2 are supported")</ID>
+    <ID>MaxLineLength:PcmStreamsTest.kt$PcmStreamsTest$assertThrows(IOException::class.java) { PcmStreams.readAll(Ramp(channels = 6, samples = 60, perRead = 60), "a.ogg") }</ID>
+    <ID>MaxLineLength:PcmStreamsTest.kt$PcmStreamsTest.Ramp$private</ID>
+    <ID>MaxLineLength:PlayerActivity.kt$PlayerActivity$host = AndroidPlatformHost(AndroidEgl(), hint = AdpfFrameHint(getSystemService(PerformanceHintManager::class.java)))</ID>
+    <ID>MaxLineLength:PlayerActivity.kt$PlayerActivity$override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int)</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$)</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, S, S, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST))</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$private val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(8, listOf(VertexAttribute(0, AttributeType.VEC2, 0))))))</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$private val pipeline = device.createPipeline(PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE).desc(shader, layout))</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$private val quad = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, 1f))</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$private val shader = device.createShader(ShaderDesc("player-test", VERTEX, FRAGMENT)).also { it.parameters().set("uTexture", 0) }</ID>
+    <ID>MaxLineLength:PlayerActivityTest.kt$PlayerActivityTest.Scene$return Frame(ByteArray(S * S * 4).also { pixels.get(it) }, ByteArray(4).also { centre.get(it) }, width, height)</ID>
+    <ID>MaxLineLength:PlayerFilesTest.kt$PlayerFilesTest$val pack = checkNotNull(PlayerFiles(instrumentation.context).openPack()) { "game.bin is stored in the test APK" }</ID>
+    <ID>MaxLineLength:PlayerModule.kt$PlayerModule$is ProjectModuleHost.LoadResult.Loaded -&gt; host.also { logger.log("Game module ${result.entry} registered", source = "game", outputToConsole = true) }</ID>
+    <ID>MaxLineLength:PlayerModule.kt$PlayerModule$logger.logGame("Game module ${info.entry}: $path is missing; export the game again", LoggerService.LogLevel.ERROR)</ID>
+    <ID>MaxLineLength:PlayerModule.kt$PlayerModule$val host = ProjectModuleHost(File(projectName), serializer, onError = { logger.logGame(describe(it), LoggerService.LogLevel.ERROR) }, loader = loader)</ID>
+    <ID>MaxLineLength:PlayerModuleTest.kt$PlayerModuleTest$verify { logger.logGame(match { it.contains("skate/code/module.jar is missing") }, LoggerService.LogLevel.ERROR) }</ID>
+    <ID>MaxLineLength:PlayerModuleTest.kt$PlayerModuleTest$verify { logger.logGame(match { it.startsWith("Game module: ") &amp;&amp; it.contains("game.Missing") }, LoggerService.LogLevel.ERROR) }</ID>
+    <ID>MaxLineLength:ReadAheadPcmStream.kt$ReadAheadPcmStream$*</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest$PlayerModule.register(game.project.name, game::readBytes, testApk::readAsset, serializer, LoggerService(), DexModuleLoader)</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest$assertTrue("loaded from dex in memory: ${probe.javaClass.classLoader}", probe.javaClass.classLoader is InMemoryDexClassLoader)</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest$assertTrue("the module's dex is a test asset", testApk.readAsset(PlayerModule.artifactPath(DexModuleLoader)) != null)</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest$val info = PackedGameModule.decode(checkNotNull(game.readBytes(PackedGameModule.INFO_PATH)) { "the showcase pack has a module" })</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest$val probe = serializer.json.decodeFromString(PolymorphicSerializer(Component::class), """{"type":"$PROBE_COMPONENT","label":"dex"}""")</ID>
+    <ID>MaxLineLength:ShowcaseModuleTest.kt$ShowcaseModuleTest.Companion$PackedGame.read(source, Serializer()).readBytes(PackedGameModule.INFO_PATH)?.let(PackedGameModule::decode)?.entry</ID>
+    <ID>MaxLineLength:ShowcasePlayerTest.kt$ShowcasePlayerTest$Log</ID>
+    <ID>MaxLineLength:ShowcasePlayerTest.kt$ShowcasePlayerTest$if</ID>
+    <ID>MaxLineLength:ShowcasePlayerTest.kt$ShowcasePlayerTest$record.await("the game module's system to update (${record.probeUpdates} so far)") { record.probeUpdates &gt;= 3 }</ID>
+    <ID>MaxLineLength:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$if (system.javaClass.simpleName == "GuardedSystem") system.javaClass.getMethod("getInner").invoke(system)!! else system</ID>
+    <ID>MaxLineLength:ShowcaseScriptsTest.kt$ShowcaseScriptsTest$*</ID>
+    <ID>MaxLineLength:ShowcaseScriptsTest.kt$ShowcaseScriptsTest$pack = AssetsResolver(Serializer(), LoggerService()).also { r -&gt; r.initialize(game.atlas, source, game.headerSize) }</ID>
+    <ID>MaxLineLength:ShowcaseScriptsTest.kt$ShowcaseScriptsTest$val scene = serializer.decodeFile&lt;Scene&gt;(FileKind.SCENE, checkNotNull(paths.readText(game.project.defaultScene)))</ID>
+    <ID>MaxLineLength:WavReader.kt$WavReader$if (file.size &lt; 12 || tag(bytes, 0) != "RIFF" || tag(bytes, 8) != "WAVE") throw IOException("'$path' is not a WAV file")</ID>
+    <ID>MaxLineLength:WavReader.kt$WavReader$private fun tag(bytes: ByteBuffer, at: Int): String</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$ByteBuffer.allocate(values.size * 2).order(ByteOrder.LITTLE_ENDIAN).apply { values.forEach { putShort(it.toShort()) } }.array()</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$assertArrayEquals(shortArrayOf(0x1234, -32768), shorts(WavReader.decode(wav(1, 1, 48000, 24, s24), "a.wav").pcm))</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$private</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$return "RIFF".toByteArray() + ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(body.size).array() + body</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$val audio = WavReader.decode(wav(format = 1, channels = 1, rate = 8000, bits = 8, data = byteArrayOf(0, 127, -1)), "a.wav")</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$val body = ByteArrayOutputStream().apply { write("WAVE".toByteArray()); chunks.forEach { write(it) } }.toByteArray()</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$val float = assertThrows(IOException::class.java) { WavReader.decode(wav(3, 1, 8000, 32, ByteArray(8)), "f.wav") }</ID>
+    <ID>MaxLineLength:WavReaderTest.kt$WavReaderTest$val surround = assertThrows(IOException::class.java) { WavReader.decode(wav(1, 6, 8000, 16, ByteArray(12)), "s.wav") }</ID>
+    <ID>MultiLineIfElse:CookedTextureUploadTest.kt$CookedTextureUploadTest$Astc.decode(image.levels[level], w, h)</ID>
+    <ID>MultiLineIfElse:CookedTextureUploadTest.kt$CookedTextureUploadTest$Etc2.decode(image.levels[level], w, h, Ktx2.hasEtc2Alpha(image.vkFormat))</ID>
+    <ID>MultiLineIfElse:MediaCodecPcmStream.kt$MediaCodecPcmStream$idle = 0</ID>
+    <ID>NestedBlockDepth:AndroidPlatformHost.kt$AndroidPlatformHost$override fun run(app: HostApp)</ID>
+    <ID>ReturnCount:AndroidInputState.kt$AndroidInputState$private fun connect(deviceId: Int, name: String): Int</ID>
+    <ID>ReturnCount:ExportedApkTest.kt$ExportedGameTest$private fun awaitLog(pid: String, found: (String) -&gt; Boolean): Boolean</ID>
+    <ID>ReturnCount:FrameRateProbe.kt$FrameRateProbe$private fun systemOf(stack: Array&lt;StackTraceElement&gt;): String?</ID>
+    <ID>ReturnCount:GlesVersion.kt$GlesVersion.Companion$fun parse(glVersion: String?): GlesVersion?</ID>
+    <ID>ReturnCount:PlayerModule.kt$PlayerModule$fun register( projectName: String, readPack: (String) -&gt; ByteArray?, readAsset: (String) -&gt; ByteArray?, serializer: Serializer, logger: LoggerService, loader: ModuleLoader = DexModuleLoader, ): ProjectModuleHost?</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:AndroidPlatformHostTest.kt$AndroidPlatformHostTest.RecordingHint$@Volatile var frames = 0</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var backend = ""</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var frameThread: Thread? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var frames = 0</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var gles32 = false</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var recording = false</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:FrameRateProbe.kt$FrameRateProbe$@Volatile private var size = ""</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:PlayerReleaseTest.kt$PlayerReleaseTest.Watch$@Volatile private var display: EGLDisplay? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:PlayerReleaseTest.kt$PlayerReleaseTest.Watch$@Volatile private var refs: Map&lt;String, WeakReference&lt;Any&gt;&gt; = emptyMap()</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:PlayerReleaseTest.kt$PlayerReleaseTest.Watch$@Volatile var context: EGLContext? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ReadAheadPcmStreamTest.kt$ReadAheadPcmStreamTest.Ramp$@Volatile var readThread: Thread? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$/** Updates of the probe module's system; -1 while it does not run. */ @Volatile var probeUpdates = -1</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$@Volatile private var request: CopyOnWriteArrayList&lt;Capture&gt;? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$@Volatile var backend = ""</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$@Volatile var kotlinLoads = 0</ID>
+    <ID>SpacingBetweenDeclarationsWithAnnotations:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$@Volatile var scene: Scene? = null</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:AndroidAudioDevice.kt$OpenAlDevice$/** The JNI calls link OpenAL Soft directly: there are no function pointers to load. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ExportedApkTest.kt$ExportedGameTest.Companion$/** The showcase loads its scene, terrain and textures first; a cold emulator is slow (ShowcasePlayerTest). */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:GlesBackendDeviceTest.kt$GlesBackendDeviceTest.Companion$/** Above 1, so a target that clamps shows; exact in halves and in 11- and 10-bit floats. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** -1 when the buffer holds no data. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** A new effect of type reverb. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** A new filter of type low-pass. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** ALC_EXT_EFX on the current context's device; false without a current context. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** False when AL_SOFT_loop_points is missing or OpenAL refuses the points. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** [byteCount] bytes of the direct buffer [direct] from [byteOffset]. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** [count] bytes of [bytes] from [offset]. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:OpenAlNatives.kt$OpenAlNatives$/** [count] shorts of [pcm] from [offset]. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:PlayerActivity.kt$PlayerActivity$/** Gamepads and touch, to the engine's input backend. */</ID>
+    <ID>SpacingBetweenDeclarationsWithComments:ShowcasePlayerTest.kt$ShowcasePlayerTest.Record$/** Updates of the probe module's system; -1 while it does not run. */</ID>
+    <ID>ThrowsCount:WavReader.kt$WavReader$fun decode(file: ByteArray, path: String): DecodedAudio</ID>
+    <ID>TooGenericExceptionCaught:AndroidImageDecoder.kt$AndroidImageDecoder$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidRumble.kt$AndroidRumble$e: RuntimeException</ID>
+    <ID>TooGenericExceptionCaught:EngineGame.kt$EngineGame.Session$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MediaCodecPcmStream.kt$MediaCodecPcmStream$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PlayerActivity.kt$PlayerActivity$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:PlayerModule.kt$PlayerModule$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReadAheadPcmStream.kt$ReadAheadPcmStream$e: Exception</ID>
+    <ID>TooManyFunctions:AndroidAudioDevice.kt$OpenAlDevice : AudioDevice</ID>
+    <ID>TooManyFunctions:AndroidGlesApi.kt$AndroidGlesApi : GlesApi</ID>
+    <ID>TooManyFunctions:AndroidInputBackend.kt$AndroidInputBackend : InputBackend</ID>
+    <ID>TooManyFunctions:AndroidInputState.kt$AndroidInputState</ID>
+    <ID>TooManyFunctions:AndroidPlatformHost.kt$AndroidPlatformHost : PlatformHost</ID>
+    <ID>TooManyFunctions:OpenAlNatives.kt$OpenAlJni : OpenAlNatives</ID>
+    <ID>TooManyFunctions:OpenAlNatives.kt$OpenAlNatives</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -191,8 +191,8 @@ class EngineGameBoundaryGuardTest {
 
     companion object {
         private val repo: File = MainSources.repo
-        private val ENGINE_MODULES = listOf("engine-runtime", "engine-desktop")
-        private val MODULES = listOf(".", "engine-runtime", "engine-desktop", "android", "tools/cli", "tools/mcp")
+        private val ENGINE_MODULES = SourceModules.engine
+        private val MODULES = SourceModules.all
 
         private val EDITOR_OR_TEMPLATES = Regex("""\bcom\.pafoid\.skate\.(editor|templates)\b(?!\w)""")
         private val GAME = Regex("""\bcom\.pafoid\.skate\.game\b(?!\w)""")
@@ -212,7 +212,7 @@ class EngineGameBoundaryGuardTest {
 
         /** Every Kotlin file of every module's source sets (main, test, testGpu, android test, ...), repo-relative. */
         fun sourceFiles(): List<String> = MODULES.flatMap { module ->
-            File(repo, "$module/src").listFiles().orEmpty().filter { it.isDirectory }
+            File(repo, SourceModules.path(module, "src")).listFiles().orEmpty().filter { it.isDirectory }
                 .flatMap { set -> listOf("kotlin", "java").flatMap { kotlinFilesUnder(File(set, it)) } }
         }.map(::rel).distinct().sorted()
 

@@ -4,17 +4,17 @@ import java.io.File
 import java.nio.file.Path
 
 /**
- * The main Kotlin sources, which sit in three modules: the editor (`src/main/kotlin`), `engine-runtime` and
- * `engine-desktop`. A package can be split across modules (`engine/core` has `Engine.kt` in the runtime and
- * `Window.kt` in desktop), so a test that reads sources walks every root. Paths named here are relative to
+ * The main Kotlin sources of the engine and editor modules ([SourceModules.product]): the editor (`src/main/kotlin`),
+ * `engine-runtime` and `engine-desktop`. A package can be split across modules (`engine/core` has `Engine.kt` in the
+ * runtime and `Window.kt` in desktop), so a test that reads sources walks every root. Paths named here are relative to
  * `com/pafoid/skate/` (for example `engine/assets` or `engine/physics3d/CookedCollisionMeshReader.kt`).
  */
 object MainSources {
-    val repo: File = File(System.getProperty("user.dir")).absoluteFile
+    val repo: File = SourceModules.repo
 
     /** The modules' `src/main` directories that exist, editor first. */
-    val mainRoots: List<File> = listOf("src/main", "engine-runtime/src/main", "engine-desktop/src/main")
-        .map { File(repo, it) }.filter { it.isDirectory }
+    val mainRoots: List<File> = SourceModules.product
+        .map { File(repo, SourceModules.path(it, "src/main")) }.filter { it.isDirectory }
 
     /** The `src/main/kotlin` directories that exist, editor first. */
     val kotlinRoots: List<File> = mainRoots.map { File(it, "kotlin") }.filter { it.isDirectory }

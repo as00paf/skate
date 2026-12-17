@@ -19,7 +19,8 @@ import kotlin.io.path.readText
 class KotlinCodeQualityGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-    private val mainRoots = listOf("src/main", "engine-runtime/src/main", "engine-desktop/src/main", "tools/cli/src/main", "tools/mcp/src/main").map(root::resolve).filter { it.isDirectory() }
+    private val mainRoots = SourceModules.jvm.map { root.resolve(SourceModules.path(it, "src/main")) }
+        .filter { it.isDirectory() }
 
     private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")
 
