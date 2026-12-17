@@ -106,6 +106,13 @@ class BulletRigidBodyHandle(val body: PhysicsRigidBody, private val world: Bulle
         body.applyForce(force.toJme(), relPos.toJme())
     }
 
+    /** Bullet's own split of [applyForce]: a central force plus the torque, so the sum is exact. */
+    override fun applyForceAndTorque(force: Vector3f, torque: Vector3f) {
+        body.activate()
+        body.applyCentralForce(tempVec.set(force.x, force.y, force.z))
+        body.applyTorque(tempVec.set(torque.x, torque.y, torque.z))
+    }
+
     override fun getLocation(out: Vector3f): Vector3f {
         val l = body.getPhysicsLocation(tempVec)
         return out.set(l.x, l.y, l.z)

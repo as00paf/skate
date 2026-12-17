@@ -228,10 +228,14 @@ class PhysicsSystem(
         fun poseMatches() = WorldPose.of(go, current).matches(synced)
         fun scaleMatches() = WorldPose.of(go, current).scaleMatches(synced)
 
+        /** Set while the body is static: its pose only changes through [restartAt], so steps skip reading it back. */
+        var staticHandle: IRigidBodyHandle? = null
+
         /** Restarts interpolation at the body's current pose so a teleport does not blend from the old one. */
         fun restartAt(handle: IRigidBodyHandle) {
             initialized = false
             push(handle)
+            staticHandle = handle.takeIf { it.mass <= 0f && !it.isKinematic }
         }
 
         fun push(handle: IRigidBodyHandle) {
@@ -434,8 +438,7 @@ class PhysicsSystem(
         if (freezer.size == 0 && terrainColliders.keys.none { it.runtime.streamed }) return
         freezeSeen.clear()
         bodies.forEach { go ->
-            val handle = go.getComponent<RigidBody3D>()?.rawBody ?: return@forEach
-            if (handle.mass <= 0f || (handle.isKinematic && !freezer.isFrozen(handle))) return@forEach
+            val handle = freezable(go.getComponent<RigidBody3D>()) ?: return@forEach
             handle.getLocation(tempPos)
             var missing = false
             for (colliders in terrainColliders.values) {
@@ -451,6 +454,12 @@ class PhysicsSystem(
         }
         if (freezer.size != freezeSeen.size) freezer.retainOnly(freezeSeen::contains)
         freezer.hold()
+    }
+
+    /** A massive body that is not kinematic, or one frozen earlier. A static body is skipped before native calls. */
+    private fun freezable(rb: RigidBody3D?): IRigidBodyHandle? {
+        val handle = rb?.rawBody?.takeIf { rb.bodyType != BodyType.Static } ?: return null
+        return handle.takeIf { it.mass > 0f && (!it.isKinematic || freezer.isFrozen(it)) }
     }
 
     /** Index of the chunk of a streamed terrain under [point] when it has no collider; -1 otherwise. */
@@ -531,7 +540,7 @@ class PhysicsSystem(
             val handle = body.rawBody
             if (handle == null) {
                 teleport(go) // object or body added while running
-            } else {
+            } else if (handle !== state.staticHandle) {
                 state.push(handle)
             }
 
