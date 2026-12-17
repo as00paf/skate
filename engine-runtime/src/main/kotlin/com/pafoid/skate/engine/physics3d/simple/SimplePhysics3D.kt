@@ -48,6 +48,10 @@ class SimplePhysics3D : IPhysics3D {
     private var gravity = Vector3f(0f, -9.81f, 0f)
     private val bodies = ArrayList<SimpleBody>()
     private val touching = HashSet<Pair<SimpleBody, SimpleBody>>()
+
+    /** True while [step] reports contacts: a listener that removes a body then must not edit [touching] mid-iteration. */
+    private var stepping = false
+    private val removedInStep = ArrayList<SimpleBody>()
     private val grid = StaticGrid()
     private val movers = ArrayList<SimpleBody>()
     private var layoutDirty = true
@@ -153,7 +157,9 @@ class SimplePhysics3D : IPhysics3D {
     private fun unregister(body: SimpleBody) {
         if (!bodies.remove(body)) return
         body.onLayoutChange = null
-        touching.removeAll { it.first === body || it.second === body }
+        // A body removed during a step stays in this step's pair lists; without an owner it reports nothing more
+        body.owner = null
+        if (stepping) removedInStep += body else forgetPairs(body)
         layoutDirty = true
     }
 
@@ -199,6 +205,7 @@ class SimplePhysics3D : IPhysics3D {
 
     override fun step(fixedDt: Float) {
         refreshLayout()
+        stepping = true
         for (b in movers) b.integrate(gravity, fixedDt)
         val current = HashSet<Pair<SimpleBody, SimpleBody>>()
         var tests = 0
@@ -230,6 +237,13 @@ class SimplePhysics3D : IPhysics3D {
         }
         touching.clear()
         touching.addAll(current)
+        stepping = false
+        removedInStep.forEach(::forgetPairs)
+        removedInStep.clear()
+    }
+
+    private fun forgetPairs(body: SimpleBody) {
+        touching.removeAll { it.first === body || it.second === body }
     }
 
     /** Narrow phase for one pair; [first] and [second] are ordered by id so pair keys are stable across steps. */
@@ -402,6 +416,8 @@ class SimplePhysics3D : IPhysics3D {
         bodies.forEach { it.onLayoutChange = null }
         bodies.clear()
         touching.clear()
+        removedInStep.clear()
+        stepping = false
         layoutDirty = true
     }
 
