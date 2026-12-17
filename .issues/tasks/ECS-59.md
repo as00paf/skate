@@ -1,6 +1,6 @@
 id: ECS-59
 title: Engine passes the active camera position to LoopbackPredictionSystem
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: NET-21
