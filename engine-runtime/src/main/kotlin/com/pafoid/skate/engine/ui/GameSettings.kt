@@ -40,6 +40,8 @@ data class GameSettings(
     val startupLanguage: String = DEFAULT_GAME_LOCALE,
     /** True once [locale] was picked (pause menu Language, Project Settings): from then on it wins over [startupLanguage]. */
     val localeChosen: Boolean = false,
+    /** The player's master volume (pause menu slider, 0..1); null until they move it, so the game's own level stays. */
+    val masterVolume: Float? = null,
 ) {
     /** The player's own choice when they made one, else [startupLanguage], else the first of [supported]. */
     fun startLocale(supported: List<String>): String {

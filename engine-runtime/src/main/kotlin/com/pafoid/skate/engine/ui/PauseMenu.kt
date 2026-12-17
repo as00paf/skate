@@ -166,7 +166,7 @@ class PauseMenuSystem(
         button(PauseMenu.LANGUAGE).onClick = { toggleLanguage() }
         button(PauseMenu.SAVE).onClick = { save() }
         button(PauseMenu.LOAD).onClick = { load() }
-        slider.onValueChanged = { setVolume(it) }
+        slider.onValueChanged = { changeVolume(it) }
     }
 
     private fun button(name: String) = row(name).getComponent<UIButtonComponent>()!!
@@ -247,6 +247,18 @@ class PauseMenuSystem(
     fun settingsChanged() {
         applyOptions()
         relabelOptions()
+        applySavedVolume()
+    }
+
+    /** The slider's choice, kept in the store like the language so the next run starts at it. */
+    private fun changeVolume(value: Float) {
+        setVolume(value)
+        val store = settings() ?: return
+        if (store.settings.masterVolume != value) store.update { it.copy(masterVolume = value) }
+    }
+
+    private fun applySavedVolume() {
+        settings()?.settings?.masterVolume?.let { setVolume(it.coerceIn(0f, 1f)) }
     }
 
     /**
@@ -297,6 +309,7 @@ class PauseMenuSystem(
         super.init(scene)
         // Each scene load (Play, Restart, game start) applies the saved option values, once.
         if (!syncOptions(scan = true)) applyOptions()
+        applySavedVolume()
         // SystemManager.loadScene clears the pause, so the menu must not stay open over the new scene.
         close()
         // Another scene (Restart reloads it): the menu moves there on the next playing frame.
