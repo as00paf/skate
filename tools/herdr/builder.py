@@ -147,7 +147,7 @@ DIST_CLI_MAIN = "com.pafoid.skate.cli.SkateCliKt"  # bin/skate's main class; an 
 DEFAULT_AVD = "Medium_Phone_API_37.0"
 DEVICE_TAG = "[android-device]"
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
-           "tools:mcp": ":tools:mcp"}
+           "tools:mcp": ":tools:mcp", "guards": ":guards"}
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
 # project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
 # sources hold a class it matches. tools:cli and tools:mcp run only with --module.
@@ -319,7 +319,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     if verb in ("test", "gpu"):
         task = "test" if verb == "test" else "testGpu"
         lane = "unit" if verb == "test" else "gpu"
-        if verb == "gpu" and module.startswith("tools:"):
+        if verb == "gpu" and (module.startswith("tools:") or module == "guards"):
             raise ValueError(f"{module} has no GPU tests (testGpu: root, engine-runtime, engine-desktop)")
         if module or root_only:
             tasks = [f"{prefix}:{task}"]
@@ -2622,9 +2622,9 @@ def finish_gradle(proc: subprocess.Popen, code: int) -> int:
 
 
 USAGE = """usage: tools/herdr/build.sh <verb> [options]
-  test    [--module M] [--tests PATTERN]... [--rerun]   unit tests: test in root and each engine module holding
-      tests, each pattern sent to the modules whose test sources match it; --module M: that module only
-      (root, engine-runtime, engine-desktop, tools:cli, tools:mcp)
+  test    [--module M] [--tests PATTERN]... [--rerun]   unit tests: test in root and each module holding tests
+      (engine-runtime, engine-desktop, guards), each pattern sent to the modules whose test sources match it;
+      --module M: that module only (root, engine-runtime, engine-desktop, guards, tools:cli, tools:mcp)
   gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
       --tests is required (TLG-127): the @GpuTest classes covering your change. The whole testGpu (no filter, or
       only com.pafoid.skate.*) is skate-integrator's, and skate-render's with --allow-wide
@@ -2645,7 +2645,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   lint    --fix [same options]   (TLG-108) --local after an autocorrect pass (ktlint formatting rules, Indentation
       off); lists the files it changed, then the findings left
   guards  [--changed]                                                    (TLG-133) every architecture guard
-      (com.pafoid.skate.architecture.*, always rerun); --changed first lists the paths changed since the merge
+      (com.pafoid.skate.architecture.*, always rerun: the source-only ones in :guards, the 8 that load classes
+      in root); --changed first lists the paths changed since the merge
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
   full                                                                   test testGpu, runs alone

@@ -4,6 +4,8 @@ plugins {
 rootProject.name = 'skate'
 // The engine is two modules; the root project is the editor
 include(':engine-runtime', ':engine-desktop')
+// The architecture guards that only read sources (no project dependencies)
+include(':guards')
 include(':tools:cli')
 include(':tools:mcp')
 // The Android player app needs the Android SDK, so it is configured only on request:

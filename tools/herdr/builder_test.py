@@ -441,6 +441,24 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="tools:cli")
 
+    def test_guards_module_tests_compile_and_lint_alone_and_a_guard_only_pattern_routes_only_there(self):
+        # TLG-114: the source-only guards live in :guards; the class-loading ones stay in root
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/architecture/LoadsClassesGuardTest.kt": "class LoadsClassesGuardTest",
+            "guards/src/test/kotlin/com/x/architecture/LayerGuardTest.kt": "class LayerGuardTest",
+            "guards/src/testFixtures/kotlin/com/x/architecture/Sources.kt": "object Sources",
+        })
+        self.assertEqual([":guards:test"], builder.build_request("test", wt, tests=["com.x.architecture.LayerGuardTest"])["tasks"])
+        both = builder.build_request("test", wt, tests=["com.x.architecture.*"])
+        self.assertEqual([":test", ":guards:test"], both["tasks"])
+        self.assertEqual([":guards:test"], builder.build_request("test", wt, module="guards")["tasks"])
+        self.assertEqual([":guards:compileKotlin", ":guards:compileTestKotlin"],
+                         builder.build_request("compile", wt, module="guards")["tasks"])
+        self.assertEqual([":guards:detekt"], builder.build_request("lint", wt, module="guards")["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("gpu", wt, module="guards")
+
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
         self.write_test_sources(wt, {
