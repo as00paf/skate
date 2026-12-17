@@ -1,8 +1,8 @@
 id: NET-26
 title: NET-22g: service join codes (JoinCodeResolver, heartbeat, LAN-first, unreachable-host message)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: NET-24, NET-25
 note: 
 created: 2026-12-17
