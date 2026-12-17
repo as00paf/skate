@@ -47,7 +47,9 @@ class ShowcasePlayerTest {
         ScreenAwake.wake()
         // A throttled phone halves the showcase's frame rate: let it cool before the game heats it
         val waiting = FpsPreconditions(DeviceState.ownPackage).awaitReady({ DeviceState.read() })
-        if (waiting.isNotEmpty()) Log.w(PlayerActivity.TAG, "Showcase fps preconditions not met before launch: ${waiting.joinToString("; ")}")
+        if (waiting.isNotEmpty()) {
+            Log.w(PlayerActivity.TAG, "Showcase fps preconditions not met before launch: ${waiting.joinToString("; ")}")
+        }
         scenario = ActivityScenario.launch(PlayerActivity::class.java)
     }
 
@@ -77,7 +79,9 @@ class ShowcasePlayerTest {
         // 30 fps is the target on GL ES 3.2 hardware; the emulator's GL ES 3.0 translator records only. A run the phone
         // made not comparable (throttled, battery saver, another app in front) records its rate and why, not a failure.
         val rate = probe.measure()
-        if (rate.gles32 && rate.valid) assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)
+        if (rate.gles32 && rate.valid) {
+            assertTrue("the showcase holds $MIN_FPS fps (%.1f)".format(rate.fps), rate.fps >= MIN_FPS)
+        }
 
         scenario.moveToState(Lifecycle.State.STARTED)
         record.awaitIdle()
