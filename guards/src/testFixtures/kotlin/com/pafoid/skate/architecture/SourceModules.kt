@@ -36,6 +36,13 @@ object SourceModules {
         .map { it.groupValues[1].replace(':', '/') }
         .distinct()
 
+    /**
+     * The files allowed in any module's `src/main/kotlin/com/pafoid/skate/game` package: empty since skate moved into
+     * the engine, and it stays empty. Here, not in root's `EngineGameBoundaryGuardTest` (rule 2), because
+     * `ModuleLayoutGuardTest` in `:guards` reads it too.
+     */
+    val GAME_PACKAGE_ALLOWED: Set<String> = emptySet()
+
     /** `<module>/<path>`, or [path] alone for the root. */
     fun path(module: String, path: String): String = if (module.isEmpty()) path else "$module/$path"
 }

@@ -11,7 +11,7 @@ import java.nio.file.Files
  * editor's `src/main/kotlin/com/pafoid/skate/engine` (a branch that added it before the engine moved) would compile
  * silently into the editor; move it with `git mv` into the module where it belongs. The `game` package is going away:
  * no module's `src/main/kotlin/com/pafoid/skate/game` may gain a file beyond
- * [EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED].
+ * [SourceModules.GAME_PACKAGE_ALLOWED].
  *
  * Tests live in the module of the code they test. The root project's `src/test/kotlin/com/pafoid/skate/engine` keeps
  * only the files listed in `src/test/resources/architecture/root-engine-tests.txt` (the engine tests from before the
@@ -22,7 +22,7 @@ class ModuleLayoutGuardTest {
 
     @Test
     fun EngineAndGameSources_LiveInTheEngineModules() {
-        assertEquals(emptyList<String>(), strayFiles(MainSources.repo, EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED))
+        assertEquals(emptyList<String>(), strayFiles(MainSources.repo, SourceModules.GAME_PACKAGE_ALLOWED))
         val engine = SourceModules.engine
         val expected = listOf("engine-runtime", "engine-desktop")
         assertTrue(engine.containsAll(expected), "settings.gradle: ${SourceModules.all}")

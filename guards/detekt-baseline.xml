@@ -1,0 +1,160 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:CommentRulesGuardTest.kt$CommentRulesGuardTest$private fun forbidden(lines: List&lt;String&gt;): List&lt;Hit&gt;</ID>
+    <ID>CyclomaticComplexMethod:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$private fun literalVisibleText(src: String, from: Int): String</ID>
+    <ID>CyclomaticComplexMethod:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$private fun stripComments(line: String, startsInBlock: Boolean): Pair&lt;String, Boolean&gt;</ID>
+    <ID>CyclomaticComplexMethod:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
+    <ID>CyclomaticComplexMethod:KotlinSourceScan.kt$fun scanKotlinSource(text: String): KotlinSourceScan</ID>
+    <ID>CyclomaticComplexMethod:TooltipGuardTest.kt$TooltipGuardTest.Companion$fun findViolations(source: String): List&lt;Pair&lt;Int, String&gt;&gt;</ID>
+    <ID>CyclomaticComplexMethod:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun hasTooltipAfter(src: String, callEnd: Int): Boolean</ID>
+    <ID>EmptyElseBlock:CommentRulesGuardTest.kt$CommentRulesGuardTest$if ("*/" in s) inBlock = false</ID>
+    <ID>EmptyElseBlock:KotlinSourceScan.kt$if (depth == 0) break</ID>
+    <ID>LoopWithTooManyJumpStatements:CommentRulesGuardTest.kt$CommentRulesGuardTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:KotlinSourceScan.kt$while</ID>
+    <ID>LoopWithTooManyJumpStatements:TooltipGuardTest.kt$TooltipGuardTest.Companion$for</ID>
+    <ID>LoopWithTooManyJumpStatements:TooltipGuardTest.kt$TooltipGuardTest.Companion$while</ID>
+    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$assertTrue(violations.isEmpty(), "Fill-width children in an auto-resize modal:\n" + violations.joinToString("\n"))</ID>
+    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$val src = "ImGui.beginChild(\"a\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"b\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"c\", 200f, 0f)\n"</ID>
+    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$zeroWidthChild.containsMatchIn(lines[i]) &amp;&amp; lines.take(i).lastOrNull { it.isNotBlank() }?.trim() == "ImGui.sameLine()"</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertEquals(listOf(1 to Kind.TASK_ID, 2 to Kind.TASK_ID, 4 to Kind.TASK_ID), forbidden(src).map { it.line to it.kind })</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue("build.gradle.kts" in names &amp;&amp; "settings.gradle" in names, "root build scripts missing from the scan: $names")</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private fun rootBuildScripts(): List&lt;Path&gt;</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$private val code = Regex("""^//\s*(val |var |fun |if \(|for \(|while \(|return\b|import |[A-Za-z_][\w.]*\(.*\)\s*$|[A-Za-z_][\w.]*\s*=\s*\S|\}|\{$)""")</ID>
+    <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$val src = "val fixture = $quotes\n// REN-12 inside a string\n// --- banner in a string\n$quotes\n// GPL-3 after the string"</ID>
+    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest$assertTrue("DayNightCycleComponent" in declared &amp;&amp; "ScenePhysicsComponent" in declared, "scene components not found by the scan: $declared")</ID>
+    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$m.groupValues[3].takeIf { SUPERTYPE.containsMatchIn(source.substring(afterConstructor, minOf(source.length, afterConstructor + 200))) }</ID>
+    <ID>MaxLineLength:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$private val CLASS_HEADER = Regex("""@Serializable\b((?:\s*@\w+(?:\([^)]*\))?)*)\s*((?:\w+\s+)*)class\s+(\w+)(\s*&lt;[^&gt;{(]*&gt;)?""")</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest$assertTrue</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"""(?&lt;![\w.])(?:ImGui\.|MImGui\.)?(?:(?:${CALLS.joinToString("|")})\s*\(\s*(?:label\s*=\s*)?|inputTextWithHint\s*\(\s*"(?:[^"\\]|\\.)*"\s*,\s*)""""</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"collapsingHeader"</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$"tableSetupColumn"</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$c == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; { i = endOfTemplate(src, i + 2); sb.append('\u0000') }</ID>
+    <ID>MaxLineLength:EditorHardcodedLabelGuardTest.kt$EditorHardcodedLabelGuardTest.Companion$if (words.any()) out += (source.substring(0, m.range.first).count { it == '\n' } + 1) to literal.replace('\u0000', '…')</ID>
+    <ID>MaxLineLength:EngineCoreLoggingGuardTest.kt$EngineCoreLoggingGuardTest$assertTrue(offenders.isEmpty(), "Use LoggerService instead of println/printStackTrace in engine/core: $offenders")</ID>
+    <ID>MaxLineLength:EngineLayeringGuardTest.kt$EngineLayeringGuardTest$"Expected to guard files ${guardedFileNames.sorted()} but found ${guardedFiles.map { it.fileName.toString() }.sorted()}"</ID>
+    <ID>MaxLineLength:EngineWaterWiringGuardTest.kt$EngineWaterWiringGuardTest$val offenders = game.filter { Regex("""RespawnSystem[^\n]*\.listenTo\(""").containsMatchIn(it.readText()) }.map { it.name }.toList()</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$*</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$DRIVE.containsMatchIn(literal) || literal.contains("\\\\") || (literal.contains('/') &amp;&amp; FILE_EXTENSION.containsMatchIn(literal))</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$assertTrue(offenders.isEmpty(), "Use LoggerService and Assets/AssetsPacker/project path APIs in game/ and engine/launcher: $offenders")</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$inString -&gt; { out.append(c); if (c == '\\' &amp;&amp; next != null) { out.append(next); i++ } else if (c == '"') inString = false }</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest$val lines = offenders(Paths.get("Sample.kt"), source).map { it.substringAfter(':').substringBefore(' ').toInt() }</ID>
+    <ID>MaxLineLength:GameLoggingAndPathsGuardTest.kt$GameLoggingAndPathsGuardTest.Companion$val PRINT_CALLS = listOf(Regex("""\bprintln\("""), Regex("""\bprint\("""), Regex("""\.printStackTrace\("""), Regex("""System\.(out|err)\b"""))</ID>
+    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest$unfencedBufferParameters(file.readText()).map { "${MainSources.relative(file).removePrefix("$backend/")}: $it" }</ID>
+    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$.</ID>
+    <ID>MaxLineLength:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$private val BUFFER_PARAMETER = Regex("""(\w+)\s*:\s*(?:java\.nio\.)?(?:Byte|Short|Int|Long|Float|Double)Buffer\b""")</ID>
+    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
+    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest$assertTrue</ID>
+    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$c == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; { templateDepth++; inString = false; i++ }</ID>
+    <ID>MaxLineLength:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()</ID>
+    <ID>MaxLineLength:InputBackendIsolationGuardTest.kt$InputBackendIsolationGuardTest$private fun files(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
+    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$assertFalse(Regex("""enum\s+class\s+InputContext\b""").containsMatchIn(src), "InputContext must stay an open type")</ID>
+    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$val violations = files.flatMap { f -&gt; words(f.readText()).filter { it in DENY }.distinct().map { "${rel(f)}: $it" } }</ID>
+    <ID>MaxLineLength:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$val w = words("package com.pafoid.skate.x\nimport com.pafoid.skate.y\n// a skate comment\nval keyboardKey = \"flick_it\" /* trick */")</ID>
+    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$Regex("""\.(${vectorFields.joinToString("|")})\s*(\.(set|add|sub|mul|zero|normalize|negate)\s*\(|\.(x|y)\s*([-+*/]?=)(?!=))""")</ID>
+    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$assertTrue(violations.isEmpty(), "Only InputSampleSystem writes InputStateComponent (GPL-40 §3.1):\n" + violations.joinToString("\n"))</ID>
+    <ID>MaxLineLength:InputStateWriterGuardTest.kt$InputStateWriterGuardTest$private val scalarFields = listOf("sprintPressed", "crouchPressed", "jumpPressed", "jumpHeld", "mountPressed", "worldMove")</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$*</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$// `kotlin.` or `java.` followed by a class or a further package segment, so a variable named `kotlin` is not a package.</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14b: import the type or function instead of naming it fully qualified:\n" + offenders.joinToString("\n"))</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$assertTrue(offenders.isEmpty(), "Rule 14d: no TODO, open an issue (agents: report NEEDS) and remove the marker: $offenders")</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private fun mainFiles(): List&lt;Path&gt;</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$private val textExtensions = setOf("kt", "kts", "java", "py", "js", "glsl", "vert", "frag", "txt", "md", "properties", "json")</ID>
+    <ID>MaxLineLength:KotlinCodeQualityGuardTest.kt$KotlinCodeQualityGuardTest$val lines = if (kotlin) scanKotlinSource(text).let { s -&gt; s.code.lines().zip(s.comments.lines()) { a, b -&gt; "$a $b" } } else text.lines()</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$!top.raw &amp;&amp; c == '\\' &amp;&amp; next != null -&gt; { emit(c, ScanKind.LITERAL); emit(next, ScanKind.LITERAL); i += 2 }</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$c == '$' &amp;&amp; next == '{' -&gt; { emit(c, ScanKind.LITERAL); emit(next, ScanKind.LITERAL); i += 2; top.inTemplate = true; top.braces = 0 }</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$if (text.startsWith("*/", i)) { depth--; emit('*', ScanKind.COMMENT); emit('/', ScanKind.COMMENT); i += 2; if (depth == 0) break; continue }</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$if (text.startsWith("/*", i)) { depth++; emit('/', ScanKind.COMMENT); emit('*', ScanKind.COMMENT); i += 2; continue }</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$if (top.braces == 0) { top.inTemplate = false; emit(c, ScanKind.LITERAL) } else { top.braces--; emit(c, ScanKind.CODE) }</ID>
+    <ID>MaxLineLength:KotlinSourceScan.kt$text.startsWith("\"\"\"", i) -&gt; { repeat(3) { emit(text[i + it], ScanKind.LITERAL) }; i += 3; strings.addLast(ScanStringFrame(raw = true)) }</ID>
+    <ID>MaxLineLength:MainSources.kt$MainSources$/** Every `.kt` file under `com/pafoid/skate/&lt;dir&gt;` in every root (or the file [dir] names), sorted by [relative] path. */</ID>
+    <ID>MaxLineLength:MainSources.kt$MainSources$fun</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "android/src/main/kotlin/com/pafoid/skate/game/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-desktop/src/main/kotlin/com/pafoid/skate/game/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/core/Engine.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "engine-runtime/src/main/kotlin/com/pafoid/skate/game/Old.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$File(repo, "src/main/kotlin/com/pafoid/skate/engine/core/New.kt").apply { parentFile.mkdirs() }.writeText("")</ID>
+    <ID>MaxLineLength:ModuleLayoutGuardTest.kt$ModuleLayoutGuardTest$assertEquals(emptyList&lt;String&gt;(), strayFiles(MainSources.repo, EngineGameBoundaryGuardTest.GAME_PACKAGE_ALLOWED))</ID>
+    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$.</ID>
+    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$assertTrue(render.isNotEmpty() &amp;&amp; offenders.isEmpty(), "use NativeMemory instead of org.lwjgl.system (TLG-12 §6): $offenders")</ID>
+    <ID>MaxLineLength:NativeMemoryGuardTest.kt$NativeMemoryGuardTest$val</ID>
+    <ID>MaxLineLength:OsmEditorOnlyGuardTest.kt$OsmEditorOnlyGuardTest$assertTrue(Regex("""fun isEditorOnlyLib\(jarName: String\).*jts-core""").containsMatchIn(build), "gameLibsJar must skip jts-core")</ID>
+    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$.</ID>
+    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$private fun mainFiles(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
+    <ID>MaxLineLength:PlatformApiGuardTest.kt$PlatformApiGuardTest$val create = Regex("""glGen(Buffers|Textures|Framebuffers|VertexArrays|Renderbuffers)|glCreate(Program|Shader)|alGen(Buffers|Sources)""")</ID>
+    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$.</ID>
+    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$assertTrue(violations.isEmpty(), "Pure-logic files must stay unit-testable without GLFW/GL/AL/editor: $violations")</ID>
+    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$assertTrue(violations.isEmpty(), "Shadow/particle/camera maths must stay unit-testable without GL/editor: $violations")</ID>
+    <ID>MaxLineLength:PureLogicIsolationGuardTest.kt$PureLogicIsolationGuardTest$particleFiles.containsAll(listOf("engine/render/particles/ParticleSimulator.kt", "engine/render/particles/ParticlePool.kt"))</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$.</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring does not name dependency `numpy`"), generatorDocstringProblems("steel.py", unnamedDep, emptySet()))</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring does not name dependency `parkour`"), generatorDocstringProblems("combat.py", sibling, setOf("parkour", "combat")))</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$assertEquals(listOf("docstring has no usage line (`Usage:` or `python3 ... steel.py`)"), generatorDocstringProblems("steel.py", noUsage, emptySet()))</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$private fun hasReadme(dir: File)</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val complete = "#!/usr/bin/env python3\n\"\"\"Draws the steel texture for the demo.\n\nUsage: python3 tools/scripts/steel.py out.png (needs Pillow)\n\"\"\"\nimport sys\nfrom PIL import Image\n"</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val sibling = "\"\"\"Builds the combat clips from the shared module.\n\n python3 combat.py in.glb out.glb\n\"\"\"\nimport parkour\n"</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val siblings = file.parentFile.listFiles { f -&gt; f.extension == "py" }.orEmpty().map { it.nameWithoutExtension }.toSet()</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$PythonPlacementGuardTest$val unnamedDep = "'''Draws the steel texture for the demo.\n\n python3 steel.py out.png\n'''\nimport numpy as np\nimport json\n"</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$code.startsWith("from ") -&gt; listOfNotNull(code.removePrefix("from ").trim().substringBefore(' ').takeUnless { it.startsWith(".") })</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$if (!usage.containsMatchIn(docstring)) problems += "docstring has no usage line (`Usage:` or `python3 ... $fileName`)"</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$val body = source.lines().dropWhile { it.isBlank() || it.trimStart().startsWith("#") }.joinToString("\n").trimStart()</ID>
+    <ID>MaxLineLength:PythonPlacementGuardTest.kt$val names = listOf(module) + (distributionNames[module] ?: emptyList()) + if (module in siblingModules) listOf("$module.py") else emptyList()</ID>
+    <ID>MaxLineLength:RenderGraphWindowIsolationGuardTest.kt$RenderGraphWindowIsolationGuardTest$assertTrue(violations.isEmpty(), "Use engine.render.graph (info/readTimings/setEnabled) instead:\n${violations.joinToString("\n")}")</ID>
+    <ID>MaxLineLength:RenderGraphWindowIsolationGuardTest.kt$RenderGraphWindowIsolationGuardTest$private val forbidden = listOf("com.pafoid.skate.engine.render.renderer.passes", "com.pafoid.skate.engine.render.rhi")</ID>
+    <ID>MaxLineLength:RepoAssetsLayoutGuardTest.kt$RepoAssetsLayoutGuardTest$.</ID>
+    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$.</ID>
+    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$assertEquals(setOf(COMPOSITION_ROOT), backendUsers, "Only the window creates the GL device; use the RHI interfaces")</ID>
+    <ID>MaxLineLength:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest$private fun mainFiles(): List&lt;Pair&lt;String, String&gt;&gt;</ID>
+    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("engine-runtime/src/main/kotlin/com/pafoid/skate")</ID>
+    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$assertEquals(emptySet&lt;String&gt;(), desktopApis("import org.joml.Vector3f\nimport javax.sound.sampled.AudioFormat"))</ID>
+    <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest.Companion$private val QUALIFIED = Regex("""(?&lt;![\w.])(org\.lwjgl(?:\.util)?(?:\.[a-z]\w*)?|java\.awt|javax\.imageio|org\.graalvm|com\.codedisaster)\.""")</ID>
+    <ID>MaxLineLength:RuntimeEditorIndependenceGuardTest.kt$RuntimeEditorIndependenceGuardTest$assertTrue(offenders.isEmpty(), "runtime code must not use com.pafoid.skate.editor (TLG-12 §6):\n" + offenders.joinToString("\n"))</ID>
+    <ID>MaxLineLength:RuntimeEditorIndependenceGuardTest.kt$RuntimeEditorIndependenceGuardTest$val offenders = files.flatMap { file -&gt; editorReferences(file.readText()).map { "${file.invariantSeparatorsPath}:$it" } }</ID>
+    <ID>MaxLineLength:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest$assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.toString().endsWith(".kt") }.toList() }</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest$assertTrue</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$else -&gt; if (c == '/' &amp;&amp; src.startsWith("//", i)) { i = src.indexOf('\n', i).let { if (it &lt; 0) src.length else it }; continue }</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$if (Regex("""\btipped(With)?\(\s*$""").containsMatchIn(source.substring(maxOf(0, m.range.first - 120), m.range.first))) continue</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$out += (source.substring(0, m.range.first).count { it == '\n' } + 1) to first.lines().joinToString(" ") { it.trim() }</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$private val SKIP = Regex("""^(}|if \(!?\w+\) \{|ImGui\.pop\w*\(.*\)|pop\w*\(.*\)|ImGui\.endDisabled\(\)|if \(\w+\) ImGui\.pop\w*\(.*\))$""")</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$private val TOOLTIP = Regex("""setTooltip\s*\(|\btip\s*\(|\btooltip\s*\(|isItemHovered|Tooltips\.(show|text|always)\s*\(|\btipped(With)?\s*\(""")</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$src[i] == '$' &amp;&amp; i + 1 &lt; src.length &amp;&amp; src[i + 1] == '{' -&gt; i = (closingBrace(src, i + 2) ?: return src.length) + 1</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()</ID>
+    <ID>MaxLineLength:TooltipGuardTest.kt$TooltipGuardTest.Companion$val rest = src.substring(minOf(i, src.length)).lines().let { if (src.getOrNull(i) == '\n') it.drop(1) else it.drop(1) }</ID>
+    <ID>MaxLineLength:TooltipToggleGuardTest.kt$TooltipToggleGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.name.endsWith(".kt") }.toList() }</ID>
+    <ID>MaxLineLength:TooltipToggleGuardTest.kt$TooltipToggleGuardTest$assertTrue</ID>
+    <ID>MaxLineLength:UiMutationPipelineGuardTest.kt$UiMutationPipelineGuardTest$assertTrue(Files.exists(root), "Expected guarded path to exist: ${projectRoot.relativize(root).invariantSeparatorsPathString}")</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/CreateAnimationClipCommand.kt" to "writes a new .skanim clip file (ANI-17); undo never deletes files"</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/SaveAnimationClipCommand.kt" to "writes the edited .skanim file (ANI-14); undo never rewrites files, the edits stay undoable"</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/SaveControllerCommand.kt" to "writes the edited .controller.json (ANI-21); undo never rewrites files, the edits stay undoable"</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"ui/windows/audio/AudioInspectorWindow.kt" to "AudioComponent inspector keeps a draft and commits through EditAudioComponentCommand"</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$.</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), executeOnlyAllowed.keys - found, "Stale entries: these commands are undoable now; remove them from the list")</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), files - inspectorCallsAllowed.keys, "Call component inspectors through Component.imgui (a Component receiver)")</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertEquals(emptySet&lt;String&gt;(), found - executeOnlyAllowed.keys, "New execute-only commands: make them undoable, or add them here with a reason")</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$assertTrue(violations.isEmpty(), "Publish an event handled by a command instead:\n" + violations.joinToString("\n"))</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$codeLines(file).filter { (_, l) -&gt; mutation.containsMatchIn(l) }.map { (i, l) -&gt; "${file.rel()}:${i + 1}: ${l.trim()}" }</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$private fun kotlinFiles(roots: List&lt;File&gt;)</ID>
+    <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$val mutation = Regex("""\b(addComponent|removeComponent|attachComponent|addChild|removeChild)\s*\(|\b(component|cmp|it)\.reset\(\)""")</ID>
+    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$depth--</ID>
+    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$return src.substring(from, i)</ID>
+    <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$when (c) { '"' -&gt; inString = true '(', '[', '{' -&gt; depth++ ')', ']', '}' -&gt; { if (c == '}' &amp;&amp; templateDepth &gt; 0 &amp;&amp; depth == 0) { templateDepth--; inString = true } else if (depth == 0) return src.substring(from, i) else depth-- } ',' -&gt; if (depth == 0 &amp;&amp; templateDepth == 0) return src.substring(from, i) }</ID>
+    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$"${lineOf(code, open + call.range.first)} ${call.groupValues[1]}"</ID>
+    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$null</ID>
+    <ID>NestedBlockDepth:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
+    <ID>NestedBlockDepth:KotlinSourceScan.kt$fun scanKotlinSource(text: String): KotlinSourceScan</ID>
+    <ID>NestedBlockDepth:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun closing(src: String, from: Int, open: Char, close: Char): Int?</ID>
+    <ID>NoBlankLineBeforeRbrace:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest.Companion$ </ID>
+    <ID>NoConsecutiveBlankLines:InputGameAgnosticGuardTest.kt$InputGameAgnosticGuardTest$ </ID>
+    <ID>ReturnCount:ComponentRegistrationGuardTest.kt$ComponentRegistrationGuardTest.Companion$private fun skipBalancedParens(source: String, from: Int): Int?</ID>
+    <ID>ReturnCount:GlBufferReachabilityGuardTest.kt$GlBufferReachabilityGuardTest.Companion$private fun body(code: String, from: Int): String</ID>
+    <ID>ReturnCount:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
+    <ID>ReturnCount:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun endOfLiteral(src: String, from: Int): Int</ID>
+    <ID>ReturnCount:TooltipGuardTest.kt$TooltipGuardTest.Companion$private fun hasTooltipAfter(src: String, callEnd: Int): Boolean</ID>
+    <ID>SpacingAroundKeyword:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$else</ID>
+  </CurrentIssues>
+</SmellBaseline>

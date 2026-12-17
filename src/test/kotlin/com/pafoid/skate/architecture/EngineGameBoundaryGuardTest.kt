@@ -309,8 +309,8 @@ class EngineGameBoundaryGuardTest {
         /** Rule 1: empty, and it stays empty. */
         val NO_EDITOR_ALLOWED: Set<String> = emptySet()
 
-        /** Rule 2: empty since skate moved into the engine, and it stays empty. */
-        val GAME_PACKAGE_ALLOWED: Set<String> = emptySet()
+        /** Rule 2: empty since skate moved into the engine, and it stays empty (`ModuleLayoutGuardTest` reads it). */
+        val GAME_PACKAGE_ALLOWED: Set<String> = SourceModules.GAME_PACKAGE_ALLOWED
 
         /** Rule 2, engine side: empty since the prefab catalog left the `game` package, and it stays empty. */
         val ENGINE_TO_GAME_ALLOWED: Set<String> = emptySet()

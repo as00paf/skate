@@ -147,6 +147,8 @@ dependencies {
     testImplementation(libs.mockk)
     // GpuTest, GlobalStateGuard and the shared fakes
     testImplementation(testFixtures(project(":engine-runtime")))
+    // SourceModules, MainSources, SourceIndex, ...: the class-loading guards and the tests that scan sources
+    testImplementation(testFixtures(project(":guards")))
 }
 
 // Coverage is opt-in. The jacoco agent (it instruments every class a test loads) runs only when the build asks
@@ -210,8 +212,9 @@ fun testShardAssignment(count: Int): (String) -> Int {
 // it lives. Unit tests run in parallel forks; a fork is replaced after forkEvery classes so long-lived static state and
 // heap growth from earlier tests cannot starve a late test (ProjectCreatorTest ran out of heap in the single fork). Tests tagged gpu (@GpuTest: a real OpenGL/Vulkan context) run alone in one fork in each
 // module's testGpu, after its unit tests; on CI they are disabled by @GpuTest (no GPU) but the task still runs.
-// tools:cli and tools:mcp keep their own setup (one fork, no gpu tag).
-val testModules = listOf(rootProject) + engineModules
+// :guards (the source-only architecture guards) shares it too, so its tests read the repo the same way and CI shards
+// them. tools:cli and tools:mcp keep their own setup (one fork, no gpu tag).
+val testModules = listOf(rootProject) + engineModules + project(":guards")
 configure(testModules) {
     apply(plugin = "jacoco")
     extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.12" }

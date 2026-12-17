@@ -234,6 +234,15 @@ check "tests: an ID whose file name a staying root file shares is copied, with a
   'grep -q "StringsTest.kt" detekt-baseline.xml && grep -q "StringsTest.kt" engine-runtime/detekt-baseline.xml && grep -q "^WARN StringsTest.kt" $tmp/tmove.txt'
 python3 tools/herdr/skate-move.py tests --to engine-runtime:fixtures engine/ui/StringsTest.kt >/dev/null
 check "tests: --to engine-runtime:fixtures moves into testFixtures" '[[ -f engine-runtime/src/testFixtures/kotlin/com/pafoid/skate/engine/ui/StringsTest.kt ]]'
+# TLG-114: the architecture guards go to :guards, their shared helpers to its testFixtures
+mkdir -p $T/architecture
+printf 'package com.pafoid.skate.architecture\n\nclass LayerGuardTest\n' > $T/architecture/LayerGuardTest.kt
+printf 'package com.pafoid.skate.architecture\n\nobject Sources\n' > $T/architecture/Sources.kt
+git add -A && git commit -qm guards-fixture
+python3 tools/herdr/skate-move.py tests --to guards architecture/LayerGuardTest.kt >/dev/null
+python3 tools/herdr/skate-move.py tests --to guards:fixtures architecture/Sources.kt >/dev/null
+check "tests: --to guards and guards:fixtures move into :guards' test and testFixtures sources" \
+  '[[ -f guards/$T/architecture/LayerGuardTest.kt && -f guards/src/testFixtures/kotlin/com/pafoid/skate/architecture/Sources.kt && ! -e $T/architecture/LayerGuardTest.kt && ! -e $T/architecture/Sources.kt ]]'
 check "tests: a path with no root test file is refused" '! python3 tools/herdr/skate-move.py tests --to engine-runtime engine/nothing >/dev/null'
 check "tests: an unknown module is refused" '! python3 tools/herdr/skate-move.py tests --to android engine/ui >/dev/null'
 
