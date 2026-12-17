@@ -338,6 +338,46 @@ class GameAutomationTest {
         assertEquals(1f, input.reader.actionValue("steer"), "the timeline plays the project's action")
     }
 
+    @Test
+    fun `actions the game defines frames after the timeline started are not warned`(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val timeline = InputTimeline.parse("""[{"t": 0, "action": "cb.tuck", "press": true}]""")
+        var now = 0.0
+        val automation = GameAutomation(config(dir, seconds = 0.1, input = timeline), logger, clock = { now })
+        automation.start()
+        // the exported game defined the project's actions only once its scene played, frames after the start.
+        var frame = 0
+        var asked = 0
+        repeat(10) {
+            frame++
+            automation.frame(1f / 60, {}, { asked++; if (frame < 5) listOf("cb.tuck") else emptyList() }) {}
+            now += 1.0 / 60
+        }
+        automation.finish()
+
+        assertEquals(emptyList<String>(), automation.unknownActions)
+        assertEquals(4, asked, "asked from the second frame until every action is defined, then no more")
+        assertTrue(logger.logs.none { "does not define" in it.message }, logger.logs.map { it.message }.toString())
+    }
+
+    @Test
+    fun `actions still undefined when the run ends are warned once`(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        val timeline = InputTimeline.parse("""[{"t": 0, "action": "nope", "tap": true}]""")
+        var now = 0.0
+        val automation = GameAutomation(config(dir, seconds = 0.05, input = timeline), logger, clock = { now })
+        automation.start()
+        repeat(6) {
+            automation.frame(1f / 60, {}, { listOf("nope") }) {}
+            now += 1.0 / 60
+        }
+        automation.finish()
+
+        val warnings = logger.logs.filter { "does not define" in it.message }.map { it.message }
+        assertEquals(listOf("The input timeline names actions this game does not define: nope"), warnings)
+        assertTrue(PlayLogs.parse(automation.config.logFile.readText()).any { "does not define: nope" in it.message })
+    }
+
     private fun inputSystem(logger: LoggerService, readable: () -> Boolean = { true }): InputSystem {
         val path = "Assets/Data/input.actions.json"
         val set = ProjectActionSet(

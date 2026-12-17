@@ -120,9 +120,10 @@ internal fun headlessPhysicsSystems(): SystemManager {
 fun findProjectFile(path: File): File {
     val extensions = FileType.PROJECT_FILE.extensions
     if (path.isDirectory) {
-        return path.listFiles { f -> f.isFile && f.extension in extensions }?.minByOrNull { it.name }?.absoluteFile
+        return path.listFiles { f -> f.isFile && f.extension in extensions }?.minByOrNull { it.name }
+            ?.absoluteFile?.normalize()
             ?: throw OpFailure("No .skateproject file found in ${path.path}")
     }
     if (!path.isFile) throw OpFailure("Project not found: ${path.path}")
-    return path.absoluteFile
+    return path.absoluteFile.normalize()
 }
