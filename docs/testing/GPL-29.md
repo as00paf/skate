@@ -58,10 +58,11 @@ body climbs while the pose stays in the swim clip); the Feature Showcase's own b
 
 ## Headless checks
 
-- `SkaterSwimMainSceneTest`: the real MainScene from the Skate template, with Bullet physics and the engine's and the
-  skate game's systems: the skater rides into the basin and falls off, treads, dives (one `SwimDived`), the breath
-  meter shows and drains, he surfaces (one `SwimSurfaced`) and the meter hides once full, the recall puts the board in
-  his hand (one `MountRecalled`), he swims to the coping and climbs out through CLIMB_UP onto the floor, board in hand.
+- The Skate template's `Scenarios/swim.scenario.json` (`skate test <project>`, SMP-16): on the real MainScene the
+  skater rides off the floor into the basin, treads, recalls the board, swims back to the coping and climbs out; he
+  ends on the floor north of the coping with the board in his hand.
+- `SwimSystemTest`, `SwimBreathTest`: diving and surfacing publish once (`SwimDived`, `SwimSurfaced`), the breath drains
+  under water and refills, with its `BreathChanged` events.
 - `SkaterSwimDefaultsTest`: the skater swims by default, sized to the model, with climb-out only and the swim and
   climb-up clips; the basin's depth, coping height within the climb-out reach, position at the floor's edge and the
   ramp from the bottom to the coping's top under 25°.

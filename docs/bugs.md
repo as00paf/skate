@@ -100,7 +100,7 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 
 ### BUG-030 — Test JVM dies with 0xC0000409 (native fast-fail), no hs_err (P3, owner: PHY to confirm) — OPEN, capture in CI (QA-34)
 - Repro: not reproducible on demand. Seen twice: CI run 48243645465 attempt 1 (round 58, `Gradle Test Executor 18` exit -1073740791, rerun passed) and herd builder job `20261208-113521-gameplay-59ce` (QA-30, 4 reruns passed).
-- Where: in the CI crash the dead fork was running `FeatureShowcaseDrivingTest`, inside the window where `ShowcaseVehicle.kts` compiles on a background thread while the test thread steps Bullet (vehicle, 6-DoF joint). Method and evidence: `docs/design/QA-34.md`.
+- Where: in the CI crash the dead fork was running `FeatureShowcaseDrivingTest` (deleted by QA-69; its checks are now the `vehicle-*` scenarios), inside the window where `ShowcaseVehicle.kts` compiles on a background thread while the test thread steps Bullet (vehicle, 6-DoF joint). Method and evidence: `docs/design/QA-34.md`.
 - Cause: not named. `0xC0000409` is a `__fastfail` (abort, std::terminate, /GS), which skips the JVM's crash handler, so there is never an hs_err file. Candidates (unmeasured): Bullet on the test thread, Jolt's GC cleaner freeing an earlier test's objects, native out-of-memory.
 - Capture: CI keeps a WER minidump of every crashing `java.exe` and any hs_err file in each test shard's `reports-shard-<n>` artifact (`crash-dumps/`). Next occurrence: `!analyze -v` on the dump names the module; route to its owner.
 
