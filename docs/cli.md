@@ -818,6 +818,14 @@ Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
 
 ### project
 
+#### `project.addScene` (edit)
+
+Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty)
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | path | yes | Scene file path (absolute or in the project), or the name of a scene in the scenes folder |
+
 #### `project.create` (file)
 
 Creates a project from a template and opens it in this session
@@ -1153,7 +1161,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 
 #### `scene.create` (edit)
 
-Creates a scene file in the project's scenes folder and opens it
+Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1161,7 +1169,7 @@ Creates a scene file in the project's scenes folder and opens it
 
 #### `scene.delete` (file)
 
-Deletes an open scene and its file (not the last open scene)
+Deletes an open scene, its file and its entry in the project's scene list (not the last open scene)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1207,7 +1215,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 
 #### `scene.rename` (edit)
 
-Renames an open scene and its file
+Renames an open scene, its file and its entry in the project's scene list
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1236,7 +1244,7 @@ Writes one open scene (or prefab) to its file
 
 #### `scene.saveAs` (file)
 
-Writes an open scene to another .scene file and renames the scene after it
+Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
