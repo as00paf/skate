@@ -21,7 +21,8 @@ import kotlin.io.path.readText
 class CommentRulesGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-    private val scanRoots = listOf("src/main/kotlin", "engine-runtime/src/main/kotlin", "engine-desktop/src/main/kotlin", "src/test/kotlin", "tools", "android").map(root::resolve).filter { it.isDirectory() }
+    private val scanRoots = (MainSources.kotlinRoots + TestSources.kotlinRoots).map { it.toPath() } +
+        listOf("tools", "android").map(root::resolve).filter { it.isDirectory() }
     private val skippedDirs = setOf("build", ".gradle")
 
     private val task = Regex("""\b(REN|VK|AND|AST|ECS|PHY|ANI|AUD|INP|GPL|GUI|SCR|NET|EDT|TLG|QA|BUG)-\d+|§\s*\d""")
@@ -76,7 +77,7 @@ class CommentRulesGuardTest {
                 .filter { p -> r.relativize(p).none { it.toString() in skippedDirs } }
                 .toList()
         }
-    }
+    }.map { it.toAbsolutePath().normalize() }.distinct()
 
     @Test
     fun Comments_NoTaskIdsBannersOrCommentedOutCode() {

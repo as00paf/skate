@@ -92,9 +92,16 @@ class FrameRateProbe(private val label: String) {
         Log.i(PlayerActivity.TAG, "$label device: ${deviceState()}")
         val reasons = run.invalidReasons
         if (reasons.isEmpty()) {
-            Log.i(PlayerActivity.TAG, "$label fps run valid: thermal 0, battery saver off, app in front (${run.samples} samples, charging ${run.charging})")
+            Log.i(
+                PlayerActivity.TAG,
+                "$label fps run valid: thermal 0, battery saver off, app in front " +
+                    "(${run.samples} samples, charging ${run.charging})",
+            )
         } else {
-            Log.w(PlayerActivity.TAG, "$label fps run invalid: ${reasons.joinToString("; ")} (charging ${run.charging})")
+            Log.w(
+                PlayerActivity.TAG,
+                "$label fps run invalid: ${reasons.joinToString("; ")} (charging ${run.charging})",
+            )
         }
         Log.i(
             PlayerActivity.TAG,

@@ -70,3 +70,4 @@ graphify-out
 steam_appid.txt
 # Python bytecode caches (tools/herdr, tools/scripts)
 __pycache__/
+*.py[cod]

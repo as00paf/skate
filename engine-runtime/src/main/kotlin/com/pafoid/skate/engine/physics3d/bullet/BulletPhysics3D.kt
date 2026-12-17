@@ -5,6 +5,7 @@ import com.jme3.bullet.collision.ManifoldPoints
 import com.jme3.bullet.collision.PhysicsCollisionListener
 import com.jme3.bullet.collision.PhysicsCollisionObject
 import com.jme3.bullet.collision.PhysicsRayTestResult
+import com.jme3.bullet.collision.PhysicsSweepTestResult
 import com.jme3.bullet.collision.shapes.BoxCollisionShape
 import com.jme3.bullet.collision.shapes.CapsuleCollisionShape
 import com.jme3.bullet.collision.shapes.CollisionShape
@@ -188,8 +189,36 @@ class BulletPhysics3D(
         return closest
     }
 
-    override fun raycast(from: JomlVector3f, to: JomlVector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? =
-        raycastAll(from, to, layerMask, excludeBody).firstOrNull()
+    /** The closest hit without sorting or a hit list: ground probes cast several rays per character every step. */
+    override fun raycast(from: JomlVector3f, to: JomlVector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit? {
+        if (debugEnabled) {
+            debugRenderer?.addLine3D(from, to, JomlVector3f(1f, 0f, 1f), 1)
+        }
+        val excluded = excludedObject(excludeBody)
+        rayStart.set(from.x, from.y, from.z)
+        rayEnd.set(to.x, to.y, to.z)
+        rayResults.clear()
+        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+        var closest: PhysicsRayTestResult? = null
+        for (i in rayResults.indices) {
+            val hit = rayResults[i]
+            if (isQueryable(hit.collisionObject, layerMask, excluded) && (closest == null || hit.hitFraction < closest.hitFraction)) {
+                closest = hit
+            }
+        }
+        rayResults.clear()
+        return closest?.let { hit(it.collisionObject, it.hitFraction, it.getHitNormalLocal(queryNormal), from, to) }
+    }
+
+    private val queryNormal = JmeVector3f()
+
+    private fun hit(obj: PhysicsCollisionObject, fraction: Float, normal: JmeVector3f, from: JomlVector3f, to: JomlVector3f) =
+        PhysicsHit(
+            gameObject = obj.userObject as? GameObject,
+            point = JomlVector3f(to).sub(from).mul(fraction).add(from),
+            normal = JomlVector3f(normal.x, normal.y, normal.z),
+            fraction = fraction,
+        )
 
     override fun raycastAll(
         from: JomlVector3f,
@@ -202,20 +231,33 @@ class BulletPhysics3D(
         }
 
         val excluded = excludedObject(excludeBody)
-        val delta = JomlVector3f(to).sub(from)
-        return physicsSpace.rayTest(from.toJme(), to.toJme())
-            .filter { isQueryable(it.collisionObject, layerMask, excluded) }
-            .sortedBy { it.hitFraction }
-            .map { hit ->
-                PhysicsHit(
-                    gameObject = hit.collisionObject.userObject as? GameObject,
-                    point = JomlVector3f(delta).mul(hit.hitFraction).add(from),
-                    normal = hit.getHitNormalLocal(null).toVector3f(),
-                    fraction = hit.hitFraction,
-                )
+        // Raw: libbulletjme's rayTest sorts into a new list, and the hits are sorted here after filtering anyway
+        rayStart.set(from.x, from.y, from.z)
+        rayEnd.set(to.x, to.y, to.z)
+        rayResults.clear()
+        physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
+        val hits = ArrayList<PhysicsHit>(rayResults.size)
+        for (i in rayResults.indices) {
+            val hit = rayResults[i]
+            if (isQueryable(hit.collisionObject, layerMask, excluded)) {
+                hits += hit(hit.collisionObject, hit.hitFraction, hit.getHitNormalLocal(queryNormal), from, to)
             }
+        }
+        rayResults.clear()
+        hits.sortBy { it.fraction }
+        return hits
     }
 
+    /**
+     * Probe shapes are cached by value: a new native shape per cast meant native allocations every step. A shape is
+     * keyed by a copy of its description, so a caller that later changes its vectors cannot alias a cached entry.
+     */
+    private val castShapes = HashMap<ColliderShape, ConvexShape>()
+    private val sweepFrom = com.jme3.math.Transform()
+    private val sweepTo = com.jme3.math.Transform()
+    private val sweepResults = ArrayList<PhysicsSweepTestResult>()
+
+    /** The closest hit; the shape, transforms and result list are reused, as ground probes sweep every step. */
     override fun shapeCast(
         shape: ColliderShape,
         from: JomlVector3f,
@@ -223,19 +265,36 @@ class BulletPhysics3D(
         layerMask: Int,
         excludeBody: IPhysicsBody3D?,
     ): PhysicsHit? {
+        val convex = castShape(shape)
+        val excluded = excludedObject(excludeBody)
+        sweepFrom.translation.set(from.x, from.y, from.z)
+        sweepTo.translation.set(to.x, to.y, to.z)
+        sweepResults.clear()
+        physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f)
+        var closest: PhysicsSweepTestResult? = null
+        for (i in sweepResults.indices) {
+            val hit = sweepResults[i]
+            if (isQueryable(hit.collisionObject, layerMask, excluded) && (closest == null || hit.hitFraction < closest.hitFraction)) {
+                closest = hit
+            }
+        }
+        sweepResults.clear()
+        return closest?.let { hit(it.collisionObject, it.hitFraction, it.getHitNormalLocal(queryNormal), from, to) }
+    }
+
+    private fun castShape(shape: ColliderShape): ConvexShape {
+        castShapes[shape]?.let { return it }
         val convex = createShape(shape) as? ConvexShape
             ?: throw IllegalArgumentException("Shape casts need a convex shape")
-        val excluded = excludedObject(excludeBody)
-        val delta = JomlVector3f(to).sub(from)
-        val hit = physicsSpace.sweepTest(convex, translationOnly(from), translationOnly(to), ArrayList(), 0f)
-            .filter { isQueryable(it.collisionObject, layerMask, excluded) }
-            .minByOrNull { it.hitFraction } ?: return null
-        return PhysicsHit(
-            gameObject = hit.collisionObject.userObject as? GameObject,
-            point = JomlVector3f(delta).mul(hit.hitFraction).add(from),
-            normal = hit.getHitNormalLocal(null).toVector3f(),
-            fraction = hit.hitFraction,
-        )
+        if (castShapes.size >= MAX_CAST_SHAPES) castShapes.clear()
+        castShapes[castShapeKey(shape)] = convex
+        return convex
+    }
+
+    private fun castShapeKey(shape: ColliderShape): ColliderShape = when (shape) {
+        is ColliderShape.Box -> shape.copy(halfExtents = JomlVector3f(shape.halfExtents))
+        is ColliderShape.ConvexHull -> shape.copy(points = shape.points.map(::JomlVector3f))
+        else -> shape
     }
 
     override fun overlap(
@@ -261,9 +320,6 @@ class BulletPhysics3D(
         }
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
-
-    private fun translationOnly(location: JomlVector3f) =
-        com.jme3.math.Transform().also { it.translation.set(location.x, location.y, location.z) }
 
     private fun excludedObject(body: IPhysicsBody3D?): PhysicsCollisionObject? =
         (body.queryBody() as? BulletRigidBodyHandle)?.body
@@ -920,6 +976,7 @@ class BulletPhysics3D(
     }
 
     override fun destroy() {
+        castShapes.clear()
         physicsSpace.destroy()
     }
 }
@@ -927,6 +984,9 @@ class BulletPhysics3D(
 private const val PENDING_COLLISION = 0
 private const val PENDING_TRIGGER_ENTER = 1
 private const val PENDING_TRIGGER_EXIT = 2
+
+/** Probe shapes kept by [BulletPhysics3D.shapeCast]; gameplay uses a handful, so the cap only bounds misuse. */
+private const val MAX_CAST_SHAPES = 64
 
 /** Contact distance (m) still counted as touching in [BulletPhysics3D.overlap]; Bullet reports points slightly apart too. */
 private const val OVERLAP_TOLERANCE = 1e-3f

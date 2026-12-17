@@ -119,16 +119,18 @@ data class AnimationSampler(
         })
     }
 
-    fun sampleQuaternionf(time: Float, dest: Quaternionf) {
+    /** [scratch] holds the next key of a LINEAR slerp; pass one to sample without allocating. Must not be [dest]. */
+    fun sampleQuaternionf(time: Float, dest: Quaternionf, scratch: Quaternionf = Quaternionf()) {
         withSampleContext(time, 4, { index, interpolationFactor, deltaTime ->
             when (interpolation) {
                 InterpolationType.STEP -> {
                     dest.set(values[index * 4], values[index * 4 + 1], values[index * 4 + 2], values[index * 4 + 3])
                 }
                 InterpolationType.LINEAR -> {
-                    val q0 = Quaternionf(values[index * 4], values[index * 4 + 1], values[index * 4 + 2], values[index * 4 + 3])
-                    val q1 = Quaternionf(values[(index + 1) * 4], values[(index + 1) * 4 + 1], values[(index + 1) * 4 + 2], values[(index + 1) * 4 + 3])
-                    q0.slerp(q1, interpolationFactor, dest)
+                    val i0 = index * 4
+                    val i1 = i0 + 4
+                    val q1 = scratch.set(values[i1], values[i1 + 1], values[i1 + 2], values[i1 + 3])
+                    dest.set(values[i0], values[i0 + 1], values[i0 + 2], values[i0 + 3]).slerp(q1, interpolationFactor)
                 }
                 InterpolationType.CUBIC_SPLINE -> {
                     val stride = 12

@@ -117,4 +117,50 @@ class LoopbackPredictionSystemTest {
         assertNull(demo.session)
         assertEquals(0f, x("S") + origin.x)
     }
+
+    // A single-player scene pays for the simulated session only while the camera is at the demo.
+    private fun viewedFrom(viewer: Vector3f) = LoopbackPredictionSystem { viewer }.also {
+        scene.children.single { go -> go.name == "Session" }.getComponent<Transform>()!!.worldMatrix.translation(origin)
+        it.init(scene)
+    }
+
+    @Test
+    fun LoopbackDemo_CameraFarFromTheDemoRunsNoSessionAndMovesNothing() {
+        val viewer = Vector3f(origin).add(0f, 0f, demo.activeRadius + 1f)
+        val far = viewedFrom(viewer)
+        scene.isRunning = true
+        repeat(120) { far.fixedUpdate(dt) }
+        assertNull(demo.session)
+        listOf("S", "P", "I").forEach { assertEquals(-origin.x, x(it), it) }
+
+        viewer.set(origin).add(0f, 0f, demo.activeRadius - 1f) // walks up to the station: the session starts
+        repeat(60) { far.fixedUpdate(dt) }
+        assertNotNull(demo.session)
+        assertTrue(x("S") > 0f)
+
+        viewer.set(origin).add(demo.activeRadius + 1f, 0f, 0f) // walks away: the session stops and frees its endpoints
+        far.fixedUpdate(dt)
+        assertNull(demo.session)
+        assertEquals(0f, demo.predictionError)
+        assertEquals(0f, demo.interpolationLag)
+    }
+
+    @Test
+    fun LoopbackDemo_ZeroActiveRadiusRunsAtAnyDistance() {
+        demo.activeRadius = 0f
+        val system = viewedFrom(Vector3f(origin).add(1e4f, 0f, 0f))
+        scene.isRunning = true
+        repeat(10) { system.fixedUpdate(dt) }
+        assertNotNull(demo.session)
+    }
+
+    @Test
+    fun LoopbackSystem_SceneWithoutDemoDoesNoWork() {
+        var viewerReads = 0
+        val single = Scene("Single-player").apply { addChild(GameObject("Player").addComponent(Transform())) }
+        val system = LoopbackPredictionSystem { viewerReads++; Vector3f() }.also { it.init(single) }
+        single.isRunning = true
+        repeat(120) { system.fixedUpdate(dt) }
+        assertEquals(0, viewerReads, "the system looked up the camera without any demo in the scene")
+    }
 }
