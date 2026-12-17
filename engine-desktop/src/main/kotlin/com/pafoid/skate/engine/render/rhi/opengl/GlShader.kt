@@ -5,45 +5,17 @@ import com.pafoid.skate.engine.render.rhi.ShaderCompileError
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.ShaderParams
 import com.pafoid.skate.engine.render.rhi.ShaderStage
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.engine.render.rhi.glcommon.GlApi
 import com.pafoid.skate.engine.render.rhi.glcommon.UniformCache
-import org.lwjgl.BufferUtils
-import org.lwjgl.opengl.GL20.GL_COMPILE_STATUS
-import org.lwjgl.opengl.GL20.GL_FALSE
-import org.lwjgl.opengl.GL20.GL_FRAGMENT_SHADER
-import org.lwjgl.opengl.GL20.GL_INFO_LOG_LENGTH
-import org.lwjgl.opengl.GL20.GL_LINK_STATUS
-import org.lwjgl.opengl.GL20.GL_VERTEX_SHADER
-import org.lwjgl.opengl.GL20.glAttachShader
-import org.lwjgl.opengl.GL20.glCompileShader
-import org.lwjgl.opengl.GL20.glCreateProgram
-import org.lwjgl.opengl.GL20.glCreateShader
-import org.lwjgl.opengl.GL20.glDeleteProgram
-import org.lwjgl.opengl.GL20.glDeleteShader
-import org.lwjgl.opengl.GL20.glGetProgramInfoLog
-import org.lwjgl.opengl.GL20.glGetProgrami
-import org.lwjgl.opengl.GL20.glGetShaderInfoLog
-import org.lwjgl.opengl.GL20.glGetShaderi
-import org.lwjgl.opengl.GL20.glGetUniformLocation
-import org.lwjgl.opengl.GL20.glLinkProgram
-import org.lwjgl.opengl.GL20.glShaderSource
-import org.lwjgl.opengl.GL20.glUniform1f
-import org.lwjgl.opengl.GL20.glUniform1i
-import org.lwjgl.opengl.GL20.glUniform1iv
-import org.lwjgl.opengl.GL20.glUniform2f
-import org.lwjgl.opengl.GL20.glUniform3f
-import org.lwjgl.opengl.GL20.glUniform4f
-import org.lwjgl.opengl.GL20.glUniformMatrix4fv
-import org.lwjgl.opengl.GL20.glUseProgram
-import org.lwjgl.opengl.GL31.GL_INVALID_INDEX
-import org.lwjgl.opengl.GL31.glGetUniformBlockIndex
-import org.lwjgl.opengl.GL31.glUniformBlockBinding
-
 /** Deletes what it created before throwing [ShaderCompileError]. */
-internal class GlShader(override val desc: ShaderDesc) : RhiShader {
-    private val vertex = compile(GL_VERTEX_SHADER, desc.vertexSource, ShaderStage.VERTEX)
-    private val fragment = compile(GL_FRAGMENT_SHADER, desc.fragmentSource, ShaderStage.FRAGMENT) { glDeleteShader(vertex) }
+internal class GlShader(device: OpenGlDevice, override val desc: ShaderDesc) : RhiShader {
+    private val api = device.api
+    private val programs = device.programs
+    private val vertex = compile(Gl.VERTEX_SHADER, desc.vertexSource, ShaderStage.VERTEX)
+    private val fragment = compile(Gl.FRAGMENT_SHADER, desc.fragmentSource, ShaderStage.FRAGMENT) { api.deleteShader(vertex) }
     val program: Int = link()
-    private val params = GlShaderParams(program)
+    private val params = GlShaderParams(api, programs, program)
     private val linkedBlocks = HashSet<String>()
     private var closed = false
 
@@ -51,20 +23,20 @@ internal class GlShader(override val desc: ShaderDesc) : RhiShader {
 
     override fun bindUniformBlock(blockName: String, binding: Int): Boolean {
         if (blockName in linkedBlocks) return true
-        val index = glGetUniformBlockIndex(program, blockName)
-        if (index == GL_INVALID_INDEX) return false
-        glUniformBlockBinding(program, index, binding)
+        val index = api.getUniformBlockIndex(program, blockName)
+        if (index == Gl.INVALID_INDEX) return false
+        api.uniformBlockBinding(program, index, binding)
         linkedBlocks.add(blockName)
         return true
     }
 
     private fun compile(type: Int, source: String, stage: ShaderStage, cleanup: () -> Unit = {}): Int {
-        val id = glCreateShader(type)
-        glShaderSource(id, source)
-        glCompileShader(id)
-        if (glGetShaderi(id, GL_COMPILE_STATUS) == GL_FALSE) {
-            val log = glGetShaderInfoLog(id, glGetShaderi(id, GL_INFO_LOG_LENGTH))
-            glDeleteShader(id)
+        val id = api.createShader(type)
+        api.shaderSource(id, source)
+        api.compileShader(id)
+        if (api.getShaderi(id, Gl.COMPILE_STATUS) == Gl.FALSE) {
+            val log = api.getShaderInfoLog(id)
+            api.deleteShader(id)
             cleanup()
             throw ShaderCompileError(stage, log)
         }
@@ -72,15 +44,15 @@ internal class GlShader(override val desc: ShaderDesc) : RhiShader {
     }
 
     private fun link(): Int {
-        val id = glCreateProgram()
-        glAttachShader(id, vertex)
-        glAttachShader(id, fragment)
-        glLinkProgram(id)
-        if (glGetProgrami(id, GL_LINK_STATUS) == GL_FALSE) {
-            val log = glGetProgramInfoLog(id, glGetProgrami(id, GL_INFO_LOG_LENGTH))
-            glDeleteProgram(id)
-            glDeleteShader(vertex)
-            glDeleteShader(fragment)
+        val id = api.createProgram()
+        api.attachShader(id, vertex)
+        api.attachShader(id, fragment)
+        api.linkProgram(id)
+        if (api.getProgrami(id, Gl.LINK_STATUS) == Gl.FALSE) {
+            val log = api.getProgramInfoLog(id)
+            api.deleteProgram(id)
+            api.deleteShader(vertex)
+            api.deleteShader(fragment)
             throw ShaderCompileError(ShaderStage.LINK, log)
         }
         return id
@@ -89,10 +61,10 @@ internal class GlShader(override val desc: ShaderDesc) : RhiShader {
     override fun close() {
         if (closed) return
         closed = true
-        GlPrograms.forget(program)
-        glDeleteShader(vertex)
-        glDeleteShader(fragment)
-        glDeleteProgram(program)
+        programs.forget(program)
+        api.deleteShader(vertex)
+        api.deleteShader(fragment)
+        api.deleteProgram(program)
     }
 }
 
@@ -100,13 +72,12 @@ internal class GlShader(override val desc: ShaderDesc) : RhiShader {
  * Every bind goes through [use] so an upload knows whether its program is current; [invalidate] after ImGui may have
  * bound another one.
  */
-internal object GlPrograms {
-    private const val UNKNOWN = -1
+internal class GlPrograms(private val api: GlApi) {
     private var current = UNKNOWN
 
     fun use(program: Int) {
         if (program == current) return
-        glUseProgram(program)
+        api.useProgram(program)
         current = program
     }
 
@@ -118,64 +89,61 @@ internal object GlPrograms {
     fun forget(program: Int) {
         if (program == current) current = UNKNOWN
     }
+
+    private companion object {
+        const val UNKNOWN = -1
+    }
 }
 
-internal class GlShaderParams(val program: Int) : ShaderParams {
-    private val cache = UniformCache { glGetUniformLocation(program, it) }
-    private val matrix = BufferUtils.createFloatBuffer(16)
+internal class GlShaderParams(private val api: GlApi, private val programs: GlPrograms, val program: Int) : ShaderParams {
+    private val cache = UniformCache { api.getUniformLocation(program, it) }
 
     override fun set(name: String, value: Float) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, 1, value)) return
-        GlPrograms.use(program)
-        glUniform1f(slot.location, value)
+        programs.use(program)
+        api.uniform1f(slot.location, value)
     }
 
     override fun set(name: String, value: Int) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, value)) return
-        GlPrograms.use(program)
-        glUniform1i(slot.location, value)
+        programs.use(program)
+        api.uniform1i(slot.location, value)
     }
 
     override fun set(name: String, x: Float, y: Float) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, 2, x, y)) return
-        GlPrograms.use(program)
-        glUniform2f(slot.location, x, y)
+        programs.use(program)
+        api.uniform2f(slot.location, x, y)
     }
 
     override fun set(name: String, x: Float, y: Float, z: Float) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, 3, x, y, z)) return
-        GlPrograms.use(program)
-        glUniform3f(slot.location, x, y, z)
+        programs.use(program)
+        api.uniform3f(slot.location, x, y, z)
     }
 
     override fun set(name: String, x: Float, y: Float, z: Float, w: Float) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, 4, x, y, z, w)) return
-        GlPrograms.use(program)
-        glUniform4f(slot.location, x, y, z, w)
+        programs.use(program)
+        api.uniform4f(slot.location, x, y, z, w)
     }
 
     override fun set(name: String, values: IntArray) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, values)) return
-        GlPrograms.use(program)
-        glUniform1iv(slot.location, values)
+        programs.use(program)
+        api.uniform1iv(slot.location, values)
     }
 
     override fun setMatrix4(name: String, values: FloatArray) {
         val slot = cache.slot(name)
         if (!cache.changed(slot, values)) return
-        GlPrograms.use(program)
-        if (values.size == 16) {
-            matrix.clear()
-            matrix.put(values).flip()
-            glUniformMatrix4fv(slot.location, false, matrix)
-        } else {
-            glUniformMatrix4fv(slot.location, false, values)
-        }
+        programs.use(program)
+        api.uniformMatrix4fv(slot.location, values)
     }
 }

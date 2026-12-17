@@ -15,7 +15,9 @@ class RuntimeEditorIndependenceGuardTest {
         RUNTIME_DIRS.forEach { assertTrue(MainSources.dirs(it).isNotEmpty(), "missing runtime source folder $it") }
         val files = RUNTIME_DIRS.flatMap { MainSources.files(it) }
         assertTrue(files.size > 100, "expected the runtime sources, found ${files.size} files")
-        val offenders = files.flatMap { file -> editorReferences(file.readText()).map { "${file.invariantSeparatorsPath}:$it" } }
+        val offenders = files.flatMap { file ->
+            editorReferences(SourceIndex.text(file)).map { "${file.invariantSeparatorsPath}:$it" }
+        }
         assertTrue(offenders.isEmpty(), "runtime code must not use com.pafoid.skate.editor (TLG-12 §6):\n" + offenders.joinToString("\n"))
     }
 

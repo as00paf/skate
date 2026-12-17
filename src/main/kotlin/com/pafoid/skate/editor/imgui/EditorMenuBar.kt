@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.Editor
+import com.pafoid.skate.editor.automation.UiPath
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.data.Color
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -99,18 +101,21 @@ class EditorMenuBar(
         val offsetY = (EDITOR_MENU_BAR_HEIGHT - btnSize) / 2f
         ImGui.setCursorPosY(offsetY)
 
-        if (stringManager.tippedWith(ImGui.button(Icons.MENU, btnSize, btnSize), "tooltip.menu_bar.main_menu")) {
-            ImGui.openPopup("main_hamburger_menu")
-        }
+        val tip = "tooltip.menu_bar.main_menu"
+        val menuClicked = stringManager.tippedWith(ImGui.button(Icons.MENU, btnSize, btnSize), tip)
+        UiProbe.item(UiPath.MENU, stringManager.getString(tip))
+        if (menuClicked) ImGui.openPopup("main_hamburger_menu")
 
         if (ImGui.beginPopup("main_hamburger_menu")) {
-            fileMenu.render()
-            editMenu.render()
-            viewMenu.render()
-            playMenu.render()
-            settingsMenu.render()
-            toolsMenu.render()
-            helpMenu.render()
+            UiProbe.scope(UiPath.MENU) {
+                fileMenu.render()
+                editMenu.render()
+                viewMenu.render()
+                playMenu.render()
+                settingsMenu.render()
+                toolsMenu.render()
+                helpMenu.render()
+            }
             ImGui.endPopup()
         }
     }
@@ -159,8 +164,12 @@ object HamburgerMenuRenderer {
         actions: (String) -> MenuAction?,
         dynamicSubmenu: (HamburgerMenuModel.Submenu) -> Unit = {},
     ) {
-        if (!ImGui.beginMenu(strings.label(menu.labelKey))) return
-        entries(strings, menu.entries, actions, dynamicSubmenu)
+        val open = ImGui.beginMenu(strings.label(menu.labelKey))
+        UiProbe.item(menu.labelKey, strings.getString(menu.labelKey))
+        if (!open) return
+        UiProbe.scope(menu.labelKey, strings.getString(menu.labelKey)) {
+            entries(strings, menu.entries, actions, dynamicSubmenu)
+        }
         ImGui.endMenu()
     }
 
@@ -187,8 +196,16 @@ object HamburgerMenuRenderer {
                 }
                 is HamburgerMenuModel.Submenu -> {
                     beforeDrawing()
-                    if (ImGui.beginMenu(strings.label(entry.labelKey))) {
-                        if (entry.entries.isEmpty()) dynamicSubmenu(entry) else entries(strings, entry.entries, actions, dynamicSubmenu)
+                    val open = ImGui.beginMenu(strings.label(entry.labelKey))
+                    UiProbe.item(entry.labelKey, strings.getString(entry.labelKey))
+                    if (open) {
+                        UiProbe.scope(entry.labelKey, strings.getString(entry.labelKey)) {
+                            if (entry.entries.isEmpty()) {
+                                dynamicSubmenu(entry)
+                            } else {
+                                entries(strings, entry.entries, actions, dynamicSubmenu)
+                            }
+                        }
                         ImGui.endMenu()
                     }
                 }
@@ -200,6 +217,7 @@ object HamburgerMenuRenderer {
         val label = (item.icon?.let { "$it " } ?: "") + strings.getString(item.labelKey) + "##" + item.id
         val ticked = item.kind != HamburgerMenuModel.Kind.ACTION && action.checked
         val clicked = ImGui.menuItem(label, item.shortcut?.display() ?: "", ticked, action.enabled)
+        UiProbe.item(item.id, label, alsoKey = item.labelKey)
         Tooltips.show(strings, item.tooltipKey, item.shortcut)
         if (clicked) action.run()
     }

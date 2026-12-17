@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.TargetFpsChoices
 import com.pafoid.skate.editor.events.ProjectEvent
@@ -154,14 +155,17 @@ class ProjectSettingsWindow(
 
     private fun renderTargetFps(project: Project) {
         val tooltip = stringManager.getString("lbl.export.target_fps.tooltip")
-        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip) {
+        MImGui.propertyRow(stringManager.getString("lbl.export.target_fps"), tooltip, key = "lbl.export.target_fps") {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)
             val shown = if (custom) stringManager.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
+            UiProbe.rowValue(shown)
             if (ImGui.beginCombo("##project_target_fps", shown)) {
                 TargetFpsChoices.PRESETS.forEach { fps ->
-                    if (ImGui.selectable(fpsLabel(fps), !custom && fps == project.targetFps)) eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                    if (MImGui.comboItem(fpsLabel(fps), !custom && fps == project.targetFps)) {
+                        eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(fps))
+                    }
                 }
-                if (ImGui.selectable(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
+                if (MImGui.comboItem(stringManager.getString("lbl.export.target_fps.custom"), custom) && !custom) {
                     eventSystem.publish(ProjectEvent.SetProjectTargetFpsRequested(ExportWizardWindow.CUSTOM_FPS_START))
                 }
                 ImGui.endCombo()

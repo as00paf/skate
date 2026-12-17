@@ -3,27 +3,14 @@ package com.pafoid.skate.engine.render.rhi.opengl
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
-import org.lwjgl.opengl.GL11.GL_NONE
-import org.lwjgl.opengl.GL11.GL_TEXTURE_2D
-import org.lwjgl.opengl.GL11.glDrawBuffer
-import org.lwjgl.opengl.GL11.glReadBuffer
-import org.lwjgl.opengl.GL20.glDrawBuffers
-import org.lwjgl.opengl.GL30.GL_COLOR_ATTACHMENT0
-import org.lwjgl.opengl.GL30.GL_DEPTH_ATTACHMENT
-import org.lwjgl.opengl.GL30.GL_FRAMEBUFFER
-import org.lwjgl.opengl.GL30.GL_FRAMEBUFFER_COMPLETE
-import org.lwjgl.opengl.GL30.glBindFramebuffer
-import org.lwjgl.opengl.GL30.glCheckFramebufferStatus
-import org.lwjgl.opengl.GL30.glDeleteFramebuffers
-import org.lwjgl.opengl.GL30.glFramebufferTexture2D
-import org.lwjgl.opengl.GL30.glFramebufferTextureLayer
-import org.lwjgl.opengl.GL30.glGenFramebuffers
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 
 /**
  * MSAA uses plain 2D textures: multisampled FBOs need GL extensions this LWJGL configuration does not bind.
  * [msaaSamples] only tells the FrameBuffer when MSAA changes.
  */
 internal class GlRenderTarget(
+    private val device: OpenGlDevice,
     desc: RenderTargetDesc,
     private val anisotropyAvailable: Boolean,
     val msaaSamples: Int = desc.msaaSamples,
@@ -33,6 +20,7 @@ internal class GlRenderTarget(
     override val width: Int get() = desc.width
     override val height: Int get() = desc.height
 
+    private val api = device.api
     var fbo = 0
         private set
     private var colors: List<GlTexture> = emptyList()
@@ -62,38 +50,39 @@ internal class GlRenderTarget(
     }
 
     private fun allocate() {
-        colors = desc.colors.indices.map { i -> GlTexture(desc.colorTexture(i), anisotropyAvailable).also { it.upload(0, 0, null) } }
-        depth = desc.depthTexture()?.let { GlTexture(it, anisotropyAvailable).also { t -> t.upload(0, 0, null) } }
+        colors = desc.colors.indices.map { i -> GlTexture(device, desc.colorTexture(i), anisotropyAvailable).also { it.upload(0, 0, null) } }
+        depth = desc.depthTexture()?.let { GlTexture(device, it, anisotropyAvailable).also { t -> t.upload(0, 0, null) } }
 
-        fbo = glGenFramebuffers()
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo)
+        fbo = api.genFramebuffer()
+        api.bindFramebuffer(Gl.FRAMEBUFFER, fbo)
         attachAll(0)
         when {
             colors.isEmpty() -> {
-                glDrawBuffer(GL_NONE)
-                glReadBuffer(GL_NONE)
+                // glDrawBuffers with one GL_NONE is glDrawBuffer(GL_NONE), which GL ES lacks
+                api.drawBuffers(intArrayOf(Gl.NONE))
+                api.readBuffer(Gl.NONE)
             }
-            colors.size > 1 -> glDrawBuffers(IntArray(colors.size) { GL_COLOR_ATTACHMENT0 + it })
+            colors.size > 1 -> api.drawBuffers(IntArray(colors.size) { Gl.COLOR_ATTACHMENT0 + it })
         }
-        val status = glCheckFramebufferStatus(GL_FRAMEBUFFER)
-        glBindFramebuffer(GL_FRAMEBUFFER, 0)
-        check(status == GL_FRAMEBUFFER_COMPLETE) { "Framebuffer for $desc is not complete. Status: $status" }
+        val status = api.checkFramebufferStatus(Gl.FRAMEBUFFER)
+        api.bindFramebuffer(Gl.FRAMEBUFFER, 0)
+        check(status == Gl.FRAMEBUFFER_COMPLETE) { "Framebuffer for $desc is not complete. Status: $status" }
     }
 
     /** Needs [fbo] bound to GL_FRAMEBUFFER. */
     private fun attachAll(layer: Int) {
-        colors.forEachIndexed { i, t -> attach(GL_COLOR_ATTACHMENT0 + i, t, layer) }
-        depth?.let { attach(GL_DEPTH_ATTACHMENT, it, layer) }
+        colors.forEachIndexed { i, t -> attach(Gl.COLOR_ATTACHMENT0 + i, t, layer) }
+        depth?.let { attach(Gl.DEPTH_ATTACHMENT, it, layer) }
         attachedLayer = layer
     }
 
     private fun attach(attachment: Int, texture: GlTexture, layer: Int) {
-        if (desc.layered) glFramebufferTextureLayer(GL_FRAMEBUFFER, attachment, texture.id, 0, layer)
-        else glFramebufferTexture2D(GL_FRAMEBUFFER, attachment, GL_TEXTURE_2D, texture.id, 0)
+        if (desc.layered) api.framebufferTextureLayer(Gl.FRAMEBUFFER, attachment, texture.id, 0, layer)
+        else api.framebufferTexture2D(Gl.FRAMEBUFFER, attachment, Gl.TEXTURE_2D, texture.id, 0)
     }
 
     private fun release() {
-        if (fbo != 0) glDeleteFramebuffers(fbo)
+        if (fbo != 0) api.deleteFramebuffer(fbo)
         fbo = 0
         colors.forEach { it.close() }
         depth?.close()

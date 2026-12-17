@@ -10,7 +10,7 @@ class PureLogicIsolationGuardTest {
     private fun importsOf(relative: String): List<String> {
         val file = MainSources.path(relative)
         assertTrue(Files.exists(file), "Pure-logic file moved or deleted, update the guard: $relative")
-        return file.readText().lineSequence().map { it.trim() }.filter { it.startsWith("import ") }.toList()
+        return SourceIndex.text(file).lineSequence().map { it.trim() }.filter { it.startsWith("import ") }.toList()
     }
 
     @Test
@@ -143,7 +143,7 @@ class PureLogicIsolationGuardTest {
     @Test
     fun EngineLayering_EngineDoesNotImportEditor() {
         val violators = MainSources.paths("engine")
-            .filter { it.readText().contains("import com.pafoid.skate.editor.") }
+            .filter { SourceIndex.text(it).contains("import com.pafoid.skate.editor.") }
             .map { MainSources.relative(it) }
         assertTrue(violators.isEmpty(), "New engine -> editor imports: $violators")
     }

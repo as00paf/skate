@@ -10,14 +10,15 @@ internal interface GpuQueryApi {
     fun isAvailable(query: Int): Boolean
     fun resultNs(query: Int): Long
     fun delete(query: Int)
-
-    /** Reads and clears a disjoint event (EXT_disjoint_timer_query): results in flight are then undefined. */
-    fun disjoint(): Boolean = false
 }
 
 /**
  * A ring of [depth] queries, read a few frames later without stalling the pipeline. [latestNs] is -1 until the first
  * result.
+ *
+ * `GL_GPU_DISJOINT_EXT` is not honoured: Mali (Pixel 8 Pro) raises it nearly every frame, so dropping the results in
+ * flight left a timer on one early sample for a whole run (a ShadowPass shown at 26 ms GPU while it
+ * cost about 3). A sample across a real disjoint event is one wrong frame in a mean; desktop GL has no such flag.
  */
 internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int = 3) {
     private val queries = IntArray(depth)
@@ -44,10 +45,6 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
 
     /** Never blocks. */
     fun collect() {
-        if (api.disjoint()) {
-            pending.fill(false)
-            return
-        }
         for (slot in 0 until depth) {
             if (!pending[slot] || !api.isAvailable(queries[slot])) continue
             pending[slot] = false

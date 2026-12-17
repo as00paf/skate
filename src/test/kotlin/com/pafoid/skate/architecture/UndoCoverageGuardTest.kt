@@ -10,14 +10,14 @@ import java.io.File
  * cannot be undone, so a new exception is a reviewed change.
  */
 class UndoCoverageGuardTest {
-    private val editor = File("src/main/kotlin/com/pafoid/skate/editor")
+    private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val uiRoots = listOf("ui/windows", "ui/menus", "imgui", "search/providers").map { File(editor, it) }
 
-    private fun kotlinFiles(roots: List<File>) = roots.flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+    private fun kotlinFiles(roots: List<File>) = roots.flatMap { SourceIndex.kotlinFiles(it) }
 
     private fun File.rel() = relativeTo(editor).invariantSeparatorsPath
 
-    private fun codeLines(file: File) = file.readLines().withIndex()
+    private fun codeLines(file: File) = SourceIndex.lines(file).withIndex()
         .filter { (_, l) -> l.trimStart().let { !it.startsWith("//") && !it.startsWith("*") } }
 
     private val executeOnlyAllowed = mapOf(
@@ -48,8 +48,9 @@ class UndoCoverageGuardTest {
     @Test
     fun ExecuteOnlyCommands_AreAllListedWithAReason() {
         val commands = File(editor, "commands")
+        val executeOnly = Regex(""":\s*[^{]*\bExecuteOnlyCommand\b""")
         val found = kotlinFiles(listOf(commands))
-            .filter { it.name != "ExecuteOnlyCommand.kt" && Regex(""":\s*[^{]*\bExecuteOnlyCommand\b""").containsMatchIn(it.readText()) }
+            .filter { it.name != "ExecuteOnlyCommand.kt" && executeOnly.containsMatchIn(SourceIndex.text(it)) }
             .map { it.relativeTo(commands).invariantSeparatorsPath }
             .toSet()
         assertEquals(emptySet<String>(), found - executeOnlyAllowed.keys, "New execute-only commands: make them undoable, or add them here with a reason")

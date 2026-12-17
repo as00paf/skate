@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.capture
+package com.pafoid.skate.editor.capture
 
 import com.pafoid.skate.editor.operations.CaptureOps
 import com.pafoid.skate.editor.operations.EditorSession

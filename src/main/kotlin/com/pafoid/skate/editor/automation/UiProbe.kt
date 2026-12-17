@@ -1,0 +1,112 @@
+package com.pafoid.skate.editor.automation
+
+import imgui.ImGui
+
+/**
+ * The items the editor drew in the last frame, for the UI automation driver ([UiScriptRunner]). The shared widget
+ * helpers (rows, menus, dialog buttons, settings categories, combo entries) report their item right after drawing it;
+ * windows, menus and popups open a [scope] around what they draw.
+ *
+ * Inert unless a script runs: with [active] false every call returns after one check, without touching ImGui.
+ */
+object UiProbe {
+    /** The last item's rect and visibility; ImGui's in the editor, a fake in tests. */
+    fun interface ItemRect {
+        fun read(): UiItem
+
+        companion object {
+            val IMGUI = ItemRect {
+                UiItem(
+                    emptyList(), UiNode.of(null), ImGui.getItemRectMinX(), ImGui.getItemRectMinY(),
+                    ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY(), ImGui.isItemVisible(),
+                )
+            }
+        }
+    }
+
+    /** On while a script runs; switching it off drops everything recorded. */
+    @Volatile
+    var active: Boolean = false
+        set(value) {
+            field = value
+            if (!value) {
+                lastFrame = emptyList()
+                endFrame(force = true)
+            }
+        }
+
+    var rect: ItemRect = ItemRect.IMGUI
+
+    private val scopes = ArrayList<UiNode>()
+    private var drawing = ArrayList<UiItem>()
+
+    /** Everything reported during the last whole frame. */
+    var lastFrame: List<UiItem> = emptyList()
+        private set
+
+    /** The row label set by [row] and the value set by [rowValue], reported with the row's control. */
+    private var pendingRow: UiNode? = null
+    private var pendingValue: String? = null
+
+    /** Closes the frame that was drawing: its items become [lastFrame]. Called before each new ImGui frame. */
+    fun endFrame(force: Boolean = false) {
+        if (!active && !force) return
+        if (active) lastFrame = drawing
+        drawing = ArrayList()
+        scopes.clear()
+        pendingRow = null
+        pendingValue = null
+    }
+
+    inline fun <T> scope(key: String?, text: String = key.orEmpty(), block: () -> T): T {
+        if (!active) return block()
+        push(UiNode.of(key, text))
+        try {
+            return block()
+        } finally {
+            pop()
+        }
+    }
+
+    fun push(node: UiNode) {
+        if (active) scopes += node
+    }
+
+    fun pop() {
+        if (active && scopes.isNotEmpty()) scopes.removeAt(scopes.lastIndex)
+    }
+
+    /** Reports the item ImGui drew last, under the current scopes; [alsoKey] is a second stable name. */
+    fun item(key: String?, text: String = key.orEmpty(), alsoKey: String? = null) {
+        if (active) record(scopes.toList(), UiNode(listOfNotNull(key, alsoKey), text))
+    }
+
+    /** Reports the item ImGui drew last in an open popup (a combo's entry): scripts find it as `popup/<text>`. */
+    fun popupItem(text: String) {
+        if (active) record(listOf(UiNode.of(UiPath.POPUP)), UiNode.of(null, text))
+    }
+
+    private fun record(scope: List<UiNode>, node: UiNode, value: String? = null) {
+        drawing += rect.read().copy(scope = scope, node = node, value = value)
+    }
+
+    /** A labelled row starts: its control is reported under the row's label by [rowControl]. */
+    fun row(key: String?, label: String) {
+        if (!active) return
+        pendingRow = UiNode.of(key, label)
+        pendingValue = null
+    }
+
+    /** The value the current row's control shows (a combo's choice), for `expect`. */
+    fun rowValue(text: String) {
+        if (active) pendingValue = text
+    }
+
+    /** Reports the item ImGui drew last as the current row's control, once per row. */
+    fun rowControl() {
+        val row = pendingRow?.takeIf { active } ?: return
+        record(scopes.toList(), row, pendingValue)
+        pendingRow = null
+        pendingValue = null
+    }
+}

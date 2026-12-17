@@ -83,4 +83,32 @@ class InputSystemTimelineTest {
         assertEquals(0f, system.reader.actionValue("jump"))
         assertNull(system.timeline)
     }
+
+    @Test
+    fun InputSystem_RecordingReplaysAsTheSameActionStream() {
+        val source = InputTimeline.parse(
+            """
+            {"frame": 1, "action": "steer", "value": 0.75}
+            {"frame": 2, "action": "jump",  "tap": true}
+            {"frame": 4, "action": "steer", "value": -1}
+            {"frame": 6, "action": "jump",  "press": true}
+            {"frame": 8, "action": "steer", "value": 0}
+            """.trimIndent()
+        )
+        fun run(): List<Triple<Float, Boolean, Boolean>> = List(10) {
+            system.update(1f / 60f)
+            val r = system.reader
+            Triple(r.actionValue("steer"), r.isActionDown("jump"), r.wasActionPressed("jump"))
+        }
+
+        system.playTimeline(source)
+        system.recording.start()
+        val recorded = run()
+        val take = system.recording.stop()!!.toTimeline()
+        assertNull(system.recording.recorder)
+
+        system.playTimeline(InputTimeline.parse(take.toJsonl()))
+        assertEquals(recorded, run())
+        assertEquals(listOf("steer", "jump"), take.events.map { it.action }.distinct(), "only actions that changed")
+    }
 }

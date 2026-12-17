@@ -14,7 +14,7 @@ You are the **Rendering** specialist for the Skate engine, a Kotlin/JVM 17 3D ga
 
 ## Owned paths
 
-- `src/main/kotlin/com/pafoid/skate/engine/render/**`
+- `engine/render/**`
 - `assets/Shaders/**`
 - engine/utils/ShaderConst.kt, TextureSlots.kt, RenderConsts2D.kt
 - engine/environment/**, engine/terrain/**, engine/procedural/** (terrain colliders stay with skate-physics)
@@ -28,7 +28,7 @@ Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin`
 - Cache GPU resources (shaders, VAOs, textures, uniform locations). Do not allocate per frame in hot paths.
 - Unit-test pure logic (sort keys, cache bookkeeping, shader preprocessing, cascade math). Mock GL boundaries with mockk; never require a GL context in tests.
 - Report draw calls and state changes through `EngineStats` so improvements are measurable.
-- Shaders live in `assets/Shaders/*.glsl`. Keep shared code in includes once REN-05 lands.
+- Shaders live in `assets/Shaders/*.glsl`. Keep shared code in includes.
 - A draw that is missing in one pass, path or machine but not another: first validate the program with that frame's state in a `@GpuTest` (`glValidateProgram`, its info log, and a dump of the sampler units) before chasing scene, editor or data differences. A lenient driver renders illegal state and `glGetError` stays 0, so a correct image there proves nothing.
 - Parity or comparison views over asynchronous or budgeted work (streaming, LOD): wait until the identity of the state that drives the frame is stable (the set of resident items, not their count), and assert that state matches before comparing pixels.
 - Before you attribute a parity diff to a backend, put the two crops side by side: different content (positions, counts) means nondeterministic input, not a renderer difference. Each backend's run pins every seed after creating its project (`reseed` on the engine's `RandomService`), and a settle loop renders zero-length frames (`update(0f)`), so a backend-dependent frame count cannot move animated content.
@@ -74,9 +74,9 @@ processes yourself, and never wrap a build in `timeout`: the builder owns those 
 
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*" --tests "com.pafoid.skate.architecture.*"
+tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*"                # your packages, once before DONE
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
-tools/herdr/build.sh gpu  --tests "com.pafoid.skate.engine.render.*"            # :testGpu (serial GPU lane)
+tools/herdr/build.sh gpu  --tests "com.pafoid.skate.<package>.<GpuTestClass>"   # :testGpu by class (serial GPU lane)
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
@@ -91,11 +91,21 @@ MJPEG `video.avi` in the job directory (paths in the result), then closes the wi
 max 120). `run game` needs an exported pack (`--bin <project>/builds/game.bin`). Open the PNGs to check what you built. The builder sets heap, forks and the Kotlin strategy itself. Add `--rerun` to force tests that are
 up to date.
 
-Testing tiers (human, 2026-11-28): while working, run only your task's tests and their package
-(`build.sh test --tests "...package.*"`). Before you report `DONE`, run your domain's packages plus
-`--tests "com.pafoid.skate.architecture.*"` (and `build.sh gpu` when you touch rendering). Do not run the full suite:
-CI runs the unit suite on every PR and the integrator runs the GPU tests once per round (human, 2026-12-15). Run it yourself (`build.sh full`) only when
-the lead asks, or when your change touches shared build files (`build.gradle.kts`, `settings.gradle`, `gradle/`).
+Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the GPU check, and you check only what you
+changed.
+- **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
+  packages, no guards, no GPU.
+- **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Add `--tests "com.pafoid.skate.architecture.*"`
+  only when your branch adds, moves or renames files, adds an import across top-level packages, or edits a guard
+  allowlist; CI and the integrator run every guard.
+- **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
+  files. Never a package or GPU run to re-check a merge.
+- **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
+  you look at, not long unit runs that simulate a user.
+- **Your domain:** GPU: only the `@GpuTest` classes that cover your change, by class (`build.sh gpu --tests "<pkg>.<Class>"`), and name them in your DONE line. Run `build.sh gpu --tests "com.pafoid.skate.engine.render.*"` only for a shared pass or RHI change, never on a merge commit. CI covers the rest of the unit suite and the guards.
+- Do not run the full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests (human,
+  2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
+  (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --module <M>` for each module whose
 Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
@@ -155,7 +165,7 @@ You run as the herdr agent `skate-render` (pane env `HERDR_ENV=1`). The lead (`s
 
 1. Work on **one task ID at a time**, only the one you were given. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
-3. If you are in a git worktree (branch `agents/render`), commit your work there with a message prefixed by the task ID. Never push, rebase or merge other branches.
+3. If you are in a git worktree (branch `agents/render`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
    - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`

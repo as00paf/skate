@@ -12,7 +12,7 @@ import java.io.File
  * shrinks: a routed command still listed, or a listed command that no longer exists, fails too.
  */
 class CliMcpParityGuardTest {
-    private val editor = File("src/main/kotlin/com/pafoid/skate/editor")
+    private val editor = File("src/main/kotlin/com/pafoid/skate/editor").absoluteFile
     private val commandsDir = File(editor, "commands")
     private val operationsDir = File(editor, "operations")
 
@@ -55,9 +55,9 @@ class CliMcpParityGuardTest {
 
     private val forbiddenImports = listOf("imgui.", "org.lwjgl.glfw", "org.lwjgl.opengl", "org.lwjgl.util.tinyfd", "javax.swing", "java.awt")
 
-    private fun kotlinFiles(root: File) = root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    private fun kotlinFiles(root: File) = SourceIndex.kotlinFiles(root)
 
-    private fun code(file: File) = scanKotlinSource(file.readText()).code
+    private fun code(file: File) = SourceIndex.code(file)
 
     private val commands: Set<String> by lazy {
         kotlinFiles(commandsDir).flatMap { f -> concreteCommands(code(f)) }.toSet()
@@ -65,7 +65,7 @@ class CliMcpParityGuardTest {
 
     private val routed: Set<String> by lazy {
         val opsCode = kotlinFiles(operationsDir).joinToString("\n") { code(it) }
-        commands.filter { constructs(opsCode, it) }.toSet()
+        constructed(opsCode, commands)
     }
 
     @Test
@@ -103,10 +103,11 @@ class CliMcpParityGuardTest {
 
     @Test
     fun RoutedCommands_AreOnlyBuiltByOperations() {
-        val sites = kotlinFiles(editor)
+        val built = kotlinFiles(editor)
             .filter { !it.startsWith(operationsDir) && !it.startsWith(commandsDir) }
-            .associateWith { code(it) }
-        val outside = routed.associateWith { cmd -> sites.filterValues { constructs(it, cmd) }.keys.map { it.relativeTo(editor).invariantSeparatorsPath } }
+            .associateWith { constructed(code(it), routed) }
+        fun rel(file: File) = file.relativeTo(editor).invariantSeparatorsPath
+        val outside = routed.associateWith { cmd -> built.filterValues { cmd in it }.keys.map(::rel) }
             .filterValues { it.isNotEmpty() }
         assertEquals(emptyMap<String, List<String>>(), outside.filterKeys { it !in migrating }, "Call the operation instead of building the command")
         assertEquals(emptySet<String>(), migrating.keys - outside.keys, "Stale: these are only built by operations now; remove them from migrating")
@@ -115,7 +116,7 @@ class CliMcpParityGuardTest {
     @Test
     fun Operations_ImportNoUi() {
         val violations = kotlinFiles(operationsDir).flatMap { f ->
-            f.readLines().withIndex()
+            SourceIndex.lines(f).withIndex()
                 .filter { (_, l) -> l.startsWith("import ") && forbiddenImports.any { l.removePrefix("import ").startsWith(it) } }
                 .map { (i, l) -> "${f.name}:${i + 1}: $l" }
         }
@@ -136,15 +137,21 @@ class CliMcpParityGuardTest {
         assertEquals(listOf("ACommand", "BCommand"), concreteCommands(
             "class ACommand(x: Int) : Command\ndata class BCommand(val y: Int) : Command\nabstract class CCommand : Command\nopen class DCommand : Command",
         ))
-        assertTrue(constructs("execute(SaveSceneCommand(scene, projects))", "SaveSceneCommand"))
-        assertTrue(!constructs("class SaveSceneCommand(\n", "SaveSceneCommand"))
-        assertTrue(!constructs("is SaveSceneCommand ->", "SaveSceneCommand"))
+        val names = setOf("SaveSceneCommand", "SaveCommand", "MoveCommand", "DeleteCommand")
+        val built = "execute(SaveSceneCommand(scene, projects))\nrun(MoveCommand (a))"
+        assertEquals(setOf("SaveSceneCommand", "MoveCommand"), constructed(built, names))
+        val notBuilt = "class SaveSceneCommand(\nis DeleteCommand ->\nx.SaveCommand(1)"
+        assertEquals(emptySet<String>(), constructed(notBuilt, names))
         assertTrue(commands.size > 100 && "CompositeCommand" in commands, "found ${commands.size}")
     }
 
     private fun concreteCommands(code: String): List<String> =
         Regex("""(?m)^\s*(?:(?:data|internal|private|final)\s+)*class\s+(\w+Command)\b""").findAll(code).map { it.groupValues[1] }.toList()
 
-    private fun constructs(code: String, command: String): Boolean =
-        Regex("""(?<!class )(?<![\w.])$command\s*\(""").containsMatchIn(code)
+    /** The [commands] that [code] constructs (`Name(`, not `class Name(` or `x.Name(`), in one pass over the code. */
+    private fun constructed(code: String, commands: Set<String>): Set<String> {
+        if (commands.isEmpty()) return emptySet()
+        val call = Regex("""(?<!class )(?<![\w.])(${commands.joinToString("|") { Regex.escape(it) }})\s*\(""")
+        return call.findAll(code).map { it.groupValues[1] }.toSet()
+    }
 }

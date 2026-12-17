@@ -11,7 +11,7 @@ class VcsLayeringGuardTest {
     @Test
     fun JGit_IsOnlyImportedByTheVcsService() {
         val found = MainSources.files()
-            .filter { f -> f.readLines().any { JGIT_IMPORT.containsMatchIn(it) } }
+            .filter { f -> SourceIndex.lines(f).any { JGIT_IMPORT.containsMatchIn(it) } }
             .map { MainSources.relative(it) }
             .toSet()
         assertEquals(ALLOWED, found)
