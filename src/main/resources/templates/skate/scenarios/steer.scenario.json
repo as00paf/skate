@@ -1,0 +1,44 @@
+{
+  "name": "MainScene steer: skate.steer turns the board off the straight line",
+  "scene": "MainScene",
+  "frames": 240,
+  "input": [
+    {
+      "frame": 10,
+      "action": "toggle_mount",
+      "tap": true
+    },
+    {
+      "frame": 60,
+      "action": "skate.push",
+      "press": true
+    },
+    {
+      "frame": 150,
+      "action": "skate.push",
+      "press": false
+    },
+    {
+      "frame": 150,
+      "action": "skate.steer",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          null,
+          null,
+          4
+        ],
+        "max": [
+          -1.5,
+          null,
+          9
+        ]
+      }
+    }
+  }
+}

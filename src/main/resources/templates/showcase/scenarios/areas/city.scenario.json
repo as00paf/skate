@@ -1,0 +1,26 @@
+{
+  "name": "Showcase City: the generated OSM city stands behind the island",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[City] OSM City": {
+        "at": [
+          138,
+          0.02,
+          -305.43
+        ],
+        "within": 0.05
+      },
+      "[City] Outskirts": {
+        "at": [
+          138,
+          -0.5,
+          -154.25
+        ],
+        "within": 0.05
+      }
+    }
+  }
+}

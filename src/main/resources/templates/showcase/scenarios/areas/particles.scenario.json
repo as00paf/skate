@@ -1,0 +1,26 @@
+{
+  "name": "Showcase Particles: the emitters play without errors",
+  "scene": "FeatureShowcase",
+  "frames": 120,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Particles] Fire": {
+        "at": [
+          18.5,
+          0.1,
+          -12
+        ],
+        "within": 0.02
+      },
+      "[Particles] Fountain": {
+        "at": [
+          26,
+          0.1,
+          -12
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

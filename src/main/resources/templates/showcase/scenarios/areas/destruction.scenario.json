@@ -1,0 +1,42 @@
+{
+  "name": "Showcase Destruction: the medium and strong crates land and hold (the weak one shatters)",
+  "scene": "FeatureShowcase",
+  "frames": 300,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Destruction] Crate: medium (cracks when it lands)": {
+        "at": [
+          23.2,
+          0.4,
+          31.5
+        ],
+        "within": [
+          0.1,
+          0.05,
+          0.1
+        ]
+      },
+      "[Destruction] Crate: strong (holds)": {
+        "at": [
+          24.4,
+          0.4,
+          31.5
+        ],
+        "within": [
+          0.1,
+          0.05,
+          0.1
+        ]
+      },
+      "[Destruction] Glass pane": {
+        "at": [
+          22.8,
+          0.7,
+          28
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "Showcase Terrain (streamed, no image): the ball lands on the mound and stays on the terrain",
+  "scene": "FeatureShowcase",
+  "frames": 300,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Terrain] Ball": {
+        "min": [
+          2,
+          0.8,
+          -31
+        ],
+        "max": [
+          10,
+          3,
+          -21
+        ]
+      },
+      "[Terrain] Hills": {
+        "at": [
+          6,
+          0.03,
+          -27
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "Showcase Nature: crates, ball and log drop into the pool and float, the lighter higher",
+  "scene": "FeatureShowcase",
+  "frames": 420,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Nature] CrateLight": {
+        "min": [
+          -16.6,
+          1.55,
+          -29.5
+        ],
+        "max": [
+          -14.6,
+          1.9,
+          -27.5
+        ]
+      },
+      "[Nature] CrateMedium": {
+        "min": [
+          -14.6,
+          1.35,
+          -29.5
+        ],
+        "max": [
+          -12.6,
+          1.7,
+          -27.5
+        ]
+      },
+      "[Nature] CrateHeavy": {
+        "min": [
+          -12.6,
+          1.0,
+          -29.5
+        ],
+        "max": [
+          -10.6,
+          1.4,
+          -27.5
+        ]
+      },
+      "[Nature] Ball": {
+        "min": [
+          -15.6,
+          1.4,
+          -26.7
+        ],
+        "max": [
+          -13.6,
+          1.9,
+          -24.7
+        ]
+      },
+      "[Nature] Log": {
+        "min": [
+          -12.6,
+          1.1,
+          -26.7
+        ],
+        "max": [
+          -10.6,
+          1.7,
+          -24.7
+        ]
+      }
+    }
+  }
+}

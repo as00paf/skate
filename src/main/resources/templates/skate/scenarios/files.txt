@@ -1,0 +1,8 @@
+# Copied into <project>/Scenarios by TemplateScenarios (SMP-12); one path per line
+brake.scenario.json
+jump.scenario.json
+mount.scenario.json
+ollie.scenario.json
+push.scenario.json
+steer.scenario.json
+walk.scenario.json

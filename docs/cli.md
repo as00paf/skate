@@ -41,12 +41,13 @@ Commands:
                                             the game's Code/ or a script does not compile or throws;
                                             --input presses project input actions by frame; --track
                                             prints entities' end positions
-  test <project> [<scenario>...] [--windowed]
+  test <project> [<scenario>...] [--windowed] [--update-baselines]
                                             Run scenario files and check their expectations (scenario.run,
                                             docs/scenarios.md); default every Scenarios/*.scenario.json;
                                             prints a JSON report and each failure as file:line: message,
                                             exits 1 on any failure; windowed scenarios are skipped unless
-                                            --windowed
+                                            --windowed; --update-baselines rewrites the image baselines
+                                            (expect.images) from this run's shots
   sample [feature-showcase|marble-run|tetris|big-island|parkour|racing|fps] [--dir <folder>]
                                             Generate a sample project (see docs/samples.md)
   ops [--area <area>] [--grep <words>...]   List the editor operations and their options; --grep lists
@@ -1118,12 +1119,13 @@ Raises the scene camera's far plane to 4000 m (ocean, streamed terrain)
 
 #### `scenario.run` (file)
 
-Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate. Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
+Runs scenario files (docs/scenarios.md): each plays a scene headless for some frames (scene.run) or the real game in a window for some seconds (project.play, only with 'windowed'), with an input timeline, then checks its expectations: tracked positions inside boxes, no ERROR log, script PASS lines, the 1% low frame rate, shots against baseline images (expect.images: needs a display, writes a diff PNG and a compare sheet per failed shot). Reports pass, fail or skip per expectation with its line in the scenario file; any failure fails the call
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scenarios` | string | no | Comma-separated scenario files, relative to the working directory or the project (default: every Scenarios/**/*.scenario.json in the project) |
 | `--windowed` | bool | no | Also run windowed scenarios ('seconds') in a real game window; without it they are skipped, so a run needs no display (default false) |
+| `--updateBaselines` | bool | no | Write this run's expect.images shots as the baselines instead of comparing them (default false) |
 
 ### scene
 

@@ -50,6 +50,13 @@ object SkateGameTemplate : ProjectTemplate {
         ),
     )
 
+    /** Its scenarios' resource folder ([TemplateScenarios]): one per skate feature of [SCENE_NAME]. */
+    const val SCENARIOS = "skate"
+
+    override fun writeFiles(ctx: TemplateContext) {
+        TemplateScenarios.write(SCENARIOS, ctx.projectDir)
+    }
+
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
         val scene = Scene(SCENE_NAME)
         // The sky is a path reference: the editor resolves textures when it opens the saved scene, and the CLI has no GL.

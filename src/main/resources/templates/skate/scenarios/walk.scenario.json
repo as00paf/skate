@@ -1,0 +1,37 @@
+{
+  "name": "MainScene walk: moveY walks the skater forward on foot, the board stays",
+  "scene": "MainScene",
+  "frames": 120,
+  "input": [
+    {
+      "frame": 10,
+      "action": "moveY",
+      "value": 1
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {
+        "min": [
+          -0.3,
+          -0.05,
+          3
+        ],
+        "max": [
+          0.3,
+          0.05,
+          5.5
+        ]
+      },
+      "Skateboard": {
+        "at": [
+          0,
+          0.05,
+          1
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

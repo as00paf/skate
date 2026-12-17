@@ -1,0 +1,22 @@
+{
+  "name": "Showcase Vehicle: the car drops onto its suspension and rests level",
+  "scene": "FeatureShowcase",
+  "frames": 300,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Vehicle] Car": {
+        "at": [
+          8,
+          0.53,
+          0.5
+        ],
+        "within": [
+          0.05,
+          0.2,
+          0.05
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "Showcase Gameplay: the Walker stands on its character body",
+  "scene": "FeatureShowcase",
+  "frames": 120,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Gameplay] Walker (engine components only)": {
+        "at": [
+          11.7,
+          0,
+          17
+        ],
+        "within": [
+          0.05,
+          0.06,
+          0.05
+        ]
+      }
+    }
+  }
+}

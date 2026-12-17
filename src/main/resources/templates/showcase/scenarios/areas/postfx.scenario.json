@@ -1,0 +1,26 @@
+{
+  "name": "Showcase PostFX: the SSAO corner and bloom cubes load",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[PostFX] CornerSphere": {
+        "at": [
+          23.3,
+          0.5,
+          -28.4
+        ],
+        "within": 0.02
+      },
+      "[PostFX] Glow_0": {
+        "at": [
+          26,
+          0.3,
+          -25.2
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}
