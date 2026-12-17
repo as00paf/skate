@@ -1,8 +1,8 @@
 id: SCR-43
 title: Scripts spawn entities and prefabs at runtime; enable, disable and reparent entities
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-17
