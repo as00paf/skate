@@ -14,7 +14,7 @@ class DetektBaselineGuardTest {
     @Test
     fun DetektBaseline_NoUnstableRuleEntries() {
         val problems = baselineFiles().flatMap { file ->
-            unstableEntries(file.readText()).map { "${file.relativeTo(File(".")).invariantSeparatorsPath}: $it" }
+            unstableEntries(SourceIndex.text(file)).map { "${file.relativeTo(File(".")).invariantSeparatorsPath}: $it" }
         }
         assertEquals(emptyList<String>(), problems, "fix these in the source (sort the imports) and drop the entries")
     }

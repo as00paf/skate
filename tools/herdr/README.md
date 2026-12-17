@@ -105,9 +105,12 @@ Agents never run Gradle themselves, and never `--stop`:
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   # test in the module(s) holding them (TLG-112)
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
-tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.*"    # testGpu likewise, one GPU job at a time
+tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
+tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
+tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
 tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android (TLG-95, TLG-111)
+tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
@@ -118,6 +121,26 @@ tools/herdr/build.sh run game --bin <project>/builds/game.bin                   
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
 ```
 
+- Test policy (TLG-127, human-approved in `docs/audit/2026-12-16-testing-load.md` §2): CI is the unit check, the
+  integrator is the GPU check, and an agent checks only what it changed. The client enforces the part that matters
+  before it queues anything: `build.sh gpu` with no `--tests`, or only patterns that name no package below
+  `com.pafoid.skate` (`*`, `com.pafoid.skate.*`), runs the whole `testGpu` and is refused (exit 2, with the policy
+  line) for every requester but `skate-integrator`, and `skate-render` with `--allow-wide` (a shared pass or RHI
+  change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
+  other patterns prints a note (the guards before DONE only when the branch adds, moves or renames files, adds an
+  import across top-level packages, or edits a guard allowlist) and still runs. `build.sh full` is not checked.
+- Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
+  (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
+  `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can
+  reach, plus a fixed smoke set (`GPU_SMOKE`: RuntimeMeshGpuTest, FeatureShowcaseShelfGpuTest, ShaderValidationTest),
+  and prints each class with why it was picked; `--list` prints that and queues nothing. A class is picked when its
+  file changed, or a file it uses directly in the code graph (`graphify-out/graph.json`, extracted links only:
+  graphify's inferred links guess by name) changed. Hubs (100+ users, or more than 10 GPU classes) pick nothing and
+  are listed: the smoke set and the daily whole run cover them. Changes to imports, comments or blank lines only pick
+  nothing; a changed shader, model or texture counts as a change to the main sources (or GPU classes) that name its
+  file; a modified main source the graph lacks, or every changed main source without a graph, picks the GPU classes
+  of its package. Round 60b-37 (523 changed files): 21 of 60 classes (35%), about 160 s of the 566 s GL `testGpu`,
+  all 7 GPU classes the round changed included.
 - Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)
@@ -140,6 +163,20 @@ tools/herdr/build.sh dist                                                       
   Domain agents run it before `DONE` on each module their branch changed (`--module root` is the root project
   alone) and report it in the DONE line (`lint: <modules linted>`); sync-agents.sh refuses an agent file without
   it (TLG-104).
+- Local lint (TLG-129) and lint --fix (TLG-108): `build.sh lint --local` runs the detekt CLI in your own shell, not
+  in the queue: WSL's JDK 17 on the `.kt`/`.kts` files changed since the merge base with `--base` (default `master`;
+  commits, working tree and untracked), one detekt per module at once, each with its `detekt-baseline.xml`, the repo's
+  `config/detekt/detekt.yml` and the formatting rule set: the same detekt version and rules as the queued `lint`, so
+  a file gets the same findings, in seconds (about 4 s for a 10-file change). `FILE...` names files instead;
+  `--all` lints every source file of the module(s); `--module M` keeps one. Files outside a module's detekt sources
+  (build scripts, `android/src/sharedTest`) are skipped, as the queued run skips them. `build.sh lint --fix` first
+  autocorrects the formatting (ktlint) rules, with ktlint's `Indentation` off (its autocorrect crashes on the root
+  `Main.kt`), lists the files it changed (`fixed: <path>`), then reports what is left. Exit 0 clean, 1 findings or
+  a file detekt cannot parse, 2 refused, 70 no JDK or no jars. The jars (`detekt-cli-<v>-all.jar`,
+  `detekt-formatting-<v>.jar`) are downloaded once from Maven Central into `~/.skate-builder/detekt/<v>/` and checked
+  against pinned SHA-256 sums (`lint_local.py`; `SKATE_BUILDER_DETEKT_DIR`, `SKATE_BUILDER_LINT_JAVA` override).
+  The queued `build.sh lint` stays the DONE gate: run the local one while you work, the queued one once before DONE.
+  Design: `docs/design/TLG-129.md`; tests: `tools/herdr/lint-local.test.sh`.
 - Android lane (AND-1, `docs/android.md`): `build.sh android <command>` runs the `:android` module, which Gradle
   includes only with `-Pskate.android=true` (the builder passes it). Android jobs get `ANDROID_HOME`
   (`SKATE_BUILDER_ANDROID_SDK`, else `%LOCALAPPDATA%\Android\Sdk`; none found = exit 70). `compile`, `test` and
@@ -249,7 +286,7 @@ tools/herdr/build.sh dist                                                       
 
 ## Integration and PRs
 
-- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree) and runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` skips the suite. Test: `tools/herdr/integrate.test.sh`.
+- `tools/herdr/integrate.sh <round> <domain...>` merges `agents/<domain>` branches into `integration/<round>` (worktree `../skate-worktrees/integration` next to the main checkout, from any worktree). By default it runs no tests (TLG-127; the integrator then runs the round's GPU classes and the guards, and sharded CI is the unit check). `FULL=1` runs `tools/herdr/build.sh full` there. It waits up to `WAIT_MAX` seconds (default 540; `0` = until the end), calling `build.sh wait <id>` after each exit 75, and exits with the result's code: 75 means the suite still runs (`tools/herdr/build.sh wait <id>`). `SKIP_TESTS=1` (the old switch) still skips it, even with `FULL=1`. Test: `tools/herdr/integrate.test.sh`.
 - `tools/herdr/verify-stack.sh <part...>` verifies a stacked PR part by part (TLG-81): it checks each part out (bottom first, detached) in `../skate-worktrees/verify-stack` and runs `build.sh compile`, then `build.sh test` with the guard patterns (`GUARDS`, default `com.pafoid.skate.architecture.* *CoverageTest`). It stops at the first failing part and names the part and the step (exit 1). Exit 75 prints the job to `build.sh wait` and the command that resumes from the running part; 69/70 pass through. `WAIT_MAX` works as in `integrate.sh`. Test: `tools/herdr/verify-stack.test.sh`.
 - Skills `herdr-dispatch` and `integrate-round` (in `.github/skills/` and mirrored in `.opencode/skills/`, `.claude/skills/`, and `.kiro/skills/`) tell `skate-lead` how to dispatch, approve dialogs, and open/merge PRs with `gh`.
 - `gh` needs a one-time `gh auth login -h github.com -p https -w -s repo,workflow`.

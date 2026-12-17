@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline tests of integrate.sh (TLG-36, TLG-37, TLG-79) in a throwaway repo with a fake build.sh. Run: tools/herdr/integrate.test.sh
+# Offline tests of integrate.sh (TLG-36, TLG-37, TLG-79, TLG-127) in a throwaway repo with a fake build.sh. Run: tools/herdr/integrate.test.sh
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,9 +40,9 @@ git -C "$main" remote add origin "$tmp/origin.git"
 git -C "$main" push -q origin master
 git -C "$main" worktree add -q -b agents/integrator "$tmp/skate-worktrees/integrator" master
 
-# 1. From the integrator's own worktree: the integration worktree is the shared one, and the suite runs there.
+# 1. From the integrator's own worktree: the integration worktree is the shared one, and the suite (FULL=1) runs there.
 printf '75\n0\n' > "$FAKE_PLAN"; : > "$FAKE_LOG"
-code=0; out="$(cd "$tmp/skate-worktrees/integrator" && BASE=master tools/herdr/integrate.sh r1 foo 2>&1)" || code=$?
+code=0; out="$(cd "$tmp/skate-worktrees/integrator" && FULL=1 BASE=master tools/herdr/integrate.sh r1 foo 2>&1)" || code=$?
 wt="$tmp/skate-worktrees/integration"
 check "run from a worktree uses ../skate-worktrees/integration (TLG-36)" '[[ -d "$wt" && ! -e "$tmp/skate-worktrees/skate-worktrees" ]]'
 check "the agent branch is merged" '[[ -f "$wt/foo.txt" ]]'
@@ -52,19 +52,22 @@ check "the result totals are printed and the exit is the result's" '[[ $code == 
 
 # 2. From the main checkout: the same worktree, switched to the new round.
 printf '1\n' > "$FAKE_PLAN"; : > "$FAKE_LOG"
-code=0; out="$(cd "$main" && BASE=master tools/herdr/integrate.sh r2 bar 2>&1)" || code=$?
+code=0; out="$(cd "$main" && FULL=1 BASE=master tools/herdr/integrate.sh r2 bar 2>&1)" || code=$?
 check "run from the main checkout reuses the same worktree" '[[ "$(git -C "$wt" rev-parse --abbrev-ref HEAD)" == integration/r2 ]]'
 check "a failed suite exits 1 and names the failure" '[[ $code == 1 && "$out" == *"FAILED a.FooTest"* ]]'
 
 # 3. Still running past WAIT_MAX: exit 75 with the wait command.
 printf '75\n%.0s' {1..20} > "$FAKE_PLAN"; : > "$FAKE_LOG"
-code=0; out="$(cd "$main" && WAIT_MAX=1 tools/herdr/integrate.sh r2 bar 2>&1)" || code=$?
+code=0; out="$(cd "$main" && FULL=1 WAIT_MAX=1 tools/herdr/integrate.sh r2 bar 2>&1)" || code=$?
 check "past WAIT_MAX it exits 75 and says how to wait" '[[ $code == 75 && "$out" == *"build.sh wait J1"* ]]'
 
-# 4. SKIP_TESTS: no build.
+# 4. TLG-127: by default no build (the integrator runs GPU classes and guards, CI the units); SKIP_TESTS=1 beats FULL=1.
 : > "$FAKE_LOG"
-code=0; (cd "$main" && SKIP_TESTS=1 tools/herdr/integrate.sh r2 bar 2>&1 >/dev/null) || code=$?
-check "SKIP_TESTS=1 runs no build" '[[ $code == 0 && ! -s "$FAKE_LOG" ]]'
+code=0; out="$(cd "$main" && tools/herdr/integrate.sh r2 bar 2>&1)" || code=$?
+check "by default it merges and runs no build, not even build.sh full (TLG-127)" \
+  '[[ $code == 0 && ! -s "$FAKE_LOG" && "$out" == *"no tests run (FULL=1 runs build.sh full)"* ]]'
+code=0; (cd "$main" && FULL=1 SKIP_TESTS=1 tools/herdr/integrate.sh r2 bar 2>&1 >/dev/null) || code=$?
+check "SKIP_TESTS=1 runs no build, even with FULL=1" '[[ $code == 0 && ! -s "$FAKE_LOG" ]]'
 
 # 5. TLG-79: only a round name creates the branch from BASE and stops; no merge, no build.
 : > "$FAKE_LOG"

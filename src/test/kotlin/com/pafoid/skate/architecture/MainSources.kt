@@ -26,8 +26,12 @@ object MainSources {
 
     /** Every `.kt` file under `com/pafoid/skate/<dir>` in every root (or the file [dir] names), sorted by [relative] path. */
     fun files(dir: String = ""): List<File> = kotlinRoots.map { File(it, "$PKG/$dir".trimEnd('/')) }.filter { it.exists() }
-        .flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+        .flatMap { if (it.isFile) listOf(it).filter { f -> f.extension == "kt" } else SourceIndex.kotlinFiles(it) }
         .sortedBy { relative(it) }
+
+    /** [files] with their texts, read in parallel through [SourceIndex]. */
+    fun texts(dir: String = ""): List<Pair<File, String>> =
+        files(dir).also(SourceIndex::preload).map { it to SourceIndex.text(it) }
 
     /** [files] as paths. */
     fun paths(dir: String = ""): List<Path> = files(dir).map { it.toPath() }

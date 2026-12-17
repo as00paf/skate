@@ -15,8 +15,6 @@ import java.lang.reflect.Modifier
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.Properties
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 import kotlin.reflect.KClass
 
 /**
@@ -28,7 +26,7 @@ import kotlin.reflect.KClass
 class ComponentInspectorCoverageGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()
-    private val inspectorDir = MainSources.path("editor/imgui/components")
+    private val inspectorDir = MainSources.path("editor/imgui/components").toAbsolutePath().normalize()
     private val headerFields = setOf("enabled", "name")
 
     private class Gap(val component: String, val field: String, val problem: String) {
@@ -72,13 +70,12 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     private fun dedicatedInspectors(): Set<String> =
-        Regex("""is (\w+) -> this\.imgui\(engine\)""").findAll(inspectorDir.resolve("Component.kt").readText())
+        Regex("""is (\w+) -> this\.imgui\(engine\)""").findAll(SourceIndex.text(inspectorDir.resolve("Component.kt")))
             .map { it.groupValues[1] }.toSet()
 
-    private fun dedicatedSource(type: String): String? = Files.list(inspectorDir).use { files ->
-        files.filter { it.isRegularFile() && it.fileName.toString().endsWith(".kt") }.map { it.readText() }
-            .filter { Regex("""fun $type\.imgui\(""").containsMatchIn(it) }.findFirst().orElse(null)
-    }
+    private fun dedicatedSource(type: String): String? = SourceIndex.kotlinFiles(inspectorDir)
+        .filter { it.parent == inspectorDir }.map { SourceIndex.text(it) }
+        .firstOrNull { Regex("""fun $type\.imgui\(""").containsMatchIn(it) }
 
     private fun isFinal(f: Field) = Modifier.isFinal(f.modifiers)
 

@@ -59,7 +59,23 @@ data class InputTimeline(val events: List<TimelineEvent>) {
     fun unknownActions(actions: ActionMap): List<String> =
         events.map { it.action }.distinct().filter { actions.definition(it) == null }
 
+    /** The timeline as JSONL, one event per line in [events] order; [parse] reads it back to an equal timeline. */
+    fun toJsonl(): String = events.joinToString("\n", postfix = if (events.isEmpty()) "" else "\n") { line(it) }
+
     companion object {
+        private fun line(e: TimelineEvent): String {
+            val at = when (val a = e.at) {
+                is TimelineAt.Frame -> "\"frame\": ${a.frame}"
+                is TimelineAt.Seconds -> "\"t\": ${a.seconds}"
+            }
+            val input = when (val i = e.input) {
+                is TimelineInput.Value -> "\"value\": ${i.value}"
+                is TimelineInput.Press -> "\"press\": ${i.down}"
+                TimelineInput.Tap -> "\"tap\": true"
+            }
+            return "{$at, \"action\": ${JsonPrimitive(e.action)}, $input}"
+        }
+
         private val KEYS = setOf("frame", "t", "action", "value", "press", "tap")
         private val json = Json
 

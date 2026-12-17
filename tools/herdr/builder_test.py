@@ -652,6 +652,185 @@ class BuilderTest(unittest.TestCase):
                          {k: v for k, v in self.calls("tooling")[0]["env"].items() if k != "WSLENV"})
         self.assertEqual(2, self.cli("test", "--rhi", "metal").returncode)
 
+    # ---- TLG-127: the test policy
+    def test_unfiltered_gpu_from_a_domain_agent_is_refused_with_the_policy_and_queues_nothing(self):
+        self.start_server()
+        for args in (("gpu",), ("gpu", "--module", "engine-runtime"), ("gpu", "--tests", "com.pafoid.skate.*"),
+                     ("gpu", "--tests", "*"), ("gpu", "--allow-wide")):
+            r = self.cli(*args)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+            self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout, args)
+            self.assertIn("whole testGpu", r.stdout, args)
+        self.assertEqual([], self.calls("tooling"))
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_unfiltered_gpu_refusal_needs_no_running_builder(self):
+        r = self.cli("gpu")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("Test policy", r.stdout)
+
+    def test_a_filtered_gpu_run_from_a_domain_agent_still_runs(self):
+        self.start_server()
+        self.worktree("tooling", ["pass"])
+        r = self.cli("gpu", "--tests", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_the_integrator_runs_the_whole_gpu_suite(self):
+        self.start_server()
+        wt = self.worktree("integration", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("integration")))
+
+    def test_render_runs_the_whole_gpu_suite_only_with_allow_wide(self):
+        self.start_server()
+        wt = self.worktree("render", ["pass"])
+        r = self.cli("gpu", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide", r.stdout)
+        self.assertEqual([], self.calls("render"))
+        r = self.cli("gpu", "--allow-wide", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(1, len(self.calls("render")))
+
+    def test_allow_wide_applies_to_gpu_only(self):
+        r = self.cli("test", "--allow-wide", cwd=self.worktree("render"))
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--allow-wide applies to gpu only", r.stdout)
+
+    # ---- TLG-128: affected GPU selection
+    MAIN = "engine-runtime/src/main/kotlin/com/x/render/"
+    TESTS = "src/test/kotlin/com/x/render/"
+    SMOKE = "src/test/kotlin/com/pafoid/skate/engine/render/RuntimeMeshGpuTest.kt"
+
+    def affected_repo(self, name="integration", graph=True):
+        """A worktree whose base commit (returned) holds GPU classes, the main files they use and a code graph; the
+        working tree then changes some of them (see the comments)."""
+        wt = self.worktree(name)
+        gpu = lambda cls, pkg="com.x.render": f"package {pkg}\n\n@GpuTest\nclass {cls} {{\n    fun draws() {{}}\n}}\n"
+        self.write_test_sources(wt, {
+            ".gitignore": "build/\ngraphify-out/\n",
+            "src/test/kotlin/com/x/testing/GpuTest.kt": '@Tag("gpu")\nannotation class GpuTest\n',
+            **{self.TESTS + f"{c}GpuTest.kt": gpu(f"{c}GpuTest") for c in "ABCDEH"},
+            self.TESTS + "MixedTest.kt": "class MixedTest {\n    @GpuTest\n    fun draws() {}\n    fun plain() {}\n}\n",
+            "src/test/kotlin/com/x/lost/FGpuTest.kt": gpu("FGpuTest", "com.x.lost"),
+            self.SMOKE: gpu("RuntimeMeshGpuTest", "com.pafoid.skate.engine.render"),
+            **{self.MAIN + f"{m}.kt": f"package com.x.render\n\nfun {m.lower()}() = 1\n"
+               for m in ("Foo", "Bar", "Baz", "Hub", "User1", "User2")},
+            self.MAIN + "Water.kt": 'package com.x.render\n\nval WATER = "water.glsl"\n',
+            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 1\n",
+            "assets/Shaders/water.glsl": "void main() {}\n",
+        })
+        if graph:
+            edges = [("AGpuTest", "Foo", "EXTRACTED"), ("BGpuTest", "Bar", "EXTRACTED"),
+                     ("CGpuTest", "Foo", "INFERRED"), ("DGpuTest", "Baz", "EXTRACTED"),
+                     ("EGpuTest", "Water", "EXTRACTED"), ("HGpuTest", "Hub", "EXTRACTED"),
+                     ("User1", "Hub", "EXTRACTED"), ("User2", "Hub", "EXTRACTED")]
+            path = lambda n: (self.TESTS if n.endswith("GpuTest") else self.MAIN) + n + ".kt"
+            names = {n for e in edges for n in e[:2]}
+            g = {"nodes": [{"id": n, "label": n, "source_file": path(n)} for n in sorted(names)] +
+                          [{"id": "kotlin.check", "label": "check", "source_file": ""}],
+                 "links": [{"source": a, "target": b, "relation": "imports", "confidence": c} for a, b, c in edges] +
+                          [{"source": "AGpuTest", "target": "kotlin.check", "relation": "calls",
+                            "confidence": "EXTRACTED"}]}
+            (wt / "graphify-out").mkdir(exist_ok=True)
+            (wt / "graphify-out" / "graph.json").write_text(json.dumps(g))
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "base"], check=True)
+        base = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        self.write_test_sources(wt, {
+            self.MAIN + "Foo.kt": "package com.x.render\n\nfun foo() = 2\n",                     # A uses it; C only by guess
+            self.MAIN + "Baz.kt": "package com.x.render\n\nimport a.B\n// why\nfun baz() = 1\n",  # imports and comments only
+            self.MAIN + "Hub.kt": "package com.x.render\n\nfun hub() = 2\n",                     # 3 users: a hub
+            "assets/Shaders/water.glsl": "void main() { discard; }\n",                            # Water.kt names it; E uses it
+            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 2\n",  # not in graph
+            self.TESTS + "NewGpuTest.kt": gpu("NewGpuTest"),                                      # untracked
+        })
+        return wt, base
+
+    def test_affected_picks_the_gpu_classes_the_changes_reach_plus_the_smoke_set(self):
+        wt, base = self.affected_repo()
+        with unittest.mock.patch.object(builder, "GRAPH_HUB_FANIN", 3), \
+                unittest.mock.patch.object(builder, "GPU_SMOKE", ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",)):
+            sel = builder.affected_gpu(wt, base)
+        self.assertEqual({"com.x.render.AGpuTest": ["uses Foo.kt"],
+                          "com.x.render.EGpuTest": ["uses Water.kt (names water.glsl)"],
+                          "com.x.lost.FGpuTest": ["same package as Lost.kt"],
+                          "com.x.render.NewGpuTest": ["changed"],
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest": ["smoke"]}, sel["classes"])
+        self.assertEqual(10, sel["total"])  # A-E, H, F, New, RuntimeMesh, MixedTest's method; not the annotation
+        self.assertEqual([self.MAIN + "Hub.kt"], sel["hubs"])
+        self.assertEqual(1, sel["trivial"])  # Baz.kt
+        self.assertEqual(base, sel["merge_base"])
+        self.assertTrue(sel["graph"])
+        text = "\n".join(builder.format_affected(sel))
+        self.assertIn("affected: 5 of 10 GPU classes (50%)", text)
+        self.assertIn("hubs changed", text)
+        self.assertIn("Hub.kt", text)
+
+    def test_affected_without_a_code_graph_picks_by_package(self):
+        wt, base = self.affected_repo(graph=False)
+        sel = builder.affected_gpu(wt, base)
+        self.assertFalse(sel["graph"])
+        # Foo, Hub and Lost changed in packages com.x.render and com.x.lost; Baz changed only imports
+        self.assertEqual({"com.x.lost.FGpuTest", "com.x.render.MixedTest", "com.x.render.NewGpuTest",
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest",
+                          *(f"com.x.render.{c}GpuTest" for c in "ABCDEH")}, set(sel["classes"]))
+        self.assertIn("no code graph", "\n".join(builder.format_affected(sel)))
+
+    def test_affected_list_prints_the_selection_and_queues_nothing(self):
+        wt, base = self.affected_repo()
+        r = self.cli("gpu", "--affected", base, "--list", cwd=wt)  # no builder running: --list needs none
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("com.x.render.AGpuTest: uses Foo.kt", r.stdout)
+        self.assertIn("com.pafoid.skate.engine.render.RuntimeMeshGpuTest: smoke", r.stdout)
+        self.assertNotIn("BGpuTest", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+
+    def test_affected_runs_the_selection_as_test_filters(self):
+        self.start_server()
+        wt, base = self.affected_repo("tooling")
+        (self.fake_dir / "tooling").mkdir(parents=True, exist_ok=True)
+        r = self.cli("gpu", "--affected", base, "--tests", "com.x.render.BGpuTest", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        args = self.calls("tooling")[0]["args"]
+        tests = {args[i + 1] for i, a in enumerate(args) if a == "--tests"}
+        # Hub.kt's 3 users are far under GRAPH_HUB_FANIN here, so HGpuTest is picked too
+        self.assertEqual({"com.x.render.BGpuTest", "com.x.render.AGpuTest", "com.x.render.EGpuTest",
+                          "com.x.render.HGpuTest", "com.x.lost.FGpuTest", "com.x.render.NewGpuTest",
+                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"}, tests)
+        self.assertIn(":testGpu", args)
+
+    def test_affected_is_refused_outside_gpu_and_for_an_unknown_base(self):
+        wt, _ = self.affected_repo()
+        for args in (("test", "--affected", "master"), ("gpu", "--list")):
+            r = self.cli(*args, cwd=wt)
+            self.assertEqual(2, r.returncode, (args, r.stdout))
+        r = self.cli("gpu", "--affected", "no-such-branch", "--list", cwd=wt)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("no merge base", r.stdout)
+
+    def test_wide_patterns_name_no_package_below_the_engine_root(self):
+        for p in ("*", "com.*", "com.pafoid.*", "com.pafoid.skate.*", "com.pafoid.skate"):
+            self.assertTrue(builder.wide_pattern(p), p)
+        for p in ("com.pafoid.skate.engine.*", "*GpuTest", "a.B", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"):
+            self.assertFalse(builder.wide_pattern(p), p)
+
+    def test_guards_riding_along_with_a_package_run_get_a_note_and_still_run(self):
+        self.start_server()
+        self.worktree("tooling", ["pass", "pass", "pass"])
+        r = self.cli("test", "--tests", "com.pafoid.skate.engine.ecs.*", "--tests", "com.pafoid.skate.architecture.*")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("note: the architecture guards ride along", r.stdout)
+        self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout)
+        for alone in (("--tests", "com.pafoid.skate.architecture.*"), ("--tests", "com.pafoid.skate.engine.ecs.*")):
+            r = self.cli("test", *alone)
+            self.assertEqual(0, r.returncode, r.stdout)
+            self.assertNotIn("note:", r.stdout)
+        self.assertEqual(3, len(self.calls("tooling")))
+
     # ---- results
     def test_passing_run_reports_totals_from_fresh_junit_xml(self):
         job = self.submit("tooling", plan=["xml-pass"], tests=["a.*"])

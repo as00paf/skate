@@ -119,7 +119,11 @@ object AiKitManifest {
             ),
             components = listOf(ComponentCategory.NETWORK),
         ),
-        AiSkill("skate-testing", areas = listOf("logs"), ops = listOf("project.validate", "scene.run", "scene.capture", "scene.record", "project.play")),
+        AiSkill(
+            "skate-testing",
+            areas = listOf("logs", "scenario"),
+            ops = listOf("project.validate", "scene.run", "scene.capture", "scene.record", "project.play"),
+        ),
     )
 
     private val all = listOf(AiCapability.READ, AiCapability.EDIT, AiCapability.SHELL, AiCapability.MCP)

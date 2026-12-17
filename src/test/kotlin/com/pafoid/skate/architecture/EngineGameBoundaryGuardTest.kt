@@ -195,6 +195,7 @@ class EngineGameBoundaryGuardTest {
         private val MODULES = SourceModules.all
 
         private val EDITOR_OR_TEMPLATES = Regex("""\bcom\.pafoid\.skate\.(editor|templates)\b(?!\w)""")
+        private val EDITOR_OR_TEMPLATES_NEEDLES = arrayOf("com.pafoid.skate.editor", "com.pafoid.skate.templates")
         private val GAME = Regex("""\bcom\.pafoid\.skate\.game\b(?!\w)""")
         private val GAME_PACKAGE = Regex("""^\s*package\s+com\.pafoid\.skate\.game(\.|\s|$)""", RegexOption.MULTILINE)
         /** `com/pafoid/skate/templates/` is the templates package's internal name (rule 4 refuses it), not a template path. */
@@ -204,7 +205,7 @@ class EngineGameBoundaryGuardTest {
         private fun rel(file: File): String = file.absoluteFile.relativeTo(repo).invariantSeparatorsPath
 
         private fun kotlinFilesUnder(dir: File): List<File> =
-            if (!dir.isDirectory) emptyList() else dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+            SourceIndex.kotlinFiles(dir)
 
         /** Every Kotlin file of the engine modules' main sources, repo-relative. */
         fun engineKotlinFiles(): List<String> =
@@ -216,11 +217,8 @@ class EngineGameBoundaryGuardTest {
                 .flatMap { set -> listOf("kotlin", "java").flatMap { kotlinFilesUnder(File(set, it)) } }
         }.map(::rel).distinct().sorted()
 
-        private fun read(path: String): String = File(repo, path).readText()
-
         /** [text] with its comments blanked: code and string literals stay, at their lines. */
-        private fun withoutComments(text: String): String {
-            val comments = scanKotlinSource(text).comments
+        private fun withoutComments(text: String, comments: String = scanKotlinSource(text).comments): String {
             return String(CharArray(text.length) { i -> if (comments[i].isWhitespace()) text[i] else ' ' })
         }
 
@@ -228,6 +226,8 @@ class EngineGameBoundaryGuardTest {
             text.lines().withIndex().filter { pattern.containsMatchIn(it.value) }.map { it.index + 1 }
 
         fun matchingCodeLines(source: String, pattern: Regex): List<Int> = linesMatching(scanKotlinSource(source).code, pattern)
+
+        private fun codeOf(path: String): String = SourceIndex.code(File(repo, path))
 
         fun matchingCodeOrStringLines(source: String, pattern: Regex): List<Int> = linesMatching(withoutComments(source), pattern)
 
@@ -238,17 +238,27 @@ class EngineGameBoundaryGuardTest {
             return segments.dropLast(1).any { it == "samples" || it == "templates" } || "Showcase" in segments.last()
         }
 
-        fun editorOffenders(): List<String> =
-            engineKotlinFiles().filter { matchingCodeLines(read(it), EDITOR_OR_TEMPLATES).isNotEmpty() }
+        /** [codeOf] matches [pattern]; [needles] are substrings a match needs, checked first on the raw text. */
+        private fun codeMatches(path: String, pattern: Regex, vararg needles: String): Boolean =
+            needles.any { it in SourceIndex.text(File(repo, path)) } && pattern.containsMatchIn(codeOf(path))
 
-        fun gamePackageOffenders(): List<String> = sourceFiles().filter { declaresGamePackage(read(it)) }
+        fun editorOffenders(): List<String> =
+            engineKotlinFiles().filter { codeMatches(it, EDITOR_OR_TEMPLATES, *EDITOR_OR_TEMPLATES_NEEDLES) }
+
+        fun gamePackageOffenders(): List<String> =
+            sourceFiles().filter { codeMatches(it, GAME_PACKAGE, "com.pafoid.skate.game") }
 
         fun engineToGameOffenders(): List<String> = engineKotlinFiles()
             .filter { "/com/pafoid/skate/engine/" in it }
-            .filter { matchingCodeLines(read(it), GAME).isNotEmpty() }
+            .filter { codeMatches(it, GAME, "com.pafoid.skate.game") }
 
         fun sampleContentOffenders(): List<String> {
-            val code = engineKotlinFiles().filter { matchingCodeOrStringLines(read(it), SAMPLE_CONTENT).isNotEmpty() }
+            val code = engineKotlinFiles().filter { path ->
+                val file = File(repo, path)
+                val text = SourceIndex.text(file)
+                listOf("Showcase", "samples/", "templates/").any { it in text } &&
+                    linesMatching(withoutComments(text, SourceIndex.scan(file).comments), SAMPLE_CONTENT).isNotEmpty()
+            }
             val resources = ENGINE_MODULES.flatMap { module ->
                 val root = File(repo, "$module/src/main/resources")
                 if (!root.isDirectory) emptyList()

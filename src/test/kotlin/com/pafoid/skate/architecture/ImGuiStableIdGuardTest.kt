@@ -3,12 +3,9 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.readText
 
 /**
  * ImGui identifies windows, tabs, tree nodes, menus, popups and tables by their label, and a translated label changes
@@ -25,10 +22,10 @@ class ImGuiStableIdGuardTest {
     @Test
     fun ImGuiIdCalls_WithTranslatedLabels_HaveStableIds() {
         val violations = scanned.flatMap { dir ->
-            Files.walk(root.resolve(dir)).use { s -> s.filter { it.isRegularFile() && it.toString().endsWith(".kt") }.toList() }
+            SourceIndex.kotlinFiles(root.resolve(dir))
         }.sorted().flatMap { file ->
             val rel = root.relativize(file).invariantSeparatorsPathString
-            findViolations(file.readText()).map { (line, call) -> "$rel:$line -> $call" }
+            findViolations(SourceIndex.text(file)).map { (line, call) -> "$rel:$line -> $call" }
         }
         assertTrue(violations.isEmpty(), "ImGui IDs built from translated labels (use stringManager.label(key) or '###id'):\n" +
             violations.joinToString("\n"))

@@ -69,4 +69,14 @@ class EditorLaunchTest {
         assertEquals("Park", launch.scene)
         assertEquals(listOf("--verbose", "stray"), launch.ignored)
     }
+
+    @Test
+    fun Parse_Script_FromArgumentOrEnvironment_AloneLeavesTheLaunchEmpty() {
+        assertEquals("C:/s/ui.jsonl", parse("--script", "C:/s/ui.jsonl").script)
+        assertEquals("env.jsonl", parse(env = mapOf(EditorLaunch.SCRIPT_ENV to "env.jsonl")).script)
+        val both = parse("--script=arg.jsonl", env = mapOf(EditorLaunch.SCRIPT_ENV to "env.jsonl"))
+        assertEquals("arg.jsonl", both.script)
+        assertTrue(both.isEmpty, "a script alone does not change what opens")
+        assertEquals(null, parse().script)
+    }
 }

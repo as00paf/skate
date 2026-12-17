@@ -3,7 +3,6 @@ package com.pafoid.skate.architecture
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.io.path.readText
 
 /**
  * Input reaches the platform only through `InputBackend`: LWJGL appears only in the desktop backend
@@ -21,7 +20,8 @@ private val INPUT_FILES = setOf(
 
 class InputBackendIsolationGuardTest {
 
-    private fun files(): List<Pair<String, String>> = MainSources.paths().map { MainSources.relative(it) to it.readText() }
+    private fun files(): List<Pair<String, String>> =
+        MainSources.texts().map { MainSources.relative(it.first) to it.second }
 
     private fun code(text: String) = text.lines()
         .filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/*") } }

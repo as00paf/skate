@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.events.GamepadDisconnected
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.ActionRecording
 import com.pafoid.skate.engine.input.CursorCapture
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
@@ -85,6 +86,12 @@ class InputSystem(
         timeline = null
         scripted.clear()
     }
+
+    /**
+     * Records the resolved actions on each [update], after they are sampled: `recording.start()` ... `recording.stop()`
+     * gives an [com.pafoid.skate.engine.input.InputActionRecorder] whose timeline [playTimeline] replays.
+     */
+    val recording = ActionRecording(actionMap)
 
     val reader: InputReader get() = actionReader
 
@@ -157,6 +164,7 @@ class InputSystem(
         inputProvider.refreshGamepadState()
         timeline?.step(dt)
         actionReader.update()
+        recording.frame(dt, actionReader)
         time += dt
         history.sample(time)
         rumble.update(dt)

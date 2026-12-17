@@ -25,5 +25,5 @@ object TestSources {
 
     /** Every `.kt` file under `com/pafoid/skate/<dir>` in every test root. */
     fun files(dir: String = ""): List<File> =
-        dirs(dir).flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+        dirs(dir).flatMap { SourceIndex.kotlinFiles(it) }
 }
