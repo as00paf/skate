@@ -513,14 +513,25 @@ loop's close or, for a game that failed to start, from `play`'s `finally`:
 - `Engine.destroy()`, which also clears the statics that captured the engine: `CharacterConfigs.reader`,
   `MainThread.violationHandler`, the attached `DebrisSystem` and the foliage `ImpostorBaker` (each only while it is
   still this engine's), and `SceneSun`'s cached scene;
-- the activity's input state forgets the engine's pad callback (`AndroidInputBackend.detach`); the foliage, foliage
-  collider and skeleton config caches are emptied;
+- the activity's input state forgets the engine's pad callback (`AndroidInputBackend.detach`); `PackCaches.clear()`
+  empties the foliage, foliage collider and skeleton config caches and makes `ProjectSurfaces` forget its source (it
+  kept the pack's `AssetsResolver` as its reload key, AND-32);
 - `GlesDevice.close()` drops its live resources with their retained texture levels and buffer copies; the host then
   destroys the EGL context and forgets the device.
 
 `PlayerReleaseTest` (device lane) plays the showcase, closes the activity, checks that the EGL context is destroyed and
 that the engine, its scene, assets, renderer, systems, audio and device are all collected, then relaunches it and
 waits for frames. Emulator, 2026-12-14: collected within 1 s of the close; the relaunch plays.
+
+AND-32 (2026-12-17): in the full device run `ShowcaseSplashTest` ran out of heap (a 64 MB terrain layer upload in
+`GlesTexture.upload`) because `ShowcasePlayerTest`'s showcase was still reachable, 254 MB after GC:
+`ProjectSurfaces.source` -> the pack's `AssetsResolver` -> its `LoggerService` -> the `consoleSink` lambda, which
+captured the `EngineGame` (it called a member extension) -> `onFrame` -> the test's record -> the engine. The sink is
+now a companion function and `PackCaches` clears the source. `PlayerReleaseTest` missed it: its test holds only weak
+references. `ShowcasePlayerTest` now checks after its close that its engine is collected (`HeapWatch`), after letting
+go of its own record and of the frame thread (ART keeps a finished thread's runnable, which reaches the engine through
+the host's game loop). The leak path came from a throwaway test that walked the static fields of every app and test
+class by reflection to the leaked object (the device lane cannot pull a heap dump).
 
 ## Google Play: the App Bundle (AND-8)
 
