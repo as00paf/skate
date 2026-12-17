@@ -1,6 +1,6 @@
 id: CB-2
 title: CrashBang! vertical slice playable
-status: doing
+status: done
 priority: P1
 assignee: skate-gamedev
 deps: CB-1
