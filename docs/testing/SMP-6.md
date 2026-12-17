@@ -15,7 +15,7 @@ creating a project.
 
 ## Steps
 
-1. Read `docs/ai-kit/AGENTS.md`. Expected: under 120 lines; the skill and agent tables at the end; "How to work"
+1. Read `docs/ai-kit/_AGENTS.md` (the project's `AGENTS.md`, SMP-13). Expected: under 120 lines; the skill and agent tables at the end; "How to work"
    says to run `scene.run` and `logs.list` in one `skate batch`, and that a headless run does not play scripts or
    physics yet.
 2. Read `docs/ai-kit/_claude/skills/skate-scenes/SKILL.md` and `skate-physics/SKILL.md`. Expected: each has a

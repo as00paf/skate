@@ -5,7 +5,8 @@
 
 The AI files New Project writes, rendered for a project named `MyGame`. A folder or file whose name
 starts with `.` in a project starts with `_` here (`_claude/skills/` is `.claude/skills/`), so the engine
-repository's own AI tools do not load the kit as their skills. The kit manifest (`.skate-ai-kit.json`) and the
+repository's own AI tools do not load the kit as their skills. For the same reason the project's `AGENTS.md`
+and `CLAUDE.md` are `_AGENTS.md` and `_CLAUDE.md` here. The kit manifest (`.skate-ai-kit.json`) and the
 `.gitignore` entries are not shown. The MCP configs (`_mcp.json`, `_vscode/mcp.json`) are shown as written on
 macOS and Linux (`"command": "skate-mcp"`); on Windows they start the server with
 `"command": "cmd", "args": ["/c", "skate-mcp"]`.
