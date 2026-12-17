@@ -31,6 +31,11 @@ application {
     applicationName = "skate-editor"
 }
 distributions.named("main") { distributionBaseName.set("skate") }
+// Not build/scripts: a worktree built before the rename keeps a stale editor bin/skate there, and the distribution
+// (duplicates excluded) would ship it instead of the CLI's
+tasks.named<CreateStartScripts>("startScripts") {
+    outputDir = layout.buildDirectory.dir("launchers/skate-editor").get().asFile
+}
 
 repositories {
     mavenCentral()
