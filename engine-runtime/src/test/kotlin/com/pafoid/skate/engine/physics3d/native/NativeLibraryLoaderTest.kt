@@ -162,7 +162,7 @@ class NativeLibraryLoaderTest {
         Assertions.assertTrue(NativeLibrarySpec.JOLT.platforms.any { it.first == "windows/x86-64/com/github/stephengold" })
     }
 
-    /** As packed in the jolt-jni 6.2.0 `ReleaseSp` jars: Linux and macOS exports ship Jolt too. */
+    /** As packed in the jolt-jni `ReleaseSp` jars (6.2.0 to 8.0.0): Linux and macOS exports ship Jolt too. */
     @Test
     fun NativeLoader_JoltSpec_ListsTheNativesOfEachOs_AndEachMachineLoadsItsOwn() {
         val expected = mapOf(
