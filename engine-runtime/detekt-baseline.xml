@@ -357,6 +357,7 @@
     <ID>FinalNewline:TextureQuality.kt$com.pafoid.skate.engine.settings.TextureQuality.kt</ID>
     <ID>FinalNewline:Transform.kt$com.pafoid.skate.engine.ecs.components.Transform.kt</ID>
     <ID>FinalNewline:TypeAliases.kt$com.pafoid.skate.engine.utils.TypeAliases.kt</ID>
+    <ID>FunctionOnlyReturningConstant:ModuleClassScanTest.kt$ScanProbeLiteral$fun text(): String</ID>
     <ID>FunctionReturnTypeSpacing:Serializer.kt$Serializer$inline fun &lt;reified T&gt; encode(value:T):String</ID>
     <ID>Indentation:CarryArm.kt$CarryArm$ </ID>
     <ID>Indentation:EnvironmentBake.kt$EnvironmentBake.Companion$ </ID>
@@ -649,6 +650,7 @@
     <ID>LongParameterList:UiLayout.kt$UiCanvasScaler$( mode: UiScaleMode, referenceWidth: Float, referenceHeight: Float, screenWidth: Float, screenHeight: Float, match: Float = 0.5f, dpiScale: Float = 1f, )</ID>
     <ID>LongParameterList:UiLayout.kt$UiNodeSpec$( val id: Int, val anchorMinX: Float = 0f, val anchorMinY: Float = 0f, val anchorMaxX: Float = 0f, val anchorMaxY: Float = 0f, val pivotX: Float = 0f, val pivotY: Float = 0f, val x: Float = 0f, val y: Float = 0f, val width: Float = 0f, val height: Float = 0f, val layout: UiLayoutGroup = UiLayoutGroup(), val children: List&lt;UiNodeSpec&gt; = emptyList(), )</ID>
     <ID>LongParameterList:UiMap.kt$UIMapComponent$( @Range(step = 0.5) var minX: Float = -50f, @Range(step = 0.5) var minZ: Float = -50f, @Range(step = 0.5) var maxX: Float = 50f, @Range(step = 0.5) var maxZ: Float = 50f, var follow: Boolean = false, @Range(min = 1.0, max = 10_000.0, step = 0.5) var viewSize: Float = 30f, @GameObjectRef var target: String = "", @GameObjectRef var openButton: String = "", @GameObjectRef var closeButton: String = "", )</ID>
+    <ID>LongParameterList:UiMapTest.kt$UiMapTest$(name: String, x: Float, z: Float, w: Float = 0f, d: Float = 0f, tracks: Boolean = false)</ID>
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$( list: UiDrawList, text: String, x: Float, y: Float, w: Float, h: Float, cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float, fontPath: String? = null, )</ID>
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$(list: UiDrawList, b: UIButtonComponent, n: UiNodeRef, x: Float, y: Float, w: Float, h: Float, scale: Float)</ID>
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$(list: UiDrawList, f: Float, dir: UiFillDirection, x: Float, y: Float, w: Float, h: Float, c: Vector4f, o: Float)</ID>
@@ -658,6 +660,7 @@
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$(list: UiDrawList, s: UISliderComponent, x: Float, y: Float, w: Float, h: Float, o: Float)</ID>
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$(list: UiDrawList, x: Float, y: Float, w: Float, h: Float, c: Vector4f, o: Float)</ID>
     <ID>LongParameterList:UiRenderSystem.kt$UiRenderSystem$(list: UiDrawList, x: Float, y: Float, w: Float, h: Float, t: Float, c: Vector4f, o: Float)</ID>
+    <ID>LongParameterList:UiSystemsTest.kt$UiSystemsTest$(name: String, x: Float, y: Float, w: Float = 200f, h: Float = 100f, onClick: () -&gt; Unit = {})</ID>
     <ID>LongParameterList:UnderwaterProbe.kt$UnderwaterProbe$(root: GameObject, x: Float, y: Float, z: Float, t: Float, environment: EnvironmentComponent?)</ID>
     <ID>LongParameterList:UnderwaterView.kt$UnderwaterView$(root: GameObject, x: Float, y: Float, z: Float, t: Float, env: EnvironmentComponent?)</ID>
     <ID>LongParameterList:UnderwaterView.kt$UnderwaterView$(root: GameObject, x: Float, y: Float, z: Float, t: Float, env: EnvironmentComponent?, sun: DirectionalLightComponent?)</ID>
@@ -770,12 +773,16 @@
     <ID>MatchingDeclarationName:AudioTestSupport.kt$AudioBackend : AudioDeviceAlcApiListenerApiSourceApiEffectsApiBufferApi</ID>
     <ID>MatchingDeclarationName:IkPresets.kt$IkPreset</ID>
     <ID>MatchingDeclarationName:InputMapping.kt$InputMappings</ID>
+    <ID>MatchingDeclarationName:PauseMenuIntrospection.kt$PauseMenuEntry</ID>
     <ID>MatchingDeclarationName:SaveBindings.kt$GameScriptSaves : ScriptSaves</ID>
     <ID>MaxLineLength:ActionMap.kt$ActionBindingSerializer$fun int(name: String)</ID>
     <ID>MaxLineLength:ActionMap.kt$ActionBindingSerializer$val json = decoder as? JsonDecoder ?: throw SerializationException("ActionBinding is only deserializable from JSON")</ID>
     <ID>MaxLineLength:ActionMap.kt$ActionMap$.</ID>
     <ID>MaxLineLength:ActionMap.kt$ActionMap$BindingProfile(name, overrides = LinkedHashMap&lt;String, List&lt;ActionBinding&gt;&gt;(pending).apply { putAll(overrides) })</ID>
     <ID>MaxLineLength:ActionPlaceholders.kt$ActionPlaceholders$return PATTERN.replace(text) { m -&gt; cache.getOrPut(m.groupValues[1]) { names(map, m.groupValues[1]) } ?: m.value }</ID>
+    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$ActionBinding.Key(' '.code)</ID>
+    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest$assertEquals(RebindResult.Success, map.rebind(UiActions.PAUSE, 0, ActionBinding.Key('P'.code), ConflictResolution.REJECT))</ID>
+    <ID>MaxLineLength:ActionPlaceholdersTest.kt$ActionPlaceholdersTest.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:AiDebugDraw.kt$AiDebugDraw$if (tuning.hearing) circle(Vector3f(eye.x, eye.y - tuning.eyeHeight + LIFT, eye.z), HEARING_REFERENCE * tuning.hearingRange, HEARING, lines)</ID>
     <ID>MaxLineLength:AiFlee.kt$AiFlee$/** Floods the walkable floor connected to [position] out to [radius] (m) and takes the cell farthest from [threat]. */</ID>
     <ID>MaxLineLength:AiPerception.kt$AiPerception$fun</ID>
@@ -1213,6 +1220,11 @@
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$if (!scene.isRunning || who.getComponent&lt;InventoryComponent&gt;() == null || container.getComponent&lt;InventoryComponent&gt;() == null) return</ID>
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$modalInput = inputContexts()?.push(InputContext.UI, MODAL_PRIORITY, ContextBlocking.CONSUME_BOUND, owner = "container-screen")</ID>
     <ID>MaxLineLength:ContainerScreen.kt$ContainerScreenSystem$val</ID>
+    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$"inventory.container.full"</ID>
+    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$assertEquals(3, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.OWN))!!.children.size)</ID>
+    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$assertEquals(4, ContainerScreen.find(system.screen, ContainerScreen.gridName(ContainerSide.STORED))!!.children.size)</ID>
+    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$private val interaction = InteractionSystem(events, pressed = { pressF }, controlled = { true }).also { it.init(scene) }</ID>
+    <ID>MaxLineLength:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$val count = ContainerScreen.find(slot(ContainerSide.STORED, 0), InventoryScreen.COUNT)!!.getComponent&lt;UITextComponent&gt;()!!</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$SkateActions.STEER to listOf(GamepadAxis(Pad.AXIS_LEFT_TRIGGER, -1f), GamepadAxis(Pad.AXIS_RIGHT_TRIGGER))</ID>
     <ID>MaxLineLength:ControlSchemes.kt$ControlSchemes$private</ID>
     <ID>MaxLineLength:ControlTuning.kt$ControlTuning$ControlSchemes.all.associate { scheme -&gt; scheme.id to (tuning[scheme.id]?.let { scheme.copy(tricks = it.sanitized()) } ?: scheme) }</ID>
@@ -1409,6 +1421,7 @@
     <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val p = Project(name = "Game", projectPath = file.absolutePath, defaultScene = scene.absolutePath, scenesPath = listOf(scene.absolutePath), iconPath = EngineDefaults.Textures.APP_ICON)</ID>
     <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val result = exporter().export(project { iconPath = icon.absolutePath; splashPath = splash.absolutePath; splashSeconds = 3.5f })</ID>
     <ID>MaxLineLength:ExportSettingsTest.kt$ExportSettingsTest$val text = serializer.encodeFile(FileKind.PROJECT, project { splashPath = "x.png"; splashSeconds = 4f; targetFps = 60; physicsBackend = PhysicsBackend.JOLT })</ID>
+    <ID>MaxLineLength:ExportedGameSettingsTest.kt$ExportedGameSettingsTest$val</ID>
     <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$assertFalse(AssimpLoader(TextureLoader(), VAOLoader()).loadModel(hat).mesh.isEmpty(), "the hat mesh loads from the pack")</ID>
     <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$assertTrue(ProjectExporter(mockk&lt;LoggerService&gt;(relaxed = true), File(dir, "no-strings")).export(saveProject(equip), ExportOptions(target = ExportTarget.PACK_ONLY)).success)</ID>
     <ID>MaxLineLength:ExportedItemsTest.kt$ExportedItemsTest$if (equip) wearer.addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack("skate.hat", 1), "EYES" to ItemStack("skate.glasses", 1))))</ID>
@@ -1664,6 +1677,10 @@
     <ID>MaxLineLength:FractureGenerator.kt$FractureGenerator$sb.append("v ").append(f(mesh.positions[v * 3])).append(' ').append(f(mesh.positions[v * 3 + 1])).append(' ')</ID>
     <ID>MaxLineLength:FractureGenerator.kt$FractureGenerator$sb.append("vn ").append(f(mesh.normals[v * 3])).append(' ').append(f(mesh.normals[v * 3 + 1])).append(' ')</ID>
     <ID>MaxLineLength:FractureGenerator.kt$FractureGenerator$val anchor = if (settings.keepBase) RuntimeBreakMath.anchor(mesh.positions, impact, Vector3f(0f, -1f, 0f)) else null</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertEquals(FrameRateOption.PROJECT, FrameRateOption.saved(GameSettings(options = mapOf(FrameRateOption.OPTION_ID to "75"))))</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$assertTrue(props.getProperty(FrameRateOption.labelKey(v)).isNullOrBlank().not(), "$table: ${FrameRateOption.labelKey(v)}")</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(option) }, settings = { store })</ID>
+    <ID>MaxLineLength:FrameRateTest.kt$FrameRateTest$val row = PauseMenu.find(menu.menu, PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID)!!.getComponent&lt;UIButtonComponent&gt;()!!</ID>
     <ID>MaxLineLength:FreeFlyCameraComponent.kt$FreeFlyCameraComponent$transform.rotation.x = (transform.rotation.x + dy * lookSensitivity).coerceIn(-FREE_FLY_MAX_PITCH, FREE_FLY_MAX_PITCH)</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$/** `main` class folders of the root project and its direct modules (`&lt;root&gt;/&lt;module&gt;/build/classes/&lt;lang&gt;/main`). */</ID>
     <ID>MaxLineLength:GameJarLocator.kt$GameJarLocator.Companion$if (folder.name == "libs" &amp;&amp; folder.parentFile?.name == "build") gradleRoot(folder)?.let { return File(it, "build/libs") }</ID>
@@ -1689,6 +1706,8 @@
     <ID>MaxLineLength:GameSettings.kt$GameSettings$/** Built-in pause menu rows ([PauseMenu.HIDEABLE_ENTRIES]) the project hides; taken from the project like [hiddenOptions]. */</ID>
     <ID>MaxLineLength:GameSettings.kt$GameSettings$/** The export writes the project's choice here; a player may edit it (e.g. back to `OPENGL`). Null: the project's. */</ID>
     <ID>MaxLineLength:GameSettings.kt$GameSettings$/** True once [locale] was picked (pause menu Language, Project Settings): from then on it wins over [startupLanguage]. */</ID>
+    <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("en", GameSettings(locale = "de", localeChosen = true, startupLanguage = "en").startLocale(both), "unsupported choice")</ID>
+    <ID>MaxLineLength:GameStartLocaleTest.kt$GameStartLocaleTest$assertEquals("fr", GameSettings(locale = "en", startupLanguage = "fr").startLocale(both), "a locale never chosen does not win")</ID>
     <ID>MaxLineLength:GamepadListener.kt$GamepadListener$if (connected) registry.setPresent(jid, true) { backend.joystickName(jid) } else registry.setPresent(jid, false)</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$"owner" to env.entity(request.owner)</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$bind(BreathChanged::class) { e, env -&gt; mapOf("body" to env.entity(e.body), "fraction" to e.fraction, "warning" to e.warning) }</ID>
@@ -1707,6 +1726,14 @@
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$is InventoryRequest.Remove -&gt; mapOf("owner" to env.entity(request.owner), "slot" to request.slot, "count" to request.count)</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$mapOf("interactor" to env.entity(e.interactor), "target" to env.entityOrNull(e.target), "promptKey" to e.promptKey)</ID>
     <ID>MaxLineLength:GameplayEventBindings.kt$GameplayEventBindings$mapOf("rider" to env.entity(e.rider), "mount" to env.entity(e.mount), "from" to copy(e.from), "to" to copy(e.to))</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$JarFile(root).use { jar -&gt; jar.entries().asSequence().map { it.name }.filter { it.startsWith(prefix) &amp;&amp; it.endsWith(".class") }.toList() }</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$assertTrue(TrickCompleted::class.java in events &amp;&amp; InventoryRequest.Add::class.java in events, "the scan finds the events: $events")</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$listOf("trick ollie 100", "equipped Hero hand sword x1", "hit Hero at 2").forEach { assertTrue(it in said, "\"$it\" in $said") }</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val equipped = GameplayEventBindings.scriptEventOf(ItemEquipped(owner, "hand", ItemStack("sword", 1, durability = 3)), NoFacadeEnv)!!</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val refused = GameplayEventBindings.scriptEventOf(InventoryRefused(InventoryRequest.Add(owner, "gem", 2), "unknown_item"), NoFacadeEnv)!!</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest$val resolved = GameplayEventBindings.scriptEventOf(AttackResolved(attack, listOf(owner)), NoFacadeEnv)!!.second as Map&lt;*, *&gt;</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest.&lt;no name provided&gt;$(e as Map&lt;*, *&gt;).let { heard += "added ${(it["owner"] as ScriptEntity).name} ${it["itemId"]} x${it["count"]}" }</ID>
+    <ID>MaxLineLength:GameplayEventBindingsTest.kt$GameplayEventBindingsTest.&lt;no name provided&gt;$ctx.events.on("trick.completed") { e -&gt; (e as Map&lt;*, *&gt;).let { heard += "trick ${it["trickName"]} ${it["score"]} ${it["style"]}" } }</ID>
     <ID>MaxLineLength:GameplayEvents.kt$AttackResolved$/** [request] was resolved: [targets] took a hit (empty: a miss, or a shot blocked by something that takes no damage). */</ID>
     <ID>MaxLineLength:GameplayEvents.kt$ContainerOpened : GameplayEvent</ID>
     <ID>MaxLineLength:GameplayEvents.kt$DamagedEvent : GameplayEvent</ID>
@@ -1796,6 +1823,9 @@
     <ID>MaxLineLength:HeightfieldCollider3D.kt$HeightfieldCollider3D$if (queued != null &amp;&amp; queued.chunk === chunk &amp;&amp; (heights == null || queued.shape.matches(chunk, heights))) continue</ID>
     <ID>MaxLineLength:HeightfieldCollider3D.kt$HeightfieldCollider3D$val current = body != null &amp;&amp; body.chunk === chunk &amp;&amp; (heights == null || body.shape.matches(chunk, heights))</ID>
     <ID>MaxLineLength:HeightfieldCollider3D.kt$HeightfieldCollider3D$val heights = if (changed || (body?.chunk !== chunk &amp;&amp; queued?.chunk !== chunk)) chunk.colliderHeights() else null</ID>
+    <ID>MaxLineLength:HiddenGameOptionsTest.kt$HiddenGameOptionsTest$private fun menu()</ID>
+    <ID>MaxLineLength:HiddenGameOptionsTest.kt$HiddenGameOptionsTest$private fun row(system: PauseMenuSystem, option: GameOption)</ID>
+    <ID>MaxLineLength:HiddenPauseEntriesTest.kt$HiddenPauseEntriesTest$private fun menu()</ID>
     <ID>MaxLineLength:HookLedger.kt$HookLedger$claim</ID>
     <ID>MaxLineLength:HookLedger.kt$HookLedger$claim("system", key, systems, false, { systems.removeSystem(system); system.destroy() }) { systems.addSystem(system) }</ID>
     <ID>MaxLineLength:HookLedger.kt$HookLedger$currentTargets ?: error("engine hooks are only valid in GameModule.install, '${owner()}' called one in register")</ID>
@@ -1896,6 +1926,14 @@
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreenSystem$val</ID>
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreenSystem$val carried = who.getComponent&lt;InventoryComponent&gt;()?.inventory?.slots.orEmpty().mapNotNull { s -&gt; s?.let { items[it.itemId]?.equip?.slot } }</ID>
     <ID>MaxLineLength:InventoryScreen.kt$InventoryScreenSystem$val gridHeight = (rows * (InventoryScreen.CELL_HEIGHT + InventoryScreen.SPACING) - InventoryScreen.SPACING).coerceAtLeast(0f)</ID>
+    <ID>MaxLineLength:InventoryScreenModelTest.kt$InventoryScreenModelTest$private</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$"inventory.title"</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$InventoryRefusals.UNKNOWN_ITEM</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals("inventory.refused.inventory_full", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent&lt;UITextComponent&gt;()!!.key)</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals("inventory.refused.not_equippable", InventoryScreen.find(system.screen, InventoryScreen.STATUS)!!.getComponent&lt;UITextComponent&gt;()!!.key)</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$assertEquals(InventoryScreen.HELD_COLOR, button(InventoryScreen.SLOT_PREFIX + 1).getComponent&lt;UIButtonComponent&gt;()!!.normalColor)</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$val durability = InventoryScreen.find(system.screen, InventoryScreen.DURABILITY)!!.getComponent&lt;UITextComponent&gt;()!!</ID>
+    <ID>MaxLineLength:InventoryScreenSystemTest.kt$InventoryScreenSystemTest$val props = Properties().apply { File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:InventorySystem.kt$InventorySystem$if (old != null &amp;&amp; stack.count &gt; 1 &amp;&amp; inventory.slots.none { it == null }) return refuse(r, InventoryRefusals.INVENTORY_FULL)</ID>
     <ID>MaxLineLength:InventorySystem.kt$InventorySystem$val target = r.to.getComponent&lt;InventoryComponent&gt;()?.inventory ?: return refuse(r, InventoryRefusals.NO_INVENTORY)</ID>
     <ID>MaxLineLength:ItemDatabase.kt$ItemDatabase$fun</ID>
@@ -2050,6 +2088,7 @@
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$private fun list(items: List&lt;LuaValue&gt;): LuaTable</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$v.istable() -&gt; mapOf("x" to v.get("x").optdouble(Double.NaN), "y" to v.get("y").optdouble(Double.NaN), "z" to v.get("z").optdouble(Double.NaN))</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$val (phase, fn) = if (a.arg(3).isfunction()) "update" to a.checkfunction(3) else a.checkjstring(3) to a.checkfunction(4)</ID>
+    <ID>MaxLineLength:LuaScriptHostTest.kt$LuaScriptHostTest$"function onCreate(ctx)\n ctx.log.info(tostring(io) .. tostring(os) .. tostring(luajava) .. tostring(require) .. tostring(debug))\nend"</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.BASE_COLOR -&gt; { out[offset] = baseColor.x; out[offset + 1] = baseColor.y; out[offset + 2] = baseColor.z; out[offset + 3] = baseColor.w }</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.EMISSIVE_FACTOR -&gt; { out[offset] = emissiveFactor.x; out[offset + 1] = emissiveFactor.y; out[offset + 2] = emissiveFactor.z }</ID>
     <ID>MaxLineLength:MaterialAsset.kt$MaterialAsset.Companion$for (t in s.textures) material.textureFor(t.name)?.filePath?.let { tex[t.name] = AssetPaths.relativize(it, projectRoot) }</ID>
@@ -2140,6 +2179,7 @@
     <ID>MaxLineLength:ModelRenderer.kt$ModelRenderer$private val materialBinder = MaterialBinder { slot, texture -&gt; device().commandList().setTexture(slot, texture.rhi) }</ID>
     <ID>MaxLineLength:ModuleClassScan.kt$ModuleClassScan$return</ID>
     <ID>MaxLineLength:ModuleClassScan.kt$ModuleClassScan$val referenced = utf8.withIndex().filter { (index, text) -&gt; text != null &amp;&amp; index !in stringTargets }.map { it.value!! }</ID>
+    <ID>MaxLineLength:ModuleClassScanTest.kt$ModuleClassScanTest$val classes = listOf(ScanProbeEntry::class.java, ScanProbeBase::class.java, ScanProbeGame::class.java, anonymous).map(::info)</ID>
     <ID>MaxLineLength:ModuleClasspath.kt$ModuleClasspath$/** The kotlinx.serialization compiler plugin, a runtime dependency of the editor and the CLI only; null elsewhere. */</ID>
     <ID>MaxLineLength:ModuleClasspath.kt$ModuleClasspath$listOf(Engine::class.java, Vector3f::class.java, AABBf::class.java, CoroutineScope::class.java, KSerializer::class.java, Json::class.java, Unit::class.java)</ID>
     <ID>MaxLineLength:ModuleClasspath.kt$ModuleClasspath$private const val SERIALIZATION_PLUGIN_CLASS = "org/jetbrains/kotlinx/serialization/compiler/extensions/SerializationComponentRegistrar.class"</ID>
@@ -2296,6 +2336,18 @@
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent&lt;UIButtonComponent&gt;()?.labelKey = option.labelKey(value)</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$PauseMenu.find(menu, PauseMenu.OPTION_PREFIX + option.id)?.getComponent&lt;UIButtonComponent&gt;()?.labelKey = option.labelKey(valueOf(option))</ID>
     <ID>MaxLineLength:PauseMenu.kt$PauseMenuSystem$modalInput = inputContexts()?.push(InputContext.UI, MODAL_PRIORITY, ContextBlocking.ALL, owner = "pause-menu")</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$"${it.disabledColor} ${it.focusColor} ${it.labelColor} size=${it.fontSize} clickable=${it.onClick != null})"</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$"interactable=${it.interactable} opacity=${it.opacity} z=${it.zOrder} rect=${it.rect.x},${it.rect.y},${it.rect.w},${it.rect.h})"</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "canvas(sort=${it.sortOrder} ${it.scaleMode} ${it.referenceWidth}x${it.referenceHeight} match=${it.match} visible=${it.visible} modal=${it.modal})"</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "image(texture=${it.texturePath} tint=${it.tint} slices=${it.sliceLeft},${it.sliceTop},${it.sliceRight},${it.sliceBottom})"</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts += "text(key=${it.key}${text(it.key)} args=${it.args} color=${it.color} size=${it.fontSize} align=${it.alignX},${it.alignY} quantity=${it.quantity})"</ID>
+    <ID>MaxLineLength:PauseMenuIntrospection.kt$parts</ID>
+    <ID>MaxLineLength:PauseMenuOptionsTest.kt$PauseMenuOptionsTest$val system = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) }, settings = { attached })</ID>
+    <ID>MaxLineLength:PauseMenuSaveLoadTest.kt$PauseMenuSaveLoadTest$for</ID>
+    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest$listOf(pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { engine.systemManager.addSystem(it) }</ID>
+    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest$private fun interactable(name: String)</ID>
+    <ID>MaxLineLength:PauseMenuSharedSavesTest.kt$PauseMenuSharedSavesTest.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:PauseMenuSystemTest.kt$PauseMenuSystemTest$listOf(sim, pause, UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }), input).forEach { manager.addSystem(it) }</ID>
     <ID>MaxLineLength:Physics3DFactory.kt$Physics3DFactory$internal</ID>
     <ID>MaxLineLength:PhysicsBackends.kt$PhysicsBackends$if (backend == PhysicsBackend.JOLT) check(world is JoltPhysics3D) { "expected a Jolt world, got ${world::class.simpleName}" }</ID>
     <ID>MaxLineLength:PhysicsBindings.kt$SceneScriptPhysics$return RaycastHitImpl(hit.gameObject?.let { ScriptEntityImpl(it, env) }, Vector3f(hit.point), Vector3f(hit.normal), hit.fraction * from.distance(to))</ID>
@@ -2362,6 +2414,11 @@
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledKotlinScriptHost.&lt;no name provided&gt;$throw ScriptInstantiationException(listOf(ScriptError(path, null, null, cause.message ?: cause.toString(), cause)))</ID>
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledScripts$fun decodeIndex(bytes: ByteArray): Map&lt;String, String&gt;</ID>
     <ID>MaxLineLength:PrecompiledScripts.kt$PrecompiledScripts$fun encodeIndex(index: Map&lt;String, String&gt;): ByteArray</ID>
+    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$assertEquals(setOf(PrecompiledScripts.INDEX_PATH, PrecompiledScripts.artifactPath(key, "jar")), entries.keys, "one jar per distinct source")</ID>
+    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$private fun pack(result: KotlinScriptCooker.Result): Map&lt;String, ByteArray&gt;</ID>
+    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val cooked = cook("Assets/Scripts/Broken.kts" to "onUpdate { ctx, dt -&gt; notAFunction() }", "Assets/Scripts/Spinner.kts" to spinner)</ID>
+    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val cooked = cook("Assets/Scripts/Spinner.kts" to spinner, "Assets/Scripts/Copy.kts" to spinner, "Assets/Scripts/Note.lua" to "-- lua")</ID>
+    <ID>MaxLineLength:PrecompiledScriptsTest.kt$PrecompiledScriptsTest$val unsupported = androidUnsupportedScripts(listOf("Assets/Scripts/A.kts", "Assets/Scripts/B.lua", "Assets/Scripts/Hud.ts", "Assets/Scripts/Util.js"))</ID>
     <ID>MaxLineLength:Prediction.kt$ClientPredictor$else</ID>
     <ID>MaxLineLength:Prediction.kt$ClientPredictor$if (posOffset &gt;= 0) for (i in 0 until 3) visual[posOffset + i] += Quantize.toInt(correction[i], TransformReplicator.POS_SCALE)</ID>
     <ID>MaxLineLength:Prediction.kt$InputCommand$/** One fixed-step input of a client. [seq] increases by one per client fixed step; [viewTick] is the server tick the client was rendering (×16). */</ID>
@@ -2534,6 +2591,9 @@
     <ID>MaxLineLength:ProjectScripts.kt$ProjectScripts.RegisterHooks$val system = ProjectScriptSystem(name, required, systemPhase, update, services, log, events(entry)) { failAtRun(entry, it) }</ID>
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$.</ID>
     <ID>MaxLineLength:ProjectStrings.kt$ProjectStrings$return</ID>
+    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertEquals(listOf("strings/game/strings.properties", "strings/game/strings_fr.properties"), inputs.map { it.relativePath })</ID>
+    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$assertTrue(packer.pack(Project(name = "Tetris", projectPath = file.absolutePath, defaultScene = "", scenesPath = emptyList()), onlyReferenced = false))</ID>
+    <ID>MaxLineLength:ProjectStringsTest.kt$ProjectStringsTest$val project = Project(name = "Marble", projectPath = File(projectDir, "Marble.skateproject").path, defaultScene = "", scenesPath = emptyList())</ID>
     <ID>MaxLineLength:ProjectSurfaceTypesTest.kt$ProjectSurfaceTypesTest$for (j in 0 until TrailStore.TILE_TEXELS) for (i in 0 until TrailStore.TILE_TEXELS) t.surfaceAt(i, j)?.let { seen += it.id }</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$else -&gt; { stamps = emptyMap(); val had = current.isNotEmpty() || failures.isNotEmpty(); if (had) load(emptyList()); had }</ID>
     <ID>MaxLineLength:ProjectSurfaces.kt$ProjectSurfaces$if</ID>
@@ -2762,6 +2822,12 @@
     <ID>MaxLineLength:ScenePhysicsQueries.kt$ScenePhysicsQueries.Companion$internal</ID>
     <ID>MaxLineLength:ScenePhysicsQueries.kt$ScenePhysicsQueries.Companion.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:SceneScripts.kt$SceneScripts$ScriptingSystem(logger, events, services, projectRoot = projectRoot, compileExecutor = SAME_THREAD, readBytes = readBytes, hosts = hosts)</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$assertEquals(setOf("Assets/Scripts/Broken.lua", "Assets/Scripts/Missing.lua"), runner.errors.map { it.path }.toSet())</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$readBytes = { "function onUpdate(ctx, dt) ctx.log.info(tostring(ctx.input.isActionDown('Jump'))) end".toByteArray() }</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Ghost").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Missing.lua")))</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject("Reader").addComponent(Transform()).addComponent(ScriptComponent("Assets/Scripts/Reader.lua")))</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$scene.addChild(GameObject(path.substringAfterLast('/')).addComponent(Transform()).addComponent(ScriptComponent(path)))</ID>
+    <ID>MaxLineLength:SceneScriptsTest.kt$SceneScriptsTest$val (scene, runner) = scripts(mapOf("Assets/Scripts/Hello.lua" to "function onUpdate(ctx, dt) ctx.log.info('tick') end"))</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$OutdatedSchemaException$"This ${kind.label} was saved by an older Skate version (format $found, current ${kind.currentSchema}) and can no "</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$OutdatedSchemaException$/** No upgrade-on-load code while the engine is a work in progress (GameEngine.md rule 8). The message is shown to the user as is. */</ID>
     <ID>MaxLineLength:SchemaMigrations.kt$SchemaMigrations.Companion$// v0 -&gt; v1 only adds the schema field. Later layout changes bump the schema without a migration (rule 8), so older</ID>
@@ -2772,6 +2838,7 @@
     <ID>MaxLineLength:ScriptApi.kt$ScriptScatterItem$*</ID>
     <ID>MaxLineLength:ScriptApi.kt$ScriptScene$*</ID>
     <ID>MaxLineLength:ScriptApi.kt$ScriptScene$/** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */</ID>
+    <ID>MaxLineLength:ScriptAsyncCompileTest.kt$ScriptAsyncCompileTest$val scene = Scene().also { it.addChild(GameObject("s").apply { addComponent(ScriptComponent(script.path)) }) }</ID>
     <ID>MaxLineLength:ScriptBindings.kt$ScriptFacades$?:</ID>
     <ID>MaxLineLength:ScriptBindings.kt$ScriptFacades$fun</ID>
     <ID>MaxLineLength:ScriptBindings.kt$ScriptFacades$fun create(name: String, go: GameObject, env: ScriptFacadeEnv = NoFacadeEnv): Any?</ID>
@@ -2779,6 +2846,14 @@
     <ID>MaxLineLength:ScriptBindings.kt$ScriptFacades$registerWithEnv(ScriptNavAgent::class) { go, env -&gt; go.getComponent&lt;NavAgentComponent&gt;()?.let { NavAgentFacade(it, go, env) } }</ID>
     <ID>MaxLineLength:ScriptBindings.kt$ScriptSceneImpl$override fun destroy(entity: ScriptEntity): Boolean</ID>
     <ID>MaxLineLength:ScriptBindings.kt$ScriptSceneSwitcher$/** Engine-side scene switching. [request] returns whether a scene with that name exists; the switch itself is deferred. */</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertContains(labels(at(kotlin, "onUpdate { ctx, dt -&gt;\n val p = ctx.entity.transform.position\n p.| }")), "normalize")</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals("info(message: string): void", at(ts, "function onCreate(ctx) { ctx.log.| }").first { it.label == "info" }.signature)</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals("info(message: string): void", reference.getValue("ScriptLog").members.first { it.name == "info" }.signature)</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals(0, assertNotNull(kotlin.signatureHelp(request("onCreate { ctx -&gt; ctx.scene.find(|"))).activeParameter)</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertEquals(listOf("name"), lua.signatureHelp(request("function onCreate(ctx) ctx.input.action(|)"))!!.parameters)</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertTrue(at(kotlin, "onUpdate { ctx, dt -&gt; ctx.entity.transform.position.x +| }").none { it.kind == CompletionKind.PROPERTY })</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$assertTrue(labels(items).containsAll(listOf("entity", "scene", "input", "physics", "events", "time", "log", "state")))</ID>
+    <ID>MaxLineLength:ScriptCompletionTest.kt$ScriptCompletionTest$val items = service.request(CompletionRequest("a.lua", text, text.indexOf("log.") + 4)).result.get(10, TimeUnit.SECONDS)</ID>
     <ID>MaxLineLength:ScriptDataComponent.kt$ScriptDataComponentSerializer$is Vector3f -&gt; JsonObject(mapOf("x" to JsonPrimitive(v.x), "y" to JsonPrimitive(v.y), "z" to JsonPrimitive(v.z)))</ID>
     <ID>MaxLineLength:ScriptDataComponent.kt$ScriptDataComponentSerializer$val obj = json.decodeJsonElement() as? JsonObject ?: throw SerializationException("ScriptDataComponent: expected an object")</ID>
     <ID>MaxLineLength:ScriptDataComponent.kt$ScriptDataComponentSerializer$val values = (obj["values"] as? JsonObject)?.mapNotNull { (k, v) -&gt; fromJson(v)?.let { k to it } }?.toMap().orEmpty()</ID>
@@ -2789,14 +2864,30 @@
     <ID>MaxLineLength:ScriptDataComponent.kt$ScriptFieldKind.Companion$/** A [Vector3f] copy, or a map with numeric `x`, `y` and `z` (a Lua table or a JavaScript object); else null. */</ID>
     <ID>MaxLineLength:ScriptHooks.kt$ScriptHooks$/** Calls [handler] with the payload of each engine event called [event] (`trick.completed`, `inventory.added`, …). */</ID>
     <ID>MaxLineLength:ScriptHooks.kt$ScriptHooks$fun</ID>
+    <ID>MaxLineLength:ScriptHostRegistrationTest.kt$ScriptHostRegistrationTest$/** A platform replaces a language's host (Android: dex scripts, no compiler); the compiler host is built only when used. */</ID>
+    <ID>MaxLineLength:ScriptHostRegistrationTest.kt$ScriptHostRegistrationTest.FakeHost$override fun load(source: ScriptSource): ScriptLoadResult</ID>
+    <ID>MaxLineLength:ScriptInputContextsTest.kt$ScriptInputContextsTest$val component = ScriptComponent("ctx.lua").also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }</ID>
     <ID>MaxLineLength:ScriptModule.kt$ScriptModule$*</ID>
+    <ID>MaxLineLength:ScriptParametersTest.kt$ScriptParametersTest$assertEquals(listOf("old", "older"), ScriptParameters.undeclared(declared, linkedMapOf("old" to "1", "speed" to "2", "older" to "3")))</ID>
+    <ID>MaxLineLength:ScriptRandomTest.kt$ScriptRandomTest$assertNotEquals(List(5) { RandomService(3).stream("dice").nextInt(1000) }, List(5) { RandomService(4).stream("dice").nextInt(1000) })</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$/** Queues [ScriptUiEvents.FOCUS_CHANGED] (focus moved [from] one widget [to] another; null for none), sent like [post]. */</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$Compiled</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$logSink(LogLevel.INFO, "[${instance.component.path}] Compiled in ${"%.1f".format(Locale.ROOT, seconds)} s, running")</ID>
     <ID>MaxLineLength:ScriptRuntime.kt$ScriptRuntime$val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }</ID>
+    <ID>MaxLineLength:ScriptRuntimeTest.kt$ScriptRuntimeTest$FakeHost(mapOf("bad.fake" to { Recorder("bad", calls, failOnUpdate = true) }, "ok.fake" to { Recorder("ok", calls) }))</ID>
+    <ID>MaxLineLength:ScriptRuntimeTest.kt$ScriptRuntimeTest.Recorder$private</ID>
     <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$return Project(name = "Game", projectPath = file.absolutePath, defaultScene = sceneFile.absolutePath, scenesPath = listOf(sceneFile.absolutePath))</ID>
     <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$sceneFile.writeText(Serializer(AssetPaths().apply { projectRoot = dir.absoluteFile }).encodeFile(FileKind.SCENE, scene))</ID>
     <ID>MaxLineLength:ScriptSourcesPackedTest.kt$ScriptSourcesPackedTest$val scene = Scene("Main").apply { addChild(GameObject("Picker").addComponent(ScriptComponent(picker.absolutePath))) }</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$listOf(wheel.compression, wheel.steerAngle, wheel.angularVelocity, wheel.rotationAngle, wheel.load, wheel.longitudinalSlip, wheel.lateralSlip)</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$val go = GameObject("Car").addComponent(Transform(Vector3f(), Vector3f(1f), Vector3f(0f, yawDegrees, 0f))).addComponent(vehicle)</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$vehicle.wheelStates = listOf(WheelState().apply { grounded = true; compression = 0.25f }, WheelState(), WheelState(), WheelState())</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest$vehicle.wheelStates[1].apply { grounded = true; compression = 0.12f; steerAngle = 0.3f; angularVelocity = 5f; rotationAngle = 1f; load = 2500f; longitudinalSlip = 0.1f; lateralSlip = 0.05f }</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.&lt;no name provided&gt;$override</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override fun raycastAll(from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?)</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override fun shapeCast(shape: ColliderShape, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): PhysicsHit?</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$override</ID>
+    <ID>MaxLineLength:ScriptVehiclePhysicsTest.kt$ScriptVehiclePhysicsTest.FakeQueries$private</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$/** Sends `ui.focus_changed` ([from] lost focus, [to] has it; null for none) before the scripts' next update; ignored outside Play. */</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$/** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */</ID>
     <ID>MaxLineLength:ScriptingSystem.kt$ScriptingSystem$GameplayEventBindings.types.forEach { type -&gt; eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) } }</ID>
@@ -2944,6 +3035,9 @@
     <ID>MaxLineLength:SoundImportSettings.kt$SoundImportSettings$var end = if (s.loopEnd &gt; 0f) (s.loopEnd.toDouble() * sampleRate).roundToLong() else totalFrames ?: Long.MAX_VALUE</ID>
     <ID>MaxLineLength:SoundImportSettings.kt$fun readSoundImportSettings(sound: File): SoundImportSettings</ID>
     <ID>MaxLineLength:SoundLoader.kt$SoundLoader$"SoundBuffer: Loaded '${file.path}' - ${audio.channels} channels, ${audio.sampleRate}Hz, ${audio.bitsPerSample} bits"</ID>
+    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$val gameplay = Simulation { detailedAtStart = terrain.runtime.heightField!!.isDetailed(300f, -200f) &amp;&amp; terrain.runtime.heightField!!.isDetailed(380f, -200f) }</ID>
+    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$val terrain = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())</ID>
+    <ID>MaxLineLength:SpawnLoadingSystemTest.kt$SpawnLoadingSystemTest$world.addChild(GameObject("Player").addComponent(Transform().apply { worldMatrix.translation(300f, 0f, -200f) }).addComponent(StreamingFocus()))</ID>
     <ID>MaxLineLength:SpotFollow.kt$SpotFollow$/** Stands at the spot nearest the target, then follows it from that side within a distance range, at the spot's height. */</ID>
     <ID>MaxLineLength:SpotFollow.kt$SpotFollow$fun</ID>
     <ID>MaxLineLength:SpriteAtlas.kt$SpriteAtlas$require</ID>
@@ -3314,6 +3408,8 @@
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("${side}Arm", 0.1f * s, 0f, 0f, bone("${side}ForeArm", 0.25f * s, 0f, 0f, bone("${side}Hand", 0.25f * s, 0f, 0f)))</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("${side}Leg", 0f, -0.45f, 0f, bone("${side}Foot", 0f, -0.45f, 0f, bone("${side}ToeBase", 0f, -0.05f, 0.12f)))</ID>
     <ID>MaxLineLength:TestHumanoid.kt$TestHumanoid$bone("Spine2", 0f, 0.12f, 0f, bone("Neck", 0f, 0.15f, 0f, bone("Head", 0f, 0.1f, 0f)), arm("Left", 1f), arm("Right", -1f))</ID>
+    <ID>MaxLineLength:TestJvmScriptCacheTest.kt$TestJvmScriptCacheTest$/** The build points every test JVM at build/kts-cache, so script tests after the first fork skip the Kotlin compiler. */</ID>
+    <ID>MaxLineLength:TestJvmScriptCacheTest.kt$TestJvmScriptCacheTest$val dir = assertNotNull(SharedScriptCache.configuredDir(), "the build sets ${SharedScriptCache.PROPERTY} for test JVMs")</ID>
     <ID>MaxLineLength:TestLaunchers.kt$TestLaunchers$/** Writes a placeholder of jpackage's layout (`&lt;name&gt;.exe`, `app/`, `runtime/`) and records each request in [calls]. */</ID>
     <ID>MaxLineLength:TestLaunchers.kt$TestLaunchers$fun</ID>
     <ID>MaxLineLength:TextureCompositor.kt$TextureCompositor$draw(cmd, program, input, layerPipelines, texture, layer.baseToLayer(transform), layer.opacity.coerceAtMost(1f), clip = true)</ID>
@@ -3424,10 +3520,20 @@
     <ID>MaxLineLength:UiEvents.kt$UiFocusChanged$/** Keyboard/gamepad/pointer focus moved; either side is null when nothing had or has focus. Published once per frame. */</ID>
     <ID>MaxLineLength:UiInput.kt$UiActions$if</ID>
     <ID>MaxLineLength:UiLayout.kt$UiLayout$fun</ID>
+    <ID>MaxLineLength:UiLayoutTest.kt$UiLayoutTest$assertEquals(1.5f, UiCanvasScaler.scale(UiScaleMode.CONSTANT_PHYSICAL, 1920f, 1080f, 800f, 600f, dpiScale = 1.5f))</ID>
+    <ID>MaxLineLength:UiLayoutTest.kt$UiLayoutTest$val group = UiLayoutGroup(UiLayoutKind.VERTICAL, paddingLeft = 10f, paddingTop = 10f, paddingRight = 10f, spacing = 5f)</ID>
+    <ID>MaxLineLength:UiManualAuthoringTest.kt$UiManualAuthoringTest$val canvas = GameObject("Canvas").apply { addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL)) }</ID>
+    <ID>MaxLineLength:UiManualAuthoringTest.kt$UiManualAuthoringTest$val outer = GameObject("Outer").apply { addComponent(UICanvasComponent(scaleMode = UiScaleMode.CONSTANT_PIXEL)) }</ID>
     <ID>MaxLineLength:UiMap.kt$MapTransform$val</ID>
     <ID>MaxLineLength:UiMap.kt$UiMapSystem$return if (go.parent == null || go.parent === scene) position.set(t.translation) else t.worldMatrix.getTranslation(position)</ID>
     <ID>MaxLineLength:UiMap.kt$fun</ID>
+    <ID>MaxLineLength:UiMapTest.kt$UiMapTest$val close = GameObject("Close").apply { addComponent(UIElementComponent()); addComponent(UIButtonComponent("y")) }</ID>
     <ID>MaxLineLength:UiNavigationActions.kt$UiNavigationActions$if (map.definition(id) == null) map.define(ActionDefinition(id, ui, "Navigation", defaults = defaults.toList()))</ID>
+    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$UiEditing.drag(e, start, UiHandle.ANCHOR_MIN, parent.x + parent.w * 0.02f, parent.y + parent.h * 0.51f, snap = 10f)</ID>
+    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$UiNodeSpec(1, e.anchorMinX, e.anchorMinY, e.anchorMaxX, e.anchorMaxY, e.pivotX, e.pivotY, e.x, e.y, e.width, e.height)</ID>
+    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$assertEquals(UiHandle.ANCHOR_MAX, UiEditing.hitGizmo(offset, p, 2f, 1f, 4f))</ID>
+    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$val e = UIElementComponent().placed(0.5f, 0.5f, 0f, 0f, 200f, 100f).also { it.rect = UiRectF(400f, 200f, 200f, 100f) }</ID>
+    <ID>MaxLineLength:UiRectGizmoMathTest.kt$UiRectGizmoMathTest$val offset = UIElementComponent().placed(0f, 0f, 300f, 300f, 50f, 50f).also { it.rect = UiRectF(300f, 300f, 50f, 50f) }</ID>
     <ID>MaxLineLength:UiRenderSystem.kt$UiButtonVisual$/** Which colour a button shows. Pressed only while the pointer is still over it; keyboard/gamepad focus counts as hover. */</ID>
     <ID>MaxLineLength:UiRenderSystem.kt$UiRenderSystem$fill(list, UiWidgetMath.fraction(s.value, s.min, s.max), UiFillDirection.LEFT_TO_RIGHT, x, y, w, h, s.fillColor, o)</ID>
     <ID>MaxLineLength:UiRenderSystem.kt$UiRenderSystem$if (b.labelKey.isNotEmpty()) label(list, expand(strings.getString(b.labelKey)), x, y, w, h, b.fontSize * scale, 0.5f, 0.5f, b.labelColor, n.opacity)</ID>
@@ -3442,6 +3548,10 @@
     <ID>MaxLineLength:UiSystems.kt$UiInputSystem$val modalOpen = !authoring() &amp;&amp; all.any { it.getComponent&lt;UICanvasComponent&gt;()?.let { c -&gt; c.visible &amp;&amp; c.modal } == true }</ID>
     <ID>MaxLineLength:UiSystems.kt$UiLayoutSystem$val rects = UiLayout.resolve(UiTree.spec(canvasGo), canvas.width, canvas.height, UiTree.hasRootElement(canvasGo))</ID>
     <ID>MaxLineLength:UiSystems.kt$getComponent&lt;UIButtonComponent&gt;() != null || getComponent&lt;UISliderComponent&gt;() != null || getComponent&lt;UIListComponent&gt;() != null</ID>
+    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$addComponent(UICanvasComponent(scaleMode = UiScaleMode.SCALE_WITH_SCREEN, referenceWidth = 500f, referenceHeight = 250f))</ID>
+    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$private fun nav(vararg d: UiDirection, confirm: Boolean = false)</ID>
+    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest$private</ID>
+    <ID>MaxLineLength:UiSystemsTest.kt$UiSystemsTest.&lt;no name provided&gt;$override</ID>
     <ID>MaxLineLength:UiTree.kt$UiTree$/** Layout spec for the canvas subtree; hidden elements are still laid out so toggling visibility never shifts siblings. */</ID>
     <ID>MaxLineLength:UiTree.kt$UiTree$/** Whether the canvas object carries its own rect, which is then anchored inside the screen instead of filling it. */</ID>
     <ID>MaxLineLength:UiTree.kt$UiTree$private</ID>
@@ -4870,6 +4980,7 @@
     <ID>UnusedParameter:KeyListener.kt$KeyListener$window: Long</ID>
     <ID>UnusedParameter:MouseListener.kt$MouseListener$mods: Int</ID>
     <ID>UnusedParameter:MouseListener.kt$MouseListener$window: Long</ID>
+    <ID>UnusedPrivateProperty:ContainerScreenSystemTest.kt$ContainerScreenSystemTest$private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }</ID>
     <ID>UseCheckOrError:AssetsManager.kt$AssetsManager$throw IllegalStateException("attachAsyncLoading() was not called")</ID>
     <ID>UseCheckOrError:AudioSystem.kt$AudioSystem$throw IllegalStateException("sound buffer not loaded")</ID>
     <ID>UseCheckOrError:FakeAssetCodec.kt$FakeAssetCodec$throw IllegalStateException("bad $path")</ID>
@@ -4885,6 +4996,7 @@
     <ID>VariableNaming:SkyDomeRenderer.kt$SkyDomeRenderer$val R = 1f / (rings - 1).toFloat()</ID>
     <ID>VariableNaming:SkyDomeRenderer.kt$SkyDomeRenderer$val S = 1f / (sectors - 1).toFloat()</ID>
     <ID>WildcardImport:ComponentType.kt$import com.pafoid.skate.engine.ui.*</ID>
+    <ID>WildcardImport:ExportedGameSettingsTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:ExportedReferencesTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:GameJarLocatorTest.kt$import org.junit.jupiter.api.Assertions.*</ID>
     <ID>WildcardImport:PluralRulesTest.kt$import com.pafoid.skate.engine.core.PluralCategory.*</ID>
