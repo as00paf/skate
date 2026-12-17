@@ -1,6 +1,6 @@
 id: PHY-73
 title: Jolt native blocked by Windows Smart App Control: find a workaround
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: 
