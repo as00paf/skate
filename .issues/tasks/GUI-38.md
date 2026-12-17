@@ -1,6 +1,6 @@
 id: GUI-38
 title: Screen aspect ratio handled properly (game UI, viewport, editor)
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: CB-2

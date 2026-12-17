@@ -1,8 +1,8 @@
 id: NET-27
 title: NET-22c: owner-authoritative movement, setOwner, client spawner, kinematic proxies
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-online
 deps: NET-25, SCR-43
 note: 
 created: 2026-12-17
