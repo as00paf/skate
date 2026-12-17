@@ -92,7 +92,7 @@ class ColliderGizmo(
     private fun worldOf(go: GameObject): Matrix4f? = go.getComponent<Transform>()?.worldMatrix
 
     private fun handleSize(position: Vector3f, camera: CameraComponent, cameraPosition: Vector3f): Float =
-        GizmoMath.gizmoSize(camera.isOrthographic, cameraPosition.distance(position), camera.fov, camera.zoom, camera.viewportHeight, HANDLE_SCREEN_FRACTION)
+        GizmoMath.gizmoSize(camera, cameraPosition.distance(position), HANDLE_SCREEN_FRACTION)
 
     private fun pick(
         targets: List<Collider3D>, world: Matrix4f, ray: Ray, camera: CameraComponent, cameraPosition: Vector3f,

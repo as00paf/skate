@@ -34,6 +34,9 @@ class EditorCamera(
         camera.nearPlane = sceneCamera.nearPlane
         camera.farPlane = sceneCamera.farPlane
         camera.zoom = sceneCamera.zoom
+        camera.fovAxis = sceneCamera.fovAxis
+        camera.referenceAspect = sceneCamera.referenceAspect
+        camera.orthoSize = sceneCamera.orthoSize
     }
 
     fun update(dt: Float) {
