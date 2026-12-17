@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.EngineAction
+import com.pafoid.skate.engine.input.InputTimeline
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -53,7 +54,11 @@ class EditorLaunchStartupTest {
     private val executor = WorkerStepExecutor()
     private val undo = UndoRedoManager(events, logger)
     private val playMode = PlayModeHandler(engine, undo).also { it.init() }
-    private val startup = EditorLaunchStartup(events, settings, sceneManager, undo, logger)
+    private val handedInput = mutableListOf<InputTimeline>()
+    private val startup = EditorLaunchStartup(events, settings, sceneManager, undo, logger) { timeline, onStarted ->
+        handedInput += timeline
+        playMode.playInputAtNextPlay(timeline, onStarted)
+    }
     private val launchRequests = mutableListOf<ProjectEvent.LaunchProjectRequested>()
     private val sceneAtPlay = mutableListOf<String?>()
 
@@ -169,5 +174,40 @@ class EditorLaunchStartupTest {
 
         assertEquals("Launched", projects.currentProject?.name)
         assertEquals(file.canonicalFile, settings.lastProjectFile()?.canonicalFile)
+    }
+
+    @Test
+    fun Start_WithInput_HandsTheTimelineToPlay_RelativeToTheProject() {
+        val file = createProjects()
+        File(file.parentFile, "jump.jsonl").writeText(
+            "{\"t\": 0.5, \"action\": \"jump\", \"press\": true}\n" +
+                "{\"t\": 0.8, \"action\": \"jump\", \"press\": false}\n",
+        )
+
+        startup.start(EditorLaunch(project = file.path, play = true, input = "jump.jsonl"))
+        executor.runAll()
+        playMode.update()
+
+        assertEquals(2, handedInput.single().events.size)
+        assertEquals(PlayMode.PLAYING, playMode.controller.mode)
+        val lines = launchLines()
+        assertTrue(lines.any { it.contains("input timeline: 2 events from jump.jsonl") }, lines.toString())
+        playMode.controller.stop()
+    }
+
+    @Test
+    fun Start_WithMissingInput_LogsIt_AndStillPlays() {
+        val file = createProjects()
+
+        startup.start(EditorLaunch(project = file.path, play = true, input = "nope.jsonl"))
+        executor.runAll()
+        playMode.update()
+
+        assertTrue(handedInput.isEmpty())
+        assertEquals(PlayMode.PLAYING, playMode.controller.mode)
+        val lines = launchLines()
+        val notPlayed = lines.any { it.contains("input timeline not played") && it.contains("nope.jsonl") }
+        assertTrue(notPlayed, lines.toString())
+        playMode.controller.stop()
     }
 }
