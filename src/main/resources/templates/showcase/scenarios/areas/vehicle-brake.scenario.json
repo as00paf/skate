@@ -1,0 +1,44 @@
+{
+  "name": "Showcase Vehicle: showcase.brake stops the car well short of where coasting or the assist would",
+  "scene": "FeatureShowcase",
+  "frames": 300,
+  "input": [
+    {
+      "frame": 60,
+      "action": "showcase.drive",
+      "value": 1
+    },
+    {
+      "frame": 120,
+      "action": "showcase.drive",
+      "value": 0
+    },
+    {
+      "frame": 120,
+      "action": "showcase.brake",
+      "press": true
+    },
+    {
+      "frame": 180,
+      "action": "showcase.brake",
+      "press": false
+    }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Vehicle] Car": {
+        "min": [
+          7.8,
+          0.3,
+          2.6
+        ],
+        "max": [
+          8.2,
+          0.8,
+          4.2
+        ]
+      }
+    }
+  }
+}
