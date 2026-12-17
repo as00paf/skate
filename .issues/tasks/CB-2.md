@@ -1,8 +1,8 @@
 id: CB-2
 title: CrashBang! vertical slice playable
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gamedev
 deps: CB-1
 note: 
 created: 2026-12-14
