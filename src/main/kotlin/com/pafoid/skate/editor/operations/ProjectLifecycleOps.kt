@@ -281,7 +281,9 @@ object ExportOps {
                 if (android && args.androidFormat == AndroidFormat.AAB) {
                     File(result.outputDir, AndroidExport.playIconName(project)).takeIf { it.isFile }?.let { put("playIcon", it.path) }
                 }
-                putJsonArray("warnings") { result.warnings.forEach { add(JsonPrimitive(it.toString())) } }
+                putJsonArray("warnings") {
+                    result.warnings.forEach { add(JsonPrimitive(ExportDetailText.english(it))) }
+                }
             })
         }
     }

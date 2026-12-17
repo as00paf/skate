@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.export.android.ApkSigning
+import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.ExportFailure
@@ -25,6 +26,7 @@ import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
@@ -130,6 +132,22 @@ class LifecycleOpsTest {
         val result = ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to out.path)
         assertTrue(File(out, "game.bin").isFile, "$result")
         assertTrue(failed(ExportOps.export, "target" to "PS9").contains("must be one of"))
+    }
+
+    @Test
+    fun Export_PrintsEachWarningsMessage_NotTheNoticeObject() {
+        // Jolt gives PHYSICS_JOLT_FALLBACK, read from the assets strings as the CLI and MCP print it.
+        val project = session.project
+        project.physicsBackend = PhysicsBackend.JOLT
+        val result = try {
+            ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to File(dir, "ExportWarnings").path)
+        } finally {
+            project.physicsBackend = PhysicsBackend.BULLET
+        }
+        val warnings = result["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val jolt = "Jolt physics is selected. The game falls back to Bullet if Jolt can't load."
+        assertTrue(jolt in warnings, "$warnings")
+        assertTrue(warnings.none { "ExportNotice" in it || "lbl.export" in it }, "$warnings")
     }
 
     @Test
