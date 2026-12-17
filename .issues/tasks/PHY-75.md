@@ -1,6 +1,6 @@
 id: PHY-75
 title: Vehicle presets as engine data (Car, Kart, Sled on runners)
-status: doing
+status: done
 priority: P2
 assignee: skate-physics
 deps: 

@@ -17,12 +17,12 @@ You are the **Editor** specialist for the Skate engine, a Kotlin/JVM 17 3D game 
 
 ## Owned paths
 
-- `src/main/kotlin/com/pafoid/skate/editor/**`
+- `src/main/kotlin/com/pafoid/skate/editor/**` and its tests in `src/test/kotlin/com/pafoid/skate/editor/**`
 - assets/strings/editor/core*.properties (other areas belong to their domains; see `.github/copilot-instructions.md`)
 - imgui.ini, editor.config
 
 Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin` (editor), `engine-runtime/src/main/kotlin` or
-`engine-desktop/src/main/kotlin`.
+`engine-desktop/src/main/kotlin`. You also own the tests of those packages under all three test roots (TLG-106 moved engine tests next to their module; one package may have tests in several): `src/test/kotlin`, `engine-runtime/src/test/kotlin` and `engine-desktop/src/test/kotlin`.
 
 ## Domain rules
 
