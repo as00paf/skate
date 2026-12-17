@@ -19,9 +19,10 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
     private val vertexSource = GlslToGles.translate(desc.vertexSource, depthClampFallback, version)
     private val fragmentSource = GlslToGles.translate(desc.fragmentSource, glslVersion = version)
 
-    var program: Int = build()
-        private set
-    val params = GlUniformWriter(device.api, device.programs, program)
+    val params = GlUniformWriter(device.api, device.programs, build())
+
+    /** The linked program: [params] holds the only copy of the name, so [restore] updates both at once. */
+    val program: Int get() = params.program
     private val blocks = LinkedHashMap<String, Int>()
     private var closed = false
 
@@ -38,12 +39,11 @@ internal class GlesShader(private val device: GlesDevice, override val desc: Sha
         return true
     }
 
-    override fun lose() {
-        program = 0
-    }
+    /** The old name stays until [restore] relinks: nothing reads it while the context is lost, and [close] skips it. */
+    override fun lose() = Unit
 
     override fun restore() {
-        program = build()
+        val program = build()
         for ((name, binding) in blocks) {
             api.uniformBlockBinding(program, api.getUniformBlockIndex(program, name), binding)
         }

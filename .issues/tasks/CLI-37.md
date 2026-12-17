@@ -1,6 +1,6 @@
 id: CLI-37
 title: Export op prints warning messages, not ExportNotice(...) objects
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 

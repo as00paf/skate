@@ -29,7 +29,9 @@ object ProjectSurfaces {
     var pollIntervalMs: Long = 2000
     var clock: () -> Long = System::currentTimeMillis
 
-    private var source: Any? = null
+    /** The project folder's path or the pack's resolver; [reset] drops it so a closed pack is not kept reachable. */
+    internal var source: Any? = null
+        private set
     private var stamps: Map<String, Pair<Long, Long>> = emptyMap()
     private var pending: Map<String, Pair<Long, Long>>? = null
     private var lastPoll = Long.MIN_VALUE
