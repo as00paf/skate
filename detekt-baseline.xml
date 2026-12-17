@@ -204,7 +204,6 @@
     <ID>EmptyFunctionBlock:DebugRendererCapacityTest.kt$DebugRendererCapacityTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:EditorDialogTest.kt$EditorDialogTest.FakeDialog${}</ID>
     <ID>EmptyFunctionBlock:EditorDialogTest.kt$EditorDialogTest.FakeWindow${}</ID>
-    <ID>EmptyFunctionBlock:FakeGlesApi.kt$FakeGlesApi${}</ID>
     <ID>EmptyFunctionBlock:FakeRhiDevice.kt$FakeRhiDevice${}</ID>
     <ID>EmptyFunctionBlock:FakeRhiDevice.kt$FakeRhiDevice.Layout${}</ID>
     <ID>EmptyFunctionBlock:FeatureShowcaseWalkerTest.kt$FeatureShowcaseWalkerTest.StillCharacter${}</ID>
@@ -3007,30 +3006,6 @@
     <ID>MaxLineLength:FakeActions.kt$FakeActions.Companion$values = mapOf(SkateActions.TRICK_X to x, SkateActions.TRICK_Y to y, SkateActions.FRONT_X to fx, SkateActions.FRONT_Y to fy)</ID>
     <ID>MaxLineLength:FakeDecoders.kt$FakeImageDecoder$class</ID>
     <ID>MaxLineLength:FakeDecoders.kt$FakeImageDecoder$override fun decode(encoded: ByteBuffer, flip: Boolean, channels: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$buffers.clear()</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$for (row in 0 until height) region.copyInto(image, ((y + row) * levelWidth + x) * texel, row * width * texel, (row + 1) * width * texel)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$if (cap == Gles.DEBUG_OUTPUT &amp;&amp; !version.contains("3.2") &amp;&amp; "GL_KHR_debug" !in extensions) error = Gles.INVALID_ENUM</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$if (pname == Gles.COMPILE_STATUS &amp;&amp; failCompile != null &amp;&amp; sources.getValue(shader).contains(failCompile!!)) Gles.FALSE else 1</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$if (target == Gles.ELEMENT_ARRAY_BUFFER) elementBuffers[boundVertexArray] = buffer else boundBuffer[target] = buffer</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun bindFramebuffer(target: Int, framebuffer: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun blendFuncSeparate(srcRgb: Int, dstRgb: Int, srcAlpha: Int, dstAlpha: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun blitFramebuffer(srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun bufferData(target: Int, data: ByteBuffer, usage: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun bufferData(target: Int, size: Long, usage: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun drawArraysInstanced(mode: Int, first: Int, count: Int, instances: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun drawElements(mode: Int, count: Int, type: Int, offset: Long)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun drawElementsInstanced(mode: Int, count: Int, type: Int, offset: Long, instances: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun getQueryObjectui(query: Int, pname: Int): Int</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun getUniformBlockIndex(program: Int, name: String)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun getUniformLocation(program: Int, name: String): Int</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun texParameterf(target: Int, pname: Int, value: Float)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun texParameteri(target: Int, pname: Int, value: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$private fun bound2D(target: Int)</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$private fun bytes(data: ByteBuffer?): ByteArray?</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi$vertexArrays.clear()</ID>
-    <ID>MaxLineLength:FakeGlesApi.kt$FakeGlesApi.Companion$Gles.COMPRESSED_RGB8_ETC2</ID>
     <ID>MaxLineLength:FakeMocapTool.kt$FakeMocapTool$FakeProcess(listOf("""{"progress":0.5}""", "not json", """{"progress":1.0}""", """{"done":true,"frames":3,"detected":3}"""))</ID>
     <ID>MaxLineLength:FakeMocapTool.kt$FakeMocapTool$FakeProcess(listOf("""{"progress":1.0}""", """{"done":true,"frames":$total,"step":2,"count":${(total + 1) / 2}}"""))</ID>
     <ID>MaxLineLength:FakeMocapTool.kt$FakeMocapTool$FakeProcess(listOf("""{"python":"3.11.9","mediapipe":"$mediapipe","opencv":"4.10.0","api":"$api"$model}"""))</ID>
@@ -3878,56 +3853,6 @@
     <ID>MaxLineLength:GlesBlockTextureGpuTest.kt$GlesBlockTextureGpuTest.Readback$private val pipeline = device.createPipeline(PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE).desc(shader, layout))</ID>
     <ID>MaxLineLength:GlesBlockTextureGpuTest.kt$GlesBlockTextureGpuTest.Readback$private val quad = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, 1f))</ID>
     <ID>MaxLineLength:GlesBlockTextureGpuTest.kt$GlesBlockTextureGpuTest.Readback$private val shader = device.createShader(ShaderDesc("fetch", VERTEX, FRAGMENT)).also { it.parameters().set("uSource", 0) }</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$// The Intel Arc desktop GL ES 3.2 driver: lists the ASTC extension and formats, answers GL_INVALID_ENUM on upload</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$Ktx2.ASTC_4x4_UNORM to (BlockFormat.ASTC_4X4 to false)</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$Ktx2.ETC2_RGB8_UNORM to (BlockFormat.ETC2_RGB8 to false)</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$Ktx2.ETC2_RGBA8_UNORM to (BlockFormat.ETC2_RGBA8 to false)</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, 4, 4, layers = 2, blocks = BlockFormat.ETC2_RGB8)</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$TextureType.TEXTURE_2D</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$assertEquals(Gles.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC, api.compressedFormats[listOf(texture.id, i)], "level $i")</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$assertEquals(Ktx2.glInternalFormat(vkFormat), GlesFormats.blocks(format.first, format.second), "vkFormat $vkFormat")</ID>
-    <ID>MaxLineLength:GlesBlockTextureTest.kt$GlesBlockTextureTest$val api = FakeGlesApi(driverFormats = FakeGlesApi.ALL_BLOCK_FORMATS.filterNot { it == Gles.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4 })</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$ByteBuffer.allocate(v.size * 4).order(ByteOrder.nativeOrder()).also { b -&gt; v.forEach { b.putFloat(it) } }.array()</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$assertFalse(api.calls.any { it == "enable ${Gles.DEPTH_CLAMP_EXT}" }, "no extension: GL_DEPTH_CLAMP is never enabled")</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$assertTrue(api.calls.any { it.startsWith("draw ${(shader as GlesShader).program} vao ${(input as GlesVertexInput).vao}") }, api.calls.toString())</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$device.commandList().setPipeline(device.createPipeline(PipelineState(depth = DepthState(clamp = true)).desc(shader, layout)))</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val array = device.createTexture(TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.RGBA8, 1, 1, layers = 2)) as GlesTexture</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val buffer = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, floatArrayOf(1f, 2f, 3f, 4f)) as GlesBuffer</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val error = assertThrows&lt;IllegalStateException&gt; { GlesDevice.create(FakeGlesApi(version = "OpenGL ES 2.0 Fake")) }</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val error = assertThrows&lt;ShaderCompileError&gt; { device.createShader(ShaderDesc("b", SOURCE, "$SOURCE\n// BROKEN")) }</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val layout = device.createVertexLayout(VertexLayoutDesc(listOf(VertexBinding(12, listOf(VertexAttribute(0, AttributeType.VEC3, 0))))))</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val target = device.createRenderTarget(RenderTargetDesc(4, 4, colors = listOf(PixelFormat.RGBA8, PixelFormat.RGB32F), layers = 2)) as GlesRenderTarget</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 2, mipLevels = 3)) as GlesTexture</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val texture = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 2, 2, mipLevels = 2)) as GlesTexture</ID>
-    <ID>MaxLineLength:GlesDeviceContextLossTest.kt$GlesDeviceContextLossTest$val vertices = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(0f, 0f, 0f)) as GlesBuffer</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$api.framebufferBytes = byteArrayOf(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte(), -1)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertEquals(EntityIdEncoder.decode(EntityIdEncoder.NO_ENTITY), picking.readPixel(1, 2), "a cleared texel picks nothing")</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertEquals(Gles.RGBA8, api.internalFormats.getValue(listOf(picking.target.colorTexture().nativeHandle.toInt(), 0)))</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertEquals(GlslToGles.ES30_LIMITS.getValue(ShaderLimits.MAX_LIGHTS), device.caps.shaderLimit(ShaderLimits.MAX_LIGHTS, 64))</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertEquals(listOf(0.25f, 3f, 0.75f, 1f), readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.FLOAT, floats, 1).toList())</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertEquals(listOf(0.5f, 1f, 0f, 1f), readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.HALF_FLOAT, halves, 1).toList())</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertFalse(api.calls.any { it == "isEnabled ${Gles.DEBUG_OUTPUT}" }, "GL_DEBUG_OUTPUT is an unknown enum on this context")</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertFalse(device.features.colorBufferFloat || device.features.colorBufferHalfFloat || device.features.packedFloatTarget)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$assertTrue(api.sources.values.isNotEmpty() &amp;&amp; api.sources.values.all { it.startsWith(GlslToGles.VERSION_300) }, api.sources.values.toString())</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$private</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$private fun es30(vararg extensions: String)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$repeat(3) { device.readPixels(target, 0, IntRect(0, 0, 1, 1), PixelFormat.RGBA16F, ByteBuffer.allocateDirect(16)) }</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val floats = readFloats(es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT), PixelFormat.RGB32F, Gles.RGBA to Gles.HALF_FLOAT, halves, 1)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val floats = readFloats(es30(GlesFeatures.COLOR_BUFFER_HALF_FLOAT), PixelFormat.RGBA16F, Gles.RGBA to type, halves.duplicate(), 2)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val floats = readFloats(es30(GlesFeatures.PACKED_FLOAT_TARGET), PixelFormat.RGBA16F, Gles.RGB to Gles.UNSIGNED_INT_10F_11F_11F_REV, native(4) { it.putInt(texel) }, 1)</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val halves = native(16) { b -&gt; listOf(0x3C00, 0x3800, 0xC000, 0x0000, 0x7C00, 0x0001, 0x3555, 0x3C00).forEach { b.putShort(it.toShort()) } }</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val target = device.createRenderTarget(RenderTargetDesc(1, 1, colors = listOf(PixelFormat.RGBA16F), depth = null))</ID>
-    <ID>MaxLineLength:GlesEs30Test.kt$GlesEs30Test$val target = device.createRenderTarget(RenderTargetDesc(2, 1, colors = listOf(PixelFormat.RGBA16F), depth = null))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.LINEAR, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = true, floatLinear = false))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.LINEAR, GlesFormats.filter(Filter.LINEAR, PixelFormat.RGB32F, compare = false, floatLinear = true))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.LINEAR_MIPMAP_LINEAR, GlesFormats.filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGBA16F, compare = false, floatLinear = false))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.NEAREST, GlesFormats.filter(Filter.LINEAR, PixelFormat.DEPTH32F, compare = false, floatLinear = true))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.NEAREST_MIPMAP_LINEAR, GlesFormats.filter(Filter.NEAREST_MIPMAP_LINEAR, PixelFormat.RGBA8, compare = false, floatLinear = false))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(Gles.NEAREST_MIPMAP_NEAREST, GlesFormats.filter(Filter.LINEAR_MIPMAP_LINEAR, PixelFormat.RGB32F, compare = false, floatLinear = false))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(GlesTexFormat(Gles.DEPTH_COMPONENT32F, Gles.DEPTH_COMPONENT, Gles.FLOAT), GlesFormats.texture(PixelFormat.DEPTH32F))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(GlesTexFormat(Gles.RGBA32F, Gles.RGBA, Gles.FLOAT), GlesFormats.texture(PixelFormat.RGB32F, attachment = true))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(GlesTexFormat(Gles.RGBA8, Gles.RGBA, Gles.UNSIGNED_BYTE), GlesFormats.texture(PixelFormat.COMPRESSED_RGBA))</ID>
-    <ID>MaxLineLength:GlesFormatsTest.kt$GlesFormatsTest$assertEquals(GlesTexFormat(Gles.SRGB8_ALPHA8, Gles.RGBA, Gles.UNSIGNED_BYTE), GlesFormats.texture(PixelFormat.COMPRESSED_SRGBA))</ID>
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest$// The same lights and shadow layers as the 3.0 path keeps (GlslToGles.ES30_LIMITS): only the translation differs</ID>
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest$assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")</ID>
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest$assertTrue(!features.es32 &amp;&amp; !features.colorBufferHalfFloat &amp;&amp; !features.depthClamp &amp;&amp; !features.astc, "not the bare 3.0 path: $features")</ID>
@@ -3938,22 +3863,6 @@
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest$val warmUp = showcase.views.first { it.name == WARM_UP }.let { ParityView("warm-up", it.scene, it.passes, it.setup) }</ID>
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest.Companion$"showcase-prefabs"</ID>
     <ID>MaxLineLength:GlesShowcaseParityGpuTest.kt$GlesShowcaseParityGpuTest.Companion$*</ID>
-    <ID>MaxLineLength:GlesTextureRegionUploadTest.kt$GlesTextureRegionUploadTest$assertEquals(1, textureCalls(mask).count { it.startsWith("texImage2D") }, "only the full upload allocates: ${api.calls}")</ID>
-    <ID>MaxLineLength:GlesTextureRegionUploadTest.kt$GlesTextureRegionUploadTest$assertEquals(listOf("texImage2D ${mask.id} ${Gles.TEXTURE_2D} 0", "texSubImage2D ${mask.id} 0 1 0 2 2"), textureCalls(mask))</ID>
-    <ID>MaxLineLength:GlesTextureRegionUploadTest.kt$GlesTextureRegionUploadTest$private fun mask(): GlesTexture</ID>
-    <ID>MaxLineLength:GlesTextureRegionUploadTest.kt$GlesTextureRegionUploadTest$private fun textureCalls(texture: GlesTexture)</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$"texture(uTextures[1], uv) : texture(uTextures[2], uv)) + (int(id + 1) == 0 ? texture(uTextures[0] , uv) : "</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$GlslToGles.translate("#version 330 core\n#ifdef A\nvoid main() {}\n#else\nvoid main() {}\n#endif\n", depthClampFallback = true)</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$assertTrue(" #define MAX_BONES ${GlslToGles.ES30_LIMITS.getValue("MAX_BONES")} // joints" in es30, es30.toString())</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$assertTrue(GlslToGles.translate(fragment).contains("texture(uTextures[id], uv)"), "3.20 indexes dynamically as written")</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$assertTrue(message.contains("GLSL ES 3.00 (GL ES 3.0) indexes sampler arrays with constant expressions only"), message)</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$es30Main("uniform sampler2D t[2];", "x = texture(t[1], uv) + texture(t[ 0u ], uv); // texture(t[i], uv) /* t */")</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$for</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$val</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\nx = sampleAll(t, uv) + f(uv, t[i]);\n}\n"</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$val fragment = "#version 330 core\nuniform sampler2D t[2];\nvoid main() {\nx = texture(t[i],\n uv);\ny = 1;\n}\n"</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$val out = GlslToGles.translate("#version 330 core\n$declaration\nvoid main() {\n$body\n}\n", glslVersion = GlslToGles.VERSION_300)</ID>
-    <ID>MaxLineLength:GlslToGlesTest.kt$GlslToGlesTest$val out = GlslToGles.translate("#version 330 core\nvoid main() {}\n", glslVersion = GlslToGles.VERSION_300).lines()</ID>
     <ID>MaxLineLength:GlslToVulkanTest.kt$GlslToVulkanTest$assertEquals(RhiBackend.OPENGL, RhiBackend.selected("opengl", "vulkan"), "the property wins over the environment")</ID>
     <ID>MaxLineLength:GlslToVulkanTest.kt$GlslToVulkanTest$assertThrows&lt;IllegalArgumentException&gt; { GlslToVulkan.convert("#version 330 core\nuniform float a = 1.0;\nvoid main() {}", "void main() {}") }</ID>
     <ID>MaxLineLength:GlslToVulkanTest.kt$GlslToVulkanTest$assertThrows&lt;IllegalArgumentException&gt; { GlslToVulkan.convert("#version 330 core\nvoid main() {}", "in vec2 nope;\nvoid main() {}") }</ID>
@@ -7155,19 +7064,6 @@
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$assertArrayEquals(intArrayOf(4096, 1), SwapchainPolicy.extent(any, intArrayOf(1, 1), intArrayOf(4096, 4096), intArrayOf(9000, 0)))</ID>
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$val e = SwapchainPolicy.extent(intArrayOf(800, 600), intArrayOf(1, 1), intArrayOf(4096, 4096), intArrayOf(1024, 768))</ID>
     <ID>MaxLineLength:SwapchainPolicyTest.kt$SwapchainPolicyTest$val formats = listOf(VK_FORMAT_B8G8R8A8_SRGB to srgb, VK_FORMAT_R8G8B8A8_UNORM to srgb, VK_FORMAT_B8G8R8A8_UNORM to srgb)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$JNI.invokePPPPI(display, MemoryUtil.memAddress(attributes), MemoryUtil.memAddress(config), 1, MemoryUtil.memAddress(count), e("eglChooseConfig"))</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$assertEquals("OpenGL ES 3.0 SwiftShader 4.0.0.1", MemoryUtil.memUTF8Safe(JNI.invokeP(GL_VERSION, g("glGetString"))))</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$assumeTrue(dir != null, "no Android SDK emulator with gles_swiftshader (ANDROID_HOME, ANDROID_SDK_ROOT, %LOCALAPPDATA%/Android/Sdk)")</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$check(JNI.invokePPPI(display, MemoryUtil.memAddress(version), MemoryUtil.memAddress(version) + 4, e("eglInitialize")) == 1)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$check(surface != 0L &amp;&amp; context != 0L &amp;&amp; JNI.invokePPPPI(display, surface, surface, context, e("eglMakeCurrent")) == 1)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$context = JNI.invokePPPPP(display, config.get(0), 0L, MemoryUtil.memAddress(s.ints(EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE)), e("eglCreateContext"))</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$private fun src(name: String)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$return</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$surface = JNI.invokePPPP(display, config.get(0), MemoryUtil.memAddress(s.ints(EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE)), e("eglCreatePbufferSurface"))</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$val attributes = s.ints(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT, EGL_NONE)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest$val log = link(undo(stage("shader_3d_default.glsl", "vertex", emptySet())), undo(stage("shader_3d_default.glsl", "fragment", emptySet())))</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest.Companion$)</ID>
-    <ID>MaxLineLength:SwiftShaderLinkGpuTest.kt$SwiftShaderLinkGpuTest.Companion$System.getenv("ANDROID_HOME")</ID>
     <ID>MaxLineLength:SwimControllerTest.kt$SwimControllerTest$.</ID>
     <ID>MaxLineLength:SwimControllerTest.kt$SwimControllerTest$Pose(james.boneCount).also { ClipMotion.of(swimClip(name), james).evaluate(AnimParameters(), normalizedTime, it) }</ID>
     <ID>MaxLineLength:SwimControllerTest.kt$SwimControllerTest$assertEquals(emptyList&lt;String&gt;(), asset.issues(asset.motions.values.flatMap { it.clipNames() }.toSet() + (asset.states + asset.layers.flatMap { it.states }).map { it.motion }))</ID>
@@ -9028,8 +8924,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:EditComponentFieldsCommand.kt$ResetComponentCommand$/** Found again by guid after a prefab instance rebuild. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:EditorModal.kt$FooterButton.Role.PRIMARY$/** The main action, highlighted, rightmost; Enter runs it. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:EngineGameBoundaryGuardTest.kt$EngineGameBoundaryGuardTest.Companion$/** `com/pafoid/skate/templates/` is the templates package's internal name (rule 4 refuses it), not a template path. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FakeGlesApi.kt$FakeGlesApi$/** The query answers GL_INVALID_OPERATION and leaves the value untouched, like the Android emulator. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FakeGlesApi.kt$FakeGlesApi$/** What IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE answer. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FakeInputBackend.kt$FakeInputBackend$/** Runs in [pollEvents], as a backend delivering queued events would. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** * Local X of the deepest straight way in from the tile's south edge (about 15 m: the street grid runs diagonally), * in line with the north causeway. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** 0.6 m wide, 0.1 m thick, up the front of a 2.6 m platform (1.4 m wide, 1 m deep). */</ID>
