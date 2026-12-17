@@ -39,6 +39,9 @@ class PlayOpsTest {
         var log = """{"t": 0.1, "level": "INFO", "source": "game", "message": "started"}"""
         var stderr = ""
         var videoFrameMs = listOf(0L, 40L, 90L)
+
+        /** The track file the game writes when asked for one; null: none (an older build, an early exit). */
+        var tracked: String? = null
     }
 
     private class FakePlayer(val game: () -> Game) : GamePlayer {
@@ -56,6 +59,8 @@ class PlayOpsTest {
             if (g.readsAutomation) {
                 File(automation["logFile"]!!.jsonPrimitive.content).writeText(g.log)
                 File(automation["frameTimesFile"]!!.jsonPrimitive.content).writeText("0\n" + "16.6\n".repeat(99) + "33.3\n")
+                val trackFile = automation["trackFile"]?.jsonPrimitive?.content
+                if (trackFile != null) g.tracked?.let { File(trackFile).writeText(it) }
             }
             request.environment[RunCapture.ENV_DIR]?.let { capture ->
                 val frame = CapturedFrame(4, 2, ByteArray(4 * 2 * 4) { 0x40 })
@@ -164,6 +169,55 @@ class PlayOpsTest {
         assertFalse(result.hasErrors)
         assertTrue(result.attachments.isEmpty())
         assertFalse(session.hasChanges, "playing never edits the project")
+    }
+
+    @Test
+    fun Play_Track_AsksTheGameForTheEndPositions_AndReportsThem() {
+        game = Game().apply {
+            tracked = """{"t": 10.0042, "tracked": {"Player": [1.5, 0.0, -2.25], "Level/Ball": null}}"""
+        }
+        val result = ok("seconds" to 10.0, "track" to "Player, Level/Ball,Player")
+        val automation = player.automations.last()
+        val track = automation["track"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf("Player", "Level/Ball"), track, "trimmed, duplicates dropped")
+        assertTrue(automation["trackFile"]!!.jsonPrimitive.content.endsWith(PlayOps.TRACK_FILE))
+        val data = result.data.jsonObject
+        assertEquals(10.004, data["trackedAt"]!!.jsonPrimitive.double)
+        val tracked = data["tracked"]!!.jsonObject
+        assertEquals(listOf(1.5, 0.0, -2.25), tracked["Player"]!!.jsonArray.map { it.jsonPrimitive.double })
+        assertEquals(JsonNull, tracked["Level/Ball"], "gone from the scene")
+        assertTrue(data["warnings"]!!.jsonArray.isEmpty(), "$data")
+        assertFalse(result.hasErrors)
+    }
+
+    @Test
+    fun Play_Track_AGameThatReportsNothing_GivesNullsAndAWarning() {
+        game = Game()
+        val data = ok("seconds" to 4.0, "track" to "Player").data.jsonObject
+        assertEquals(JsonNull, data["trackedAt"])
+        assertEquals(JsonNull, data["tracked"]!!.jsonObject["Player"])
+        val warnings = data["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertTrue(warnings.any { it.contains("no tracked positions") }, "$data")
+
+        game = Game().apply { readsAutomation = false }
+        val old = ok("seconds" to 2.0, "track" to "Player").data.jsonObject
+        assertTrue(old["warnings"]!!.jsonArray.single().jsonPrimitive.content.contains("no entity was tracked"), "$old")
+    }
+
+    @Test
+    fun Play_Track_WithoutTrack_TheGameIsNotAsked() {
+        game = Game()
+        val data = ok("seconds" to 2.0).data.jsonObject
+        assertNull(player.automations.last()["track"])
+        assertNull(data["tracked"])
+        assertNull(data["trackedAt"])
+    }
+
+    @Test
+    fun Play_Track_AnEntityTheProjectsSceneDoesNotHave_FailsBeforeTheExport() {
+        val result = PlayOps.play.invoke(session, buildJsonObject { put("track", "Nobody/Here") })
+        assertTrue(result is OpResult.Failed, "$result")
+        assertTrue((result as OpResult.Failed).message.contains("Entity 'Nobody/Here' not found"), result.message)
     }
 
     @Test

@@ -34,7 +34,10 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
 
     private fun startLaunchProject(launch: EditorLaunch): Boolean {
         if (launch.isEmpty && launch.ignored.isEmpty()) return false
-        val startup = EditorLaunchStartup(engine.eventSystem, editor.settingsManager, engine.sceneManager, editor.undoRedoManager, engine.logger)
+        val startup = EditorLaunchStartup(
+            engine.eventSystem, editor.settingsManager, engine.sceneManager, editor.undoRedoManager, engine.logger,
+            playInput = { timeline, onStarted -> editor.playModeHandler.playInputAtNextPlay(timeline, onStarted) },
+        )
         return startup.start(launch) { opened -> showWindowsAfterStartupLoad(opened) }
     }
 

@@ -79,4 +79,15 @@ class EditorLaunchTest {
         assertTrue(both.isEmpty, "a script alone does not change what opens")
         assertEquals(null, parse().script)
     }
+
+    @Test
+    fun Parse_Input_FromArgumentOrEnvironment_AloneLeavesTheLaunchEmpty() {
+        assertEquals("C:/s/jump.jsonl", parse("--input", "C:/s/jump.jsonl").input)
+        assertEquals("env.jsonl", parse(env = mapOf(EditorLaunch.INPUT_ENV to "env.jsonl")).input)
+        val both = parse("--input=arg.jsonl", "--play", env = mapOf(EditorLaunch.INPUT_ENV to "env.jsonl"))
+        assertEquals("arg.jsonl", both.input)
+        assertTrue(both.play)
+        assertTrue(parse("--input", "arg.jsonl").isEmpty, "an input timeline alone does not change what opens")
+        assertEquals(null, parse().input)
+    }
 }

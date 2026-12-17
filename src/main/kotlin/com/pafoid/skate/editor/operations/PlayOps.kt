@@ -38,6 +38,7 @@ object PlayOps {
         val keepFrames: Boolean,
         val build: String?,
         val out: String?,
+        val track: List<String> = emptyList(),
     )
 
     val play = object : Operation<Play>(
@@ -45,7 +46,8 @@ object PlayOps {
         "Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): " +
             "exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, " +
             "takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, " +
-            "and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, and the frame rate. A crash, a timeout " +
+            "and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate " +
+            "and the end position of tracked entities. A crash, a timeout " +
             "or a logged error fails the call",
         OpKind.FILE,
         listOf(
@@ -63,6 +65,7 @@ object PlayOps {
             OpParam("keepFrames", OpParamType.BOOL, required = false, doc = "With record: keep the JPEG frames next to the mp4 (default false; always kept when there is no mp4)"),
             OpParam("build", OpParamType.PATH, required = false, doc = "Play this exported build (a folder, a .jar or an .exe) instead of exporting the project"),
             OpParam("out", OpParamType.PATH, required = false, doc = "Output folder (default Captures/play/<scene>-<time> in the project)"),
+            OpParam("track", OpParamType.STRING, required = false, doc = TRACK_DOC),
         ),
         needsDisplay = true,
     ) {
@@ -100,12 +103,17 @@ object PlayOps {
                 keepFrames = args.bool("keepFrames", false),
                 build = args.optString("build"),
                 out = args.optString("out"),
+                track = args.optString("track")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
+                    ?.distinct().orEmpty(),
             )
         }
 
         override fun run(session: EditorSession, args: Play): OpResult {
             val projectDir = session.projectFile.parentFile
-            val scene = (args.scene?.let(session::scene) ?: QueryOps.defaultScene(session)).name
+            val source = args.scene?.let(session::scene) ?: QueryOps.defaultScene(session)
+            val scene = source.name
+            // An exported build may hold other scenes than the session: only the project's own are checked up front.
+            if (args.build == null) args.track.forEach { session.entity(source, it) }
             val timeline = args.input?.let { InputTimelines.load(it, projectDir) }?.also(::checkSeconds)
             val unknownActions = timeline?.let { t -> session.engine.systemManager.getSystem<InputSystem>()?.let { t.unknownActions(it.actionMap) } }.orEmpty()
             val player = session.gamePlayer ?: throw OpFailure("project.play is not available in this session: run it from the skate CLI or the MCP server")
@@ -122,9 +130,13 @@ object PlayOps {
             outDir.mkdirs()
             val logFile = File(outDir, LOG_FILE).apply { delete() }
             val frameTimesFile = File(outDir, FRAME_TIMES_FILE).apply { delete() }
+            val trackFile = File(outDir, TRACK_FILE).apply { delete() }
             val automationFile = File(outDir, AUTOMATION_FILE)
             automationFile.writeText(
-                PlayAutomation(args.seconds, args.scene?.let { scene }, args.hidden, args.width, args.height, timeline, logFile, frameTimesFile).toJson(),
+                PlayAutomation(
+                    args.seconds, args.scene?.let { scene }, args.hidden, args.width, args.height, timeline,
+                    logFile, frameTimesFile, args.track, trackFile.takeIf { args.track.isNotEmpty() },
+                ).toJson(),
             )
             val captures = args.shots.isNotEmpty() || args.record
             val environment = mapOf(PlayAutomation.ENV to automationFile.absolutePath) +
@@ -150,6 +162,7 @@ object PlayOps {
                 warnings += "This game build does not read automation files (built before the player supported them): " +
                     "it was stopped after about ${args.seconds.toInt()} s" +
                     (if (timeline != null) ", the input timeline was not played" else "") +
+                    (if (args.track.isNotEmpty()) ", no entity was tracked" else "") +
                     (if (args.scene != null || args.width != null || args.hidden) ", the scene, window and size options were not applied" else "") +
                     "; re-export it (or play without --build)"
             }
@@ -158,6 +171,11 @@ object PlayOps {
                 crashed -> "crash"
                 end.timedOut && automationRead -> "timeout"
                 else -> "ok"
+            }
+            val tracked = if (args.track.isEmpty()) null else PlayTracks.read(trackFile, args.track)
+            if (tracked != null && tracked.seconds == null && automationRead) {
+                warnings += "The game reported no tracked positions: it ended before ${args.seconds.toInt()} s of play" +
+                    " or was exported before project.play could track entities (re-export it, or play without --build)"
             }
             val crash = if (crashed) PlayLogs.crashReport(end.exitCode, entries, errText, GameBuilds.hsErrFile(launch.workDir, started)) else null
             val frameMs = frameTimesFile.takeIf { it.isFile }?.let { PlayLogs.frameTimes(it.readText()) }.orEmpty()
@@ -227,6 +245,10 @@ object PlayOps {
                 put("build", path(launch.build))
                 put("automationRead", automationRead)
                 if (timeline != null) putStrings("unknownActions", unknownActions)
+                if (tracked != null) {
+                    put("trackedAt", tracked.seconds?.let { JsonPrimitive(Math.round(it * 1000) / 1000.0) } ?: JsonNull)
+                    putJsonObject("tracked") { tracked.positions.forEach { (path, p) -> put(path, p) } }
+                }
             }
             val shown = sheet?.let(::listOf) ?: taken.map { it.second }.take(1)
             return OpResult.Ok(data, shown.map { OpAttachment(it, OpAttachment.PNG) }, hasErrors = exit != "ok" || errors.isNotEmpty())
@@ -286,6 +308,11 @@ object PlayOps {
     const val STDERR_FILE = "stderr.log"
     const val SHEET_FILE = "sheet.png"
     const val SEQUENCE_DIR = "sequence"
+    const val TRACK_FILE = "tracked.json"
+
+    private const val TRACK_DOC = "Comma-separated entity paths (Parent/Child) whose world position the game reports " +
+        "when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not " +
+        "report it) with 'trackedAt' (seconds since the first frame)"
 
     private const val INPUT_DOC = "Input timeline in real time: a JSONL file (one {\"t\", \"action\", \"value\"|\"press\"|\"tap\"} per line, t in seconds since the first frame) " +
         "or the events inline as a JSON array; actions are project input action ids"

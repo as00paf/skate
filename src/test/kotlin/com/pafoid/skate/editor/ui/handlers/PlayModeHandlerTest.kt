@@ -18,7 +18,12 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.NoInputBackend
+import com.pafoid.skate.engine.input.TimelineAt
+import com.pafoid.skate.engine.input.TimelineEvent
+import com.pafoid.skate.engine.input.TimelineInput
+import com.pafoid.skate.engine.input.UiNavigationActions
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -207,5 +212,45 @@ class PlayModeHandlerTest {
         r.handler.update()
         assertFalse(r.handler.inputRecorder.isRecording)
         assertEquals(1, r.recorded.size)
+    }
+
+    @Test
+    fun PlayModeHandler_LaunchTimeline_PlaysFromTheNextPlay_AndStopsWithIt(@TempDir dir: File) {
+        val r = Recording(dir)
+        val input = r.systems.getSystem<InputSystem>()!!
+        val action = UiNavigationActions.CONFIRM
+        val timeline = InputTimeline(
+            listOf(
+                TimelineEvent(TimelineAt.Seconds(0.05f), action, TimelineInput.Press(true)),
+                TimelineEvent(TimelineAt.Seconds(5f), "jump", TimelineInput.Tap),
+            ),
+        )
+        val started = ArrayList<List<String>>()
+        r.handler.playInputAtNextPlay(timeline) { started.add(it) }
+
+        r.handler.update()
+        r.frames(10)
+        assertTrue(started.isEmpty(), "the timeline waits for Play")
+        assertFalse(input.reader.isActionDown(action))
+
+        events.publish(PlayModeAction.Play)
+        r.handler.update()
+        assertEquals(listOf(listOf("jump")), started, "started once, with the actions the game does not define")
+        r.frames(1)
+        assertFalse(input.reader.isActionDown(action), "frame 0 is before the first event")
+        r.frames(5)
+        assertTrue(input.reader.isActionDown(action), "the timeline pressed the action in Play")
+
+        events.publish(PlayModeAction.Stop)
+        r.handler.update()
+        r.frames(1)
+        assertEquals(null, input.timeline, "stopping Play stops the timeline")
+        assertFalse(input.reader.isActionDown(action), "and lets go of its actions")
+
+        events.publish(PlayModeAction.Play)
+        r.handler.update()
+        r.frames(6)
+        assertEquals(1, started.size, "the launch timeline plays once")
+        assertFalse(input.reader.isActionDown(action))
     }
 }
