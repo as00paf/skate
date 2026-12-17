@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.renderer.passes
+package com.pafoid.skate.templates.showcase
 
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.EngineStats
