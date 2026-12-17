@@ -13,7 +13,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.awt.image.BufferedImage
 import java.io.File
@@ -30,10 +29,10 @@ import kotlin.math.abs
  *
  * It also needs `TerrainRenderer.sync` to return chunks in grid order: in identity-hash order, chunk seams
  * and the scatter build order changed between runs and a few far pixels differed by 1-2 LSB. Without the streaming
- * settle, 80 000+ pixels differ.
+ * settle, 80 000+ pixels differ. And the flyby script must start before frame 1 (`EnginePlayWorld.start`, CLI-23):
+ * when frame 1 or 2 applied it, depending on the compiler thread, the camera was one frame off between runs.
  */
 @GpuTest
-@Disabled("script start race in the capture; re-enable when the capture applies scripts before frame 1")
 class StreamedTerrainCaptureGpuTest {
     private val keep = File("build/cli21").apply { mkdirs() }
 
