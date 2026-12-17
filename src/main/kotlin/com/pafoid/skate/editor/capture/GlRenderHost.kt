@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.operations.CaptureViewSpec
 import com.pafoid.skate.editor.operations.EnginePlayWorld
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.RenderHost
+import com.pafoid.skate.editor.operations.RunSaves
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
@@ -49,7 +50,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     /** Render thread only. */
     private var gl: Gl? = null
 
-    private class Gl(val window: Window, val engine: Engine, val projectFile: File) {
+    private class Gl(val window: Window, val engine: Engine, val projectFile: File, val savesDir: File?) {
         /** Script errors of the capture running now; null between captures. */
         var scriptErrors: MutableList<String>? = null
     }
@@ -91,6 +92,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             throw OpFailure("${RenderHost.NO_DISPLAY}: ${e.message ?: e.javaClass.simpleName}")
         }
         var engine: Engine? = null
+        var savesDir: File? = null
         try {
             engine = Engine()
             console?.let { engine.logger.consoleSink = it }
@@ -99,11 +101,14 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             engine.gameStrings.addStrings(GAME_STRINGS)
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to render it")
-            val host = Gl(window, engine, projectFile)
+            // A capture's scripts save in a folder of their own, not in the player's.
+            savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
+            val host = Gl(window, engine, projectFile, savesDir)
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> host.scriptErrors?.add(event.error.toString()) }
             return host.also { gl = it }
         } catch (e: Exception) {
             runCatching { engine?.destroy() }
+            RunSaves.delete(savesDir)
             release(window)
             throw e
         }
@@ -118,6 +123,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     private fun destroy(host: Gl) {
         if (gl === host) gl = null
         runCatching { host.engine.destroy() }
+        RunSaves.delete(host.savesDir)
         release(host.window)
     }
 

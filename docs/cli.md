@@ -893,7 +893,7 @@ Packs the project's assets into Builds/game.bin, as an export does
 
 #### `project.play` (file, needs display)
 
-Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call. The game saves in Saves/ of the output folder, never the player's save folder
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1226,7 +1226,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

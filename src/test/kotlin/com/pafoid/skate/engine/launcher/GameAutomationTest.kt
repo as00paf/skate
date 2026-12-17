@@ -132,6 +132,18 @@ class GameAutomationTest {
         assertNull(untracked.trackFile)
     }
 
+    /** `project.play` names its own save folder; without it the game keeps the player's. */
+    @Test
+    fun Parse_ReadsTheSaveFolder(@TempDir dir: File) {
+        val saves = File(dir, "out/Saves")
+        fun automation(savesDir: File?) = PlayAutomation(
+            5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"), savesDir = savesDir,
+        ).toJson()
+
+        assertEquals(saves.absolutePath, GameAutomationConfig.parse(automation(saves)).savesDir!!.path)
+        assertNull(GameAutomationConfig.parse(automation(null)).savesDir)
+    }
+
     @Test
     fun Frame_WritesTheTrackedPositionsOnce_AtTheCloseFrame(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }

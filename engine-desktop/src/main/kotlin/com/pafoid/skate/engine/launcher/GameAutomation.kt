@@ -41,6 +41,8 @@ data class GameAutomationConfig(
     /** Entity paths (`Parent/Child`) whose world positions the game writes to [trackFile] when the play time ends. */
     val track: List<String> = emptyList(),
     val trackFile: File? = null,
+    /** `project.play`'s save folder: the game saves there, not in the player's folder; null: the player's. */
+    val savesDir: File? = null,
 ) {
     /** Window size: the automation's when given, else the project's. */
     fun windowSize(projectWidth: Int, projectHeight: Int): Pair<Int, Int> = (width ?: projectWidth) to (height ?: projectHeight)
@@ -110,6 +112,7 @@ data class GameAutomationConfig(
                 frameTimesFile = File(string("frameTimesFile") ?: fail("'frameTimesFile' is missing")),
                 track = track,
                 trackFile = trackFile,
+                savesDir = string("savesDir")?.takeIf { it.isNotBlank() }?.let(::File),
             )
         }
 
