@@ -1,8 +1,8 @@
 id: SMP-15
 title: AI kit skate-game-ui: options-menu recipe (volume, language, quit) and Continue with ctx.saves.data
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: SCR-40
 note: 
 created: 2026-12-17
