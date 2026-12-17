@@ -1,8 +1,8 @@
 id: SMP-23
 title: AI kit skate-game-ui: UI navigation actions, UiElement show/hide/focus, initialFocus (GUI-43)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: GUI-43
 note: 
 created: 2026-12-17
