@@ -240,8 +240,8 @@ A small HTTPS JSON service for **leaderboards** and **join codes**. It is not in
 | `POST /games/{g}/boards/{b}/scores` | install | `{score, details[≤8 ints]}` → `{rank, best, improved}`, keeps the best |
 | `GET /games/{g}/boards/{b}/top?count=10` | - | Top entries (count ≤ 100): `{rank, name, score, details, isMe}` (`isMe` when a token is sent) |
 | `GET /games/{g}/boards/{b}/around?range=4` | install | Entries around the caller's rank |
-| `POST /games/{g}/codes` | install | Host registers `{port, protocol, lanAddresses}` → `{code, publicAddress, ttlS}` |
-| `PUT /games/{g}/codes/{code}` | install (the host) | Heartbeat |
+| `POST /games/{g}/codes` | install | Host registers `{port, protocol, lanAddresses, code?}` → `{code, publicAddress, ttlS}`; the optional `code` asks for the host's previous code back after it expired (given when free) |
+| `PUT /games/{g}/codes/{code}` | install (the host) | Heartbeat: `204`, `404` when expired, `403` when another install holds the code |
 | `DELETE /games/{g}/codes/{code}` | install (the host) | Unpublish |
 | `GET /games/{g}/codes/{code}` | - | `{publicAddress, port, protocol, lanAddresses, yourAddress}` |
 | `PUT /admin/games/{g}/boards/{b}`, `POST /admin/bans` | admin | Board upsert; ban an install or an IP |
@@ -384,6 +384,12 @@ when the service answered, the public one).
    the LAN addresses are tried first (many home routers do not loop a public address back inside the network).
 3. This is the `JoinCodeResolver` (`publish`, `heartbeat`, `unpublish`, `resolve`) in `NetSession`. The service
    implementation lives in `engine/net/online`. On Steam builds with `AUTO`, the Steam resolver (§7.4) is used instead.
+4. Built in 22g (NET-26): `engine/net/JoinCodes.kt` (resolver, `HostEndpoint`, `JoinCode.normalize`, `joinCandidates`,
+   `joinByCode`/`connectFirst`, `JoinMessages`), `engine/net/LanAddresses.kt`, `engine/net/online/`
+   (`OnlineHttp` seam, `ServiceJoinCodeResolver`, `HostedJoinCode`). A heartbeat answered `404` or `403` publishes
+   again asking for the same code. LAN addresses are tried only when the public addresses match: a private address
+   from another network could reach an unrelated machine. Golden bodies: `services/online/src/test/resources/api/`.
+   User doc: `docs/online-join-codes.md`.
 
 ### 7.3 What the host's network needs (plainly)
 
@@ -473,6 +479,7 @@ Q1-Q4 are answered (§0). New questions raised by the answers:
 6. **Render plan**: (a) **recommended**: Starter web service + Postgres Basic-256mb, about $13/month, always on (§5.7).
    (b) Free tiers for a trial only: the service sleeps after 15 min (the first request after idle takes up to a
    minute, so join codes and leaderboards time out), and the free database is deleted after 30 days.
-7. **Automatic port mapping for hosts**: (a) **recommended**: a follow-up NET task after 22g that asks the host's
+7. **Automatic port mapping for hosts** (answered 2026-12-17: **(b)**, manual forwarding only, documented in
+   `docs/online-join-codes.md`): (a) **recommended**: a follow-up NET task after 22g that asks the host's
    router to open the port (UPnP IGD / NAT-PMP, one small library). Most home hosts then need no manual forwarding;
    CGNAT still fails. (b) Manual port forwarding only, documented.
