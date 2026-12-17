@@ -166,6 +166,10 @@ HEARTBEAT_DEAD_S = 300     # older than this, or no live pid: the builder is dow
 HEARTBEAT_PERIOD_S = 2     # the heartbeat thread rewrites state.json this often, whatever tick() is doing
 RESULT_TTL_S = 24 * 3600
 RESTART_MARKER = "restart"  # in the spool: drain and re-exec (TLG-126)
+# TLG-134: exec keeps the pid, so a re-exec is invisible from outside unless the builder says so. The old process
+# hands its sha and the restart count to the new one in this variable; each re-exec also appends a line to RESTART_LOG.
+RESTART_ENV = "SKATE_BUILDER_RESTARTED"
+RESTART_LOG = "restarts.log"
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
@@ -1136,6 +1140,7 @@ class Server:
         # TLG-126: `builder.sh restart` drops a RESTART_MARKER; the server then admits nothing new, lets the running
         # jobs end and re-execs on the builder.py now on disk, keeping the queue.
         self.restart_due = False
+        self.restarted = take_restart_record()
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -1197,7 +1202,17 @@ class Server:
         """Replaces this process with `builder.py serve` read from disk again (TLG-126). Same pid; the queue stays
         on disk; the lock is released by the exec (Python opens files non-inheritable) and taken by the new code."""
         path = Path(__file__).resolve()
-        self.log(f"skate-builder restarting on {path} (sha256 {code_sha256()[:12]}); queue kept")
+        new_sha = code_sha256()
+        self.log(f"skate-builder restarting on {path} (sha256 {new_sha[:12]}); queue kept")
+        record = {"at": time.time(), "from": self.code_sha, "to": new_sha,
+                  "count": int((self.restarted or {}).get("count", 0)) + 1}
+        try:
+            with open(self.root / RESTART_LOG, "a") as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(record['at']))} pid {os.getpid()} "
+                        f"re-exec #{record['count']} {self.code_sha[:12]} -> {new_sha[:12]}\n")
+        except OSError:
+            pass  # the history is a convenience; the restart itself must not fail on it
+        os.environ[RESTART_ENV] = json.dumps(record)
         self.workers.shutdown(wait=True)
         if self.lock_fd:
             self.lock_fd.close()
@@ -1206,6 +1221,7 @@ class Server:
             os.execv(sys.executable, [sys.executable, str(path), "serve"])
         except OSError as e:
             self.log(f"ALERT  restart failed ({e!r}): still serving on the old code")
+            os.environ.pop(RESTART_ENV, None)
             self.restart_due = False
             self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
             if not self.acquire_lock():
@@ -1218,7 +1234,9 @@ class Server:
         self.handle_cancels()
         for r in list(self.running.values()):
             self.step_running(r, now)
-        if not self.draining():
+        if self.restart_due:
+            pass  # drained, the exec is next: nothing new starts in between (TLG-134)
+        elif not self.draining():
             self.admit(now)
         elif not self.running and not self.finishing:
             (self.root / RESTART_MARKER).unlink(missing_ok=True)
@@ -1517,6 +1535,7 @@ class Server:
             "v": PROTOCOL, "pid": os.getpid(), "heartbeat": time.time(), "slots": self.slots,
             "code_sha256": self.code_sha, "started": self.started, "fields": sorted(REQUEST_FIELDS),
             "code_path": str(Path(__file__).resolve()), "draining": self.draining() or self.restart_due,
+            "restarted": self.restarted,
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
                          "attempt": r.job["attempts"], "running_s": round(now - r.started)}
                         for r in self.running.values()],
@@ -1839,6 +1858,7 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
         return EXIT_DOWN
     busy = f" (busy: heartbeat {time.time() - state['heartbeat']:.0f} s old)" if health == "busy" else ""
     out(f"skate-builder pid {state['pid']}, {len(state['running'])}/{state['slots']} slots busy{busy}")
+    out(f"  {serving_line(state)}")
     if state.get("draining"):
         out("  restarting: no new job starts until the running ones end; the queue is kept (TLG-126)")
     for r in state["running"]:
@@ -2918,6 +2938,30 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
     return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out)
 
 
+def take_restart_record() -> dict | None:
+    """The re-exec record the previous code left in RESTART_ENV (TLG-134), removed from the environment so Gradle
+    and later starts do not inherit it; None on a fresh start or a malformed value."""
+    raw = os.environ.pop(RESTART_ENV, None)
+    try:
+        record = json.loads(raw) if raw else None
+    except ValueError:
+        return None
+    return record if isinstance(record, dict) and isinstance(record.get("from"), str) else None
+
+
+def serving_line(state: dict) -> str:
+    """What `status` says about the code: exec keeps the pid, so this line is how a restart shows (TLG-134)."""
+    sha = (state.get("code_sha256") or "")[:12] or "?"
+    started = state.get("started")
+    since = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)) if started else "?"
+    line = f"serving builder.py {sha} since {since}"
+    r = state.get("restarted")
+    if isinstance(r, dict):
+        line += (f" (re-exec #{r.get('count', '?')} in pid {state.get('pid')}, from builder.py "
+                 f"{str(r.get('from', ''))[:12] or '?'})")
+    return line
+
+
 def request_restart(root: Path, out=print) -> int:
     """`builder.sh restart` (TLG-126, lead only): asks the running builder to drain and re-exec on the builder.py now
     on disk. Returns at once; the builder restarts when its running jobs end."""
@@ -2933,7 +2977,8 @@ def request_restart(root: Path, out=print) -> int:
     running, queued = len(state.get("running", [])), len(state.get("queue", []))
     out(f"restart requested: skate-builder pid {state.get('pid')} starts no new job, lets {running} running job(s) "
         f"end, then re-execs on {state.get('code_path') or 'its builder.py'}; {queued} queued job(s) are kept. "
-        "`tools/herdr/build.sh status` shows 'restarting' until then.")
+        "`tools/herdr/build.sh status` shows 'restarting' until then; the pid stays the same (exec), so check the "
+        f"'serving builder.py <sha> since <time>' line of status (now: {serving_line(state)}).")
     return EXIT_OK
 
 
