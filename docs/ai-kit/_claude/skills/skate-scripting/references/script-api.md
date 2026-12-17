@@ -111,13 +111,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
 | `name` | `var name: String` | Entity name (editable). |
+| `parent` | `val parent: ScriptEntity?` | The entity this one hangs under; null at the top of the scene. |
+| `setParent` | `fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean` | Moves the entity under parent (null: the top of the scene), keeping its world position unless keepWorldPosition is false; false for a cycle or an entity outside the scene. |
 | `transform` | `val transform: ScriptTransform` | The entity's transform. |
+| `visible` | `var visible: Boolean` | False hides the entity and its children; it keeps running. |
 
 ## `ScriptEvents`
 
@@ -296,6 +300,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+| `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
+| `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
 ## `ScriptSystemContext`
 

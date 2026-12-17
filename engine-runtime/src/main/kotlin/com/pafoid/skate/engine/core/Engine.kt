@@ -101,6 +101,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
@@ -335,6 +336,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             quit = { afterFrame.addLast { pauseActions.quit() } },
         ),
         saveData = scriptSaveData,
+        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
+        spawner = SceneScriptSpawner(
+            PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Prefab '$ref' could not be loaded", e)
+            },
+            enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
+            resolveAssets = { go -> sceneManager.resolveReferences(go) },
+        ),
     )
 
     private fun initializeSystems() {

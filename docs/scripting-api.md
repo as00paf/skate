@@ -67,6 +67,49 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Spawning, enabling and reparenting (SCR-43)
+
+`ctx.scene.spawn(prefab, position?, parent?)` creates a prefab in the running scene at once and returns its entity:
+a project prefab by asset path (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`,
+`point_light`, `spawn_point`, any id of the editor's prefab library, case ignored). `position` is a world position
+(the prefab's own when left out); `parent` hangs it under another entity. Its scripts start on the next frame, and a
+dynamic body exists once physics has stepped: set its velocity from the next frame. `spawnPrimitive(shape, position?,
+parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m across, 2 m tall) or `plane`
+(10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
+warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
+
+`entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
+when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
+only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
+under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
+returns false, and nothing moves, for a cycle or an entity outside the running scene.
+
+```kotlin
+onUpdate { ctx, _ ->
+    if (!ctx.input.wasActionPressed("fire")) return@onUpdate
+    val ball = ctx.scene.spawn("Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
+    val hand = ctx.scene.find("Hand") ?: return@onUpdate
+    ball.setParent(hand) // carried until thrown: ball.setParent(null)
+}
+```
+
+```lua
+function onCreate(ctx)
+  local crate = ctx.scene.spawn("crate", {x = 0, y = 1, z = 4})
+  crate.active = false   -- parked until needed
+  crate.active = true
+  crate.setParent(ctx.entity)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  const post = ctx.scene.spawnPrimitive("cylinder", { x: 2, y: 0, z: 0 });
+  post.visible = false;
+  post.setParent(ctx.entity, false); // keep its local offset instead
+}
+```
+
 ## Navigation and enemy AI (SCR-20)
 
 These calls drive the GPL-74 navigation and enemy AI. They work the same in Kotlin Script, Lua and TypeScript.
@@ -337,13 +380,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
 | `name` | `var name: String` | Entity name (editable). |
+| `parent` | `val parent: ScriptEntity?` | The entity this one hangs under; null at the top of the scene. |
+| `setParent` | `fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean` | Moves the entity under parent (null: the top of the scene), keeping its world position unless keepWorldPosition is false; false for a cycle or an entity outside the scene. |
 | `transform` | `val transform: ScriptTransform` | The entity's transform. |
+| `visible` | `var visible: Boolean` | False hides the entity and its children; it keeps running. |
 
 ## `ScriptEvents`
 
@@ -522,6 +569,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+| `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
+| `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
 ## `ScriptSystemContext`
 

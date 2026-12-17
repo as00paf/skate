@@ -156,6 +156,16 @@ globalThis.__skateHandler = function (name) {
             get id() { return e.getId(); },
             get name() { return e.getName(); },
             set name(v) { e.setName(v); },
+            get active() { return e.getActive(); },
+            set active(v) { e.setActive(!!v); },
+            get visible() { return e.getVisible(); },
+            set visible(v) { e.setVisible(!!v); },
+            get parent() { const p = e.getParent(); return p ? entity(p) : null; },
+            // setParent(parent | null, keepWorldPosition = true)
+            setParent(parent, keepWorldPosition) {
+                if (parent !== null && parent !== undefined && !parent[host]) return false;
+                return e.setParent(parent ? parent[host] : null, keepWorldPosition === undefined ? true : !!keepWorldPosition);
+            },
             transform: { position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale() },
             getComponent(type) {
                 const comp = e.component(type);
@@ -191,6 +201,16 @@ globalThis.__skateHandler = function (name) {
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
             restart: () => scene.restart(),
+            // spawn(prefab, position?, parent?) and spawnPrimitive(shape, position?, parent?, body = 'static')
+            spawn(prefab, position, parent) {
+                const e = scene.spawn(String(prefab), position ?? null, parent && parent[host] ? parent[host] : null);
+                return e ? entity(e) : null;
+            },
+            spawnPrimitive(shape, position, parent, body) {
+                const e = scene.spawnPrimitive(String(shape), position ?? null, parent && parent[host] ? parent[host] : null,
+                    body === undefined ? 'static' : String(body));
+                return e ? entity(e) : null;
+            },
         };
     }
     function inputOf(input) {

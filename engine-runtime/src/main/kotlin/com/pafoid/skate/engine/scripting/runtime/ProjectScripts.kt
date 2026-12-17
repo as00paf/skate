@@ -360,7 +360,10 @@ internal class ProjectScriptSystem(
         time.elapsed += dt
         val env = services.facadeEnv
         val matching = scene.getAllChildren().filter(::matches).map { ScriptEntityImpl(it, env) }
-        val context = Context(matching, ScriptSceneImpl({ scene }, services.scenes, destroyQueue::request, env), time, services.input, log, events)
+        val sceneApi = ScriptSceneImpl(
+            { scene }, services.scenes, destroyQueue::request, env, services.spawner, log::warn,
+        )
+        val context = Context(matching, sceneApi, time, services.input, log, events)
         try {
             body(context, dt)
         } catch (t: Throwable) {

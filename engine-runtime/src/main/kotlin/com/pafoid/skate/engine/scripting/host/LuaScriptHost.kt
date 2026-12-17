@@ -324,6 +324,17 @@ internal object LuaContextWrapper {
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
         fn("load") { a -> bool(scene.load(a.checkjstring(1))) }
         fn("restart") { bool(scene.restart()) }
+        // Position, parent and body may be left out (nil).
+        fn("spawn") { a ->
+            val spawned = scene.spawn(a.checkjstring(1), optVector(a.arg(2)), (a.arg(3) as? EntityTable)?.entity)
+            spawned?.let { entity(it) } ?: LuaValue.NIL
+        }
+        fn("spawnPrimitive") { a ->
+            val parent = (a.arg(3) as? EntityTable)?.entity
+            val body = a.optjstring(4, "static")
+            val spawned = scene.spawnPrimitive(a.checkjstring(1), optVector(a.arg(2)), parent, body)
+            spawned?.let { entity(it) } ?: LuaValue.NIL
+        }
     }
 
     private fun inputTable(input: ScriptInput): LuaTable = LuaTable().apply {
@@ -378,8 +389,26 @@ internal object LuaContextWrapper {
         fn("chance") { a -> bool(r.chance(a.checkdouble(1).toFloat())) }
     }
 
-    /** An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table. */
-    private class EntityTable(val entity: ScriptEntity) : LuaTable()
+    /**
+     * An entity's Lua table; keeps the entity so `scene.destroy` can take the table back. Lua sees a plain table whose
+     * `active`, `visible` (read and write) and `parent` (read) are live.
+     */
+    private class EntityTable(val entity: ScriptEntity) : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "active" -> LuaBoolean.valueOf(entity.active)
+            "visible" -> LuaBoolean.valueOf(entity.visible)
+            "parent" -> entity.parent?.let { LuaContextWrapper.entity(it) } ?: LuaValue.NIL
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "active" -> entity.active = value.checkboolean()
+                "visible" -> entity.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
 
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
         set("id", LuaValue.valueOf(e.id))
@@ -393,6 +422,7 @@ internal object LuaContextWrapper {
         fn("setName") { a -> e.name = a.checkjstring(1); LuaValue.NIL }
         fn("hasComponent") { a -> bool(e.component(a.checkjstring(1)) != null) }
         fn("data") { a -> e.data(a.checkjstring(1))?.let { dataTable(it) } ?: LuaValue.NIL }
+        fn("setParent") { a -> bool(setParent(e, a)) }
         fn("getComponent") { a ->
             val name = a.checkjstring(1)
             val comp = e.component(name)
@@ -661,6 +691,19 @@ internal object LuaContextWrapper {
             commit?.invoke(v)
         }
     }
+
+    /** `entity.setParent(parent | nil, keepWorldPosition = true)`; false for anything but an entity or nil. */
+    private fun setParent(e: ScriptEntity, a: Varargs): Boolean {
+        val target = a.arg(1)
+        val keep = a.optboolean(2, true)
+        return when {
+            target.isnil() -> e.setParent(null, keep)
+            target is EntityTable -> e.setParent(target.entity, keep)
+            else -> false
+        }
+    }
+
+    private fun optVector(v: LuaValue): Vector3f? = if (v.isnil()) null else toVector(v)
 
     private fun toVector(v: LuaValue): Vector3f =
         Vector3f(v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(), v.get("z").checkdouble().toFloat())

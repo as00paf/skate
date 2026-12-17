@@ -407,7 +407,9 @@ class ScriptRuntime(
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         return ScriptContextImpl(
             entity = entity,
-            scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv),
+            scene = ScriptSceneImpl(
+                sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
+            ),
             input = input,
             physics = services.physics,
             events = events,

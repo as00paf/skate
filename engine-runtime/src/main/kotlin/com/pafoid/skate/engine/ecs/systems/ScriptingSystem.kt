@@ -123,6 +123,7 @@ class ScriptingSystem(
             restart = services.restart,
             game = gameControls,
             saveData = services.saveData,
+            spawner = services.spawner,
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },

@@ -105,6 +105,29 @@ interface ScriptEntity {
      * change the component and must keep each field's type. Null when the entity has no such component.
      */
     fun data(type: String): MutableMap<String, Any?>? = null
+
+    /**
+     * False disables the entity: systems skip it (its own scripts get `onDestroy`, and `onCreate` again once it is
+     * active) and neither it nor its children are drawn. Children keep their own flag.
+     */
+    var active: Boolean
+        get() = true
+        set(value) = Unit
+
+    /** False hides the entity and its children; it keeps running (scripts, physics). */
+    var visible: Boolean
+        get() = true
+        set(value) = Unit
+
+    /** The entity this one hangs under; null at the top of the scene. */
+    val parent: ScriptEntity? get() = null
+
+    /**
+     * Moves this entity under [parent] (null: the top of the scene) at once, keeping where it is in the world unless
+     * [keepWorldPosition] is false (then its position, rotation and scale become relative to [parent]). False, and
+     * nothing moves, when [parent] is this entity or one of its children, or either is not in the running scene.
+     */
+    fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean = true): Boolean = false
 }
 
 inline fun <reified T : Any> ScriptEntity.getComponent(): T? = getComponent(T::class)
@@ -199,6 +222,24 @@ interface ScriptScene {
      * restarting is unavailable.
      */
     fun restart(): Boolean = false
+
+    /**
+     * Creates [prefab] in the running scene at once and returns it: a project prefab by asset path
+     * (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`, `point_light`...). It is placed
+     * at the world [position] (the prefab's own when null), under [parent] (the top of the scene when null); its
+     * scripts start on the next frame. Null, with a warning in the console, when the prefab cannot be created, the
+     * position is NaN or infinite, or [parent] is not in the running scene.
+     */
+    fun spawn(prefab: String, position: Vector3f? = null, parent: ScriptEntity? = null): ScriptEntity? = null
+
+    /**
+     * Creates a primitive as the editor's Create menu does: [shape] `cube` (1 m), `sphere` (1 m across), `cylinder`
+     * (1 m across, 2 m tall) or `plane` (10 m × 10 m), with a mesh, a fitting collider and a [body] `static` (default),
+     * `dynamic` or `none`. Placed like [spawn]; null, with a warning, for an unknown shape or body.
+     */
+    fun spawnPrimitive(
+        shape: String, position: Vector3f? = null, parent: ScriptEntity? = null, body: String = "static",
+    ): ScriptEntity? = null
 }
 
 /**
