@@ -440,6 +440,22 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(last.max() - last.min() < 0.01f, "car still bouncing over the last half second: $last")
     }
 
+    /** The saved scene keeps each cube's player; with no gamepad (CI) neither moves. The script runs in `areas/coop` and FeatureShowcaseCoopTest. */
+    @Test
+    @Order(4)
+    fun Showcase_Coop_TwoCubesBoundToPlayersOneAndTwo_StayPutWithoutPads() {
+        FeatureShowcase.COOP_CUBES.forEachIndexed { player, name ->
+            val cube = obj(name)
+            val input = cube.getComponent<InputStateComponent>()!!
+            assertEquals(InputSource.LOCAL, input.source, name)
+            assertEquals(player, input.player, name)
+            assertEquals(start.getValue(name), cube.getComponent<Transform>()!!.pos(), "$name moved without a gamepad")
+        }
+        obj(FeatureShowcase.COOP_SIGN)
+        val script = obj(FeatureShowcase.COOP_STATION).getComponent<com.pafoid.skate.engine.ecs.components.ScriptComponent>()!!
+        assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
+    }
+
     @Test
     @Order(5)
     fun Showcase_Animation_CharacterClipTimeAdvancesInPlay() {
