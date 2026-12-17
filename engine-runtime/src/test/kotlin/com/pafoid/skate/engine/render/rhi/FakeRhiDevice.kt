@@ -9,7 +9,11 @@ class FakeRhiDevice : RhiDevice {
     val events = ArrayList<String>()
     private var nextHandle = 1L
 
-    inner class Buffer(override val usage: BufferUsage, override val update: BufferUpdate, override var size: Long) : RhiBuffer {
+    inner class Buffer(
+        override val usage: BufferUsage,
+        override val update: BufferUpdate,
+        override var size: Long,
+    ) : RhiBuffer {
         val name = "buf${nextHandle++}"
         var floats: FloatArray? = null
         var ints: IntArray? = null
@@ -24,10 +28,14 @@ class FakeRhiDevice : RhiDevice {
     }
 
     inner class Layout(override val desc: VertexLayoutDesc) : RhiVertexLayout {
-        override fun close() {}
+        override fun close() = Unit
     }
 
-    inner class Input(override val layout: RhiVertexLayout, val buffers: List<RhiBuffer>, val indices: RhiBuffer?) : RhiVertexInput {
+    inner class Input(
+        override val layout: RhiVertexLayout,
+        val buffers: List<RhiBuffer>,
+        val indices: RhiBuffer?,
+    ) : RhiVertexInput {
         val nativeHandle = 100 + nextHandle++
         var closed = false
         override fun close() { closed = true; events += "close vao$nativeHandle" }
@@ -42,7 +50,9 @@ class FakeRhiDevice : RhiDevice {
         var closed = false
         override fun upload(level: Int, layer: Int, data: ByteBuffer?) { uploads += level to layer }
         val regions = ArrayList<IntArray>()
-        override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) { regions += intArrayOf(x, y, width, height) }
+        override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
+            regions += intArrayOf(x, y, width, height)
+        }
         override fun generateMips() { mipsGenerated = true }
         override fun setSampler(sampler: SamplerDesc) { this.sampler = sampler }
         override fun close() { closed = true; events += "close tex$nativeHandle" }
@@ -55,7 +65,10 @@ class FakeRhiDevice : RhiDevice {
         override val width get() = desc.width
         override val height get() = desc.height
         var closed = false
-        override fun resize(width: Int, height: Int) { desc = desc.copy(width = width, height = height); events += "resize $name ${width}x$height" }
+        override fun resize(width: Int, height: Int) {
+            desc = desc.copy(width = width, height = height)
+            events += "resize $name ${width}x$height"
+        }
         override fun colorTexture(index: Int): RhiTexture = colors[index]
         override fun depthTexture(): RhiTexture? = depth
         override fun close() { closed = true; events += "close $name" }
@@ -66,7 +79,9 @@ class FakeRhiDevice : RhiDevice {
         override fun set(name: String, value: Int) { events += "${this.name}.$name=$value" }
         override fun set(name: String, x: Float, y: Float) { events += "${this.name}.$name=$x,$y" }
         override fun set(name: String, x: Float, y: Float, z: Float) { events += "${this.name}.$name=$x,$y,$z" }
-        override fun set(name: String, x: Float, y: Float, z: Float, w: Float) { events += "${this.name}.$name=$x,$y,$z,$w" }
+        override fun set(name: String, x: Float, y: Float, z: Float, w: Float) {
+            events += "${this.name}.$name=$x,$y,$z,$w"
+        }
         override fun set(name: String, values: IntArray) { events += "${this.name}.$name=${values.toList()}" }
         override fun setMatrix4(name: String, values: FloatArray) {
             events += "${this.name}.$name=mat4(12:${values[12]},13:${values[13]},14:${values[14]})"
@@ -78,7 +93,10 @@ class FakeRhiDevice : RhiDevice {
         val blocks = HashMap<String, Int>()
         var closed = false
         override fun parameters(): ShaderParams = params
-        override fun bindUniformBlock(blockName: String, binding: Int): Boolean { blocks[blockName] = binding; return true }
+        override fun bindUniformBlock(blockName: String, binding: Int): Boolean {
+            blocks[blockName] = binding
+            return true
+        }
         override fun close() { closed = true; events += "close shader ${desc.name}" }
     }
 
@@ -108,17 +126,22 @@ class FakeRhiDevice : RhiDevice {
     val inputs = ArrayList<Input>()
     val uniformBindings = ArrayList<Pair<Int, RhiBuffer>>()
 
-    override fun beginFrame() {}
-    override fun endFrame() {}
-    override fun close() {}
+    override fun beginFrame() = Unit
+    override fun endFrame() = Unit
+    override fun close() = Unit
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = Buffer(desc.usage, desc.update, desc.size)
     override fun createBuffer(usage: BufferUsage, update: BufferUpdate, data: FloatArray): RhiBuffer =
         Buffer(usage, update, data.size * 4L).also { it.floats = data }
     override fun createBuffer(usage: BufferUsage, update: BufferUpdate, data: IntArray): RhiBuffer =
         Buffer(usage, update, data.size * 4L).also { it.ints = data }
-    override fun createVertexLayout(desc: VertexLayoutDesc): RhiVertexLayout = Layout(desc).also { layoutsCreated += it }
-    override fun createVertexInput(layout: RhiVertexLayout, vertexBuffers: List<RhiBuffer>, indexBuffer: RhiBuffer?): RhiVertexInput =
+    override fun createVertexLayout(desc: VertexLayoutDesc): RhiVertexLayout =
+        Layout(desc).also { layoutsCreated += it }
+    override fun createVertexInput(
+        layout: RhiVertexLayout,
+        vertexBuffers: List<RhiBuffer>,
+        indexBuffer: RhiBuffer?,
+    ): RhiVertexInput =
         Input(layout, vertexBuffers, indexBuffer).also { inputs += it }
 
     override fun createTexture(desc: TextureDesc): RhiTexture = Texture(desc).also { textures += it }
@@ -134,7 +157,13 @@ class FakeRhiDevice : RhiDevice {
 
     override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = Target(desc).also { targets += it }
 
-    override fun readPixels(target: RhiRenderTarget?, attachment: Int, rect: IntRect, format: PixelFormat, out: ByteBuffer) {
+    override fun readPixels(
+        target: RhiRenderTarget?,
+        attachment: Int,
+        rect: IntRect,
+        format: PixelFormat,
+        out: ByteBuffer,
+    ) {
         events += "read ${(target as Target?)?.name ?: "backbuffer"} $rect $format"
         if (format == PixelFormat.RGB32F) repeat(rect.width * rect.height * 3) { out.putFloat(it * 4, readbackValue) }
         // RGBA8 holds the value's low, middle and high bytes, like the picking target (picking_id.glsl)
@@ -151,10 +180,16 @@ class FakeRhiDevice : RhiDevice {
         override fun setParams(params: ShaderParams) { events += "use ${(params as? Params)?.name}" }
         override fun setPipeline(pipeline: RhiPipeline) { events += "pipeline ${pipeline.desc.state.topology}" }
         override fun setVertexInput(input: RhiVertexInput) { events += "input" }
-        override fun setTexture(slot: Int, texture: RhiTexture?) { events += "texture $slot ${texture?.let { (it as Texture).nativeHandle }}" }
+        override fun setTexture(slot: Int, texture: RhiTexture?) {
+            events += "texture $slot ${texture?.let { (it as Texture).nativeHandle }}"
+        }
         override fun setScissor(rect: IntRect?) { events += "scissor $rect" }
-        override fun draw(vertexCount: Int, firstVertex: Int, instances: Int) { events += "draw $vertexCount from $firstVertex x$instances" }
-        override fun drawIndexed(indexCount: Int, firstIndex: Int, instances: Int) { events += "drawIndexed $indexCount from $firstIndex x$instances" }
+        override fun draw(vertexCount: Int, firstVertex: Int, instances: Int) {
+            events += "draw $vertexCount from $firstVertex x$instances"
+        }
+        override fun drawIndexed(indexCount: Int, firstIndex: Int, instances: Int) {
+            events += "drawIndexed $indexCount from $firstIndex x$instances"
+        }
         override fun beginTimer(timer: RhiTimer) { events += "beginTimer" }
         override fun endTimer(timer: RhiTimer) { events += "endTimer"; (timer as Timer).latestNs = timerResultNs }
 
@@ -163,13 +198,22 @@ class FakeRhiDevice : RhiDevice {
         }
 
         override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
-            events += "begin ${(target as Target?)?.name ?: "backbuffer"} layer=$layer clear=${clear != null} viewport=$viewport"
+            val name = (target as Target?)?.name ?: "backbuffer"
+            events += "begin $name layer=$layer clear=${clear != null} viewport=$viewport"
         }
 
         override fun endPass() { events += "end" }
 
-        override fun blit(src: RhiRenderTarget, dst: RhiRenderTarget?, srcRect: IntRect?, dstRect: IntRect?, filter: Filter, mask: BlitMask) {
-            events += "blit ${(src as Target).name} -> ${(dst as Target?)?.name ?: "backbuffer"} $filter" + if (mask == BlitMask.COLOR) "" else " $mask"
+        override fun blit(
+            src: RhiRenderTarget,
+            dst: RhiRenderTarget?,
+            srcRect: IntRect?,
+            dstRect: IntRect?,
+            filter: Filter,
+            mask: BlitMask,
+        ) {
+            val to = (dst as Target?)?.name ?: "backbuffer"
+            events += "blit ${(src as Target).name} -> $to $filter" + if (mask == BlitMask.COLOR) "" else " $mask"
         }
     }
 }
