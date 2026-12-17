@@ -1,8 +1,8 @@
 id: CLI-32
 title: Kit and CLI bugs from CB-2: ai update skips new script types, batch dry-run writes files, saveAs scenesPath, relative export outputDir, BUG-038 warning still shown
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-17

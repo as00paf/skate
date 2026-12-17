@@ -1,8 +1,8 @@
 id: GUI-43
 title: Game UI from scripts: show/hide panels and buttons, initial focus, kit focus actions, component field docs
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-17
