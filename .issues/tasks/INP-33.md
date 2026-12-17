@@ -1,6 +1,6 @@
 id: INP-33
 title: Input action recorder (resolved project actions per frame and per second)
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
