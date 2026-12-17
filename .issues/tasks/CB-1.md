@@ -1,6 +1,6 @@
 id: CB-1
 title: CrashBang! game design note and vertical slice plan
-status: doing
+status: done
 priority: P1
 assignee: skate-gamedev
 deps: TLG-88

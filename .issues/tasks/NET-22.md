@@ -1,7 +1,7 @@
 id: NET-22
 title: Online play for game makers: user doc and script API (host, join, lobby, replicated script state), online leaderboard
 status: todo
-priority: P2
+priority: P1
 assignee: 
 deps: 
 note: 
