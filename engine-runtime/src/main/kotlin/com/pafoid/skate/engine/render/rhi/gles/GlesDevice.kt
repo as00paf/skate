@@ -25,7 +25,6 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.glcommon.BindingCache
 import com.pafoid.skate.engine.render.rhi.glcommon.GlStateCache
-import com.pafoid.skate.engine.render.rhi.glcommon.GpuDisjointWatch
 import com.pafoid.skate.engine.render.rhi.glcommon.NoTimer
 import java.nio.ByteBuffer
 import java.util.logging.Logger
@@ -41,9 +40,6 @@ class GlesDevice private constructor(
     private val forceEs30: Boolean,
 ) : RhiDevice {
     internal val staging = GlesStaging()
-
-    /** One per context: every [GlesTimer] reads `GL_GPU_DISJOINT_EXT` through it. */
-    internal val disjointWatch = GpuDisjointWatch { api.getInteger(Gles.GPU_DISJOINT_EXT) != 0 }
 
     /** Read with [caps]. */
     var features: GlesFeatures = GlesFeatures.NONE

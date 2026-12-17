@@ -6,10 +6,7 @@ import org.junit.jupiter.api.Test
 class GpuTimerRingTest {
 
     /** Query results become available [latency] frames after they end. */
-    private class FakeQueries(
-        private val latency: Int,
-        val watch: GpuDisjointWatch = GpuDisjointWatch(DisjointFlag()),
-    ) : GpuQueryApi {
+    private class FakeQueries(private val latency: Int) : GpuQueryApi {
         var next = 1
         var frame = 0
         val endedAt = HashMap<Int, Int>()
@@ -25,27 +22,11 @@ class GpuTimerRingTest {
             return value.getValue(query)
         }
         override fun delete(query: Int) {}
-        override fun disjointEpoch() = watch.poll()
-    }
-
-    /** The GL flag: one per context, cleared by each read. */
-    private class DisjointFlag : () -> Boolean {
-        var set = false
-        override fun invoke() = set.also { set = false }
-    }
-
-    private val FakeQueries.flag get() = flagOf.getValue(watch)
-    private val flagOf = HashMap<GpuDisjointWatch, DisjointFlag>()
-
-    private fun queries(latency: Int, shared: Pair<GpuDisjointWatch, DisjointFlag>? = null): FakeQueries {
-        val (watch, flag) = shared ?: DisjointFlag().let { GpuDisjointWatch(it) to it }
-        flagOf[watch] = flag
-        return FakeQueries(latency, watch)
     }
 
     @Test
     fun GpuTimerRing_ReportsResultsWhenAvailableWithoutBlocking() {
-        val api = queries(latency = 2)
+        val api = FakeQueries(latency = 2)
         val ring = GpuTimerRing(api)
         for (f in 0L until 6L) {
             api.frame = f.toInt()
@@ -59,7 +40,7 @@ class GpuTimerRingTest {
 
     @Test
     fun GlTimer_EachSpanIsOneSample_ReadWhenItEnds() {
-        val api = queries(latency = 0)
+        val api = FakeQueries(latency = 0)
         val timer = GlTimer(GpuTimerRing(api))
         assertEquals(-1L, timer.latestNs)
         api.nextResult = 750_000L
@@ -72,51 +53,19 @@ class GpuTimerRingTest {
     }
 
     @Test
-    fun GpuTimerRing_DropsResultsInFlightAtADisjointEvent() {
-        val api = queries(latency = 1)
+    fun GpuTimerRing_ALoadingFrameSampleIsReplacedByTheNextFrames() {
+        val api = FakeQueries(latency = 1)
         val ring = GpuTimerRing(api)
-        api.nextResult = 500L
+        api.nextResult = 26_000_000L
         ring.begin(0); ring.end(0)
-        api.frame = 1
-        api.flag.set = true
-        ring.collect()
-        assertEquals(-1L, ring.latestNs, "a result across a disjoint event is undefined")
-        api.nextResult = 800L
-        ring.begin(1); ring.end(1)
-        api.frame = 2
-        ring.collect()
-        assertEquals(800L, ring.latestNs)
-    }
-
-    @Test
-    fun GpuTimerRing_EveryRingOnTheContextSeesOneDisjointEvent() {
-        val flag = DisjointFlag()
-        val shared = GpuDisjointWatch(flag) to flag
-        val a = queries(latency = 1, shared)
-        val b = queries(latency = 1, shared)
-        val first = GpuTimerRing(a)
-        val second = GpuTimerRing(b)
-        a.nextResult = 500L
-        first.begin(0); first.end(0)
-        b.nextResult = 26_000L
-        second.begin(0); second.end(0)
-        a.frame = 1; b.frame = 1
-        flag.set = true
-        first.collect()
-        second.collect()
-        assertEquals(-1L, first.latestNs)
-        assertEquals(-1L, second.latestNs, "the first ring's read cleared the GL flag; the second must still drop")
-    }
-
-    @Test
-    fun GpuTimerRing_ADisjointEventDuringTheReadsDiscardsThem() {
-        val flag = DisjointFlag()
-        val api = object : GpuQueryApi by queries(latency = 0, GpuDisjointWatch(flag) to flag) {
-            override fun resultNs(query: Int): Long = 700L.also { flag.set = true }
+        for (f in 1L..4L) {
+            api.frame = f.toInt()
+            ring.collect()
+            api.nextResult = 3_000_000L
+            ring.begin(f); ring.end(f)
         }
-        val ring = GpuTimerRing(api)
-        ring.begin(0); ring.end(0)
+        api.frame = 5
         ring.collect()
-        assertEquals(-1L, ring.latestNs, "the flag is checked after the reads")
+        assertEquals(3_000_000L, ring.latestNs, "the frame-0 sample must not stay the reading")
     }
 }
