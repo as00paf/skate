@@ -22,8 +22,11 @@ object SkeletonMath {
             bone.localTransform
         }
 
-        if (parentTransform == null) bone.worldTransform.set(boneLocalTransform)
-        else parentTransform.mul(boneLocalTransform, bone.worldTransform)
+        if (parentTransform == null) {
+            bone.worldTransform.set(boneLocalTransform)
+        } else {
+            parentTransform.mul(boneLocalTransform, bone.worldTransform)
+        }
 
         if (bone.index >= 0 && bone.index < globalTransforms.size) {
             globalTransforms[bone.index].set(bone.worldTransform)

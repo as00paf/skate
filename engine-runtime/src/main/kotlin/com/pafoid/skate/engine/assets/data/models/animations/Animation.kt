@@ -46,7 +46,9 @@ class Animation(
 
     /** Delegated, so never serialized. */
     private val channelsByBone: Array<BoneGroup> by lazy {
-        channels.groupBy { it.targetNodeName }.map { (name, group) -> BoneGroup(name, group.toTypedArray()) }.toTypedArray()
+        channels.groupBy { it.targetNodeName }
+            .map { (name, group) -> BoneGroup(name, group.toTypedArray()) }
+            .toTypedArray()
     }
 
     /** Per skeleton, the bone each group of [channelsByBone] targets: a name search per bone per frame added up. */
@@ -60,7 +62,9 @@ class Animation(
         return skeleton.getBoneByName(name).also { bound[group] = it }
     }
 
-    /** Writes each animated bone's `localTransform = bindLocal * TRS(channels)`; a missing channel keeps that component. */
+    /**
+     * Writes each animated bone's `localTransform = bindLocal * TRS(channels)`; a missing channel keeps that component.
+     */
     fun update(time: Float, skeleton: Skeleton) {
         val loopTime = time % duration
 

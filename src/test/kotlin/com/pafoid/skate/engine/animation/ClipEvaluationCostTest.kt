@@ -11,6 +11,8 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
+import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.LINEAR
+import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.STEP
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -23,7 +25,8 @@ import org.junit.jupiter.api.Test
 /** Clip sampling without per-bone allocations gives the same pose as the straightforward evaluation. */
 class ClipEvaluationCostTest {
 
-    private fun bind(x: Float, deg: Float) = Matrix4f().translation(x, 1f, 0f).rotateY(Math.toRadians(deg.toDouble()).toFloat())
+    private fun bind(x: Float, deg: Float) =
+        Matrix4f().translation(x, 1f, 0f).rotateY(Math.toRadians(deg.toDouble()).toFloat())
 
     private fun skeleton(): Skeleton {
         val root = Bone(0, "root", bind(0f, 10f))
@@ -41,15 +44,25 @@ class ClipEvaluationCostTest {
 
     private val keys = floatArrayOf(0f, 0.4f, 1f)
 
+    private fun channel(
+        bone: String,
+        path: AnimationPath,
+        values: FloatArray,
+        type: InterpolationType = InterpolationType.LINEAR,
+    ) =
+        AnimationChannel(AnimationSampler(keys, values, type, if (path == AnimationPath.ROTATION) 4 else 3), bone, path)
+
     /** root: T and R; spine: R only; arm: S only (STEP); still: nothing, plus a rotation sampler without keys. */
     private fun clip() = Animation(
         "clip",
         listOf(
-            AnimationChannel(AnimationSampler(keys, floatArrayOf(0f, 0f, 0f, 1f, 2f, 0f, 3f, 0f, 1f), InterpolationType.LINEAR, 3), "root", AnimationPath.TRANSLATION),
-            AnimationChannel(AnimationSampler(keys, quats(0f, 60f, 170f), InterpolationType.LINEAR, 4), "root", AnimationPath.ROTATION),
-            AnimationChannel(AnimationSampler(keys, quats(-30f, 45f, 90f), InterpolationType.LINEAR, 4), "spine", AnimationPath.ROTATION),
-            AnimationChannel(AnimationSampler(keys, floatArrayOf(1f, 1f, 1f, 2f, 2f, 2f, 0.5f, 1f, 1f), InterpolationType.STEP, 3), "arm", AnimationPath.SCALE),
-            AnimationChannel(AnimationSampler(FloatArray(0), FloatArray(0), InterpolationType.LINEAR, 4), "still", AnimationPath.ROTATION),
+            channel("root", AnimationPath.TRANSLATION, floatArrayOf(0f, 0f, 0f, 1f, 2f, 0f, 3f, 0f, 1f)),
+            channel("root", AnimationPath.ROTATION, quats(0f, 60f, 170f)),
+            channel("spine", AnimationPath.ROTATION, quats(-30f, 45f, 90f)),
+            channel("arm", AnimationPath.SCALE, floatArrayOf(1f, 1f, 1f, 2f, 2f, 2f, 0.5f, 1f, 1f), STEP),
+            AnimationChannel(
+                AnimationSampler(FloatArray(0), FloatArray(0), LINEAR, 4), "still", AnimationPath.ROTATION,
+            ),
         ),
         1f,
         "clip.anim",
@@ -143,7 +156,8 @@ class ClipEvaluationCostTest {
         for (bind in listOf(false, true)) {
             val expected = Pose(3)
             for (bone in skeleton.getAllBones()) {
-                if (bone.index < 3) expected.setBone(bone.index, if (bind) bone.bindLocalTransform else bone.localTransform)
+                val local = if (bind) bone.bindLocalTransform else bone.localTransform
+                if (bone.index < 3) expected.setBone(bone.index, local)
             }
             // Fewer pose bones than skeleton bones: the extra bone is skipped.
             val actual = Pose(3).apply { setBones(skeleton, bind) }
@@ -162,7 +176,9 @@ class ClipEvaluationCostTest {
         val params = AnimParameters()
         params.setFloat("speed", 0.25f)
         val oneD = BlendTree1D("speed", listOf(0f to constant(4, 0f), 1f to constant(4, 8f)))
-        val twoD = BlendTree2D("speed", "turn", listOf(Triple(0f, 0f, constant(4, 0f)), Triple(1f, 0f, constant(4, 8f))))
+        val twoD = BlendTree2D(
+            "speed", "turn", listOf(Triple(0f, 0f, constant(4, 0f)), Triple(1f, 0f, constant(4, 8f))),
+        )
         for (tree in listOf(oneD, twoD)) {
             val first = Pose(4).also { tree.evaluate(params, 0f, it) }.translations[0]
             val again = Pose(4).also { tree.evaluate(params, 0f, it) }.translations[0]
