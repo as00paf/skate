@@ -79,8 +79,8 @@ internal class GlesCommandList(private val device: GlesDevice) : RhiCommandList 
 
     override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
         val t = target as GlesRenderTarget?
-        t?.contentsLost = false
         pass.beginPass(t, layer, clear, viewport)
+        t?.contentsLost = false
     }
 
     override fun endPass() = pass.endPass()
