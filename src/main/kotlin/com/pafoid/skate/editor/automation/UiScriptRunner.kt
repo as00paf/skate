@@ -59,8 +59,10 @@ class UiGestures(private val input: UiInput) {
         yield(Unit)
     }
 
+    /** A double click: a drag field (an inspector number) only opens its text input on one; a text field is fine. */
     suspend fun SequenceScope<Unit>.type(item: UiItem, step: UiStep.Type) {
         click(item, 0)
+        press(0)
         chord(SELECT_ALL)
         input.text(step.text)
         yield(Unit)
