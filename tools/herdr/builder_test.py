@@ -1854,6 +1854,82 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(0, w.returncode, w.stdout)
         self.assertIn("passed", w.stdout)
 
+    # ---- drain and restart (TLG-126)
+    def test_restart_drains_the_running_jobs_and_keeps_the_queue(self):
+        first = self.submit("a", plan=["sleep 1"])
+        self.run_until(lambda: first in self.server.running)
+        (self.spool / builder.RESTART_MARKER).touch()
+        queued = self.submit("b")
+        for _ in range(5):
+            self.server.tick()
+            time.sleep(0.02)
+        self.assertNotIn(queued, self.server.running, "a job started while the builder drained")
+        out = []
+        builder.print_status(self.spool, None, out.append)
+        self.assertIn("restarting", "\n".join(out))
+        self.run_until(lambda: self.server.restart_due)
+        self.assertEqual("passed", self.result(first)["status"])
+        self.assertEqual("queued", builder.job_phase(self.spool, queued))
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_restart_re_execs_on_the_new_builder_py_and_runs_the_kept_queue(self):
+        code = Path(self.tmp.name) / "code"
+        code.mkdir()
+        for name in ("builder.py", "builder.sh"):
+            (code / name).write_bytes((HERE / name).read_bytes())
+        proc = subprocess.Popen(["bash", str(code / "builder.sh"), "serve"], stdout=subprocess.DEVNULL,
+                                stderr=subprocess.STDOUT)
+        self.addCleanup(lambda: (proc.terminate(), proc.wait()))
+        end = time.time() + 10
+        while not builder.server_alive(self.spool):
+            self.assertLess(time.time(), end, "builder did not start")
+            time.sleep(0.05)
+        old = builder.read_json(self.spool / "state.json")
+        first = self.submit("a", plan=["sleep 1.5"])
+        end = time.time() + 10
+        while builder.job_phase(self.spool, first) != "running":
+            self.assertLess(time.time(), end, "the first job did not start")
+            time.sleep(0.05)
+        queued = [self.submit("a", "compile"), self.submit("a", "clean")]  # one worktree: they wait behind it
+        r = subprocess.run(["bash", str(code / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("2 queued job(s) are kept", r.stdout)
+        new_code = (code / "builder.py").read_bytes() + b"\n# TLG-126: master moved on\n"
+        (code / "builder.py").write_bytes(new_code)
+        end = time.time() + 30
+        while (builder.read_json(self.spool / "state.json") or {}).get("code_sha256") != builder.code_sha256(new_code):
+            self.assertLess(time.time(), end, "the builder did not re-exec on the new builder.py")
+            self.assertIsNone(proc.poll(), "the builder exited instead of re-executing")
+            time.sleep(0.05)
+        self.assertEqual("passed", self.result(first)["status"], "the restart did not wait for the running job")
+        state = builder.read_json(self.spool / "state.json")
+        self.assertEqual(old["pid"], state["pid"])  # exec keeps the process: herdr's builder tab stays attached
+        self.assertGreater(state["started"], old["started"])
+        self.assertFalse(state["draining"])
+        out = []
+        for job in queued:
+            self.assertEqual(0, builder.wait_for(self.spool, job, 20, out.append), out)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_restart_is_lead_only_and_needs_a_running_builder(self):
+        r = self.cli("restart")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("only skate-lead", r.stdout)
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(69, r.returncode, r.stdout)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+        self.write_state(os.getpid(), age=0)  # a builder older than TLG-126 publishes no "draining"
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("predates TLG-126", r.stdout)
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+
+    def test_a_restart_marker_left_from_before_a_start_is_spent(self):
+        (self.spool / builder.RESTART_MARKER).touch()
+        self.start_server()
+        self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
+        self.assertEqual(0, self.cli("test").returncode)
+
     def test_second_builder_on_the_same_spool_refuses_to_start(self):
         self.start_server()
         r = subprocess.run(["bash", str(HERE / "builder.sh"), "serve"], capture_output=True, text=True, timeout=10)

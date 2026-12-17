@@ -151,6 +151,7 @@ HEARTBEAT_STALE_S = 15     # older than this: the builder may be busy; the clien
 HEARTBEAT_DEAD_S = 300     # older than this, or no live pid: the builder is down
 HEARTBEAT_PERIOD_S = 2     # the heartbeat thread rewrites state.json this often, whatever tick() is doing
 RESULT_TTL_S = 24 * 3600
+RESTART_MARKER = "restart"  # in the spool: drain and re-exec (TLG-126)
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
@@ -799,6 +800,9 @@ class Server:
         # every other job's start and result; workers take them, and [finishing] holds the results being written.
         self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
         self.finishing: dict[str, tuple[str, Future]] = {}
+        # TLG-126: `builder.sh restart` drops a RESTART_MARKER; the server then admits nothing new, lets the running
+        # jobs end and re-execs on the builder.py now on disk, keeping the queue.
+        self.restart_due = False
         ensure_dirs(root)
 
     # ---- lifecycle
@@ -838,15 +842,41 @@ class Server:
         stop = {"flag": False}
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda *_: stop.update(flag=True))
+        # A marker left from before this start is spent: this start is the restart it asked for.
+        (self.root / RESTART_MARKER).unlink(missing_ok=True)
         self.start_heartbeat(stop)  # before recover(): its Windows kills can take a while
         self.recover()
         self.log(f"skate-builder serving {self.root} with {self.slots} slots")
         poll = env_float("SKATE_BUILDER_POLL", 1.0)
         while not stop["flag"]:
             self.tick()
+            if self.restart_due:
+                self.reexec()  # returns only when the exec failed: then it keeps serving on the old code
+                continue
             time.sleep(poll)
         self.log("skate-builder stopping: running jobs are left for the next builder to recover")
         return 0
+
+    def draining(self) -> bool:
+        return (self.root / RESTART_MARKER).exists()
+
+    def reexec(self) -> None:
+        """Replaces this process with `builder.py serve` read from disk again (TLG-126). Same pid; the queue stays
+        on disk; the lock is released by the exec (Python opens files non-inheritable) and taken by the new code."""
+        path = Path(__file__).resolve()
+        self.log(f"skate-builder restarting on {path} (sha256 {code_sha256()[:12]}); queue kept")
+        self.workers.shutdown(wait=True)
+        if self.lock_fd:
+            self.lock_fd.close()
+            self.lock_fd = None
+        try:
+            os.execv(sys.executable, [sys.executable, str(path), "serve"])
+        except OSError as e:
+            self.log(f"ALERT  restart failed ({e!r}): still serving on the old code")
+            self.restart_due = False
+            self.workers = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tree")
+            if not self.acquire_lock():
+                raise SystemExit("skate-builder: lost the spool lock during a failed restart") from e
 
     # ---- one scheduling step
     def tick(self) -> None:
@@ -855,7 +885,11 @@ class Server:
         self.handle_cancels()
         for r in list(self.running.values()):
             self.step_running(r, now)
-        self.admit(now)
+        if not self.draining():
+            self.admit(now)
+        elif not self.running and not self.finishing:
+            (self.root / RESTART_MARKER).unlink(missing_ok=True)
+            self.restart_due = True
         self.write_state(now)
         if now - self.last_gc > 600:
             self.gc(now)
@@ -1140,6 +1174,7 @@ class Server:
             # over the heartbeat thread's fresh one.
             "v": PROTOCOL, "pid": os.getpid(), "heartbeat": time.time(), "slots": self.slots,
             "code_sha256": self.code_sha, "started": self.started, "fields": sorted(REQUEST_FIELDS),
+            "code_path": str(Path(__file__).resolve()), "draining": self.draining() or self.restart_due,
             "running": [{"id": r.id, "requester": r.job["requester"], "lane": r.job["lane"],
                          "attempt": r.job["attempts"], "running_s": round(now - r.started)}
                         for r in self.running.values()],
@@ -1216,7 +1251,8 @@ def server_alive(root: Path) -> bool:
 # A builder older than TLG-78 publishes no "fields": it reads these (the set when TLG-78 landed). Never extend it.
 LEGACY_REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun",
                                    "env", "profile", "priority"})
-RESTART_HINT = "skate-lead restarts it with tools/herdr/builder.sh serve in the builder tab"
+RESTART_HINT = ("skate-lead restarts it with tools/herdr/builder.sh restart (drains, keeps the queue), or with "
+                "tools/herdr/builder.sh serve in the builder tab when it predates TLG-126")
 
 
 def stale_server_note(unknown: list[str]) -> str:
@@ -1244,7 +1280,7 @@ def server_drift(state: dict, master_sha: str) -> str:
         return ""
     what = f"builder.py {running[:12]}" if running else "a builder.py older than TLG-78"
     return (f"warning: skate-builder runs {what}, not master's ({master_sha[:12]}): it was started before master "
-            f"changed, so newer builder fixes are missing; {RESTART_HINT} between jobs")
+            f"changed, so newer builder fixes are missing; {RESTART_HINT}")
 
 
 def server_refusal(state: dict, req: dict) -> str:
@@ -1454,6 +1490,8 @@ def print_status(root: Path, job_id: str | None, out=print, master_sha: str = ""
         return EXIT_DOWN
     busy = f" (busy: heartbeat {time.time() - state['heartbeat']:.0f} s old)" if health == "busy" else ""
     out(f"skate-builder pid {state['pid']}, {len(state['running'])}/{state['slots']} slots busy{busy}")
+    if state.get("draining"):
+        out("  restarting: no new job starts until the running ones end; the queue is kept (TLG-126)")
     for r in state["running"]:
         out(f"  running {r['id']} {r['requester']} {r['lane']} attempt {r['attempt']} {r['running_s']} s")
     for i, j in enumerate(state["queue"], 1):
@@ -2334,9 +2372,34 @@ def client(argv: list[str], out=print) -> int:
     return wait_for(root, job_id, wait_max, out)
 
 
+def request_restart(root: Path, out=print) -> int:
+    """`builder.sh restart` (TLG-126, lead only): asks the running builder to drain and re-exec on the builder.py now
+    on disk. Returns at once; the builder restarts when its running jobs end."""
+    if not server_alive(root):
+        out("skate-builder is not running: start it with tools/herdr/builder.sh serve in the builder tab")
+        return EXIT_DOWN
+    state = read_json(root / "state.json") or {}
+    if "draining" not in state:
+        out(f"refused: skate-builder pid {state.get('pid')} predates TLG-126 and would ignore the request: stop it and "
+            "start tools/herdr/builder.sh serve in the builder tab between jobs (once; later restarts drain)")
+        return EXIT_USAGE
+    (root / RESTART_MARKER).write_text(f"{time.time()}\n")
+    running, queued = len(state.get("running", [])), len(state.get("queue", []))
+    out(f"restart requested: skate-builder pid {state.get('pid')} starts no new job, lets {running} running job(s) "
+        f"end, then re-execs on {state.get('code_path') or 'its builder.py'}; {queued} queued job(s) are kept. "
+        "`tools/herdr/build.sh status` shows 'restarting' until then.")
+    return EXIT_OK
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "serve":
         return Server(spool()).serve()
+    if argv and argv[0] == "restart":
+        # Lead only: builder.sh sets the variable, so `build.sh restart` from an agent is refused.
+        if os.environ.get("SKATE_BUILDER_ADMIN") != "1":
+            print("refused: only skate-lead restarts the builder (tools/herdr/builder.sh restart)")
+            return EXIT_USAGE
+        return request_restart(spool())
     if argv and argv[0] == "device-run":
         # Internal: the device lane's job command, `device-run <job dir> -- <gradle command...>`.
         if len(argv) < 4 or argv[2] != "--":
