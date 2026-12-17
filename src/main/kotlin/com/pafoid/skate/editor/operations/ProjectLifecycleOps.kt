@@ -218,7 +218,10 @@ object ExportOps {
         "project.export", "Saves, validates, packs and exports the game", OpKind.FILE,
         listOf(
             OpParam("target", OpParamType.STRING, required = false, doc = "${ExportTarget.entries.joinToString("|")} (default ${ExportOptions().target})"),
-            OpParam("outputDir", OpParamType.PATH, required = false, doc = "Output folder (default: the project's Builds folder)"),
+            OpParam(
+                "outputDir", OpParamType.PATH, required = false,
+                doc = "Output folder; a relative one is in the project folder (default: the project's Builds folder)",
+            ),
             OpParam("mode", OpParamType.STRING, required = false, doc = BuildMode.entries.joinToString("|")),
             OpParam("launcher", OpParamType.STRING, required = false, doc = GameLauncher.entries.joinToString("|")),
             OpParam("compress", OpParamType.BOOL, required = false, doc = "Compress the pack (default true)"),
@@ -251,10 +254,15 @@ object ExportOps {
             val project = session.project
             if (args.save && !session.projects.saveProject()) throw OpFailure(session.projects.lastError ?: "Could not save the project")
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
-            val android = args.options.target == ExportTarget.ANDROID
+            // A relative output folder is the project's: jpackage runs in a work folder, where it would resolve twice.
+            val options = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }
+                ?.let { args.options.copy(outputDir = File(session.projectFile.parentFile, it).normalize().path) }
+                ?: args.options
+            val android = options.target == ExportTarget.ANDROID
             // The pack's DONE is not the end of an Android export: the APK or bundle comes next.
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
-            val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate).export(project, args.options, packProgress)
+            val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
+                .export(project, options, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
                 args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)

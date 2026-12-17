@@ -133,6 +133,15 @@ class LifecycleOpsTest {
     }
 
     @Test
+    fun Export_ToARelativeOutputDir_WritesInTheProjectFolder() {
+        // jpackage runs in a work folder, so a relative folder was resolved twice (LAUNCHER_FAILED).
+        val result = ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to "RelativeBuild")
+        val out = File(projectDir, "RelativeBuild")
+        assertTrue(File(out, "game.bin").isFile, "$result")
+        assertEquals(out.normalize().absolutePath, File(result["outputDir"]!!.jsonPrimitive.content).absolutePath)
+    }
+
+    @Test
     fun Export_Android_PacksThenAssemblesTheApk_ThroughTheSameOperation() {
         val out = File(dir, "ExportAndroid")
         val sdk = File(dir, "sdk").apply { mkdirs() }
