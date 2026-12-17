@@ -2401,6 +2401,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (TLG-136 NEEDS SCR) update the ctx.scene.restart() wording in docs/scripting-api.md:13 and ScriptApi.kt:159 to 'an exported game restores the current scene as it was when it became current'; regenerate script-api.md if generated.
   - Done when: both texts updated; script API doc sync test green.
   - Deps: TLG-136
+- [x] **SCR-42** `P2` Script API list: ScriptMaterial, ScriptUiText, ScriptAudioSource in ApiIndex with doc strings
+  - Do: (CLI-28 NEEDS SCR, QA-53 G8) add ScriptMaterial::class, ScriptUiText::class and ScriptAudioSource::class to the API list in engine-runtime scripting/completion/ApiIndex.kt, with doc strings on their members (UiText key/args/visible/color, Material color/emissive, AudioSource), so script-api.md and editor completion include them; regenerate the kit (AiKitSyncTest).
+  - Done when: script-api.md and the kit list the three types; ScriptingApiDocTest and AiKitSyncTest green.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3720,6 +3723,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/2026-12-16-testing-load.md §3 TLG-d) own lane, GPU-serial only for rendering scenarios.
   - Done when: Feature Showcase scenarios run in under 2 min with no Gradle task in the log.
   - Deps: CLI-18
+- [x] **TLG-135** `P2` build.sh run editor --input <timeline> (SKATE_EDITOR_INPUT)
+  - Do: (EDT-206 NEEDS TLG) copy the timeline into the job, set SKATE_EDITOR_INPUT (WSLENV, Windows path) like --script; the result checks the [editor-launch] input timeline playing line.
+  - Done when: builder tests cover it; run editor --project <parkour project> --play --input docs/testing/EDT-206-jump.jsonl --shot 1.5 shows the player in the air.
+  - Lead 2026-12-17: code 62efa86cb on agents/tooling, builder tests green; real acceptance run after the round merges and builder.sh restart puts the builder on it.
+  - Lead 2026-12-17: run lane verified on master's builder (timeline plays, job passes, docs/testing/TLG-135.md aa250c6d9); the 'player in the air' screenshot moved to GPL-99 (Parkour camera / jump).
+  - Deps: EDT-206
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -3968,6 +3977,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-71** `P1` ProjectLifecycleEndToEndTest export wait fails on the nightly coverage job (60 s wall-clock deadline)
   - Do: (lead, 2026-12-17) nightly CI run 50069896919 (coverage job: jacoco, Windows, 30 min) failed Lifecycle_6 'export never finished (phase RUNNING)' at ProjectLifecycleEndToEndTest.kt:329; 7 and 8 fail on unset lateinits and 9 on 'wizard issues: []' because wizard.reset() never runs after 6 fails. The same test passes on the PR test shards and passed on the three earlier nightlies (coverage runtime crept 20 -> 30 min). Measure the PACK_ONLY export time with and without jacoco to rule out a real slowdown (ProjectExporter/AssetsPacker changed in recent rounds); replace the wall-clock deadline with one that holds under coverage (job-progress based or a generous bound), and reset the wizard in a finally so one failure does not cascade into test 9.
   - Done when: the export wait has no load-sensitive wall-clock bound, a failure in Lifecycle_6 does not fail Lifecycle_9, the measured export time (plain vs jacoco) is in the DONE line, and the coverage job passes (gh workflow run on the integration branch or the next nightly).
+- [x] **QA-69** `P3` Port slow pseudo-integration tests to scenarios
+  - Do: (docs/audit/2026-12-16-testing-load.md §3 QA-c) list the slowest test classes (FeatureShowcaseSmokeTest, *RealAssetsTest, GameStartupTest...), move those testing user-visible behaviour to scenarios, delete the ported classes.
+  - Done when: ported classes deleted, scenarios cover their assertions, unit wall time drops by the measured amount.
+  - Lead 2026-12-17: GPL-98 added the landing-look-under-climb-out (-ea) regression to SkaterSwimMainSceneTest; keep that coverage (move it or keep that case) when deleting the class.
+  - Deps: QA-68
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -4355,3 +4369,7 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-16** `P3` Three scenarios for QA-69: vehicle brake, vehicle steer, MainScene swim
   - Do: (QA-69 NEEDS SMP) add templates/showcase/scenarios/areas/vehicle-brake.scenario.json (showcase.drive 1 s, then showcase.brake 1 s; the car stops short of where the assist would stop it), vehicle-steer.scenario.json (reverse, then showcase.drive + showcase.steer right 2 s; the car ends off its straight line towards -X), and templates/skate/scenarios/swim.scenario.json (ride into the basin, swim, recall the board, climb out; skater on the floor past BASIN_NORTH_Z, board beside him). Details: docs/design/QA-69.md §4 (git show 9e3d4fcfa:docs/design/QA-69.md until merged).
   - Done when: the three scenarios pass under skate test on fresh projects and fail when the behaviour breaks (show one deliberate break).
+- [x] **SMP-17** `P3` docs/samples.md Vehicle row: point to the vehicle scenarios, not the deleted FeatureShowcaseDrivingTest
+  - Do: (QA-69 NEEDS SMP) docs/samples.md (Vehicle row) names FeatureShowcaseDrivingTest, which QA-69 deleted; point it to the vehicle-drive/brake/steer scenarios.
+  - Done when: docs/samples.md names the scenarios; no doc names a deleted test class (grep).
+  - Deps: QA-69
