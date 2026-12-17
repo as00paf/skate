@@ -1,6 +1,6 @@
 id: CLI-18
 title: Scenario files and skate test (headless, MCP scenario_run)
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
