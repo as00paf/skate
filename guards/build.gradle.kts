@@ -16,6 +16,10 @@ repositories {
 dependencies {
     testFixturesApi(libs.junit.jupiter)
     testImplementation(libs.junit.jupiter)
+    // The JUnit launcher, declared: without it Gradle loads it automatically, a deprecation that fails CI's
+    // --warning-mode=fail (the other modules' kotlin("test") dependency avoids it; these guards do not use kotlin.test)
+    testRuntimeOnly(platform("org.junit:junit-bom:${libs.versions.junit.get()}"))
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 kotlin {
