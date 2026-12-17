@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.RhiTimer
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import com.pafoid.skate.engine.render.rhi.glcommon.GlTimer
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuQueryApi
 import com.pafoid.skate.engine.render.rhi.glcommon.GpuTimerRing
@@ -11,10 +12,10 @@ import com.pafoid.skate.engine.render.rhi.glcommon.GpuTimerRing
  */
 internal class GlesTimerQueries(private val api: GlesApi) : GpuQueryApi {
     override fun create() = api.genQuery()
-    override fun begin(query: Int) = api.beginQuery(Gles.TIME_ELAPSED_EXT, query)
-    override fun end() = api.endQuery(Gles.TIME_ELAPSED_EXT)
-    override fun isAvailable(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT_AVAILABLE) != 0
-    override fun resultNs(query: Int) = api.getQueryObjectui(query, Gles.QUERY_RESULT).toLong() and 0xFFFF_FFFFL
+    override fun begin(query: Int) = api.beginQuery(Gl.TIME_ELAPSED, query)
+    override fun end() = api.endQuery(Gl.TIME_ELAPSED)
+    override fun isAvailable(query: Int) = api.getQueryObjectui(query, Gl.QUERY_RESULT_AVAILABLE) != 0
+    override fun resultNs(query: Int) = api.getQueryObjectui(query, Gl.QUERY_RESULT).toLong() and 0xFFFF_FFFFL
     override fun delete(query: Int) = api.deleteQuery(query)
 }
 

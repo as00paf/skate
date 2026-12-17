@@ -71,7 +71,9 @@ object QueryOps {
         override fun parse(args: OpArgs) = EntityRef(args.string("scene"), args.string("path"))
         override fun run(session: EditorSession, args: EntityRef): OpResult {
             val entity = session.entity(session.scene(args.scene), args.path)
-            return OpResult.Ok(Json.parseToJsonElement(session.engine.serializer.encode(entity)))
+            val serializer = session.engine.serializer
+            // Asset paths as the scene file stores them (project-relative, engine:), the form the edit operations take.
+            return OpResult.Ok(serializer.assetPaths.relativizeJson(Json.parseToJsonElement(serializer.encode(entity))))
         }
     }
 
@@ -140,7 +142,10 @@ object QueryOps {
      */
     val sceneRun = object : Operation<Run>(
         "scene.run",
-        "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed",
+        "Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) " +
+            "and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) " +
+            "or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the " +
+            "current scene as the game does; saves go to a temporary folder, never the player's",
         OpKind.QUERY,
         listOf(
             OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name (default: the project's default scene)"),

@@ -132,6 +132,18 @@ class GameAutomationTest {
         assertNull(untracked.trackFile)
     }
 
+    /** `project.play` names its own save folder; without it the game keeps the player's. */
+    @Test
+    fun Parse_ReadsTheSaveFolder(@TempDir dir: File) {
+        val saves = File(dir, "out/Saves")
+        fun automation(savesDir: File?) = PlayAutomation(
+            5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"), savesDir = savesDir,
+        ).toJson()
+
+        assertEquals(saves.absolutePath, GameAutomationConfig.parse(automation(saves)).savesDir!!.path)
+        assertNull(GameAutomationConfig.parse(automation(null)).savesDir)
+    }
+
     @Test
     fun Frame_WritesTheTrackedPositionsOnce_AtTheCloseFrame(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -146,7 +158,7 @@ class GameAutomationTest {
         var closedAt: Float? = null
         repeat(6) {
             val positionOf = { path: String -> if (path == "Mover") Vector3f(x, 1f, -2f) else null }
-            automation.frame(1f / 60, { emptyList() }, positionOf) { closedAt = x }
+            automation.frame(1f / 60, {}, { emptyList() }, positionOf) { closedAt = x }
             assertEquals(closedAt != null, trackFile.isFile, "written with the close request, not before")
             now += 1.0 / 60
             x += 1f
@@ -172,7 +184,7 @@ class GameAutomationTest {
         automation.start()
         var closes = 0
         repeat(3) {
-            automation.frame(0.02f, { emptyList() }, positionOf = { error("no scene") }) { closes++ }
+            automation.frame(0.02f, {}, { emptyList() }, positionOf = { error("no scene") }) { closes++ }
             now += 0.02
         }
         automation.finish()
@@ -216,7 +228,7 @@ class GameAutomationTest {
         val dts = listOf(0f, 1f / 60, 1f / 60, 1f / 60, 1f / 60, 1f / 60)
         for (dt in dts) {
             now += dt
-            automation.frame(dt, input::playTimeline) { closes++ }
+            automation.frame(dt, { input.playTimeline(it) }, { it.unknownActions(input.actionMap) }) { closes++ }
             input.update(dt)
             steer += input.reader.actionValue("steer")
         }
@@ -298,7 +310,35 @@ class GameAutomationTest {
         assertEquals(listOf("0.000"), File(dir, "frames.txt").readLines())
     }
 
-    private fun inputSystem(logger: LoggerService): InputSystem {
+    @Test
+    fun `action names are checked after the first engine update loads the project's actions`(@TempDir dir: File) {
+        val logger = LoggerService().apply { consoleSink = { _, _ -> } }
+        // The exported game sets the mappings before it opens the pack: the actions file is not readable yet.
+        var packOpen = false
+        val input = inputSystem(logger) { packOpen }
+        packOpen = true
+        val timeline = InputTimeline.parse(
+            """[{"t": 0, "action": "steer", "value": 1}, {"t": 0, "action": "nope", "tap": true}]""",
+        )
+        val automation = GameAutomation(config(dir, seconds = 10.0, input = timeline), logger, clock = { 0.0 })
+        automation.start()
+        val before = timeline.unknownActions(input.actionMap)
+        assertTrue("steer" in before, "steer is not defined before the first update")
+
+        repeat(3) {
+            automation.frame(1f / 60, { input.playTimeline(it) }, { it.unknownActions(input.actionMap) }) {}
+            input.update(1f / 60)
+        }
+        automation.finish()
+
+        assertEquals(listOf("nope"), automation.unknownActions, "steer is the project's, defined by the first update")
+        val warnings = logger.logs.filter { it.level == LoggerService.LogLevel.WARN && "does not define" in it.message }
+        val expected = "The input timeline names actions this game does not define: nope"
+        assertEquals(listOf(expected), warnings.map { it.message })
+        assertEquals(1f, input.reader.actionValue("steer"), "the timeline plays the project's action")
+    }
+
+    private fun inputSystem(logger: LoggerService, readable: () -> Boolean = { true }): InputSystem {
         val path = "Assets/Data/input.actions.json"
         val set = ProjectActionSet(
             contexts = listOf(ProjectContext("vehicle", activeAtStart = true)),
@@ -307,7 +347,7 @@ class GameAutomationTest {
                     defaults = listOf(ActionBinding.Key(Keys.A, -1f), ActionBinding.Key(Keys.D, 1f))),
             ),
         )
-        return InputSystem(InputProvider(logger, NoInputBackend), EventSystem(), readText = { if (it == path) set.toJson() else null })
+        return InputSystem(InputProvider(logger, NoInputBackend), EventSystem(), readText = { if (it == path && readable()) set.toJson() else null })
             .also { it.init(Scene("Test").also { s -> s.isRunning = true }); it.mappings = InputMappings(actionsPath = path) }
     }
 }
@@ -320,7 +360,7 @@ object GameAutomationCrashProbe {
         val automation = GameAutomation(GameAutomationConfig.fromEnvironment()!!, logger).also { it.start() }
         GameAutomation.guard(automation) {
             logger.logGame("probe started")
-            automation.frame(0f, { emptyList() }) {}
+            automation.frame(0f, {}, { emptyList() }) {}
             throw IllegalStateException("probe crash")
         }
     }

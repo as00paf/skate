@@ -60,13 +60,15 @@ internal object OpTargets {
 
     /**
      * [component] with the fields in [patch] replaced, decoded with the scene format's own serializer: the values are
-     * written as `entity.get` shows them. The copy is only read, never added to a scene.
+     * written as `entity.get` shows them, asset paths resolved as a loaded scene holds them. The copy is only read,
+     * never added to a scene.
      */
     fun <C : Component> patched(session: EditorSession, component: C, serializer: KSerializer<C>, patch: JsonObject): C {
         val format = session.engine.serializer.json
         val current = format.encodeToJsonElement(serializer, component).jsonObject
         patch.keys.firstOrNull { it !in current }?.let { throw OpFailure("${component::class.simpleName} has no field '$it'") }
-        return decode(JsonObject(current + patch), "fields", serializer, format)
+        val resolved = session.engine.serializer.assetPaths.absoluteJson(patch) as JsonObject
+        return decode(JsonObject(current + resolved), "fields", serializer, format)
     }
 
     /** [path] as given when absolute, else under the project folder. */

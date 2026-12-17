@@ -893,7 +893,7 @@ Packs the project's assets into Builds/game.bin, as an export does
 
 #### `project.play` (file, needs display)
 
-Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call. The game saves in Saves/ of the output folder, never the player's save folder
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1158,6 +1158,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--width` | int | no | Image width in pixels (default 1280) |
 | `--height` | int | no | Image height in pixels (default 720) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
@@ -1210,6 +1211,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--width` | int | no | Video width in pixels (default 1280) |
 | `--height` | int | no | Video height in pixels (default 720) |
 | `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--language` | string | no | Locale of the game UI text, one of the project's supported languages, e.g. fr (default: the game language editor Play shows, project.setGameLanguage) |
 | `--format` | string | no | mp4 (H.264 through ffmpeg from the PATH) or frames (the numbered PNG sequence only) (default mp4) |
 | `--sheet` | int | no | Frames on the contact sheet, spread evenly over the clip; 0 for none (default 12) |
 | `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
@@ -1226,7 +1228,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

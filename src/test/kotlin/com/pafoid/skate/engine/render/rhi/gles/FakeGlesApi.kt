@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 import java.nio.ByteBuffer
 
 /** [loseContext] drops every object like a destroyed EGL context; later uses of the old names go to [stale]. */
@@ -10,7 +11,7 @@ class FakeGlesApi(
     /** Listed but answered with GL_INVALID_ENUM, like the Intel Arc driver's ASTC. */
     private val refusedFormats: Set<Int> = emptySet(),
 ) : GlesApi {
-    private var error = Gles.NO_ERROR
+    private var error = Gl.NO_ERROR
 
     override var readsHeapBuffers = false
 
@@ -41,7 +42,7 @@ class FakeGlesApi(
     var framebufferBytes: ByteArray? = null
     var lastRead: Pair<Int, Int>? = null
     /** What IMPLEMENTATION_COLOR_READ_FORMAT and _TYPE answer. */
-    var implementationRead: Pair<Int, Int> = Gles.RGBA to Gles.UNSIGNED_BYTE
+    var implementationRead: Pair<Int, Int> = Gl.RGBA to Gl.UNSIGNED_BYTE
     /** The query answers GL_INVALID_OPERATION and leaves the value untouched, like the Android emulator. */
     var refuseImplementationRead = false
     var implementationQueries = 0
@@ -91,31 +92,33 @@ class FakeGlesApi(
 
     private fun bytes(data: ByteBuffer?): ByteArray? = data?.let { ByteArray(it.remaining()).also { a -> it.duplicate().get(a) } }
 
-    override fun getError() = error.also { error = Gles.NO_ERROR }
+    override fun getError() = error.also { error = Gl.NO_ERROR }
     override fun isEnabled(cap: Int): Boolean {
         calls += "isEnabled $cap"
         // A GL ES 3.0 context without KHR_debug does not know GL_DEBUG_OUTPUT
-        if (cap == Gles.DEBUG_OUTPUT && !version.contains("3.2") && "GL_KHR_debug" !in extensions) error = Gles.INVALID_ENUM
+        if (cap == Gles.DEBUG_OUTPUT && !version.contains("3.2") && "GL_KHR_debug" !in extensions) {
+            error = Gl.INVALID_ENUM
+        }
         return false
     }
     override fun getString(name: Int): String? = when (name) {
-        Gles.VERSION -> version
-        Gles.RENDERER -> "Fake"
+        Gl.VERSION -> version
+        Gl.RENDERER -> "Fake"
         else -> null
     }
     override fun getStringi(name: Int, index: Int): String? = extensions.getOrNull(index)
     override fun getIntegers(pname: Int, count: Int): IntArray =
-        if (pname == Gles.COMPRESSED_TEXTURE_FORMATS) driverFormats.take(count).toIntArray() else IntArray(count)
+        if (pname == Gl.COMPRESSED_TEXTURE_FORMATS) driverFormats.take(count).toIntArray() else IntArray(count)
     override fun getInteger(pname: Int) = when (pname) {
-        Gles.NUM_EXTENSIONS -> extensions.size
-        Gles.NUM_COMPRESSED_TEXTURE_FORMATS -> driverFormats.size
-        Gles.MAX_TEXTURE_SIZE -> 4096
-        Gles.MAX_ARRAY_TEXTURE_LAYERS -> 256
-        Gles.FRAMEBUFFER -> boundFramebuffer
+        Gl.NUM_EXTENSIONS -> extensions.size
+        Gl.NUM_COMPRESSED_TEXTURE_FORMATS -> driverFormats.size
+        Gl.MAX_TEXTURE_SIZE -> 4096
+        Gl.MAX_ARRAY_TEXTURE_LAYERS -> 256
+        Gl.FRAMEBUFFER -> boundFramebuffer
         Gles.IMPLEMENTATION_COLOR_READ_FORMAT, Gles.IMPLEMENTATION_COLOR_READ_TYPE -> {
             implementationQueries++
             when {
-                refuseImplementationRead -> 1.also { error = Gles.INVALID_OPERATION }
+                refuseImplementationRead -> 1.also { error = Gl.INVALID_OPERATION }
                 pname == Gles.IMPLEMENTATION_COLOR_READ_FORMAT -> implementationRead.first
                 else -> implementationRead.second
             }
@@ -143,7 +146,11 @@ class FakeGlesApi(
     override fun deleteBuffer(buffer: Int) { delete("buffer", buffer); buffers.remove(buffer) }
     override fun bindBuffer(target: Int, buffer: Int) {
         use("buffer", buffer)
-        if (target == Gles.ELEMENT_ARRAY_BUFFER) elementBuffers[boundVertexArray] = buffer else boundBuffer[target] = buffer
+        if (target == Gl.ELEMENT_ARRAY_BUFFER) {
+            elementBuffers[boundVertexArray] = buffer
+        } else {
+            boundBuffer[target] = buffer
+        }
     }
     override fun bufferData(target: Int, size: Long, usage: Int) { buffers[boundBuffer.getValue(target)] = ByteArray(size.toInt()) }
     override fun bufferData(target: Int, data: ByteBuffer, usage: Int) { buffers[boundBuffer.getValue(target)] = bytes(data)!! }
@@ -158,10 +165,10 @@ class FakeGlesApi(
     override fun deleteVertexArray(array: Int) = delete("vao", array)
     override fun bindVertexArray(array: Int) { use("vao", array); boundVertexArray = array }
     override fun vertexAttribPointer(index: Int, size: Int, type: Int, normalized: Boolean, stride: Int, offset: Long) {
-        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gles.ARRAY_BUFFER)
+        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gl.ARRAY_BUFFER)
     }
     override fun vertexAttribIPointer(index: Int, size: Int, type: Int, stride: Int, offset: Long) {
-        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gles.ARRAY_BUFFER)
+        vertexArrays.getValue(boundVertexArray)[index] = boundBuffer.getValue(Gl.ARRAY_BUFFER)
     }
     override fun enableVertexAttribArray(index: Int) {}
     override fun vertexAttribDivisor(index: Int, divisor: Int) {}
@@ -172,7 +179,7 @@ class FakeGlesApi(
     override fun bindTexture(target: Int, texture: Int) { use("texture", texture); boundTexture[target] = texture }
     override fun texParameteri(target: Int, pname: Int, value: Int) { textureParameters[boundTexture.getValue(target) to pname] = value }
     override fun texParameterf(target: Int, pname: Int, value: Float) { textureParameters[boundTexture.getValue(target) to pname] = value }
-    private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gles.TEXTURE_CUBE_MAP else target)
+    private fun bound2D(target: Int) = boundTexture.getValue(if (target in CUBE_FACES) Gl.TEXTURE_CUBE_MAP else target)
     override fun texImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, format: Int, type: Int, data: ByteBuffer?) {
         val texture = bound2D(target)
         calls += "texImage2D $texture $target $level"
@@ -183,7 +190,7 @@ class FakeGlesApi(
     }
     override fun compressedTexImage2D(target: Int, level: Int, internalFormat: Int, width: Int, height: Int, data: ByteBuffer) {
         if (internalFormat in refusedFormats || internalFormat !in driverFormats) {
-            error = Gles.INVALID_ENUM
+            error = Gl.INVALID_ENUM
             return
         }
         calls += "compressedTexImage2D ${bound2D(target)} $target $level"
@@ -201,7 +208,7 @@ class FakeGlesApi(
         // A region into a level texImage2D never allocated, or outside it, is a GL error and writes nothing
         val size = imageSizes[listOf(texture, target, level)]
         if (key !in images || size == null) {
-            error = Gles.INVALID_OPERATION
+            error = Gl.INVALID_OPERATION
             return
         }
         val (levelWidth, levelHeight) = size
@@ -229,7 +236,7 @@ class FakeGlesApi(
     override fun framebufferTextureLayer(target: Int, attachment: Int, texture: Int, level: Int, layer: Int) {
         use("texture", texture); framebuffers.getValue(boundFramebuffer)[attachment] = texture
     }
-    override fun checkFramebufferStatus(target: Int) = Gles.FRAMEBUFFER_COMPLETE
+    override fun checkFramebufferStatus(target: Int) = Gl.FRAMEBUFFER_COMPLETE
     override fun drawBuffers(buffers: IntArray) {}
     override fun readBuffer(source: Int) {}
     override fun blitFramebuffer(srcX0: Int, srcY0: Int, srcX1: Int, srcY1: Int, dstX0: Int, dstY0: Int, dstX1: Int, dstY1: Int, mask: Int, filter: Int) {}
@@ -242,7 +249,11 @@ class FakeGlesApi(
     override fun shaderSource(shader: Int, source: String) { use("shader", shader); sources[shader] = source }
     override fun compileShader(shader: Int) {}
     override fun getShaderi(shader: Int, pname: Int) =
-        if (pname == Gles.COMPILE_STATUS && failCompile != null && sources.getValue(shader).contains(failCompile!!)) Gles.FALSE else 1
+        if (pname == Gl.COMPILE_STATUS && failCompile != null && sources.getValue(shader).contains(failCompile!!)) {
+            Gl.FALSE
+        } else {
+            1
+        }
     override fun getShaderInfoLog(shader: Int) = "0:3: error: fake"
     override fun deleteShader(shader: Int) = delete("shader", shader)
     override fun createProgram() = create("program")
@@ -253,7 +264,7 @@ class FakeGlesApi(
     override fun deleteProgram(program: Int) = delete("program", program)
     override fun useProgram(program: Int) { use("program", program); currentProgram = program }
     override fun getUniformLocation(program: Int, name: String): Int { use("program", program); return if (name.startsWith("missing")) -1 else program * 100 + name.length }
-    override fun getUniformBlockIndex(program: Int, name: String) = if (name.startsWith("missing")) Gles.INVALID_INDEX else name.length
+    override fun getUniformBlockIndex(program: Int, name: String) = if (name.startsWith("missing")) Gl.INVALID_INDEX else name.length
     override fun uniformBlockBinding(program: Int, blockIndex: Int, binding: Int) { use("program", program); blockBindings[program to blockIndex] = binding }
     private fun uniform(location: Int, value: String) { uniforms[currentProgram to location] = value }
     override fun uniform1f(location: Int, x: Float) = uniform(location, "$x")
@@ -273,12 +284,12 @@ class FakeGlesApi(
     override fun deleteQuery(query: Int) = delete("query", query)
     override fun beginQuery(target: Int, query: Int) = use("query", query)
     override fun endQuery(target: Int) {}
-    override fun getQueryObjectui(query: Int, pname: Int): Int { use("query", query); return if (pname == Gles.QUERY_RESULT) -1 else 1 }
+    override fun getQueryObjectui(query: Int, pname: Int): Int { use("query", query); return if (pname == Gl.QUERY_RESULT) -1 else 1 }
 
     companion object {
         /** GL_INVALID_VALUE: the engine never reads it, so [Gles] does not declare it. */
         const val INVALID_VALUE = 0x0501
-        private val CUBE_FACES = Gles.TEXTURE_CUBE_MAP_POSITIVE_X until Gles.TEXTURE_CUBE_MAP_POSITIVE_X + 6
+        private val CUBE_FACES = Gl.TEXTURE_CUBE_MAP_POSITIVE_X until Gl.TEXTURE_CUBE_MAP_POSITIVE_X + 6
 
         /** A driver that reads every cooked format. */
         val ALL_BLOCK_FORMATS = listOf(

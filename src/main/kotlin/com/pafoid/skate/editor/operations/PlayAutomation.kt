@@ -38,7 +38,8 @@ import java.util.Locale
  *   "logFile": "<absolute path>", // created at start; one JSON object per log entry (see PlayLog)
  *   "frameTimesFile": "<absolute path>", // one line per frame: its dt in milliseconds
  *   "track": ["Player", "Level/Ball"],  // optional: entity paths whose world positions the game writes when the time is up
- *   "trackFile": "<absolute path>"      // with track: {"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}
+ *   "trackFile": "<absolute path>",     // with track: {"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}
+ *   "savesDir": "<absolute path>"       // optional: the game's save folder instead of the player's
  * }
  * ```
  * Screenshots and video frames do not go through this file: the player's [RunCapture] reads its own environment
@@ -55,6 +56,8 @@ data class PlayAutomation(
     val frameTimesFile: File,
     val track: List<String> = emptyList(),
     val trackFile: File? = null,
+    /** The game saves here instead of in the player's save folder; null: the player's. */
+    val savesDir: File? = null,
 ) {
     fun toJson(): String = pretty.encodeToString(JsonObject.serializer(), buildJsonObject {
         put("version", VERSION)
@@ -70,6 +73,7 @@ data class PlayAutomation(
             putJsonArray("track") { track.forEach { add(JsonPrimitive(it)) } }
             put("trackFile", trackFile.absolutePath)
         }
+        savesDir?.let { put("savesDir", it.absolutePath) }
     })
 
     companion object {

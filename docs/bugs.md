@@ -138,12 +138,12 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Repro: `skate op scene.create . --name Second` writes `Scenes/Second.scene` and prints `saved …probe.skateproject`, but `scenesPath` still lists only `MainScene`; the next session cannot open it: `skate op scene.delete . --scene Second` → `Scene 'Second' not found (open: MainScene)`, and the file stays. `skate validate .` reports the project valid with the orphan file present.
 - Fix: `scene.create`, `scene.rename`, `scene.saveAs` and `scene.delete` keep `scenesPath` in step (or add `project.addScene`/`project.removeScene`); `project.validate` warns about scene files missing from the list.
 
-### BUG-037 — Headless `scene.run`: a script's `ctx.scene.restart()` does nothing (P2, owner: CLI) — OPEN (QA-53)
+### BUG-037 — Headless `scene.run`: a script's `ctx.scene.restart()` does nothing (P2, owner: CLI) — FIXED (CLI-27)
 - Found by QA-53: the marble and racer briefs both need "restart"; both agents could only check it with `project.play` in a window.
 - Cause (read): `ScriptingSystem`'s switcher returns `services.restart ?: false`; `Engine` builds it from `pauseActions.restart`, which only the editor (`EditorPauseActions`) and the game (`GameMain`) set. The headless play engine of `scene.run` leaves it unset, so `restart()` returns false and the run goes on.
 - Fix: `scene.run` sets a restart that reloads the scene copy (and log it), or `restart()` logs a warning where it cannot restart.
 
-### BUG-038 — `project.play` warns that the input timeline names undefined actions when they are defined (P2, owner: CLI, INP reviews) — OPEN (QA-53)
+### BUG-038 — `project.play` warns that the input timeline names undefined actions when they are defined (P2, owner: CLI, INP reviews) — FIXED (CLI-28)
 - Found by QA-53 in 3 runs: `game: The input timeline names actions this game does not define: game.restart` (also `car.throttle`, `game.menu`), while the same run obeys those actions and its result has `"unknownActions": []`.
 - Cause (hypothesis): `GameAutomation.frame` plays the timeline on the first frame, before the project's input actions are registered.
 - Fix: play the timeline after the project's actions load, or resolve names when each event fires.

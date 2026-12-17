@@ -230,7 +230,7 @@ Packs the project's assets into Builds/game.bin, as an export does
 
 ### `project.play` (file, needs display)
 
-Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call
+Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities. A crash, a timeout or a logged error fails the call. The game saves in Saves/ of the output folder, never the player's save folder
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

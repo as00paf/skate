@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
+import com.pafoid.skate.engine.render.rhi.glcommon.GlEnums
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -20,8 +21,8 @@ internal class GlesBuffer(
     private val api get() = device.api
     var id: Int = api.genBuffer()
         private set
-    private val target = GlesFormats.uploadTarget(usage)
-    private val glUsage = GlesFormats.usage(update)
+    private val target = GlEnums.uploadTarget(usage)
+    private val glUsage = GlEnums.usage(update)
 
     override var size: Long = 0
         private set

@@ -205,7 +205,9 @@ object ComponentOps {
     private fun decode(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> {
         val byName = ComponentValues.fields(component.javaClass).associateBy { it.name }
         val json = session.engine.serializer.json
-        return fields.entries.associate { (name, value) ->
+        // Asset paths as a loaded scene holds them, so a value copied from entity.get is a no-op.
+        val resolved = session.engine.serializer.assetPaths.absoluteJson(fields) as JsonObject
+        return resolved.entries.associate { (name, value) ->
             val field = byName[name]
                 ?: throw OpFailure("${component::class.simpleName} has no field '$name' (fields: ${byName.keys.sorted().joinToString()})")
             val serializer = json.serializersModule.serializer(field.genericType)

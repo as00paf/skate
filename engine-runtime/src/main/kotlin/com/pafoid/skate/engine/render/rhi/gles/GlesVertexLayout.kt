@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.rhi.glcommon.Gl
 
 /** GL ES has no layout object: the description is applied when a [GlesVertexInput] (VAO) is built. */
 internal class GlesVertexLayout(override val desc: VertexLayoutDesc) : RhiVertexLayout {
@@ -23,7 +24,7 @@ internal data class GlesAttribPointer(
         fun of(desc: VertexLayoutDesc): List<GlesAttribPointer> = desc.bindings.flatMapIndexed { b, binding ->
             binding.attributes.map { a ->
                 GlesAttribPointer(
-                    b, a.location, a.type.components, if (a.type.isInteger) Gles.INT else Gles.FLOAT, a.type.isInteger,
+                    b, a.location, a.type.components, if (a.type.isInteger) Gl.INT else Gl.FLOAT, a.type.isInteger,
                     binding.stride, a.offset.toLong(), if (binding.perInstance) 1 else 0,
                 )
             }

@@ -155,6 +155,9 @@ class PlayOpsTest {
         assertEquals(JsonNull, automation["scene"], "no scene given: the game's default")
         assertEquals("Hop42", automation["input"]!!.jsonArray.single().jsonObject["action"]!!.jsonPrimitive.content)
         assertEquals(request.ackFile!!.absolutePath, automation["logFile"]!!.jsonPrimitive.content, "the log is the acknowledgement")
+        val saves = File(automation["savesDir"]!!.jsonPrimitive.content)
+        val outDir = request.ackFile!!.parentFile
+        assertEquals(RunSaves.playDir(outDir).absoluteFile, saves.absoluteFile, "saves in the output folder")
 
         val data = result.data.jsonObject
         assertEquals("ok", data["exit"]!!.jsonPrimitive.content)

@@ -19,7 +19,9 @@ areas/shadows.scenario.json
 areas/surfaces.scenario.json
 areas/swim.scenario.json
 areas/terrain.scenario.json
+areas/vehicle-brake.scenario.json
 areas/vehicle-drive.scenario.json
+areas/vehicle-steer.scenario.json
 areas/vehicle.scenario.json
 areas/walker.scenario.json
 shots/overview.baselines/frame-0040.png
