@@ -1,6 +1,6 @@
 id: TLG-88
 title: skate-gamedev agent and the CrashBang! repo
-status: doing
+status: done
 priority: P1
 assignee: skate-qa
 deps: CLI-6, TLG-87, QA-50
