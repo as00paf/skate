@@ -1,8 +1,8 @@
 id: SMP-19
 title: Feature Showcase 'Local co-op' station: two cubes driven by two gamepads (INP-34)
-status: doing
+status: todo
 priority: P3
-assignee: skate-samples
+assignee: -
 deps: INP-34
 note: 
 created: 2026-12-17
