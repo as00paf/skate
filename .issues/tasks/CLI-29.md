@@ -1,6 +1,6 @@
 id: CLI-29
 title: skate test: headless run after a capture in the same session crashes (no GL context)
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: CLI-19

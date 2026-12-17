@@ -1,6 +1,6 @@
 id: AUD-30
 title: Master volume kept between runs (game.settings.json), like the language
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
