@@ -105,6 +105,7 @@ private fun runGame(automation: GameAutomation?) {
         engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
     }
     GameStartup.installFrameRate(engine.gameOptions, frameLimiter, project, settings)
+    GameStartup.installFullscreen(engine.gameOptions, project, fullscreenSwitch, automation?.config)
 
     GameStartup.useScenePath(engine.foliageSystem, project)
     // The game module registers before the first scene, so the scenes' module components load.

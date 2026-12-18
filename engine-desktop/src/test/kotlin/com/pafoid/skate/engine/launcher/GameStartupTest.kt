@@ -14,12 +14,15 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.settings.GraphicsSettings
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -95,6 +98,44 @@ class GameStartupTest {
         assertEquals(30, limiter.targetFps)
         options.all.first().apply(FrameRateOption.PROJECT)
         assertEquals(90, limiter.targetFps, "Game default is the project's cap")
+    }
+
+    private fun automation(width: Int? = null, hidden: Boolean = false) = GameAutomationConfig(
+        seconds = 1.0, scene = null, hidden = hidden, width = width, height = null, input = null,
+        logFile = File(dir, "log.txt"), frameTimesFile = File(dir, "frames.txt"),
+    )
+
+    @Test
+    fun installFullscreen_RegistersTheDisplayRow_AndTogglingItSwitchesTheWindowAndSaves() {
+        val options = GameOptions()
+        val applied = mutableListOf<Boolean>()
+        val switch = GameFullscreen(store, initial = true) { applied += it }
+        project.fullscreen = true
+
+        assertTrue(GameStartup.installFullscreen(options, project, switch, automation = null))
+
+        val row = options.all.single { it.id == FullscreenOption.OPTION_ID }
+        assertEquals("true", row.default, "the project's fullscreen until the player chooses")
+        row.apply(FullscreenOption.FULLSCREEN)
+        assertTrue(applied.isEmpty(), "the scene-load apply of the current state leaves the window alone")
+        row.apply(FullscreenOption.WINDOWED)
+        assertEquals(listOf(false), applied)
+        assertFalse(switch.enabled)
+        assertEquals("false", GameSettingsStore(store.file, LoggerService()).settings.options[GameFullscreen.OPTION_ID])
+    }
+
+    @Test
+    fun installFullscreen_UnderAnAutomationThatForcesAWindow_HasNoDisplayRow() {
+        val switch = GameFullscreen(store, initial = false) {}
+        for (config in listOf(automation(width = 640), automation(hidden = true))) {
+            val options = GameOptions()
+            assertFalse(GameStartup.installFullscreen(options, project, switch, config))
+            assertFalse(FullscreenOption.OPTION_ID in options)
+        }
+        val options = GameOptions()
+        val installed = GameStartup.installFullscreen(options, project, switch, automation())
+        assertTrue(installed, "an automation without a size keeps it")
+        assertTrue(FullscreenOption.OPTION_ID in options)
     }
 
     @Test

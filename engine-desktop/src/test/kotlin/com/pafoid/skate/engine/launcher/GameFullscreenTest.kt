@@ -86,6 +86,17 @@ class GameFullscreenTest {
     }
 
     @Test
+    fun `set applies the value and saves it for the next launch`() {
+        val switch = GameFullscreen(store, initial = true, apply = { applied += it })
+
+        switch.set(false)
+
+        assertFalse(switch.enabled)
+        assertEquals(listOf(false), applied)
+        assertFalse(savedAtNextLaunch(projectDefault = true))
+    }
+
+    @Test
     fun `toggling keeps the player's other options`() {
         store.update { it.copy(options = mapOf("engine.frameRate" to "60")) }
         GameFullscreen(store, initial = false, apply = {}).toggle()

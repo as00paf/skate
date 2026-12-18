@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.launcher
 
+import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameSettings
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
@@ -11,7 +12,8 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_ALT
 /**
  * The exported game's fullscreen switch: F11 or Alt+Enter toggles it through [apply] (the window's
  * `WindowController.setFullscreen`) and saves the choice in [GameSettings.options] under [OPTION_ID], so the next
- * launch starts the same way ([startFullscreen]). Editor Play never builds one: only the game launcher does.
+ * launch starts the same way ([startFullscreen]). The pause menu's Display row ([FullscreenOption]) switches it
+ * through [set] and saves under the same id. Editor Play never builds one: only the game launcher does.
  */
 class GameFullscreen(
     private val settings: GameSettingsStore,
@@ -31,14 +33,17 @@ class GameFullscreen(
         return true
     }
 
-    fun toggle() {
-        enabled = !enabled
-        apply(enabled)
-        settings.update { it.copy(options = it.options + (OPTION_ID to enabled.toString())) }
+    fun toggle() = set(!enabled)
+
+    /** Applies [value] to the window and saves it. */
+    fun set(value: Boolean) {
+        enabled = value
+        apply(value)
+        settings.update { it.copy(options = it.options + (OPTION_ID to value.toString())) }
     }
 
     companion object {
-        const val OPTION_ID = "engine.fullscreen"
+        const val OPTION_ID = FullscreenOption.OPTION_ID
 
         /** The player's saved choice, else [projectDefault] (also when the saved value is not a boolean). */
         fun startFullscreen(settings: GameSettings, projectDefault: Boolean): Boolean =
