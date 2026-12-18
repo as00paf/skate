@@ -88,10 +88,10 @@ class ProcessGamePlayerTest {
         val ignored = player.play(request(launch("sleep"), 30.0, ack = ack, noAck = 1.0))
         assertTrue(ignored.timedOut && ignored.wallSeconds < 20.0, "stopped at the no-acknowledgement time: ${ignored.wallSeconds}")
 
-        val acked = player.play(request(launch("ack-sleep"), 4.0, mapOf("ACK" to ack.absolutePath), ack = ack, noAck = 0.5))
+        val acked = player.play(request(launch("ack-sleep"), 6.0, mapOf("ACK" to ack.absolutePath), ack = ack, noAck = 5.0))
         assertTrue(acked.timedOut)
         assertTrue(ack.isFile)
-        assertTrue(acked.wallSeconds >= 4.0, "the acknowledged game runs until the full timeout: ${acked.wallSeconds}")
+        assertTrue(acked.wallSeconds >= 6.0, "the acknowledged game runs until the full timeout: ${acked.wallSeconds}")
     }
 
     @Test
