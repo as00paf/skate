@@ -1,6 +1,6 @@
 id: GUI-46
 title: Button labels take args and can be changed by scripts; UI text args accept string keys
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 

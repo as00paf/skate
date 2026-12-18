@@ -1,6 +1,6 @@
 id: PHY-77
 title: Jolt: setContinuousCollision(0, 0) switches a live body back to Discrete
-status: doing
+status: done
 priority: P3
 assignee: skate-physics
 deps: SCR-51
