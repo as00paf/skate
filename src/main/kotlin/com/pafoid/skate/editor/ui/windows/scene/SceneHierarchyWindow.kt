@@ -19,6 +19,7 @@ import com.pafoid.skate.editor.events.ViewportAction.ToggleLock
 import com.pafoid.skate.editor.events.ViewportAction.ToggleVisibility
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.contextPopupId
@@ -114,6 +115,7 @@ class SceneHierarchyWindow(
         val scene = sceneManager.currentScene
         beginWindow(stringManager, closable = false)
         header(stringManager, scene?.let { s -> { toolbar(s) } })
+        PlayModeIndicator.banner(stringManager, PlayModeIndicator.mode(engine), this)
         if (scene == null) {
             if (hasProject()) {
                 EmptyState.noScene(stringManager)

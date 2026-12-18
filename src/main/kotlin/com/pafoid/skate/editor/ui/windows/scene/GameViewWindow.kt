@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.imgui.EditorScenesTabBar
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
@@ -119,6 +120,11 @@ class GameViewWindow(
 
         viewportRenderer.render(windowSize)
         viewportRenderer.updateFramebuffer()
+        PlayModeIndicator.drawFrame(
+            PlayModeIndicator.mode(engine),
+            viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY,
+            viewportRenderer.imageSizeX, viewportRenderer.imageSizeY,
+        )
         if (sceneManager.currentScene == null) renderEmptyState(windowPos)
 
         if (sceneManager.currentScene?.isRunning != true) {
