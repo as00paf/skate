@@ -1,6 +1,6 @@
 id: NET-32
 title: docs/online-service.md: sync-boards with no boards creates the game (CLI-42)
-status: doing
+status: done
 priority: P2
 assignee: skate-online
 deps: CLI-42
