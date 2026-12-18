@@ -1,6 +1,6 @@
 id: SCR-47
 title: NET-22h part 2: ctx.net facade and replicated component fields
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: NET-25, NET-27, NET-28
