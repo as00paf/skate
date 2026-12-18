@@ -1,6 +1,6 @@
 id: NET-23
 title: NET-22e: Skate online service (Ktor, Postgres, leaderboards, join codes, render.yaml)
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: TLG-140
