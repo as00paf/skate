@@ -62,9 +62,12 @@ class ParticleRuntime {
         emitDebt = 0f
         burstDone = false
         pendingBurst = 0
+        // The next Play run seeds its burst again, as the first one did.
+        random = Random.Default
     }
 
-    val isFinished: Boolean get() = !playing && pool.count == 0
+    /** Not playing, no live particle and no script burst waiting to spawn. */
+    val isFinished: Boolean get() = !playing && pool.count == 0 && pendingBurst == 0
 }
 
 object ParticleSimulator {

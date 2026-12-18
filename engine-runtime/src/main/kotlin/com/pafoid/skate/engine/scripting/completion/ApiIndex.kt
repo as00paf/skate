@@ -430,10 +430,11 @@ internal object Docs {
             "The mount (board, sled) in the scene, or null when the scene has none by that name.",
         "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
         "ScriptMountRider.mount" to
-            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding " +
-            "or no mount.",
+            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, " +
+            "no mount or MountRider disabled.",
         "ScriptMountRider.dismount" to
-            "Gets off at the next gameplay update, leaving the mount where it is; false when not riding.",
+            "Gets off at the next gameplay update, leaving the mount where it is; false when not " +
+            "riding or MountRider disabled.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",

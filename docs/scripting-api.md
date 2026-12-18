@@ -276,8 +276,14 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
     dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
-    is nothing to do (already riding, no mount in the scene, not riding).
+    is nothing to do (already riding, no mount in the scene, not riding, MountRider disabled).
   - `mounted` changes after that update. `carried`, `mountObject` (the board or sled entity) and `distance` read it.
+  - On a player skater, a `mount()` or `dismount()` made in the same frame as the player's mount button press wins: the
+    press is ignored for that frame.
+  - A request made while the skater swims is lost: the skate controller does not run in water. Check `mounted` once the
+    skater is out of the water and call it again.
+  - An AI or cutscene skater (no enabled Player Controller, or its skate controller disabled) gets on or off the same
+    way, through the mount system.
 
 ```kotlin
 onCollisionEnter { ctx, hit ->
@@ -659,9 +665,9 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `carried` | `val carried: Boolean` | True while the mount is recalled and carried in hand. |
-| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding. |
+| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding or MountRider disabled. |
 | `distance` | `val distance: Float` | Distance to the mount (m) as of the last gameplay update; NaN without a mount. |
-| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding or no mount. |
+| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, no mount or MountRider disabled. |
 | `mountObject` | `val mountObject: ScriptEntity?` | The mount (board, sled) in the scene, or null when the scene has none by that name. |
 | `mounted` | `val mounted: Boolean` | True while riding; mount() and dismount() show here after the next gameplay update. |
 

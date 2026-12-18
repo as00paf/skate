@@ -262,9 +262,9 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `carried` | `val carried: Boolean` | True while the mount is recalled and carried in hand. |
-| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding. |
+| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding or MountRider disabled. |
 | `distance` | `val distance: Float` | Distance to the mount (m) as of the last gameplay update; NaN without a mount. |
-| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding or no mount. |
+| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, no mount or MountRider disabled. |
 | `mountObject` | `val mountObject: ScriptEntity?` | The mount (board, sled) in the scene, or null when the scene has none by that name. |
 | `mounted` | `val mounted: Boolean` | True while riding; mount() and dismount() show here after the next gameplay update. |
 
