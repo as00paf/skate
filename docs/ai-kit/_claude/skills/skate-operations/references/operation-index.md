@@ -70,6 +70,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
+| `online.syncBoards` | file | skate-ship | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board; needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
@@ -99,6 +100,7 @@
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
 | `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
+| `project.setOnlineSettings` | edit | skate-project, skate-ship | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
 | `project.setPauseMenuEntryShown` | edit | skate-project | Shows or hides a built-in pause menu row (game.settings.json) |
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |

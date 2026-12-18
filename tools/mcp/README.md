@@ -178,6 +178,12 @@ completes later.
 |------|------|-------------|-----------|
 | `navigation_bake` | async | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData | `scene`* (string): Scene name<br>`entity` (string): Object with the Navigation component; default every enabled Navigation of the scene |
 
+### online
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `online_syncBoards` | file | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board; needs SKATE_ONLINE_ADMIN_TOKEN in the environment |  |
+
 ### operations
 
 | Tool | Kind | Description | Arguments |
@@ -231,6 +237,7 @@ completes later.
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMsaaSamples` | edit | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) | `samples`* (integer): Sample count |
 | `project_setNetConfig` | edit | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions | `config`* (object): The whole network block, as in the .skateproject file |
+| `project_setOnlineSettings` | edit | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable | `settings`* (object): The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
 | `project_setPauseMenuEntryShown` | edit | Shows or hides a built-in pause menu row (game.settings.json) | `entry`* (string): Restart\|SaveLoad\|Language\|Volume<br>`shown`* (boolean): false hides the row |
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |

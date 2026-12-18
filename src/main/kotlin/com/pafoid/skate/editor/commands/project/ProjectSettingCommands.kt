@@ -3,6 +3,8 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
+import com.pafoid.skate.engine.net.online.OnlineConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.SolverIterations
@@ -59,6 +61,10 @@ class SetNetConfigCommand(project: Project, after: NetConfig) :
 
 class SetSteamSettingsCommand(project: Project, after: SteamSettings) :
     ProjectSettingCommand<SteamSettings>(project, project.steam, after, { steam = it; PlatformSettings.steam = it })
+
+/** Sets [project]'s Online settings (service URL, game id, boards) and applies them to [OnlineConfig]. */
+class SetOnlineSettingsCommand(project: Project, after: OnlineSettings) :
+    ProjectSettingCommand<OnlineSettings>(project, project.online, after, { online = it; OnlineConfig.settings = it })
 
 class SetAndroidSettingsCommand(project: Project, after: AndroidSettings) :
     ProjectSettingCommand<AndroidSettings>(project, project.android, after, { android = it })

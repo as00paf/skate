@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.commands.project.SetDefaultSceneCommand
 import com.pafoid.skate.editor.commands.project.SetGameLanguageCommand
 import com.pafoid.skate.editor.commands.project.SetGraphicsBackendCommand
 import com.pafoid.skate.editor.commands.project.SetNetConfigCommand
+import com.pafoid.skate.editor.commands.project.SetOnlineSettingsCommand
 import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsSolverIterationsCommand
@@ -31,6 +32,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.platform.SteamSettings
@@ -278,6 +280,30 @@ object ProjectSettingsOps {
             session.edit(SetSteamSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
+    val setOnlineSettings = object : Operation<OnlineSettings>(
+        "project.setOnlineSettings",
+        "Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its " +
+            "problems when not usable",
+        OpKind.EDIT,
+        listOf(
+            required(
+                "settings", OpParamType.JSON,
+                "The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] " +
+                    "({id, order: ascending|descending, minScore, maxScore, display: number|timeMs}), " +
+                    "leaderboardBackend: service|steam",
+            ),
+        ),
+    ) {
+        override fun parse(args: OpArgs): OnlineSettings {
+            val settings = args.decode("settings", OnlineSettings.serializer())
+            val issues = settings.issues()
+            if (issues.isNotEmpty()) throw OpFailure("'settings' is not usable: ${issues.joinToString()}")
+            return settings
+        }
+        override fun run(session: EditorSession, args: OnlineSettings) =
+            session.edit(SetOnlineSettingsCommand(session.project, args).takeUnless { it.isNoOp })
+    }
+
     val setAndroidSettings = object : Operation<AndroidSettings>(
         "project.setAndroidSettings", "Android export: package id, keystore and key alias (passwords are never saved)", OpKind.EDIT,
         listOf(required("settings", OpParamType.JSON, "The whole android block, as in the .skateproject file")),
@@ -397,7 +423,8 @@ object ProjectSettingsOps {
     val all: List<Operation<*>> = listOf(
         setGraphicsBackend, setIcon, setSplash, setTargetFps, setPhysicsBackend, setRandomSeed, setDefaultScene,
         addScene,
-        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setAndroidSettings, setPauseMenuEntryShown,
+        setPhysicsRate, setSolverIterations, setCollisionLayers, setNetConfig, setSteamSettings, setOnlineSettings,
+        setAndroidSettings, setPauseMenuEntryShown,
         setGameLanguage, setLanguages, setGraphicsQuality, setMsaaSamples, setTextureQuality, setShadowQuality, setLod,
     )
 }

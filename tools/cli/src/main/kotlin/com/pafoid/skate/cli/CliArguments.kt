@@ -70,6 +70,7 @@ sealed interface CliCommand {
     /** [grep]: words every listed operation contains ([OperationSearch]); null lists them all. */
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
+    data class OnlineSyncBoards(val project: String) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
     data class Batch(val project: String, val file: String, val dryRun: Boolean = false) : CliCommand
 }
@@ -134,12 +135,15 @@ object CliArguments {
           ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                                     this engine's kit; files you changed are kept, with the new
                                                     version beside them as <file>.new, unless --force
+          online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
+                                                    online service (online.syncBoards); needs the service admin's
+                                                    SKATE_ONLINE_ADMIN_TOKEN in the environment
           version, --version                        Print the engine version and exit
           help, --help, -h                          Show this help
 
-        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
-        and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-        scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+        <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
+        ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
+        project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
         warnings). See docs/cli.md.
     """.trimIndent()
 
@@ -159,6 +163,7 @@ object CliArguments {
             "sample" -> parseSample(rest)
             "ops" -> parseOps(rest)
             "ai" -> parseAi(rest)
+            "online" -> parseOnline(rest)
             "op" -> parseOp(rest)
             "batch" -> parseArgs(name, rest, emptySet(), flags = setOf(DRY_RUN)).let {
                 if (it.positionals.size != 2) throw CliParseException("'batch' expects <project> <file.jsonl>")
@@ -194,6 +199,13 @@ object CliArguments {
         if (sub != "update") throw CliParseException("Unknown 'ai' subcommand '$sub' (available: update)")
         val parsed = parseArgs("ai update", rest.drop(1), emptySet(), flags = setOf("--force"))
         return CliCommand.AiUpdate(parsed.positional(), "--force" in parsed.flags)
+    }
+
+    private fun parseOnline(rest: List<String>): CliCommand {
+        val sub = rest.firstOrNull()
+            ?: throw CliParseException("'online' expects a subcommand: online sync-boards <project>")
+        if (sub != "sync-boards") throw CliParseException("Unknown 'online' subcommand '$sub' (available: sync-boards)")
+        return CliCommand.OnlineSyncBoards(parseArgs("online sync-boards", rest.drop(1), emptySet()).positional())
     }
 
     /** `op <id> <project>` then the operation's own options, typed by its [OpParam]s. */

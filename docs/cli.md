@@ -60,12 +60,15 @@ Commands:
   ai update <project> [--force]             Update the project's AI files (AGENTS.md, skills, agents) to
                                             this engine's kit; files you changed are kept, with the new
                                             version beside them as <file>.new, unless --force
+  online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
+                                            online service (online.syncBoards); needs the service admin's
+                                            SKATE_ONLINE_ADMIN_TOKEN in the environment
   version, --version                        Print the engine version and exit
   help, --help, -h                          Show this help
 
-<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test
-and ai update are aliases of the operations project.create, project.validate, project.pack, project.export,
-scene.run, scenario.run and project.updateAiFiles; they print the operation's JSON result (validate prints its errors and
+<project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
+ai update and online sync-boards are aliases of the operations project.create, project.validate, project.pack,
+project.export, scene.run, scenario.run, project.updateAiFiles and online.syncBoards; they print the operation's JSON result (validate prints its errors and
 warnings). See docs/cli.md.
 ```
 
@@ -742,6 +745,12 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
+### online
+
+#### `online.syncBoards` (file)
+
+Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board; needs SKATE_ONLINE_ADMIN_TOKEN in the environment
+
 ### operations
 
 #### `operations.search` (query)
@@ -1029,6 +1038,14 @@ Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--config` | json | yes | The whole network block, as in the .skateproject file |
+
+#### `project.setOnlineSettings` (edit)
+
+Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
 
 #### `project.setPauseMenuEntryShown` (edit)
 

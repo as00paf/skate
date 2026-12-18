@@ -344,6 +344,14 @@ Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits
 |--------|------|----------|-------------|
 | `--config` | json | yes | The whole network block, as in the .skateproject file |
 
+### `project.setOnlineSettings` (edit)
+
+Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole online block, as in the .skateproject file: serviceUrl, gameId, leaderboards[] ({id, order: ascending\|descending, minScore, maxScore, display: number\|timeMs}), leaderboardBackend: service\|steam |
+
 ### `project.setPauseMenuEntryShown` (edit)
 
 Shows or hides a built-in pause menu row (game.settings.json)
