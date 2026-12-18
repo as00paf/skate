@@ -1,6 +1,6 @@
 id: SCR-55
 title: ctx.leaderboards works in headless runs (scene.run, skate test) and has a documented test double
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
