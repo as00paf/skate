@@ -1,0 +1,47 @@
+// EDT-223 Scene view: default view and tool tooltip, select a mesh and focus it, gizmo modes, World/Local, Snap, a
+// debug toggle with its tooltip, Game UI cycle, Play (Stop tooltip) / Pause / Stop (EDT-212 frame), the Edit menu
+// after Stop, Help tooltip, full screen and Esc. The script starts ~6 s after the window opens.
+// Run: --seconds 80 --shot 11 15 23 35 46 51 55 59 63 71.
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.game_viewport/toolbar.select"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/[Shadows] Caster"}
+{"op":"click","path":"window.hierarchy/[Shadows] Caster","button":"right"}
+{"op":"click","path":"window.hierarchy/context.hierarchy.focus_in_viewport"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.rotate"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.scale"}
+{"op":"click","path":"window.game_viewport/toolbar.gizmo_space"}
+{"op":"click","path":"window.game_viewport/toolbar.snap"}
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.game_viewport/toolbar.physics_debug"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.physics_debug"}
+{"op":"click","path":"window.game_viewport/toolbar.translate"}
+{"op":"hover","path":"window.game_viewport/toolbar.snap"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.game_ui"}
+{"op":"click","path":"window.game_viewport/toolbar.physics_debug"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"pause"}
+{"op":"hover","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":6}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.edit"}
+{"op":"wait","seconds":4}
+{"op":"hover","path":"window.game_viewport/toolbar.help"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.full_screen"}
+{"op":"wait","seconds":4}
+// Full screen hides the toolbar; its exit button is not reported to UiProbe, and Esc from a script does not reach
+// the editor (EDT-225): the window stays full screen to the end.
+{"op":"key","keys":"escape"}
+{"op":"wait","seconds":4}
