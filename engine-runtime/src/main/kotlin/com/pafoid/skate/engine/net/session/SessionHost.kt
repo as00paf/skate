@@ -57,6 +57,8 @@ internal class SessionHost(
 
     fun step(nowMs: Long) {
         server.poll(nowMs)
+        parts.inputs.beginStep()
+        server.processInputs(parts.inputs::receive)
         parts.step(nowMs)
         if (nowMs >= nextPingsMs) {
             nextPingsMs = nowMs + PING_INTERVAL_MS
@@ -90,11 +92,12 @@ internal class SessionHost(
 internal class SessionParts(
     val link: SessionLink,
     val players: NetPlayers,
-    val shared: SharedState,
-    val messages: NetMessages,
     val scenes: SceneSync,
     val sync: SessionObjectSync,
+    val inputs: NetInputs,
 ) {
+    val shared = SharedState(link)
+    val messages = NetMessages(link, players)
     val objects: NetObjects get() = sync.objects
 
     /** One step's work after the network poll, in the same order on every side. */
@@ -113,6 +116,7 @@ internal class SessionParts(
         shared.reset()
         messages.reset()
         scenes.reset()
+        inputs.reset()
     }
 }
 

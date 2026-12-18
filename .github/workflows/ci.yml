@@ -188,6 +188,41 @@ jobs:
           name: totals-tools
           path: test-totals.json
 
+  # The online service (NET-22 §5, TLG-140): tests and lint (check) of its standalone build, run on its own (-p) the way
+  # its Docker image builds it, so it never needs the engine. Locally: tools/herdr/build.sh test|lint --module
+  # services:online (the engine's settings.gradle includes it as :online).
+  online:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and lint the online service
+        run: bash ./gradlew -p services/online check --console=plain --warning-mode=fail
+      - name: Upload online test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-online
+          path: |
+            services/online/build/reports/tests
+            services/online/build/test-results
+            services/online/build/reports/detekt
+          if-no-files-found: ignore
+      - name: Count tests
+        if: always()
+        run: python3 .github/workflows/shards/check_test_totals.py count . test-totals.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: totals-online
+          path: test-totals.json
+
   # The headless scenarios (QA-68, docs/scenarios.md) of a fresh Feature Showcase and a fresh Skate template project
   # (MainScene), with the CLI built from the compiled classes: a PR that breaks one fails here, the scenario named in
   # an error on its template file. Scenarios with image expectations are left out (no GPU here, and CLI-29: a headless
@@ -332,10 +367,10 @@ jobs:
           name: totals-shard-${{ matrix.shard }}
           path: test-totals.json
 
-  # Every project with test sources ran tests: adds the counts of the shards, the tools and the Android jobs, writes
+  # Every project with test sources ran tests: adds the counts of the shards, the tools, Android and online jobs, writes
   # them per module to the run summary (to compare totals across a change), and fails on a module that ran none.
   test-totals:
-    needs: [test, tools, android]
+    needs: [test, tools, android, online]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
