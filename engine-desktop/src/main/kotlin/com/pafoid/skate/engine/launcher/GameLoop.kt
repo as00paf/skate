@@ -53,7 +53,8 @@ class GameLoop(
         target.setPointerRect(pointerView.update(pointer.width, pointer.height).pointerRect)
         val surface = host.surfaceSize()
         val view = surfaceView.update(surface.width, surface.height).rect
-        GameView.resize(view.width to view.height, target.framebufferSize())?.let { (w, h) -> target.resizeFramebuffer(w, h) }
+        GameView.resize(view.width to view.height, target.framebufferSize())
+            ?.let { (w, h) -> target.resizeFramebuffer(w, h) }
         target.update(dt)
         target.present(surfaceView.area, view)
         target.frameDone()

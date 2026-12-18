@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test
 class DisplaySettingsTest {
     private val serializer = Serializer()
 
-    private fun project() = Project(name = "Game", projectPath = "Game.skateproject", defaultScene = "", scenesPath = emptyList())
+    private fun project() =
+        Project(name = "Game", projectPath = "Game.skateproject", defaultScene = "", scenesPath = emptyList())
 
     @Test
     fun AFixedAspect_SurvivesTheProjectFileRoundTrip() {
@@ -23,7 +24,8 @@ class DisplaySettingsTest {
 
     @Test
     fun AProjectWithoutTheSetting_IsAdaptive() {
-        val json = serializer.encodeFile(FileKind.PROJECT, project()).replace(Regex(""""display"\s*:\s*\{[^}]*},?"""), "")
+        val json = serializer.encodeFile(FileKind.PROJECT, project())
+            .replace(Regex(""""display"\s*:\s*\{[^}]*},?"""), "")
 
         val read = serializer.decodeFile<Project>(FileKind.PROJECT, json)
 

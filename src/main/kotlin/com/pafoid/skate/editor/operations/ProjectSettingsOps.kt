@@ -283,17 +283,26 @@ object ProjectSettingsOps {
     data class DisplayAspect(val mode: AspectMode, val aspect: Float?, val barColor: String?)
 
     val setDisplayAspect = object : Operation<DisplayAspect>(
-        "project.setDisplayAspect", "How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars", OpKind.EDIT,
+        "project.setDisplayAspect",
+        "How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars",
+        OpKind.EDIT,
         listOf(
             required("mode", OpParamType.STRING, enumDoc(AspectMode.entries.toTypedArray())),
-            OpParam("aspect", OpParamType.STRING, required = false, doc = "FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)"),
-            OpParam("barColor", OpParamType.STRING, required = false, doc = "Colour of the bars as #RRGGBB (default: the current one, #000000)"),
+            OpParam(
+                "aspect", OpParamType.STRING, required = false,
+                doc = "FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)",
+            ),
+            OpParam(
+                "barColor", OpParamType.STRING, required = false,
+                doc = "Colour of the bars as #RRGGBB (default: the current one, #000000)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs) = DisplayAspect(
             mode = args.enum<AspectMode>("mode"),
             aspect = args.optString("aspect")?.let {
-                DisplaySettings.parseAspect(it) ?: throw OpFailure("'aspect' must be a positive ratio such as 16:9 or 1.7778")
+                DisplaySettings.parseAspect(it)
+                    ?: throw OpFailure("'aspect' must be a positive ratio such as 16:9 or 1.7778")
             },
             barColor = args.optString("barColor")?.let {
                 DisplaySettings.normalizeColor(it) ?: throw OpFailure("'barColor' must be a colour as #RRGGBB")

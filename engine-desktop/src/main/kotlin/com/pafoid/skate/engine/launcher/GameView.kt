@@ -6,8 +6,9 @@ import kotlin.math.roundToInt
 
 /**
  * Renders at the window's framebuffer size, as editor Play renders at the viewport's size, so runtime UI keeps its
- * layout and pointer mapping in both hosts. A project with a FIXED aspect ([com.pafoid.skate.engine.project.DisplaySettings])
- * renders at the [letterbox] rect's size instead, so the camera aspect and the UI screen size follow that rect.
+ * layout and pointer mapping in both hosts. A project with a FIXED aspect
+ * ([com.pafoid.skate.engine.project.DisplaySettings]) renders at the [letterbox] rect's size instead, so the camera
+ * aspect and the UI screen size follow that rect.
  */
 object GameView {
     /** Null keeps [current] (unchanged, or the window is minimised). */

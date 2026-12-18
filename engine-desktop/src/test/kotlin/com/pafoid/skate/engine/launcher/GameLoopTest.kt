@@ -82,7 +82,8 @@ class GameLoopTest {
 
         assertEquals(1920 to 1080, target.framebuffer)
         assertTrue("pointerRect ${ViewRect(160f, 0f, 960f, 540f)}" in target.calls, "${target.calls}")
-        assertTrue("present ${IntRect(0, 0, 2560, 1080)} -> ${IntRect(320, 0, 1920, 1080)}" in target.calls, "${target.calls}")
+        val present = "present ${IntRect(0, 0, 2560, 1080)} -> ${IntRect(320, 0, 1920, 1080)}"
+        assertTrue(present in target.calls, "${target.calls}")
     }
 
     @Test

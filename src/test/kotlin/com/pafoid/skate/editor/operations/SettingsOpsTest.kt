@@ -76,12 +76,14 @@ class SettingsOpsTest {
         assertTrue(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"fixed","aspect":"21:9","barColor":"102030"}"""))
         assertEquals(DisplaySettings(AspectMode.FIXED, 21f / 9f, "#102030"), project.display)
         assertTrue(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"ADAPTIVE"}"""))
-        assertEquals(DisplaySettings(AspectMode.ADAPTIVE, 21f / 9f, "#102030"), project.display, "aspect and colour kept")
+        val kept = DisplaySettings(AspectMode.ADAPTIVE, 21f / 9f, "#102030")
+        assertEquals(kept, project.display, "aspect and colour kept")
         assertFalse(ok(ProjectSettingsOps.setDisplayAspect, """{"mode":"ADAPTIVE"}"""), "already set")
 
-        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"FIXED","aspect":"16:0"}""").contains("'aspect'"))
-        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"FIXED","barColor":"blue"}""").contains("'barColor'"))
-        assertTrue(failed(ProjectSettingsOps.setDisplayAspect, """{"mode":"STRETCH"}""").contains("ADAPTIVE"))
+        val op = ProjectSettingsOps.setDisplayAspect
+        assertTrue(failed(op, """{"mode":"FIXED","aspect":"16:0"}""").contains("'aspect'"))
+        assertTrue(failed(op, """{"mode":"FIXED","barColor":"blue"}""").contains("'barColor'"))
+        assertTrue(failed(op, """{"mode":"STRETCH"}""").contains("ADAPTIVE"))
 
         assertTrue(session.undo())
         assertTrue(session.undo())

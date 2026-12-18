@@ -124,7 +124,9 @@ private fun runGame(automation: GameAutomation?) {
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
-        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(GameLoop(host, gameLoopTarget(host, automation, project.display), project.display)) }
+        val target = gameLoopTarget(host, automation, project.display)
+        val loop = GameLoop(host, target, project.display)
+        GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(loop) }
     }
 }
 
@@ -136,7 +138,11 @@ private fun automationScene(name: String, header: Atlas): String {
     )
 }
 
-private fun gameLoopTarget(host: PlatformHost, automation: GameAutomation?, display: DisplaySettings) = object : GameLoop.Target {
+private fun gameLoopTarget(
+    host: PlatformHost,
+    automation: GameAutomation?,
+    display: DisplaySettings,
+) = object : GameLoop.Target {
     private val barColor = ClearValues(color = display.barRgba())
 
     override fun setPointerArea(width: Int, height: Int) =
