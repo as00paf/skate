@@ -1,6 +1,6 @@
 id: CLI-46
 title: scene.run --clients gives each engine its own ctx.net session
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
