@@ -1,6 +1,6 @@
 id: CLI-40
 title: Scenario.DIR uses AssetRegistry.SCENARIOS_DIR
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: AST-94
