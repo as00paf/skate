@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.lod
 
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import kotlin.math.tan
 
 /**
@@ -10,6 +11,10 @@ object ScreenErrorLod {
     /** Pixels per metre at one metre: `viewportHeight / (2 tan(fovY / 2))`. */
     fun projectionScale(viewportHeight: Int, fovYDegrees: Float): Float =
         viewportHeight / (2f * tan(Math.toRadians(fovYDegrees / 2.0)).toFloat())
+
+    /** [camera]'s scale from the FOV its projection uses (aspect axis and zoom included), not the authored `fov`. */
+    fun projectionScale(camera: CameraComponent): Float =
+        projectionScale(camera.viewportHeight.coerceAtLeast(1), camera.verticalFovDegrees)
 
     fun pixelError(error: Float, distance: Float, projectionScale: Float): Float =
         error * projectionScale / distance.coerceAtLeast(MIN_DISTANCE)

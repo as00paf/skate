@@ -55,6 +55,8 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         ) + Instructions.FREE_FLY + listOf(
             InstructionLine("drive", listOf(FeatureShowcase.DRIVE_ACTION, FeatureShowcase.STEER_ACTION), "drive the car", "conduire la voiture"),
             InstructionLine("brake", listOf(FeatureShowcase.BRAKE_ACTION), "brake the car", "freiner la voiture"),
+            InstructionLine("coop", listOf(FeatureShowcase.COOP_X_ACTION, FeatureShowcase.COOP_Y_ACTION),
+                "co-op: your cube", "coop : votre cube"),
         ),
         anchorX = 0.5f, anchorY = 0f, offsetX = 20f, offsetY = 140f, scale = 0.62f,
     )
@@ -64,6 +66,8 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Scripts/${FeatureShowcase.VEHICLE_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.PICKER_SCRIPT}",
         "Assets/Scripts/${FeatureShowcase.HUD_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.CONTACTS_SCRIPT}",
+        "Assets/Scripts/${FeatureShowcase.COOP_SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

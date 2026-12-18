@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.automation
 
 import imgui.ImGui
+import java.util.Locale
 
 /**
  * The items the editor drew in the last frame, for the UI automation driver ([UiScriptRunner]). The shared widget
@@ -60,7 +61,7 @@ object UiProbe {
 
     inline fun <T> scope(key: String?, text: String = key.orEmpty(), block: () -> T): T {
         if (!active) return block()
-        push(UiNode.of(key, text))
+        push(key, text)
         try {
             return block()
         } finally {
@@ -68,17 +69,30 @@ object UiProbe {
         }
     }
 
-    fun push(node: UiNode) {
-        if (active) scopes += node
+    /** Opens a scope until [pop]; [scope] does both around a block. */
+    fun push(key: String?, text: String = key.orEmpty()) {
+        if (active) scopes += UiNode.of(key, text)
     }
 
     fun pop() {
         if (active && scopes.isNotEmpty()) scopes.removeAt(scopes.lastIndex)
     }
 
-    /** Reports the item ImGui drew last, under the current scopes; [alsoKey] is a second stable name. */
-    fun item(key: String?, text: String = key.orEmpty(), alsoKey: String? = null) {
-        if (active) record(scopes.toList(), UiNode(listOfNotNull(key, alsoKey), text))
+    /**
+     * Reports the item ImGui drew last, under the current scopes; [alsoKey] is a second stable name, [value] the state
+     * it shows (`on`, `play`, a header's `open`), for `expect`. With [inRow] it is a part of the current [row] (a
+     * vector's X field), reported under the row: scripts find it as `.../<row>/<key>`; outside a row, nothing.
+     */
+    fun item(
+        key: String?,
+        text: String = key.orEmpty(),
+        alsoKey: String? = null,
+        value: String? = null,
+        inRow: Boolean = false,
+    ) {
+        if (!active) return
+        val scope = if (inRow) scopes + (pendingRow ?: return) else scopes.toList()
+        record(scope, UiNode(listOfNotNull(key, alsoKey), text), value)
     }
 
     /** Reports the item ImGui drew last in an open popup (a combo's entry): scripts find it as `popup/<text>`. */
@@ -110,3 +124,6 @@ object UiProbe {
         pendingValue = null
     }
 }
+
+/** A float as ImGui's drag fields show it (`%.3f`), for `expect`. */
+fun uiNumber(value: Float): String = String.format(Locale.ROOT, "%.3f", value)

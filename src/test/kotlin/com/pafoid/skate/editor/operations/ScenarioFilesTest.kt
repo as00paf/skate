@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.ImageCompare
+import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -154,11 +155,11 @@ class ScenarioFilesTest {
         try {
             val s = parse("{\n  \"frames\": 30,\n  \"expect\": {\n    \"images\": {}\n  }\n}", dir)
             val images = s.expect.filterIsInstance<Expectation.Images>().single()
-            assertEquals(listOf(30), images.frames)
+            assertEquals(listOf(ImageShot(30, CaptureViewSpec.Game)), images.shots)
             assertEquals(4, images.line)
             assertEquals(640 to 360, images.width to images.height)
             assertEquals(ImageCompare.Options(), images.options)
-            assertEquals(File(dir, "s.baselines/frame-0030.png").absoluteFile, images.baseline(30))
+            assertEquals(File(dir, "s.baselines/frame-0030.png").absoluteFile, images.baseline(images.shots.single()))
         } finally {
             dir.deleteRecursively()
         }
@@ -180,8 +181,8 @@ class ScenarioFilesTest {
             }
         """.trimIndent()
         val images = parse(text, File("base")).expect.filterIsInstance<Expectation.Images>().single()
-        assertEquals(listOf(0, 60), images.frames)
-        assertEquals("Cam", images.camera)
+        assertEquals(listOf(0, 60), images.shots.map { it.frame })
+        assertEquals(setOf(CaptureViewSpec.Camera("Cam")), images.shots.map { it.view }.toSet())
         assertEquals(320 to 200, images.width to images.height)
         assertEquals(false, images.ui)
         val options = ImageCompare.Options(4, 0.05, 0.001, listOf(ImageCompare.Mask(0, 0, 100, 20)))
@@ -201,6 +202,49 @@ class ScenarioFilesTest {
         assertEquals(4, error("{\"maxDiff\": 2}"))
         assertEquals(4, error("{\"tolerance\": 1.5}"))
         assertEquals(4, error("true"))
+        assertEquals(4, error("{\"lookAt\": \"Box\"}"), "lookAt needs a position")
+        assertEquals(4, error("{\"camera\": \"Cam\", \"view\": [0, 1, 2]}"))
+        assertEquals(4, error("{\"view\": [0, 1]}"))
+        assertEquals(4, error("{\"view\": [0, 1, 2], \"fov\": 200}"))
+        assertEquals(4, error("{\"at\": [{\"frame\": 2, \"zoom\": 1}]}"))
+        assertEquals(4, error("{\"at\": [{\"name\": \"2nd shot\"}]}"), "a name is a file name")
+        val sameFrame = "{\"at\": [{\"frame\": 2, \"camera\": \"A\"}, {\"frame\": 2, \"camera\": \"B\"}]}"
+        assertEquals(4, error(sameFrame), "two views of one frame need names: same baseline")
+        assertEquals(4, error("{\"at\": [{\"frame\": 11}]}"), "past the run's frames")
+    }
+
+    @Test
+    fun Parse_Images_PerShotViews_LookAtAndFree_DefaultFromTheImagesKeys() {
+        val text = """
+            {
+              "frames": 60,
+              "expect": {
+                "images": {
+                  "view": [0, 2, 8], "lookAt": "Player", "fov": 50,
+                  "at": [
+                    60,
+                    {"frame": 30, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"},
+                    {"name": "rails", "view": [-4, 2, 0], "yaw": 90, "pitch": 10},
+                    {"frame": 0, "name": "cam", "camera": "ShotCam"}
+                  ]
+                }
+              }
+            }
+        """.trimIndent()
+        val images = parse(text, File("base")).expect.filterIsInstance<Expectation.Images>().single()
+        val default = CaptureViewSpec.LookAt(Vector3f(0f, 2f, 8f), "Player", 50f)
+        val expected = listOf(
+            ImageShot(0, CaptureViewSpec.Camera("ShotCam"), "cam"),
+            ImageShot(30, CaptureViewSpec.LookAt(Vector3f(4f, 3f, 4f), "Ramp", 60f), "ramp"),
+            ImageShot(60, default),
+            ImageShot(60, CaptureViewSpec.Free(Vector3f(-4f, 2f, 0f), 90f, 10f, 60f), "rails"),
+        )
+        assertEquals(expected, images.shots)
+        val labels = listOf("images[cam]", "images[ramp]", "images[60]", "images[rails]")
+        assertEquals(labels, images.shots.map { it.label })
+        assertEquals("ramp.png", images.baseline(images.shots[1]).name)
+        assertEquals("frame-0060.png", images.baseline(images.shots[2]).name)
+        assertEquals("diff-ramp.png" to "diff-0060.png", images.shots[1].diffName to images.shots[2].diffName)
     }
 
     @Test

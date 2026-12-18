@@ -124,6 +124,9 @@ class OperationCommandsTest {
         }
     }
 
+    private fun saveFile(file: String, material: String) =
+        """{"op": "material.saveFile", "args": {"file": "$file", "material": $material}}"""
+
     private fun createCall(name: String) =
         """{"op": "entity.create", "args": {"scene": "FeatureShowcase", "name": "$name"}}"""
 
@@ -138,6 +141,38 @@ class OperationCommandsTest {
         val batch = File(dir, "dry.jsonl").apply { writeText(createCall("DryProbe2") + "\n") }
         assertEquals(0, runner.batch(project, batch, dryRun = true))
         assertTrue(out.none { it.contains("\"saved\"") }, out.joinToString("\n"))
+        assertUnchanged(before, project)
+    }
+
+    @Test
+    fun DryRun_PutsBackTheFilesOperationsWriteThemselves() {
+        // scene.create and material.saveFile write their file without the session's save.
+        val project = showcase()
+        val root = File(project).parentFile
+        val params = """{"baseColor":[0.9,0.9,1.0,1.0]}"""
+        fun material(name: String) =
+            """{"name":"$name","schema":"pbr-metallic-roughness","params":$params,"version":2}"""
+        val existing = File(root, "Assets/Materials/dry_existing.skmat")
+        existing.parentFile.mkdirs()
+        existing.writeText(material("Before"))
+        val before = snapshot(project)
+        val batch = File(dir, "files.jsonl").apply {
+            writeText(
+                listOf(
+                    """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""",
+                    saveFile("Assets/Materials/DryNew/dry_new.skmat", material("New")),
+                    saveFile("Assets/Materials/dry_existing.skmat", material("After")),
+                ).joinToString("\n"),
+            )
+        }
+        assertEquals(0, runner.batch(project, batch, dryRun = true), err.joinToString())
+        assertUnchanged(before, project)
+        assertTrue("Before" in existing.readText())
+        assertTrue(!File(root, "Assets/Materials/DryNew").exists(), "the folder the run made goes too")
+
+        // The same batch, failing on its last line, puts them back too.
+        batch.appendText("\n" + """{"op": "scene.entities", "args": {"scene": "Nope"}}""")
+        assertEquals(1, runner.batch(project, batch, dryRun = false))
         assertUnchanged(before, project)
     }
 

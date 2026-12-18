@@ -108,6 +108,31 @@ class ExportLauncherTest {
     }
 
     @Test
+    fun Export_BuiltExeWarnsThatItIsUnsigned() {
+        val result = exporter(TestLaunchers.fakeExe()).export(project())
+        assertTrue(result.success)
+        assertEquals(File(builds, "Skate Park.exe"), result.launcher)
+        val unsigned = result.warnings.filter { it.warning == ExportWarning.EXE_UNSIGNED }
+        assertEquals(listOf(ExportNotice(ExportWarning.EXE_UNSIGNED)), unsigned)
+    }
+
+    @Test
+    fun Export_NoExeMeansNoUnsignedWarning() {
+        val cases = listOf(
+            "JAR launcher" to (TestLaunchers.fakeExe() to ExportOptions(launcher = GameLauncher.JAR)),
+            "jpackage fallback" to (TestLaunchers.unavailable to ExportOptions()),
+            "Android" to (TestLaunchers.fakeExe() to ExportOptions(target = ExportTarget.ANDROID)),
+            "Linux" to (TestLaunchers.fakeExe() to ExportOptions(target = ExportTarget.LINUX)),
+            "pack only" to (TestLaunchers.fakeExe() to ExportOptions(target = ExportTarget.PACK_ONLY)),
+        )
+        for ((name, case) in cases) {
+            val result = exporter(case.first).export(project(), case.second)
+            assertTrue(result.success, "$name: $result")
+            assertTrue(result.warnings.none { it.warning == ExportWarning.EXE_UNSIGNED }, "$name: ${result.warnings}")
+        }
+    }
+
+    @Test
     fun Export_ReportsLauncherProgressInsideItsStep() {
         val seen = mutableListOf<ExportProgress>()
         assertTrue(exporter(TestLaunchers.fakeExe()).export(project()) { seen += it }.success)
