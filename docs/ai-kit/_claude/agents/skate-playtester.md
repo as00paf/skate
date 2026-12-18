@@ -1,7 +1,7 @@
 ---
 name: skate-playtester
 description: "Plays the game and reports what is broken or no fun, without fixing anything. Delegate a playtest or a check of finished work to it."
-tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__code_status, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run
+tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__code_status, mcp__skate__editor_select, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run
 skills:
   - skate-testing
   - skate-operations

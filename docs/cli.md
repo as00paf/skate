@@ -10,6 +10,12 @@ editor's own operations (GameEngine.md rule 15). It comes with the editor: the i
 assets are found from the install, not from the working directory. From an engine checkout, `gradlew.bat
 installDist` builds the same install in `build/install/skate`.
 
+In WSL, `bin/skate`, `bin/skate-mcp` and `bin/skate-editor` of a Windows install run their `.bat`
+through `cmd.exe` (the install's native libraries are Windows-only): absolute WSL paths in the
+arguments become Windows paths, and from a Linux folder (`/home/...`) the folder is mapped to a
+temporary drive letter, so relative paths work but the paths printed back start with that letter.
+`SKATE_NO_WSL_DELEGATE=1` runs Linux Java instead.
+
 ## Commands
 
 ```

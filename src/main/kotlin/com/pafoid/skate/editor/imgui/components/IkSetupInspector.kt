@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.events.AnimatorAction
+import com.pafoid.skate.editor.help.HelpTopics
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -24,6 +25,7 @@ import java.util.Collections
 
 private const val IK_SETUP = "component.IkSetup"
 private const val IK_CHAIN = "component.IkChainDef"
+private const val IK_HELP_TOPIC = HelpTopics.IK_SETUP
 
 /** Opens every tree node, so a headless render test reaches each row. */
 internal var ikSetupInspectorExpandAll = false
@@ -99,9 +101,47 @@ object IkChainEditing {
 }
 
 /**
- * IkSetup inspector: the chains as a list (add, remove, reorder), each with its name, kind, bones (humanoid slots, or
- * bone names picked from the character's skeleton), target, pole, goal, weight, ramp, end alignment, look angle and
- * axis, and its enabled toggle; then the chains the rig could not set up.
+ * The guided part of the IkSetup inspector: the starters a person adds one by one ("Feet on ground", "Look at
+ * target", "Hands on object"), taken from the engine's humanoid presets so they fit any humanoid rig.
+ */
+object IkSetupStarters {
+    enum class Starter { FEET, LOOK, HANDS }
+
+    private const val CARD = "ik.setup.card"
+
+    fun key(starter: Starter) = "$CARD.starter.${starter.name.lowercase()}"
+
+    /** The chains [starter] adds: the walker's feet or look-at, or the parkour hands reaching for a target object. */
+    fun chains(starter: Starter): List<IkChainDef> = when (starter) {
+        Starter.FEET -> IkPreset.HUMANOID_WALKER.chains.filter { it.kind == IkChainKind.LIMB }
+        Starter.LOOK -> IkPreset.HUMANOID_WALKER.chains.filter { it.kind == IkChainKind.LOOK }
+        Starter.HANDS -> IkPreset.PARKOUR.chains
+            .filter { it.slots.any { slot -> slot == HumanoidBone.LEFT_HAND || slot == HumanoidBone.RIGHT_HAND } }
+            .map { it.copy(target = "${it.name} target") }
+    }
+
+    /** [existing] plus the chains of [starter] it does not have yet (by name), so a second click adds nothing. */
+    fun added(existing: List<IkChainDef>, starter: Starter): List<IkChainDef> {
+        val names = existing.map { it.name }.toSet()
+        return existing + chains(starter).filter { it.name !in names }
+    }
+
+    fun canAdd(existing: List<IkChainDef>, starter: Starter) = added(existing, starter).size > existing.size
+
+    /** True for a setup with no chains: the inspector leads with the card. */
+    fun needsSetup(setup: IkSetup) = setup.chains.isEmpty()
+
+    /** "3 chains: Left foot, Right foot, Look". */
+    fun summary(strings: StringManager, chains: List<IkChainDef>): String =
+        strings.getString("$CARD.summary", chains.size, chains.joinToString(", ") { it.name })
+}
+
+/**
+ * IkSetup inspector: a card with the starters and presets while the setup has no chains, else a summary, the starters
+ * still missing and the preset row; the preview toggle; then, under Advanced, the chains as a list (add, remove,
+ * reorder), each with its name, kind, bones (humanoid slots, or bone names picked from the character's skeleton),
+ * target, pole, goal, weight, ramp, end alignment, look angle and axis, and its enabled toggle; then the chains the rig
+ * could not set up.
  */
 fun IkSetup.imgui(engine: Engine) {
     val strings = engine.stringManager
@@ -109,45 +149,25 @@ fun IkSetup.imgui(engine: Engine) {
     val skeleton = gameObject?.getComponent<SkeletonComponent>()?.pose?.skeleton
     val boneNames = skeleton?.getAllBones()?.map { it.name }?.sorted().orEmpty()
 
-    presetRow(strings, this)
+    val starters = IkSetupStarters.Starter.entries.map { starter ->
+        SetupCard.Choice(IkSetupStarters.key(starter), IkSetupStarters.canAdd(chains, starter)) {
+            val next = IkSetupStarters.added(chains, starter)
+            chains.clear()
+            chains += next
+        }
+    }
+    if (IkSetupStarters.needsSetup(this)) {
+        SetupCard.draw(strings, "ik.setup.card", IK_HELP_TOPIC, starters) { presetRow(strings, this) }
+    } else {
+        ImGui.textUnformatted(IkSetupStarters.summary(strings, chains))
+        wrappedHint(strings.getString("ik.setup.card.add"))
+        SetupCard.choiceRow(strings, starters)
+        presetRow(strings, this)
+    }
     if (MImGui.checkbox(strings.getString("$IK_SETUP.preview"), preview, "$IK_SETUP.preview")) preview = !preview
     Tooltips.showIfPresent(strings, "$IK_SETUP.preview${Tooltips.SUFFIX}")
 
-    if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
-    val open = ImGui.treeNode("${strings.getString("$IK_SETUP.chains")} (${chains.size})###ikSetup.chains")
-    Tooltips.showIfPresent(strings, "$IK_SETUP.chains${Tooltips.SUFFIX}")
-    if (open) {
-        if (chains.isEmpty()) ImGui.textDisabled(strings.getString("inspector.list.empty"))
-        var remove = -1
-        var swap = -1
-        chains.indices.forEach { i ->
-            ImGui.pushID(i)
-            if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
-            val chainOpen = ImGui.treeNode("${chains[i].name}###chain")
-            if (chainOpen) {
-                if (ImGui.arrowButton("##up", ImGuiDir.Up) && i > 0) swap = i - 1
-                Tooltips.showIfPresent(strings, "inspector.list.up.tooltip")
-                MImGui.sameLineIfFits(ImGui.getFrameHeight())
-                if (ImGui.arrowButton("##down", ImGuiDir.Down) && i < chains.size - 1) swap = i
-                Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
-                MImGui.sameLineIfFits(MImGui.buttonWidth("-"))
-                if (strings.tippedWith(ImGui.button("-##remove"), "inspector.list.remove.tooltip")) remove = i
-                MImGui.sameLineIfFits(MImGui.buttonWidth(strings.getString("$IK_SETUP.createTarget")))
-                if (strings.tippedWith(ImGui.button("${strings.getString("$IK_SETUP.createTarget")}##createTarget"), "$IK_SETUP.createTarget${Tooltips.SUFFIX}")) {
-                    engine.eventSystem.publish(AnimatorAction.CreateIkTarget(this, chains[i].name))
-                }
-                chains[i] = chainFields(engine, chains, i, boneNames)
-                ImGui.treePop()
-            }
-            ImGui.popID()
-        }
-        if (strings.tippedWith(ImGui.button("+##add"), "inspector.list.add.tooltip")) {
-            chains += IkChainEditing.newChain(chains, strings.getString("$IK_SETUP.chain.default"))
-        }
-        if (remove >= 0) chains.removeAt(remove)
-        if (swap >= 0) Collections.swap(chains, swap, swap + 1)
-        ImGui.treePop()
-    }
+    SetupCard.advanced(strings, "ikSetup", forceOpen = ikSetupInspectorExpandAll) { chainList(engine, boneNames) }
 
     if (problems.isNotEmpty()) {
         sectionHeader(strings.getString("$IK_SETUP.problems"))
@@ -155,6 +175,60 @@ fun IkSetup.imgui(engine: Engine) {
         problems.forEach { wrappedHint(it) }
     }
     ImGui.popID()
+}
+
+private fun IkSetup.chainList(engine: Engine, boneNames: List<String>) {
+    val strings = engine.stringManager
+    if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
+    val open = ImGui.treeNode("${strings.getString("$IK_SETUP.chains")} (${chains.size})###ikSetup.chains")
+    Tooltips.showIfPresent(strings, "$IK_SETUP.chains${Tooltips.SUFFIX}")
+    if (!open) return
+    if (chains.isEmpty()) ImGui.textDisabled(strings.getString("inspector.list.empty"))
+    var edit: ChainListEdit? = null
+    chains.indices.forEach { i -> chainNode(engine, i, boneNames)?.let { edit = it } }
+    if (strings.tippedWith(ImGui.button("+##add"), "inspector.list.add.tooltip")) {
+        chains += IkChainEditing.newChain(chains, strings.getString("$IK_SETUP.chain.default"))
+    }
+    when (val e = edit) {
+        is ChainListEdit.Remove -> chains.removeAt(e.index)
+        is ChainListEdit.SwapWithNext -> Collections.swap(chains, e.index, e.index + 1)
+        null -> Unit
+    }
+    ImGui.treePop()
+}
+
+/** What a chain's row buttons asked for, applied after the list is drawn. */
+private sealed interface ChainListEdit {
+    data class Remove(val index: Int) : ChainListEdit
+    data class SwapWithNext(val index: Int) : ChainListEdit
+}
+
+/** Chain [i]'s node: move up and down, remove, "Create target here", then its fields. */
+private fun IkSetup.chainNode(engine: Engine, i: Int, boneNames: List<String>): ChainListEdit? {
+    val strings = engine.stringManager
+    var edit: ChainListEdit? = null
+    ImGui.pushID(i)
+    if (ikSetupInspectorExpandAll) ImGui.setNextItemOpen(true)
+    if (ImGui.treeNode("${chains[i].name}###chain")) {
+        if (ImGui.arrowButton("##up", ImGuiDir.Up) && i > 0) edit = ChainListEdit.SwapWithNext(i - 1)
+        Tooltips.showIfPresent(strings, "inspector.list.up.tooltip")
+        MImGui.sameLineIfFits(ImGui.getFrameHeight())
+        if (ImGui.arrowButton("##down", ImGuiDir.Down) && i < chains.size - 1) edit = ChainListEdit.SwapWithNext(i)
+        Tooltips.showIfPresent(strings, "inspector.list.down.tooltip")
+        MImGui.sameLineIfFits(MImGui.buttonWidth("-"))
+        if (strings.tippedWith(ImGui.button("-##remove"), "inspector.list.remove.tooltip")) {
+            edit = ChainListEdit.Remove(i)
+        }
+        val createTarget = strings.getString("$IK_SETUP.createTarget")
+        MImGui.sameLineIfFits(MImGui.buttonWidth(createTarget))
+        if (strings.tippedWith(ImGui.button("$createTarget##createTarget"), "$IK_SETUP.createTarget${Tooltips.SUFFIX}")) {
+            engine.eventSystem.publish(AnimatorAction.CreateIkTarget(this, chains[i].name))
+        }
+        chains[i] = chainFields(engine, chains, i, boneNames)
+        ImGui.treePop()
+    }
+    ImGui.popID()
+    return edit
 }
 
 private fun presetRow(strings: StringManager, setup: IkSetup) {

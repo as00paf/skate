@@ -91,7 +91,8 @@ Read the skill for your task before you start. Tools without skill support read 
 | [`skate-game-ui`](.claude/skills/skate-game-ui/SKILL.md) | HUD, menus, strings and other in-game UI |
 | [`skate-animation`](.claude/skills/skate-animation/SKILL.md) | Animation clips, controllers, masks, root motion and IK |
 | [`skate-audio`](.claude/skills/skate-audio/SKILL.md) | Sound sources, music, the mixer buses, reverb zones and sound imports |
-| [`skate-ship`](.claude/skills/skate-ship/SKILL.md) | Exports, packing, Android builds, Steam and multiplayer settings |
+| [`skate-ship`](.claude/skills/skate-ship/SKILL.md) | Exports, packing, Android builds and Steam settings |
+| [`skate-online`](.claude/skills/skate-online/SKILL.md) | Multiplayer, ctx.net, ctx.leaderboards, join codes and boards |
 | [`skate-testing`](.claude/skills/skate-testing/SKILL.md) | Checking that a change works, smoke runs, seeing what the player sees, game tests and reading the logs |
 
 ## Agents

@@ -56,7 +56,7 @@ class FeatureShowcaseRatiosTest {
         serializer.decodeFile<Scene>(FileKind.SCENE, text)
     }
 
-    private fun obj(name: String): GameObject = scene.children.single { it.name == name }
+    private fun obj(name: String): GameObject = scene.demoObjects().single { it.name == name }
 
     /** The editor's phone presets inset 44 px on the notch's edge; the ultrawide has none. */
     private val screens = listOf(

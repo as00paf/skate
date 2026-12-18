@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Fog] Tower": {
+      "[Fog] Area/[Fog] Tower": {
         "at": [
           24,
           4,

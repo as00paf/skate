@@ -101,8 +101,13 @@ class ExportedGameModelsTest {
         val scene = resolver.resolve<Scene>(packed!!.defaultScene)
         assertNotNull(scene, "default scene in the pack")
 
-        val models = scene!!.children.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()
-        val clips = scene.children.flatMap { go -> go.getComponent<Animator>()?.animations.orEmpty().map { it.path } }.distinct()
+        // Nested too: the showcase groups its objects under their area (SMP-31).
+        val objects = generateSequence(scene!!.children.toList()) { level ->
+            level.flatMap { it.children }.ifEmpty { null }
+        }.flatten().toList()
+        val models = objects.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()
+        val clips = objects.flatMap { go -> go.getComponent<Animator>()?.animations.orEmpty().map { it.path } }
+            .distinct()
         assertTrue(EngineDefaults.Models.RAIL in models, "the default scene has the rail that crashed: $models")
         assertTrue(clips.any { it.endsWith(FeatureShowcase.IK_CURVE_CLIP) }, "the showcase's .skanim clip (ANI-32): $clips")
         fun packed(path: String, load: (ByteBuffer) -> String?): String? {

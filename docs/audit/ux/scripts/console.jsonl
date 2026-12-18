@@ -1,0 +1,21 @@
+// EDT-223 Console: bring it up (View > Windows unticks then ticks it: the tab is behind the Asset Browser), maximize,
+// make a placement log line (Array), Play to produce game logs, Stop, maximize again. The tabs, level filters, search,
+// Clear and the rows are raw ImGui (not reported to UiProbe): shots only. The script starts ~6 s after the window.
+// Run: --seconds 70 --shot 13 19 25 33 41 49 55 62.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.console"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.console/btn.window.maximize"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.console/btn.window.restore"}
+{"op":"click","path":"window.hierarchy/[Shadows] Caster"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.placement"}
+{"op":"click","path":"window.placement/placement.array.apply"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.console/btn.window.maximize"}
+{"op":"wait","seconds":10}

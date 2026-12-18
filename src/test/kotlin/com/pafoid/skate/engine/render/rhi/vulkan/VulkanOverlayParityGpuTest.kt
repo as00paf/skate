@@ -67,7 +67,7 @@ class VulkanOverlayParityGpuTest {
             e.simulateParticles()
         },
         View("particles-close", setOf(PARTICLES)) { e ->
-            val fire = e.scene().children.single { it.name == "[Particles] Fire" }
+            val fire = e.scene().findFirstByName("[Particles] Fire")!!
             val at = fire.getComponent<com.pafoid.skate.engine.ecs.components.Transform>()!!.worldMatrix.getTranslation(Vector3f())
             e.look(Vector3f(at).add(0.8f, 1.2f, 2.4f), Vector3f(at).add(0f, 0.9f, 0f))
             e.simulateParticles()

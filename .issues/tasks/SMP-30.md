@@ -1,8 +1,8 @@
 id: SMP-30
 title: Kit skate-online skill: sync-boards (human runs it) and testing leaderboards without the live service
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: SCR-55
 note: 
 created: 2026-12-18

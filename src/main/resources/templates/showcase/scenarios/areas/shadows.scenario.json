@@ -5,7 +5,7 @@
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Shadows] Caster": {
+      "[Shadows] Area/[Shadows] Caster": {
         "at": [
           -10,
           1,
@@ -13,7 +13,7 @@
         ],
         "within": 0.02
       },
-      "[Shadows] NoCaster": {
+      "[Shadows] Area/[Shadows] NoCaster": {
         "at": [
           -3.5,
           0.6,
@@ -21,7 +21,7 @@
         ],
         "within": 0.02
       },
-      "[Shadows] Group": {
+      "[Shadows] Area/[Shadows] Group": {
         "at": [
           -11.5,
           0,

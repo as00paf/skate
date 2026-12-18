@@ -117,7 +117,7 @@ class FeatureShowcaseCreateAndPlayTest {
         assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
         scene = sceneManager.currentScene!!
         assertEquals(FeatureShowcase.SCENE_NAME, scene.name)
-        val car = scene.children.single { it.name == FeatureShowcase.VEHICLE_CAR }
+        val car = scene.demoObjects().single { it.name == FeatureShowcase.VEHICLE_CAR }
         val label = generateSequence(listOf<com.pafoid.skate.engine.ecs.GameObject>(scene)) { level -> level.flatMap { it.children }.ifEmpty { null } }
             .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.getComponent<UITextComponent>()!!
 

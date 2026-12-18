@@ -107,7 +107,7 @@ class VehicleJointInspectorTest {
         val assets = blankAssets()
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
         val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        fun obj(name: String) = scene.children.single { it.name == name }
+        fun obj(name: String) = scene.findFirstByName(name)!!
 
         val car = obj(FeatureShowcase.VEHICLE_CAR).getComponent<VehicleComponent>()!!
         assertEquals(4, car.wheels.size)
