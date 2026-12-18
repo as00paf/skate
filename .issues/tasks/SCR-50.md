@@ -1,6 +1,6 @@
 id: SCR-50
 title: GPL-100 and REN-123 fixes on SCR-44 (mount hook, particle burst)
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: GPL-100
