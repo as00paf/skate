@@ -11,6 +11,7 @@ import com.codedisaster.steamworks.SteamLeaderboardEntry
 import com.codedisaster.steamworks.SteamLeaderboardHandle
 import com.codedisaster.steamworks.SteamMatchmaking
 import com.codedisaster.steamworks.SteamMatchmakingCallback
+import com.codedisaster.steamworks.SteamMatchmakingKeyValuePair
 import com.codedisaster.steamworks.SteamNativeHandle
 import com.codedisaster.steamworks.SteamResult
 import com.codedisaster.steamworks.SteamUser
@@ -35,6 +36,7 @@ class SteamPlatformServices private constructor() : PlatformServices {
 
     private var pendingCreate: ((LobbyInfo?) -> Unit)? = null
     private var pendingCreateMax = 0
+    private var pendingCreateData: Map<String, String> = emptyMap()
     private var pendingJoin: Pair<Long, (LobbyInfo?) -> Unit>? = null
     private var pendingList: ((List<LobbyInfo>) -> Unit)? = null
     private var currentLobby: SteamID? = null
@@ -85,7 +87,7 @@ class SteamPlatformServices private constructor() : PlatformServices {
         override fun onLobbyMatchList(lobbiesMatching: Int) {
             val cb = pendingList ?: return
             pendingList = null
-            cb((0 until lobbiesMatching).map { info(matchmaking.getLobbyByIndex(it)) })
+            cb((0 until lobbiesMatching).map { matchmaking.getLobbyByIndex(it).let { l -> info(l, lobbyData(l)) } })
         }
         override fun onLobbyKicked(lobby: SteamID, admin: SteamID, kickedDueToDisconnect: Boolean) {
             if (lobby == currentLobby) { currentLobby = null; currentLobbyInfo = null }
@@ -95,6 +97,7 @@ class SteamPlatformServices private constructor() : PlatformServices {
             pendingCreate = null
             if (result == SteamResult.OK) {
                 matchmaking.setLobbyData(lobby, MAX_KEY, pendingCreateMax.toString())
+                pendingCreateData.forEach { (k, v) -> matchmaking.setLobbyData(lobby, k, v) }
                 currentLobby = lobby
                 currentLobbyInfo = info(lobby)
                 cb(currentLobbyInfo)
@@ -107,7 +110,9 @@ class SteamPlatformServices private constructor() : PlatformServices {
         override fun onSetPersonaNameResponse(success: Boolean, localSuccess: Boolean, result: SteamResult) {}
         override fun onPersonaStateChange(steamID: SteamID, change: SteamFriends.PersonaChange) {}
         override fun onGameOverlayActivated(active: Boolean) {}
-        override fun onGameLobbyJoinRequested(steamIDLobby: SteamID, steamIDFriend: SteamID) {}
+        override fun onGameLobbyJoinRequested(steamIDLobby: SteamID, steamIDFriend: SteamID) {
+            lobbies.onJoinRequest?.invoke(SteamNativeHandle.getNativeHandle(steamIDLobby))
+        }
         override fun onAvatarImageLoaded(steamID: SteamID, image: Int, width: Int, height: Int) {}
         override fun onFriendRichPresenceUpdate(steamIDFriend: SteamID, appID: Int) {}
         override fun onGameRichPresenceJoinRequested(steamIDFriend: SteamID, connect: String) {}
@@ -137,11 +142,20 @@ class SteamPlatformServices private constructor() : PlatformServices {
 
     init { userStats.requestCurrentStats() }
 
-    private fun info(lobby: SteamID) = LobbyInfo(
+    private fun info(lobby: SteamID, data: Map<String, String> = emptyMap()) = LobbyInfo(
         SteamNativeHandle.getNativeHandle(lobby),
         matchmaking.getNumLobbyMembers(lobby),
         matchmaking.getLobbyData(lobby, MAX_KEY)?.toIntOrNull() ?: 0,
+        data,
     )
+
+    /** Every data entry of a listed lobby (Steam sends them with the list). */
+    private fun lobbyData(lobby: SteamID): Map<String, String> {
+        val pair = SteamMatchmakingKeyValuePair()
+        return (0 until matchmaking.getLobbyDataCount(lobby)).mapNotNull {
+            if (matchmaking.getLobbyDataByIndex(lobby, it, pair)) pair.key to pair.value else null
+        }.toMap()
+    }
 
     override val localUserName: String get() = friends.personaName
 
@@ -204,10 +218,18 @@ class SteamPlatformServices private constructor() : PlatformServices {
     override val lobbies: Lobbies = object : Lobbies {
         override val current: LobbyInfo? get() = currentLobbyInfo
 
-        override fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit) {
+        override var onJoinRequest: ((lobbyId: Long) -> Unit)? = null
+
+        override fun create(
+            maxMembers: Int,
+            visibility: LobbyVisibility,
+            data: Map<String, String>,
+            onResult: (LobbyInfo?) -> Unit,
+        ) {
             if (pendingCreate != null) return onResult(null)
             pendingCreate = onResult
             pendingCreateMax = maxMembers
+            pendingCreateData = data
             val type = when (visibility) {
                 LobbyVisibility.PRIVATE -> SteamMatchmaking.LobbyType.Private
                 LobbyVisibility.FRIENDS_ONLY -> SteamMatchmaking.LobbyType.FriendsOnly
@@ -231,10 +253,21 @@ class SteamPlatformServices private constructor() : PlatformServices {
         override fun setData(key: String, value: String): Boolean = currentLobby?.let { matchmaking.setLobbyData(it, key, value) } ?: false
         override fun getData(key: String): String? = currentLobby?.let { matchmaking.getLobbyData(it, key) }?.takeIf { it.isNotEmpty() }
 
-        override fun list(onResult: (List<LobbyInfo>) -> Unit) {
+        override fun list(filters: Map<String, String>, onResult: (List<LobbyInfo>) -> Unit) {
             if (pendingList != null) return onResult(emptyList())
             pendingList = onResult
+            filters.forEach { (k, v) ->
+                matchmaking.addRequestLobbyListStringFilter(k, v, SteamMatchmaking.LobbyComparison.Equal)
+            }
+            // A join code must find its lobby wherever the host is; Steam's default searches nearby regions only.
+            matchmaking.addRequestLobbyListDistanceFilter(SteamMatchmaking.LobbyDistanceFilter.Worldwide)
             matchmaking.requestLobbyList()
+        }
+
+        override fun openInviteDialog(): Boolean {
+            val lobby = currentLobby ?: return false
+            friends.activateGameOverlayInviteDialog(lobby)
+            return true
         }
     }
 
