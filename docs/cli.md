@@ -754,6 +754,18 @@ Finds operations whose id, description or options contain every word of the quer
 
 ### physics
 
+#### `physics.applyVehiclePreset` (edit)
+
+Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--preset` | string | yes | CAR\|KART\|SLED |
+| `--mass` | float | no | Rigid Body mass in kg (default: the preset's) |
+| `--keepMass` | bool | no | Leave the Rigid Body mass as it is |
+
 #### `physics.editJoint` (edit)
 
 A joint's type, connected body, anchors, axes and limits, as one undo step
@@ -764,6 +776,16 @@ A joint's type, connected body, anchors, axes and limits, as one undo step
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--joint` | string | no | The joint's component name, when the entity has several (default: the first) |
 | `--fields` | json | yes | Field values to change, as entity.get shows them; other fields keep their value |
+
+#### `physics.fitWheels` (edit)
+
+Lays out a vehicle's wheels on its chassis collider: axles of two (front first), at the chassis bottom, inset one wheel width from its sides; radii and every other wheel setting are kept. One undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--wheelbaseFraction` | float | no | Front to rear axle distance over the chassis length, 0 to 1 (default 0.65) |
 
 ### postprocess
 
@@ -851,7 +873,7 @@ Saves, validates, packs and exports the game
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--target` | string | no | WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS) |
-| `--outputDir` | path | no | Output folder (default: the project's Builds folder) |
+| `--outputDir` | path | no | Output folder; a relative one is in the project folder (default: the project's Builds folder) |
 | `--mode` | string | no | RELEASE\|DEBUG |
 | `--launcher` | string | no | EXE\|JAR |
 | `--compress` | bool | no | Compress the pack (default true) |
@@ -941,6 +963,16 @@ Scene the game starts with
 |--------|------|----------|-------------|
 | `--scene` | path | yes | Scene file path, as listed in the project |
 
+#### `project.setDisplayAspect` (edit)
+
+How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--mode` | string | yes | ADAPTIVE\|FIXED |
+| `--aspect` | string | no | FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9) |
+| `--barColor` | string | no | Colour of the bars as #RRGGBB (default: the current one, #000000) |
+
 #### `project.setGameLanguage` (edit)
 
 Language the game's UI starts in (game.settings.json)
@@ -1001,7 +1033,7 @@ Anti-aliasing samples (0 = window default, 1, 2, 4, 8)
 
 #### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1253,7 +1285,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--path` | path | yes | Target .scene file |
+| `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 
 ### script
 

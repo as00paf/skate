@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -166,7 +167,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
             if (Readouts.isReadout(field)) {
                 // Runtime state (server-assigned ids, live measurements) is shown, never written.
-                MImGui.row(localizedName, name) {
+                MImGui.row(localizedName, name, key = name) {
                     // Arrays (NetState) can be longer than a narrow dock: wrap instead of widening the window.
                     ImGui.pushTextWrapPos(0f)
                     ImGui.textDisabled(Readouts.format(value))
@@ -184,14 +185,18 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                         val typedValue = value as Int
                         if (field.isAnnotationPresent(LayerMask::class.java)) {
                             field.set(this, LayerMaskField.draw(engine.stringManager, localizedName, name, typedValue))
-                        } else field.set(this, MImGui.dragInt(localizedName, typedValue, FieldRange.of(field)).let { FieldRange.of(field).clamp(it) })
+                        } else {
+                            val range = FieldRange.of(field)
+                            field.set(this, range.clamp(MImGui.dragInt(localizedName, typedValue, range, key = name)))
+                        }
                     }
                 }
 
                 Float::class.java -> {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
                         val typedValue = value as Float
-                        field.set(this, MImGui.dragFloat(localizedName, typedValue, FieldRange.of(field)).let { FieldRange.of(field).clamp(it) })
+                        val range = FieldRange.of(field)
+                        field.set(this, range.clamp(MImGui.dragFloat(localizedName, typedValue, range, key = name)))
                     }
                 }
 
@@ -201,7 +206,10 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                         // A checkbox carries its label on its right; it wraps nothing, so a long label is clipped in a
                         // narrow window: keep it in the shared row like every other value.
                         var toggled = false
-                        MImGui.row(localizedName, name) { toggled = ImGui.checkbox("##value", typedValue) }
+                        MImGui.row(localizedName, name, key = name) {
+                            toggled = ImGui.checkbox("##value", typedValue)
+                            if (UiProbe.active) UiProbe.rowValue((typedValue != toggled).toString())
+                        }
                         if (toggled) field.set(this, !typedValue)
                     }
                 }
@@ -211,7 +219,9 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                         val range = FieldRange.of(field)
                         val v = ImDouble(value as Double)
                         var changed = false
-                        MImGui.row(localizedName, name) { changed = ImGui.inputScalar("##value", ImGuiDataType.Double, v) }
+                        MImGui.row(localizedName, name, key = name) {
+                            changed = ImGui.inputScalar("##value", ImGuiDataType.Double, v)
+                        }
                         if (changed) field.set(this, range.clamp(v.get()))
                     }
                 }
@@ -224,12 +234,16 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
                 Vector2f::class.java -> {
                     val typedValue = value as Vector2f
-                    MImGui.drawVec2Control(localizedName, typedValue)
+                    MImGui.drawVec2Control(localizedName, typedValue, key = name)
                 }
 
                 Vector3f::class.java -> {
                     val typedValue = value as Vector3f
-                    if (FieldKind.isColorName(name)) MImGui.colorPicker3(localizedName, typedValue) else MImGui.drawVec3Control(localizedName, typedValue)
+                    if (FieldKind.isColorName(name)) {
+                        MImGui.colorPicker3(localizedName, typedValue)
+                    } else {
+                        MImGui.drawVec3Control(localizedName, typedValue, key = name)
+                    }
                 }
 
                 Vector4f::class.java -> {
@@ -237,7 +251,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     if (FieldKind.isColorName(name)) MImGui.colorPicker4(localizedName, typedValue) else {
                         val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
                         var changed = false
-                        MImGui.row(localizedName, name) { changed = ImGui.dragFloat4("##value", imVec) }
+                        MImGui.row(localizedName, name, key = name) { changed = ImGui.dragFloat4("##value", imVec) }
                         if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
                     }
                 }
@@ -253,7 +267,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                         val labels = EnumLabels.all(engine.stringManager, type.enumConstants.map { it as Enum<*> })
                         val index = ImInt((value as Enum<*>).ordinal)
                         var changed = false
-                        MImGui.row(localizedName, "component.${this.javaClass.simpleName}.$name") {
+                        MImGui.row(localizedName, "component.${this.javaClass.simpleName}.$name", key = name) {
                             changed = ImGui.combo("##value", index, labels, labels.size)
                         }
                         if (changed) field.set(this, type.enumConstants[index.get()])
@@ -273,7 +287,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
 /** A saved field that cannot change (a Kotlin `val`), shown disabled so it is never invisible. */
 private fun readOnlyRow(engine: Engine, label: String, id: String, value: Any?) {
-    MImGui.row(label, id) {
+    MImGui.row(label, id, key = id) {
         ImGui.textDisabled(value.toString())
         Tooltips.showIfPresent(engine.stringManager, "inspector.final.readonly")
     }

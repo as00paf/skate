@@ -100,6 +100,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
+import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
@@ -319,7 +320,9 @@ class Engine(referenceOnlyAssets: Boolean = false) {
     internal fun scriptServices(inputSystem: InputSystem, physicsSystem: PhysicsSystem, navigationSystem: NavigationSystem): ScriptServices {
         val teleport: (GameObject) -> Unit = physicsSystem::teleport
         val physics = SceneScriptPhysics(physicsSystem.queries, ScriptFacadeEnv(teleport)) { physicsSystem.gravity }
-        return scriptServices(ReaderScriptInput(inputSystem.reader), physics, teleport, inputSystem, SceneScriptNavigation(navigationSystem::navigationAt))
+        val input = ReaderScriptInput(inputSystem.reader, inputSystem.players)
+        val navigation = SceneScriptNavigation(navigationSystem::navigationAt)
+        return scriptServices(input, physics, teleport, inputSystem, navigation)
     }
 
     internal fun scriptServices(
@@ -348,6 +351,14 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             quit = { afterFrame.addLast { pauseActions.quit() } },
         ),
         saveData = scriptSaveData,
+        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
+        spawner = SceneScriptSpawner(
+            PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
+                logger.logError("Prefab '$ref' could not be loaded", e)
+            },
+            enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
+            resolveAssets = { go -> sceneManager.resolveReferences(go) },
+        ),
     )
 
     private fun initializeSystems() {
@@ -366,6 +377,7 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             contexts = inputSystem.contexts,
             actionMap = inputSystem.actionMap,
             projectContext = inputSystem.projectActions::context,
+            playerReader = inputSystem.players::readerOrNull,
         )
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)

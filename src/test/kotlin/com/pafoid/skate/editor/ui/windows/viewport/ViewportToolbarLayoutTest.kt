@@ -46,7 +46,7 @@ class ViewportToolbarLayoutTest {
         PlayMode.entries.forEach { mode ->
             listOf(
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.RECORD_INPUT, ToolbarButton.PHYSICS_DEBUG,
-                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT,
+                ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT,
                 ToolbarButton.FULL_SCREEN, ToolbarButton.HELP,
             ).forEach {
                 assertTrue(ViewportToolbarLayout.isEnabled(it, mode, canReset = false), "$it in $mode")
@@ -79,7 +79,7 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT,
-                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
+                ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,
                 ToolbarButton.HELP,
             ),
@@ -122,5 +122,25 @@ class ViewportToolbarLayoutTest {
                 assertTrue(!strings.getProperty(FullScreenButton.tooltipKey(on)).isNullOrBlank(), "${FullScreenButton.tooltipKey(on)} in $file")
             }
         }
+    }
+
+    @Test
+    fun ProbeKeys_AreStableAndUnique() {
+        assertEquals("toolbar.play_pause", ViewportToolbarLayout.probeKey(ToolbarButton.PLAY_PAUSE))
+        val keys = ToolbarButton.entries.map(ViewportToolbarLayout::probeKey)
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun ProbeValue_SaysWhatAButtonShows() {
+        val play = ToolbarButton.PLAY_PAUSE
+        assertEquals("play", ViewportToolbarLayout.probeValue(play, PlayMode.EDIT, false, null))
+        assertEquals("pause", ViewportToolbarLayout.probeValue(play, PlayMode.PLAYING, false, null))
+        assertEquals("resume", ViewportToolbarLayout.probeValue(play, PlayMode.PAUSED, false, null))
+        assertEquals("local", ViewportToolbarLayout.probeValue(ToolbarButton.GIZMO_SPACE, PlayMode.EDIT, true, null))
+        assertEquals("world", ViewportToolbarLayout.probeValue(ToolbarButton.GIZMO_SPACE, PlayMode.EDIT, false, null))
+        assertEquals("on", ViewportToolbarLayout.probeValue(ToolbarButton.SNAP, PlayMode.EDIT, false, true))
+        assertEquals("off", ViewportToolbarLayout.probeValue(ToolbarButton.SNAP, PlayMode.EDIT, false, false))
+        assertEquals(null, ViewportToolbarLayout.probeValue(ToolbarButton.SCREENSHOT, PlayMode.EDIT, false, null))
     }
 }

@@ -502,6 +502,25 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="guards")
 
+    def test_services_online_runs_in_its_included_build_and_an_unqualified_lint_adds_it(self):
+        # TLG-140: the online service is an included build (settings.gradle includeBuild): its tasks are :online:<task>
+        wt = self.worktree("tooling")
+        test = builder.build_request("test", wt, module="services:online", tests=["com.pafoid.skate.online.*"])
+        self.assertEqual(([":online:test"], ["com.pafoid.skate.online.*"]), (test["tasks"], test["tests"]))
+        self.assertEqual([":online:compileKotlin", ":online:compileTestKotlin"],
+                         builder.build_request("compile", wt, module="services:online")["tasks"])
+        self.assertEqual([":online:clean"], builder.build_request("clean", wt, module="services:online")["tasks"])
+        self.assertEqual([":online:detekt"], builder.build_request("lint", wt, module="services:online")["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("gpu", wt, module="services:online", tests=["a.B"])
+        # A plain test never reaches it (routed only to the engine's projects); a plain lint does once the build exists
+        self.assertNotIn(":online:test", builder.build_request("test", wt)["tasks"])
+        self.assertEqual(["detekt"], builder.build_request("lint", wt)["tasks"])
+        (wt / "services/online").mkdir(parents=True)
+        (wt / "services/online/build.gradle.kts").write_text("")
+        self.assertEqual(["detekt", ":online:detekt"], builder.build_request("lint", wt)["tasks"])
+        self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
+
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
         self.write_test_sources(wt, {
@@ -540,12 +559,13 @@ class BuilderTest(unittest.TestCase):
         case = '<testsuite tests="{n}" failures="0" errors="0" skipped="0"><testcase classname="a.T" name="t"/></testsuite>'
         for i, rel in enumerate(("build/test-results/test", "engine-runtime/build/test-results/test",
                                  "engine-desktop/build/test-results/testGpu", "guards/build/test-results/test",
-                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest")):
+                                 "tools/cli/build/test-results/test", "android/build/test-results/testDebugUnitTest",
+                                 "services/online/build/test-results/test")):
             d = wt / rel
             d.mkdir(parents=True, exist_ok=True)
             (d / "TEST-a.T.xml").write_text(case.format(n=i + 1))
         totals, failed = builder.junit_results(str(wt), 0)
-        self.assertEqual((21, []), (totals["tests"], failed))
+        self.assertEqual((28, []), (totals["tests"], failed))
 
     def test_lint_runs_detekt_or_detekt_baseline_in_every_project_or_one_module_on_the_unit_lane(self):
         wt = self.worktree("tooling")
@@ -1168,6 +1188,9 @@ class BuilderTest(unittest.TestCase):
         res, = self.run_all(self.submit("tooling", plan=["stale", "pass"], module="tools:cli"))
         self.assertEqual("passed", res["status"])
         self.assertEqual([":tools:cli:clean", ":tools:cli:test"], [a for a in self.calls("tooling")[1]["args"] if a.startswith(":")])
+        # TLG-143: the retry loads nothing from the build cache, which would restore the same stale classes
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[0]["args"])
+        self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
 

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
+import com.pafoid.skate.engine.events.PhysicsEvent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -90,6 +91,9 @@ class ScriptRuntime(
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
     private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any?>>()
 
+    /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
+    private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
+
     val isCompiling: Boolean get() = precompiling.get() > 0 || instances.values.any { it.compiling }
 
     /** Warms the hosts' caches for [paths] on [compileExecutor]; results and errors are discarded. */
@@ -143,13 +147,18 @@ class ScriptRuntime(
     }
 
     /**
-     * Queues an engine event the scripts receive ([GameplayEventBindings], [ScriptAnimationEvents]) for their
-     * handlers, called at the next [update] before the scripts update; events with no binding are ignored.
+     * Queues an engine event the scripts receive ([GameplayEventBindings], [ScriptAnimationEvents],
+     * [PhysicsEventBindings]) for their handlers, called at the next [update] before the scripts update; events with
+     * no binding are ignored.
      */
     fun post(event: Event) {
         val mapped = when (event) {
             is AnimationEvent -> animationEventOf(event, services.facadeEnv)
             is GameplayEvent -> scriptEventOf(event, services.facadeEnv)
+            is PhysicsEvent -> PhysicsEventBindings.scriptPhysicsEventOf(event, services.facadeEnv)?.let {
+                entityCalls.addAll(it.calls)
+                it.name to it.payload
+            }
             else -> null
         }
         mapped?.let(engineEvents::add)
@@ -179,10 +188,15 @@ class ScriptRuntime(
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) {
-            val (name, payload) = engineEvents.poll() ?: return
+            val (name, payload) = engineEvents.poll() ?: break
             eventBus.emit(name, payload) { owner, t ->
                 instances.values.firstOrNull { it === owner }?.let { fail(it, errorFrom(it.component.path, t)) }
             }
+        }
+        while (true) {
+            val entityCall = entityCalls.poll() ?: return
+            instances.values.filter { it.component.enabled && it.component.gameObject === entityCall.target }
+                .forEach { call(it, entityCall.invoke) }
         }
     }
 
@@ -197,6 +211,7 @@ class ScriptRuntime(
         compiled.clear()
         pendingDestroy.clear()
         engineEvents.clear()
+        entityCalls.clear()
         eventBus.clear()
         accumulator = 0f
         time.elapsed = 0f
@@ -412,7 +427,9 @@ class ScriptRuntime(
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
         return ScriptContextImpl(
             entity = entity,
-            scene = ScriptSceneImpl(sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv),
+            scene = ScriptSceneImpl(
+                sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
+            ),
             input = input,
             physics = services.physics,
             events = events,

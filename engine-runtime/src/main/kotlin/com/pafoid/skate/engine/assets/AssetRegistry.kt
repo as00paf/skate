@@ -36,10 +36,11 @@ class AssetRegistry(val root: File) {
     fun scan() {
         pathById.clear()
         idByPath.clear()
+        // The root is always entered: a project opened as `.` (`skate batch .`) has a root named ".".
         val walk = root.walkTopDown()
             // A `.skterrain` folder is one asset: registered itself, its inner files are not.
-            .onEnter { (it == root || !isFolderAsset(it)) && !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
-        val folders = root.walkTopDown().onEnter { !it.name.startsWith(".") && it.name != "builds" && it.name != "Builds" }
+            .onEnter { it == root || (!isFolderAsset(it) && isWalkedDir(it)) }
+        val folders = root.walkTopDown().onEnter { it == root || isWalkedDir(it) }
             .filter { it != root && isFolderAsset(it) }
         (walk.filter(::isScannedFile) + folders)
             .distinct()
@@ -90,6 +91,9 @@ class AssetRegistry(val root: File) {
         return file.delete()
     }
 
+    private fun isWalkedDir(dir: File): Boolean =
+        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds" && !isScenariosDir(dir, root)
+
     /**
      * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like
      * `RUNNER~1`, a symlink or junction), so a canonically resolved [file] still lands inside the project.
@@ -123,6 +127,13 @@ class AssetRegistry(val root: File) {
         private val ROOT_NON_ASSET_EXTENSIONS = setOf("skateproject", "md", "markdown", "txt", "jsonl", "log", "")
 
         val FOLDER_ASSET_EXTENSIONS = setOf("skterrain")
+
+        /** The project root's scenario folder: scenario files and baseline images, never assets. */
+        const val SCENARIOS_DIR = "Scenarios"
+
+        /** True for [SCENARIOS_DIR] directly under [projectDir], whatever its case; one deeper down is content. */
+        fun isScenariosDir(dir: File, projectDir: File): Boolean =
+            dir.name.equals(SCENARIOS_DIR, ignoreCase = true) && dir.absoluteFile.parentFile == projectDir.absoluteFile
 
         fun isFolderAsset(file: File): Boolean = file.isDirectory && file.extension.lowercase() in FOLDER_ASSET_EXTENSIONS
     }

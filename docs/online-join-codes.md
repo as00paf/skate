@@ -1,0 +1,72 @@
+# Joining an online game by code (builds without Steam)
+
+How players join a hosted game with a 6-character code from the Skate online service, and what the host's network
+needs. Design: `docs/design/NET-22.md` §7. Steam builds use Steam lobby codes instead and need none of this.
+
+## How it works
+
+1. The host starts hosting by code. The game listens on its UDP port (Project Settings > Network > Port, 27015 by
+   default) and registers with the online service, which answers with a code such as `7KQ2MX`. The game shows it.
+2. While the game is hosted, the host's game tells the service it is still there every 30 seconds. A code the service
+   has not heard from for 90 seconds stops working. When the host leaves, the code is removed at once.
+3. A player types the code. Case, spaces and dashes do not matter, and `O`, `I` and `L` count as `0`, `1` and `1`.
+   The service answers with the host's address. When the player is on the same home network as the host, the game
+   tries the host's local addresses first. Then it connects straight to the host over UDP: game traffic never goes
+   through the service.
+
+The service only finds the host. It does not relay game traffic.
+
+## What the host needs: forward the UDP port
+
+**Players connect straight to the host's computer, so the host's router must let UDP traffic on the game's port
+through.** Joiners need nothing.
+
+1. Find the game's port: Project Settings > Network > Port (27015 unless the project changed it).
+2. Find your computer's local address: on Windows, run `ipconfig` and read the IPv4 address of your network adapter
+   (for example `192.168.1.20`). Giving the computer a fixed address in the router (a DHCP reservation) keeps the rule
+   working after a restart.
+3. Open your router's settings (often `http://192.168.1.1` or `http://192.168.0.1`; the address and password are
+   usually on a sticker on the router). Find **Port forwarding** (sometimes **Virtual server**, **NAT** or
+   **Applications**).
+4. Add a rule: protocol **UDP**, external port **27015**, internal port **27015**, internal address your computer's
+   address from step 2. Save.
+5. The first time the game hosts, Windows asks whether to allow it through the firewall: allow it on private and public
+   networks, or add an inbound UDP rule for the port in Windows Defender Firewall.
+
+When a player cannot reach the host, the game says: "Could not reach the host. The host must forward UDP port 27015 to
+their computer." (with the project's port).
+
+## When it cannot work
+
+- **No public IPv4 address (carrier-grade NAT)**: most mobile networks and some internet providers share one public
+  address between many customers, and port forwarding then does nothing. Hosting from such a network fails unless both
+  the host and the players have IPv6. Host from another network, or use a Steam build.
+- Automatic port opening (UPnP, NAT-PMP) is not supported: the forwarding is done by hand (human decision,
+  2026-12-17).
+- Joining by address (`joinAddress("203.0.113.5")`) needs the same forwarding.
+
+## Steam builds
+
+With Steam running and the project's transport on `AUTO`, `host({visibility: "code"})` creates a Steam lobby that
+carries the code, and `join(code)` finds that lobby on Steam and connects through Steam's network. Nobody forwards a
+port and the online service is not used. The code looks the same (6 letters and digits). Players on a Steam build
+and players on a build without Steam cannot join each other's codes.
+
+- A code game does not appear in `findGames`, but the host's Steam friends can see it and join it from their friends
+  list.
+- `visibility: "public"` games appear in `findGames(tags)` for players of the same game version. `"friends"` games are
+  joined through Steam invites: `ctx.net.invite()` opens Steam's invite dialog, and the invited player's game gets
+  `net.inviteAccepted`.
+
+## For engine developers
+
+- `JoinCodeResolver` (`engine/net/JoinCodes.kt`): `publish`, `heartbeat`, `unpublish`, `resolve`.
+  `ServiceJoinCodeResolver` (`engine/net/online`) implements it over the service's `/v1/games/{g}/codes` routes.
+- `HostedJoinCode`: publish, heartbeats every 30 s (`runHeartbeats` in the session's scope), publish again with the
+  same code after the service forgot it (restart, deploy, expiry), unpublish on leave.
+- `joinByCode` / `connectFirst`: check the text, resolve, refuse another protocol before connecting, try the
+  candidates in order, and fail with `JoinMessages.unreachableHost(port)`.
+- `joinCandidates`: LAN addresses first only when the joiner's public address equals the host's; otherwise the public
+  address alone (a private address from another network could reach an unrelated machine).
+- `LanAddresses.local()`: the host's LAN addresses sent with the code.
+- Wire bodies: golden fixtures in `services/online/src/test/resources/api/codes-*.json`, shared with the service.

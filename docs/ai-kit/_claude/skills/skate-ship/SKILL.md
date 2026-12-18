@@ -77,8 +77,10 @@ use your own for release. Achievement ids must match the ones set up in Steamwor
 
 `project.setNetConfig --config '{...}'` takes the project's whole network block: `tickRate` (60), `snapshotRate`
 (20), `interpolationDelayMs` (100), `maxPlayers` (16), `lagCompensationMs` (250), `inputRedundancy` (3),
-`maxPredictionMs` (3000), `transport` (`AUTO` picks Steam when it runs, else direct UDP), `port` (27015) and
-`lobbyVisibility`. Read the current block from the `.skateproject` file and send it back changed. Replicated
+`maxPredictionMs` (3000), `transport` (`AUTO` picks Steam when it runs, else direct UDP), `port` (27015),
+`lobbyVisibility`, the owner-authority limits `maxOwnerSpeed` (80 m/s) and `maxOwnerJump` (10 m per update), past
+which the host refuses an owner's upload, and `netActions` (input actions every client sends the host each step, the
+same list in the same order on every peer). Read the current block from the `.skateproject` file and send it back changed. Replicated
 entities carry a `NetworkIdentity` (its `prefabId` names the prefab clients spawn) and a `NetState`.
 
 ## Worked example

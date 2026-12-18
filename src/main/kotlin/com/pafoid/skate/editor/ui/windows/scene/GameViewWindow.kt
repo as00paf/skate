@@ -55,6 +55,8 @@ class GameViewWindow(
         state = ViewportToolbarState(
             isFullScreen = { editor.imGuiLayer.fullScreen.on },
             isRecordingInput = { editor.playModeHandler.inputRecorder.isRecording },
+            gameUiView = { editor.settingsManager.editorSettings.gameUiView },
+            setGameUiView = { view -> editor.settingsManager.update { it.copy(gameUiView = view) } },
         ),
     )
 

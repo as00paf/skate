@@ -11,6 +11,7 @@ import kotlinx.serialization.Transient
 /**
  * Marks a [GameObject] as network replicated. [netId] is allocated by the server and never reused; it and
  * [ownerClientId] are runtime state set when the server spawns the object, so scene files do not save them.
+ * A scene object with a NetworkIdentity is adopted by every peer when the scene loads, matched by its guid.
  */
 @Serializable
 class NetworkIdentity(
@@ -18,6 +19,8 @@ class NetworkIdentity(
     @Transient @Readout var ownerClientId: Int = SERVER_OWNER,
     /** Key the client's spawner uses to instantiate the matching prefab. */
     var prefabId: String = "",
+    /** Who simulates it: the host ([NetAuthority.SERVER]) or its owner ([NetAuthority.OWNER], vehicles, ragdolls). */
+    var authority: NetAuthority = NetAuthority.SERVER,
 ) : Component()
 
 const val SERVER_OWNER = 0

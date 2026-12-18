@@ -13,7 +13,7 @@ object SceneCamera {
     val DEFAULT_POSITION: Vector3f get() = Vector3f(0f, 4f, 10f)
 
     fun create(): GameObject = GameObject(NAME)
-        .addComponent(CameraComponent(isDefault = true))
+        .addComponent(CameraComponent.editorDefault(isDefault = true))
         .addComponent(Transform(DEFAULT_POSITION).apply { lookAt(Vector3f()) })
 
     fun addDefault(scene: Scene): Scene {

@@ -36,7 +36,7 @@ class RotationGizmo(
         val transforms = targets.mapNotNull { it.getComponent<Transform>() }
         if (transforms.isEmpty()) return
         val pivot = if (active >= 0) dragPivot else GizmoMath.pivot(transforms.map { it.translation })
-        val radius = radiusFactor * GizmoMath.gizmoSize(camera.isOrthographic, cameraPosition.distance(pivot), camera.fov, camera.zoom, camera.viewportHeight)
+        val radius = radiusFactor * GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
         val axes = GizmoMath.axes(transforms.first().rotation, localSpace)
         val ray = inputProvider.screenToRay(camera)
 

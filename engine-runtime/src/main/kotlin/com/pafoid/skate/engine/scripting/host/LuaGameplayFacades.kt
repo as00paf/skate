@@ -1,0 +1,113 @@
+package com.pafoid.skate.engine.scripting.host
+
+import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
+import com.pafoid.skate.engine.scripting.api.ScriptMountRider
+import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
+import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
+import org.luaj.vm2.LuaBoolean
+import org.luaj.vm2.LuaDouble
+import org.luaj.vm2.LuaTable
+import org.luaj.vm2.LuaValue
+import org.luaj.vm2.Varargs
+import org.luaj.vm2.lib.VarArgFunction
+
+/**
+ * Lua tables of the ragdoll, particle emitter, follow camera and mount rider facades. Functions are called with a dot
+ * (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and back.
+ */
+internal class LuaGameplayFacades(
+    private val toLua: (ScriptEntity) -> LuaValue,
+    private val fromLua: (LuaValue) -> ScriptEntity?,
+) {
+    fun wrap(component: Any?): LuaValue? = when (component) {
+        is ScriptRagdoll -> ragdoll(component)
+        is ScriptParticleEmitter -> particles(component)
+        is ScriptFollowCamera -> followCamera(component)
+        is ScriptMountRider -> mountRider(component)
+        else -> null
+    }
+
+    private fun ragdoll(r: ScriptRagdoll): LuaTable = object : LuaTable() {
+        init {
+            fn("goLimp") { bool(r.goLimp()) }
+            fn("power") { bool(r.power()) }
+            fn("recover") { bool(r.recover()) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "state" -> LuaValue.valueOf(r.state)
+            "limp" -> bool(r.limp)
+            "bonesBuilt" -> bool(r.bonesBuilt)
+            else -> super.get(key)
+        }
+    }
+
+    private fun particles(p: ScriptParticleEmitter): LuaTable = object : LuaTable() {
+        init {
+            fn("play") { p.play(); LuaValue.NIL }
+            fn("stop") { p.stop(); LuaValue.NIL }
+            fn("clear") { p.clear(); LuaValue.NIL }
+            fn("burst") { a -> bool(p.burst(a.checkint(1))) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "isPlaying" -> bool(p.isPlaying)
+            "particleCount" -> LuaValue.valueOf(p.particleCount)
+            "emissionRate" -> num(p.emissionRate)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "emissionRate" -> p.emissionRate = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    private fun followCamera(c: ScriptFollowCamera): LuaTable = object : LuaTable() {
+        init {
+            fn("shake") { a -> bool(c.shake(a.checkdouble(1).toFloat())) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "target" -> c.target?.let(toLua) ?: LuaValue.NIL
+            "distance" -> num(c.distance)
+            "trauma" -> num(c.trauma)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "target" -> c.target = fromLua(value)
+                "distance" -> c.distance = value.checkdouble().toFloat()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    private fun mountRider(m: ScriptMountRider): LuaTable = object : LuaTable() {
+        init {
+            fn("mount") { bool(m.mount()) }
+            fn("dismount") { bool(m.dismount()) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "mounted" -> bool(m.mounted)
+            "carried" -> bool(m.carried)
+            "mountObject" -> m.mountObject?.let(toLua) ?: LuaValue.NIL
+            "distance" -> num(m.distance)
+            else -> super.get(key)
+        }
+    }
+
+    private fun LuaTable.fn(name: String, body: (Varargs) -> LuaValue) {
+        rawset(name, object : VarArgFunction() {
+            override fun invoke(args: Varargs): Varargs = body(args)
+        })
+    }
+
+    private fun bool(b: Boolean): LuaValue = LuaBoolean.valueOf(b)
+    private fun num(f: Float): LuaValue = LuaDouble.valueOf(f.toDouble())
+}

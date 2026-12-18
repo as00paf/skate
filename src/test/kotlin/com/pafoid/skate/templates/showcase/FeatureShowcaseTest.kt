@@ -458,7 +458,11 @@ class FeatureShowcaseTest {
         val legendButtons = (listOf(FeatureShowcase.OVERVIEW) + FeatureShowcase.AREAS.map { it.key }).map { FeatureShowcase.focusButtonName(it) }
         assertEquals(listOf("LegendTitle") + legendButtons, group(FeatureShowcase.LEGEND_PANEL))
         assertEquals(listOf("Title", "Hint"), group(FeatureShowcase.HEADER))
-        assertEquals(listOf(FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL, FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON), group(FeatureShowcase.TOOLBAR))
+        val toolbar = listOf(
+            FeatureShowcase.FOG_TOGGLE_BUTTON, FeatureShowcase.WIND_TOGGLE_BUTTON, FeatureShowcase.SEED_LABEL,
+            FeatureShowcase.INPUT_LABEL, FeatureShowcase.REROLL_BUTTON, FeatureShowcase.COOP_LABEL,
+        )
+        assertEquals(toolbar, group(FeatureShowcase.TOOLBAR))
         assertEquals(
             listOf("TextInput", "List", "FormattedText", "FontSample", "Button", "Progress", "Slider"),
             group(FeatureShowcase.WIDGET_PANEL),
@@ -493,6 +497,7 @@ class FeatureShowcaseTest {
         assertEquals(flat(1f, 0f, -20f, 172f, 520f, 36f), rect(FeatureShowcase.SEED_LABEL))
         assertEquals(flat(1f, 0f, -20f, 216f, 520f, 36f), rect(FeatureShowcase.INPUT_LABEL))
         assertEquals(flat(1f, 0f, -20f, 260f, 320f, 64f), rect(FeatureShowcase.REROLL_BUTTON))
+        assertEquals(flat(1f, 0f, -20f, 336f, 520f, 36f), rect(FeatureShowcase.COOP_LABEL))
         assertEquals(flat(1f, 1f, -40f, -240f, 440f, 44f), rect("FormattedText"))
         assertEquals(flat(1f, 1f, -110f, -144f, 300f, 76f), rect("Button"))
         assertEquals(flat(1f, 1f, -60f, -94f, 400f, 30f), rect("Progress"))

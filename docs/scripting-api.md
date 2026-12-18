@@ -13,7 +13,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
 | `ctx.scene.load(name)` | Switches to the scene named `name` (its file name, `Level1` for `Assets/Scenes/Level1.scene`) once this frame is done; every host, Lua included. An exported game opens only its start scene, so it loads the scene from the pack and closes the current one: a level loaded again starts fresh. Editor Play switches between the open scenes. False when no such scene exists (SCR-39) |
 | `getComponent("Health")` (`current`, `max`, `dead`) | Health of an entity with a `HealthComponent`, read only: combat (hits, damage) changes it, scripts read it. `dead` turns true once `current` reaches 0. Kotlin: `getComponent<ScriptHealth>()` (SCR-24) |
-| `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). |
+| `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`, `player`, `playerCount`, `isConnected`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). Local multiplayer is one gamepad per player: `ctx.input.player(n)` (0-based, 0 = first gamepad) reads the same actions from that player's pad only (its key and mouse reads are always false; the keyboard stays with `ctx.input`), `isConnected` is false while their pad is unplugged (their input is then neutral) and `playerCount` counts the players with a pad (INP-34). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
 | `ctx.events` (`on`, `emit`) | Custom string-keyed events |
 | `ctx.time` (`deltaTime`, `fixedDeltaTime`, `elapsed`) | Timing |
@@ -65,6 +65,83 @@ function onUpdate(ctx, dt)
   local health = player and player.getComponent("Health")
   if health and health.dead then ctx.scene.restart() end
 end
+```
+
+## Spawning, enabling and reparenting (SCR-43)
+
+`ctx.scene.spawn(prefab, position?, parent?)` creates a prefab in the running scene at once and returns its entity:
+a project prefab by asset path (`Prefabs/Snowball.prefab`) or an engine prefab by id (`crate`, `barrel`, `bench`,
+`point_light`, `spawn_point`, any id of the editor's prefab library, case ignored). `position` is a world position
+(the prefab's own when left out); `parent` hangs it under another entity. Its scripts start on the next frame, and a
+dynamic body exists once physics has stepped: set its velocity from the next frame. `spawnPrimitive(shape, position?,
+parent?, body?)` creates a `cube` (1 m), `sphere` (1 m across), `cylinder` (1 m across, 2 m tall) or `plane`
+(10 m × 10 m) with a fitting collider and a `"static"` (default), `"dynamic"` or `"none"` body. Both return null and
+warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
+
+`entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
+when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
+only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
+under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
+returns false, and nothing moves, for a cycle or an entity outside the running scene.
+
+```kotlin
+onUpdate { ctx, _ ->
+    if (!ctx.input.wasActionPressed("fire")) return@onUpdate
+    val ball = ctx.scene.spawn("Prefabs/Snowball.prefab", ctx.entity.transform.position) ?: return@onUpdate
+    val hand = ctx.scene.find("Hand") ?: return@onUpdate
+    ball.setParent(hand) // carried until thrown: ball.setParent(null)
+}
+```
+
+```lua
+function onCreate(ctx)
+  local crate = ctx.scene.spawn("crate", {x = 0, y = 1, z = 4})
+  crate.active = false   -- parked until needed
+  crate.active = true
+  crate.setParent(ctx.entity)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  const post = ctx.scene.spawnPrimitive("cylinder", { x: 2, y: 0, z: 0 });
+  post.visible = false;
+  post.setParent(ctx.entity, false); // keep its local offset instead
+}
+```
+
+## Collisions and triggers (SCR-45)
+
+An entity's script gets four contact callbacks: `onCollisionEnter(ctx, hit)` when its body starts touching another
+(`hit.other`, `hit.impulse`, `hit.point`, `hit.normal`, which points away from `other`), `onCollisionExit(ctx, other)`
+when they part, and `onTriggerEnter(ctx, other)` / `onTriggerExit(ctx, other)` when it enters or leaves a trigger, or
+when something enters or leaves its own trigger. `impulse` is the closing speed times the reduced mass, the same on
+every physics backend: 0 for a resting touch, larger the harder the hit. Destroying either entity sends no
+`onCollisionExit`.
+
+Any script can also listen to every contact: `ctx.events.on("physics.collision")` (payload `ScriptCollision`, sent
+once for each of the two entities), `"physics.collision_ended"`, `"physics.trigger_entered"` and
+`"physics.trigger_exited"` (payload `ScriptContact`: `self`, the trigger for trigger events, and `other`). Project
+scripts use `hooks.on` with the same names. Callbacks and handlers run before the scripts' next update; one that
+throws disables its script and the console shows the file and line.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse > 20f) ctx.log.info("Snowball smashed into ${hit.other.name}")
+}
+onTriggerEnter { ctx, other -> if (other.name == "Gate") ctx.log.info("Through the gate") }
+```
+
+```lua
+function onCollisionEnter(ctx, hit)
+  if hit.other.name == "Player" then ctx.scene.destroy(ctx.entity) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("physics.trigger_entered", (c: any) => ctx.log.info(c.other.name + " passed " + c.self.name));
+}
 ```
 
 ## Navigation and enemy AI (SCR-20)
@@ -171,6 +248,60 @@ end
 function onUpdate(ctx, dt)
   local animator = ctx.entity.getComponent("Animator")
   if animator then animator.setBool("crouch", ctx.input.isActionDown("crouch")) end
+end
+```
+
+## Ragdolls, particles, follow camera and mounts (SCR-44)
+
+These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions with a dot: `ragdoll.goLimp()`).
+
+- **Ragdoll:** `getComponent<ScriptRagdoll>()` / `getComponent("Ragdoll")` on an entity with a Ragdoll.
+  - `goLimp()` lets physics drive the bones (`RAGDOLL`); `power()` goes limp with joint motors reaching for the
+    animation pose (`POWERED`, plain limp on a physics backend without motors); `recover()` gives the bones back to the
+    animation (`ANIMATED`). Each returns false when the ragdoll is already in that state.
+  - `recover()` stands the character up at the entity's own position, not where the bones fell: teleport its body
+    first (`getComponent<ScriptRigidBody>()?.teleport(...)`) to get up where it landed.
+  - `state`, `limp` and `bonesBuilt` (the bones are built on the first physics step of Play) read it.
+- **Particle emitter:** `getComponent<ScriptParticleEmitter>()` / `getComponent("ParticleEmitter")`.
+  - `burst(count)` spawns `count` particles at once on the next particle update, without starting or restarting
+    emission: a snow puff or sparks from an emitter set to Play On Start off and Emission Rate 0. It is capped by the
+    emitter's Max Particles.
+  - `play()` starts from the beginning (its own Burst Count, then its rate), `stop()` stops emitting and lets the live
+    particles finish, `clear()` removes them. `isPlaying`, `particleCount` and `emissionRate` (writable) read it.
+- **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
+  - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
+  - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
+    to the new target. `distance` is the orbit distance.
+- **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
+  - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
+    dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
+    is nothing to do (already riding, no mount in the scene, not riding).
+  - `mounted` changes after that update. `carried`, `mountObject` (the board or sled entity) and `distance` read it.
+
+```kotlin
+onCollisionEnter { ctx, hit ->
+    if (hit.impulse < 400f) return@onCollisionEnter
+    ctx.entity.getComponent<ScriptMountRider>()?.dismount()
+    ctx.entity.getComponent<ScriptRagdoll>()?.goLimp()
+    ctx.scene.find("SnowPuff")?.getComponent<ScriptParticleEmitter>()?.burst(40)
+    ctx.scene.find("Camera")?.getComponent<ScriptFollowCamera>()?.shake(0.5f)
+    ctx.state["crashedAt"] = ctx.time.elapsed
+}
+onUpdate { ctx, _ ->
+    val crashedAt = ctx.state["crashedAt"] as? Float ?: return@onUpdate
+    if (ctx.time.elapsed - crashedAt < 2f) return@onUpdate
+    ctx.entity.getComponent<ScriptRagdoll>()?.recover()
+    ctx.entity.getComponent<ScriptMountRider>()?.mount()
+    ctx.state.remove("crashedAt")
+}
+```
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("crash") then
+    ctx.entity.getComponent("Ragdoll").goLimp()
+    ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
+  end
 end
 ```
 
@@ -333,17 +464,38 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
+## `ScriptCollision`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `impulse` | `val impulse: Float` | Strength of the hit: closing speed times reduced mass; 0 for a resting touch. |
+| `normal` | `val normal: Vector3f` | World-space contact normal, pointing away from other. |
+| `other` | `val other: ScriptEntity` | The entity it hit. |
+| `point` | `val point: Vector3f` | World-space contact point. |
+| `self` | `val self: ScriptEntity` | The entity this report is for (event physics.collision, onCollisionEnter). |
+
+## `ScriptContact`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `other` | `val other: ScriptEntity` | The other entity. |
+| `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
 ## `ScriptEntity`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody"); null when absent. |
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
 | `getComponent` | `fun <T : Any> getComponent(type: KClass<T>): T?` | Returns a whitelisted component facade (e.g. RigidBody) or null when the entity lacks it. |
 | `hasComponent` | `fun hasComponent(type: KClass<*>): Boolean` | True when the entity has the given component. |
 | `id` | `val id: Int` | Unique id of the entity. |
 | `name` | `var name: String` | Entity name (editable). |
+| `parent` | `val parent: ScriptEntity?` | The entity this one hangs under; null at the top of the scene. |
+| `setParent` | `fun setParent(parent: ScriptEntity?, keepWorldPosition: Boolean): Boolean` | Moves the entity under parent (null: the top of the scene), keeping its world position unless keepWorldPosition is false; false for a cycle or an entity outside the scene. |
 | `transform` | `val transform: ScriptTransform` | The entity's transform. |
+| `visible` | `var visible: Boolean` | False hides the entity and its children; it keeps running. |
 
 ## `ScriptEvents`
 
@@ -352,6 +504,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `emit` | `fun emit(name: String, payload: Any?): Unit` | Raises a custom event with an optional payload. |
 | `on` | `fun on(name: String, handler: (Any?) -> Unit): Unit` | Subscribes to a custom event; removed when the script is destroyed. |
 | `publishNoise` | `fun publishNoise(position: Vector3f, loudness: Float): Unit` | Makes a noise at a position that AIs hear within loudness (m) times their hearing range. |
+
+## `ScriptFollowCamera`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
+| `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
 
 ## `ScriptGame`
 
@@ -388,10 +549,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(name: String): Float` | Value of a named input action in [-1, 1]; 0 when unknown. |
 | `isActionDown` | `fun isActionDown(name: String): Boolean` | True while the named action is held. |
+| `isConnected` | `val isConnected: Boolean` | On a player(n) view: true while that player's gamepad is connected. ctx.input itself always is. |
 | `isKeyDown` | `fun isKeyDown(key: Int): Boolean` | True while the key (GLFW key code) is held. |
 | `isKeyPressed` | `fun isKeyPressed(key: Int): Boolean` | True on the frame the key was pressed. |
 | `isKeyReleased` | `fun isKeyReleased(key: Int): Boolean` | True on the frame the key was released. |
 | `isMouseButtonDown` | `fun isMouseButtonDown(button: Int): Boolean` | True while the mouse button is held. |
+| `player` | `fun player(index: Int): ScriptInput` | Local player n's input, 0-based (0 = first gamepad): same reads, from that player's gamepad only; keys and mouse always false. |
+| `playerCount` | `val playerCount: Int` | Local players whose gamepad is connected. |
 | `popContext` | `fun popContext(handle: Int): Boolean` | Pops a context pushed by this script; false when already popped. |
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
@@ -411,6 +575,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `color` | `var color: Vector4f` | Base color, RGBA in [0, 1]; reads a copy, assign to change it. |
 | `emissive` | `var emissive: Vector3f` | Emissive color, RGB (black = no glow); reads a copy, assign to change it. |
+
+## `ScriptMountRider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `carried` | `val carried: Boolean` | True while the mount is recalled and carried in hand. |
+| `dismount` | `fun dismount(): Boolean` | Gets off at the next gameplay update, leaving the mount where it is; false when not riding. |
+| `distance` | `val distance: Float` | Distance to the mount (m) as of the last gameplay update; NaN without a mount. |
+| `mount` | `fun mount(): Boolean` | Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding or no mount. |
+| `mountObject` | `val mountObject: ScriptEntity?` | The mount (board, sled) in the scene, or null when the scene has none by that name. |
+| `mounted` | `val mounted: Boolean` | True while riding; mount() and dismount() show here after the next gameplay update. |
 
 ## `ScriptNavAgent`
 
@@ -443,6 +618,18 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isWalkable` | `fun isWalkable(position: Vector3f): Boolean` | True when the position stands on walkable floor. |
 | `nearestWalkable` | `fun nearestWalkable(position: Vector3f, maxDistance: Float): Vector3f?` | Walkable point nearest a position within maxDistance (default 2 m), or null. |
 
+## `ScriptParticleEmitter`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `burst` | `fun burst(count: Int): Boolean` | Spawns count particles at once on the next particle update, without (re)starting emission; false under 1. |
+| `clear` | `fun clear(): Unit` | Removes every live particle at once. |
+| `emissionRate` | `var emissionRate: Float` | Particles per second while playing; negative, NaN or infinite values are ignored. |
+| `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
+| `particleCount` | `val particleCount: Int` | Particles alive now. |
+| `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
+| `stop` | `fun stop(): Unit` | Stops emitting; live particles finish their lives. |
+
 ## `ScriptPhysics`
 
 | Member | Signature | Description |
@@ -451,6 +638,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `overlapBox` | `fun overlapBox(center: Vector3f, halfExtents: Vector3f, yawDegrees: Float): List<ScriptEntity>` | Entities touching a box (center, halfExtents, yaw degrees), nearest first. |
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
+
+## `ScriptRagdoll`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `bonesBuilt` | `val bonesBuilt: Boolean` | True once the physics system built the bones (first physics step of Play). |
+| `goLimp` | `fun goLimp(): Boolean` | Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp. |
+| `limp` | `val limp: Boolean` | True in RAGDOLL and POWERED. |
+| `power` | `fun power(): Boolean` | Goes limp with motors (POWERED) reaching for the animation pose; false when already powered. |
+| `recover` | `fun recover(): Boolean` | Back to ANIMATED at the entity's own position (teleport its body first); false when already animated. |
+| `state` | `val state: String` | ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the animation pose). |
 
 ## `ScriptRandom`
 
@@ -522,6 +720,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `load` | `fun load(sceneName: String): Boolean` | Switches to the open scene with that name once this frame is done; false when no open scene has it. |
 | `name` | `val name: String` | Name of the running scene. |
 | `restart` | `fun restart(): Boolean` | Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable. |
+| `spawn` | `fun spawn(prefab: String, position: Vector3f?, parent: ScriptEntity?): ScriptEntity?` | Creates a prefab (project asset path, or engine id such as "crate") at a world position, under an optional parent; null (warned) when it cannot. |
+| `spawnPrimitive` | `fun spawnPrimitive(shape: String, position: Vector3f?, parent: ScriptEntity?, body: String): ScriptEntity?` | Creates a cube, sphere, cylinder or plane with a collider and a static, dynamic or no body; null (warned) for an unknown shape. |
 
 ## `ScriptSystemContext`
 

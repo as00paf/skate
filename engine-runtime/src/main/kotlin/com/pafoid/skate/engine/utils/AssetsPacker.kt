@@ -264,7 +264,10 @@ class AssetsPacker(
         val skipped = outputDir.canonicalFile
         // The project folder itself is never hidden, even when its path ends in `..`.
         return projectDir.walkTopDown()
-            .onEnter { (it == projectDir || !it.name.startsWith(".")) && it.canonicalFile != skipped }
+            .onEnter {
+                (it == projectDir || (!it.name.startsWith(".") && !AssetRegistry.isScenariosDir(it, projectDir))) &&
+                    it.canonicalFile != skipped
+            }
             .filter { it.isFile && !it.name.startsWith(".") && !AssetMeta.isSidecar(it) && !isRawOsmSnapshot(it) }
             .filter { FileTypes.resolve(it) in packable || isModelCompanion(it) || isEngineData(it) || isScriptSource(it) }
             .filterNot { isModuleSource(it, projectDir) }

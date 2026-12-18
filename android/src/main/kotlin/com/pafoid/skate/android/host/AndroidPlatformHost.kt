@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.platform.host.FrameClock
 import com.pafoid.skate.engine.platform.host.HostApp
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.platform.host.SurfaceSize
+import com.pafoid.skate.engine.ui.UiDisplay
+import com.pafoid.skate.engine.ui.UiInsets
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -41,9 +43,45 @@ class AndroidPlatformHost(
     @Volatile
     var onClosed: () -> Unit = {}
 
-    /** Display cutout and system bars, in pixels, that UI should keep clear of. Set by the activity. */
-    @Volatile
-    var safeArea: SafeArea = SafeArea.NONE
+    /**
+     * Display cutout and system bars, in pixels, that UI should keep clear of. Set by the activity (UI thread), written
+     * through to [display].
+     */
+    var safeArea: UiInsets
+        get() = synchronized(displayLock) { safeAreaValue }
+        set(value) = synchronized(displayLock) {
+            safeAreaValue = value
+            displayValue?.safeArea = value
+        }
+
+    /**
+     * Display density (1 at 160 dpi) for `CONSTANT_PHYSICAL` canvases. Set by the activity, written through to
+     * [display].
+     */
+    var dpiScale: Float
+        get() = synchronized(displayLock) { dpiScaleValue }
+        set(value) = synchronized(displayLock) {
+            dpiScaleValue = value
+            displayValue?.dpiScale = value
+        }
+
+    /**
+     * The engine's UI display (`Engine.uiDisplay`), set by the game once its engine exists: it gets the current
+     * [safeArea] and [dpiScale] at once, and every later change. Forgotten when the game closes.
+     */
+    var display: UiDisplay?
+        get() = synchronized(displayLock) { displayValue }
+        set(value) = synchronized(displayLock) {
+            displayValue = value
+            value?.safeArea = safeAreaValue
+            value?.dpiScale = dpiScaleValue
+        }
+
+    // The activity writes the values on the UI thread, the game sets the display on the frame thread
+    private val displayLock = Any()
+    private var safeAreaValue = UiInsets.NONE
+    private var dpiScaleValue = 1f
+    private var displayValue: UiDisplay? = null
 
     private val start = now()
     private val lock = ReentrantLock()
@@ -82,13 +120,14 @@ class AndroidPlatformHost(
 
     /**
      * On the frame thread, once the game has returned: destroys what [run] did not, the window surface and the context
-     * of a game that failed before its frame loop, and forgets [graphics]. Nothing to do after [run].
+     * of a game that failed before its frame loop, and forgets [graphics] and [display]. Nothing to do after [run].
      */
     fun release() {
         if (hasWindowSurface) egl.destroyWindowSurface()
         hasWindowSurface = false
         if (egl.hasContext) egl.destroyContext()
         graphics = null
+        display = null
         signal { windowReleased = true }
     }
 
@@ -245,18 +284,12 @@ class AndroidPlatformHost(
             egl.destroyContext()
             // The device answered context losses; it is closed now, with its retained copies
             graphics = null
+            display = null
             signal {
                 running = false
                 windowReleased = true
             }
             onClosed()
         }
-    }
-}
-
-/** Insets from each edge, in pixels. */
-data class SafeArea(val left: Int, val top: Int, val right: Int, val bottom: Int) {
-    companion object {
-        val NONE = SafeArea(0, 0, 0, 0)
     }
 }

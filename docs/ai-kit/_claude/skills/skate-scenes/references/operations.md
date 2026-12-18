@@ -506,7 +506,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--path` | path | yes | Target .scene file |
+| `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 
 ## terrain
 

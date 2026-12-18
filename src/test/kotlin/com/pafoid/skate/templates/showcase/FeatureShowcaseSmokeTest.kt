@@ -55,6 +55,7 @@ import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
@@ -438,6 +439,25 @@ open class FeatureShowcaseSmokeTest {
         assertTrue(speed < SETTLED_SPEED, "car still moving at $speed m/s")
         val last = heights.getValue("[Vehicle] Car").takeLast(30)
         assertTrue(last.max() - last.min() < 0.01f, "car still bouncing over the last half second: $last")
+    }
+
+    /**
+     * The saved scene keeps each cube's player; with no gamepad (CI) neither moves. The script runs in `areas/coop`
+     * and FeatureShowcaseCoopTest.
+     */
+    @Test
+    @Order(4)
+    fun Showcase_Coop_TwoCubesBoundToPlayersOneAndTwo_StayPutWithoutPads() {
+        FeatureShowcase.COOP_CUBES.forEachIndexed { player, name ->
+            val cube = obj(name)
+            val input = cube.getComponent<InputStateComponent>()!!
+            assertEquals(InputSource.LOCAL, input.source, name)
+            assertEquals(player, input.player, name)
+            assertEquals(start.getValue(name), cube.getComponent<Transform>()!!.pos(), "$name moved without a gamepad")
+        }
+        obj(FeatureShowcase.COOP_SIGN)
+        val script = obj(FeatureShowcase.COOP_STATION).getComponent<ScriptComponent>()!!
+        assertEquals(FeatureShowcase.COOP_SCRIPT, File(script.path).name, script.path)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.ComponentFieldAction
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ViewportAction.AddComponent
@@ -161,17 +162,31 @@ class PropertiesWindow(
             return
         }
         shared.forEach { component ->
-            if (ImGui.collapsingHeader(component.name)) {
-                component.imgui(engine)
+            val open = componentHeader(component)
+            if (open) {
+                UiProbe.scope(component.javaClass.simpleName, component.name) { component.imgui(engine) }
                 ImGui.spacing()
             }
         }
     }
 
-    private fun renderComponentWithContextMenu(component: Component) {
-        val headerLabel = component.name
+    /**
+     * A component's header, reported to the UI probe by its class (`Transform`), with `open` or `closed` as its value;
+     * the fields under it are reported in its scope: `window.properties/Transform/translation/X`.
+     */
+    private fun componentHeader(component: Component): Boolean {
+        val open = ImGui.collapsingHeader(component.name)
+        UiProbe.item(component.javaClass.simpleName, component.name, value = if (open) "open" else "closed")
+        return open
+    }
 
-        if (ImGui.collapsingHeader(headerLabel)) {
+    private fun renderComponentWithContextMenu(component: Component) {
+        val open = componentHeader(component)
+        UiProbe.scope(component.javaClass.simpleName, component.name) { componentBody(component, open) }
+    }
+
+    private fun componentBody(component: Component, open: Boolean) {
+        if (open) {
             enabledCheckbox(component)
             ImGui.spacing()
             componentName(component)
@@ -225,6 +240,7 @@ class PropertiesWindow(
         if (ImGui.inputText("##name_input" + go.uId, name, flags)) {
             eventSystem.publish(RenameGameObject(go, name.get()))
         }
+        UiProbe.item("lbl.name", stringManager.getString("lbl.name"), value = go.name)
         ImGui.popItemWidth()
     }
 

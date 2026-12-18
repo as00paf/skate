@@ -28,7 +28,8 @@ fun placeIkTarget(def: IkChainDef, pose: SkeletonPose): IkTargetPlacement? {
     val rotation = model.getNormalizedRotation(Quaternionf())
     val position = model.getTranslation(Vector3f())
     if (def.kind == IkChainKind.LOOK) {
-        position.add(rotation.transform(Vector3f(def.axis).normalize()).mul(LOOK_TARGET_DISTANCE))
+        val axis = IkChains.lookAxisOnBone(def, pose.skeleton, end.index).normalize()
+        position.add(rotation.transform(axis).mul(LOOK_TARGET_DISTANCE))
     }
     val euler = rotation.getEulerAnglesXYZ(Vector3f())
     return IkTargetPlacement(position, Vector3f(euler.x.toDegreesF(), euler.y.toDegreesF(), euler.z.toDegreesF()))

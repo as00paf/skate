@@ -108,7 +108,7 @@ enum class ComponentType {
             AUDIO -> AudioComponent()
             AUDIO_LISTENER -> AudioListener()
             BOX_COLLIDER_3D -> BoxCollider3D()
-            CAMERA -> CameraComponent()
+            CAMERA -> CameraComponent.editorDefault()
             CAMERA_CYCLE -> CameraCycleComponent()
             CAMERA_FOCUS -> CameraFocusComponent()
             INVENTORY -> InventoryComponent()

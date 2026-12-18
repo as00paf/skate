@@ -136,7 +136,66 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents) as plain objects, by event name;
+    // Ragdoll: state 'ANIMATED' | 'RAGDOLL' | 'POWERED'; goLimp(), power(), recover() return false when already there.
+    function ragdoll(r) {
+        return {
+            get state() { return r.getState(); },
+            get limp() { return r.getLimp(); },
+            get bonesBuilt() { return r.getBonesBuilt(); },
+            goLimp: () => r.goLimp(),
+            power: () => r.power(),
+            recover: () => r.recover(),
+        };
+    }
+
+    // Particle emitter: burst(count) spawns at once without (re)starting emission.
+    function particleEmitter(p) {
+        return {
+            get isPlaying() { return p.isPlaying(); },
+            get particleCount() { return p.getParticleCount(); },
+            get emissionRate() { return p.getEmissionRate(); },
+            set emissionRate(v) { p.setEmissionRate(Number(v)); },
+            play: () => { p.play(); },
+            stop: () => { p.stop(); },
+            clear: () => { p.clear(); },
+            burst: (count) => p.burst(Math.trunc(Number(count)) | 0),
+        };
+    }
+
+    // Follow camera: target (an entity or null), distance, trauma; shake(amount 0..1).
+    function followCamera(c) {
+        return {
+            get target() { const t = c.getTarget(); return t ? entity(t) : null; },
+            set target(v) { c.setTarget(v && v[host] ? v[host] : null); },
+            get distance() { return c.getDistance(); },
+            set distance(v) { c.setDistance(Number(v)); },
+            get trauma() { return c.getTrauma(); },
+            shake: (amount) => c.shake(Number(amount)),
+        };
+    }
+
+    // Mount rider: mount() / dismount() apply at the next gameplay update.
+    function mountRider(m) {
+        return {
+            get mounted() { return m.getMounted(); },
+            get carried() { return m.getCarried(); },
+            get mountObject() { const o = m.getMountObject(); return o ? entity(o) : null; },
+            get distance() { return m.getDistance(); },
+            mount: () => m.mount(),
+            dismount: () => m.dismount(),
+        };
+    }
+
+    function collision(c) {
+        return { self: entity(c.getSelf()), other: entity(c.getOther()), point: c.getPoint(), normal: c.getNormal(), impulse: c.getImpulse() };
+    }
+
+    // The argument of a contact callback (onCollisionEnter: a collision, the others: an entity).
+    globalThis.__skateValue = function (v) {
+        return typeof v.getImpulse === 'function' ? collision(v) : entity(v);
+    };
+
+    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents, ScriptPhysicsEvents) as plain objects, by event name;
     // anything else (a script's own payload) as is.
     function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
@@ -155,6 +214,12 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity', 'getText') ? { entity: entity(p.getEntity()), text: p.getText() } : p;
             case 'ui.focus_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
+            case 'physics.collision':
+                return has('getSelf', 'getOther', 'getPoint', 'getNormal', 'getImpulse') ? collision(p) : p;
+            case 'physics.collision_ended':
+            case 'physics.trigger_entered':
+            case 'physics.trigger_exited':
+                return has('getSelf', 'getOther') ? { self: entity(p.getSelf()), other: entity(p.getOther()) } : p;
             default:
                 return p;
         }
@@ -180,6 +245,16 @@ globalThis.__skateHandler = function (name) {
             get id() { return e.getId(); },
             get name() { return e.getName(); },
             set name(v) { e.setName(v); },
+            get active() { return e.getActive(); },
+            set active(v) { e.setActive(!!v); },
+            get visible() { return e.getVisible(); },
+            set visible(v) { e.setVisible(!!v); },
+            get parent() { const p = e.getParent(); return p ? entity(p) : null; },
+            // setParent(parent | null, keepWorldPosition = true)
+            setParent(parent, keepWorldPosition) {
+                if (parent !== null && parent !== undefined && !parent[host]) return false;
+                return e.setParent(parent ? parent[host] : null, keepWorldPosition === undefined ? true : !!keepWorldPosition);
+            },
             transform: { position: t.getPosition(), rotation: t.getRotation(), scale: t.getScale() },
             getComponent(type) {
                 const comp = e.component(type);
@@ -194,6 +269,10 @@ globalThis.__skateHandler = function (name) {
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);
+                    case 'Ragdoll': return ragdoll(comp);
+                    case 'ParticleEmitter': return particleEmitter(comp);
+                    case 'FollowCamera': return followCamera(comp);
+                    case 'MountRider': return mountRider(comp);
                     default: return comp;
                 }
             },
@@ -217,6 +296,16 @@ globalThis.__skateHandler = function (name) {
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
             restart: () => scene.restart(),
+            // spawn(prefab, position?, parent?) and spawnPrimitive(shape, position?, parent?, body = 'static')
+            spawn(prefab, position, parent) {
+                const e = scene.spawn(String(prefab), position ?? null, parent && parent[host] ? parent[host] : null);
+                return e ? entity(e) : null;
+            },
+            spawnPrimitive(shape, position, parent, body) {
+                const e = scene.spawnPrimitive(String(shape), position ?? null, parent && parent[host] ? parent[host] : null,
+                    body === undefined ? 'static' : String(body));
+                return e ? entity(e) : null;
+            },
         };
     }
     function inputOf(input) {
@@ -233,6 +322,9 @@ globalThis.__skateHandler = function (name) {
                 ? input.pushContext(String(id))
                 : input.pushContext(id, priority === undefined ? 0 : priority, blocking === undefined ? 'consume' : blocking),
             popContext: (h) => input.popContext(h),
+            player: (n) => inputOf(input.player(n)),
+            get playerCount() { return input.getPlayerCount(); },
+            get isConnected() { return input.isConnected(); },
         };
     }
     function eventsOf(events) {

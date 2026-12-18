@@ -15,7 +15,7 @@ Saves, validates, packs and exports the game
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--target` | string | no | WINDOWS\|LINUX\|MACOS\|ANDROID\|PACK_ONLY (default WINDOWS) |
-| `--outputDir` | path | no | Output folder (default: the project's Builds folder) |
+| `--outputDir` | path | no | Output folder; a relative one is in the project folder (default: the project's Builds folder) |
 | `--mode` | string | no | RELEASE\|DEBUG |
 | `--launcher` | string | no | EXE\|JAR |
 | `--compress` | bool | no | Compress the pack (default true) |
@@ -61,7 +61,7 @@ Window and executable icon; an image outside the project is copied into Assets/T
 
 ### `project.setNetConfig` (edit)
 
-Multiplayer settings: tick rate, snapshots, interpolation, players
+Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

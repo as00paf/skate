@@ -95,6 +95,10 @@ stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in s
 - Terrain: create its asset with `terrain.createAsset`, shape it with `terrain.applyPreset` and
   `terrain.stroke`; water with `water.editWaves`. Read the options in `references/operations.md` first: these
   take JSON blocks.
+- A custom terrain shape is a recipe: `component.set` on `TerrainComponent` with `{"recipe": {"steps": [...]}}`
+  (noise, domainWarp, falloff, terrace, curve, clamp). Flat pads, ramps and building plots are stamps:
+  `terrain.setStamps`. Every step type and stamp field, with defaults, is under `TerrainComponent` in
+  `references/components.md`.
 - Characters that walk on their own (AI, nav agents) need a baked floor: add a `NavigationComponent` to an entity,
   then `navigation.bake --scene MainScene`. Bake again after you move level geometry.
 
