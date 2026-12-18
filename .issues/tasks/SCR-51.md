@@ -1,6 +1,6 @@
 id: SCR-51
 title: ScriptRigidBody gravityScale and useCCD; ScriptEntity.children
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
