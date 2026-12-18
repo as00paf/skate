@@ -1,8 +1,8 @@
 id: SMP-31
 title: Feature Showcase demo objects parented under their area
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-18
