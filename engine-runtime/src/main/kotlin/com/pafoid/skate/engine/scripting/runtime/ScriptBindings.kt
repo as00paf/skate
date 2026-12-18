@@ -27,8 +27,11 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.engine.net.online.GameLeaderboards
+import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
+import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptAi
@@ -39,6 +42,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptGame
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
@@ -90,6 +94,8 @@ class ScriptServices(
     val saveData: ScriptSaveData = ScriptSaveData(),
     /** What `ctx.scene.spawn` creates; without an engine only primitives spawn. */
     val spawner: ScriptSpawner = NoScriptSpawner,
+    /** `ctx.leaderboards`, read at each call: the game's [Online] leaderboards, local only until a run starts them. */
+    val leaderboards: () -> GameLeaderboards = { Online.leaderboards },
 ) {
     val facadeEnv: ScriptFacadeEnv = ScriptFacadeEnv(teleport)
 }
@@ -511,6 +517,7 @@ class ScriptContextImpl(
     override val saves: ScriptSaves = NoScriptSaves,
     override val navigation: ScriptNavigation = NoScriptNavigation,
     override val game: ScriptGame = NoScriptGame,
+    override val leaderboards: ScriptLeaderboards = NoScriptLeaderboards,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

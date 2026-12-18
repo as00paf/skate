@@ -340,7 +340,7 @@ globalThis.__skateHandler = function (name) {
         const scene = c.getScene(), input = c.getInput(), physics = c.getPhysics();
         const events = c.getEvents(), time = c.getTime(), log = c.getLog(), random = c.getRandom();
         const props = c.getProperties(), state = c.getState(), saves = c.getSaves(), navigation = c.getNavigation();
-        const game = c.getGame();
+        const game = c.getGame(), leaderboards = c.getLeaderboards();
 
         return {
             entity: entity(c.getEntity()),
@@ -402,8 +402,34 @@ globalThis.__skateHandler = function (name) {
                 setLanguage: (language) => game.setLanguage(String(language)),
                 quit: () => game.quit(),
             },
+            leaderboards: leaderboardsOf(leaderboards),
         };
     };
+
+    // ctx.leaderboards (SCR-46): optional arguments may be left out before the callback; results are plain objects.
+    function leaderboardsOf(lb) {
+        const none = () => {};
+        const entry = (e) => ({
+            rank: e.getRank(), name: e.getName(), score: e.getScore(), isMe: e.isMe(), details: Array.from(e.getDetails()),
+        });
+        const page = (r) => ({ online: r.getOnline(), entries: Array.from(r.getEntries()).map(entry) });
+        const submitted = (r) => ({ ok: r.getOk(), online: r.getOnline(), rank: r.getRank(), improved: r.getImproved() });
+        const paged = (call, fallback) => (board, n, onResult) => {
+            if (typeof n === 'function') { onResult = n; n = fallback; }
+            call(String(board), n === undefined || n === null ? fallback : n, (r) => { (onResult || none)(page(r)); });
+        };
+        return {
+            get isOnline() { return lb.isOnline(); },
+            get name() { return lb.getName(); },
+            setName: (name, onDone) => { lb.setName(String(name), (ok) => { (onDone || none)(ok); }); },
+            submit: (board, score, details, onDone) => {
+                if (typeof details === 'function') { onDone = details; details = undefined; }
+                lb.submit(String(board), Math.round(Number(score)), Array.from(details || []), (r) => { (onDone || none)(submitted(r)); });
+            },
+            top: paged((b, n, cb) => lb.top(b, n, cb), 10),
+            aroundMe: paged((b, n, cb) => lb.aroundMe(b, n, cb), 4),
+        };
+    }
 
     // Project scripts (Code/*.ts): the hooks of an exported register(hooks). Arrays and plain objects are passed as
     // is; actions become ScriptAction through hooks.action.

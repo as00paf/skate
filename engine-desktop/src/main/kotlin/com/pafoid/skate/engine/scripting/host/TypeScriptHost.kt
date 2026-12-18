@@ -17,6 +17,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardEntry
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardResult
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardSubmit
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
@@ -244,7 +248,8 @@ private fun buildHostAccess(): HostAccess {
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
         ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
-        ScriptFollowCamera::class, ScriptMountRider::class,
+        ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
+        ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class,
     ).forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }

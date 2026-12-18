@@ -420,7 +420,9 @@ class ScriptRuntime(
             }
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
-        return ScriptContextImpl(
+        lateinit var built: ScriptContext
+        val leaderboards = GameScriptLeaderboards(services.leaderboards, { block -> callback(owner, built, block) }, log::warn)
+        built = ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(
                 sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
@@ -437,7 +439,22 @@ class ScriptRuntime(
             saves = GameScriptSaves(services.saves, sceneRoot, log::warn, services.saveData.values),
             navigation = services.navigation,
             game = GameScriptGame(services.game, log::warn),
+            leaderboards = leaderboards,
         )
+        return built
+    }
+
+    /**
+     * Runs a late callback (a leaderboard answer) of [owner] made through [context]; dropped once the script was
+     * destroyed, failed or reloaded since. An exception it throws fails the script with its file and line.
+     */
+    private fun callback(owner: Instance, context: ScriptContext, block: () -> Unit) {
+        if (!owner.live || owner.context !== context) return
+        try {
+            block()
+        } catch (t: Throwable) {
+            fail(owner, errorFrom(owner.component.path, t))
+        }
     }
 }
 

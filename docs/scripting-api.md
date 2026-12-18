@@ -22,6 +22,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
 | `ctx.game` (`masterVolume`, `language`, `setLanguage(code)`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40) |
+| `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -349,6 +350,45 @@ function onUpdate(ctx, dt)
 end
 ```
 
+## Leaderboards (SCR-46)
+
+Declare each board in Project Settings > Online (id, sort order, score bounds) and run `skate online sync-boards`.
+One board per level and mode is a naming convention (`bluebird.timetrial`). Show "Local" when `online` is false: the
+service did not answer and the list comes from this computer. The optional arguments may be left out before the
+callback in every language.
+
+```kotlin
+onUpdate { ctx, _ ->
+    if (ctx.input.wasActionPressed("finish")) {
+        val timeMs = (ctx.time.elapsed * 1000).toInt()
+        ctx.leaderboards.submit("bluebird.timetrial", timeMs) { r ->
+            if (r.ok) ctx.log.info("Rank ${r.rank}${if (r.improved) " (new best)" else ""}")
+            ctx.leaderboards.aroundMe("bluebird.timetrial") { page ->
+                val title = if (page.online) "Online" else "Local"
+                page.entries.forEach { e -> ctx.log.info("$title ${e.rank}. ${e.name} ${e.score}${if (e.isMe) " <" else ""}") }
+            }
+        }
+    }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.leaderboards.top("bluebird.timetrial", 5, function(page)
+    for i, e in ipairs(page.entries) do ctx.log.info(e.rank .. ". " .. e.name .. " " .. e.score) end
+  end)
+  ctx.leaderboards.submit("bluebird.timetrial", 61250, {20100, 41000}, function(r) ctx.log.info("rank " .. r.rank) end)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.leaderboards.setName("Ada", (ok: boolean) => ctx.log.info(ok ? "named" : "name refused"));
+  ctx.leaderboards.top("bluebird.timetrial", (page: any) =>
+    page.entries.forEach((e: any) => ctx.log.info(`${e.rank}. ${e.name} ${e.score}`)));
+}
+```
+
 ## Exported games (SCR-19)
 
 The export compiles every packed `.kts` script to classes (`skate/scripts/` in `game.bin`: one jar per script source and an index keyed by the source's SHA-256), so the game runs Kotlin scripts without the Kotlin compiler. That is what Android needs (TLG-12), and desktop games use it too. The editor still compiles at run time and hot reloads. An exported game whose script has no precompiled class (an export made before SCR-19) compiles it at run time on desktop. A script that does not compile at export is logged as a warning and fails the same way in the game. Lua scripts are packed as source and interpreted. TypeScript and JavaScript scripts cannot run on Android: the Android export stops with a message naming them (`androidUnsupportedScripts`).
@@ -369,6 +409,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
 | `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
+| `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
@@ -560,6 +601,43 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `wasActionPressed` | `fun wasActionPressed(name: String): Boolean` | True on the frame the named action was pressed. |
+
+## `ScriptLeaderboardEntry`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `details` | `val details: List<Int>` | The values submitted with the score (splits, laps). |
+| `isMe` | `val isMe: Boolean` | True for this player's own entry. |
+| `name` | `val name: String` | The player's display name. |
+| `rank` | `val rank: Int` | Rank on the board, 1 for the best. |
+| `score` | `val score: Int` | The score, in the board's unit (points, milliseconds). |
+
+## `ScriptLeaderboardResult`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entries` | `val entries: List<ScriptLeaderboardEntry>` | The rows, best first. |
+| `online` | `val online: Boolean` | False when the local board answered: label the list "Local". |
+
+## `ScriptLeaderboardSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `improved` | `val improved: Boolean` | True when the score beat the player's previous best. |
+| `ok` | `val ok: Boolean` | False when the score was refused (undeclared board, out of bounds). |
+| `online` | `val online: Boolean` | False when the score was kept locally, to be sent when the service answers. |
+| `rank` | `val rank: Int` | The player's rank on the board (the local board when offline). |
+
+## `ScriptLeaderboards`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `aroundMe` | `fun aroundMe(board: String, range: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The player's entry with up to range entries above and below (0 to 25, default 4), to the callback. |
+| `isOnline` | `val isOnline: Boolean` | False while the service is unreachable or not configured; the local board answers. |
+| `name` | `val name: String` | The player's display name on the boards. |
+| `setName` | `fun setName(name: String, onDone: (Boolean) -> Unit): Unit` | Changes the player's display name; the callback gets false when it is refused. |
+| `submit` | `fun submit(board: String, score: Int, details: List<Int>, onDone: (ScriptLeaderboardSubmit) -> Unit): Unit` | Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved. |
+| `top` | `fun top(board: String, count: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The best entries of a board (count 1 to 100, default 10), to the callback. |
 
 ## `ScriptLog`
 

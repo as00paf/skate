@@ -12,6 +12,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
 | `game` | `val game: ScriptGame` | The game's player settings and quitting: masterVolume, language, setLanguage, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
+| `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
 | `navigation` | `val navigation: ScriptNavigation` | Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
@@ -203,6 +204,43 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `pushContext` | `fun pushContext(context: String, priority: Int, blocking: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `pushContext` | `fun pushContext(context: String): Int` | Pushes an input context: (id) with the project's priority and blocking, or (id, priority, "none"\|"consume"\|"all"); returns a handle. Popped when the script is destroyed or reloaded. |
 | `wasActionPressed` | `fun wasActionPressed(name: String): Boolean` | True on the frame the named action was pressed. |
+
+## `ScriptLeaderboardEntry`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `details` | `val details: List<Int>` | The values submitted with the score (splits, laps). |
+| `isMe` | `val isMe: Boolean` | True for this player's own entry. |
+| `name` | `val name: String` | The player's display name. |
+| `rank` | `val rank: Int` | Rank on the board, 1 for the best. |
+| `score` | `val score: Int` | The score, in the board's unit (points, milliseconds). |
+
+## `ScriptLeaderboardResult`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entries` | `val entries: List<ScriptLeaderboardEntry>` | The rows, best first. |
+| `online` | `val online: Boolean` | False when the local board answered: label the list "Local". |
+
+## `ScriptLeaderboardSubmit`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `improved` | `val improved: Boolean` | True when the score beat the player's previous best. |
+| `ok` | `val ok: Boolean` | False when the score was refused (undeclared board, out of bounds). |
+| `online` | `val online: Boolean` | False when the score was kept locally, to be sent when the service answers. |
+| `rank` | `val rank: Int` | The player's rank on the board (the local board when offline). |
+
+## `ScriptLeaderboards`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `aroundMe` | `fun aroundMe(board: String, range: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The player's entry with up to range entries above and below (0 to 25, default 4), to the callback. |
+| `isOnline` | `val isOnline: Boolean` | False while the service is unreachable or not configured; the local board answers. |
+| `name` | `val name: String` | The player's display name on the boards. |
+| `setName` | `fun setName(name: String, onDone: (Boolean) -> Unit): Unit` | Changes the player's display name; the callback gets false when it is refused. |
+| `submit` | `fun submit(board: String, score: Int, details: List<Int>, onDone: (ScriptLeaderboardSubmit) -> Unit): Unit` | Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved. |
+| `top` | `fun top(board: String, count: Int, onResult: (ScriptLeaderboardResult) -> Unit): Unit` | The best entries of a board (count 1 to 100, default 10), to the callback. |
 
 ## `ScriptLog`
 

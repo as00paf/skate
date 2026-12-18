@@ -469,6 +469,20 @@ Changes from §6.1:
   in-process fake of the routes and the golden fixtures; the engine's tests cannot load the service's Ktor app
   without a test dependency on the included build (TLG).
 
+### 6.2.2 Built in 22h part 1 (SCR-46)
+
+`ctx.leaderboards` (`engine/scripting/api/ScriptLeaderboards.kt`) as in §6.1, over `Online.leaderboards`
+(`ScriptServices.leaderboards`, `runtime/LeaderboardBindings.kt`), in Kotlin, Lua (`host/LuaLeaderboards.kt`) and
+TypeScript (`ts-prelude.js`). Changes from §6.1:
+
+- The result types are `ScriptLeaderboardResult` and `ScriptLeaderboardSubmit` (plain classes, not data classes), so
+  they do not clash with the engine's `LeaderboardSubmit` and the API index lists no `copy`/`componentN`.
+- Scores are `Int` for scripts; a service score outside the `Int` range is clamped.
+- A callback runs only while the script that made the call is alive and not reloaded since; an exception in it fails
+  the script with its file and line, like an event handler.
+- Lua and TypeScript may leave out the optional arguments before the callback (`top(board, fn)`,
+  `submit(board, score, fn)`).
+
 ### 6.3 Steam leaderboards: dropped as a script backend (recommended, Q5)
 
 One board per game across Steam, DRM-free and Android builds needs one backend. Steam boards would split the

@@ -53,6 +53,9 @@ interface ScriptContext {
 
     /** The running game's player settings (master volume, language) and quitting. */
     val game: ScriptGame get() = NoScriptGame
+
+    /** The game's online leaderboards, with a local board when the service is unreachable. */
+    val leaderboards: ScriptLeaderboards get() = NoScriptLeaderboards
 }
 
 /**

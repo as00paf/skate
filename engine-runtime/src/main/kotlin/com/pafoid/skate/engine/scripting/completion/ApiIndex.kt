@@ -17,6 +17,10 @@ import com.pafoid.skate.engine.scripting.api.ScriptGame
 import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardEntry
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardResult
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardSubmit
+import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -85,6 +89,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
+    ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -317,6 +322,27 @@ internal object Docs {
             "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
         "ScriptGame.quit" to
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
+        "ScriptContext.leaderboards" to
+            "Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name.",
+        "ScriptLeaderboards.isOnline" to "False while the service is unreachable or not configured; the local board answers.",
+        "ScriptLeaderboards.name" to "The player's display name on the boards.",
+        "ScriptLeaderboards.setName" to "Changes the player's display name; the callback gets false when it is refused.",
+        "ScriptLeaderboards.submit" to
+            "Submits a score (and up to 8 details) on a declared board; the callback gets ok, online, rank, improved.",
+        "ScriptLeaderboards.top" to "The best entries of a board (count 1 to 100, default 10), to the callback.",
+        "ScriptLeaderboards.aroundMe" to
+            "The player's entry with up to range entries above and below (0 to 25, default 4), to the callback.",
+        "ScriptLeaderboardResult.online" to "False when the local board answered: label the list \"Local\".",
+        "ScriptLeaderboardResult.entries" to "The rows, best first.",
+        "ScriptLeaderboardEntry.rank" to "Rank on the board, 1 for the best.",
+        "ScriptLeaderboardEntry.name" to "The player's display name.",
+        "ScriptLeaderboardEntry.score" to "The score, in the board's unit (points, milliseconds).",
+        "ScriptLeaderboardEntry.isMe" to "True for this player's own entry.",
+        "ScriptLeaderboardEntry.details" to "The values submitted with the score (splits, laps).",
+        "ScriptLeaderboardSubmit.ok" to "False when the score was refused (undeclared board, out of bounds).",
+        "ScriptLeaderboardSubmit.online" to "False when the score was kept locally, to be sent when the service answers.",
+        "ScriptLeaderboardSubmit.rank" to "The player's rank on the board (the local board when offline).",
+        "ScriptLeaderboardSubmit.improved" to "True when the score beat the player's previous best.",
         "ScriptContext.navigation" to "Paths over the scene's baked navigation: findPath, nearestWalkable, isWalkable.",
         "ScriptEvents.publishNoise" to "Makes a noise at a position that AIs hear within loudness (m) times their hearing range.",
         "ScriptNavigation.findPath" to "Path from one point to another over the baked floor (searched now); no points when off the floor.",
