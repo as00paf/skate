@@ -1,6 +1,6 @@
 id: CLI-33
 title: Operations for NET-22f: project.setOnlineSettings, skate online sync-boards
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: NET-24, ECS-62
