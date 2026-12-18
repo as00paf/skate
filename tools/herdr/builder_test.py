@@ -241,7 +241,9 @@ FAKE_ADB = textwrap.dedent(r'''
         out.write(b"Display 0\r\nGLES: Google (Google Inc.), Android Emulator OpenGL ES Translator (ANGLE), "
                   + os.environ.get("FAKE_GLES_DRIVER", "OpenGL ES 3.2").encode() + b" (4.5.0 NVIDIA)\r\n")
     elif args == ["logcat", "-d"]:
-        out.write(b"I SkateGles: GL_VERSION OpenGL ES 3.2\n")
+        out.write(b"I SkateGles: GL_VERSION OpenGL ES 3.2\n" + os.environ.get("FAKE_LOGCAT", "").encode())
+    elif args == ["logcat", "-d", "-s", "TestRunner:I"]:  # TLG-144: what the device runs when a job hits its limit
+        out.write(os.environ.get("FAKE_TESTRUNNER", "").encode())
     elif args == ["exec-out", "screencap", "-p"]:
         out.write(b"\x89PNG fake")
 ''').lstrip()
@@ -323,6 +325,7 @@ class BuilderTest(unittest.TestCase):
         os.environ.pop("SKATE_BUILDER_REQUESTER", None)
         for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "VK_ADD_LAYER_PATH", "VK_LAYER_PATH",
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_PHONES", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
+                  "FAKE_LOGCAT", "FAKE_TESTRUNNER", "SKATE_BUILDER_TIMEOUT_DEVICE_FULL", "SKATE_BUILDER_TIMEOUT_DEVICE",
                   "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
                   "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE", "FAKE_SCRIPT"):
             if k in os.environ:
@@ -1708,8 +1711,8 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
-               self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"]),
-               self.submit("c", plan=["sleep 1.2"])]  # outlasts both window sessions: overlaps one even if it starts late
+               self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"], tests=["a.B"]),
+               self.submit("c", plan=["sleep 1.2"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -2083,6 +2086,156 @@ class BuilderTest(unittest.TestCase):
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
         self.assertEqual(2, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("c")))
+
+    # ---- full device runs and device scenarios (TLG-144)
+    def test_full_device_run_runs_alone_and_later_jobs_do_not_overtake_it(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        a = self.submit("a", plan=["sleep 0.4"])
+        self.server.tick()
+        device = self.android("android", "device", plan=["sleep 0.4"])
+        b = self.submit("b", plan=["sleep 0.1"])
+        self.run_all(a, device, b)
+        fa, fd, fb = self.calls("a")[0], self.calls("android")[0], self.calls("b")[0]
+        self.assertGreaterEqual(fd["start"], fa["end"])
+        self.assertGreaterEqual(fb["start"], fd["end"])
+
+    def test_device_run_with_tests_or_a_scenario_still_runs_beside_unit_jobs(self):
+        wt = self.worktree("android")
+        filtered = builder.build_request("android", wt, android="device", tests=["a.B"])
+        self.assertFalse(builder.runs_alone(filtered))
+        self.assertTrue(builder.runs_alone(builder.build_request("android", wt, android="device")))
+        self.assertTrue(builder.runs_alone(builder.build_request("full", wt)))
+        self.assertFalse(builder.runs_alone(builder.build_request("android", wt, android="test")))
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        # the unit job outlasts the device job's adb probing, so they overlap even when the device job starts late
+        ids = [self.android("android", "device", plan=["sleep 0.5"], tests=["a.B"]), self.submit("a", plan=["sleep 3"])]
+        self.run_all(*ids)
+        self.assertEqual(2, self.max_overlap(self.calls("android") + self.calls("a")))
+
+    def test_full_device_run_gets_its_own_limit(self):
+        wt = self.worktree("android")
+        full = builder.build_request("android", wt, android="device")
+        filtered = builder.build_request("android", wt, android="device", tests=["a.B"])
+        self.assertEqual((4800, 2400), (builder.job_limit(full), builder.job_limit(filtered)))
+        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "7"
+        self.assertEqual((7, 2400), (builder.job_limit(full), builder.job_limit(filtered)))
+        self.assertEqual(7200, builder.job_limit(builder.build_request("full", wt)))
+
+    def test_device_run_at_its_limit_names_the_test_the_device_was_running(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "3"
+        os.environ["FAKE_TESTRUNNER"] = (
+            "12-17 10:00:00.000  1  2 I TestRunner: run started: 3 tests\n"
+            "12-17 10:00:01.000  1  2 I TestRunner: started: fast(com.pafoid.skate.android.ATest)\n"
+            "12-17 10:00:02.000  1  2 I TestRunner: finished: fast(com.pafoid.skate.android.ATest)\n"
+            "12-17 10:00:03.000  1  2 I TestRunner: started: waitsForFrames(com.pafoid.skate.android.BTest)\n")
+        res, = self.run_all(self.android("android", "device", plan=["sleep 30"]), timeout=20)
+        self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
+        self.assertIn("no result after 3 s", res["note"])
+        self.assertIn("test running at the limit: com.pafoid.skate.android.BTest#waitsForFrames (1 tests finished "
+                      "before it)", res["note"])
+
+    def test_running_test_reads_testrunner_lines(self):
+        line = "I TestRunner: {}: {}(a.B)\n".format
+        self.assertEqual(("", 0), builder.running_test(""))
+        self.assertEqual(("a.B#m", 0), builder.running_test(line("started", "m")))
+        self.assertEqual(("", 1), builder.running_test(line("started", "m") + line("finished", "m")))
+        self.assertEqual(("a.B#n", 1), builder.running_test(line("started", "m") + line("finished", "m")
+                                                            + line("started", "n")))
+        self.assertEqual(("", 2), builder.running_test(
+            "12-17 10:00:00.000 1 2 I TestRunner: started: m(a.B)\r\n12-17 I TestRunner: finished: m(a.B)\r\n"
+            "I TestRunner: started: n(a.B)\nI TestRunner: finished: n(a.B)\nI TestRunner: run finished: 2 tests\n"))
+
+    def scenario_files(self, wt, inline=False):
+        (wt / "s").mkdir(exist_ok=True)
+        scen = wt / "s" / "jump.scenario.json"
+        scen.write_text(json.dumps({"seconds": 5, "input": [] if inline else "jump.jsonl", "expect": {"noErrors": True}}))
+        if not inline:
+            (wt / "s" / "jump.jsonl").write_text('{"t": 1, "action": "jump"}\n')
+        return scen
+
+    def test_device_scenario_request_runs_the_scenario_test_on_the_pushed_file(self):
+        wt = self.worktree("android")
+        scen = self.scenario_files(wt)
+        req = builder.build_request("android", wt, android="device", device_scenario="s/jump.scenario.json")
+        self.assertEqual([builder.DEVICE_SCENARIO_TEST], req["tests"])
+        self.assertEqual({"file": str(scen.resolve()), "input": str((wt / "s" / "jump.jsonl").resolve())},
+                         req["device_scenario"])
+        self.assertFalse(builder.runs_alone(req))
+        self.assertEqual(2400, builder.job_limit(req))
+        args = builder.gradle_args(req, {})
+        self.assertEqual([":android:connectedDebugAndroidTest",
+                          "-Pandroid.testInstrumentationRunnerArguments.class=com.pafoid.skate.android.DeviceScenarioTest",
+                          "-Pandroid.testInstrumentationRunnerArguments.scenario=/data/local/tmp/skate-scenario/"
+                          "jump.scenario.json"], args[-3:])
+        inline = builder.build_request("android", wt, android="device",
+                                       device_scenario=str(self.scenario_files(wt, inline=True)))
+        self.assertEqual("", inline["device_scenario"]["input"])
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))
+
+    def test_device_scenario_is_refused_off_the_device_with_tests_or_a_missing_file(self):
+        wt = self.worktree("android")
+        scen = self.scenario_files(wt)
+        for verb, kw in (("test", {}), ("android", {"android": "test"}), ("scenario", {}),
+                         ("android", {"android": "device", "tests": ["a.B"]})):
+            with self.assertRaises(ValueError, msg=f"{verb} {kw}"):
+                builder.build_request(verb, wt, device_scenario=str(scen), **kw)
+        with self.assertRaisesRegex(ValueError, "no scenario file"):
+            builder.build_request("android", wt, android="device", device_scenario="s/none.scenario.json")
+        (wt / "s" / "jump.jsonl").unlink()
+        with self.assertRaisesRegex(ValueError, "no input timeline jump.jsonl next to it"):
+            builder.build_request("android", wt, android="device", device_scenario=str(scen))
+        (wt / "s" / "bad.scenario.json").write_text("{nope")
+        with self.assertRaisesRegex(ValueError, "not a JSON scenario file"):
+            builder.build_request("android", wt, android="device", device_scenario="s/bad.scenario.json")
+
+    def test_device_scenario_pushes_the_files_and_lifts_the_report_into_the_result(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        os.environ["FAKE_LOGCAT"] = (
+            "12-17 10:00:00.000  1  2 I SkatePlayer: [device-scenario] Showcase on the device (jump): PASS\r\n"
+            "12-17 10:00:00.000  1  2 I SkateGles: unrelated\n"
+            "12-17 10:00:00.000  1  2 I SkatePlayer: [device-scenario] check noErrors: pass\n")
+        wt = self.worktree("android", ["android-xml connected"])
+        scen = self.scenario_files(wt)
+        res, = self.run_all(self.android("android", "device", device_scenario=str(scen)))
+        self.assertEqual("passed", res["status"], res)
+        calls = self.adb_calls()
+        dest = "/data/local/tmp/skate-scenario"
+        self.assertIn(f"-s emulator-5554 shell rm -rf {dest}", calls)
+        self.assertIn(f"-s emulator-5554 shell mkdir -p {dest}", calls)
+        pushes = [c for c in calls if " push " in c]
+        self.assertEqual([f"{dest}/jump.scenario.json", f"{dest}/jump.jsonl"], [c.split()[-1] for c in pushes])
+        self.assertLess(calls.index("-s emulator-5554 logcat -c"), calls.index(pushes[0]))
+        self.assertIn(f"-Pandroid.testInstrumentationRunnerArguments.scenario={dest}/jump.scenario.json",
+                      self.calls("android")[0]["args"])
+        self.assertEqual(["[device-scenario] Showcase on the device (jump): PASS", "[device-scenario] check noErrors: pass"],
+                         res["device_scenario"])
+        text = builder.format_result(res)
+        self.assertIn("\n[device-scenario] check noErrors: pass", text)
+
+    def test_device_scenario_without_a_report_says_so_and_plain_device_runs_have_none(self):
+        (self.fake_dir / "adb").mkdir(parents=True)
+        (self.fake_dir / "adb" / "up").write_text("1")
+        wt = self.worktree("android", ["pass"])
+        res, = self.run_all(self.android("android", "device", device_scenario=str(self.scenario_files(wt, inline=True))))
+        self.assertEqual([], res["device_scenario"])
+        self.assertIn("[device-scenario] no report in logcat", builder.format_result(res))
+        self.assertEqual(1, len([c for c in self.adb_calls() if " push " in c]))
+        res, = self.run_all(self.android("android", "device", plan=["pass"], tests=["a.B"]))
+        self.assertNotIn("device_scenario", res)
+
+    def test_client_scenario_applies_to_android_device_only(self):
+        self.start_server()
+        r = self.cli("test", "--scenario", "x.scenario.json")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("--scenario applies to android device only", r.stdout)
+        r = self.cli("android", "device", "--scenario", "missing.scenario.json")
+        self.assertEqual(2, r.returncode, r.stdout)
+        self.assertIn("no scenario file", r.stdout)
 
     def test_gles_parsers(self):
         self.assertEqual("3.2", builder.gles_version("196610\n"))

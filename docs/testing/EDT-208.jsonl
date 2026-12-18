@@ -1,0 +1,24 @@
+// EDT-208 acceptance: pick the viewport aspect presets and the safe-area simulation; the run lane screenshots each one.
+{"op":"wait","seconds":6}
+{"op":"expect","path":"window.game_viewport/toolbar.aspect","text":"project"}
+{"op":"click","path":"window.game_viewport/toolbar.aspect"}
+{"op":"click","path":"popup/9:19.5 (phone)"}
+{"op":"expect","path":"window.game_viewport/toolbar.aspect","text":"9:19.5"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.aspect"}
+{"op":"click","path":"popup/Simulate safe area"}
+{"op":"expect","path":"window.game_viewport/toolbar.aspect","text":"9:19.5+safe"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.aspect"}
+{"op":"click","path":"popup/32:9"}
+{"op":"expect","path":"window.game_viewport/toolbar.aspect","text":"32:9+safe"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"expect","path":"window.game_viewport/toolbar.play_pause","text":"pause"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"click","path":"window.game_viewport/toolbar.aspect"}
+{"op":"click","path":"popup/Simulate safe area"}
+{"op":"click","path":"window.game_viewport/toolbar.aspect"}
+{"op":"click","path":"popup/Free"}
+{"op":"expect","path":"window.game_viewport/toolbar.aspect","text":"project"}

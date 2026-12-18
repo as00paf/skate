@@ -3,6 +3,9 @@ package com.pafoid.skate.engine.platform
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.online.PlayerNames
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetSessionFrameSystem
+import com.pafoid.skate.engine.net.session.NetSessionSystem
 
 /**
  * Platform services across runs: the exported game from launch to exit, or each editor Play session. Steam services
@@ -10,6 +13,7 @@ import com.pafoid.skate.engine.net.online.PlayerNames
  * is recreated on each [start], so a later Play retries Steam. The exported game never calls [shutdown]: destroying
  * the registered [PlatformSystem] when the window closes shuts the services down.
  */
+@Suppress("LongParameterList") // Defaulted hooks: callers pass only the ones they need.
 class PlatformRuntime(
     private val addSystem: (System) -> Unit,
     private val removeSystem: (System) -> Unit,
@@ -22,11 +26,17 @@ class PlatformRuntime(
     private val onWarning: (message: String) -> Unit = {},
     /** Starts the online services with each run; tests turn it off. */
     private val startOnline: Boolean = true,
+    /**
+     * The run's online session (`ctx.net`), created on each [start] over that run's services and left on [stop];
+     * null runs without one.
+     */
+    private val net: ((PlatformServices) -> NetSession)? = null,
     private val create: (SteamSettings) -> PlatformServices = {
         PlatformServicesFactory.create(it, onFallback = onFallback, onWarning = onWarning)
     },
 ) {
     private var system: PlatformSystem? = null
+    private var netSystems: List<System> = emptyList()
     private var current: PlatformServices? = null
     private var createdWith: SteamSettings? = null
 
@@ -51,10 +61,11 @@ class PlatformRuntime(
         system = pump
         addSystem(pump)
         Platform.services = services
+        net?.let { startSession(it(services)) }
         if (startOnline) {
             // The Steam persona name is the default display name on Steam builds.
             val persona = { services.localUserName.takeIf { services.isPlatformAvailable } ?: PlayerNames.random() }
-            Online.start(defaultName = persona, log = onWarning)
+            Online.start(defaultName = persona, log = onWarning, platform = services)
         }
         return services
     }
@@ -64,6 +75,22 @@ class PlatformRuntime(
         val pump = system ?: return
         system = null
         removeSystem(pump)
+        stopSession()
+    }
+
+    /** The session steps after physics and interpolates each frame, as engine systems that survive scene loads. */
+    private fun startSession(session: NetSession) {
+        netSystems = listOf(NetSessionSystem(session), NetSessionFrameSystem(session))
+        netSystems.forEach(addSystem)
+        Platform.session = session
+    }
+
+    private fun stopSession() {
+        val session = Platform.session
+        netSystems.forEach(removeSystem)
+        netSystems = emptyList()
+        Platform.session = null
+        session?.leave()
     }
 
     /** Ends any run and shuts the services down (editor exit); the no-op services are put back. */
@@ -85,4 +112,8 @@ class PlatformRuntime(
 object Platform {
     @Volatile
     var services: PlatformServices = NoOpPlatformServices()
+
+    /** The online session of the current run (`ctx.net`); null between runs and in runs without one. */
+    @Volatile
+    var session: NetSession? = null
 }

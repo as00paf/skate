@@ -1,0 +1,15 @@
+// TLG-142 dry run (skate-ux-reviewer): open Project Settings, show five categories for 4 s each, close with Cancel (no save).
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/settings.project.game"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/settings.project.physics"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/settings.project.graphics"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/settings.project.input"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/btn.cancel"}
+{"op":"expect","path":"window.project_settings/settings.project.game","visible":false}
+{"op":"wait","seconds":3}

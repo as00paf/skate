@@ -82,9 +82,15 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
+import com.pafoid.skate.engine.net.online.OnlineJoinCodes
+import com.pafoid.skate.engine.net.session.NetSession
+import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.platform.Platform
+import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.RenderResourcesFactory
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
@@ -102,6 +108,8 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
+import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.ActionPlaceholders
@@ -116,6 +124,7 @@ import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
+import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
@@ -347,17 +356,46 @@ class Engine(referenceOnlyAssets: Boolean = false) {
             language = { gameStrings.locale },
             setLanguage = gameLocale::set,
             quit = { afterFrame.addLast { pauseActions.quit() } },
+            // The same freeze as the pause menu, for a game's own pause screen.
+            pause = ScriptPauseControl({ paused }, ::setPaused),
         ),
         saveData = scriptSaveData,
-        // Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id.
-        spawner = SceneScriptSpawner(
+        spawner = scriptSpawner,
+        // The run's session, started with the platform services (PlatformRuntime with newNetSession).
+        net = { Platform.session },
+    )
+
+    /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
+    private val scriptSpawner: SceneScriptSpawner by lazy {
+        SceneScriptSpawner(
             PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
                 logger.logError("Prefab '$ref' could not be loaded", e)
             },
             enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
             resolveAssets = { go -> sceneManager.resolveReferences(go) },
-        ),
-    )
+        )
+    }
+
+    /**
+     * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
+     * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
+     * input system's. Join codes go through the project's online service when its Online settings configure one
+     * ([OnlineJoinCodes]), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
+     * steps it while the run lasts.
+     */
+    fun newNetSession(platform: PlatformServices): NetSession {
+        val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
+        return NetSession(
+            platform,
+            NetWorld(
+                loadScene = { name -> systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name) ?: false },
+                entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
+                input = { systemManager.getSystem<InputSystem>()?.reader },
+            ),
+            joinCodes = OnlineJoinCodes.create(),
+            log = { logger.logGame("Online: $it", LogLevel.WARN) },
+        )
+    }
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
@@ -566,13 +604,28 @@ class Engine(referenceOnlyAssets: Boolean = false) {
                 dpiScale = { uiDisplay.dpiScale },
             ),
             UiInputSystem(
-                ReaderUiInputSource(inputSystem.reader)
+                uiInputSource(inputSystem)
             ).also {
                 it.events = eventSystem
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = { requestPause(PauseSource.KEY) }
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem)
+    }
+
+    /** Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard. */
+    private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
+        val provider = inputSystem.inputProvider
+        val keys = provider.keyListener
+        return ReaderUiInputSource(
+            inputSystem.reader,
+            typed = { provider.consumeTypedText().takeUnless { keys.captureKeyboard() }.orEmpty() },
+            erase = {
+                !keys.captureKeyboard() &&
+                    (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
+            },
+            gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
+        )
     }
 
     /** The UI and overlay drawing, which a headless engine has none of. */

@@ -137,6 +137,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             request.language?.let(engine.gameLocale.strings::setLocale)
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
+            engine.uiDisplay.safeArea = request.safeArea
             val world = EnginePlayWorld(engine, copy)
             val target = (request.view as? CaptureViewSpec.LookAt)?.let { find(copy, it.target) }
             val camera = (request.view as? CaptureViewSpec.Camera)?.let { find(copy, it.path) }

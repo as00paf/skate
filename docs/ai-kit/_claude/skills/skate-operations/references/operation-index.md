@@ -70,6 +70,7 @@
 | `material.saveFile` | edit | skate-scenes | Writes a .skmat file and reloads every open object linked to it |
 | `material.setModel` | edit | skate-scenes | Changes the model an entity's RenderComponent draws |
 | `navigation.bake` | async | skate-scenes | Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the component's own .nav) and sets navData |
+| `online.syncBoards` | file | skate-ship | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |
 | `operations.search` | query | skate-operations | Finds operations whose id, description or options contain every word of the query |
 | `physics.applyVehiclePreset` | edit | skate-physics | Sets a vehicle to a preset (Car, Kart, Sled on runners): wheels fitted to the chassis collider, engine, gears, differentials and anti-roll bars, and the body's mass, as one undo step |
 | `physics.editJoint` | edit | skate-physics | A joint's type, connected body, anchors, axes and limits, as one undo step |
@@ -77,6 +78,7 @@
 | `postprocess.setDefaults` | edit | skate-scenes | The project's default post-processing profile (the whole profile) |
 | `postprocess.setScene` | edit | skate-scenes | A scene's post-processing overrides of the project defaults; null removes them |
 | `prefab.applyOverrides` | edit | skate-scenes | Writes an instance's overrides into its prefab file; the other instances follow |
+| `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
 | `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
 | `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty) |
@@ -91,6 +93,7 @@
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
 | `project.setCollisionLayers` | edit | skate-project | Collision layer names and which layers collide |
 | `project.setDefaultScene` | edit | skate-project | Scene the game starts with |
+| `project.setDisplay` | edit | skate-project | Whether the exported game opens fullscreen (else windowed) and waits for vsync |
 | `project.setDisplayAspect` | edit | skate-project | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars |
 | `project.setGameLanguage` | edit | skate-project | Language the game's UI starts in (game.settings.json) |
 | `project.setGraphicsBackend` | edit | skate-project | Rendering backend of the exported game |
@@ -100,6 +103,7 @@
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMsaaSamples` | edit | skate-project | Anti-aliasing samples (0 = window default, 1, 2, 4, 8) |
 | `project.setNetConfig` | edit | skate-project, skate-ship | Multiplayer settings: tick rate, snapshots, interpolation, players, owner limits, net actions |
+| `project.setOnlineSettings` | edit | skate-project, skate-ship | Skate online service: service URL, game id, leaderboards and the leaderboard backend; refused with its problems when not usable |
 | `project.setPauseMenuEntryShown` | edit | skate-project | Shows or hides a built-in pause menu row (game.settings.json) |
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |
@@ -136,4 +140,5 @@
 | `terrain.setStamps` | edit | skate-scenes | A terrain's stamps (the whole list, terrain-local metres) |
 | `terrain.stroke` | edit | skate-scenes | One sculpt or paint stroke along terrain-local points; creates the terrain asset first if needed |
 | `terrain.usePaintedBiomes` | edit | skate-scenes | Switches a terrain to painted biomes, starting from the biomes it shows now |
+| `viewport.setAspectPreview` | file | skate-testing | Previews the game at a screen ratio: the editor viewport draws the largest rect of that ratio with bars, and this session's scene.capture and scene.record images are the largest rect of that ratio in their width x height |
 | `water.editWaves` | edit | skate-scenes | A water body's waves, flow and material |

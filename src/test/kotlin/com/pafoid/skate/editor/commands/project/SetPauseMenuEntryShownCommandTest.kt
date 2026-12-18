@@ -85,4 +85,9 @@ class SetPauseMenuEntryShownCommandTest {
     fun panel_ListsEveryHideableEntry() {
         assertEquals(PauseMenu.HIDEABLE_ENTRIES.toSet(), PauseMenuOptionsPanel.ENTRY_LABEL_KEYS.map { it.first }.toSet())
     }
+
+    @Test
+    fun panel_ListsEntriesInPauseMenuOrder() {
+        assertEquals(PauseMenu.HIDEABLE_ENTRIES, PauseMenuOptionsPanel.ENTRY_LABEL_KEYS.map { it.first })
+    }
 }

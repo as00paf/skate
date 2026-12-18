@@ -6,13 +6,13 @@ description: "Runtime game UI: canvas, layout, widgets, focus and gamepad naviga
 # Skate Game UI
 
 Game UI is entities in the scene: a **canvas** entity (`UICanvasComponent`) with UI elements below it in the
-hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, map).
+hierarchy (`UIElementComponent` plus one widget: text, image, button, slider, progress bar, list, text input, map).
 It draws on top of the game camera's view, in the exported game and in editor Play. There is no separate UI file format.
 
 ## Building UI
 
 - `entity.createUi --kind <KIND>` creates a ready-made element: `CANVAS`, `PANEL`, `TEXT`, `IMAGE`, `BUTTON`,
-  `SLIDER`, `PROGRESS_BAR`, `LIST`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's
+  `SLIDER`, `PROGRESS_BAR`, `LIST`, `TEXT_INPUT`, `MAP`, `MAP_MARKER`. Without `--parent` it goes under the scene's
   first canvas (one is created when there is none); `--parent Canvas/Panel` nests it. The game screens `PAUSE_MENU`,
   `INVENTORY_SCREEN` and `CONTAINER_SCREEN` go at the scene's top level (see below).
 - New elements are named after their kind (`Canvas/Text`, `Canvas/Button`). Rename each one right after creating
@@ -41,8 +41,8 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 
 - A `UITextComponent` never holds the visible text. It holds a **key** into `Assets/strings.properties`
   (`hud.score=Score  %s`) and its translations `Assets/strings_<lang>.properties` (`strings_fr.properties`).
-- `args` fill the `%s` placeholders in order. `quantity` picks a plural form: the key is then a base with
-  `.one`, `.other` (and `.few`, `.many` where the language has them) variants, and the count is the first argument.
+- `args` fill the `%s` placeholders in order (an arg `@items.sword` is that key's text); so do a button's `labelArgs`.
+  `quantity` picks a plural form: the key is a base of `.one`, `.other`, `.few`... variants; the count is the first arg.
 - New projects already have `Assets/strings.properties`. It is a plain text file the editor does not rewrite: add
   your keys to it with your file tools (`file.create` only makes new files, such as `strings_fr.properties`).
   A missing key draws the key itself, which is easy to spot in a check.
@@ -133,20 +133,20 @@ onUpdate { ctx, dt ->
 ## The built-in pause menu, inventory and container screens
 
 The engine adds no screen to a game: a scene has a pause menu only when it holds one. `entity.createUi --kind
-PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Volume, Quit) in the scene; it opens on the
-`ui.pause` action (Escape, gamepad Start) and on Android back, and the engine translates it. Every level that should
-pause needs its own. Hide rows the game does not want with `project.setPauseMenuEntryShown --entry SaveLoad --shown
-false` (`Restart`, `SaveLoad`, `Language`, `Volume`; Resume and Quit always show). The menu is ordinary UI in the
-scene: restyle it, or delete a row it should never show. Do not build a second pause menu unless the game needs a
-different one.
+PAUSE_MENU` puts the stock menu (Resume, Restart, Save/Load, Language, Display, Frame rate, Quit, Volume) in the scene;
+it opens on `ui.pause` (Escape, Start) and Android back. Each level that pauses needs its own. Display (Fullscreen /
+Windowed, exported games only) saves the same `"engine.fullscreen"` choice as F11 and Alt+Enter. Its text ships with
+the engine in English and French (`pause.*`, `display.*`, `frameRate.*`; the same key in `strings.properties` wins).
+Hide rows with `project.setPauseMenuEntryShown --entry SaveLoad --shown false` (`Restart`, `SaveLoad`, `Language`,
+`Display`, `Volume`), the Frame rate option (the player's FPS cap) with `"engine.frameRate"` in `game.settings.json`
+`hiddenOptions`. Restyle it freely; a button added to its `Panel` gets `ui.clicked` on close (scripts pause with it).
 
 `INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
 `InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
 the same way: a game without an inventory leaves them out.
 
-Each request to pause (Escape, Start, Android back, the app going to the background) also sends the event
-`game.pause_requested` (`source`: `key`, `back` or `background`) to `ctx.events.on`, with or without a pause menu, so a
-game with its own pause screen can open it.
+Each pause request (Escape, Start, Android back, the app going to the background) also sends `game.pause_requested`
+(`source`: `key`, `back` or `background`) to `ctx.events.on`, pause menu or not, so a custom pause screen can open.
 
 ## Other widgets
 
@@ -155,6 +155,11 @@ game with its own pause screen can open it.
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
 - `UIMapComponent` with `UIMapMarkerComponent` children: a minimap that follows `target` (`follow` on) over the
   world rectangle `minX..maxX`, `minZ..maxZ`.
+- `TEXT_INPUT` is a one-line field (`UITextInputComponent`: `text`, `placeholderKey`, `maxLength`). With the focus it
+  takes typed text and Backspace; Enter submits. Gamepad A (or a second click) opens an on-screen keyboard: d-pad
+  moves, A presses a key, B closes it, Start or Done submits. `text` is the player's text, not a string key. Scripts
+  read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear `ui.text_submitted`
+  (`ScriptUiTextSubmit`: `entity`, `text`).
 - A `modal` canvas takes all navigation input and traps the focus (a dialog over the game).
 
 ## Worked example

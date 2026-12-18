@@ -9,7 +9,8 @@ object EditorOperations {
         FractureOps.all + ProjectLifecycleOps.all + ProjectFileOps.all + ExportOps.all + SceneOps.all + EntityOps.all +
         ComponentOps.all + PrefabOps.all + MaterialOps.all + LookOps.all + TerrainOps.all + AnimationOps.all +
         AudioOps.all + PhysicsOps.all + ScriptOps.all + AssetOps.all + NavigationOps.all + ProjectAiFilesOps.all +
-        OperationSearch.all + CaptureOps.all + PlayOps.all + CodeOps.all + ScenarioOps.all
+        OperationSearch.all + CaptureOps.all + PlayOps.all + CodeOps.all + ScenarioOps.all + OnlineOps.all +
+        ViewportOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

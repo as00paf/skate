@@ -99,6 +99,7 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -211,6 +212,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
             subclass(UIImageComponent::class)
             subclass(UIButtonComponent::class)
             subclass(UISliderComponent::class)
+            subclass(UITextInputComponent::class)
             subclass(UIProgressBarComponent::class)
             subclass(UIListComponent::class)
             subclass(UIMapComponent::class)

@@ -14,7 +14,12 @@ class ScriptGameControls(
     val setLanguage: ((String) -> Unit)? = null,
     /** Quits once the frame is done (the exported game closes, editor Play stops). */
     val quit: (() -> Unit)? = null,
+    /** The pause menu's freeze; null when the game cannot be paused here. */
+    val pause: ScriptPauseControl? = null,
 )
+
+/** The game's freeze, as the pause menu's: [paused] reads it, [setPaused] sets it (ignored outside Play). */
+class ScriptPauseControl(val paused: () -> Boolean, val setPaused: (Boolean) -> Unit)
 
 /** [ScriptGame] over [controls]; bad values are turned into false (or ignored) plus a [warn], never an exception. */
 class GameScriptGame(private val controls: ScriptGameControls, private val warn: (String) -> Unit) : ScriptGame {
@@ -44,6 +49,13 @@ class GameScriptGame(private val controls: ScriptGameControls, private val warn:
         quit()
         return true
     }
+
+    override var paused: Boolean
+        get() = controls.pause?.paused?.invoke() ?: false
+        set(value) {
+            val pause = controls.pause ?: return warn("The game cannot be paused here")
+            pause.setPaused(value)
+        }
 
     private companion object {
         val LANGUAGE_CODE = Regex("[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})*")

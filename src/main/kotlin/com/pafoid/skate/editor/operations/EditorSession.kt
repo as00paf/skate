@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
+import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
+import com.pafoid.skate.editor.settings.ViewportAspectStore
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.serialization.FileKind
@@ -40,6 +42,8 @@ class EditorSession(
      * [ProjectManager]): nothing is tracked and [save] writes every open scene.
      */
     private val savesOnlyChanges: Boolean = false,
+    /** The viewport's aspect preview: the editor's settings in the editor, this session's own for the CLI and MCP. */
+    val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
     private var savedUndoCount = undoRedo.getUndoCount()
 

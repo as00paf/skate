@@ -53,6 +53,12 @@ interface ScriptContext {
 
     /** The running game's player settings (master volume, language) and quitting. */
     val game: ScriptGame get() = NoScriptGame
+
+    /** The game's online leaderboards, with a local board when the service is unreachable. */
+    val leaderboards: ScriptLeaderboards get() = NoScriptLeaderboards
+
+    /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
+    val net: ScriptNet get() = NoScriptNet
 }
 
 /**
@@ -80,6 +86,14 @@ interface ScriptGame {
      * False when quitting is unavailable.
      */
     fun quit(): Boolean
+
+    /**
+     * True while the game is frozen, as the pause menu freezes it: physics, animation and script updates stop, while
+     * UI, input and audio keep running. Set it to true to show the script's own pause screen (for instance on
+     * `game.pause_requested`), false to resume. While paused, scripts still get their events (`game.pause_requested`,
+     * `ui.clicked`, …) but not `onUpdate`. Outside Play, or where pausing is unavailable, it stays false.
+     */
+    var paused: Boolean
 }
 
 object NoScriptGame : ScriptGame {
@@ -89,6 +103,9 @@ object NoScriptGame : ScriptGame {
     override val language: String get() = "en"
     override fun setLanguage(language: String) = false
     override fun quit() = false
+    override var paused: Boolean
+        get() = false
+        set(value) = Unit
 }
 
 interface ScriptTransform {
@@ -134,6 +151,9 @@ interface ScriptEntity {
     /** The entity this one hangs under; null at the top of the scene. */
     val parent: ScriptEntity? get() = null
 
+    /** The entities directly under this one, in hierarchy order; a new snapshot each read, empty without children. */
+    val children: List<ScriptEntity> get() = emptyList()
+
     /**
      * Moves this entity under [parent] (null: the top of the scene) at once, keeping where it is in the world unless
      * [keepWorldPosition] is false (then its position, rotation and scale become relative to [parent]). False, and
@@ -148,6 +168,19 @@ interface ScriptRigidBody {
     var mass: Float
     var linearVelocity: Vector3f
     var angularVelocity: Vector3f
+
+    /** Multiplies the world gravity on this body: 0 floats, 0.5 falls at half speed, negative rises. Live in Play. */
+    var gravityScale: Float
+        get() = 1f
+        set(value) = Unit
+
+    /**
+     * Continuous collision detection: a fast, small body (a bullet, a snowball) sweeps its path instead of tunnelling
+     * through thin walls. Applies at once to a dynamic body; always false on a character body.
+     */
+    var useCCD: Boolean
+        get() = false
+        set(value) = Unit
 
     /**
      * Moves the body to [position] (and [rotation], Euler degrees, when given), stops it and restarts its
@@ -383,6 +416,16 @@ interface ScriptUiText {
 }
 
 /**
+ * Facade of an entity's UI button label (name "UiButton"). [labelKey] is a string-table key; [labelArgs] fill its
+ * format placeholders, and an arg written `@some.key` is that key's text in the current language. The label is drawn
+ * with the new text from the next frame.
+ */
+interface ScriptUiButton {
+    var labelKey: String
+    var labelArgs: List<String>
+}
+
+/**
  * Facade of any UI element or canvas (name "UiElement"): a panel, a button, a text. Hiding a panel hides and
  * disables everything below it; a hidden widget loses the focus.
  */
@@ -398,6 +441,18 @@ interface ScriptUiElement {
 
     /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
     fun focus()
+}
+
+/** Facade of a UI text input (name "UiTextInput"): what the player typed into it. */
+interface ScriptUiTextInput {
+    /** The typed text; a script may set it (a default name), clipped to [maxLength] characters. */
+    var text: String
+
+    /** Most characters the field takes. */
+    val maxLength: Int
+
+    /** True while the field's on-screen keyboard is open. */
+    val keyboardOpen: Boolean
 }
 
 interface ScriptInput : ScriptLocalPlayers {
@@ -588,6 +643,17 @@ object ScriptUiEvents {
     const val CLICKED = "ui.clicked"
     /** The focused widget changed (navigation or pointer); the payload is a [ScriptUiFocusChange]. */
     const val FOCUS_CHANGED = "ui.focus_changed"
+
+    /** A text input was submitted (Enter, or Done on its on-screen keyboard); the payload is a [ScriptUiTextSubmit]. */
+    const val TEXT_SUBMITTED = "ui.text_submitted"
+}
+
+interface ScriptUiTextSubmit {
+    /** The text input's entity. */
+    val entity: ScriptEntity
+
+    /** The text it holds. */
+    val text: String
 }
 
 interface ScriptUiClick {

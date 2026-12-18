@@ -203,6 +203,32 @@ the replication event channel (engine types 8..17); clients gained `ReplicationC
 order (host 0). `findGames`/`joinGame`, Steam codes (22b), spawning (22c) and input (22d) are not in this slice. The
 wiring into the editor's Play mode, the exported game and `ctx.net` belongs to 22h.
 
+### 3.7 Built in 22h part 2 (SCR-47)
+
+`ctx.net` (`engine/scripting/api/ScriptNet.kt`) as in §3.1-§3.5, over `NetSession` (`runtime/NetBindings.kt`
+`GameScriptNet`), in Kotlin, Lua (`host/LuaNet.kt`) and TypeScript (`ts-prelude.js`). Changes from §3:
+
+- **Wiring.** `PlatformRuntime(net = engine::newNetSession)` creates a session with each run (editor Play, exported
+  game), registers `NetSessionSystem`/`NetSessionFrameSystem` and publishes it as `Platform.session`; `stop` leaves it.
+  `Engine.newNetSession` builds the `NetWorld`: scene loads go through `ScriptingSystem.requestScene` (the
+  `ctx.scene.load` path), replicated prefabs spawn through the scripts' spawner (`ScriptNetEntities`), and the input is
+  the input system's reader. `ScriptingSystem` forwards the session's events to `ctx.events`. Project scripts
+  (`hooks.on`) do not receive them yet.
+- **Invites.** `GameStartup.startPlatform(project, runtime, args)` joins `PlatformLaunch.connectLobby(args)`.
+  `net.inviteAccepted`'s `id` is text, and so are `ScriptNetGame.id` and `joinLobby(id)`: Lua and JavaScript numbers
+  cannot hold a Steam id exactly. `ctx.net.joinLobby(id)` and `invite()` are new script members (§3.1 lists
+  `findGames`/`joinGame` only).
+- **Replicated fields** ride the session's own tools, so `engine/net` did not change. The authority (the host; the
+  owner with `NetAuthority.OWNER`) writes a component's changed fields to the shared state under
+  `skate.fields/<netId>/<Type>` (host) or uploads them in a `skate.fields` message that the host accepts only from
+  the entity's owner. Every other peer writes the received values into its copy (`NetFieldSync`, once per frame in
+  `ScriptingSystem`). Shared keys and message names starting with `skate.` are hidden from scripts and refused.
+- **Values**: vectors are sent as `{x, y, z}` maps; Lua tables and JavaScript objects become lists or string-keyed
+  maps. Without a session (tools, tests) `ctx.net` is `NoScriptNet`: offline, its own host, online calls refused.
+- **Not in this slice**: service join codes in the engine's session (`joinCodes` is null: hosting with
+  `visibility = "code"` works with Steam lobbies only; LAN and address joins work everywhere); `net.*` events for
+  project scripts.
+
 ## 4. Authority: owner-authoritative movement (decision Q1)
 
 Bullet is not deterministic across machines (NET-01 §2), so a vehicle cannot be predicted with NET-03. Proposal:
@@ -469,6 +495,20 @@ Changes from §6.1:
   in-process fake of the routes and the golden fixtures; the engine's tests cannot load the service's Ktor app
   without a test dependency on the included build (TLG).
 
+### 6.2.2 Built in 22h part 1 (SCR-46)
+
+`ctx.leaderboards` (`engine/scripting/api/ScriptLeaderboards.kt`) as in §6.1, over `Online.leaderboards`
+(`ScriptServices.leaderboards`, `runtime/LeaderboardBindings.kt`), in Kotlin, Lua (`host/LuaLeaderboards.kt`) and
+TypeScript (`ts-prelude.js`). Changes from §6.1:
+
+- The result types are `ScriptLeaderboardResult` and `ScriptLeaderboardSubmit` (plain classes, not data classes), so
+  they do not clash with the engine's `LeaderboardSubmit` and the API index lists no `copy`/`componentN`.
+- Scores are `Int` for scripts; a service score outside the `Int` range is clamped.
+- A callback runs only while the script that made the call is alive and not reloaded since; an exception in it fails
+  the script with its file and line, like an event handler.
+- Lua and TypeScript may leave out the optional arguments before the callback (`top(board, fn)`,
+  `submit(board, score, fn)`).
+
 ### 6.3 Steam leaderboards: dropped as a script backend (recommended, Q5)
 
 One board per game across Steam, DRM-free and Android builds needs one backend. Steam boards would split the
@@ -579,6 +619,23 @@ through the same resolver. A relay, if wanted, would also go to NET-20 or a new 
   joining by service code (with the port forwarding step), the leaderboard online once the service is deployed, and
   the offline fallback with the network cable pulled. Steam steps are marked as needing two Steam accounts. There is
   no editor Host/Join and no Launch-client button.
+
+### 8.1 Built in 22i (CLI-34)
+
+- `editor/operations/NetTestHarness.kt` (main code, so the CLI and MCP use it; not an engine test fixture): one
+  `InMemoryNetwork` (latency, seeded loss), a `NetSession` per peer (`Host`, `Client n`, `NoOpPlatformServices`), one
+  shared clock (`advance`, `nowMs`), `connect(scene)` (host, `loadScene`, clients `joinAddress`), `checks()` (`PASS`/
+  `FAIL` lines: host hosts every player, each client connected and sees every player, every peer's world loaded the
+  host's scene) and `leave()`. At most 8 clients and `maxPlayers - 1`.
+- `editor/operations/NetSceneRun.kt`: the host plays on the session's `HeadlessPlayEngine`, each client on its own;
+  `NetSessionSystem` (clock = the harness's) and `NetSessionFrameSystem` are added to each engine for the run.
+  `HeadlessPlayEngine.prepare` (split out of `play`) keeps several copies loaded at once; client logs reach the
+  session log prefixed `[Client n] `. `SceneNetEntities` adopts the scene's NetworkIdentity objects and refuses
+  prefab spawns until 22h.
+- `scene.run` gains `clients`, `latencyMs`, `loss` and a `net` result (`passed`, `checks`, `peers`); a `FAIL` fails the
+  run. CLI `skate run --clients N [--latency ms] [--loss 0..1]`; MCP `scene_run` gets the same parameters.
+- Limits: the input timeline and the game module (`Code/`) run on the host only (`ProjectModuleHost` plays on one
+  engine at a time); scripts cannot tell host from client until `ctx.net` (22h). Testing: `docs/testing/CLI-34.md`.
 
 ## 9. Slices
 

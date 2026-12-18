@@ -57,3 +57,12 @@ class SetProjectLanguagesCommand(private val project: Project, private val langu
     override fun getDisplayName(): String = "Set Game Languages"
     override fun getTargetName(): String = project.name
 }
+
+/** Sets whether the exported game opens fullscreen and whether it waits for vsync; a null keeps the current value. */
+class SetProjectDisplayModeCommand(project: Project, fullscreen: Boolean?, vsync: Boolean?) :
+    ProjectSettingCommand<Pair<Boolean, Boolean>>(
+        project,
+        project.fullscreen to project.vsync,
+        (fullscreen ?: project.fullscreen) to (vsync ?: project.vsync),
+        { (full, sync) -> this.fullscreen = full; this.vsync = sync },
+    )
