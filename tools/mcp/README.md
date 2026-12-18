@@ -221,6 +221,7 @@ completes later.
 | `project_setAndroidSettings` | edit | Android export: package id, keystore and key alias (passwords are never saved) | `settings`* (object): The whole android block, as in the .skateproject file |
 | `project_setCollisionLayers` | edit | Collision layer names and which layers collide | `table`* (object): The whole table, as in the .skateproject file |
 | `project_setDefaultScene` | edit | Scene the game starts with | `scene`* (string): Scene file path, as listed in the project |
+| `project_setDisplayAspect` | edit | How the exported game fills its window: ADAPTIVE (the window's ratio) or a FIXED aspect with letterbox bars | `mode`* (string): ADAPTIVE\|FIXED<br>`aspect` (string): FIXED ratio as 16:9, 21:9, 4:3 or a decimal (default: the current one, 16:9)<br>`barColor` (string): Colour of the bars as #RRGGBB (default: the current one, #000000) |
 | `project_setGameLanguage` | edit | Language the game's UI starts in (game.settings.json) | `locale`* (string): Locale code, e.g. en or fr |
 | `project_setGraphicsBackend` | edit | Rendering backend of the exported game | `backend`* (string): OPENGL\|VULKAN |
 | `project_setGraphicsQuality` | edit | Overall graphics quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH\|ULTRA |
