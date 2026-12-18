@@ -1,6 +1,6 @@
 id: SCR-48
 title: Review INP-34b changes to scripting files (ctx.input.player)
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: INP-34
