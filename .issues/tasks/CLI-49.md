@@ -1,6 +1,6 @@
 id: CLI-49
 title: editor.play and editor.shot operations; CLI-20 acceptance script
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: CLI-20
