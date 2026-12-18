@@ -78,7 +78,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
-    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class, ScriptCollision::class, ScriptContact::class,
+    ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptAudioSource::class,
+    ScriptCollision::class, ScriptContact::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")

@@ -1008,7 +1008,9 @@ object FeatureShowcase {
 
     fun writeScripts(assetsDir: File) {
         val dir = File(assetsDir, "Scripts").also { it.mkdirs() }
-        listOf(SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT).forEach { name ->
+        listOf(
+            SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
+        ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
             source.use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
