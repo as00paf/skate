@@ -79,8 +79,12 @@ from the project, creates the game on the service if needed and declares every b
 `skate op online.syncBoards <project>` and the MCP tool `online_syncBoards` do the same, with the token from the
 environment of the process that runs them.
 
+A project that declares no boards (join codes only) still runs `online.syncBoards` / `skate online sync-boards`: with no
+boards to send, it only creates the game id on the service (`PUT /v1/admin/games/<id>`), so no admin `curl` is needed.
+The result's `synced` list is empty.
+
 It fails before it sends anything when the project has no service URL or game id, when its Online settings have problems,
-when it declares no board, or when `SKATE_ONLINE_ADMIN_TOKEN` is not set. A wrong token fails with `UNAUTHORIZED` or
+or when `SKATE_ONLINE_ADMIN_TOKEN` is not set. A wrong token fails with `UNAUTHORIZED` or
 `FORBIDDEN` and `(check SKATE_ONLINE_ADMIN_TOKEN)`; a failure partway lists the boards synced before it. Run it again
 after you change the boards: declaring a board again updates it.
 
