@@ -10,6 +10,9 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.InputTimelineException
+import com.pafoid.skate.engine.net.online.Online
+import com.pafoid.skate.engine.net.online.OnlineSettings
+import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -189,12 +192,32 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
 }
 
 /**
+ * The online client of headless runs (`ctx.leaderboards`): the project's Online settings, but never the live
+ * service. [serviceUrl] is a test service ([ENV], a local fake); blank, the local board answers.
+ */
+data class HeadlessOnline(val serviceUrl: String = System.getenv(ENV).orEmpty().trim()) {
+    companion object {
+        /** A test service for `ctx.leaderboards` in headless runs (docs/scripting-api.md). */
+        const val ENV = "SKATE_ONLINE_URL"
+    }
+}
+
+/**
  * The engine `scene.run` plays on: [Engine.startHeadless] (every simulation system, no window, GL or audio) with the
  * session's project opened by the editor's own [ProjectManager]. One per session, opened on first use
  * ([EditorSession.playEngine]); it never saves: its project is never closed, only destroyed with its engine. What a
  * run logs is copied to [logTo] (the session's log, so `logs.list` shows it); the engine itself prints nothing.
+ *
+ * With [online], the scripts' `ctx.leaderboards` answer the frame after each call ([ScriptingSystem.waitForOnline]).
+ * [Online] is one per process: when [ownsOnline], this engine starts it from the project's settings and [online]'s
+ * URL, its files in the run's folder, and shuts it down on [close]; the clients of a net run share the host's.
  */
-class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService? = null) : AutoCloseable {
+class HeadlessPlayEngine(
+    val projectFile: File,
+    private val logTo: LoggerService? = null,
+    val online: HeadlessOnline? = null,
+    private val ownsOnline: Boolean = true,
+) : AutoCloseable {
     val engine = Engine(referenceOnlyAssets = true)
 
     /** Script errors of the run in progress; null between runs. */
@@ -211,12 +234,30 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to run it")
             savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
+            online?.let { startOnline(it, projects.currentProject?.online ?: OnlineSettings()) }
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
         } catch (e: Exception) {
+            runCatching { stopOnline() }
             runCatching { engine.destroy() }
             RunSaves.delete(savesDir)
             throw e
         }
+    }
+
+    private fun startOnline(online: HeadlessOnline, project: OnlineSettings) {
+        if (ownsOnline) {
+            Online.start(
+                project.copy(serviceUrl = online.serviceUrl),
+                directory = savesDir?.let { File(it, "Online") },
+                platform = NoOpPlatformServices(),
+                log = { engine.logger.log(it, LogLevel.WARN, source = "engine") },
+            )
+        }
+        engine.systemManager.getSystem<ScriptingSystem>()?.waitForOnline = true
+    }
+
+    private fun stopOnline() {
+        if (online != null && ownsOnline) Online.shutdown()
     }
 
     /** What [play] did: [copy] stays loaded (stopped) until the next run, so its end state can be read. */
@@ -309,6 +350,7 @@ class HeadlessPlayEngine(val projectFile: File, private val logTo: LoggerService
 
     override fun close() {
         try {
+            runCatching { stopOnline() }
             engine.destroy()
         } finally {
             RunSaves.delete(savesDir)

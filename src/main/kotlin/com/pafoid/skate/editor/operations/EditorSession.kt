@@ -243,13 +243,20 @@ class EditorSession(
     private var playEngine: HeadlessPlayEngine? = null
 
     /**
+     * The online client of [playEngine]'s runs (`ctx.leaderboards`); null (the editor's own session): runs
+     * start none and leave the editor's Play client alone. The CLI and MCP sessions set it; a change takes effect
+     * with the next run.
+     */
+    var online: HeadlessOnline? = null
+
+    /**
      * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
      * [close] (reopened when another project is open). Its project is the file on disk; scenes come from the session.
      */
     fun playEngine(): HeadlessPlayEngine {
         val file = projectFile
-        playEngine?.let { if (it.projectFile == file) return it else closePlayEngine() }
-        return HeadlessPlayEngine(file, engine.logger).also { playEngine = it }
+        playEngine?.let { if (it.projectFile == file && it.online == online) return it else closePlayEngine() }
+        return HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
     }
 
     private fun closePlayEngine() {

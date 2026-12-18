@@ -140,9 +140,13 @@ internal object NetSceneRun {
         val engines = ArrayList<HeadlessPlayEngine>()
         val prepared = ArrayList<HeadlessPlayEngine.Prepared>()
         try {
-            prepared += session.playEngine().prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
+            val host = session.playEngine()
+            prepared += host.prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
             repeat(options.clients) { i ->
-                val engine = HeadlessPlayEngine(session.projectFile, session.engine.logger).also { engines += it }
+                // The host's engine owns the run's online client (one per process); the clients share it.
+                val engine = HeadlessPlayEngine(
+                    session.projectFile, session.engine.logger, host.online, ownsOnline = false,
+                ).also { engines += it }
                 val name = "${NetTestHarness.CLIENT_NAME} ${i + 1}"
                 prepared += engine.prepare(source.name, snapshot, module, prefix(name), joinPlay = true)
             }
