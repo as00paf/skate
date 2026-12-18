@@ -54,7 +54,8 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     is CliCommand.OnlineSyncBoards -> OperationCall(OnlineOps.syncBoards.id, project, JsonObject(emptyMap()))
-    CliCommand.Help, CliCommand.Version, is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
+    CliCommand.Help, is CliCommand.CommandHelp, CliCommand.Version,
+    is CliCommand.Ops, is CliCommand.Op, is CliCommand.Batch -> null
 }
 
 /** `project.create`'s arguments for [settings]. */

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
@@ -179,5 +180,56 @@ object EditorAutomationOps {
         return true
     }
 
-    val all: List<Operation<*>> = listOf(select, inspectorSet)
+    data class Play(val run: QueryOps.Run)
+
+    val play = object : Operation<Play>(
+        "editor.play",
+        "Enters Play on the open scene (or 'scene'), as the editor's Play button does, runs it for 'frames' fixed " +
+            "frames and stops, returning with the edit state restored: the scene, its unsaved edits, the selection " +
+            "and the undo history are as they were (reported under 'restored'). Edits made before it play. " +
+            "Reports what scene.run reports",
+        OpKind.QUERY,
+        QueryOps.sceneRun.params,
+    ) {
+        override fun parse(args: OpArgs) = Play(QueryOps.sceneRun.parse(args))
+
+        override fun run(session: EditorSession, args: Play): OpResult {
+            val scene = session.sceneOrCurrent(args.run.scene)
+            val selection = scene.selectedGameObjects.toList()
+            val dirty = scene.isDirty
+            val undoCount = session.undoRedo.getUndoCount()
+            val result = QueryOps.sceneRun.run(session, args.run.copy(scene = scene.name))
+            if (result !is OpResult.Ok) return result
+            val restored = scene.selectedGameObjects.toList() == selection && scene.isDirty == dirty &&
+                session.undoRedo.getUndoCount() == undoCount
+            if (!restored) throw OpFailure("Play changed the edit state of '${scene.name}'")
+            return OpResult.Ok(
+                buildJsonObject {
+                    put("scene", scene.name)
+                    result.data.jsonObject.forEach { (key, value) -> put(key, value) }
+                    put("restored", true)
+                },
+                result.attachments,
+                result.hasErrors,
+            )
+        }
+    }
+
+    val shot = object : Operation<CaptureOps.Capture>(
+        "editor.shot",
+        "Writes a PNG of the open scene (or 'scene') as the game draws it, edits not yet saved included: the game " +
+            "camera, or 'camera' / 'view'. 'frames' (default 1; 0 is the loaded state) simulates that many frames " +
+            "first. Needs a display; " +
+            "headless runs skip it. Same options and result as scene.capture, for one shot",
+        OpKind.FILE,
+        CaptureOps.capture.params.filter { it.name != "at" && it.name != "sheet" },
+        needsDisplay = true,
+    ) {
+        override fun parse(args: OpArgs) = CaptureOps.capture.parse(args).copy(sheet = false)
+
+        override fun run(session: EditorSession, args: CaptureOps.Capture): OpResult =
+            CaptureOps.capture.run(session, args.copy(scene = session.sceneOrCurrent(args.scene).name))
+    }
+
+    val all: List<Operation<*>> = listOf(select, inspectorSet, play, shot)
 }
