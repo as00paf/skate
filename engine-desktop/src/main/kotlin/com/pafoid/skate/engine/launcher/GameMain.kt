@@ -232,14 +232,11 @@ private fun presentFrame() {
 
 /**
  * A FIXED aspect ([view] smaller than [window]): the back buffer is cleared to the bar colour, then the frame goes in
- * [view]. An empty [view] (minimised window) presents as [presentFrame] does.
+ * [view] ([GameView.presentLetterboxed]). An empty [view] (minimised window) presents as [presentFrame] does.
  */
 private fun presentFrame(window: IntRect, view: IntRect, bars: ClearValues) {
     if (view.isEmpty || view == window) return presentFrame()
-    val commands = engine.device.commandList()
-    commands.beginPass(null, clear = bars, viewport = window)
-    commands.endPass()
-    commands.blit(engine.renderer.frameBuffer.target, null, dstRect = view, filter = Filter.LINEAR)
+    GameView.presentLetterboxed(engine.device.commandList(), engine.renderer.frameBuffer.target, window, view, bars)
 }
 
 private var presentRect = IntRect(0, 0, 0, 0)
