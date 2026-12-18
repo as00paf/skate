@@ -595,6 +595,8 @@ interface ScriptEvents {
      * also sends every gameplay event here under its event name (`trick.completed`, `inventory.added`, `gameplay.hit`, …):
      * the payload is a read-only map of script types (entities, `{itemId, count}` for item stacks, vector copies), or a
      * typed facade for [ScriptAiEvents]. [ScriptAnimationEvents] and [ScriptUiEvents] arrive here too.
+     * An event emitted in `onCreate` is held until every script of the scene has run its first `onCreate`, so
+     * scripts created later receive it; one emitted anywhere else is sent at once.
      */
     fun on(name: String, handler: (Any?) -> Unit)
     fun emit(name: String, payload: Any? = null)
