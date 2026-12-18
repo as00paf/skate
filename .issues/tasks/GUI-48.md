@@ -1,8 +1,8 @@
 id: GUI-48
 title: Pause Menu Display row: Fullscreen on/off
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-gameui
 deps: GUI-47
 note: 
 created: 2026-12-18
