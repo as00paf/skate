@@ -45,7 +45,8 @@ data class Project(
     var lodErrorScale: Float? = null,
     /** +1 is one level coarser. Null follows the graphics quality. */
     var lodBias: Int? = null,
-    var fullscreen: Boolean = false,
+    /** New projects export fullscreen; project.play with a size or a hidden window still plays windowed. */
+    var fullscreen: Boolean = true,
     var vsync: Boolean = true,
     /** At least one is required. */
     var supportedLanguages: List<String> = listOf("en"),
