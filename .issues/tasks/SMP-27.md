@@ -1,6 +1,6 @@
 id: SMP-27
 title: Review GUI-44 template changes
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GUI-44
