@@ -1,6 +1,6 @@
 id: CB-5
 title: CrashBang! starts fullscreen
-status: doing
+status: done
 priority: P1
 assignee: skate-gamedev
 deps: CLI-44
