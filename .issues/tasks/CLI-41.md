@@ -1,6 +1,6 @@
 id: CLI-41
 title: CB-3 gaps: prefab creation op, scenario tracks for later-loaded scenes
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
