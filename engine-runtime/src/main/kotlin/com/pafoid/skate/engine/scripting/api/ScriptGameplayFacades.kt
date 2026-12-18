@@ -99,10 +99,13 @@ interface ScriptMountRider {
 
     /**
      * Gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is dropped
-     * under the feet first). False when already riding or the scene has no mount.
+     * under the feet first). False when already riding, the scene has no mount or the rider component is disabled.
      */
     fun mount(): Boolean
 
-    /** Gets off at the next gameplay update; the mount is left where it is. False when not riding. */
+    /**
+     * Gets off at the next gameplay update; the mount is left where it is. False when not riding or the rider component
+     * is disabled.
+     */
     fun dismount(): Boolean
 }

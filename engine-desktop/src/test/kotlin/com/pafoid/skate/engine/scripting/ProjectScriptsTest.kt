@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ProjectScripts
+import com.pafoid.skate.engine.scripting.runtime.ReplicatedFields
 import com.pafoid.skate.engine.ui.GameOptions
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -63,7 +64,7 @@ class ProjectScriptsTest {
 
     private fun lua(prefix: String) = """
         function register(hooks)
-          hooks.component("${prefix}Coin", { value = 1, spin = true, dir = { x = 0, y = 1, z = 0 } })
+          hooks.component("${prefix}Coin", { value = 1, spin = true, dir = { x = 0, y = 1, z = 0 } }, { "value" })
           hooks.system("$prefix.spin", { "${prefix}Coin" }, function(ctx, dt)
             for _, e in ipairs(ctx.entities) do
               local d = e.data("${prefix}Coin")
@@ -79,7 +80,7 @@ class ProjectScriptsTest {
 
     private fun ts(prefix: String) = """
         export function register(hooks: any): void {
-            hooks.component("${prefix}Coin", { value: 1, spin: true, dir: { x: 0, y: 1, z: 0 } });
+            hooks.component("${prefix}Coin", { value: 1, spin: true, dir: { x: 0, y: 1, z: 0 } }, ["value"]);
             hooks.system("$prefix.spin", ["${prefix}Coin"], (ctx: any, dt: number) => {
                 for (const e of ctx.entities) {
                     const d = e.data("${prefix}Coin");
@@ -95,7 +96,7 @@ class ProjectScriptsTest {
 
     private fun kts(prefix: String) = """
         onRegister { hooks ->
-            hooks.component("${prefix}Coin", mapOf("value" to 1, "spin" to true, "dir" to Vector3f(0f, 1f, 0f)))
+            hooks.component("${prefix}Coin", mapOf("value" to 1, "spin" to true, "dir" to Vector3f(0f, 1f, 0f)), replicated = listOf("value"))
             hooks.system("$prefix.spin", listOf("${prefix}Coin")) { ctx, _ ->
                 ctx.entities.forEach { e ->
                     val d = e.data("${prefix}Coin")!!
@@ -125,6 +126,7 @@ class ProjectScriptsTest {
         assertEquals(emptyList(), errors, logs.joinToString("\n"))
 
         assertTrue(ScriptDataTypes.isRegistered("${prefix}Coin"))
+        assertEquals(listOf("value"), ReplicatedFields["${prefix}Coin"], "SCR-47: replicated fields")
         assertEquals(listOf(ActionBinding.Key(32)), ActionPresets.applyTo(ActionMap()).definition("$prefix.jump")?.defaults)
         assertFalse("$prefix.mode" in options, "options wait for Play")
 
@@ -141,6 +143,7 @@ class ProjectScriptsTest {
         sources[path] = if (path.endsWith(".lua")) "-- nothing\n" else "// nothing\n"
         assertEquals(listOf(path), scripts.refresh())
         assertFalse(ScriptDataTypes.isRegistered("${prefix}Coin"))
+        assertEquals(emptyList(), ReplicatedFields["${prefix}Coin"])
         assertFalse("$prefix.preset" in ActionPresets.ids)
         assertFalse("$prefix.mode" in options)
         assertTrue(systems.systems.none { it.displayName.startsWith("Script:") })

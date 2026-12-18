@@ -180,6 +180,15 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /**
+     * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
+     * nor start, and their time stands still.
+     */
+    fun sendEvents() {
+        sendEngineEvents()
+        flushDestroyed()
+    }
+
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) {
@@ -420,7 +429,10 @@ class ScriptRuntime(
             }
         }
         val input = ScriptInputScope(services.input, services.inputContexts, "script:$path", services.projectContext).also { owner.input = it }
-        return ScriptContextImpl(
+        lateinit var built: ScriptContext
+        val leaderboards =
+            GameScriptLeaderboards(services.leaderboards, { block -> callback(owner, built, block) }, log::warn)
+        built = ScriptContextImpl(
             entity = entity,
             scene = ScriptSceneImpl(
                 sceneRoot, services.scenes, ::requestDestroy, services.facadeEnv, services.spawner, log::warn,
@@ -437,7 +449,25 @@ class ScriptRuntime(
             saves = GameScriptSaves(services.saves, sceneRoot, log::warn, services.saveData.values),
             navigation = services.navigation,
             game = GameScriptGame(services.game, log::warn),
+            leaderboards = leaderboards,
+            net = GameScriptNet(
+                services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
+            ),
         )
+        return built
+    }
+
+    /**
+     * Runs a late callback (a leaderboard answer, a net message) of [owner] made through [context]; dropped once the
+     * script was destroyed, failed or reloaded since. An exception it throws fails the script with its file and line.
+     */
+    private fun callback(owner: Instance, context: ScriptContext, block: () -> Unit) {
+        if (!owner.live || owner.context !== context) return
+        try {
+            block()
+        } catch (t: Throwable) {
+            fail(owner, errorFrom(owner.component.path, t))
+        }
     }
 }
 

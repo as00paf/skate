@@ -13,9 +13,11 @@ interface ScriptHooks {
     /**
      * A data-only component type [type] (one word, e.g. `Coin`), with one field per entry of [fields], whose value is
      * the default and gives the field's type: number, bool, string or vector (`{x, y, z}`). Entities carry it as
-     * `script:Coin`, and scripts read and write it with `entity.data("Coin")`.
+     * `script:Coin`, and scripts read and write it with `entity.data("Coin")`. In an online game the fields named in
+     * [replicated] go from the host to every player (from the owner, for an owner-authority entity), reliably and
+     * only when they change, on entities with a NetworkIdentity.
      */
-    fun component(type: String, fields: Map<String, Any?>): Boolean
+    fun component(type: String, fields: Map<String, Any?>, replicated: List<String> = emptyList()): Boolean
 
     /**
      * A system called [name] that runs [update] each frame with the entities that have every component in

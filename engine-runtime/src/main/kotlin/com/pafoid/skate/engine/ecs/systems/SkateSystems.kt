@@ -38,6 +38,15 @@ private inline fun forEachSkater(
     block(go, skater, body) { CharacterInputs.build(input, ground, body, cameras.camera, inputSample, rider, controller.aimYaw) }
 }
 
+/**
+ * True when [SkateIntentSystem] reads [go]'s intent this frame (the same checks as its loop), so the skate controller
+ * takes [com.pafoid.skate.engine.ecs.components.MountRiderComponent.requested]; [MountSystem] applies it otherwise.
+ */
+internal fun skateControllerReadsIntent(go: GameObject): Boolean =
+    SKATER.all { type -> go.components.any(type::isInstance) } &&
+        go.getComponent<PlayerController>()?.enabled == true &&
+        SkateCharacter.of(go)?.skate?.enabled == true
+
 /** Runs after the respawns, before [SkateStateSystem]. */
 class SkateIntentSystem(
     private val cameraManager: CameraManager,
