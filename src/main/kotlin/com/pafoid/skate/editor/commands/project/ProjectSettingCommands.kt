@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.engine.project.AndroidSettings
+import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -62,6 +63,10 @@ class SetSteamSettingsCommand(project: Project, after: SteamSettings) :
 
 class SetAndroidSettingsCommand(project: Project, after: AndroidSettings) :
     ProjectSettingCommand<AndroidSettings>(project, project.android, after, { android = it })
+
+/** Sets how the exported game fills its window: adaptive, or a FIXED letterboxed aspect with its bar colour. */
+class SetDisplaySettingsCommand(project: Project, after: DisplaySettings) :
+    ProjectSettingCommand<DisplaySettings>(project, project.display, after, { display = it })
 
 /** Sets [project]'s random seed and hands it to [apply] (the running game's generators). */
 class SetRandomSeedCommand(project: Project, seed: Long, apply: (Long) -> Unit = {}) :

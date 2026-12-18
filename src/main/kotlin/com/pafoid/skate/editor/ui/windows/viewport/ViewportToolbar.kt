@@ -20,6 +20,7 @@ import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_BUTTON_SPACING
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.navigation.NavigationOverlay
+import com.pafoid.skate.editor.settings.GameUiView
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeController
@@ -94,7 +95,10 @@ class ViewportToolbar(
         // `pause`, `on`), for `expect`.
         if (UiProbe.active) {
             val on = toggles[button]?.invoke(scene)
-            val value = ViewportToolbarLayout.probeValue(button, mode, gizmoSystem.localSpace, on)
+            val value = when (button) {
+                ToolbarButton.GAME_UI -> state.gameUiView().probeValue
+                else -> ViewportToolbarLayout.probeValue(button, mode, gizmoSystem.localSpace, on)
+            }
             UiProbe.item(ViewportToolbarLayout.probeKey(button), value = value)
         }
         ImGui.endDisabled()
@@ -170,6 +174,15 @@ class ViewportToolbar(
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(ImGui.button(Icons.ROUTE, TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), "tooltip.viewport_toolbar.navigation_debug")) {
                     NavigationOverlay.enabled = !on
+                }
+                if (on) ImGui.popStyleColor()
+            }
+            ToolbarButton.GAME_UI -> {
+                val view = state.gameUiView()
+                val on = view != GameUiView.ALL
+                if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
+                if (stringManager.tippedWith(ImGui.button(view.icon + "##gameUiView", TOOLBAR_BUTTON_HEIGHT, TOOLBAR_BUTTON_HEIGHT), view.tooltipKey)) {
+                    state.setGameUiView(view.next)
                 }
                 if (on) ImGui.popStyleColor()
             }
@@ -267,4 +280,6 @@ class ViewportToolbar(
 class ViewportToolbarState(
     val isFullScreen: () -> Boolean = { false },
     val isRecordingInput: () -> Boolean = { false },
+    val gameUiView: () -> GameUiView = { GameUiView.ALL },
+    val setGameUiView: (GameUiView) -> Unit = {},
 )

@@ -17,6 +17,7 @@ import com.pafoid.skate.editor.events.ViewportAction.DropSound
 import com.pafoid.skate.editor.events.ViewportAction.DropTexture
 import com.pafoid.skate.editor.events.ViewportAction.Duplicate
 import com.pafoid.skate.editor.events.ViewportAction.FocusSelected
+import com.pafoid.skate.editor.events.ViewportAction.FrameAll
 import com.pafoid.skate.editor.events.ViewportAction.GameObjectSelected
 import com.pafoid.skate.editor.events.ViewportAction.PasteClipboard
 import com.pafoid.skate.editor.events.ViewportAction.RemoveComponent
@@ -214,6 +215,10 @@ class ViewportActionHandler(
 
         eventSystem.subscribe<FocusSelected> {
             handleFocusSelected()
+        }
+        eventSystem.subscribe<FrameAll> {
+            val scene = sceneManager.currentScene
+            if (scene != null && !editorCamera.frameAll(scene)) logger.logEditor("Frame All: nothing visible to frame")
         }
         eventSystem.subscribe<ResetCamera> {
             handleResetCamera()

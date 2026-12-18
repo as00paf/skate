@@ -92,7 +92,7 @@ class AssetRegistry(val root: File) {
     }
 
     private fun isWalkedDir(dir: File): Boolean =
-        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds"
+        !dir.name.startsWith(".") && dir.name != "builds" && dir.name != "Builds" && !isScenariosDir(dir, root)
 
     /**
      * Falls back to canonical forms when the absolute paths spell the root differently (an 8.3 short name like
@@ -127,6 +127,13 @@ class AssetRegistry(val root: File) {
         private val ROOT_NON_ASSET_EXTENSIONS = setOf("skateproject", "md", "markdown", "txt", "jsonl", "log", "")
 
         val FOLDER_ASSET_EXTENSIONS = setOf("skterrain")
+
+        /** The project root's scenario folder: scenario files and baseline images, never assets. */
+        const val SCENARIOS_DIR = "Scenarios"
+
+        /** True for [SCENARIOS_DIR] directly under [projectDir], whatever its case; one deeper down is content. */
+        fun isScenariosDir(dir: File, projectDir: File): Boolean =
+            dir.name.equals(SCENARIOS_DIR, ignoreCase = true) && dir.absoluteFile.parentFile == projectDir.absoluteFile
 
         fun isFolderAsset(file: File): Boolean = file.isDirectory && file.extension.lowercase() in FOLDER_ASSET_EXTENSIONS
     }

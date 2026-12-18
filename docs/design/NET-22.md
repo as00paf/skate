@@ -544,6 +544,39 @@ Unchanged from the first draft: `host(visibility = "code")` creates an **invisib
 lobbies are found by string filters. A spike against a real Steam app opens slice 22b. The fallback is a public lobby
 with a `skate_hidden` tag that `findGames` filters out.
 
+**Spike result (NET-29, 2026-12-17): not run.** The agent host has no Steam client (no Steam process, no install), so
+`SteamAPI.init()` cannot succeed there, and a real check needs two Steam accounts. Evidence on paper: Steamworks'
+`ELobbyType` documents `k_ELobbyTypeInvisible` as "returned by search, but not visible to other friends", so the
+invisible lobby is likely to work. The jar check stands: steamworks4j 1.9 has `LobbyType.Invisible`,
+`addRequestLobbyListStringFilter`, `addRequestLobbyListDistanceFilter`, `getLobbyDataCount`/`getLobbyDataByIndex` and
+`activateGameOverlayInviteDialog`. **The fallback is what ships**: a code game is a **public** lobby, and `findGames`
+lists only lobbies whose `skate_visibility` is `public`. The one cost: Steam friends of the host see the game and can
+join it from their friends list without the code. Switching to invisible lobbies once a human verifies them: add a
+`LobbyVisibility` entry for code games, map it to `LobbyType.Invisible` in `SteamPlatformServices`, and use it in
+`lobbyVisibility` (`SessionCore.kt`). The verification steps are in `docs/testing/NET-29.md`.
+
+#### Built in 22b (NET-29)
+
+- `Lobbies` (`engine/platform`): `create(..., data)` sets the lobby data before the result, `list(filters)` matches
+  every data entry with Steam's string filters across all regions (`Worldwide`: Steam's default searches only nearby
+  regions, and a code must be found wherever its host is) and returns each lobby's data, `openInviteDialog()`,
+  `onJoinRequest` (Steam's `GameLobbyJoinRequested`: an accepted invite or "Join game" on a friend while the game
+  runs). `PlatformLaunch.connectLobby(args)` reads Steam's `+connect_lobby <id>` from a launch started by an invite.
+- Lobby data written by the host (`session/SessionLobbies.kt`): `skate_visibility` (`public`, `friends`, `code`),
+  `skate_host_name`, `skate_tag_<key>` per `tags` entry, `skate_code` for code games, plus `LobbySession`'s
+  `skate_host_peer` and `skate_protocol`.
+- `NetSession`: `host(visibility = "code")` on platform lobbies draws a 6-character code from `JoinCode.ALPHABET`
+  (one in about 10^9, no uniqueness check) and raises `net.code`. `join(code)` lists lobbies with that `skate_code`,
+  refuses another protocol (`JoinMessages.protocolMismatch`), then joins the lobby and its host over the peer network;
+  a host that does not answer fails with "Could not reach the host over Steam." Without platform lobbies, `join` still
+  uses the service. The lobby calls are in `NetSession.games` (`NetGames`; the 22h facade maps `ctx.net.findGames`,
+  `joinGame` and `invite` to them): `find(tags)` filters on `skate_visibility=public`, the local protocol and the
+  tags, and answers an empty list without platform lobbies. `join(info)` and `joinLobby(id)` join a listed or invited
+  lobby. `invite()` opens Steam's invite dialog while online. An accepted invite raises `net.inviteAccepted {id, joined}`:
+  offline it joins at once (`joined` true); in a game it only reports, and the game may `leave()` then `joinLobby(id)`.
+- Not wired yet: a launch from an invite (`+connect_lobby`) needs the game's start-up to call
+  `NetSession.games.joinLobby(PlatformLaunch.connectLobby(args))`. That code does not exist until the script facades (22h).
+
 ### 7.5 NET-20
 
 The client-to-client join codes of NET-20 are now covered here (§7.2). NET-20 keeps the dedicated server export:

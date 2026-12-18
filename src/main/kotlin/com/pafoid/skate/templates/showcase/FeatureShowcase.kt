@@ -181,8 +181,10 @@ import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.templates.TemplateScreens
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
@@ -207,6 +209,9 @@ object FeatureShowcase {
     class Area(val key: String, val label: String, val center: Vector3f, val size: Vector3f, val color: Vector4f)
 
     const val SCENE_NAME = "FeatureShowcase"
+
+    /** The game screens the showcase ships with: the pause menu, and the items area's inventory and chest. */
+    val SCREENS = setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
 
     const val ASSET_MATERIAL_DIR = "Materials"
     const val ASSET_MATERIAL_NAME = "ShowcaseJade"
@@ -1167,6 +1172,8 @@ object FeatureShowcase {
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
+            TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             return scene
         }
 

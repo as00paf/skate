@@ -50,17 +50,28 @@ class FakePlatform(private val hub: FakePeerHub, val peer: FakePeer) : PlatformS
     override val isPlatformAvailable = true
     override val peerNetwork: PeerNetwork = peer
 
-    private fun info(id: Long) = LobbyInfo(id, hub.lobbyMembers[id]?.size ?: 0, 0)
+    /** Lobby ids [Lobbies.openInviteDialog] was opened for. */
+    val inviteDialogs = ArrayList<Long>()
+
+    private fun info(id: Long, data: Map<String, String> = emptyMap()) =
+        LobbyInfo(id, hub.lobbyMembers[id]?.size ?: 0, 0, data)
 
     override val lobbies = object : Lobbies {
         override val current: LobbyInfo? get() = lobbyId?.let { info(it) }
 
-        override fun create(maxMembers: Int, visibility: LobbyVisibility, onResult: (LobbyInfo?) -> Unit) {
+        override var onJoinRequest: ((lobbyId: Long) -> Unit)? = null
+
+        override fun create(
+            maxMembers: Int,
+            visibility: LobbyVisibility,
+            data: Map<String, String>,
+            onResult: (LobbyInfo?) -> Unit,
+        ) {
             lastCreate = maxMembers to visibility
             deferred += {
                 if (hub.failCreate) onResult(null) else {
                     val id = hub.nextLobbyId++
-                    hub.lobbyData[id] = HashMap(); hub.lobbyMembers[id] = mutableSetOf(peer.localPeerId)
+                    hub.lobbyData[id] = HashMap(data); hub.lobbyMembers[id] = mutableSetOf(peer.localPeerId)
                     lobbyId = id
                     onResult(info(id))
                 }
@@ -86,7 +97,22 @@ class FakePlatform(private val hub: FakePeerHub, val peer: FakePeer) : PlatformS
 
         override fun setData(key: String, value: String) = lobbyId?.let { hub.lobbyData[it]?.put(key, value); true } ?: false
         override fun getData(key: String) = lobbyId?.let { hub.lobbyData[it]?.get(key) }
-        override fun list(onResult: (List<LobbyInfo>) -> Unit) { deferred += { onResult(hub.lobbyData.keys.map { info(it) }) } }
+        override fun list(filters: Map<String, String>, onResult: (List<LobbyInfo>) -> Unit) {
+            deferred += {
+                // Like Steam, a lobby whose last member left is gone.
+                val found = hub.lobbyData.filter { (id, d) ->
+                    hub.lobbyMembers[id].orEmpty().isNotEmpty() && filters.all { (k, v) -> d[k] == v }
+                }
+                onResult(found.map { (id, d) -> info(id, d.toMap()) })
+            }
+        }
+
+        override fun openInviteDialog(): Boolean = lobbyId?.let { inviteDialogs += it } != null
+    }
+
+    /** The user accepts an invite to [lobbyId] in the platform's UI; delivered at the next [update]. */
+    fun acceptInvite(lobbyId: Long) {
+        deferred += { lobbies.onJoinRequest?.invoke(lobbyId) }
     }
 
     override fun update() {

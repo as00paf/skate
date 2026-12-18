@@ -970,6 +970,10 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
         # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
         prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
         tasks = [f"{p}clean" for p in prefixes] + tasks
+    if attempt_flags.get("rerun_tasks"):
+        # TLG-143: clean alone restores stale classes that came from the build cache; --rerun-tasks loads nothing from
+        # it and stores the fresh outputs over the stale entry (QA-72 'Recovery')
+        args.append("--rerun-tasks")
     args += tasks
     if req["lane"] == "run":
         pack = (req.get("run") or {}).get("bin")
@@ -1517,6 +1521,7 @@ class Server:
             r.flags["in_process"] = True
         elif infra == "stale_classes":
             r.flags["clean_first"] = True
+            r.flags["rerun_tasks"] = True
         elif infra == "locked_results":
             kill_windows_gradle(r.job["worktree"])
         if infra in ("daemon_unreachable", "smart_app_control"):  # give the reputation check time to answer
